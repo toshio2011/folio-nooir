@@ -34,6 +34,14 @@ if str(env.get("PIOENV") or "") in ("simulator_x4", "simulator_x3"):
 
         client_h = add_after(
             client_h,
+            "  virtual size_t write(const uint8_t *buf, size_t size);\n",
+            "  virtual size_t write(const char *str, size_t size) {\n"
+            "    return write(reinterpret_cast<const uint8_t *>(str), size);\n"
+            "  }\n",
+            "NetworkClient::write buffer overload",
+        )
+        client_h = add_after(
+            client_h,
             "  virtual uint8_t connected();\n",
             "  int fd() const;\n",
             "NetworkClient::connected",
