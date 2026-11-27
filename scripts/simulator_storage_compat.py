@@ -17,6 +17,12 @@ if str(env.get("PIOENV") or "") in ("simulator_x4", "simulator_x3"):
         header = header_path.read_text(encoding="utf-8")
         source = source_path.read_text(encoding="utf-8")
 
+        if "#include <ctime>" not in source:
+            anchor = "#include <cstdlib>\n"
+            if anchor not in source:
+                raise RuntimeError("Simulator HalStorage.cpp time include anchor missing")
+            source = source.replace(anchor, anchor + "#include <ctime>\n", 1)
+
         if "uint64_t cardCapacityBytes() const;" not in header:
             anchor = "  bool ready() const;\n"
             if anchor not in header:
@@ -40,6 +46,16 @@ if str(env.get("PIOENV") or "") in ("simulator_x4", "simulator_x3"):
             header = header.replace(
                 anchor,
                 anchor + "  HalStorageReadStatus readFileChecked(const char *path, String &content, size_t maxBytes = 65536);\n",
+                1,
+            )
+
+        if "bool getModifyDateTime(uint16_t* date, uint16_t* time);" not in header:
+            anchor = "  uint64_t fileSize64();\n"
+            if anchor not in header:
+                raise RuntimeError("Simulator HalStorage.h fileSize64 declaration missing")
+            header = header.replace(
+                anchor,
+                anchor + "  bool getModifyDateTime(uint16_t* date, uint16_t* time);\n",
                 1,
             )
 
@@ -124,6 +140,30 @@ if str(env.get("PIOENV") or "") in ("simulator_x4", "simulator_x3"):
 """
             source = source.replace(anchor, implementation + anchor, 1)
 
+        if "bool HalFile::getModifyDateTime(" not in source:
+            anchor = "uint64_t HalFile::fileSize64() { return size(); }\n"
+            if anchor not in source:
+                raise RuntimeError("Simulator HalStorage.cpp fileSize64 definition missing")
+            implementation = """bool HalFile::getModifyDateTime(uint16_t* date, uint16_t* time) {
+  if (!impl || impl->fd < 0 || !date || !time)
+    return false;
+  struct stat info {};
+  if (fstat(impl->fd, &info) != 0)
+    return false;
+  const std::time_t modified = static_cast<std::time_t>(info.st_mtime);
+  std::tm local {};
+  if (!localtime_r(&modified, &local))
+    return false;
+  const int year = local.tm_year + 1900;
+  if (year < 1980 || year > 2107)
+    return false;
+  *date = static_cast<uint16_t>(((year - 1980) << 9) | ((local.tm_mon + 1) << 5) | local.tm_mday);
+  *time = static_cast<uint16_t>((local.tm_hour << 11) | (local.tm_min << 5) | (local.tm_sec / 2));
+  return true;
+}
+"""
+            source = source.replace(anchor, anchor + implementation, 1)
+
         header_path.write_text(header, encoding="utf-8", newline="")
         source_path.write_text(source, encoding="utf-8", newline="")
-        print("Patched simulator HalStorage with Nooir bounded-read and capacity helpers")
+        print("Patched simulator HalStorage with bounded-read, capacity, and timestamp helpers")
