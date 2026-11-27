@@ -21,7 +21,8 @@ if str(env.get("PIOENV") or "") in ("simulator_x4", "simulator_x3"):
     server_header = simulator_dir / "WebServer.h"
     wifi_header = simulator_dir / "WiFi.h"
     serial_header = simulator_dir / "HardwareSerial.h"
-    paths = (client_header, client_source, server_header, wifi_header, serial_header)
+    stubs_source = simulator_dir / "firmware_link_stubs.cpp"
+    paths = (client_header, client_source, server_header, wifi_header, serial_header, stubs_source)
 
     if not all(path.is_file() for path in paths):
         print("Simulator network compatibility: simulator dependency not installed yet")
@@ -31,6 +32,7 @@ if str(env.get("PIOENV") or "") in ("simulator_x4", "simulator_x3"):
         server_h = server_header.read_text(encoding="utf-8")
         wifi_h = wifi_header.read_text(encoding="utf-8")
         serial_h = serial_header.read_text(encoding="utf-8")
+        stubs_cpp = stubs_source.read_text(encoding="utf-8")
 
         client_h = add_after(
             client_h,
@@ -116,9 +118,19 @@ if str(env.get("PIOENV") or "") in ("simulator_x4", "simulator_x3"):
             "HardwareSerial boolean conversion",
         )
 
+        serial_stub_start = "// ---------------------------------------------------------------------------\n// MySerialImpl\n"
+        serial_stub_end = "// ---------------------------------------------------------------------------\n// uzlib checksum stubs\n"
+        if serial_stub_start in stubs_cpp:
+            start = stubs_cpp.index(serial_stub_start)
+            end = stubs_cpp.find(serial_stub_end, start)
+            if end < 0:
+                raise RuntimeError("Simulator firmware link stubs MySerialImpl section is unterminated")
+            stubs_cpp = stubs_cpp[:start] + stubs_cpp[end:]
+
         client_header.write_text(client_h, encoding="utf-8", newline="")
         client_source.write_text(client_cpp, encoding="utf-8", newline="")
         server_header.write_text(server_h, encoding="utf-8", newline="")
         wifi_header.write_text(wifi_h, encoding="utf-8", newline="")
         serial_header.write_text(serial_h, encoding="utf-8", newline="")
+        stubs_source.write_text(stubs_cpp, encoding="utf-8", newline="")
         print("Patched simulator Wi-Fi, TCP, chunked-response, and serial APIs")
