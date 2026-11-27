@@ -1,5 +1,15 @@
 # Folio Nooir Project Context
 
+## Folio Nooir 1.6.8 original-X4 development — 2026-11-26
+
+The active work is isolated on D: in `codex/folio-nooir-1.6.8-development`, based on checkpoint `f39bbd75568c74223217114825cad97c691047a5`. Follow the [dedicated 1.6.8 roadmap](docs/roadmaps/FOLIO_NOOIR_1.6.8_ORIGINAL_X4_ROADMAP.md) and [continuation checkpoint](docs/milestones/FOLIO_NOOIR_1.6.8_DEV_CONTINUATION_2026-11-26.md). The 1.6.7 official source and image remain preserved.
+
+The first increment adds deterministic, fixed-size page-edge marks within the existing Spine rendering path and advances the dynamic spine cache version from 12 to 13. It does not alter layout packing, selection geometry, thumbnails, navigation, BLE, memory thresholds, or cover faces. Simulator captures and final candidate build are pending. Do not claim device refresh or performance parity from host/emulator checks.
+
+Retain the personal 0–5 star rating in `BookStateStore`; reset preserves it. Current metadata overrides cover title, author, and synopsis only. Written personal reviews and book favorites do not exist yet and require bounded, lazy, backwards-compatible persistence design, separate from sleep-image favorites, imported metadata, and reading progress. Existing library filename sorting/search/status filters and recency shelves should be reused before adding scans or metadata filters.
+
+The 1.6.7 adaptive BLE disconnect-render-cleanup-reconnect cycle, four memory thresholds, worker-owned shutdown, command retention, event-scoped recovery, NimBLE pools, watchdog/partial-initialization risks, and physical evidence provenance remain protected. Separate host, simulator, and physical results. No release, tag, merge, push, or flash is authorized.
+
 ## Combined X4 stabilization pass — 2026-10-09
 
 The current pass keeps reclamation transition-scoped. ReadingStats entry

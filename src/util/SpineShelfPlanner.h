@@ -65,6 +65,14 @@ struct Rect {
   }
 };
 
+// Fixed-size exposed page-edge marks. The seam is empty for the subtle
+// decoration setting; at most four deterministic notches fit inside a spine.
+struct PageEdgeGeometry {
+  Rect seam{};
+  Rect notches[4]{};
+  uint8_t notchCount = 0;
+};
+
 // The Home focus frame is painted just outside a slot so erasing it cannot
 // remove the book's own edge. Keep its complete inclusive paint extent with
 // the final slot geometry so renderers and host tests agree on every border
@@ -197,6 +205,7 @@ struct ThreeRowPage {
 uint32_t stableHash(const Book& book, size_t itemIndex = 0);
 SpineStyle styleFor(const Book& book);
 SpineTone toneFor(const Book& book);
+PageEdgeGeometry pageEdgeGeometryFor(const Book& book, const Rect& spine);
 int bookWidth(const Book& book, const Rect& bounds);
 int bookHeight(const Book& book, const Rect& bounds);
 Rect shelfRect(const Page& page, const Rect& bounds);

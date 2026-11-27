@@ -1,5 +1,11 @@
 # CrossPoint Reader Roadmap
 
+## Folio Nooir 1.6.8 original-X4 development — 2026-11-26
+
+The detailed plan is the [dedicated 1.6.8 roadmap](docs/roadmaps/FOLIO_NOOIR_1.6.8_ORIGINAL_X4_ROADMAP.md). The active original-X4 work order is the dated [Folio Nooir 1.6.8 continuation](docs/milestones/FOLIO_NOOIR_1.6.8_DEV_CONTINUATION_2026-11-26.md), on `codex/folio-nooir-1.6.8-development` in the D: worktree. The 1.6.7 baseline is built and recorded, the version/profile split is verified, and the bounded Spine page-edge detail is implemented with 706/706 CTest passing. Finish the X4 simulator captures and final 1.6.8-dev C3 build before beginning personal book reviews/favorites, library organization, and per-book settings. Keep the published 1.6.7 release and all independent projects unchanged. This firmware roadmap does not authorize a release, tag, merge, push, or flash.
+
+---
+
 ## Combined X4 stabilization pass — 2026-10-09
 
 - Stats return now releases the retained RecentBooks local book/string copy at

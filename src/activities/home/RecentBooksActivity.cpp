@@ -62,7 +62,7 @@ constexpr uint32_t FOLIO_HOME_MAGIC = 0x464E484D;  // "FNHM"
 constexpr uint16_t FOLIO_HOME_VERSION = 13;
 constexpr uint16_t FOLIO_HOME_PREVIOUS_VERSION = 10;
 constexpr uint16_t FOLIO_HOME_GEOMETRY_VERSION = 11;
-constexpr uint16_t FOLIO_HOME_DYNAMIC_SPINE_VERSION = 12;
+constexpr uint16_t FOLIO_HOME_DYNAMIC_SPINE_VERSION = 13;
 constexpr uint16_t FOLIO_HOME_CAROUSEL_SLOTS_VERSION = 13;
 constexpr uint16_t FOLIO_HOME_LEGACY_VERSION = 9;
 constexpr uint16_t FOLIO_HOME_OLDEST_VERSION = 8;
@@ -501,6 +501,19 @@ void drawSpineVerticalRule(const GfxRenderer& renderer, const int x, const int y
   renderer.fillRect(x, top, thickness, bottom - top + 1, state);
 }
 
+void drawSpinePageEdgeDetail(const GfxRenderer& renderer,
+                             const SpineShelfPlanner::PageEdgeGeometry& geometry) {
+  if (geometry.seam.width > 0 && geometry.seam.height > 0) {
+    drawSpineVerticalRule(renderer, geometry.seam.x, geometry.seam.y,
+                          geometry.seam.y + geometry.seam.height - 1, false);
+  }
+  for (uint8_t index = 0; index < geometry.notchCount && index < 4; ++index) {
+    const auto& notch = geometry.notches[index];
+    if (notch.width <= 0 || notch.height <= 0) continue;
+    drawSpineHorizontalRule(renderer, notch.x, notch.x + notch.width - 1, notch.y, true, notch.height);
+  }
+}
+
 void drawSpineRectFast(const GfxRenderer& renderer, const int x, const int y, const int width,
                        const int height, const bool state) {
   if (width <= 0 || height <= 0) return;
@@ -644,6 +657,7 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
     drawSpineRectFast(renderer, rect.x + 3, rect.y + 3, rect.width - 6, rect.height - 6, true);
   }
   drawSpineBookDetails(renderer, rect, SpineShelfPlanner::styleFor(book), blackDetailsAndText);
+  drawSpinePageEdgeDetail(renderer, SpineShelfPlanner::pageEdgeGeometryFor(book, rect));
 
   const uint8_t progressPercent = book.progressPercent;
   if (progressPercent > 0 && progressPercent < 100) {

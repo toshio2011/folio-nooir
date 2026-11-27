@@ -76,6 +76,54 @@ def get_base_version(project_dir):
     return config.get('crosspoint', 'version')
 
 
+def _is_cppdefine(item, name):
+    if isinstance(item, (tuple, list)):
+        return bool(item) and item[0] == name
+    if not isinstance(item, str):
+        return False
+    candidate = item.strip()
+    if candidate.startswith('-D'):
+        candidate = candidate[2:]
+    return candidate == name or candidate.startswith(name + '=')
+
+
+def _cppdefine_value(item, name):
+    if isinstance(item, (tuple, list)):
+        return item[1] if len(item) > 1 and item[0] == name else None
+    if not isinstance(item, str):
+        return None
+    candidate = item.strip()
+    if candidate.startswith('-D'):
+        candidate = candidate[2:]
+    if candidate.startswith(name + '='):
+        return candidate.split('=', 1)[1]
+    return None
+
+
+def _dedupe_cppdefine_keep_last(env, name):
+    fields = ('CPPDEFINES', 'BUILD_FLAGS', 'CCFLAGS')
+    definitions = {field: list(env.get(field, []) or []) for field in fields}
+    matches = [(field, item) for field in fields for item in definitions[field]
+               if _is_cppdefine(item, name)]
+    for field in fields:
+        env[field] = [item for item in definitions[field] if not _is_cppdefine(item, name)]
+    if matches:
+        # PlatformIO has already parsed build flags by the time extra scripts
+        # run. Put the final profile value directly in the active compiler
+        # flags; restoring it to BUILD_FLAGS or CPPDEFINES alone can miss the
+        # command line generated for ESP-IDF component libraries.
+        value = _cppdefine_value(matches[-1][1], name)
+        env.Append(CCFLAGS=[f'-D{name}={value}'] if value is not None else [f'-D{name}'])
+
+
+def _replace_cppdefine(env, name, definition):
+    for field in ('CPPDEFINES', 'BUILD_FLAGS', 'CCFLAGS'):
+        definitions = list(env.get(field, []) or [])
+        env[field] = [item for item in definitions if not _is_cppdefine(item, name)]
+    value = _cppdefine_value(definition, name)
+    env.Append(CCFLAGS=[f'-D{name}={value}'] if value is not None else [f'-D{name}'])
+
+
 def inject_version(env):
     project_dir = env['PROJECT_DIR']
     build_sha = run_git_value(project_dir, ['rev-parse', 'HEAD'], 'build SHA')
@@ -83,10 +131,12 @@ def inject_version(env):
     # Release profiles may set a custom `nooir_version` option so the
     # embedded app descriptor does not inherit an experimental workspace label.
     base_version = get_base_version(project_dir)
+    configured_nooir_version = None
     get_project_option = getattr(env, 'GetProjectOption', None)
     if callable(get_project_option):
         try:
-            base_version = get_project_option('nooir_version') or base_version
+            configured_nooir_version = get_project_option('nooir_version')
+            base_version = configured_nooir_version or base_version
         except Exception:  # Keep older/fake build environments compatible.
             pass
     app_version = f'{base_version}+{build_sha[:8]}'
@@ -97,18 +147,17 @@ def inject_version(env):
     print(f'Nooir build SHA: {build_sha}')
     print(f'Nooir app descriptor version: {app_version}')
 
-    # Only the default environment decorates the version string. Release
-    # environments keep their configured version while still embedding the
-    # exact source commit for Device Info and artifact traceability.
+    # Release profiles can inherit a base macro and set a profile-specific
+    # one. Keep the last configured value, which is the profile's intent.
     if env['PIOENV'] != 'default':
+        _dedupe_cppdefine_keep_last(env, 'CROSSPOINT_VERSION')
         return
-
     base_version = get_base_version(project_dir)
     branch = get_git_branch(project_dir)
     short_sha = get_git_short_sha(project_dir)
     version_string = f'{base_version}-dev-{branch}-{short_sha}'
 
-    env.Append(CPPDEFINES=[('CROSSPOINT_VERSION', f'\\"{version_string}\\"')])
+    _replace_cppdefine(env, 'CROSSPOINT_VERSION', ('CROSSPOINT_VERSION', f'\\"{version_string}\\"'))
     print(f'CrossPoint build version: {version_string}')
 
 

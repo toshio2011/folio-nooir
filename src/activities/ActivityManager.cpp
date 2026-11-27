@@ -11,6 +11,10 @@
 #include <cstring>
 #include <new>
 
+#if defined(SIMULATOR)
+using UBaseType_t = unsigned int;
+#endif
+
 #include "OpdsServerStore.h"
 #include "BleInput.h"
 #include "util/BleMemoryPolicy.h"

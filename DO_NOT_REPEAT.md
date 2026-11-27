@@ -1,6 +1,6 @@
-# Do Not Repeat — Folio Nooir 1.6.7
+# Do Not Repeat — Folio Nooir
 
-Updated 2026-11-24. Read the current `HANDOFF.md` and the cumulative audit before starting work.
+Updated 2026-11-26. Read `HANDOFF.md`, `PROJECT_CONTEXT.md`, and the active roadmap before starting work. The earlier 1.6.7 items below remain historical guardrails.
 
 - Preserve `_04` BIN/ELF; never rebuild over them. Hashes and provenance are in `docs/milestones/FOLIO_NOOIR_1.6.7_X4_BLE_MILESTONE_2026-11-20.md`.
 - The owner reports physical repeated EPUB BLE recovery on the original X4. Do not repeat the `_03` pre-fix test or describe it as `_04`. The saved raw COM3 file with three runtime floor faults is the pre-fix evidence; the raw post-fix _04 capture is not present in the workspace.
@@ -27,3 +27,15 @@ Updated 2026-11-24. Read the current `HANDOFF.md` and the cumulative audit befor
 - The older November 19 candidate copy has a 5,969-file / 278,864,682-byte generated/junction/cache discrepancy. Those entries are not claimed migrated; do not treat that copy as a complete source mirror.
 - The November 18 Status Bar experiment is separately preserved and hash-verified on D:. Its 17-file patch is `D38FAC135E115B9E9F615D0E53A6C966F1FB09DAB334D5EF6A1FA626947C0638`; no full link or physical visual test exists. Do not repeat the preservation audit or integrate it blindly.
 - Use `docs/milestones/FOLIO_NOOIR_1.6.7_DEV_CONTINUATION_2026-11-24.md` for the consolidated `_02`/`_03`/`_04` history, memory thresholds, performance evidence, image hashes, risks and separate Web/S3 project states. The post-fix `_04` physical summary is owner-reported; the raw post-fix COM3 capture and BIN binding are unavailable. Do not conflate it with the archived pre-fix `_03` log.
+
+
+## 2026-11-26 — isolated 1.6.8 original-X4 development
+
+- Keep all source, builds, PlatformIO state, test data, logs, and captures for this work on D: in `D:\fatiha\side_worktrees\folio-nooir-1.6.8-development-20261126`. The base checkpoint is `f39bbd75568c74223217114825cad97c691047a5`; the official 1.6.7 source/artifacts remain untouched.
+- Continue from `docs/roadmaps/FOLIO_NOOIR_1.6.8_ORIGINAL_X4_ROADMAP.md` and `docs/milestones/FOLIO_NOOIR_1.6.8_DEV_CONTINUATION_2026-11-26.md`. Keep simulator/host claims distinct from original-X4 physical results.
+- Preserve the page-edge change as deterministic fixed-size geometry in the current Spine render path. Do not move it into per-selection thumbnail reads, add full-screen redraws, change packing/focus geometry, or copy INX Pro's large rotation/cache buffers.
+- Reuse the existing personal 0–5 rating and keep it through progress reset. Do not conflate written personal reviews/book favorites with imported metadata, reading-progress state, or sleep-image favorites. Design bounded lazy persistence before implementing them.
+- Preserve adaptive BLE thresholds/pools, worker ownership, event-scoped recovery, command retention, reader-first behavior, X3, and all existing reader formats. Do not restart the rejected threshold/cache-probe, manual BLE arm, or Status Bar experiments without new evidence.
+- Existing simulator host HAL compatibility patches live under `scripts/simulator_*.py` and patch only downloaded simulator sources. Keep production `lib/hal` semantics unchanged unless a separate firmware change is explicitly reviewed.
+- Keep the known missing `lib/hal/NooirSdSpiDiagnostics.h` Python contract failures visible; do not report 59/59 green. The watchdog and partial NimBLE initialization rollback remain unresolved; no 1.6.8 physical validation has been done.
+- No release, tag, merge, push, or physical flash as part of this development start.

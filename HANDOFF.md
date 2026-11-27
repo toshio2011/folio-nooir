@@ -1,6 +1,14 @@
 # Folio Nooir Handoff
 
-## CURRENT — 2026-11-20 cumulative integration and protected _04 milestone
+## CURRENT — 2026-11-26: 1.6.8 original-X4 development
+
+Development has started in the isolated D: worktree on `codex/folio-nooir-1.6.8-development`, based on source/docs checkpoint `f39bbd75568c74223217114825cad97c691047a5`. The active scope, 1.6.7 carryover evidence, data-store audit, INX Pro commit review, phase order, and acceptance gates are in the [1.6.8 continuation](docs/milestones/FOLIO_NOOIR_1.6.8_DEV_CONTINUATION_2026-11-26.md).
+
+The original-X4 1.6.7 baseline build succeeded in 13:09.723. Its preserved BIN is `artifacts/baseline-1.6.7-x4/firmware.bin` (6,158,688 bytes; SHA-256 `467bc67fba50be31c485387d1685f7a6dc2e08bad493925e2ce1730a2d12a6e0`). Post-change CTest passes 706/706; Python contracts pass 57/59 files across 296 cases. The two remaining import failures require absent `lib/hal/NooirSdSpiDiagnostics.h`. The fixed-size Spine page-edge detail is implemented and its planner contract passes; simulator captures and the final 1.6.8-dev C3 build remain. No physical validation, release, tag, merge, push, or flash has been performed. Do not attribute 1.6.7 `_04` physical reports to a new image.
+
+---
+
+## Historical snapshot — 2026-11-20 cumulative integration and protected _04 milestone
 
 The protected _04 BIN/ELF remain unchanged. The owner reports physical repeated EPUB BLE recovery on the original X4; the detailed results and provenance boundary are recorded in [the _04 milestone](docs/milestones/FOLIO_NOOIR_1.6.7_X4_BLE_MILESTONE_2026-11-20.md). The raw COM3 file currently saved in the _04 archive is the earlier pre-fix capture with runtime-floor faults; it is not the post-fix _04 capture. Do not conflate those records.
 

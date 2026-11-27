@@ -393,6 +393,30 @@ uint32_t stableHash(const Book& book, const size_t itemIndex) {
   return hash;
 }
 
+PageEdgeGeometry pageEdgeGeometryFor(const Book& book, const Rect& spine) {
+  PageEdgeGeometry geometry{};
+  if (spine.width < THREE_ROW_BOOK_MIN_WIDTH || spine.height < 60) return geometry;
+
+  const int top = spine.y + 8;
+  const int bottom = spine.y + spine.height - 9;
+  const int innerHeight = bottom - top + 1;
+  if (innerHeight <= 0) return geometry;
+
+  const uint8_t notchCount = book.decorationStyle == 1 ? 1 : (book.decorationStyle == 2 ? 4 : 2);
+  const int edgeX = spine.x + spine.width - 5;
+  if (book.decorationStyle != 1) geometry.seam = {edgeX, top, 1, innerHeight};
+
+  const uint32_t seed = stableHash(book, 43);
+  for (uint8_t index = 0; index < notchCount; ++index) {
+    const int offset = innerHeight * (static_cast<int>(index) + 1) / (static_cast<int>(notchCount) + 1);
+    const int jitter = static_cast<int>((seed >> (index * 3)) % 3u) - 1;
+    const int y = std::clamp(top + offset + jitter, top, bottom);
+    geometry.notches[index] = {spine.x + spine.width - 8, y, 4, 1};
+  }
+  geometry.notchCount = notchCount;
+  return geometry;
+}
+
 int bookWidth(const Book& book, const Rect& bounds) {
   const int available = std::max(1, bounds.width - kShelfInset * 2);
   if (isCoverFace(book)) {

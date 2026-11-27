@@ -210,7 +210,12 @@ bool CrossPointWebServerActivity::prepareForExit() {
     } else {
       WiFi.disconnect(false);
     }
+#if defined(SIMULATOR)
+    WiFi.mode(WIFI_MODE_NULL);
+    radioStopped = WiFi.getMode() == WIFI_MODE_NULL;
+#else
     radioStopped = WiFi.mode(WIFI_MODE_NULL);
+#endif
   }
 
   LOG_INF("WEBMEM", "owner=wifi_driver_deinit result=%s mode=%d", radioStopped ? "ok" : "failed",

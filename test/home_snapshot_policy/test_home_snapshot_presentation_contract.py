@@ -107,9 +107,10 @@ class HomeSnapshotPresentationContract(unittest.TestCase):
         restore = function_body(SOURCE, "bool RecentBooksActivity::restoreSnapshot()")
         render = function_body(SOURCE, "bool RecentBooksActivity::renderCarousel(const bool threeCover)")
         self.assertIn("FOLIO_HOME_GEOMETRY_VERSION = 11", SOURCE)
-        self.assertIn("FOLIO_HOME_DYNAMIC_SPINE_VERSION = 12", SOURCE)
+        self.assertIn("FOLIO_HOME_DYNAMIC_SPINE_VERSION = 13", SOURCE)
         self.assertIn("includeSpineDynamic", key_body)
-        self.assertIn("const bool finished = state ? state->status == BookStatus::Finished", key_body)
+        self.assertIn("const auto progress = bookProgress(book);", key_body)
+        self.assertIn("const uint8_t status = state ? static_cast<uint8_t>(state->status) : 0;", key_body)
         self.assertIn("version >= FOLIO_HOME_GEOMETRY_VERSION", restore)
         self.assertIn("HomeSnapshotPolicy::spinePageStructureMatches", restore)
         self.assertIn("savedGeometryValid && currentGeometryAvailable", restore)
@@ -219,8 +220,11 @@ class HomeSnapshotPresentationContract(unittest.TestCase):
         visual_key = function_body(SOURCE, "uint64_t RecentBooksActivity::bookCoverVisualKey(")
         restore = function_body(SOURCE, "bool RecentBooksActivity::restoreSnapshot()")
         render = function_body(SOURCE, "bool RecentBooksActivity::renderCarousel(const bool threeCover)")
-        for field in ("book.title", "book.author", "book.coverBmpPath", "book.progressPercent"):
+        for field in ("book.title", "book.author", "book.coverBmpPath"):
             self.assertIn(field, visual_key)
+        self.assertIn("const auto progress = bookProgress(book);", visual_key)
+        self.assertIn("hashBytes(hash, &progress.percent, sizeof(progress.percent));", visual_key)
+        self.assertIn("hashBytes(hash, &progress.finished, sizeof(progress.finished));", visual_key)
         self.assertIn("savedSelectedPathKey == hashText(book.path)", restore)
         self.assertIn("HomeSnapshotPolicy::slotNeedsPatch", render)
 

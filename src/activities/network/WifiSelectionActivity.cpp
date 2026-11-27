@@ -96,7 +96,12 @@ void WifiSelectionActivity::onExit() {
     // firmware/network configuration; disconnect and turn off the radio so
     // the WiFi driver and scan allocations can be reclaimed before BLE rearm.
     WiFi.disconnect(false, false);
+#if defined(SIMULATOR)
+    WiFi.mode(WIFI_OFF);
+    const bool wifiStopped = WiFi.getMode() == WIFI_OFF;
+#else
     const bool wifiStopped = WiFi.mode(WIFI_OFF);
+#endif
     LOG_INF("WIFI", "wifi_stop result=%d mode=%d", wifiStopped ? 1 : 0, static_cast<int>(WiFi.getMode()));
   }
 

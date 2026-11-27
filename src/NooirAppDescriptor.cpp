@@ -1,3 +1,4 @@
+#if defined(ESP_PLATFORM)
 // Replace the generic descriptor in the shared precompiled Arduino/ESP-IDF
 // archive with this application's version and build identity. The framework
 // definition is weak; this strong definition makes esptool, OTA metadata, and
@@ -27,3 +28,4 @@ extern __attribute__((used, section(".rodata_desc"))) const esp_app_desc_t esp_a
     .mmu_page_size = 31 - __builtin_clz(CONFIG_MMU_PAGE_SIZE),
 };
 }
+#endif  // ESP_PLATFORM

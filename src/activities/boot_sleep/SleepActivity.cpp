@@ -883,7 +883,12 @@ void SleepActivity::onEnter() {
   if (WiFi.getMode() != WIFI_MODE_NULL) {
     WiFi.scanDelete();
     WiFi.disconnect(false, false);
+#if defined(SIMULATOR)
+    WiFi.mode(WIFI_MODE_NULL);
+    const bool wifiStopped = WiFi.getMode() == WIFI_MODE_NULL;
+#else
     const bool wifiStopped = WiFi.mode(WIFI_MODE_NULL);
+#endif
     LOG_INF("SLEEP", "wifi_quiesced result=%d mode=%d previous_mode=%d free=%u largest=%u",
             wifiStopped ? 1 : 0, static_cast<int>(WiFi.getMode()), wifiModeBeforeSleep,
             static_cast<unsigned>(ESP.getFreeHeap()), static_cast<unsigned>(ESP.getMaxAllocHeap()));

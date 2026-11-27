@@ -34,6 +34,7 @@ if str(env.get("PIOENV") or "") in ("simulator_x4", "simulator_x3"):
   bool hasUsableTime() const;
   bool restoreFromEpoch(int64_t epoch);
   uint32_t getDateKey() const;
+  bool setUtcEpoch(int64_t epoch);
 """
 
         if "bool hasUsableTime() const;" not in header:
@@ -122,6 +123,29 @@ bool HalClock::restoreFromEpoch(const int64_t epoch) {
                 if anchor not in source:
                     raise RuntimeError("Simulator HalClock changed: setUtcTime API missing")
                 source = source.replace(anchor, definitions + anchor, 1)
+
+        # The device synchronization service expects this API. The simulator
+        # uses the host wall clock, which this compatibility method must not set.
+        # Relocate the declaration after the complete formatTime declaration;
+        # its parameters span multiple lines in the current host HAL.
+        header = re.sub(
+            r"(?m)^[ \t]*bool[ \t]+setUtcEpoch[ \t]*\([ \t]*int64_t[ \t]+epoch[ \t]*\);[ \t]*\r?\n?",
+            "",
+            header,
+        )
+        match = re.search(r"(?m)^[ \t]*bool[ \t]+formatTime[ \t]*\(", header)
+        if not match:
+            raise RuntimeError("Simulator HalClock changed: formatTime declaration missing")
+        semicolon = header.find(";", match.start())
+        if semicolon < 0:
+            raise RuntimeError("Simulator HalClock changed: formatTime declaration incomplete")
+        header = header[:semicolon + 1] + "\n  bool setUtcEpoch(int64_t epoch);\n" + header[semicolon + 1:].lstrip("\r\n")
+        if not re.search(r"bool\s+HalClock::setUtcEpoch\s*\(", source):
+            match = re.search(r"bool\s+HalClock::formatTime\s*\(", source)
+            if not match:
+                raise RuntimeError("Simulator HalClock changed: formatTime definition missing")
+            definition = "bool HalClock::setUtcEpoch(const int64_t epoch) {\n  return epoch > 100000;\n}\n\n"
+            source = source[:match.start()] + definition + source[match.start():]
 
         header_path.write_text(header, encoding="utf-8", newline="")
         source_path.write_text(source, encoding="utf-8", newline="")

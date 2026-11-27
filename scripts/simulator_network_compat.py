@@ -1,0 +1,116 @@
+"""Fill the small current-network API gaps in the native simulator HAL."""
+
+from pathlib import Path
+
+Import("env")  # noqa: F821 -- provided by PlatformIO
+
+
+def add_after(text, anchor, addition, description):
+    if addition.strip() in text:
+        return text
+    if anchor not in text:
+        raise RuntimeError(f"Simulator network compatibility: missing {description} anchor")
+    return text.replace(anchor, anchor + addition, 1)
+
+
+if str(env.get("PIOENV") or "") in ("simulator_x4", "simulator_x3"):
+    project_dir = Path(env.subst("$PROJECT_DIR"))
+    simulator_dir = project_dir / ".pio" / "libdeps" / str(env.get("PIOENV")) / "simulator" / "src"
+    client_header = simulator_dir / "NetworkClient.h"
+    client_source = simulator_dir / "NetworkClient.cpp"
+    server_header = simulator_dir / "WebServer.h"
+    wifi_header = simulator_dir / "WiFi.h"
+    serial_header = simulator_dir / "HardwareSerial.h"
+    paths = (client_header, client_source, server_header, wifi_header, serial_header)
+
+    if not all(path.is_file() for path in paths):
+        print("Simulator network compatibility: simulator dependency not installed yet")
+    else:
+        client_h = client_header.read_text(encoding="utf-8")
+        client_cpp = client_source.read_text(encoding="utf-8")
+        server_h = server_header.read_text(encoding="utf-8")
+        wifi_h = wifi_header.read_text(encoding="utf-8")
+        serial_h = serial_header.read_text(encoding="utf-8")
+
+        client_h = add_after(
+            client_h,
+            "  virtual uint8_t connected();\n",
+            "  int fd() const;\n",
+            "NetworkClient::connected",
+        )
+        client_cpp = add_after(
+            client_cpp,
+            "uint8_t NetworkClient::connected() { return (impl_ && impl_->fd >= 0) ? 1 : 0; }\n",
+            "\nint NetworkClient::fd() const { return impl_ ? impl_->fd : -1; }\n",
+            "NetworkClient::connected definition",
+        )
+        server_h = add_after(
+            server_h,
+            "  NetworkClient client();\n",
+            r'''  void chunkResponseBegin(const char *contentType) {
+    sendHeader("Transfer-Encoding", "chunked");
+    setContentLength(CONTENT_LENGTH_UNKNOWN);
+    send(200, contentType, "");
+  }
+  void chunkResponseEnd() {
+    NetworkClient activeClient = client();
+    activeClient.write("0\r\n\r\n");
+  }
+''',
+            "WebServer::client",
+        )
+
+        event_declarations = (
+            "using arduino_event_id_t = int;\n"
+            "constexpr arduino_event_id_t ARDUINO_EVENT_WIFI_STA_GOT_IP = 1;\n"
+            "constexpr arduino_event_id_t ARDUINO_EVENT_WIFI_STA_DISCONNECTED = 2;\n"
+        )
+        wifi_h = wifi_h.replace(event_declarations, "")
+        mode_marker = "\nenum wifi_mode_t {\n"
+        if mode_marker not in wifi_h:
+            raise RuntimeError("Simulator network compatibility: WiFi mode enum missing")
+        wifi_h = wifi_h.replace(
+            mode_marker,
+            "\n" + event_declarations + mode_marker.lstrip("\n"),
+            1,
+        )
+        class_start = wifi_h.find("class WiFiClass")
+        public_index = wifi_h.find("public:\n", class_start)
+        if class_start < 0 or public_index < 0:
+            raise RuntimeError("Simulator network compatibility: WiFiClass public section missing")
+        event_method = (
+            "  template <typename Callback>\n"
+            "  void onEvent(Callback callback, arduino_event_id_t eventId) {\n"
+            "    (void)callback;\n"
+            "    (void)eventId;\n"
+            "  }\n"
+        )
+        if "void onEvent(Callback callback" not in wifi_h:
+            insert_at = public_index + len("public:\n")
+            wifi_h = wifi_h[:insert_at] + event_method + wifi_h[insert_at:]
+
+        serial_h = add_after(
+            serial_h,
+            "#include <cstdio>\n",
+            "#include <cstdarg>\n",
+            "HardwareSerial cstdio include",
+        )
+        serial_h = add_after(
+            serial_h,
+            "  operator bool() const { return true; }\n",
+            "  int vprintf(const char *format, va_list args) {\n"
+            "    if (!format) return 0;\n"
+            "    char buffer[1024];\n"
+            "    const int count = std::vsnprintf(buffer, sizeof(buffer), format, args);\n"
+            "    if (count > 0) std::cerr << buffer;\n"
+            "    return count;\n"
+            "  }\n",
+            "HardwareSerial boolean conversion",
+        )
+
+        client_header.write_text(client_h, encoding="utf-8", newline="")
+        client_source.write_text(client_cpp, encoding="utf-8", newline="")
+        server_header.write_text(server_h, encoding="utf-8", newline="")
+        wifi_header.write_text(wifi_h, encoding="utf-8", newline="")
+        serial_header.write_text(serial_h, encoding="utf-8", newline="")
+        print("Patched simulator Wi-Fi, TCP, chunked-response, and serial APIs")

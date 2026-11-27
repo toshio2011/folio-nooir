@@ -20,10 +20,12 @@ simulator target. In the current Windows environment, simulator validation is
 blocked before compilation when `sdl2-config` is unavailable; use WSL/Linux for
 the supported simulator workflow.
 
-The simulator replaces `lib/hal` with its host HAL. Nooir-specific clock, PNG,
-String, and X3 input compatibility is applied by the small project-side
-scripts in `scripts/simulator_*.py`; those scripts remain separate from
-production HAL code. This is necessary because the upstream simulator
+The simulator replaces `lib/hal` with its host HAL. Nooir-specific clock,
+checked storage-read, ESP heap, PNG, String, and X3 input compatibility is
+applied by the small project-side scripts in `scripts/simulator_*.py` and
+`simulator_compat/`; those shims remain separate from production HAL code. The
+simulator SD-capacity display reflects the backing host filesystem, not a
+physical SD card. This is necessary because the upstream simulator
 documents that consumers with a diverged HAL need a matching compatibility
 layer.
 
@@ -180,16 +182,12 @@ or outside the reader, A/D do nothing.
 
 ## Repeatable host smoke checks
 
-The simulator also accepts scripted input and screenshots. These exercise the
-same application and host-HAL paths without adding a simulator-only app or a
-new test-data format:
-
-```bash
-mkdir -p qa-artifacts
-CROSSPOINT_SIM_INPUT_SCRIPT='900:DOWN;1300:ENTER;3000:DOWN;3600:ESCAPE;5000:QUIT' \
-CROSSPOINT_SIM_SCREENSHOTS='2600:./qa-artifacts/reader.bmp;4400:./qa-artifacts/home.bmp' \
-  .pio/build/simulator_x4/program
-```
+The pinned simulator revision accepts keyboard input through its SDL window.
+It does not implement the `CROSSPOINT_SIM_INPUT_SCRIPT` or
+`CROSSPOINT_SIM_SCREENSHOTS` environment hooks, so use the keyboard controls
+above and capture the simulator window with the desktop screenshot tool.
+Deterministic layout checks can point `CROSSPOINT_SIM_SD` at separate fixture
+directories containing their own books and `.crosspoint/settings.json`.
 
 Use this bounded manual sequence for X4 and X3: boot → home → Recent/Finished
 → open an EPUB → turn forward and backward → reader menu → exit to home →

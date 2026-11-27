@@ -15,7 +15,13 @@ Import("env")  # noqa: F821  -- provided by PlatformIO
 
 def patch_png_header(text):
     if "isInterlaced(" in text:
-        return text, "already provides isInterlaced()"
+        if "getLastError(" in text:
+            return text, "already provides interlace and error queries"
+        anchor = "  int getHeight() const { return image_.height; }\n"
+        if anchor not in text:
+            return None, "PNGdec height query missing"
+        text = text.replace(anchor, anchor + "  int getLastError() const { return 0; }\n", 1)
+        return text, "added host getLastError() placeholder"
 
     declaration = "  int isInterlaced() const { return interlaced_ ? 1 : 0; }\n"
     marker = "// Folio Nooir simulator PNG compatibility"
@@ -73,7 +79,12 @@ def patch_png_header(text):
         "  }\n",
         1,
     )
-    return text, "patched with IHDR interlace detection"
+    if "getLastError(" not in text:
+        anchor = "  int getHeight() const { return image_.height; }\n"
+        if anchor not in text:
+            return None, "PNGdec height query missing"
+        text = text.replace(anchor, anchor + "  int getLastError() const { return 0; }\n", 1)
+    return text, "patched with interlace detection and host last-error placeholder"
 
 
 simulator_env = str(env.get("PIOENV") or "")

@@ -71,7 +71,13 @@ CrossPointWebServer* wsInstance = nullptr;
 
 bool sendBoundedJsonChunk(void* context, const char* bytes, const size_t length) {
   auto* webServer = static_cast<WebServer*>(context);
+#if defined(SIMULATOR)
+  if (!webServer) return false;
+  NetworkClient activeClient = webServer->client();
+  return writeBoundedWebChunk(activeClient, bytes, length);
+#else
   return webServer && writeBoundedWebChunk(webServer->client(), bytes, length);
+#endif
 }
 
 template <size_t BufferSize>

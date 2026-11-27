@@ -13,10 +13,14 @@
 #include <HalTiltSensor.h>
 #include <I18n.h>
 #include <Logging.h>
+#if !defined(SIMULATOR)
 #include <SdFat.h>
+#endif
 #include <SPI.h>
 #include <WiFi.h>
+#if !defined(SIMULATOR)
 #include <esp_system.h>
+#endif
 #include <builtinFonts/all.h>
 
 #include <cstring>

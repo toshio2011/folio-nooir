@@ -378,6 +378,55 @@ TEST(SpineShelfPlanner, TonesAreDeterministicAndBounded) {
   EXPECT_TRUE(sawDarkGray);
 }
 
+TEST(SpineShelfPlanner, PageEdgeDetailIsStableBoundedAndDecorationAware) {
+  SpineShelfPlanner::Book book{};
+  book.key = "/books/page-edge.epub";
+  book.visualSeed = 0x1a2b3c4du;
+  const Rect spine{100, 30, 28, 72};
+
+  book.decorationStyle = 1;
+  const auto subtle = SpineShelfPlanner::pageEdgeGeometryFor(book, spine);
+  const auto subtleAgain = SpineShelfPlanner::pageEdgeGeometryFor(book, spine);
+  EXPECT_EQ(subtle.notchCount, 1);
+  EXPECT_EQ(subtle.seam.width, 0);
+  EXPECT_EQ(subtle.notches[0].x, subtleAgain.notches[0].x);
+  EXPECT_EQ(subtle.notches[0].y, subtleAgain.notches[0].y);
+
+  book.decorationStyle = 0;
+  const auto balanced = SpineShelfPlanner::pageEdgeGeometryFor(book, spine);
+  EXPECT_EQ(balanced.notchCount, 2);
+  EXPECT_EQ(balanced.seam.width, 1);
+  EXPECT_EQ(balanced.seam.height, spine.height - 16);
+
+  book.decorationStyle = 2;
+  const auto expressive = SpineShelfPlanner::pageEdgeGeometryFor(book, spine);
+  EXPECT_EQ(expressive.notchCount, 4);
+  EXPECT_EQ(expressive.seam.width, 1);
+
+  const auto expectInsideSpine = [&spine](const SpineShelfPlanner::PageEdgeGeometry& geometry) {
+    for (uint8_t index = 0; index < geometry.notchCount; ++index) {
+      const auto& notch = geometry.notches[index];
+      EXPECT_GE(notch.x, spine.x + spine.width - 8);
+      EXPECT_LE(notch.x + notch.width, spine.x + spine.width - 4);
+      EXPECT_GE(notch.y, spine.y + 8);
+      EXPECT_LE(notch.y + notch.height, spine.y + spine.height - 8);
+      EXPECT_GT(notch.x, spine.x + spine.width / 2);
+    }
+    if (geometry.seam.width > 0) {
+      EXPECT_GE(geometry.seam.x, spine.x + spine.width - 8);
+      EXPECT_LT(geometry.seam.x + geometry.seam.width, spine.x + spine.width);
+      EXPECT_GE(geometry.seam.y, spine.y + 8);
+      EXPECT_LE(geometry.seam.y + geometry.seam.height, spine.y + spine.height - 8);
+    }
+  };
+  expectInsideSpine(subtle);
+  expectInsideSpine(balanced);
+  expectInsideSpine(expressive);
+
+  EXPECT_EQ(SpineShelfPlanner::pageEdgeGeometryFor(book, Rect{0, 0, 27, 120}).notchCount, 0);
+  EXPECT_EQ(SpineShelfPlanner::pageEdgeGeometryFor(book, Rect{0, 0, 28, 59}).notchCount, 0);
+}
+
 TEST(SpineShelfPlanner, EmptyAndSmallCollectionsRemainBounded) {
   const auto input = books();
   const Page empty = SpineShelfPlanner::pageForSelection(input.data(), 0, 0, kWideShelf);

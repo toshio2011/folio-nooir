@@ -1309,7 +1309,10 @@ void EpubReaderActivity::reportReaderQuiescent(const char* reason) {
         !section->isBuilding() && !exitHomePending && !pendingPageTurns.hasPending() &&
         !qualityRecoveryPending.load(std::memory_order_acquire) && !loadingUiPending && !loadingUiRenderArmed &&
         !activityManager.hasPendingRenderWork() &&
-        !readerSurvivalStopRequested.load(std::memory_order_acquire) && activityManager.bluetoothShouldBeActive();
+#if FREEINK_CAP_BLE_HID_HOST && NOOIR_BLE_READER_COEXISTENCE
+        !readerSurvivalStopRequested.load(std::memory_order_acquire) &&
+#endif
+        activityManager.bluetoothShouldBeActive();
     if (bleinput::clearEpubIdleBleRuntimeFloorFaultAfterRender(true, readerQuiescent)) {
       LOG_INF("EPUBBLE", "stage=runtime_recovery_rearmed reason=completed_render spine=%d page=%d",
               currentSpineIndex, section ? section->currentPage : nextPageNumber);
