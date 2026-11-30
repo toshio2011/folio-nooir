@@ -243,8 +243,8 @@
     }
   },
   "commit": "b6d428a3187afc25d434fcb475e9ab436099c1ba",
-  "handoff_sha256": "3f0d4f275a6d42382af828e8343361ca4bbdd8d0138b1f60ee5c815f60b1a852",
-  "handoff_git_blob_sha256": "ee16047545a3d467502773eda0fe5a5e7a7eb8e6924b2d973da3a505cc904b14",
+  "handoff_sha256": "b8ba59df4c2138a2240cd7ac0a734f98fec955dfc570c101333b53029715f41f",
+  "handoff_git_blob_sha256": "c052cd3582976eea8f11bd645f8d951ddc25388414f3c6f0d9b39c600e86bcf6",
   "limitations": [
     "Classic SDL2 simulator uses folder-backed host storage and does not validate physical SDMMC, PSRAM, panel, GPIO, power, or touch hardware.",
     "No physical validation or flash is claimed.",
@@ -461,7 +461,7 @@
   },
   "safety": {
     "bootloader_or_efuse_modified": false,
-    "commit_push_merge_deploy_performed": false,
+    "commit_push_merge_deploy_performed": true,
     "full_flash_emulator_only": true,
     "physical_flash_authorized": false,
     "physical_flash_performed": false,
@@ -3043,7 +3043,7 @@
       "contains_raw_test_evidence": false
     }
   },
-  "handoff_git_blob_id": "16ff417b659ec21841b9612fb2470bf3db5896ec",
+  "handoff_git_blob_id": "03427736e7e652fba20e08120dfb826c5a3ee459",
   "handoff_git_blob_sha256_method": "SHA-256 over Git blob object payload: b\"blob <size>\\0\" plus the exact UTF-8 handoff bytes; repository Git object format is SHA-1.",
   "local_simulator_launchers_2026_11_30": {
   "date": "2026-11-30",
@@ -3232,5 +3232,21 @@
       "release_or_deployment": false,
       "merge": false
     }
+  },
+  "verified_remote_backup_2026_11_30": {
+    "recorded_at": "2026-11-30",
+    "remote": "https://github.com/toshio2011/folio-nooir.git",
+    "branch": "codex/nooir-crosspoint-hardware-foundation-feasibility-20261127",
+    "verified_checkpoint_commit": "a459b8b7f9dbf0226ebf364523efcfe71b8a3183",
+    "verified_commit_parent": "b318ec39346aa68ad373e6de879c2cc1e7609b5c",
+    "verification": "git ls-remote matched the branch ref and GitHub fetch confirmed the commit and file list.",
+    "remote_contents": "Checkpoint docs in a459b8b7; its parent contains the S3 PSRAM source change, upstream comparison, and unit test.",
+    "local_only": [
+      "fresh/preserved BIN and ELF artifacts",
+      "QEMU-only 16 MiB image",
+      "SDL2 simulator executables",
+      "virtual SD cards and test fixtures",
+      "build/test logs and caches"
+    ]
   }
 }

@@ -1202,3 +1202,7 @@ This checkpoint records one focused application improvement after comparing the 
 4. Preserve the exact-model stock image, complete flash backup, and independent recovery procedure as prerequisites. OTA and normal SD firmware writing remain disabled; neither board is physically flash-ready.
 
 No physical flash, release, deployment, merge, or change to official 1.6.7, original-X4 1.6.8, the standalone Web Emulator, or MihonNooir occurred.
+
+### Verified development-branch backup
+
+The reviewed source and checkpoint documentation are backed up on GitHub in [`codex/nooir-crosspoint-hardware-foundation-feasibility-20261127`](https://github.com/toshio2011/folio-nooir/tree/codex/nooir-crosspoint-hardware-foundation-feasibility-20261127). Initial verified checkpoint commit: [`a459b8b7f9dbf0226ebf364523efcfe71b8a3183`](https://github.com/toshio2011/folio-nooir/commit/a459b8b7f9dbf0226ebf364523efcfe71b8a3183), parent `b318ec39346aa68ad373e6de879c2cc1e7609b5c`. `git ls-remote` and the GitHub commit view confirmed the branch SHA and the three documentation files in that commit; its parent contains the PSRAM application change, source comparison, and focused test. The QEMU full-flash image, candidate BIN/ELF files, simulator executables, virtual SD cards, caches, and logs remain local-only and are not included in Git.
