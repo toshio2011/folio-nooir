@@ -243,8 +243,8 @@
     }
   },
   "commit": "b6d428a3187afc25d434fcb475e9ab436099c1ba",
-  "handoff_sha256": "67bc1330719781c288cf55a409453315ee7cc1ca1f608a827ade82baa9383c3b",
-  "handoff_git_blob_sha256": "a91c650c3e5ba6403c3f8fe633f2f3e48b602a8bb9b91db4ceefa6bad657bd68",
+  "handoff_sha256": "3f0d4f275a6d42382af828e8343361ca4bbdd8d0138b1f60ee5c815f60b1a852",
+  "handoff_git_blob_sha256": "ee16047545a3d467502773eda0fe5a5e7a7eb8e6924b2d973da3a505cc904b14",
   "limitations": [
     "Classic SDL2 simulator uses folder-backed host storage and does not validate physical SDMMC, PSRAM, panel, GPIO, power, or touch hardware.",
     "No physical validation or flash is claimed.",
@@ -1216,7 +1216,7 @@
     "Exercise Home, Library, EPUB first page, next/previous, exit, progress reopen, deep sleep, button wake, and repeated transitions while monitoring reset/brownout/heap/card integrity.",
     "Keep OTA unavailable until image/manifest, partition/rollback state, and external recovery are reviewed and tested."
   ],
-  "workstream_status": "LOCAL SIMULATOR LAUNCHERS READY — awaiting user exploration; physical validation remains open.",
+  "workstream_status": "S3 HARDWARE PARITY — bounded XTC PSRAM fallback implemented and focused suite passed; fresh firmware build blocked before compile by D: WSL dependency scanning; physical validation open.",
   "closing_checkpoint": {
     "date": "2026-11-13",
     "status": "PAUSED — awaiting physical hardware testing or a concrete Web Emulator integration requirement",
@@ -3043,7 +3043,7 @@
       "contains_raw_test_evidence": false
     }
   },
-  "handoff_git_blob_id": "8ef02050e67f8409fecebad578e453ad467d99ac",
+  "handoff_git_blob_id": "16ff417b659ec21841b9612fb2470bf3db5896ec",
   "handoff_git_blob_sha256_method": "SHA-256 over Git blob object payload: b\"blob <size>\\0\" plus the exact UTF-8 handoff bytes; repository Git object format is SHA-1.",
   "local_simulator_launchers_2026_11_30": {
   "date": "2026-11-30",
@@ -3123,5 +3123,114 @@
     "Automated screenshot testing stops here for user exploration"
   ],
   "git": "No commit or push was made; local modifications are intended for review."
-}
+},
+  "hardware_feature_parity_2026_11_30": {
+    "recorded_at": "2026-11-30",
+    "worktree": "D:\\fatiha\\side\\_worktrees\\nooir-hardware-foundation-feasibility-20261127",
+    "branch": "codex/nooir-crosspoint-hardware-foundation-feasibility-20261127",
+    "source_commit": "b318ec39346aa68ad373e6de879c2cc1e7609b5c",
+    "launcher_and_host_compatibility_commit": "de97549e9bf663bc59c26650e91173370029a4c2",
+    "comparison_document": "docs/X4_S3_UPSTREAM_IMPLEMENTATION_COMPARISON_2026-11-30.md",
+    "upstream_commits": {
+      "crosspoint": "4ad46a1875eb082edada02615940b9f195944537",
+      "crossink": "d53849e1c620b7d600d9fe02b544fdf1534d4f51",
+      "freeink_sdk_main": "57cd928e7e2e59c109b4389d708e24633be8c7e5",
+      "nooir_freeink_sdk_pin": "de19f154ef0963879592f3baf6da68606122797c",
+      "inx_pro": "a867164cd13c29efadd424587cbd350d907286e9"
+    },
+    "implementation": {
+      "summary": "On S3 only, permit bounded XTC/XTCH thumbnail scratch arrays to fall back to 8-bit PSRAM after normal internal allocation preflight fails and internal reserve/largest-block margins remain sufficient.",
+      "files": [
+        "lib/Xtc/Xtc.cpp",
+        "lib/Xtc/XtcThumbnailStream.h",
+        "test/xtc_thumbnail_stream/XtcThumbnailStreamTest.cpp"
+      ],
+      "unchanged": "C3 and SDL2 remain internal malloc; no framebuffer, decoder, font, library cache, storage scan, reader, redraw, refresh, or device-profile policy changed.",
+      "workspace_bytes": 26694,
+      "largest_single_allocation_bytes": 18150
+    },
+    "focused_test": {
+      "name": "XtcThumbnailStreamTest",
+      "result": "PASS 12/12",
+      "duration_ms": 8,
+      "log": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-psram-xtc-20261130\\xtc-thumbnail-test-rerun-02.log",
+      "log_sha256": "bdaea071551da81aa7d8b8ed84642516535a0afc9edbd06118496ee7e8812927",
+      "evidence": "Allocation policy and bounds only; runtime PSRAM pool selection and thumbnail speed not observed."
+    },
+    "firmware_builds": {
+      "pro": {
+        "environment": "nooir167_x4pro",
+        "attempt": "attempt03",
+        "state": "Interrupted before source compilation after 25m13s at SCons dependency scan",
+        "blocking_detail": "SCons process remained in D state at p9_client_rpc while reading the D: WSL mount; 15-second sample added about 190 KiB of reads and no .pio build files appeared.",
+        "packages": "PlatformIO platform 55.3.37; Arduino-ESP32 3.3.7; ESP-IDF libs 5.5.0+sha.87912cd291; esptool 5.1.2; Xtensa 14.2.0+20251107",
+        "log": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-psram-xtc-20261130\\pro\\attempt03\\logs\\build.log",
+        "log_sha256": "b9d19174646415fa6ae472c3c97d06559e813227c7138e31aad23c1aeae21925",
+        "output_folder": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-psram-xtc-20261130\\pro\\attempt03\\artifacts",
+        "output_folder_empty": true,
+        "compile_started": false,
+        "failure_class": "D:-mount/WSL dependency scan stall, not source compile error"
+      },
+      "classic": {
+        "environment": "nooir167_x4classic",
+        "state": "Not started",
+        "reason": "Pro dependency scan stalled before compilation; no output artifact created."
+      }
+    },
+    "preserved_candidate_pairs": {
+      "pro": {
+        "bin": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\reference-artifacts\\nooir-de19-x4pro\\folio-nooir-v1.6.7-x4pro-sdk-de19-EXPERIMENTAL.bin",
+        "bin_bytes": 5781792,
+        "bin_sha256": "2e5d13ee5347db71325ace83c8171047af54b02095344a65056a04e3266b2d43",
+        "elf": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\reference-artifacts\\nooir-de19-x4pro\\folio-nooir-v1.6.7-x4pro-sdk-de19-EXPERIMENTAL.elf",
+        "elf_bytes": 93943240,
+        "elf_sha256": "683a6e62105158b60ae8011d04c1ea11329845a24ae8cd655d5e9d40080bfddc"
+      },
+      "classic": {
+        "bin": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\reference-artifacts\\nooir-de19-x4classic\\folio-nooir-v1.6.7-x4classic-sdk-de19-EXPERIMENTAL.bin",
+        "bin_bytes": 5772336,
+        "bin_sha256": "479816c14b1a1d8654972e1b0c809011e2d6dd69fd134e8a03739367a9d55d33",
+        "elf": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\reference-artifacts\\nooir-de19-x4classic\\folio-nooir-v1.6.7-x4classic-sdk-de19-EXPERIMENTAL.elf",
+        "elf_bytes": 93599836,
+        "elf_sha256": "890e7f32ae8378db538122e3e7cb8c22b8333a7966aeb8047ad73ca76ca2ebae"
+      }
+    },
+    "qemu_full_flash": {
+      "sha256": "a3ee6293c3cbd524fd0f462aa71413628c59aaec687e5b0cca25bc9e48239725",
+      "use": "QEMU ONLY — NOT FOR PHYSICAL FLASHING"
+    },
+    "simulator": {
+      "source_and_launcher_commit": "de97549e9bf663bc59c26650e91173370029a4c2",
+      "current_worktree_pro_executable_present": false,
+      "current_worktree_classic_executable_present": false,
+      "prior_expected_pro_sha256": "06f8136e264a6a3bfb97fbcb9b90f78076dfdb67b2eff0abd02c56c475513139",
+      "prior_expected_classic_sha256": "ada23e8deff9c97f690b8349303183828c73da01e1776e03389df990955829a7",
+      "older_classic_binary_not_reused_sha256": "036bab3fff5d47f627b641358d372463b0486b908efb475e0b8bc1c358b86ec7",
+      "virtual_cards_fixtures_and_logs_preserved": true,
+      "screenshot_or_simulator_tests_repeated": false
+    },
+    "existing_sdk_working_tree_edit": {
+      "submodule": "freeink-sdk-s3",
+      "path": "libs/hardware/UsbMassStorage/src/UsbMassStorage.cpp",
+      "description": "Uncommitted watchdog-yielded MSC transfer and sync behavior edit, present before this checkpoint; preserved without modification and excluded from the reviewed commit.",
+      "staged": false,
+      "firmware_compile_reached_this_file": false
+    },
+    "limitations": [
+      "No fresh Pro or Classic BIN/ELF produced in this checkpoint.",
+      "Runtime selection of the PSRAM thumbnail pool and latency remain unverified.",
+      "Classic firmware execution still lacks a Classic QEMU machine; SDL2 is host-only.",
+      "Physical panel, touch/buttons, SDMMC/MSC ownership, PSRAM training, battery/charging, RTC, IMU, sleep/wake, and recovery still require hardware.",
+      "OTA and ordinary SD firmware write paths remain disabled; neither experimental build is physically flash-ready."
+    ],
+    "safety": {
+      "physical_flash": false,
+      "official_1_6_7_modified": false,
+      "original_x4_1_6_8_modified": false,
+      "standalone_web_emulator_modified": false,
+      "mihon_nooir_modified": false,
+      "release_or_deployment": false,
+      "merge": false
+    }
+  }
 }

@@ -1175,3 +1175,30 @@ The in-session screenshot is a launch smoke image, not a visual regression suite
 - No published firmware, standalone Web Emulator website, original X4 1.6.8 project, or physical device was modified. No release, commit, push, merge, or deployment occurred.
 
 The next step is personal exploration through the menu or individual launchers. Stop automated screenshot runs here. Resume engineering only for a specific device issue or integration need; keep physical validation gated on a model-matched backup and independently verified recovery path.
+
+## 2026-11-30 S3 hardware parity improvement checkpoint — bounded thumbnail PSRAM fallback
+
+This checkpoint records one focused application improvement after comparing the current Nooir candidate with CrossPoint, CrossInk, FreeInk SDK, and INX Pro. The full source-level feature matrix, classifications, and upstream commit links are in [X4_S3_UPSTREAM_IMPLEMENTATION_COMPARISON_2026-11-30.md](docs/X4_S3_UPSTREAM_IMPLEMENTATION_COMPARISON_2026-11-30.md).
+
+- Workspace: `D:\fatiha\side\_worktrees\nooir-hardware-foundation-feasibility-20261127`
+- Branch: `codex/nooir-crosspoint-hardware-foundation-feasibility-20261127`
+- Application change: commit `b318ec39346aa68ad373e6de879c2cc1e7609b5c` adds an S3-only, reserve-bounded PSRAM fallback for temporary XTC/XTCH thumbnail conversion workspace in `lib/Xtc/Xtc.cpp`. Existing internal allocation remains first choice; C3 and SDL2 remain on internal `malloc`. No framebuffer, reader, storage, cache format, page redraw, refresh, or device capability policy changed.
+- Focused unit suite passed 12/12 in 8 ms. The 480×800 to 132×220 test workspace is 26,694 bytes, with an 18,150-byte largest allocation. Log: `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\milestones\s3-psram-xtc-20261130\xtc-thumbnail-test-rerun-02.log`. This is allocation-policy evidence, not an S3 runtime or speed measurement.
+- The refreshed source comparison records CrossPoint `4ad46a1875eb082edada02615940b9f195944537`, CrossInk `d53849e1c620b7d600d9fe02b544fdf1534d4f51`, FreeInk SDK main `57cd928e7e2e59c109b4389d708e24633be8c7e5`, and INX Pro `a867164cd13c29efadd424587cbd350d907286e9`. No SDK submodule pointer change was justified: Nooir and current CrossPoint use FreeInk SDK `de19f154ef0963879592f3baf6da68606122797c`, whose board/display/SDMMC/input/power implementations are already inherited.
+
+### Build and preserved artifact state
+
+- A new Pro build was started in PlatformIO environment `nooir167_x4pro`, using the D:-backed WSL cache and pinned packages shown in the preserved log: platform `55.3.37`, Arduino-ESP32 `3.3.7`, ESP-IDF libraries `5.5.0+sha.87912cd291`, esptool `5.1.2`, Xtensa `14.2.0+20251107`. SCons remained in dependency scanning for 25 minutes 13 seconds, blocked on WSL's `p9_client_rpc` while reading the D: mount. It was interrupted cleanly before source compilation. No `.pio/build/nooir167_x4pro` outputs or fresh BIN/ELF were created.
+- Attempt log: `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\milestones\s3-psram-xtc-20261130\pro\attempt03\logs\build.log`; reserved output folder: `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\milestones\s3-psram-xtc-20261130\pro\attempt03\artifacts` (empty). Classic firmware rebuild was not started. The dependency-scan failure is an environment/filesystem blocker, not a source compile failure.
+- The existing certified Pro and Classic app-only candidates remain unchanged and hash-verified: Pro BIN `2e5d13ee5347db71325ace83c8171047af54b02095344a65056a04e3266b2d43`, ELF `683a6e62105158b60ae8011d04c1ea11329845a24ae8cd655d5e9d40080bfddc`; Classic BIN `479816c14b1a1d8654972e1b0c809011e2d6dd69fd134e8a03739367a9d55d33`, ELF `890e7f32ae8378db538122e3e7cb8c22b8333a7966aeb8047ad73ca76ca2ebae`. Their files and logs are preserved under `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\reference-artifacts` and `logs`.
+- Launcher scripts, persistent virtual SD cards, fixtures, and prior test evidence were left intact; no repeat screenshot or SDL2/QEMU suite was run. At this check the two documented SDL2 executable targets under `.pio/build/simulator_nooir167_{x4pro,x4classic}/program` were absent from this worktree. The build script and prior build logs remain preserved. An older Classic executable from the separate November 24 worktree had a different hash and was not substituted. No simulator rebuild was attempted. The new PSRAM path has no runtime `pool=psram` observation yet, and no performance gain is claimed.
+- `freeink-sdk-s3` has a separate existing uncommitted edit at `libs/hardware/UsbMassStorage/src/UsbMassStorage.cpp` (watchdog-yielded MSC transfers and sync behavior). It was not changed or staged in this checkpoint. The stopped build did not reach source compilation, so it produced no artifact from that dirty SDK state.
+
+### Next engineering steps and safety
+
+1. Investigate the D:-mount `p9_client_rpc` dependency-scan stall without changing the global PlatformIO or WSL toolchains; then build Pro and Classic with pinned packages into new attempt folders and hash each BIN/ELF/log.
+2. If builds succeed, collect a targeted Pro runtime trace for XTC/XTCH workspace pool selection and latency. Do not repeat the completed Reader/QEMU or Classic SDL2 suites without a new reason.
+3. Keep S3 BLE HID and native TTF/OTF isolated behind explicit device/configuration gates with memory, stability, and performance evidence before enabling them.
+4. Preserve the exact-model stock image, complete flash backup, and independent recovery procedure as prerequisites. OTA and normal SD firmware writing remain disabled; neither board is physically flash-ready.
+
+No physical flash, release, deployment, merge, or change to official 1.6.7, original-X4 1.6.8, the standalone Web Emulator, or MihonNooir occurred.
