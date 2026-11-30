@@ -136,6 +136,25 @@ TEST(XtcThumbnailStream, PreservesFreeHeapReserveAndRejectsInvalidDimensions) {
   EXPECT_FALSE(xtc_thumb::makeWorkspaceLayout(0, 800, 132, 220, 238312u, layout));
 }
 
+TEST(XtcThumbnailStream, UsesPsramOnlyWhenInternalReservesAndExternalWorkspaceFit) {
+  xtc_thumb::WorkspaceLayout layout;
+  ASSERT_TRUE(xtc_thumb::makeWorkspaceLayout(480, 800, 132, 220, 238312u, layout));
+  EXPECT_EQ(layout.totalBytes, 26'694u);
+  EXPECT_EQ(layout.largestAllocationBytes, 18'150u);
+  EXPECT_TRUE(xtc_thumb::canAllocateWorkspaceWithPsram(layout.totalBytes, layout.largestAllocationBytes,
+                                                       48'000, 12'000, layout.totalBytes, layout.largestAllocationBytes));
+  EXPECT_FALSE(xtc_thumb::canAllocateWorkspaceWithPsram(layout.totalBytes, layout.largestAllocationBytes,
+                                                        40'000, 12'000, layout.totalBytes, layout.largestAllocationBytes));
+  EXPECT_FALSE(xtc_thumb::canAllocateWorkspaceWithPsram(layout.totalBytes, layout.largestAllocationBytes,
+                                                        48'000, 8'000, layout.totalBytes, layout.largestAllocationBytes));
+  EXPECT_FALSE(xtc_thumb::canAllocateWorkspaceWithPsram(layout.totalBytes, layout.largestAllocationBytes,
+                                                        48'000, 12'000, layout.totalBytes - 1,
+                                                        layout.largestAllocationBytes));
+  EXPECT_FALSE(xtc_thumb::canAllocateWorkspaceWithPsram(layout.totalBytes, layout.largestAllocationBytes,
+                                                        48'000, 12'000, layout.totalBytes,
+                                                        layout.largestAllocationBytes - 1));
+}
+
 TEST(XtcThumbnailStream, StreamsOneBitSourceAcrossArbitraryChunkBoundaries) {
   constexpr uint16_t sourceWidth = 16;
   constexpr uint16_t sourceHeight = 16;

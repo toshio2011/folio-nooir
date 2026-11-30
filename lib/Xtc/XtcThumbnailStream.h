@@ -91,6 +91,18 @@ inline bool canAllocateWorkspace(const WorkspaceLayout& layout, size_t freeBytes
          largestFreeBlock >= layout.largestAllocationBytes + kLargestBlockMargin + kStreamingChunkBytes;
 }
 
+// Allow temporary thumbnail workspaces to use external RAM only after the
+// normal internal-heap path fails. Keep the internal reserve for the streaming
+// reader, filesystem bookkeeping, and UI allocations.
+inline bool canAllocateWorkspaceWithPsram(const size_t workspaceBytes, const size_t largestAllocationBytes,
+                                          const size_t internalFreeBytes, const size_t internalLargestFreeBlock,
+                                          const size_t psramFreeBytes, const size_t psramLargestFreeBlock) {
+  return workspaceBytes > 0 && largestAllocationBytes > 0 &&
+         internalFreeBytes >= kPostWorkspaceHeapReserve + kStreamingChunkBytes &&
+         internalLargestFreeBlock >= kLargestBlockMargin + kStreamingChunkBytes &&
+         psramFreeBytes >= workspaceBytes && psramLargestFreeBlock >= largestAllocationBytes;
+}
+
 struct OnePlaneWorkspaceLayout {
   size_t xMapBytes = 0, yMapBytes = 0, xCountBytes = 0, yCountBytes = 0;
   size_t sumsBytes = 0, outputRowBytes = 0, totalBytes = 0, largestAllocationBytes = 0;

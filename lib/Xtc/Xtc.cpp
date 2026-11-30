@@ -13,6 +13,7 @@
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
 #include <esp_heap_caps.h>
+#include <esp_timer.h>
 #include <algorithm>
 #include <cstdint>
 #include <cstdlib>
@@ -27,6 +28,31 @@ constexpr size_t kXtcCachePostWorkspaceReserve = 40u * 1024u;
 constexpr size_t kXtcCacheLargestBlockMargin = 8u * 1024u;
 constexpr uint16_t kMaxCoverWidth = 2048;
 constexpr uint16_t kMaxCoverHeight = 3072;
+
+void* allocateWorkspace(const size_t bytes, const bool usePsram) {
+#if defined(NOOIR_S3_SDK_COMPAT) && NOOIR_S3_SDK_COMPAT
+  if (usePsram) return heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+#else
+  (void)usePsram;
+#endif
+  return malloc(bytes);
+}
+
+bool canUsePsramWorkspace(const size_t workspaceBytes, const size_t largestAllocationBytes,
+                          const size_t internalFreeBytes, const size_t internalLargestFreeBlock) {
+#if defined(NOOIR_S3_SDK_COMPAT) && NOOIR_S3_SDK_COMPAT
+  return xtc_thumb::canAllocateWorkspaceWithPsram(
+      workspaceBytes, largestAllocationBytes, internalFreeBytes, internalLargestFreeBlock,
+      heap_caps_get_free_size(MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT),
+      heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+#else
+  (void)workspaceBytes;
+  (void)largestAllocationBytes;
+  (void)internalFreeBytes;
+  (void)internalLargestFreeBlock;
+  return false;
+#endif
+}
 
 void yieldDuringThumbnail(uint8_t& rowsSinceYield) {
   if (++rowsSinceYield < 8) return;
@@ -88,13 +114,13 @@ struct XtcOnePlaneThumbnailBuffers {
     free(outputRow);
   }
 
-  bool allocate(const xtc_thumb::OnePlaneWorkspaceLayout& layout) {
-    xMap = static_cast<uint16_t*>(malloc(layout.xMapBytes));
-    yMap = static_cast<uint16_t*>(malloc(layout.yMapBytes));
-    xCounts = static_cast<uint16_t*>(malloc(layout.xCountBytes));
-    yCounts = static_cast<uint16_t*>(malloc(layout.yCountBytes));
-    whiteSums = static_cast<uint32_t*>(malloc(layout.sumsBytes));
-    outputRow = static_cast<uint8_t*>(malloc(layout.outputRowBytes));
+  bool allocate(const xtc_thumb::OnePlaneWorkspaceLayout& layout, const bool usePsram) {
+    xMap = static_cast<uint16_t*>(allocateWorkspace(layout.xMapBytes, usePsram));
+    yMap = static_cast<uint16_t*>(allocateWorkspace(layout.yMapBytes, usePsram));
+    xCounts = static_cast<uint16_t*>(allocateWorkspace(layout.xCountBytes, usePsram));
+    yCounts = static_cast<uint16_t*>(allocateWorkspace(layout.yCountBytes, usePsram));
+    whiteSums = static_cast<uint32_t*>(allocateWorkspace(layout.sumsBytes, usePsram));
+    outputRow = static_cast<uint8_t*>(allocateWorkspace(layout.outputRowBytes, usePsram));
     return xMap && yMap && xCounts && yCounts && whiteSums && outputRow;
   }
 };
@@ -114,12 +140,12 @@ struct XtcThumbnailBuffers {
     free(secondPlaneColumnSums);
   }
 
-  bool allocate(const xtc_thumb::WorkspaceLayout& layout) {
-    xAxis = static_cast<uint8_t*>(malloc(layout.xAxisBytes));
-    yAxis = static_cast<uint8_t*>(malloc(layout.yAxisBytes));
-    firstPlaneSums = static_cast<uint8_t*>(malloc(layout.firstPlaneBytes));
-    output = static_cast<uint8_t*>(malloc(layout.outputBytes));
-    secondPlaneColumnSums = static_cast<uint32_t*>(malloc(layout.secondPlaneColumnBytes));
+  bool allocate(const xtc_thumb::WorkspaceLayout& layout, const bool usePsram) {
+    xAxis = static_cast<uint8_t*>(allocateWorkspace(layout.xAxisBytes, usePsram));
+    yAxis = static_cast<uint8_t*>(allocateWorkspace(layout.yAxisBytes, usePsram));
+    firstPlaneSums = static_cast<uint8_t*>(allocateWorkspace(layout.firstPlaneBytes, usePsram));
+    output = static_cast<uint8_t*>(allocateWorkspace(layout.outputBytes, usePsram));
+    secondPlaneColumnSums = static_cast<uint32_t*>(allocateWorkspace(layout.secondPlaneColumnBytes, usePsram));
     return xAxis && yAxis && firstPlaneSums && output && secondPlaneColumnSums;
   }
 };
@@ -129,22 +155,31 @@ struct XtcWorkspaceTrace {
   size_t requestedBytes;
   size_t freeBefore;
   size_t largestBefore;
+  bool usePsram = false;
   bool allocated = false;
+  int64_t startedAtMicros = esp_timer_get_time();
 
   void noteAllocated() {
     allocated = true;
-    LOG_INF("XTCMEM", "stage=workspace_allocated kind=%s bytes=%lu free=%lu largest=%lu", kind,
+    LOG_INF("XTCMEM", "stage=workspace_allocated kind=%s pool=%s bytes=%lu internal_free=%lu internal_largest=%lu psram_free=%lu psram_largest=%lu", kind,
+            usePsram ? "psram" : "internal",
             static_cast<unsigned long>(requestedBytes),
             static_cast<unsigned long>(heap_caps_get_free_size(MALLOC_CAP_8BIT)),
-            static_cast<unsigned long>(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT)));
+            static_cast<unsigned long>(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT)),
+            static_cast<unsigned long>(heap_caps_get_free_size(MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)),
+            static_cast<unsigned long>(heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)));
   }
 
   ~XtcWorkspaceTrace() {
-    LOG_INF("XTCMEM", "stage=workspace_released kind=%s bytes=%lu allocated=%d before=%lu/%lu after=%lu/%lu", kind,
+    LOG_INF("XTCMEM", "stage=workspace_released kind=%s pool=%s bytes=%lu allocated=%d elapsed_ms=%lu internal_before=%lu/%lu internal_after=%lu/%lu psram_after=%lu/%lu", kind,
+            usePsram ? "psram" : "internal",
             static_cast<unsigned long>(requestedBytes), allocated ? 1 : 0,
+            static_cast<unsigned long>((esp_timer_get_time() - startedAtMicros) / 1000),
             static_cast<unsigned long>(freeBefore), static_cast<unsigned long>(largestBefore),
             static_cast<unsigned long>(heap_caps_get_free_size(MALLOC_CAP_8BIT)),
-            static_cast<unsigned long>(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT)));
+            static_cast<unsigned long>(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT)),
+            static_cast<unsigned long>(heap_caps_get_free_size(MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)),
+            static_cast<unsigned long>(heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)));
   }
 };
 }  // namespace
@@ -604,19 +639,25 @@ bool Xtc::generateXtgThumbBmpStreaming(const uint16_t sourceWidth, const uint16_
 
   const size_t freeBytes = heap_caps_get_free_size(MALLOC_CAP_8BIT);
   const size_t largestBlock = heap_caps_get_largest_free_block(MALLOC_CAP_8BIT);
-  if (!xtc_thumb::canAllocateOnePlaneWorkspace(layout, freeBytes, largestBlock)) {
+  const bool usePsram = !xtc_thumb::canAllocateOnePlaneWorkspace(layout, freeBytes, largestBlock) &&
+                        canUsePsramWorkspace(layout.totalBytes, layout.largestAllocationBytes, freeBytes,
+                                             largestBlock);
+  if (!xtc_thumb::canAllocateOnePlaneWorkspace(layout, freeBytes, largestBlock) && !usePsram) {
     LOG_DBG("XTC", "Deferring XTC thumbnail: workspace=%lu free=%lu largest=%lu",
             static_cast<unsigned long>(layout.totalBytes), static_cast<unsigned long>(freeBytes),
             static_cast<unsigned long>(largestBlock));
     return false;
   }
 
-  LOG_INF("XTCMEM", "stage=workspace_preflight kind=xtg bytes=%lu free=%lu largest=%lu",
+  LOG_INF("XTCMEM", "stage=workspace_preflight kind=xtg pool=%s bytes=%lu internal_free=%lu internal_largest=%lu psram_free=%lu psram_largest=%lu",
+          usePsram ? "psram" : "internal",
           static_cast<unsigned long>(layout.totalBytes), static_cast<unsigned long>(freeBytes),
-          static_cast<unsigned long>(largestBlock));
-  XtcWorkspaceTrace trace{"xtg", layout.totalBytes, freeBytes, largestBlock};
+          static_cast<unsigned long>(largestBlock),
+          static_cast<unsigned long>(heap_caps_get_free_size(MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)),
+          static_cast<unsigned long>(heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)));
+  XtcWorkspaceTrace trace{"xtg", layout.totalBytes, freeBytes, largestBlock, usePsram};
   XtcOnePlaneThumbnailBuffers buffers;
-  if (!buffers.allocate(layout)) {
+  if (!buffers.allocate(layout, usePsram)) {
     LOG_DBG("XTC", "Could not allocate bounded XTC thumbnail workspace (%lu bytes)",
             static_cast<unsigned long>(layout.totalBytes));
     return false;
@@ -687,19 +728,25 @@ bool Xtc::generateXthThumbBmpStreaming(const uint16_t sourceWidth, const uint16_
 
   const size_t freeBytes = heap_caps_get_free_size(MALLOC_CAP_8BIT);
   const size_t largestBlock = heap_caps_get_largest_free_block(MALLOC_CAP_8BIT);
-  if (!xtc_thumb::canAllocateWorkspace(layout, freeBytes, largestBlock)) {
+  const bool usePsram = !xtc_thumb::canAllocateWorkspace(layout, freeBytes, largestBlock) &&
+                        canUsePsramWorkspace(layout.totalBytes, layout.largestAllocationBytes, freeBytes,
+                                             largestBlock);
+  if (!xtc_thumb::canAllocateWorkspace(layout, freeBytes, largestBlock) && !usePsram) {
     LOG_DBG("XTC", "Deferring XTCH thumbnail: workspace=%lu free=%lu largest=%lu",
             static_cast<unsigned long>(layout.totalBytes), static_cast<unsigned long>(freeBytes),
             static_cast<unsigned long>(largestBlock));
     return false;
   }
 
-  LOG_INF("XTCMEM", "stage=workspace_preflight kind=xtch bytes=%lu free=%lu largest=%lu",
+  LOG_INF("XTCMEM", "stage=workspace_preflight kind=xtch pool=%s bytes=%lu internal_free=%lu internal_largest=%lu psram_free=%lu psram_largest=%lu",
+          usePsram ? "psram" : "internal",
           static_cast<unsigned long>(layout.totalBytes), static_cast<unsigned long>(freeBytes),
-          static_cast<unsigned long>(largestBlock));
-  XtcWorkspaceTrace trace{"xtch", layout.totalBytes, freeBytes, largestBlock};
+          static_cast<unsigned long>(largestBlock),
+          static_cast<unsigned long>(heap_caps_get_free_size(MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)),
+          static_cast<unsigned long>(heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)));
+  XtcWorkspaceTrace trace{"xtch", layout.totalBytes, freeBytes, largestBlock, usePsram};
   XtcThumbnailBuffers buffers;
-  if (!buffers.allocate(layout)) {
+  if (!buffers.allocate(layout, usePsram)) {
     LOG_DBG("XTC", "Could not allocate bounded XTCH thumbnail workspace (%lu bytes)",
             static_cast<unsigned long>(layout.totalBytes));
     return false;
