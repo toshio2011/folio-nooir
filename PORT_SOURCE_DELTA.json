@@ -243,8 +243,8 @@
     }
   },
   "commit": "b6d428a3187afc25d434fcb475e9ab436099c1ba",
-  "handoff_sha256": "6347b73506e66b706dd0c403e6b998cf915b3981e53b79c082a65d8b742bcf34",
-  "handoff_git_blob_sha256": "14677b3ce6a27b9c40ef2bd39730b947165115b0844fde856258cb7138b75ef0",
+  "handoff_sha256": "67bc1330719781c288cf55a409453315ee7cc1ca1f608a827ade82baa9383c3b",
+  "handoff_git_blob_sha256": "a91c650c3e5ba6403c3f8fe633f2f3e48b602a8bb9b91db4ceefa6bad657bd68",
   "limitations": [
     "Classic SDL2 simulator uses folder-backed host storage and does not validate physical SDMMC, PSRAM, panel, GPIO, power, or touch hardware.",
     "No physical validation or flash is claimed.",
@@ -1216,7 +1216,7 @@
     "Exercise Home, Library, EPUB first page, next/previous, exit, progress reopen, deep sleep, button wake, and repeated transitions while monitoring reset/brownout/heap/card integrity.",
     "Keep OTA unavailable until image/manifest, partition/rollback state, and external recovery are reviewed and tested."
   ],
-  "workstream_status": "CONTINUING — full 2026-11-27 visual/performance evidence captured; candidate S3 artifacts unchanged; Classic current-source SDL2 build has one host-capability blocker; physical validation and remaining visual/performance gaps remain open.",
+  "workstream_status": "LOCAL SIMULATOR LAUNCHERS READY — awaiting user exploration; physical validation remains open.",
   "closing_checkpoint": {
     "date": "2026-11-13",
     "status": "PAUSED — awaiting physical hardware testing or a concrete Web Emulator integration requirement",
@@ -3043,6 +3043,85 @@
       "contains_raw_test_evidence": false
     }
   },
-  "handoff_git_blob_id": "610657c1037088f221184f498d5cd81c37e53a85",
-  "handoff_git_blob_sha256_method": "SHA-256 over Git blob object payload: b\"blob <size>\\0\" plus the exact UTF-8 handoff bytes; repository Git object format is SHA-1."
+  "handoff_git_blob_id": "8ef02050e67f8409fecebad578e453ad467d99ac",
+  "handoff_git_blob_sha256_method": "SHA-256 over Git blob object payload: b\"blob <size>\\0\" plus the exact UTF-8 handoff bytes; repository Git object format is SHA-1.",
+  "local_simulator_launchers_2026_11_30": {
+  "date": "2026-11-30",
+  "worktree": "D:\\fatiha\\side\\_worktrees\\nooir-hardware-foundation-feasibility-20261127",
+  "branch": "codex/nooir-crosspoint-hardware-foundation-feasibility-20261127",
+  "base_commit": "c9a925defeee0a840c9e4517da5ec87d7d821442",
+  "files": [
+    "platformio.ini",
+    "tools/simulator-launchers/*"
+  ],
+  "host_only_usb_msc_define": "FREEINK_CAP_USB_MSC=1 in simulator_nooir167_x4pro and simulator_nooir167_x4classic only; does not emulate MSC transport or change physical firmware profiles",
+  "builds": [
+    {
+      "profile": "X4 Pro SDL2",
+      "environment": "simulator_nooir167_x4pro",
+      "path": ".pio/build/simulator_nooir167_x4pro/program",
+      "kind": "Linux x86-64 ELF host simulator",
+      "bytes": 15375936,
+      "sha256": "06f8136e264a6a3bfb97fbcb9b90f78076dfdb67b2eff0abd02c56c475513139",
+      "duration": "22m29s",
+      "log": "local-simulator/logs/simulator_nooir167_x4pro-build.log"
+    },
+    {
+      "profile": "X4 Classic SDL2",
+      "environment": "simulator_nooir167_x4classic",
+      "path": ".pio/build/simulator_nooir167_x4classic/program",
+      "kind": "Linux x86-64 ELF host simulator",
+      "bytes": 15375936,
+      "sha256": "ada23e8deff9c97f690b8349303183828c73da01e1776e03389df990955829a7",
+      "duration": "22m53s",
+      "log": "local-simulator/logs/simulator_nooir167_x4classic-build.log"
+    }
+  ],
+  "qemu": {
+    "version": "eink-qemu 0.9.2",
+    "machine": "x4pro",
+    "run": "D:/fatiha/side/_builds/nooir-hardware-foundation-20261127/local-simulator/qemu-runs/interactive-20261130-123210",
+    "state": "saved ready state; live status unconfirmed because local socket access is restricted; new start refused because persistent QEMU SD image is marked open",
+    "steps": [
+      "wait:51 succeeded (guest_ms 51092)",
+      "Home frame screen0001.png captured after RecentBooks activity and refresh completion"
+    ],
+    "screenshot_sha256": "ED22E869007EA9531C5ABD9840E2DC8E906E697CF4B7B553CF4F620085571F9B",
+    "guest_pixel_sha256": "5442eba9eb760051a308a18f4ba53b36375af01b375019977be05a337a540576",
+    "flash_sha256": "a3ee6293c3cbd524fd0f462aa71413628c59aaec687e5b0cca25bc9e48239725",
+    "flash_restriction": "QEMU ONLY — NOT FOR PHYSICAL FLASHING",
+    "clock_override": "-icount sleep=off; virtual timing is not hardware performance"
+  },
+  "virtual_sd": {
+    "qemu_personal_books": "D:/fatiha/side/_builds/nooir-hardware-foundation-20261127/local-simulator/qemu-personal-books",
+    "optional_library400": "D:/fatiha/side/_builds/nooir-hardware-foundation-20261127/evidence/full-ux-validation-20261127/fixtures/Library400",
+    "pro_sdl": "D:/fatiha/side/_builds/nooir-hardware-foundation-20261127/local-simulator/virtual-sd/X4Pro-SDL2",
+    "classic_sdl": "D:/fatiha/side/_builds/nooir-hardware-foundation-20261127/local-simulator/virtual-sd/X4Classic-SDL2",
+    "pro_qemu": "D:/fatiha/side/_builds/nooir-hardware-foundation-20261127/local-simulator/virtual-sd/X4Pro-QEMU-SD.img"
+  },
+  "checks": [
+    "PowerShell 5.1 parser passed for launcher/reset/large-library scripts",
+    "bash -n passed for SDL runner and one-time build script",
+    "Pro and Classic SDL2 launcher smoke checks identified expected device profiles",
+    "Pro QEMU reached X4 Pro Home; no repeated automated screenshot suite"
+  ],
+  "safety": {
+    "standalone_web_emulator_modified": false,
+    "deployment": false,
+    "release": false,
+    "push": false,
+    "original_x4_1_6_8_modified": false,
+    "source_commit": false,
+    "physical_flash": false
+  },
+  "limitations": [
+    "SDL2 is host simulation and does not execute S3 firmware",
+    "QEMU evidence is emulator-only; accelerated guest timing is not device performance",
+    "Pro touch/swipe/frontlight/warmth and production power behavior require hardware",
+    "Classic firmware execution, physical buttons, panel, SDMMC and PSRAM require hardware or a matching emulator",
+    "USB Drive is UI only; MSC transport is not simulated",
+    "Automated screenshot testing stops here for user exploration"
+  ],
+  "git": "No commit or push was made; local modifications are intended for review."
+}
 }

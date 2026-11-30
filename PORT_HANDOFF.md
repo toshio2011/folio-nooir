@@ -1111,3 +1111,67 @@ This is the latest status for the S3 hardware-foundation workstream and supersed
 - All persistent new work and caches/logs are on D:. One early QEMU attempt inherited a C: temp folder for an ephemeral flash copy; later runs explicitly used D:. Do not restore or depend on the removed C: workspace. No physical device was flashed, no release was made and no 16 MiB QEMU image may be used on a device.
 
 **Next:** fix the missing capability only in a host-simulator configuration if a current-source SDL2 replay is required; capture missing Nooir screen modes; measure book-selection, 400-entry scrolling, thumbnail and per-phase CBZ/EPUB timing; then wait for hardware plus a validated independent backup/recovery route before considering physical bring-up.
+
+## 2026-11-30 local simulator launcher checkpoint
+
+This checkpoint adds reusable desktop launchers to the isolated D: worktree. It supersedes the 2026-11-27 note that the Classic host build was blocked by the missing USB MSC capability definition. The dedicated simulator environments now build successfully.
+
+- Worktree: D:\fatiha\side\_worktrees\nooir-hardware-foundation-feasibility-20261127
+- Branch: codex/nooir-crosspoint-hardware-foundation-feasibility-20261127
+- Base commit: c9a925defeee0a840c9e4517da5ec87d7d821442
+- Git state at this checkpoint: local changes are uncommitted; no commit or push was made.
+- No Nooir application source or S3 firmware profile was changed. platformio.ini only adds FREEINK_CAP_USB_MSC=1 to the two host SDL2 simulator environments, so each simulator can display the USB Drive UI. No USB MSC transport is emulated and the physical firmware capability remains disabled.
+
+### Launchers and personal test data
+
+Start-FolioNooir-Simulator.bat opens the device/backend menu. Individual launchers are Start-X4Pro-QEMU.bat, Start-X4Pro-SDL2.bat, and Start-X4Classic-SDL2.bat. Their full instructions and controls are in tools/simulator-launchers/README.md. Each launcher identifies Nooir 1.6.7 and its device/backend. Normal starts run existing executables and do not rebuild.
+
+Persistent D: cards and book locations:
+
+- X4 Pro SDL2 card folder: D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\local-simulator\virtual-sd\X4Pro-SDL2
+- X4 Classic SDL2 card folder: D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\local-simulator\virtual-sd\X4Classic-SDL2
+- X4 Pro QEMU FAT32 card: D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\local-simulator\virtual-sd\X4Pro-QEMU-SD.img
+- Personal books for QEMU, copied onto its virtual card at startup: D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\local-simulator\qemu-personal-books
+- Manual captures: tools\simulator-launchers\captures
+- Build and SDL session logs: D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\local-simulator\logs
+- QEMU sessions, frames, serial logs and reports: D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\local-simulator\qemu-runs
+- Reset moves prior virtual cards to timestamped backups under local-simulator\backups; the separate personal-book inbox is retained.
+- Optional 400-book EPUB set is installed once from evidence\full-ux-validation-20261127\fixtures\Library400 into each card's Library folder.
+
+The seven starter fixtures are locally generated EPUB, XTC, XTCH and CBZ files with embedded covers/metadata or page art. The optional 400-book set is also the existing local test fixture. No third-party or personal books were copied. All runtime HOME, XDG cache/config/data/state, temporary files, PlatformIO Core/package caches and logs are routed to D:.
+
+### Host simulator build identities
+
+Both one-time PlatformIO builds succeeded using the existing Ubuntu 24.04.4 WSL environment, PlatformIO Core 6.1.19 and the pinned CrossPoint Simulator library. The resulting files are Linux x86-64 ELF host executables, not ESP32-S3 firmware:
+
+- X4 Pro profile simulator_nooir167_x4pro: .pio\build\simulator_nooir167_x4pro\program; 15,375,936 bytes; SHA-256 06f8136e264a6a3bfb97fbcb9b90f78076dfdb67b2eff0abd02c56c475513139. Build log: local-simulator\logs\simulator_nooir167_x4pro-build.log. Build duration 22m29s.
+- X4 Classic profile simulator_nooir167_x4classic: .pio\build\simulator_nooir167_x4classic\program; 15,375,936 bytes; SHA-256 ada23e8deff9c97f690b8349303183828c73da01e1776e03389df990955829a7. Build log: local-simulator\logs\simulator_nooir167_x4classic-build.log. Build duration 22m53s.
+
+The initial build emitted non-fatal existing warnings: unknown PlatformIO option nooir_version in an unrelated release environment, date/text snprintf truncation, a possibly null AP_PASSWORD passed to strlen, the BLE-button mapping format truncation, explicit Rect constructor initialization, and MINIZ_NO_ZLIB_COMPATIBLE_NAMES redefinition. No application source was changed to silence them. Build outputs and all caches remain on D:.
+
+Both profiles were opened once in the WSLg SDL2 simulator and identified their X4 Pro or X4 Classic device profile. This was a launch smoke check only; it was not a repeat of the prior EPUB regression. SDL2 compiles and runs application source natively. It does not execute either S3 BIN or validate physical SDMMC, GPIO, panel, PSRAM, USB, power or touch behavior.
+
+### X4 Pro native QEMU launch
+
+The local QEMU window is a small PowerShell control/display front end for the existing eink-qemu 0.9.2 CLI and X4 Pro machine; it adds no emulator core. The final launcher uses machine x4pro, panel uc8279-68, the matching preserved ELF, the exact existing QEMU-only 16 MiB full flash, and the established 50,000 ms virtual Power hold. The prior successful run evidence showed that startup also needs wait:51 and QEMU's icount sleep=off override; without those, the guest stayed at Boot or the ready step timed out. The launcher waits for the serial RecentBooks activity and the subsequent panel refresh-complete log before capturing its first frame.
+
+Final launch evidence is under D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\local-simulator\qemu-runs\interactive-20261130-123210:
+
+- The saved session.json state is ready (PID 13824, port 63213). A live socket status check could not confirm whether that process is still responsive because this environment blocks access to the session socket. A second launcher attempt at 12:45 was refused because the persistent QEMU SD image was already marked open in eink-qemu. The possible owning session was left untouched. If its window is available, continue there; otherwise stop the owning session gracefully before relaunching. Do not clear its lock or reset the card to bypass this condition.
+- run.jsonl reports wait:51 successful at guest_ms 51092, then screen0001 shot successful at guest_ms 53145. The image is 480x800 and SHA-256 ED22E869007EA9531C5ABD9840E2DC8E906E697CF4B7B553CF4F620085571F9B
+- log.txt records ESP-ROM startup, Hardware detect: X4 Pro, SDMMC card mounted, display initialized, RecentBooks/Home render, and the UC8279 refresh completion. The firmware then entered its simulated low-power path; Power wakes it.
+- The image used has SHA-256 a3ee6293c3cbd524fd0f462aa71413628c59aaec687e5b0cca25bc9e48239725. It is explicitly QEMU ONLY and NOT FOR PHYSICAL FLASHING.
+- eink-qemu start keeps the session process open by design. The control window watches the serial log rather than waiting for that process to exit. The Stop emulator button and window-close path call the installed CLI stop command. The CLI stop path was exercised during launcher diagnostics; mouse/touch control mapping was not separately revalidated in this checkpoint.
+
+The in-session screenshot is a launch smoke image, not a visual regression suite. No EPUB navigation, performance, or screenshot suite was repeated. The run uses QEMU guest timing that is faster than wall time so the virtual boot hold completes; it does not represent device latency, power, or e-ink refresh timing.
+
+### Remaining boundaries
+
+- X4 Pro QEMU currently reaches its RecentBooks/Home screen with the preserved QEMU-only image. It is not a physical S3 boot certificate. Pro touch/swipe, frontlight/warmth, USB, production panel waveforms, power/deep sleep and wake remain hardware gaps.
+- X4 Classic SDL2 is host simulation only. The Classic S3 BIN has not run in a Classic QEMU machine; physical buttons, storage, display, PSRAM and power remain unverified.
+- The SDL USB Drive screen is UI only. USB MSC transfer/eject is not simulated.
+- The Pro QEMU frame was captured from a guest display, not a physical panel. Emulator speed is not hardware performance.
+- Do not flash either device. OTA and normal SD recovery remain disabled in the experimental firmware; no independent physical backup/recovery procedure was validated.
+- No published firmware, standalone Web Emulator website, original X4 1.6.8 project, or physical device was modified. No release, commit, push, merge, or deployment occurred.
+
+The next step is personal exploration through the menu or individual launchers. Stop automated screenshot runs here. Resume engineering only for a specific device issue or integration need; keep physical validation gated on a model-matched backup and independently verified recovery path.
