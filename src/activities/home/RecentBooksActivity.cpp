@@ -44,6 +44,8 @@
 #include "util/RecentBooksProgressPolicy.h"
 #include "util/LibraryBookPreparationPolicy.h"
 #include "util/SynopsisPreview.h"
+#include "util/BookRating.h"
+#include "activities/util/KeyboardEntryActivity.h"
 #include "util/EpubDiagnostics.h"
 #include "components/UITheme.h"
 #include "components/themes/BookCoverTreatment.h"
@@ -72,6 +74,9 @@ static_assert(HomeSnapshotPolicy::SPINE_THREE_ROW_MAX_PAGE_ITEMS == SpineShelfPl
 bool isFolioNooirLiteTheme(const uint8_t theme) {
   return theme == CrossPointSettings::UI_THEME::FOLIO_NOOIR_LITE;
 }
+
+void drawSpineHorizontalRule(const GfxRenderer& renderer, int x1, int x2, int y, bool state, int thickness = 1);
+void drawSpineRectStroke(const GfxRenderer& renderer, int x, int y, int width, int height, int lineWidth, bool state);
 
 bool hasActiveHomeInput(const MappedInputManager& input) {
   if (input.wasAnyPressed() || input.wasAnyReleased()) return true;
@@ -152,7 +157,10 @@ void drawLiteSelectedBookDetails(GfxRenderer& renderer, const FolioNooirTheme& f
                       carouselLayout.authorRegion.y, author.c_str());
   }
 
-  const std::string synopsisPreview = SynopsisPreview::firstWords(selected.synopsis);
+  const BookState* selectedState = BOOK_STATES.find(selected.path);
+  const std::string synopsisPreview = selectedState != nullptr && !selectedState->review.empty()
+                                          ? "My review: " + SynopsisPreview::firstWords(selectedState->review)
+                                          : SynopsisPreview::firstWords(selected.synopsis);
   const char* synopsisText = synopsisPreview.empty() ? tr(STR_NO_SYNOPSIS) : synopsisPreview.c_str();
   const int synopsisMaxLines = std::clamp(
       carouselLayout.synopsisRegion.height / synopsisLineHeight, 1,
@@ -170,12 +178,9 @@ void drawLiteSelectedBookDetails(GfxRenderer& renderer, const FolioNooirTheme& f
   const int statusY = carouselLayout.statusRegion.y + 6;
   renderer.fillRect(carouselLayout.statusRegion.x, statusY - 6, carouselLayout.statusRegion.width, 1);
 
-  const BookState* selectedState = BOOK_STATES.find(selected.path);
   const uint8_t featuredProgress = bookProgress(selected).percent;
   const uint32_t readingSeconds =
       std::max<uint32_t>(selected.readingSeconds, selectedState ? selectedState->readingSeconds : 0);
-  const uint16_t readingSessions =
-      std::max<uint16_t>(selected.readingSessions, selectedState ? selectedState->readingSessions : 0);
   StrId featuredStatusId = featuredProgress >= 100 ? StrId::STR_COMPLETE
                            : featuredProgress > 0 ? StrId::STR_ONGOING
                                                   : StrId::STR_NEW;
@@ -191,14 +196,11 @@ void drawLiteSelectedBookDetails(GfxRenderer& renderer, const FolioNooirTheme& f
   const uint32_t readingMinutes = (readingSeconds + 30) / 60;
   char progressValue[16];
   char readingTimeValue[32];
-  char sessionsValue[32];
   snprintf(progressValue, sizeof(progressValue), "%u%%", featuredProgress);
   snprintf(readingTimeValue, sizeof(readingTimeValue), "%lu %s",
            static_cast<unsigned long>(readingMinutes), tr(STR_MIN_SHORT));
-  const char* sessionLabel = readingSessions == 1 ? tr(STR_SESSION_SINGULAR) : tr(STR_SESSION_PLURAL);
-  snprintf(sessionsValue, sizeof(sessionsValue), "%u %s", readingSessions, sessionLabel);
-  const char* statusValues[] = {readingState, progressValue, readingTimeValue, sessionsValue};
-  for (int field = 0; field < 4; ++field) {
+  const char* statusValues[] = {readingState, progressValue, readingTimeValue};
+  for (int field = 0; field < 3; ++field) {
     const int fieldLeft = carouselLayout.statusRegion.x + carouselLayout.statusRegion.width * field / 4;
     const int fieldRight = carouselLayout.statusRegion.x + carouselLayout.statusRegion.width * (field + 1) / 4;
     const std::string value = renderer.truncatedText(SMALL_FONT_ID, statusValues[field],
@@ -207,6 +209,13 @@ void drawLiteSelectedBookDetails(GfxRenderer& renderer, const FolioNooirTheme& f
     renderer.drawText(SMALL_FONT_ID, fieldLeft + (fieldRight - fieldLeft - valueWidth) / 2,
                       statusY, value.c_str());
   }
+  const int ratingLeft = carouselLayout.statusRegion.x + carouselLayout.statusRegion.width * 3 / 4;
+  const int ratingRight = carouselLayout.statusRegion.x + carouselLayout.statusRegion.width;
+  const int ratingStarSize = std::clamp(carouselLayout.statusRegion.height / 2 - 1, 5, 8);
+  BookRating::drawStarsInBounds(renderer,
+                                {ratingLeft, carouselLayout.statusRegion.y,
+                                 std::max(1, ratingRight - ratingLeft), carouselLayout.statusRegion.height},
+                                selectedState ? selectedState->rating : 0, ratingStarSize, 1, -1, true);
 }
 
 #if NOOIR_EPUB_DIAGNOSTICS
@@ -349,7 +358,7 @@ void drawSpinePlant(const GfxRenderer& renderer, const SpineShelfPlanner::Rect& 
   const int potY = rect.y + rect.height - potHeight;
   const int lean = static_cast<int>((seed >> 8) % 5u) - 2;
   const int stemX = std::clamp(centerX + lean, rect.x + 2, rect.x + rect.width - 3);
-  renderer.drawLine(centerX, rect.y + 3, stemX, potY, 2);
+  renderer.drawLine(centerX, rect.y + 3, stemX, potY, 1);
   const int availableLeafHeight = std::max(1, potY - rect.y - 5);
   const int maxLeaves = std::max(2, availableLeafHeight / 3);
   const int leafCount = std::min(3 + static_cast<int>((seed >> 12) % 4u), maxLeaves);
@@ -361,7 +370,13 @@ void drawSpinePlant(const GfxRenderer& renderer, const SpineShelfPlanner::Rect& 
     const int tipX = std::clamp(stemX + (left ? -leafLength : leafLength), rect.x + 2, rect.x + rect.width - 3);
     const int tipY = std::max(rect.y + 1, stemY - 1 - static_cast<int>((seed >> (leaf + 6)) & 1u));
     renderer.drawLine(stemX, stemY, tipX, tipY, 2);
+    // A fine midrib gives the repeated leaf strokes a more natural, layered
+    // silhouette without introducing bitmap assets or runtime randomness.
+    renderer.drawLine(stemX, stemY, (stemX + tipX) / 2, (stemY + tipY) / 2, 1);
   }
+  const int potRimY = potY - 2;
+  renderer.fillRectDither(potX - 1, potRimY, potWidth + 2, 2, Color::LightGray);
+  drawSpineRectStroke(renderer, potX - 1, potRimY, potWidth + 1, 2, 1, true);
   if ((seed & 1u) != 0u && potWidth >= 14) {
     const int topLeft = potX;
     const int topRight = potX + potWidth - 1;
@@ -374,6 +389,10 @@ void drawSpinePlant(const GfxRenderer& renderer, const SpineShelfPlanner::Rect& 
     renderer.fillRect(potX, potY, potWidth, potHeight);
   }
   renderer.drawRect(potX, potY, potWidth, potHeight);
+  if (potHeight >= 6) {
+    drawSpineHorizontalRule(renderer, potX + 2, potX + potWidth - 3, potY + potHeight / 2, false);
+    drawSpineHorizontalRule(renderer, potX + 2, potX + potWidth - 3, potY + potHeight - 2, true);
+  }
 }
 
 int spineFontIdForText(const GfxRenderer& renderer, const char* text) {
@@ -415,9 +434,10 @@ bool spineTextSupported(const GfxRenderer& renderer, const char* text, const int
   return true;
 }
 
-void drawSpineHorizontalRule(const GfxRenderer& renderer, int x1, int x2, int y, bool state, int thickness = 1);
+void drawSpineHorizontalRule(const GfxRenderer& renderer, int x1, int x2, int y, bool state, int thickness);
 void drawSpineVerticalRule(const GfxRenderer& renderer, int x, int y1, int y2, bool state, int thickness = 1);
 void drawSpineRectFast(const GfxRenderer& renderer, int x, int y, int width, int height, bool state);
+void drawSpineRectStroke(const GfxRenderer& renderer, int x, int y, int width, int height, int lineWidth, bool state);
 
 void drawSpineBookDetails(const GfxRenderer& renderer, const SpineShelfPlanner::Rect& rect,
                           const SpineShelfPlanner::SpineStyle style, const bool black) {
@@ -503,6 +523,24 @@ void drawSpineVerticalRule(const GfxRenderer& renderer, const int x, const int y
 
 void drawSpinePageEdgeDetail(const GfxRenderer& renderer,
                              const SpineShelfPlanner::PageEdgeGeometry& geometry) {
+  const auto& pages = geometry.pageBlock;
+  if (pages.width > 0 && pages.height > 0) {
+    // A narrow light paper block, dark outer edge, and evenly spaced page
+    // leaves read as exposed paper while keeping each spine to a fixed number
+    // of simple row/column writes.
+    renderer.fillRectDither(pages.x, pages.y, pages.width, pages.height, Color::LightGray);
+    drawSpineVerticalRule(renderer, pages.x + pages.width - 1, pages.y,
+                          pages.y + pages.height - 1, true);
+    if (pages.width >= 4) {
+      drawSpineVerticalRule(renderer, pages.x + 1, pages.y + 1,
+                            pages.y + pages.height - 2, false);
+    }
+    const int step = std::max(5, static_cast<int>(geometry.textureStep));
+    const int firstLine = pages.y + std::max(2, step / 2);
+    for (int y = firstLine; y < pages.y + pages.height - 2; y += step) {
+      drawSpineHorizontalRule(renderer, pages.x + 2, pages.x + pages.width - 2, y, true);
+    }
+  }
   if (geometry.seam.width > 0 && geometry.seam.height > 0) {
     drawSpineVerticalRule(renderer, geometry.seam.x, geometry.seam.y,
                           geometry.seam.y + geometry.seam.height - 1, false);
@@ -511,6 +549,63 @@ void drawSpinePageEdgeDetail(const GfxRenderer& renderer,
     const auto& notch = geometry.notches[index];
     if (notch.width <= 0 || notch.height <= 0) continue;
     drawSpineHorizontalRule(renderer, notch.x, notch.x + notch.width - 1, notch.y, true, notch.height);
+  }
+}
+
+void drawSpineBookShadow(const GfxRenderer& renderer, const SpineShelfPlanner::Rect& rect) {
+  if (rect.width < 8 || rect.height < 16) return;
+  // Both shadows stay in the book's existing two-pixel gutter and shelf top.
+  // This avoids changing planner bounds or the focus marker's partial redraw.
+  renderer.fillRectDither(rect.x + rect.width, rect.y + 4, 1, rect.height - 4, Color::DarkGray);
+  renderer.fillRectDither(rect.x + 3, rect.y + rect.height,
+                          std::max(1, rect.width - 4), 1, Color::DarkGray);
+}
+
+void drawSpineBookLean(const GfxRenderer& renderer, const SpineShelfPlanner::Rect& rect,
+                       const int leanTopOffset) {
+  if (leanTopOffset == 0 || rect.width < 20 || rect.height < 30) return;
+  const int offset = std::min(2, leanTopOffset > 0 ? leanTopOffset : -leanTopOffset);
+  const int bottom = rect.y + rect.height - 1;
+  int xPoints[3];
+  int yPoints[3];
+  int lineTopX = rect.x;
+  int lineTopY = rect.y;
+  int lineBottomX = rect.x + offset;
+  int lineBottomY = bottom;
+  if (leanTopOffset > 0) {
+    xPoints[0] = rect.x;
+    yPoints[0] = rect.y;
+    xPoints[1] = rect.x + offset;
+    yPoints[1] = rect.y;
+    xPoints[2] = rect.x;
+    yPoints[2] = bottom;
+    lineTopX = rect.x + offset;
+    lineBottomX = rect.x;
+  } else {
+    xPoints[0] = rect.x;
+    yPoints[0] = bottom;
+    xPoints[1] = rect.x + offset;
+    yPoints[1] = bottom;
+    xPoints[2] = rect.x;
+    yPoints[2] = rect.y;
+  }
+  renderer.fillPolygon(xPoints, yPoints, 3, false);
+  renderer.drawLine(lineTopX, lineTopY, lineBottomX, lineBottomY, 1, true);
+}
+
+void drawSpineBindingDetails(const GfxRenderer& renderer, const SpineShelfPlanner::Rect& rect) {
+  if (rect.width < 26 || rect.height < 42) return;
+  const int bottom = rect.y + rect.height - 1;
+  const int bindingTop = rect.y + 6;
+  const int bindingBottom = bottom - 6;
+  // Light shoulder and dark hinge groove give each cover a rounded, bound edge.
+  drawSpineVerticalRule(renderer, rect.x + 2, bindingTop, bindingBottom, false);
+  drawSpineVerticalRule(renderer, rect.x + 4, bindingTop, bindingBottom, true);
+  if (rect.width >= 34) {
+    const int capLeft = rect.x + 7;
+    const int capRight = rect.x + rect.width - 7;
+    drawSpineHorizontalRule(renderer, capLeft, capRight, rect.y + 4, true);
+    drawSpineHorizontalRule(renderer, capLeft, capRight, bottom - 4, true);
   }
 }
 
@@ -623,7 +718,19 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
   char title[40];
   char author[32];
   const bool titleReady = SpineShelfPlanner::makeBookTitle(title, sizeof(title), book, rect);
-  const int titleFontId = titleReady ? spineFontIdForText(renderer, title) : SMALL_FONT_ID;
+  int titleFontId = titleReady ? spineFontIdForText(renderer, title) : SMALL_FONT_ID;
+  int titleLength = titleReady ? renderer.getTextWidth(titleFontId, title, EpdFontFamily::BOLD) : 0;
+  if (titleReady && !utf8ContainsRtlScript(title)) {
+    // Prefer a larger, familiar UI face when the complete vertical label fits;
+    // compact spines retain the proven small font instead of clipping text.
+    if (spineTextSupported(renderer, title, UI_10_FONT_ID, EpdFontFamily::BOLD)) {
+      const int candidateLength = renderer.getTextWidth(UI_10_FONT_ID, title, EpdFontFamily::BOLD);
+      if (candidateLength <= rect.height - 20) {
+        titleFontId = UI_10_FONT_ID;
+        titleLength = candidateLength;
+      }
+    }
+  }
   const bool titleSupported = titleReady && spineTextSupported(renderer, title, titleFontId, EpdFontFamily::BOLD);
   const bool authorReady = SpineShelfPlanner::makeAuthor(author, sizeof(author), book.author, rect);
   const int authorFontId = authorReady ? spineFontIdForText(renderer, author) : SMALL_FONT_ID;
@@ -651,13 +758,17 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
   // Existing Nooir UI uses DarkGray with normal black text. Keep that proven
   // contrast treatment here; do not introduce an inverted-text path.
   constexpr bool blackDetailsAndText = true;
+  drawSpineBookShadow(renderer, rect);
   renderer.fillRectDither(rect.x, rect.y, rect.width, rect.height, fillColor);
   drawSpineRectStroke(renderer, rect.x, rect.y, rect.width, rect.height, selected ? 2 : 1, true);
+  const auto pageEdgeGeometry = SpineShelfPlanner::pageEdgeGeometryFor(book, rect);
+  drawSpineBookLean(renderer, rect, pageEdgeGeometry.leanTopOffset);
+  drawSpineBindingDetails(renderer, rect);
   if (selected && rect.width > 10 && rect.height > 10) {
     drawSpineRectFast(renderer, rect.x + 3, rect.y + 3, rect.width - 6, rect.height - 6, true);
   }
   drawSpineBookDetails(renderer, rect, SpineShelfPlanner::styleFor(book), blackDetailsAndText);
-  drawSpinePageEdgeDetail(renderer, SpineShelfPlanner::pageEdgeGeometryFor(book, rect));
+  drawSpinePageEdgeDetail(renderer, pageEdgeGeometry);
 
   const uint8_t progressPercent = book.progressPercent;
   if (progressPercent > 0 && progressPercent < 100) {
@@ -665,7 +776,7 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
     renderer.fillRect(rect.x + 4, rect.y + rect.height - 5, progressWidth, 2, blackDetailsAndText);
   }
 
-  const int titleLength = titleSupported ? renderer.getTextWidth(titleFontId, title, EpdFontFamily::BOLD) : 0;
+  titleLength = titleSupported ? titleLength : 0;
   const int authorLength = authorSupported ? renderer.getTextWidth(authorFontId, author) : 0;
   const bool drawTitle = titleRenderReady && titleLength > 0;
   const bool drawAuthor = authorRenderReady && authorLength > 0;
@@ -678,15 +789,21 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
     const int textTop = rect.y + (rect.height - titleLength - titleAuthorGap - authorLength) / 2;
     renderer.drawTextRotated90CW(titleFontId, rect.x + rect.width / 2, textTop + titleLength, titleRenderText,
                                  blackDetailsAndText, EpdFontFamily::BOLD);
-    if (SpineShelfPlanner::styleFor(book) == SpineShelfPlanner::SpineStyle::InsetDivider) {
-      drawSpineHorizontalRule(renderer, rect.x + 7, rect.x + rect.width - 8,
-                              textTop + titleLength + titleAuthorGap / 2, blackDetailsAndText);
-    }
+    drawSpineHorizontalRule(renderer, rect.x + 7, rect.x + rect.width - 8,
+                            textTop + titleLength + titleAuthorGap / 2, blackDetailsAndText);
     renderer.drawTextRotated90CW(authorFontId, rect.x + rect.width / 2,
                                  textTop + titleLength + titleAuthorGap + authorLength, authorRenderText,
                                  blackDetailsAndText);
   } else if (drawTitle && titleLength <= rect.height - textInset * 2) {
     const int titleY = rect.y + (rect.height + titleLength) / 2;
+    if (rect.width >= 38) {
+      const int railTop = std::max(rect.y + 8, titleY - titleLength - 3);
+      const int railBottom = std::min(rect.y + rect.height - 9, titleY + 3);
+      if (railBottom > railTop) {
+        drawSpineVerticalRule(renderer, rect.x + 8, railTop, railBottom, true);
+        drawSpineVerticalRule(renderer, rect.x + rect.width - 9, railTop, railBottom, true);
+      }
+    }
     renderer.drawTextRotated90CW(titleFontId, rect.x + rect.width / 2, titleY, titleRenderText,
                                  blackDetailsAndText, EpdFontFamily::BOLD);
   }
@@ -698,10 +815,19 @@ void drawSpineShelfFurniture(const GfxRenderer& renderer, const SpineShelfPlanne
   const int shelfRight = shelf.x + shelf.width - 1;
   const int shelfBottom = shelf.y + shelf.height - 1;
   renderer.fillRectDither(shelf.x, shelf.y, shelf.width, shelf.height, Color::DarkGray);
+  const int fasciaY = shelf.y + std::min(4, std::max(1, shelf.height / 2));
+  const int fasciaHeight = std::max(1, shelfBottom - fasciaY + 1);
+  if (shelf.width > 12) {
+    renderer.fillRectDither(shelf.x + 2, fasciaY, shelf.width - 4, fasciaHeight, Color::LightGray);
+    drawSpineHorizontalRule(renderer, shelf.x + 2, shelfRight - 2, fasciaY, false);
+  }
   drawSpineRectStroke(renderer, shelf.x, shelf.y, shelf.width, shelf.height, 2, true);
   drawSpineHorizontalRule(renderer, shelf.x + 3, shelfRight - 3, shelf.y, true, 2);
   drawSpineHorizontalRule(renderer, shelf.x + 4, shelfRight - 4, shelf.y + 7, true);
   drawSpineHorizontalRule(renderer, shelf.x, shelfRight, shelfBottom, true, 2);
+  if (shelf.height >= 7) {
+    drawSpineHorizontalRule(renderer, shelf.x + 5, shelfRight - 5, shelfBottom - 2, true);
+  }
   if (shelf.width > 140) {
     const int grainLeft = shelf.x + shelf.width / 4;
     const int grainRight = grainLeft + std::min(34, shelf.width / 9);
@@ -1782,6 +1908,10 @@ uint64_t RecentBooksActivity::bookDynamicKey(const RecentBook& book) const {
     hashBytes(hash, &state->readingSeconds, sizeof(state->readingSeconds));
     hashBytes(hash, &state->readingSessions, sizeof(state->readingSessions));
     hashBytes(hash, &state->pagesTurned, sizeof(state->pagesTurned));
+    hashBytes(hash, &state->rating, sizeof(state->rating));
+    hashBytes(hash, &state->favorite, sizeof(state->favorite));
+    const uint64_t reviewHash = hashText(state->review);
+    hashBytes(hash, &reviewHash, sizeof(reviewHash));
   }
   return hash;
 }
@@ -1882,6 +2012,20 @@ uint64_t RecentBooksActivity::featuredVisualKey() const {
   const auto progress = bookProgress(selected);
   hashBytes(hash, &progress.percent, sizeof(progress.percent));
   hashBytes(hash, &progress.finished, sizeof(progress.finished));
+  const BookState* state = BOOK_STATES.find(selected.path);
+  const uint8_t rating = state ? state->rating : 0;
+  const bool favorite = state && state->favorite;
+  hashBytes(hash, &rating, sizeof(rating));
+  hashBytes(hash, &favorite, sizeof(favorite));
+  if (SETTINGS.featuredShowSynopsis) {
+    const BookMetadataOverride* metadataOverride = BOOK_METADATA_OVERRIDES.find(selected.path);
+    const std::string& synopsis = metadataOverride ? metadataOverride->synopsis : selected.synopsis;
+    const std::string preview = state && !state->review.empty()
+                                    ? "My review: " + SynopsisPreview::firstWords(state->review)
+                                    : SynopsisPreview::firstWords(synopsis);
+    const uint64_t previewHash = hashText(preview);
+    hashBytes(hash, &previewHash, sizeof(previewHash));
+  }
   return hash;
 }
 
@@ -2962,6 +3106,8 @@ void RecentBooksActivity::showMenu() {
 void RecentBooksActivity::showBookActions() {
   if (visibleBookCount == 0 || selectorIndex >= visibleBookCount) return;
   const RecentBook selectedBook = recentBooks[selectedRecentIndex()];
+  const BookState* selectedState = BOOK_STATES.find(selectedBook.path);
+  const bool selectedIsFavorite = selectedState && selectedState->favorite;
   std::vector<std::string> actions = {tr(STR_OPEN), tr(STR_MARK_READING), tr(STR_MARK_ON_HOLD), tr(STR_FINISHED),
                                       tr(STR_RESET_PROGRESS), tr(STR_REFRESH_BOOK_CACHE),
                                       tr(STR_DELETE_CACHE), tr(STR_REMOVE_FROM_LIST),
@@ -2976,7 +3122,12 @@ void RecentBooksActivity::showBookActions() {
     clippingsAction = static_cast<int>(actions.size());
     actions.emplace_back(tr(STR_CLIPPINGS));
   }
-  bookActionsPopup.show(StrId::STR_BOOK_ACTIONS, actions, 0, [this, bookmarksAction, clippingsAction](const int action) {
+  const int reviewAction = static_cast<int>(actions.size());
+  actions.emplace_back("Edit personal review");
+  const int favoriteAction = static_cast<int>(actions.size());
+  actions.emplace_back(selectedIsFavorite ? "Remove favorite" : "Add to favorites");
+  bookActionsPopup.show(StrId::STR_BOOK_ACTIONS, actions, 0,
+                        [this, bookmarksAction, clippingsAction, reviewAction, favoriteAction](const int action) {
     if (visibleBookCount == 0 || selectorIndex >= visibleBookCount) return;
     const RecentBook selected = recentBooks[selectedRecentIndex()];
     const uint8_t selectedProgressPercent = bookProgress(selected).percent;
@@ -2987,6 +3138,34 @@ void RecentBooksActivity::showBookActions() {
       logCbzPath("recent-book-selection", selected.path);
       onSelectBook(selected.path);
       return;
+    }
+    if (action == reviewAction) {
+      const BookState* state = BOOK_STATES.find(selected.path);
+      auto keyboard = std::make_unique<KeyboardEntryActivity>(
+          renderer, mappedInput, "Personal review", state ? state->review : std::string{},
+          BookStateStore::MAX_PERSONAL_REVIEW_BYTES);
+      startActivityForResult(std::move(keyboard), [this, path = selected.path](const ActivityResult& result) {
+        if (result.isCancelled) return;
+        const auto* keyboardResult = std::get_if<KeyboardResult>(&result.data);
+        if (keyboardResult == nullptr || !BOOK_STATES.updateReview(path, keyboardResult->text)) {
+          activityManager.postSettingsRecoveryNotification(tr(STR_SAVE_PROGRESS_FAILED));
+        }
+        loadRecentBooks();
+        rebuildVisibleBooks();
+        snapshotRestored = false;
+        lastRenderedSelectorIndex = SIZE_MAX;
+        lastRenderedPageStart = SIZE_MAX;
+        overlayFrameShown = false;
+        if (Storage.exists(FOLIO_HOME_SNAPSHOT)) Storage.remove(FOLIO_HOME_SNAPSHOT);
+        requestUpdate(true);
+      });
+      return;
+    }
+    if (action == favoriteAction) {
+      const BookState* state = BOOK_STATES.find(selected.path);
+      if (!BOOK_STATES.updateFavorite(selected.path, !(state && state->favorite))) {
+        activityManager.postSettingsRecoveryNotification(tr(STR_SAVE_PROGRESS_FAILED));
+      }
     }
     if (action == 1 || action == 2) {
       BOOK_STATES.setStatus(selected.path, action == 1 ? BookStatus::Reading : BookStatus::OnHold);
@@ -5276,6 +5455,11 @@ void RecentBooksActivity::render(RenderLock&&) {
     const uint32_t featuredReadingMinutes = (featuredReadingSeconds + 30) / 60;
     const uint16_t featuredReadingSessions =
         std::max<uint16_t>(selected.readingSessions, selectedState ? selectedState->readingSessions : 0);
+    const uint8_t featuredRating = selectedState ? selectedState->rating : 0;
+    const bool featuredFavorite = selectedState && selectedState->favorite;
+    const std::string featuredSynopsisPreview = selectedState && !selectedState->review.empty()
+                                                    ? "My review: " + SynopsisPreview::firstWords(selectedState->review)
+                                                    : SynopsisPreview::firstWords(featuredSynopsis);
     const uint32_t featuredStartedDate = selectedState ? selectedState->startDate : 0;
     const uint32_t featuredFinishedDate = selectedState ? selectedState->finishDate : 0;
     StrId featuredStatusId = featuredProgress >= 100 ? StrId::STR_COMPLETE
@@ -5296,7 +5480,7 @@ void RecentBooksActivity::render(RenderLock&&) {
     const uint64_t featuredPathHash = hashText(selected.path);
     const uint64_t featuredTitleHash = hashText(featuredTitle);
     const uint64_t featuredAuthorHash = SETTINGS.featuredShowAuthor ? hashText(featuredAuthor) : 0;
-    const uint64_t featuredSynopsisHash = SETTINGS.featuredShowSynopsis ? hashText(featuredSynopsis) : 0;
+    const uint64_t featuredSynopsisHash = SETTINGS.featuredShowSynopsis ? hashText(featuredSynopsisPreview) : 0;
     const uint32_t featuredStartedDateKey = SETTINGS.featuredShowStartedDate ? featuredStartedDate : 0;
     const uint32_t featuredFinishedDateKey = SETTINGS.featuredShowFinishedDate ? featuredFinishedDate : 0;
 
@@ -5318,6 +5502,8 @@ void RecentBooksActivity::render(RenderLock&&) {
                                        featuredLayout.progress != compactProgressKey ||
                                        featuredLayout.readingMinutes != compactReadingMinutesKey ||
                                        featuredLayout.sessions != compactSessionsKey ||
+                                       featuredLayout.rating != featuredRating ||
+                                       featuredLayout.favorite != featuredFavorite ||
                                        featuredLayout.startedDate != featuredStartedDateKey ||
                                        featuredLayout.finishedDate != featuredFinishedDateKey ||
                                        featuredLayout.fields != fieldMask ||
@@ -5338,6 +5524,8 @@ void RecentBooksActivity::render(RenderLock&&) {
       featuredLayout.progress = compactProgressKey;
       featuredLayout.readingMinutes = compactReadingMinutesKey;
       featuredLayout.sessions = compactSessionsKey;
+      featuredLayout.rating = featuredRating;
+      featuredLayout.favorite = featuredFavorite;
       featuredLayout.startedDate = featuredStartedDateKey;
       featuredLayout.finishedDate = featuredFinishedDateKey;
       featuredLayout.fields = fieldMask;
@@ -5363,7 +5551,8 @@ void RecentBooksActivity::render(RenderLock&&) {
       const bool showAuthor = SETTINGS.featuredShowAuthor != 0 && !featuredAuthor.empty();
       const bool showSynopsis = SETTINGS.featuredShowSynopsis != 0;
       const bool showCompactMetadata = SETTINGS.featuredShowStatus || SETTINGS.featuredShowProgress ||
-                                       SETTINGS.featuredShowReadingTime || SETTINGS.featuredShowSessions;
+                                       SETTINGS.featuredShowReadingTime || SETTINGS.featuredShowSessions ||
+                                       featuredRating > 0 || featuredFavorite;
       const int compactMetadataHeight = showCompactMetadata
                                             ? smallLineHeight + 1 + (SETTINGS.featuredShowProgress ? 10 : 0)
                                             : 0;
@@ -5429,6 +5618,11 @@ void RecentBooksActivity::render(RenderLock&&) {
           snprintf(component, sizeof(component), "%u %s", featuredReadingSessions, sessionLabel);
           appendComponent(component);
         }
+        if (featuredRating > 0) {
+          snprintf(component, sizeof(component), "Rating %u/5", static_cast<unsigned>(featuredRating));
+          appendComponent(component);
+        }
+        if (featuredFavorite) appendComponent("Favorite");
         if (metadataLength > 0) {
           featuredLayout.compactMetadataLine = renderer.truncatedText(SMALL_FONT_ID, metadata, detailWidth);
         }
@@ -5442,8 +5636,8 @@ void RecentBooksActivity::render(RenderLock&&) {
         const int synopsisMaxLines = synopsisAvailableHeight >= smallLineHeight
                                          ? 1 + (synopsisAvailableHeight - smallLineHeight) / (smallLineHeight + 1)
                                          : 0;
-        const std::string synopsisPreview = SynopsisPreview::firstWords(featuredSynopsis);
-        const char* synopsisText = synopsisPreview.empty() ? tr(STR_NO_SYNOPSIS) : synopsisPreview.c_str();
+        const char* synopsisText = featuredSynopsisPreview.empty() ? tr(STR_NO_SYNOPSIS)
+                                                                    : featuredSynopsisPreview.c_str();
         if (synopsisMaxLines > 0) {
           featuredLayout.synopsisLines = renderer.wrappedText(SMALL_FONT_ID, synopsisText, detailWidth,
                                                                synopsisMaxLines);

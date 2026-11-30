@@ -404,9 +404,13 @@ PageEdgeGeometry pageEdgeGeometryFor(const Book& book, const Rect& spine) {
 
   const uint8_t notchCount = book.decorationStyle == 1 ? 1 : (book.decorationStyle == 2 ? 4 : 2);
   const int edgeX = spine.x + spine.width - 5;
+  geometry.pageBlock = {edgeX, top, 5, innerHeight};
+  geometry.textureStep = static_cast<uint8_t>(std::max(7, (innerHeight + 4) / 5));
   if (book.decorationStyle != 1) geometry.seam = {edgeX, top, 1, innerHeight};
 
   const uint32_t seed = stableHash(book, 43);
+  const uint8_t leanChoice = static_cast<uint8_t>((seed >> 17) % 5u);
+  geometry.leanTopOffset = leanChoice == 1 ? -2 : (leanChoice == 2 ? 2 : 0);
   for (uint8_t index = 0; index < notchCount; ++index) {
     const int offset = innerHeight * (static_cast<int>(index) + 1) / (static_cast<int>(notchCount) + 1);
     const int jitter = static_cast<int>((seed >> (index * 3)) % 3u) - 1;

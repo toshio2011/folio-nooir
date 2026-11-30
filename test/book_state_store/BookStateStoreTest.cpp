@@ -48,7 +48,7 @@ TEST(BookStateStore, PersistsFirstReadingObservationForAnUnknownBook) {
   EXPECT_EQ(created->lastOpenedDate, 20261022U);
 }
 
-TEST(BookStateStore, ResetClearsReadingStateButKeepsRating) {
+TEST(BookStateStore, ResetClearsReadingStateButKeepsPersonalBookDataAndRereadingKeepsIt) {
   Storage.reset();
   BookStateStore& store = BOOK_STATES;
   JsonDocument doc;
@@ -64,6 +64,8 @@ TEST(BookStateStore, ResetClearsReadingStateButKeepsRating) {
   book["sessions"] = uint16_t{7};
   book["pagesTurned"] = uint32_t{123};
   book["rating"] = uint8_t{5};
+  book["favorite"] = true;
+  book["review"] = "A thoughtful reread.";
   ASSERT_TRUE(store.fromJson(doc.as<JsonVariantConst>()));
 
   ASSERT_TRUE(store.reset("/books/Reset.epub"));
@@ -78,7 +80,59 @@ TEST(BookStateStore, ResetClearsReadingStateButKeepsRating) {
   EXPECT_EQ(reset->readingSessions, 0U);
   EXPECT_EQ(reset->pagesTurned, 0U);
   EXPECT_EQ(reset->rating, 5);
+  EXPECT_TRUE(reset->favorite);
+  EXPECT_EQ(reset->review, "A thoughtful reread.");
   EXPECT_GT(Storage.writeCount, 0U);
+
+  store.recordReading("/books/Reset.epub", 10, 0, 0);
+  const BookState* reread = store.find("/books/Reset.epub");
+  ASSERT_NE(reread, nullptr);
+  EXPECT_EQ(reread->rating, 5);
+  EXPECT_TRUE(reread->favorite);
+  EXPECT_EQ(reread->review, "A thoughtful reread.");
+}
+
+TEST(BookStateStore, PersonalDataRoundTripsAndReviewTruncationKeepsUtf8Boundaries) {
+  Storage.reset();
+  BookStateStore& store = BOOK_STATES;
+
+  EXPECT_TRUE(store.updateRating("/books/Personal.epub", 4));
+  EXPECT_TRUE(store.updateFavorite("/books/Personal.epub", true));
+  std::string longReview;
+  for (int i = 0; i < 171; ++i) longReview += "€";
+  EXPECT_TRUE(store.updateReview("/books/Personal.epub", longReview));
+
+  const BookState* state = store.find("/books/Personal.epub");
+  ASSERT_NE(state, nullptr);
+  EXPECT_EQ(state->review.size(), 510U);
+  EXPECT_EQ(state->review.substr(state->review.size() - 3), "€");
+
+  JsonDocument saved;
+  store.toJson(saved);
+  ASSERT_TRUE(store.fromJson(saved.as<JsonVariantConst>()));
+  state = store.find("/books/Personal.epub");
+  ASSERT_NE(state, nullptr);
+  EXPECT_EQ(state->rating, 4);
+  EXPECT_TRUE(state->favorite);
+  EXPECT_EQ(state->review, longReview.substr(0, 510));
+}
+
+TEST(BookStateStore, FailedPersonalDataWritesRollBackInMemory) {
+  Storage.reset();
+  BookStateStore& store = BOOK_STATES;
+  EXPECT_TRUE(store.updateRating("/books/Stable.epub", 3));
+  EXPECT_TRUE(store.updateFavorite("/books/Stable.epub", true));
+  EXPECT_TRUE(store.updateReview("/books/Stable.epub", "Saved review"));
+  Storage.failWrite = true;
+
+  EXPECT_FALSE(store.updateFavorite("/books/Stable.epub", false));
+  EXPECT_FALSE(store.updateReview("/books/Stable.epub", "Unsaved review"));
+  EXPECT_FALSE(store.updateRating("/books/Stable.epub", 1));
+  const BookState* state = store.find("/books/Stable.epub");
+  ASSERT_NE(state, nullptr);
+  EXPECT_EQ(state->rating, 3);
+  EXPECT_TRUE(state->favorite);
+  EXPECT_EQ(state->review, "Saved review");
 }
 
 TEST(BookStateStore, FailedResetRestoresPreviousMemoryState) {
@@ -94,6 +148,8 @@ TEST(BookStateStore, FailedResetRestoresPreviousMemoryState) {
   book["sessions"] = uint16_t{2};
   book["pagesTurned"] = uint32_t{31};
   book["rating"] = uint8_t{4};
+  book["favorite"] = true;
+  book["review"] = "Keep this on disk.";
   ASSERT_TRUE(store.fromJson(doc.as<JsonVariantConst>()));
   Storage.failWrite = true;
 
@@ -106,4 +162,6 @@ TEST(BookStateStore, FailedResetRestoresPreviousMemoryState) {
   EXPECT_EQ(restored->readingSessions, 2U);
   EXPECT_EQ(restored->pagesTurned, 31U);
   EXPECT_EQ(restored->rating, 4);
+  EXPECT_TRUE(restored->favorite);
+  EXPECT_EQ(restored->review, "Keep this on disk.");
 }

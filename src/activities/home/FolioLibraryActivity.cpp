@@ -200,7 +200,9 @@ void FolioLibraryActivity::loadFiles() {
 
 bool FolioLibraryActivity::matchesLibraryFilter(const std::string& name) const {
   if (!searchQueryFolded.empty() && !containsLibrarySearchTerm(name, searchQueryFolded)) return false;
-  if (libraryFilter == LibraryFilter::All || (!name.empty() && name.back() == '/')) return true;
+  const bool directory = !name.empty() && name.back() == '/';
+  if (directory) return libraryFilter != LibraryFilter::Favorites;
+  if (libraryFilter == LibraryFilter::All) return true;
   const std::string path = joinLibraryPath(basepath, name);
   if (!isLibraryBook(path)) return false;
   const LibraryBookState state = getLibraryBookState(path);
@@ -213,6 +215,10 @@ bool FolioLibraryActivity::matchesLibraryFilter(const std::string& name) const {
       return state == LibraryBookState::OnHold;
     case LibraryFilter::Finished:
       return state == LibraryBookState::Finished;
+    case LibraryFilter::Favorites: {
+      const BookState* bookState = BOOK_STATES.find(path);
+      return bookState != nullptr && bookState->favorite;
+    }
     case LibraryFilter::All:
       return true;
   }
@@ -230,6 +236,22 @@ void FolioLibraryActivity::applyLibraryFilter() {
       files.push_back(name);
       filesStringCapacityBytes += files.back().capacity();
     }
+  }
+  if (librarySort != LibrarySort::FileOrder) {
+    const bool ascending = librarySort == LibrarySort::TitleAscending;
+    std::sort(files.begin(), files.end(), [ascending](const std::string& left, const std::string& right) {
+      const bool leftDirectory = !left.empty() && left.back() == '/';
+      const bool rightDirectory = !right.empty() && right.back() == '/';
+      if (leftDirectory != rightDirectory) return leftDirectory;
+      const size_t common = std::min(left.size(), right.size());
+      for (size_t i = 0; i < common; ++i) {
+        const unsigned char l = static_cast<unsigned char>(std::tolower(static_cast<unsigned char>(left[i])));
+        const unsigned char r = static_cast<unsigned char>(std::tolower(static_cast<unsigned char>(right[i])));
+        if (l != r) return ascending ? l < r : l > r;
+      }
+      if (left.size() != right.size()) return ascending ? left.size() < right.size() : left.size() > right.size();
+      return left < right;
+    });
   }
   selectorIndex = 0;
   observedSelectorIndex = SIZE_MAX;
@@ -1072,7 +1094,11 @@ void FolioLibraryActivity::showMenu() {
                                       searchQuery.empty() ? std::string(tr(STR_SEARCH))
                                                           : std::string(tr(STR_CLEAR_BUTTON)) + " " + tr(STR_SEARCH),
                                       SEARCH_ALL_FOLDERS_LABEL};
-  menuPopup.show(StrId::STR_MENU, options, 0, [this](const int index) {
+  const int filterActionIndex = static_cast<int>(options.size());
+  options.emplace_back("Filter books");
+  const int sortActionIndex = static_cast<int>(options.size());
+  options.emplace_back("Sort book list");
+  menuPopup.show(StrId::STR_MENU, options, 0, [this, filterActionIndex, sortActionIndex](const int index) {
     // Always close the menu before starting another activity. This prevents
     // the popup from surviving a Settings replacement or a child activity.
     menuPopup.dismiss();
@@ -1111,6 +1137,28 @@ void FolioLibraryActivity::showMenu() {
       }
     } else if (index == 9) {
       launchSearch(true);
+    } else if (index == filterActionIndex) {
+      const std::vector<std::string> filters = {"All books", "Reading", "Unread", "On hold", "Finished",
+                                                "Favorites"};
+      bookActionsPopup.show(StrId::STR_MENU, filters, static_cast<int>(libraryFilter), [this](const int filter) {
+        const std::string selected = selectorIndex < files.size() ? files[selectorIndex] : std::string{};
+        libraryFilter = static_cast<LibraryFilter>(std::clamp(filter, 0, 5));
+        applyLibraryFilter();
+        const auto found = std::find(files.begin(), files.end(), selected);
+        if (found != files.end()) selectorIndex = static_cast<size_t>(found - files.begin());
+        requestUpdate(true);
+      });
+    } else if (index == sortActionIndex) {
+      const std::vector<std::string> sorts = {"File order", "Name A-Z", "Name Z-A"};
+      bookActionsPopup.show(StrId::STR_MENU, sorts, static_cast<int>(librarySort), [this](const int sort) {
+        const std::string selected = selectorIndex < files.size() ? files[selectorIndex] : std::string{};
+        librarySort = static_cast<LibrarySort>(std::clamp(sort, 0, 2));
+        applyLibraryFilter();
+        const auto found = std::find(files.begin(), files.end(), selected);
+        if (found != files.end()) selectorIndex = static_cast<size_t>(found - files.begin());
+        resetPreviews();
+        requestUpdate(true);
+      });
     }
   });
   requestUpdate();
@@ -1254,6 +1302,8 @@ void FolioLibraryActivity::clearSearch() {
 void FolioLibraryActivity::showBookActions() {
   if (selectorIndex >= files.size() || (!files[selectorIndex].empty() && files[selectorIndex].back() == '/')) return;
   const std::string selectedPath = fullPath(selectorIndex);
+  const BookState* selectedState = BOOK_STATES.find(selectedPath);
+  const bool selectedIsFavorite = selectedState && selectedState->favorite;
   std::vector<std::string> actions = {tr(STR_OPEN), tr(STR_MARK_READING), tr(STR_MARK_ON_HOLD), tr(STR_FINISHED),
                                       tr(STR_RESET_PROGRESS), tr(STR_REFRESH_BOOK_CACHE),
                                       tr(STR_DELETE_CACHE), tr(STR_READ_FULL_SYNOPSIS),
@@ -1266,7 +1316,11 @@ void FolioLibraryActivity::showBookActions() {
   if (hasEpubBookmarks) {
     actions.emplace_back(tr(STR_CLIPPINGS));
   }
-  bookActionsPopup.show(StrId::STR_BOOK_ACTIONS, actions, 0, [this](const int action) {
+  const int reviewAction = static_cast<int>(actions.size());
+  actions.emplace_back("Edit personal review");
+  const int favoriteAction = static_cast<int>(actions.size());
+  actions.emplace_back(selectedIsFavorite ? "Remove favorite" : "Add to favorites");
+  bookActionsPopup.show(StrId::STR_BOOK_ACTIONS, actions, 0, [this, reviewAction, favoriteAction](const int action) {
     const std::string path = fullPath(selectorIndex);
     const size_t slot = selectorIndex - previewPageStart;
     if (slot >= PAGE_SIZE) return;
@@ -1274,6 +1328,31 @@ void FolioLibraryActivity::showBookActions() {
     if (action == 0) {
       logCbzPath("library-book-selection", path);
       onSelectBook(path);
+      return;
+    }
+    if (action == reviewAction) {
+      const BookState* state = BOOK_STATES.find(path);
+      auto keyboard = std::make_unique<KeyboardEntryActivity>(
+          renderer, mappedInput, "Personal review", state ? state->review : std::string{},
+          BookStateStore::MAX_PERSONAL_REVIEW_BYTES);
+      startActivityForResult(std::move(keyboard), [this, path](const ActivityResult& result) {
+        if (result.isCancelled) return;
+        const auto* keyboardResult = std::get_if<KeyboardResult>(&result.data);
+        if (keyboardResult == nullptr || !BOOK_STATES.updateReview(path, keyboardResult->text)) {
+          activityManager.postSettingsRecoveryNotification(tr(STR_SAVE_PROGRESS_FAILED));
+        }
+        requestUpdate(true);
+      });
+      return;
+    }
+    if (action == favoriteAction) {
+      const BookState* state = BOOK_STATES.find(path);
+      if (!BOOK_STATES.updateFavorite(path, !(state && state->favorite))) {
+        activityManager.postSettingsRecoveryNotification(tr(STR_SAVE_PROGRESS_FAILED));
+      }
+      applyLibraryFilter();
+      resetPreviews();
+      requestUpdate(true);
       return;
     }
     if (action == 1) {

@@ -17,7 +17,8 @@
 
 class FolioLibraryActivity final : public Activity {
  private:
-  enum class LibraryFilter : uint8_t { All = 0, Reading, Unread, OnHold, Finished };
+  enum class LibraryFilter : uint8_t { All = 0, Reading, Unread, OnHold, Finished, Favorites };
+  enum class LibrarySort : uint8_t { FileOrder = 0, TitleAscending, TitleDescending };
 
   struct Preview {
     size_t fileIndex = SIZE_MAX;
@@ -79,6 +80,7 @@ class FolioLibraryActivity final : public Activity {
   size_t allFilesStringCapacityBytes = 0;
   size_t filesStringCapacityBytes = 0;
   LibraryFilter libraryFilter = LibraryFilter::All;
+  LibrarySort librarySort = LibrarySort::FileOrder;
   std::unique_ptr<char[]> fileNameBuffer;
   std::array<Preview, PAGE_SIZE> previews;
   std::vector<std::string> retrieveDirectories;

@@ -45,6 +45,7 @@ struct InfoRows {
   InfoRow progressDetails;
   InfoRow progressBar;
   InfoRow rating;
+  InfoRow favorite;
 };
 
 InfoRows makeInfoRows(const GfxRenderer& renderer, const bool showFormat) {
@@ -62,7 +63,9 @@ InfoRows makeInfoRows(const GfxRenderer& renderer, const bool showFormat) {
   rows.progressBar = {cursor, 8};
   cursor += rows.progressBar.height + 4;
   rows.rating = {cursor, 22};
-  rows.panelHeight = std::max(96, cursor + rows.rating.height + 6);
+  cursor += rows.rating.height + 3;
+  rows.favorite = {cursor, rows.textRowHeight};
+  rows.panelHeight = std::max(96, cursor + rows.favorite.height + 6);
   return rows;
 }
 
@@ -85,6 +88,14 @@ void SynopsisActivity::buildLines() {
   // glyphs have a wider bitmap than their advance and can otherwise write past
   // the logical right edge on the 480-pixel portrait layout.
   const int width = std::max(1, renderer.getScreenWidth() - side * 2 - 12);
+  if (!personalReview.empty()) {
+    lines.emplace_back("My review:");
+    const size_t maxLineCount = std::min(personalReview.size() + 1, static_cast<size_t>(std::numeric_limits<int>::max()));
+    const auto wrappedReview = renderer.wrappedText(SMALL_FONT_ID, personalReview.c_str(), width,
+                                                     static_cast<int>(maxLineCount));
+    lines.insert(lines.end(), wrappedReview.begin(), wrappedReview.end());
+    lines.emplace_back();
+  }
   size_t start = 0;
 
   // Keep block-level HTML structure (paragraphs, headings, list items and
@@ -105,7 +116,7 @@ void SynopsisActivity::buildLines() {
     start = end + 1;
   }
 
-  if (lines.empty()) lines.emplace_back(tr(STR_NO_SYNOPSIS));
+  if (plainText.empty()) lines.emplace_back(tr(STR_NO_SYNOPSIS));
 }
 
 void SynopsisActivity::onEnter() {
@@ -113,6 +124,7 @@ void SynopsisActivity::onEnter() {
   ignoreInitialConfirm = mappedInput.isPressed(MappedInputManager::Button::Confirm) ||
                          mappedInput.wasReleased(MappedInputManager::Button::Confirm);
   ratingFocused = false;
+  personalReview.clear();
   bool hasMetadataOverride = false;
   if (!bookPath.empty()) {
     // Callers provide the already-loaded Recent/Library metadata.  Book Info
@@ -123,6 +135,7 @@ void SynopsisActivity::onEnter() {
       progressPercent = std::max(progressPercent, state->progressPercent);
       readingSeconds = std::max(readingSeconds, state->readingSeconds);
       readingSessions = std::max(readingSessions, state->readingSessions);
+      personalReview = state->review;
     }
     if (const BookMetadataOverride* overrideData = BOOK_METADATA_OVERRIDES.find(bookPath)) {
       if (!overrideData->title.empty()) title = overrideData->title;
@@ -370,6 +383,9 @@ void SynopsisActivity::render(RenderLock&&) {
     BookRating::drawStarsInBounds(renderer, {starsX, ratingTop + 3, std::max(0, starsRight - starsX),
                                              rows.rating.height - 6},
                                   rating, starSize, std::max(1, starSize / 5));
+    const std::string favoriteLabel = std::string("Favorite: ") + (state && state->favorite ? "Yes" : "No");
+    drawRowText(rows.favorite, favoriteLabel.c_str(), state && state->favorite ? EpdFontFamily::BOLD
+                                                                               : EpdFontFamily::REGULAR);
     renderer.drawLine(side, infoTop + infoHeight + 6, side + width - 1, infoTop + infoHeight + 6);
   }
 

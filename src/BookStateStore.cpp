@@ -6,6 +6,16 @@
 #include "Logging.h"
 #include "util/StatisticsDate.h"
 
+namespace {
+std::string boundedReview(const std::string& review) {
+  size_t length = std::min(review.size(), BookStateStore::MAX_PERSONAL_REVIEW_BYTES);
+  if (length < review.size()) {
+    while (length > 0 && (static_cast<unsigned char>(review[length]) & 0xC0u) == 0x80u) --length;
+  }
+  return review.substr(0, length);
+}
+}  // namespace
+
 void BookStateStore::toJson(JsonDocument& doc) const {
   JsonArray array = doc["books"].to<JsonArray>();
   for (const auto& book : books) {
@@ -20,6 +30,8 @@ void BookStateStore::toJson(JsonDocument& doc) const {
     item["sessions"] = book.readingSessions;
     item["pagesTurned"] = book.pagesTurned;
     item["rating"] = book.rating;
+    if (book.favorite) item["favorite"] = true;
+    if (!book.review.empty()) item["review"] = book.review;
   }
 }
 
@@ -41,6 +53,9 @@ bool BookStateStore::fromJson(JsonVariantConst doc) {
     state.readingSessions = item["sessions"] | 0;
     state.pagesTurned = item["pagesTurned"] | 0;
     state.rating = std::min<uint8_t>(item["rating"] | 0, 5);
+    state.favorite = item["favorite"] | false;
+    const char* review = item["review"] | "";
+    state.review = boundedReview(review);
     books.push_back(std::move(state));
   }
   return true;
@@ -138,12 +153,55 @@ bool BookStateStore::updateDates(const std::string& path, const uint32_t startDa
 
 bool BookStateStore::updateRating(const std::string& path, const uint8_t rating) {
   if (path.empty()) return false;
+  const BookState* existing = find(path);
+  const bool hadState = existing != nullptr;
+  if (!hadState && rating == 0) return true;
+  const uint8_t previousRating = existing ? existing->rating : 0;
   BookState& state = ensure(path);
   const uint8_t boundedRating = std::min<uint8_t>(rating, 5);
   if (state.rating == boundedRating) return true;
   state.rating = boundedRating;
   if (!saveToFile()) {
+    if (hadState) state.rating = previousRating;
+    else books.pop_back();
     LOG_ERR("BST", "Failed to save book rating: %s", path.c_str());
+    return false;
+  }
+  return true;
+}
+
+bool BookStateStore::updateFavorite(const std::string& path, const bool favorite) {
+  if (path.empty()) return false;
+  const BookState* existing = find(path);
+  const bool hadState = existing != nullptr;
+  if (!hadState && !favorite) return true;
+  const bool previousFavorite = existing ? existing->favorite : false;
+  BookState& state = ensure(path);
+  if (state.favorite == favorite) return true;
+  state.favorite = favorite;
+  if (!saveToFile()) {
+    if (hadState) state.favorite = previousFavorite;
+    else books.pop_back();
+    LOG_ERR("BST", "Failed to save book favorite: %s", path.c_str());
+    return false;
+  }
+  return true;
+}
+
+bool BookStateStore::updateReview(const std::string& path, const std::string& review) {
+  if (path.empty()) return false;
+  const std::string bounded = boundedReview(review);
+  const BookState* existing = find(path);
+  const bool hadState = existing != nullptr;
+  if (!hadState && bounded.empty()) return true;
+  const std::string previousReview = existing ? existing->review : std::string{};
+  BookState& state = ensure(path);
+  if (state.review == bounded) return true;
+  state.review = bounded;
+  if (!saveToFile()) {
+    if (hadState) state.review = previousReview;
+    else books.pop_back();
+    LOG_ERR("BST", "Failed to save personal book review: %s", path.c_str());
     return false;
   }
   return true;
@@ -173,10 +231,12 @@ bool BookStateStore::reset(const std::string& path) {
   const bool hadState = existing != books.end();
   const BookState previous = hadState ? *existing : BookState{};
   BookState& state = ensure(path);
-  // Reading progress can be reset without discarding the user's book rating.
+  // Reading progress can be reset without discarding personal book data.
   state = BookState{};
   state.path = path;
   state.rating = previous.rating;
+  state.favorite = previous.favorite;
+  state.review = previous.review;
   if (saveToFile()) return true;
 
   const auto updated = std::find_if(books.begin(), books.end(), [&](const BookState& item) {

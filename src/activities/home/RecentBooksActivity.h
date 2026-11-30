@@ -255,6 +255,8 @@ class RecentBooksActivity final : public Activity {
     uint16_t sessions = 0;
     uint16_t status = 0;
     uint8_t progress = 0;
+    uint8_t rating = 0;
+    bool favorite = false;
     uint16_t fields = 0;
     uint8_t language = 0;
     int width = 0;

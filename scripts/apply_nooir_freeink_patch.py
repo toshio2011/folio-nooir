@@ -46,7 +46,10 @@ if head.returncode != 0 or head.stdout.strip() != BASE_COMMIT:
 # A previously patched checkout is accepted only when the exact delta is present.
 reverse = git(sdk, "apply", "--reverse", "--check", str(patch))
 if reverse.returncode == 0:
-    changed = git(sdk, "diff", "--name-only")
+    # Validate only changes to the pinned SDK worktree. Nested SDK submodules
+    # can report platform-specific file-mode dirtiness under WSL even when
+    # their checked-out commit matches the recorded gitlink.
+    changed = git(sdk, "diff", "--name-only", "--ignore-submodules=all")
     actual = set(changed.stdout.splitlines()) if changed.returncode == 0 else set()
     if actual != EXPECTED_PATHS:
         raise RuntimeError("Patched FreeInk tree contains unexpected modified files")
@@ -58,7 +61,9 @@ else:
     applied = git(sdk, "apply", str(patch))
     if applied.returncode != 0:
         raise RuntimeError("Could not apply the reviewed Nooir FreeInk SDK patch")
-    changed = git(sdk, "diff", "--name-only")
+    # Keep the exact-file guard scoped to this SDK patch, excluding nested
+    # submodule status that is independent of the four expected SDK files.
+    changed = git(sdk, "diff", "--name-only", "--ignore-submodules=all")
     actual = set(changed.stdout.splitlines()) if changed.returncode == 0 else set()
     if actual != EXPECTED_PATHS:
         raise RuntimeError("Applying the SDK patch changed an unexpected file set")

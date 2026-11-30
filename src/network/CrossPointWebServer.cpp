@@ -992,6 +992,7 @@ void CrossPointWebServer::handleLibraryData() const {
       hasCover = checkWebThumbnail(thumbnailPath, "/api/library");
       if (hasCover) ++thumbnailHits;
     }
+    const BookState* bookState = BOOK_STATES.find(book.path);
     if ((!first && !writer.raw(",")) || !writer.raw("{\"index\":") ||
         !writer.unsignedNumber(static_cast<uint32_t>(visibleIndex)) || !writer.raw(",\"path\":") ||
         !writer.string(book.path) || !writer.raw(",\"title\":") || !writer.string(book.title) ||
@@ -999,7 +1000,9 @@ void CrossPointWebServer::handleLibraryData() const {
         !writer.unsignedNumber(book.progressPercent) || !writer.raw(",\"seconds\":") ||
         !writer.unsignedNumber(book.readingSeconds) || !writer.raw(",\"sessions\":") ||
         !writer.unsignedNumber(book.readingSessions) || !writer.raw(",\"hasCover\":") ||
-        !writer.boolean(hasCover) || !writer.raw("}")) {
+        !writer.boolean(hasCover) || !writer.raw(",\"rating\":") ||
+        !writer.unsignedNumber(bookState ? bookState->rating : 0) || !writer.raw(",\"favorite\":") ||
+        !writer.boolean(bookState && bookState->favorite) || !writer.raw("}")) {
       break;
     }
     first = false;
@@ -1327,6 +1330,9 @@ void CrossPointWebServer::handleGetBookInfo() const {
   response["progress"] = progress;
   response["startDate"] = state ? state->startDate : 0;
   response["finishDate"] = state ? state->finishDate : 0;
+  response["rating"] = state ? state->rating : 0;
+  response["favorite"] = state && state->favorite;
+  response["personalReview"] = state ? state->review : "";
   String body;
   serializeJson(response, body);
   server->send(200, "application/json", body);
@@ -1351,10 +1357,27 @@ void CrossPointWebServer::handlePostBookUpdate() {
   knownBook = knownBook || hasRecent;
   const bool metadataRequest = doc["title"].is<const char*>() || doc["author"].is<const char*>() ||
                                doc["synopsis"].is<const char*>();
-  const bool stateRequest = !doc["progress"].isNull() || !doc["status"].isNull() || !doc["startDate"].isNull() ||
-                            !doc["finishDate"].isNull();
+  const bool ratingRequest = !doc["rating"].isNull();
+  const bool favoriteRequest = !doc["favorite"].isNull();
+  const bool reviewRequest = !doc["personalReview"].isNull();
+  if ((ratingRequest && (!doc["rating"].is<int>() || doc["rating"].as<int>() < 0 || doc["rating"].as<int>() > 5)) ||
+      (favoriteRequest && !doc["favorite"].is<bool>()) ||
+      (reviewRequest && !doc["personalReview"].is<const char*>())) {
+    server->send(400, "application/json", "{\"error\":\"Invalid rating, favorite, or review value\"}");
+    return;
+  }
+  if (reviewRequest && std::strlen(doc["personalReview"].as<const char*>()) >
+                           BookStateStore::MAX_PERSONAL_REVIEW_BYTES) {
+    server->send(400, "application/json",
+                 "{\"error\":\"Personal review is limited to 512 UTF-8 bytes\"}");
+    return;
+  }
+  const bool readingStateRequest = !doc["progress"].isNull() || !doc["status"].isNull() ||
+                                  !doc["startDate"].isNull() || !doc["finishDate"].isNull();
+  const bool personalRequest = ratingRequest || favoriteRequest || reviewRequest;
+  const bool stateRequest = readingStateRequest || personalRequest;
   if (path.empty() || !Storage.exists(path.c_str()) || !isBookFile(path.c_str()) ||
-      (!knownBook && !metadataRequest)) {
+      (!knownBook && !metadataRequest && !stateRequest)) {
     server->send(404, "application/json", "{\"error\":\"Book not found\"}");
     return;
   }
@@ -1423,11 +1446,24 @@ void CrossPointWebServer::handlePostBookUpdate() {
     else if (value.equalsIgnoreCase("finished")) status = BookStatus::Finished;
     else status = BookStatus::New;
   }
-  if (!BOOK_STATES.updateEditable(path, status, progress, startDate, finishDate)) {
-    server->send(500, "application/json", "{\"error\":\"Could not save book state\"}");
+  if (readingStateRequest) {
+    if (!BOOK_STATES.updateEditable(path, status, progress, startDate, finishDate)) {
+      server->send(500, "application/json", "{\"error\":\"Could not save book state\"}");
+      return;
+    }
+    if (recent) RECENT_BOOKS.recordReading(path, progress, 0);
+  }
+
+  bool personalSaved = true;
+  if (ratingRequest) personalSaved = BOOK_STATES.updateRating(path, static_cast<uint8_t>(doc["rating"].as<int>())) &&
+                                     personalSaved;
+  if (favoriteRequest) personalSaved = BOOK_STATES.updateFavorite(path, doc["favorite"].as<bool>()) && personalSaved;
+  if (reviewRequest) personalSaved = BOOK_STATES.updateReview(path, doc["personalReview"].as<const char*>()) &&
+                                     personalSaved;
+  if (!personalSaved) {
+    server->send(500, "application/json", "{\"error\":\"Could not save personal book data\"}");
     return;
   }
-  if (recent) RECENT_BOOKS.recordReading(path, progress, 0);
 
   server->send(200, "application/json", metadataUpdated ? "{\"ok\":true,\"metadata\":true}"
                                                           : "{\"ok\":true,\"metadata\":false}");

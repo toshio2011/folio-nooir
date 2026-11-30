@@ -389,6 +389,12 @@ TEST(SpineShelfPlanner, PageEdgeDetailIsStableBoundedAndDecorationAware) {
   const auto subtleAgain = SpineShelfPlanner::pageEdgeGeometryFor(book, spine);
   EXPECT_EQ(subtle.notchCount, 1);
   EXPECT_EQ(subtle.seam.width, 0);
+  EXPECT_EQ(subtle.pageBlock.x, spine.x + spine.width - 5);
+  EXPECT_EQ(subtle.pageBlock.y, spine.y + 8);
+  EXPECT_EQ(subtle.pageBlock.width, 5);
+  EXPECT_GE(subtle.textureStep, 5);
+  EXPECT_EQ(subtle.leanTopOffset, subtleAgain.leanTopOffset);
+  EXPECT_LE(std::abs(subtle.leanTopOffset), 2);
   EXPECT_EQ(subtle.notches[0].x, subtleAgain.notches[0].x);
   EXPECT_EQ(subtle.notches[0].y, subtleAgain.notches[0].y);
 
@@ -418,6 +424,12 @@ TEST(SpineShelfPlanner, PageEdgeDetailIsStableBoundedAndDecorationAware) {
       EXPECT_GE(geometry.seam.y, spine.y + 8);
       EXPECT_LE(geometry.seam.y + geometry.seam.height, spine.y + spine.height - 8);
     }
+    EXPECT_GE(geometry.pageBlock.x, spine.x + spine.width - 8);
+    EXPECT_LE(geometry.pageBlock.x + geometry.pageBlock.width, spine.x + spine.width);
+    EXPECT_GE(geometry.pageBlock.y, spine.y + 8);
+    EXPECT_LE(geometry.pageBlock.y + geometry.pageBlock.height, spine.y + spine.height - 8);
+    EXPECT_GE(geometry.textureStep, 5);
+    EXPECT_LE(std::abs(geometry.leanTopOffset), 2);
   };
   expectInsideSpine(subtle);
   expectInsideSpine(balanced);

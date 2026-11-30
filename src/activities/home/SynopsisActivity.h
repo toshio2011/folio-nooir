@@ -41,6 +41,7 @@ class SynopsisActivity final : public Activity {
   std::string author;
   std::string series;
   std::string synopsis;
+  std::string personalReview;
   std::string bookPath;
   std::string coverBmpPath;
   BookStatus status = BookStatus::New;

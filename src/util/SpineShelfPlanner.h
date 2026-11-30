@@ -65,12 +65,16 @@ struct Rect {
   }
 };
 
-// Fixed-size exposed page-edge marks. The seam is empty for the subtle
-// decoration setting; at most four deterministic notches fit inside a spine.
+// Fixed-size geometry for exposed pages and subtle spine lean. All values are
+// stable per book and remain inside its existing slot so navigation, hit
+// targets, and partial focus redraws keep their current bounds.
 struct PageEdgeGeometry {
+  Rect pageBlock{};
   Rect seam{};
   Rect notches[4]{};
   uint8_t notchCount = 0;
+  uint8_t textureStep = 0;
+  int8_t leanTopOffset = 0;
 };
 
 // The Home focus frame is painted just outside a slot so erasing it cannot

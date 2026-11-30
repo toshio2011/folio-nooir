@@ -53,7 +53,10 @@ void BookRatingPickerActivity::adjust(const int direction) {
 }
 
 void BookRatingPickerActivity::saveAndClose() {
-  if (selectedRating_ != originalRating_) BOOK_STATES.updateRating(bookPath_, selectedRating_);
+  if (selectedRating_ != originalRating_ && !BOOK_STATES.updateRating(bookPath_, selectedRating_)) {
+    activityManager.postSettingsRecoveryNotification(tr(STR_SAVE_PROGRESS_FAILED));
+    return;
+  }
   finish();
 }
 

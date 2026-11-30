@@ -3,6 +3,7 @@
 #include <ArduinoJson.h>
 #include <PersistableStore.h>
 
+#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -20,6 +21,8 @@ struct BookState {
   uint16_t readingSessions = 0;
   uint32_t pagesTurned = 0;
   uint8_t rating = 0;
+  bool favorite = false;
+  std::string review;
 };
 
 class BookStateStore : public PersistableStore<BookStateStore> {
@@ -32,6 +35,9 @@ class BookStateStore : public PersistableStore<BookStateStore> {
   BookState& ensure(const std::string& path);
 
  public:
+  // Bound user text so one review cannot consume an unbounded portion of the
+  // X3/X4 heap or the persistent JSON document.
+  static constexpr size_t MAX_PERSONAL_REVIEW_BYTES = 512;
   static const char* getFilePath() { return "/.crosspoint/book-states.json"; }
   void toJson(JsonDocument& doc) const;
   bool fromJson(JsonVariantConst doc);
@@ -44,6 +50,8 @@ class BookStateStore : public PersistableStore<BookStateStore> {
                       uint32_t finishDate);
   bool updateDates(const std::string& path, uint32_t startDate, uint32_t finishDate, uint32_t lastReadDate);
   bool updateRating(const std::string& path, uint8_t rating);
+  bool updateFavorite(const std::string& path, bool favorite);
+  bool updateReview(const std::string& path, const std::string& review);
   void setStatus(const std::string& path, BookStatus status);
   bool reset(const std::string& path);
   bool removeByPath(const std::string& path);
