@@ -20,6 +20,7 @@ class SdCardFont;
 #include <memory>
 #include <new>
 #include <atomic>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -66,6 +67,7 @@ class GfxRenderer {
   uint32_t frameBufferSize = HalDisplay::BUFFER_SIZE;
   std::vector<uint8_t*> bwBufferChunks;
   std::map<int, EpdFontFamily> fontMap;
+  std::set<int> runtimeFontIds_;
   // Mutable because ensureSdCardFontReady() is const (called from layout code
   // that holds a const GfxRenderer&) but triggers SD card reads and heap
   // allocation inside the SdCardFont objects. Same pragmatic compromise as
@@ -188,6 +190,7 @@ class GfxRenderer {
   // Coupled to avoid dangling SdCardFont* in sdCardFonts_ when callers free
   // the underlying SdCardFont and forget the SD-side unregister.
   void removeFont(int fontId) {
+    runtimeFontIds_.erase(fontId);
     fontMap.erase(fontId);
     sdCardFonts_.erase(fontId);
     fontPointSizes_.erase(fontId);
@@ -226,6 +229,21 @@ class GfxRenderer {
   FontCacheManager* getFontCacheManager() const { return fontCacheManager_; }
   bool isFontCacheScanning() const;
   const std::map<int, EpdFontFamily>& getFontMap() const { return fontMap; }
+  // Register a non-owning runtime family (for example FreeInkFont TTF/OTF
+  // faces) in the same map consumed by measurement and drawText(). The owner
+  // must keep each EpdFontData/adapter alive until unregisterRuntimeFontFamily.
+  bool registerRuntimeFontFamily(int fontId, const EpdFontFamily& family, uint8_t pointSize) {
+    if (fontId <= 0 || pointSize == 0 || fontMap.find(fontId) != fontMap.end()) return false;
+    fontMap.emplace(fontId, family);
+    fontPointSizes_[fontId] = pointSize;
+    runtimeFontIds_.insert(fontId);
+    return true;
+  }
+  bool unregisterRuntimeFontFamily(int fontId) {
+    if (runtimeFontIds_.erase(fontId) == 0) return false;
+    removeFont(fontId);
+    return true;
+  }
   void registerSdCardFont(int fontId, SdCardFont* font) { sdCardFonts_[fontId] = font; }
   void unregisterSdCardFont(int fontId) { removeFont(fontId); }
   void clearSdCardFonts() { sdCardFonts_.clear(); }

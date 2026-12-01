@@ -3571,4 +3571,70 @@
     "sdk_branch": "codex/nooir-s3-capability-20261201",
     "sdk_commit": "4d01f71ec5f322987cad4a309684ae2f6f6dc047"
   }
+,
+  "s3_freeink_font_render_path_bridge_2026_12_01": {
+    "date": "2026-12-01",
+    "status": "freeink-rasterfont-bridged-to-epdfont-and-gfxrenderer-host-tested-incomplete-product-integration",
+    "branch": "codex/nooir-crosspoint-hardware-foundation-feasibility-20261127",
+    "base_commit": "ad853e864122284dd41eec89c78786bf79532d59",
+    "workstream_status": "PAUSED - ready to resume",
+    "component": "FreeInkRasterEpdAdapter",
+    "integration": [
+      "EpdFont glyph miss and coverage hooks",
+      "GfxRenderer runtime bitmap callback",
+      "dynamic kerning and ligature callbacks",
+      "non-owning runtime family registration with point-size metadata"
+    ],
+    "storage": "caller-owned bounded packed 2-bit glyph workspace; no adapter allocation or file I/O",
+    "validation": {
+      "result": "3/3 focused host tests passed",
+      "log": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\logs\\native-font-20261201\\freeink-epd-render-path-host-02.log",
+      "log_sha256": "0122e350880b7bf1ebd06d0b5b9d0b77719be870cf78bb5a4bfa477fcaa31b7c",
+      "firmware_build": false,
+      "simulator": false,
+      "physical_test": false
+    },
+    "toolchain": {
+      "wrapper": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\tooling\\platformio\\run-pio-core-6.2.ps1",
+      "core": "6.2.0.post1",
+      "semantic_version": "available",
+      "pinned_home": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\platformio-home-native-pinned-20261130",
+      "build_started": false
+    },
+    "preserved_firmware_sha256": {
+      "x4pro_bin": "83150d07b2d8f78362959564ecfbfcd1bbaafb2c0dea1b8342499ddae56397205",
+      "x4pro_elf": "9289cf5916a1e837d5805a30708965acdd5e365832f283c9a5528d0d3096e8ec",
+      "x4classic_bin": "10719a315a977788b8a6cd23bf593d4dff8011757ad7d6123bf1e3e1e5247b7c",
+      "x4classic_elf": "97a207a535b0f17345f253470c29361bd6280ea01c41875d4d4a630aa5ad629d"
+    },
+    "open_work": [
+      "font discovery/opening and settings selection",
+      "scalable size catalogue",
+      "embedded EPUB fonts",
+      "UI fallback",
+      "PSRAM glyph cache and font memory measurements",
+      "Dark Mode/Text Darkness/single-pass validation",
+      "firmware build",
+      "Pro drawer awaiting shared 1.6.8 ReaderSettingsDrawerModel"
+    ],
+    "source_sha256": {
+      "lib/EpdFont/EpdFont.cpp": "b5436f6c75725208995f0753f32c836d22a4ed6042f20dd00335f98a8986cdfd",
+      "lib/EpdFont/EpdFontData.h": "58c826fc13ffe30d5518bf9b3e53b677306c5bc895ece184c0fb078b35bd276f",
+      "lib/EpdFont/FreeInkRasterEpdAdapter.cpp": "5819e9f3fa4707325b68f23a9c6b5268bd926220b1c9bbd17a3714b3a90064d7",
+      "lib/EpdFont/FreeInkRasterEpdAdapter.h": "eef181605e4e5238f95a12c00c0a9d62e9121301f1e398ae757f2a7e93630589",
+      "lib/GfxRenderer/GfxRenderer.cpp": "b77224cab03e58b25eadf1bb966457922d60c18f58b41540e279a565ee0a9bc8",
+      "lib/GfxRenderer/GfxRenderer.h": "7e06743ae1008996d18aafd2eb986ffbcf1f35a03f0538f17bbeb05bf68c19b6",
+      "platformio.ini": "3840a1318fb4cf2b9b4d2041450574b3ba2c39055d1f90bfdfdb95789139342b",
+      "test/CMakeLists.txt": "e904fa5485451ad85033f8f4ab12556a0ea011f6a4787d301423483d21fa8389",
+      "test/freeink_epd_adapter/CMakeLists.txt": "c72ff8c1509613aceb984090be109aa15abdfe1ac7380bb7bb4c3964b1ce9719",
+      "test/freeink_epd_adapter/FreeInkRasterEpdAdapterTest.cpp": "015c8b934c86aebd89067966622627572af7ea75e85f3ea1e677a09a22a92495",
+      "PORT_HANDOFF.md": "b4a5d4c56ca8567665327ffd035e67cf1b75a3fdf582bd0bfc94e9a7c2b1663a",
+      "ROADMAP.md": "8dd17f9fc7b7f6387d2286e1f8cd67506f228670db9ab734f60e0de05408fda6",
+      "docs/PORT_1.6.7_CONTINUATION.md": "65a815c31cf7d28611463e8fbbee2e8ff0acb461a238ca9f3f3032f06cbf5ce0",
+      "docs/PORT_1.6.7_FEATURE_PARITY.md": "14a42cdaf7019b1cacde05a4901e82c19d7db3ae2f259e6ab662e9b07c59cb28",
+      "docs/S3_1.6.8_INTEGRATION_BOUNDARIES.md": "88775df830f1a1d0ff12535c42bc35d28ac40aad5e495e8ee8561ca634c3afed",
+      "docs/X4_S3_UPSTREAM_IMPLEMENTATION_COMPARISON_2026-11-30.md": "4d7bc2531bd316c26ade97690a6719a4b2d54bcf542e20fe193a45b505a3007a"
+    }
+  }
+
 }

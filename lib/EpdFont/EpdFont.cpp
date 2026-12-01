@@ -106,6 +106,9 @@ int8_t EpdFont::getKerning(const uint32_t leftCp, const uint32_t rightCp) const 
   if (utf8IsCjkBreakable(leftCp) || utf8IsCjkBreakable(rightCp)) {
     return 0;
   }
+  if (data->kerningHandler) {
+    return data->kerningHandler(data->glyphMissCtx, leftCp, rightCp);
+  }
   if (!data->kernMatrix) {
     return 0;
   }
@@ -127,15 +130,19 @@ static inline bool isArabicPresentationForm(const uint32_t cp) {
 }
 
 uint32_t EpdFont::getLigature(const uint32_t leftCp, const uint32_t rightCp) const {
-  const auto* pairs = data->ligaturePairs;
-  const auto count = data->ligaturePairCount;
-  if (!pairs || count == 0 || leftCp > 0xFFFF || rightCp > 0xFFFF) {
+  if (leftCp > 0xFFFF || rightCp > 0xFFFF || isArabicPresentationForm(leftCp) ||
+      isArabicPresentationForm(rightCp)) {
     return 0;
   }
-  if (isArabicPresentationForm(leftCp) || isArabicPresentationForm(rightCp)) {
-    return 0;
+  if (data->ligatureHandler) {
+    return data->ligatureHandler(data->glyphMissCtx, leftCp, rightCp);
   }
 
+  const auto* pairs = data->ligaturePairs;
+  const auto count = data->ligaturePairCount;
+  if (!pairs || count == 0) {
+    return 0;
+  }
   const uint32_t key = (leftCp << 16) | rightCp;
   const auto* end = pairs + count;
 
@@ -152,7 +159,7 @@ uint32_t EpdFont::getLigature(const uint32_t leftCp, const uint32_t rightCp) con
 }
 
 uint32_t EpdFont::applyLigatures(uint32_t cp, const char*& text) const {
-  if (!data->ligaturePairs || data->ligaturePairCount == 0) {
+  if ((!data->ligaturePairs || data->ligaturePairCount == 0) && !data->ligatureHandler) {
     return cp;
   }
   while (true) {

@@ -143,3 +143,10 @@ After switching the new header to standard fixed-width integer names and adding 
 ### Native font raster bridge groundwork
 
 `src/util/S3RasterGlyphAdapter.h` adds an allocation-free conversion from FreeInkFont-style 8-bit glyph coverage to the existing packed 2-bit `EpdFont` bitmap order. It bounds dimensions to `EpdGlyph` limits, validates caller-owned capacity before writing, and leaves the current `.cpfont` renderer untouched. Combined focused tests passed **10/10** (three memory-policy, four drawer-policy, three raster packing tests). Log: `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\logs\priority1-20261201\s3-font-gesture-memory-tests-04.log`; SHA-256 `f7087444caebf788c12aa60c983637654fccaab559b4493137558d286fecd7cd`. This helper is not yet called by `GfxRenderer` and does not implement TTF/OTF discovery, embedded-font decoding, layout metrics, fallback, or a glyph cache. No firmware build or font timing measurement was made.
+
+
+## 2026-12-01 handoff — FreeInk render-path bridge
+
+D: Core 6.2.0.post1 PlatformIO environment has been restored with semantic_version in the pinned Python/home; wrapper: `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\tooling\platformio\run-pio-core-6.2.ps1`. No firmware build was attempted. A native font adapter is connected to EpdFont/GfxRenderer callbacks and passed its 3 focused host tests. Next: add a lifetime-safe FreeInk font owner/loader and family discovery/selection, embedded EPUB font handling and UI fallback; keep cpfont as fallback. Then compile both profiles with the pinned wrapper and collect flash/IRAM/DIRAM/internal heap/largest-block/PSRAM data.
+
+For Pro touch, wait for the shared 1.6.8 ReaderSettingsDrawerModel before wiring edge gestures to the Reader. The current classifier alone does not implement a drawer. Preserve Classic touchless. Uncommitted USB MSC/exporter/launcher changes are separate local work and were not in the font commit.

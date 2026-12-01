@@ -295,3 +295,10 @@ The cpfont bitmap PSRAM admission now checks the 24 KiB internal Reader reserve 
 ### Native font raster bridge groundwork
 
 `src/util/S3RasterGlyphAdapter.h` adds an allocation-free conversion from FreeInkFont-style 8-bit glyph coverage to the existing packed 2-bit `EpdFont` bitmap order. It bounds dimensions to `EpdGlyph` limits, validates caller-owned capacity before writing, and leaves the current `.cpfont` renderer untouched. Combined focused tests passed **10/10** (three memory-policy, four drawer-policy, three raster packing tests). Log: `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\logs\priority1-20261201\s3-font-gesture-memory-tests-04.log`; SHA-256 `f7087444caebf788c12aa60c983637654fccaab559b4493137558d286fecd7cd`. This helper is not yet called by `GfxRenderer` and does not implement TTF/OTF discovery, embedded-font decoding, layout metrics, fallback, or a glyph cache. No firmware build or font timing measurement was made.
+
+
+## 2026-12-01 feature status update
+
+- Native font rendering: partially implemented. FreeInk RasterFont adapter reaches the standard EpdFont/GfxRenderer path for glyph metrics, coverage, packed pixels, kerning and ligatures; 3/3 focused host tests pass. Font discovery, family chooser, point-size catalogue, EPUB embedded fonts, UI fallback, glyph cache, firmware build, Dark Mode/Text Darkness behavior and single-pass rendering remain unverified. cpfont remains available.
+- Pro drawers: pending shared ReaderSettingsDrawerModel. Edge-gesture classification is reusable input policy only; no preview, sliding panel, touch controls, contextual actions, selection, dictionary/clipping toolbar or lighting gestures. Classic stays touchless.
+- Build environment: pinned D: PlatformIO Core 6.2.0.post1 wrapper and semantic_version verified; no build was started for this partial integration.

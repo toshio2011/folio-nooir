@@ -79,3 +79,8 @@ Nooir now has a guarded `.cpfont` bitmap-cache PSRAM tier that retains the exist
 ### Native font raster bridge groundwork
 
 `src/util/S3RasterGlyphAdapter.h` adds an allocation-free conversion from FreeInkFont-style 8-bit glyph coverage to the existing packed 2-bit `EpdFont` bitmap order. It bounds dimensions to `EpdGlyph` limits, validates caller-owned capacity before writing, and leaves the current `.cpfont` renderer untouched. Combined focused tests passed **10/10** (three memory-policy, four drawer-policy, three raster packing tests). Log: `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\logs\priority1-20261201\s3-font-gesture-memory-tests-04.log`; SHA-256 `f7087444caebf788c12aa60c983637654fccaab559b4493137558d286fecd7cd`. This helper is not yet called by `GfxRenderer` and does not implement TTF/OTF discovery, embedded-font decoding, layout metrics, fallback, or a glyph cache. No firmware build or font timing measurement was made.
+
+
+## 2026-12-01 implementation follow-up
+
+FreeInk RasterFont is now bridged into the existing Nooir EpdFont/GfxRenderer rendering callbacks, with caller-owned bounded packed-glyph workspace and runtime font family registration. Host adapter tests pass 3/3. This improves the integration status from a standalone raster conversion primitive, but does not yet provide discovery, font opening, settings selection, EPUB embedded fonts, fallback management, glyph caching, or a firmware-verified result. Preserve existing cpfont behavior.

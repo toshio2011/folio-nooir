@@ -474,3 +474,12 @@ The map/symbol table confirms linked NimBLE and BleKeyboardHost. Offline host
 tests could not run (no CMake/CTest/compiler); Settings JS syntax and
 `git diff --check` passed. No flash/commit/push. Physical X4 validation remains
 required; this is not release-ready.
+
+
+## 2026-12-01 continuation checkpoint — native font and touch
+
+The pinned D: PlatformIO Core 6.2.0.post1 wrapper is restored and verified; semantic_version is available in its Python environment. Use `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\tooling\platformio\run-pio-core-6.2.ps1` and its pinned D: package home. Do not use the separate D:\npio Core 6.1.19 identity for reproducible builds.
+
+Native font work now bridges FreeInk RasterFont glyph rasterization, metrics, coverage, kerning and ligatures into EpdFont/GfxRenderer using caller-owned bounded scratch. Focused host tests passed 3/3; no ESP32-S3 build yet. Continue with font discovery/opening and reader/UI selection, then actual Pro/Classic firmware builds when integration is complete. Preserve cpfont and fallback.
+
+Pro drawer interaction remains blocked on availability of the shared 1.6.8 ReaderSettingsDrawerModel. Keep S3 touch classification device-specific and do not create a duplicate menu model. See PORT_HANDOFF.md for source/test/artifact identities and exact limits.

@@ -261,4 +261,12 @@ typedef struct {
   /// answer from RAM-resident data without storage I/O.  Shares glyphMissCtx.
   /// nullptr for fonts whose interval table is already complete (built-ins).
   bool (*coverageHandler)(void* ctx, uint32_t codepoint);
+
+  // Optional runtime raster-font hooks. They are used by streamed/native fonts
+  // whose glyphs are rasterized on demand instead of stored in bitmap tables.
+  // glyphBitmapHandler returns the packed bitmap for the most recently loaded
+  // glyph; the renderer consumes it before requesting another glyph.
+  const uint8_t* (*glyphBitmapHandler)(void* ctx, const EpdGlyph* glyph);
+  int8_t (*kerningHandler)(void* ctx, uint32_t leftCodepoint, uint32_t rightCodepoint);
+  uint32_t (*ligatureHandler)(void* ctx, uint32_t leftCodepoint, uint32_t rightCodepoint);
 } EpdFontData;
