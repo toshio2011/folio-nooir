@@ -8,6 +8,7 @@
 #include "Xtc/XtcCoverStream.h"
 #include "Xtc/XtcThumbnailStream.h"
 #include "Xtc/Xtc/XtcTypes.h"
+#include "util/S3MemoryPolicy.h"
 
 namespace {
 struct Workspace {
@@ -92,6 +93,48 @@ void compareForPattern(const std::function<uint8_t(uint16_t, uint16_t)>& pixelAt
 }
 }  // namespace
 
+TEST(S3MemoryPolicy, KeepsTransientPsramHeadroomAndChecksLargestBlockSeparately) {
+  constexpr size_t request = 24u * 1024u;
+  EXPECT_TRUE(s3_memory::canAllocatePsramTransient(
+      request, request + s3_memory::kTransientPsramFreeReserve,
+      request + s3_memory::kTransientPsramLargestBlockReserve));
+  EXPECT_FALSE(s3_memory::canAllocatePsramTransient(
+      request, request + s3_memory::kTransientPsramFreeReserve - 1u,
+      request + s3_memory::kTransientPsramLargestBlockReserve));
+  EXPECT_FALSE(s3_memory::canAllocatePsramTransient(
+      request, request + s3_memory::kTransientPsramFreeReserve,
+      request + s3_memory::kTransientPsramLargestBlockReserve - 1u));
+  EXPECT_FALSE(s3_memory::canAllocatePsramTransient(0, 1024, 1024));
+}
+
+TEST(S3MemoryPolicy, UsesPsramOnlyForLargeFontBitmapCachesWithBothReserves) {
+  constexpr size_t request = 12u * 1024u;
+  EXPECT_FALSE(s3_memory::shouldPlaceFontBitmapCacheInPsram(
+      s3_memory::kFontBitmapPsramThreshold - 1u, request + 128u * 1024u, request + 64u * 1024u));
+  EXPECT_TRUE(s3_memory::shouldPlaceFontBitmapCacheInPsram(
+      s3_memory::kFontBitmapPsramThreshold, s3_memory::kFontBitmapPsramThreshold +
+          s3_memory::kTransientPsramFreeReserve,
+      s3_memory::kFontBitmapPsramThreshold + s3_memory::kTransientPsramLargestBlockReserve));
+  EXPECT_FALSE(s3_memory::shouldPlaceFontBitmapCacheInPsram(
+      request, request + s3_memory::kTransientPsramFreeReserve - 1u,
+      request + s3_memory::kTransientPsramLargestBlockReserve));
+  EXPECT_FALSE(s3_memory::shouldPlaceFontBitmapCacheInPsram(
+      request, request + s3_memory::kTransientPsramFreeReserve,
+      request + s3_memory::kTransientPsramLargestBlockReserve - 1u));
+}
+
+TEST(S3MemoryPolicy, PreservesInternalReaderReserveForPsramFontBitmapCache) {
+  constexpr size_t request = s3_memory::kFontBitmapPsramThreshold;
+  constexpr size_t internalReserve = 24u * 1024u;
+  constexpr size_t psramFree = request + s3_memory::kTransientPsramFreeReserve;
+  constexpr size_t psramLargest = request + s3_memory::kTransientPsramLargestBlockReserve;
+  EXPECT_FALSE(s3_memory::canPlaceFontBitmapCacheInPsram(request, psramFree, psramLargest,
+                                                          internalReserve - 1u, internalReserve));
+  EXPECT_TRUE(s3_memory::canPlaceFontBitmapCacheInPsram(request, psramFree, psramLargest,
+                                                         internalReserve, internalReserve));
+  EXPECT_FALSE(s3_memory::canPlaceFontBitmapCacheInPsram(request, psramFree - 1u, psramLargest,
+                                                          internalReserve, internalReserve));
+}
 TEST(XtcStreamingPolicy, RejectsUnboundedChunksAndAllowsTheEightKiBLimit) {
   EXPECT_FALSE(xtc::isPageStreamingChunkSizeSupported(0));
   EXPECT_TRUE(xtc::isPageStreamingChunkSizeSupported(1));
@@ -142,7 +185,9 @@ TEST(XtcThumbnailStream, UsesPsramOnlyWhenInternalReservesAndExternalWorkspaceFi
   EXPECT_EQ(layout.totalBytes, 26'694u);
   EXPECT_EQ(layout.largestAllocationBytes, 18'150u);
   EXPECT_TRUE(xtc_thumb::canAllocateWorkspaceWithPsram(layout.totalBytes, layout.largestAllocationBytes,
-                                                       48'000, 12'000, layout.totalBytes, layout.largestAllocationBytes));
+                                                       48'000, 12'000,
+                                                       layout.totalBytes + xtc_thumb::kPsramPostWorkspaceReserve,
+                                                       layout.largestAllocationBytes + xtc_thumb::kPsramLargestBlockMargin));
   EXPECT_FALSE(xtc_thumb::canAllocateWorkspaceWithPsram(layout.totalBytes, layout.largestAllocationBytes,
                                                         40'000, 12'000, layout.totalBytes, layout.largestAllocationBytes));
   EXPECT_FALSE(xtc_thumb::canAllocateWorkspaceWithPsram(layout.totalBytes, layout.largestAllocationBytes,
@@ -153,6 +198,10 @@ TEST(XtcThumbnailStream, UsesPsramOnlyWhenInternalReservesAndExternalWorkspaceFi
   EXPECT_FALSE(xtc_thumb::canAllocateWorkspaceWithPsram(layout.totalBytes, layout.largestAllocationBytes,
                                                         48'000, 12'000, layout.totalBytes,
                                                         layout.largestAllocationBytes - 1));
+  EXPECT_FALSE(xtc_thumb::canAllocateWorkspaceWithPsram(layout.totalBytes, layout.largestAllocationBytes,
+                                                        48'000, 12'000,
+                                                        layout.totalBytes + xtc_thumb::kPsramPostWorkspaceReserve - 1,
+                                                        layout.largestAllocationBytes + xtc_thumb::kPsramLargestBlockMargin));
 }
 
 TEST(XtcThumbnailStream, StreamsOneBitSourceAcrossArbitraryChunkBoundaries) {

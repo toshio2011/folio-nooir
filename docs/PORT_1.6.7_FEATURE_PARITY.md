@@ -244,3 +244,54 @@ The evidence review distinguishes original BINs, new app-only candidate BINs, ca
 The Pro candidate QEMU evidence now includes a 400-EPUB file-list screen and two-page smoke tests for XTC 1-bit, XTCH 2-bit and CBZ, in addition to EPUB Reader/exit/progress. The list display does not verify scroll/pagination or 400-cover loading. The CBZ first-page screenshot shows a prefetch progress strip; its look-ahead cache takes roughly two seconds per page in the generated fixture. Full logs, screenshots, heap captures and artifact hashes are indexed in `docs/HARDWARE_FOUNDATION_FEASIBILITY_2026-11-27.md` and `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\evidence\full-ux-validation-20261127\evidence-index.json`.
 
 A current-source Classic SDL2 compile attempt on the isolated WSL toolchain failed because the simulator target omits `FREEINK_CAP_USB_MSC`. This is a host-simulator configuration blocker; no app code was changed. The earlier button-driven SDL2 EPUB replay remains a host-only pass, not execution of the Classic S3 BIN. No physical hardware or real USB/SDMMC/panel behavior is verified.
+
+## 2026-12-01 active S3 continuation — memory and coexistence checkpoint
+
+This continuation supersedes the historical PAUSED status above. The latest preserved firmware pairs are BLE-enabled Pro and Classic, built at the USB-exclusive checkpoint; both remain unchanged and their exact hashes and paths are in `PORT_HANDOFF.md` and `PORT_SOURCE_DELTA.json`. The current source has the following status:
+
+| Area | Current status | Evidence / remaining work |
+|---|---|---|
+| Pro / Classic firmware | Prior BLE-enabled BIN/ELF pairs preserved. | Native builds succeeded before the new PSRAM policy. Do not attribute current allocator changes to those artifacts. Current D: PIO launch lacks `semantic_version`; its cached Core reports 6.1.19 while the prior identity records 6.2.0.post1. No substitute Core was used. |
+| BLE and USB MSC | USB activity is BLE-resource-sensitive and retains exclusive SD ownership. | Source contract passed 3/3; USB host activity test passed. No NimBLE/TinyUSB/SDMMC runtime or hardware suspend/resume was tested. Wi-Fi remains mutually exclusive with BLE; there is no unified BLE/Wi-Fi/Nearby/USB/sleep owner. |
+| Bounded PSRAM | New shared transient policy reserves 64 KiB free and 16 KiB largest block; PixelCache uses a maximum 24 KiB workspace and an internal fallback reserve; XTC/XTCH maintains its prior internal reserves plus the new PSRAM margin. | Host policy tests passed 2/2. No fresh firmware, runtime pool selection, or memory/performance measurement. Framebuffers, DMA buffers and task stacks remain on their existing explicit policies. |
+| Pro / Classic typography | Nooir `.cpfont` and `EpdFont` remain the only application font path. | FreeInkFont is present in SDK but not linked by Nooir S3 targets. Native TTF/static OTF, scalable sizes, embedded EPUB fonts, UI fallback, AA and glyph caching need a renderer adapter and size/stack profiling. Keep `.cpfont` fallback. |
+| Pro touch / Classic buttons | Pro touch/swipe routes remain; Classic remains touch-disabled with button navigation. | No reusable Reader drawer/actual-page preview adapter was added. Shared actions, settings, persistence and conflict policy stay with original-X4 1.6.8. Pro physical gestures/lights and Classic GPIO remain unverified. |
+| Display, SDMMC, PSRAM, power | Separate Pro and Classic SDK profiles remain intact. | Prior QEMU and SDL2 results predate this source. Panel timing, physical SDMMC, PSRAM training, deep sleep/wake, battery/charging, RTC, IMU, host MSC, and recovery remain physical checks. |
+| OTA / SD updater | Experimental firmware-write guards remain enabled. | No backup/recovery route is validated; neither pair is physically flash-ready. |
+
+CrossInk v2.0.0 app tag resolves to `2cdd6117568c8877c3180d5fac8d5b20e55d1ac7`. The release describes S3 static TTF/OTF, publisher fonts, UI fallback, single-pass AA, Text Darkness and touch selection/menu capabilities. The exact SDK gitlink at that release tag was not resolved here; do not substitute the earlier CrossInk main snapshot's SDK pin for it. Preserve source attribution if implementation code is later adapted.
+
+Next steps: restore a usable invocation of the already pinned D: PlatformIO Core without installing or substituting dependencies; produce separately named Pro/Classic builds after that is verified; inspect map and app-slot margins; then test runtime memory behavior. Afterward, implement the S3 font bridge and Pro touch adapter as separate layers against the eventual shared 1.6.8 models. Physical validation still requires exact-model backup and independent recovery before any separately approved write.
+
+## 2026-12-01 S3 capability status update
+
+| Area | Current result | Still open |
+|---|---|---|
+| Bounded PSRAM | PixelCache keeps its 24 KiB cap, preserves 64 KiB total and 16 KiB largest-block PSRAM margins, and uses the guarded internal fallback. XTC/XTCH keeps its existing internal-first policy and now applies the same external headroom checks. Host policy suite passed 2/2. | New target build, runtime pool selection/high-water, large image cases, and font/cache allocation measurements. |
+| BLE with USB MSC | MSC is a BLE-sensitive exclusive-storage activity. Source contracts passed 4/4 for stop-before-entry and readmission after leaving MSC. USB host app lifecycle tests passed. | NimBLE stop/restart, USB eject/remount and SD cache behavior on hardware. |
+| USB MSC watchdog | SDK host suite passed normal lifecycle/sync checks and a 40-sector case verifying watchdog service and scheduler yield every 16-sector chunk. | Target timing, watchdog configuration, long-running device transfers and hardware card behavior. |
+| Wi-Fi/Nearby coordination | SDK host policy refuses active AP/unsupported modes and allows same-channel connected STA sharing; lifecycle tests passed. | No app-level radio/session lease coordinator exists; Nearby remains unlinked from Nooir profiles and hardware coexistence is untested. |
+| Native fonts | FreeInkFont TtfFont and FtFont APIs exist in the pinned SDK; current app still uses cpfont/EpdFont. | No S3 renderer bridge, scalable font selection, embedded-font resolution, UI fallback or glyph arena/cache integration yet. |
+| Pro interaction | Existing touch routes remain; no Reader drawer or live-page preview adapter was added. | Sliders, contextual actions, selection, edge gestures and lighting controls; shared 1.6.8 action/settings interface dependency. Classic remains touchless. |
+
+The S3 SDK working commit is 2418201 on a local-only development branch. Its push to the user's separate SDK fork is awaiting explicit destination approval after automatic review rejected that transfer. The Nooir firmware pairs remain unchanged and do not include the new memory source. Full D: log paths and hashes are in the port handoff and source delta.
+
+## 2026-12-01 update — published SDK pin and font-cache PSRAM
+
+This update supersedes earlier statements that the S3 SDK commit was local-only or that the CrossInk v2.0.0 SDK gitlink had not been resolved. The Nooir S3 parent now names `https://github.com/toshio2011/freeink-sdk.git` and pins published SDK commit `4d01f71ec5f322987cad4a309684ae2f6f6dc047` on `codex/nooir-s3-capability-20261201`. Its tree exactly matches the reviewed local SDK commit `241820166e4cfd120e969ead80e31d70e284c946`.
+
+Nooir's new `.cpfont` optimization places only the disposable mini bitmap byte arena in PSRAM for allocations of at least 8 KiB, preserving 64 KiB total and 16 KiB largest-block headroom. Font metrics and lookup data remain internal; allocation falls back to the existing internal admission path. The focused host policy tests passed 2/2. The ESP32-S3 allocator branch has not been firmware-compiled or run, and the preserved Pro/Classic BIN/ELF pairs do not include it.
+
+Native TTF/OTF, embedded EPUB font selection, scalable sizing, UI fallback, and reader glyph-cache integration remain unimplemented. Pro currently recognizes a top-edge downward menu gesture that opens the existing full Reader Menu activity; this is not a swipe drawer and does not keep the live page visible beneath a panel. Classic remains touchless with physical-button navigation.
+
+### Pro drawer gesture component — 2026-12-01
+
+A reusable input-only swipe classifier now supports left- or right-edge drawer open/dismiss gestures in logical screen coordinates. It is gated by both device touch capability and the touch-controls setting, and rejects short/diagonal gestures and invalid geometry. Four focused host tests passed. The classifier is not yet connected to a rendered drawer or shared 1.6.8 action model; the existing top-edge swipe continues to open the full-screen menu. No UI, refresh cadence, page-turn path, or Classic input changed.
+
+### PSRAM reserve follow-up — 2026-12-01
+
+The cpfont bitmap PSRAM admission now checks the 24 KiB internal Reader reserve as well as the external 64 KiB free and 16 KiB largest-block margins, and it retains the existing app-level admission hook. The focused S3-memory and Pro-drawer host group passed 7/7. It does not compile the ESP32-S3 allocator branch or prove runtime pool selection.
+
+### Native font raster bridge groundwork
+
+`src/util/S3RasterGlyphAdapter.h` adds an allocation-free conversion from FreeInkFont-style 8-bit glyph coverage to the existing packed 2-bit `EpdFont` bitmap order. It bounds dimensions to `EpdGlyph` limits, validates caller-owned capacity before writing, and leaves the current `.cpfont` renderer untouched. Combined focused tests passed **10/10** (three memory-policy, four drawer-policy, three raster packing tests). Log: `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\logs\priority1-20261201\s3-font-gesture-memory-tests-04.log`; SHA-256 `f7087444caebf788c12aa60c983637654fccaab559b4493137558d286fecd7cd`. This helper is not yet called by `GfxRenderer` and does not implement TTF/OTF discovery, embedded-font decoding, layout metrics, fallback, or a glyph cache. No firmware build or font timing measurement was made.

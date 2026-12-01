@@ -1,16 +1,18 @@
-# Folio Nooir X4 Pro / X4 Classic ESP32-S3 Port Handover
+> **Current checkpoint — 2026-12-01, ACTIVE.** Preserved BLE-enabled Pro and Classic BIN/ELF pairs remain unchanged. The SDK reliability commit is now backed up on `toshio2011/freeink-sdk` branch `codex/nooir-s3-capability-20261201` at `4d01f71ec5f322987cad4a309684ae2f6f6dc047`; its tree exactly matches local commit `241820166e4cfd120e969ead80e31d70e284c946`. The parent S3 branch is being updated to pin that published commit and the user-fork URL. A focused `.cpfont` glyph-bitmap allocator now uses PSRAM for caches at least 8 KiB when both 64 KiB free and 16 KiB largest-block reserves remain, with the existing internal admission path as fallback. Its pure policy tests passed 2/2; the ESP32 allocator path has not yet been firmware-compiled. The D: PlatformIO launcher still lacks `semantic_version`, and the cache-assisted Core 6.1.19 does not match the prior build identity 6.2.0.post1, so no firmware build was attempted. No physical device was flashed.
 
-> **Current checkpoint — 2026-11-25, PAUSED.** The corrected X4 Pro and X4 Classic firmware builds completed successfully from source commit 91e1fac80375bf568558b5684f8245e2ab46caa5 plus the local source diff affecting three tracked files recorded below. The new app-only experimental BIN/ELF pairs are preserved under D:\p\run3\artifacts. The earlier run2 compile failures and the 2026-11-24 artifact/test results are historical. No QEMU, SDL2, or runtime tests were repeated against the new pairs, and no physical device was flashed. The final checkpoint section below supersedes earlier statements that the current builds failed or that no new BIN/ELF was produced.
+> **Previous checkpoint — 2026-12-01, ACTIVE.** The BLE-enabled BIN/ELF pairs, bounded PixelCache/XTC policy, USB/BLE source contracts, and toolchain status recorded in the previous current checkpoint remain valid as historical evidence. This later checkpoint adds the cpfont bitmap cache policy and resolves the SDK remote backup status.
+
+> **Historical checkpoint — 2026-12-01, BLE-disabled baseline.** Native Windows PlatformIO produced baseline Pro and Classic app-only pairs before the later BLE-enabled candidates. The SDK Nearby ESP-NOW policy and BLE keyboard host checks were recorded after those baseline builds. This paragraph preserves that earlier checkpoint only; the current BLE-enabled pair and subsequent memory/USB updates are recorded at the top of this handoff.
 
 > Artifact checkpoint (2026-11-24; historical): the preserved Pro and Classic v1.6.7 BIN/ELF pairs passed their recorded build checks. The exact Pro pair passed 27/27 and 30/30 Reader checks in native eink-qemu; the Classic SDL2 host build and scripted Reader run passed. These results apply to the earlier artifact source checkpoint, not to the later feature-parity changes now in this branch.
 >
 > Earlier Pro compile (2026-11-25): five incomplete-type errors in HalStorage::StorageLock were fixed by moving the USB methods after the complete nested class definition; method bodies and lock behavior were unchanged.
 >
-> Latest Pro and Classic builds (2026-11-25): both failed at missing SdCardFontSystem::releaseForStorage and MappedInputManager::consumePowerGesture calls in UsbDriveActivity. No new BIN/ELF was produced. The preserved pairs and all local evidence remain unchanged; no physical device was flashed.
+> Historical failed Pro and Classic builds (2026-11-25; superseded by 2026-12-01 native builds): both failed at missing SdCardFontSystem::releaseForStorage and MappedInputManager::consumePowerGesture calls in UsbDriveActivity. No new BIN/ELF was produced. The preserved pairs and all local evidence remain unchanged; no physical device was flashed.
 
-Updated: 2026-11-25
+Updated: 2026-12-01
 
-**Workstream status: PAUSED — end-of-day checkpoint 2026-11-25.** The current USB Drive implementation does not compile for either S3 profile because it calls two APIs that are absent; the successful BIN/ELF pairs and simulator evidence remain tied to earlier source. No physical device was flashed, and nothing was merged, released, or deployed.
+**Workstream status: ACTIVE — S3 feature-parity and integration work resumed 2026-12-01.** The 2026-11-25 USB API compile blocker is superseded by the successful native Windows Pro/Classic baseline builds recorded below. The new Nearby transport work is later than those builds and is not included in either firmware image. No physical device was flashed, and nothing was merged, released, or deployed.
 
 The last artifact-backed software checkpoint was the Classic SDL2 host replay plus the exact-build Pro native eink-qemu Reader replay (30/30 checks in run03; run01 was 27/27). Those runs belong to the preserved earlier artifacts. Physical compatibility, Pro deep sleep/wake, Classic firmware execution, physical touch/swipe, and safe recovery remain open. See the 2026-11-25 closing checkpoint at the end of this file.
 
@@ -1206,3 +1208,202 @@ No physical flash, release, deployment, merge, or change to official 1.6.7, orig
 ### Verified development-branch backup
 
 The reviewed source and checkpoint documentation are backed up on GitHub in [`codex/nooir-crosspoint-hardware-foundation-feasibility-20261127`](https://github.com/toshio2011/folio-nooir/tree/codex/nooir-crosspoint-hardware-foundation-feasibility-20261127). Initial verified checkpoint commit: [`a459b8b7f9dbf0226ebf364523efcfe71b8a3183`](https://github.com/toshio2011/folio-nooir/commit/a459b8b7f9dbf0226ebf364523efcfe71b8a3183), parent `b318ec39346aa68ad373e6de879c2cc1e7609b5c`. `git ls-remote` and the GitHub commit view confirmed the branch SHA and the three documentation files in that commit; its parent contains the PSRAM application change, source comparison, and focused test. The QEMU full-flash image, candidate BIN/ELF files, simulator executables, virtual SD cards, caches, and logs remain local-only and are not included in Git.
+
+## 2026-12-01 S3 transport and native-build continuation
+
+### Current source and task state
+
+- Active D: worktree: `D:\fatiha\side\_worktrees\nooir-hardware-foundation-feasibility-20261127`.
+- Branch and source base: `codex/nooir-crosspoint-hardware-foundation-feasibility-20261127`, HEAD `04bda759eb0fa67fd05e41bd59752c9c4c87aafc`.
+- FreeInk SDK base: `freeink-sdk-s3` commit `de19f154ef0963879592f3baf6da68606122797c`; the existing uncommitted `UsbMassStorage.cpp` watchdog/sync change remains intact. New uncommitted Nearby transport policy/test changes are also in this submodule. Main worktree changes and simulator launchers are preserved. No commit, push, merge, or cleanup was done.
+- No build, QEMU, or simulator process remained active when checked. No existing session was stopped or restarted. The new host checks below are complete.
+- `docs/S3_1.6.8_INTEGRATION_BOUNDARIES.md` records ownership boundaries: shared sync, nearby UX/protocol, plugin catalog, file-transfer menus, and Dark Mode stay in the original-X4 1.6.8 workstream. S3 supplies hardware capability and transport/storage/input adapters only.
+
+### Fresh native Windows baseline pairs
+
+The build logs use the pinned D: PlatformIO cache and toolchain: Core `6.2.0.post1`, Espressif32 `55.03.37`, Arduino-ESP32 `3.3.7`, ESP-IDF libraries `5.5.0+sha.87912cd291`, Xtensa `14.2.0+20251107`, and esptool `5.1.2`. The local Windows package cache needed an isolated GCC `-iprefix`/C++ include-path workaround after pioarduino path shortening; the original script was backed up beside the log. The WSL SCons dependency scan on the D: mount remains a separate `p9_client_rpc` bottleneck. These successful builds used native Windows and did not change shared toolchains.
+
+Both pairs are app-only ESP32-S3 images for the DevKitC-1 N16R8 profile, 16 MiB DIO flash, 8 MiB OPI PSRAM, unchanged 6,553,600-byte app slot. Both were built with BLE disabled, before the new Nearby transport change, and remain `EXPERIMENTAL-NOT-FOR-FLASHING`:
+
+| Device | BIN size / SHA-256 | ELF size / SHA-256 | Build log | Memory summary |
+|---|---|---|---|---|
+| X4 Pro | 5,785,824 bytes / `ada6c520cc5e5e2ed0bd58b8b6284e7d386e1a94ddf93af37b73685d1b76fe01` | 94,349,544 bytes / `551eb9fbb1b8b80107f48de18c5ed13c68235831aa0ed7922386b5db54d3ca54` | `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\milestones\s3-baseline-psram-usb-20261201\logs\native-windows-pro-baseline-02.log` | RAM 90,896 / 327,680; app 5,785,286 / 6,553,600 (88.3%). |
+| X4 Classic | 5,776,448 bytes / `3e6f981ff3d2b48e40bee6fc1ec39baaf38abe92a902297a37c7f7bda59c6859` | 94,006,000 bytes / `f85abec9b124fb2b04a58efbf0ac8053ee6a08dff3696ee869be0657d5bfd7d1` | `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\milestones\s3-baseline-psram-usb-20261201\logs\native-windows-classic-baseline-02.log` | RAM 90,736 / 327,680; app 5,775,911 / 6,553,600 (88.1%). |
+
+Artifacts and pair manifests are under `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\milestones\s3-baseline-psram-usb-20261201\artifacts-native-pro-baseline-02` and `...\artifacts-native-classic-baseline-02`. The baseline logs include existing wolfSSL/FILE macro redefinitions, deprecated WebSockets `flush`, and explicit `Rect` conversion warnings. No fresh BIN was produced from the later Nearby SDK diff. No physical compatibility is implied.
+
+### S3 transport changes and validation
+
+- `freeink-sdk-s3/libs/network/NearbyTransfer/src/NearbyTransfer.cpp` now starts ESP-NOW without disconnecting an existing Wi-Fi owner. It permits a connected station only on the current channel, fails closed for other active modes/channel mismatches, and powers Wi-Fi off at end only when Nearby started it. An unused transport destructor also no longer tears down Wi-Fi.
+- New policy helper: `freeink-sdk-s3/libs/network/NearbyTransfer/src/WifiRadioPolicy.h`. Host coverage compiles the production transport against radio stubs and exercises radio-owned startup/cleanup, same-channel STA sharing, mismatch/AP rejection, unused destruction, and partial startup failures.
+- Nearby policy + production lifecycle suite passed. Final log: `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\milestones\s3-capability-20261201\logs\transport-coexistence-20261201\nearby-wifi-radio-lifecycle-host-03.log` (SHA-256 `218ad9da0b6b19a8b7c18dbe1064434865813a0a5bca9700b864cf42431972dd`). Earlier harness output and the missing-stub attempt are preserved in the same folder. This is host lifecycle validation, not a real radio test.
+- BLE HID SDK host suite passed **739 checks, 0 failed**. Final log: `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\milestones\s3-capability-20261201\logs\transport-coexistence-20261201\ble-keyboard-host-attempt02.log` (SHA-256 `0a10720209786704401b9b5a15552e17647bcd93a73c40379a5de2db94ea708d`). The first invocation failed because the existing shell script has CRLF line endings; its log is preserved, and the unchanged script was rerun through a temporary line-ending filter.
+- The Nearby SDK library is not currently mapped by the Nooir PlatformIO environments. Application-level Wi-Fi activities still own radio mode changes directly, so a common session coordinator is still needed before concurrent sync/nearby calls are safe. Same-channel policy tests do not validate Wi-Fi/BLE radio arbitration, transfer throughput, or memory pressure.
+- USB Drive already enters `requiresExclusiveStorageLoop()`, releases SD-backed fonts before MSC, and restarts through the storage handoff. Shared sync and plugin writes must pause while this exclusive SD-card session is active; post-eject cache flush/remount remains hardware validation work.
+- `NOOIR_DISABLE_FIRMWARE_FLASHING=1` and `NOOIR_EXPERIMENTAL_DEVICE_BUILD=1` remain enabled for both S3 targets. OTA and SD firmware-write paths remain blocked. No OTA, SD write, physical flash, release, or deployment occurred.
+
+### Shared 1.6.8 integration and next engineering order
+
+1. Keep existing BLE mapping/autoreconnect, USB MSC watchdog/sync patch, virtual SD cards, launcher executables, and earlier firmware artifacts unchanged.
+2. Build the existing Pro and Classic BLE experimental profiles into new, separately named D: artifact directories using the pinned native Windows toolchain. Measure app-slot margin and preserve the no-flash guards; do not overwrite baseline pairs.
+3. Integrate `NearbyTransfer` only behind a future shared session coordinator that owns radio mode/channel and yields safely to Wi-Fi sync, BLE HID, and USB MSC. Do not duplicate the 1.6.8 server, sync protocol, nearby UX, Plugin Hub, Dark Mode, or File Transfer model.
+4. Continue native font investigation against the available `FreeInkFont` implementation; the S3 app still uses cpfont and the `HalScalableFont` wrapper is absent from the pinned SDK. Keep TTF/OTF isolated and measure the app-slot and heap cost before enabling it.
+5. Continue the Pro touch drawer/preview component as an input/rendering adapter that consumes the shared 1.6.8 menu model later; Classic stays button-only. Keep settings persistence and conflict behavior upstream-owned.
+6. Test dark rendering across native-font anti-aliasing, grayscale images, and Pro cool/warm light independently once the shared theme model is available.
+7. Maintain physical recovery prerequisites and all update-write safeguards; no hardware flashing until an exact-model backup and independent recovery route are verified and separately authorized.
+
+The personal SDL2 launchers, Pro QEMU session, virtual SD cards, and prior validation evidence were not modified. No firmware rebuild followed the Nearby change.
+
+
+## 2026-12-01 BLE and USB coexistence checkpoint
+
+### Source change and coordination result
+
+A targeted S3 hardware-activity change is present in src/activities/network/UsbDriveActivity.h: UsbDriveActivity now reports bluetoothResourceSensitive() as true. ActivityManager treats the pending USB transition as a BLE shutdown boundary, then suppresses BLE re-admission while USB owns the exclusive storage loop. The CrossPointWebServer exit path stops its server and Wi-Fi before this handoff. This closes the current BLE/USB lifecycle gap at the application level.
+
+Wi-Fi and BLE remain mutually exclusive under the current admission policy: BLE refuses a start while Wi-Fi mode is active. NearbyTransfer has a host-tested SDK policy for safe same-channel STA sharing, but the library is not linked into Nooir’s PlatformIO profiles. No shared radio/session coordinator exists yet, so Wi-Fi sync, Nearby, BLE, and future synchronization are not certified to run concurrently.
+
+The original-X4 1.6.8 workstream remains the owner of the Sync Server and sync protocol, progress/statistics/clipping sync, Sync Book/Folder/Books, Nearby Device actions, plugins/Plugin Hub, common File Transfer menus, Dark Mode, and conflict policy. S3 contribution is limited to hardware and transport adapters. USB MSC exposes the SD card as a raw whole-disk transfer; it is not an app-level sync protocol. Normal SD users, plugin writes, and library sync must wait while MSC owns the card. Large-library sync should stream in bounded batches and use PSRAM only for non-DMA staging, not a full in-memory library copy.
+
+Pro touch and lighting capabilities remain separate from Classic: Pro uses touch interaction, capacitive Home, and cool/warm frontlight controls; Classic remains touchless and button-driven. A future shared 1.6.8 action/menu model must feed separate Pro touch and Classic button adapters. No duplicate sync, plugin, file-transfer menu, conflict, or Dark Mode application system was added.
+
+Detailed shared-ownership and coexistence matrix: docs/S3_1.6.8_INTEGRATION_BOUNDARIES.md (SHA-256: 4c5b9d8d7ba78f0ee3b5cd1ac8b9e7bb48bc70f09114aaac72470cbe901616c7).
+
+### Fresh BLE-enabled app-only candidates
+
+Both builds used the pinned native Windows PlatformIO environment on D: (Core 6.2.0.post1, Espressif32 55.3.37, Arduino-ESP32 3.3.7, ESP-IDF libraries 5.5.0+sha.87912cd291, Xtensa 14.2.0+20251107, esptool 5.1.2). The new outputs are separate from all prior BLE-off and BLE-on checkpoints.
+
+| Device | BIN size and SHA-256 | Matching ELF size and SHA-256 | BLE / touch | App slot margin | Build log |
+|---|---|---|---|---:|---|
+| X4 Pro | 6,063,296 bytes; 83150d07b2d8f78362959564ecfbfcd1bbafb2c0dea1b8342499ddae56397205 | 99,935,852 bytes; 9289cf5916a1e837d5805a30708965acdd5e365832f283c9a5528d0d3096e8ec | enabled / enabled | 490,304 bytes | D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\milestones\s3-ble-usb-coexistence-20261201\logs\pro-ble-usb-exclusive-build-01.log |
+| X4 Classic | 6,053,936 bytes; 10719a315a977788b8a6cd23bf593d4dff8011757ad7d6123bf1e3e1e5247b7c | 99,547,652 bytes; 97a207a535b0f17345f253470c29361bd6280ea01c41875d4d4a630aa5ad629d | enabled / disabled | 499,664 bytes | D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\milestones\s3-ble-usb-coexistence-20261201\logs\classic-ble-usb-exclusive-build-01.log |
+
+Artifact folders, matching ELF files, exporter manifests, build-pair.json records, build logs, and esptool 5.1.2 image-info logs are under D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\milestones\s3-ble-usb-coexistence-20261201. The BINs identify ESP32-S3, 16 MiB DIO 80 MHz flash, 8 MiB OPI PSRAM, and the existing 6,553,600-byte app partition. Partition-table SHA-256 is 98e02c50532c388d85cc3b7c96d004142dc713b23368d293c881ecdcb419e44e. esptool reported valid image checksums and validation hashes. Both are marked EXPERIMENTAL-NOT-FOR-FLASHING, app-only, and physical validation pending.
+
+PlatformIO reports Pro RAM 99,084/327,680 bytes (30.2%) and flash 6,062,750/6,553,600 bytes (92.5%); Classic RAM 98,940/327,680 bytes (30.2%) and flash 6,053,395/6,553,600 bytes (92.4%). The dedicated IRAM row is full at 16,384/16,384 bytes, but the linker map shows iram0_0_seg spans 0x57700 bytes and places 85,263/84,787 bytes of code in dual-use DIRAM, which still has 157,414/158,033 bytes free. This is not total instruction-memory exhaustion; review shared DIRAM use before adding more IRAM-attributed code. Existing warnings include Arduino FS/SdFat FILE_READ and FILE_WRITE redefinitions, Windows long-path support disabled, and Classic wolfSSL macro redefinitions. No build errors occurred.
+
+The BLE SDK host suite passed 765 checks with 0 failures. Log: D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\milestones\s3-ble-profiles-20261201\logs\ble-sdk-host-api-align-03.log; SHA-256 d62d45f41e78bcd6bc2f2dae2fb3402026b05f548ea296770bf6c94693fca37c. This covers the SDK BLE host API/decoder and does not exercise the target radio. No QEMU run was repeated: QEMU does not emulate BLE or USB MSC, and prior Pro QEMU / Classic SDL2 evidence belongs to earlier BLE-disabled candidates. The new BINs have not run on either physical device.
+
+The earlier BLE-on candidates remain preserved under milestone s3-ble-profiles-20261201, along with the original BLE-disabled baselines. No prior BIN/ELF, launcher, virtual SD card, or evidence was overwritten. Builds were compile-only; no physical flash, OTA, SD firmware write, commit, push, release, merge, or deployment occurred. The existing write-safety guards remain enabled.
+
+### Next work
+
+1. Track dedicated IRAM and remaining DIRAM placement in future linker maps, and quantify BLE internal-heap/largest-block cost before adding more BLE, touch, font, or synchronization work.
+2. Continue the S3-only native-font and bounded PSRAM work, preserving internal reserves and avoiding DMA-critical buffers.
+3. Continue reusable Pro touch drawer/preview components as adapters for the shared 1.6.8 menu model; keep Classic button-only and shared conflict behavior upstream-owned.
+4. Add a single app-level radio/session coordinator before linking Nearby or any shared sync caller. Keep USB MSC as exclusive SD ownership and require sync/plugin writers to yield.
+5. Keep OTA and in-device firmware writes disabled. Physical testing requires an exact-model backup, independent recovery procedure, and separate explicit authorization.
+6. Preserve all previous firmware pairs, logs, test evidence, launchers, and virtual SD cards. No stable merge or changes to original-X4 1.6.8, official 1.6.7, Web Emulator, or MihonNooir.
+## 2026-12-01 S3 memory, USB/BLE, typography, and Pro interaction continuation
+
+### Preserved BLE firmware checkpoint
+
+The latest firmware pair remains the BLE-enabled app-only checkpoint listed above; these files were re-hashed before this update and were not overwritten:
+
+| Device | BIN | BIN SHA-256 | Matching ELF | ELF SHA-256 |
+|---|---|---|---|---|
+| Pro | `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\milestones\s3-ble-usb-coexistence-20261201\artifacts-x4pro-ble-usb-exclusive-01\FolioNooir_1.6.7-X4Pro-BLE-Experimental.bin` (6,063,296 bytes) | `83150d07b2d8f78362959564ecfbfcd1bbafb2c0dea1b8342499ddae56397205` | Same folder, `FolioNooir_1.6.7-X4Pro-BLE-Experimental.elf` (99,935,852 bytes) | `9289cf5916a1e837d5805a30708965acdd5e365832f283c9a5528d0d3096e8ec` |
+| Classic | `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\milestones\s3-ble-usb-coexistence-20261201\artifacts-x4classic-ble-usb-exclusive-01\FolioNooir_1.6.7-X4Classic-BLE-Experimental.bin` (6,053,936 bytes) | `10719a315a977788b8a6cd23bf593d4dff8011757ad7d6123bf1e3e1e5247b7c` | Same folder, `FolioNooir_1.6.7-X4Classic-BLE-Experimental.elf` (99,547,652 bytes) | `97a207a535b0f17345f253470c29361bd6280ea01c41875d4d4a630aa5ad629d` |
+
+Both images use ESP32-S3, board `esp32-s3-devkitc1-n16r8`, 16 MiB DIO flash, 8 MiB OPI PSRAM configuration, the unchanged `partitions.csv` hash `98e02c50532c388d85cc3b7c96d004142dc713b23368d293c881ecdcb419e44e`, and separate Pro touch versus Classic touchless capabilities. Their OTA and SD firmware writes remain disabled. The old BLE-enabled pairs predate the new transient PSRAM reserve policy below and must not be described as containing it.
+
+### Bounded S3 transient memory
+
+- Added `src/util/S3MemoryPolicy.h` for ordinary, short-lived 8-bit transient buffers only. Its default PSRAM policy preserves 64 KiB free and 16 KiB in the largest block after an allocation. It does not select DMA memory, framebuffers, stacks, or shared allocator behavior.
+- `PixelCache` keeps its decode band bounded at the existing 24 KiB ceiling, prefers PSRAM only when both reserves remain, and falls back to internal RAM only when the existing 12 KiB reserve remains. Each allocation records separate internal free/largest and PSRAM free/largest values before/after allocation. This path is not firmware-build-certified yet.
+- XTC/XTCH retains its existing internal-first policy and 40 KiB post-workspace internal reserve, 8 KiB internal largest-block margin, and 512-byte stream reserve. Its PSRAM fallback now additionally preserves 64 KiB total PSRAM and 16 KiB in the largest block. The 64 KiB workspace ceiling remains unchanged.
+- Focused host tests passed 2/2 for PSRAM headroom and XTC workspace thresholds. Log: `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\milestones\s3-capability-20261201\logs\priority1-20261201\s3-memory-policy-focused-tests.log` (SHA-256 `35de5c6324f09e191e4154c914b0d3db7abf96f13a32051403e65c949d7c1a7c`). These are deterministic host policy checks; they do not measure actual PSRAM selection, internal reserve, allocation lifetime, IRAM, or DIRAM on hardware.
+- Static instruction-memory figures remain those from the previous BLE build maps: dedicated IRAM row 16 KiB fully occupied, with 157,414 Pro and 158,033 Classic bytes of dual-use DIRAM remaining. This is linker-map evidence, not runtime free memory. Runtime instrumentation must keep internal heap, largest internal block, PSRAM heap, largest PSRAM block, IRAM, and DIRAM as distinct measurements.
+
+### BLE, Wi-Fi, USB, storage, and sleep
+
+- `UsbDriveActivity` remains an exclusive SD owner and now reports BLE-resource sensitivity. A focused source-contract suite passed 3/3, confirming the pending-transition gate waits for BLE shutdown before activity execution, the BLE lifecycle does not restart in the transition window, and the main loop yields local SD users while MSC is active. Log: `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\milestones\s3-capability-20261201\logs\priority1-20261201\usb-ble-resource-contract.log` (SHA-256 `edb4e2159c923ea45a32656078835cdf531c3d7b414c670dd786978875cb0678`).
+- The focused USB activity host test passed, including handoff ordering, exit/eject/disconnect, and timeout behavior; the test now also asserts BLE sensitivity. Log: `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\milestones\s3-capability-20261201\logs\priority1-20261201\usb-drive-ble-resource-test-02.log` (SHA-256 `4e065e8ea0eb08c44c8b9e571a2e8ca201a51bde095cfc93881fbbb8e41effd0`). It uses host stubs and does not execute NimBLE, TinyUSB, SDMMC, or hardware sleep/wake.
+- Current Nooir policy serializes BLE HID against Wi-Fi and waits for BLE teardown before USB MSC. FreeInk NearbyTransfer remains unlinked from Nooir targets; its same-channel STA policy is an SDK-level host result. There is still no common app-level owner for BLE, Wi-Fi sync, Nearby, USB, storage, and sleep. Introduce one at the shared service boundary when the 1.6.8 transport model is available, with explicit ownership and release rather than parallel app-local flags.
+- No USB sync protocol or Nearby UX was added. MSC still exposes a raw SD session, so sync, plugins, scans, and writes must yield while the PC owns the card. Radio/SD ownership, BLE reconnection, heap pressure, and sleep interactions require exact-model hardware evidence.
+
+### Typography and touch feature integration
+
+The exact CrossInk v2.0.0 app release revision is `2cdd6117568c8877c3180d5fac8d5b20e55d1ac7`; the S3 font and touch features in that release include static TTF/OTF, publisher-embedded and UI fallback fonts, scalable sizes, single-pass AA, Text Darkness, Pro drawers, sliders, edge gestures, selection handles, and Look Up/Clip actions. The CrossInk SDK gitlink at that tag was not independently resolved during this continuation; the previously reviewed CrossInk main snapshot `d53849e1c620b7d600d9fe02b544fdf1534d4f51` used SDK `f7fa9b6871192ea27d8aa37a03beaa749462c3ab`. CrossPoint comparison remains pinned to `4ad46a1875eb082edada02615940b9f195944537`; this Nooir worktree's FreeInk SDK base is `de19f154ef0963879592f3baf6da68606122797c`.
+
+Nooir still uses its existing generated `.cpfont`/`EpdFont` path. `FreeInkFont` (`TtfFont`/`FtFont`) is present in the pinned SDK tree but is not linked in the Pro/Classic PlatformIO profiles. The renderer, font registry, EPUB font resolution, alpha-to-e-ink mapping, invalidation, and bounded glyph-cache lifetime need a deliberate adapter. The preserved BLE images have only about 490 KiB of app-slot headroom, so enabling the full FreeType/CFF path before measuring link size and task stack is not justified. Preserve `.cpfont` as fallback and keep variable fonts/collections outside the initial static TTF/OTF scope.
+
+The Pro profile already has touch and swipe routes; Classic remains touchless and button-driven. There is no reusable in-reader drawer component or actual-page live preview adapter yet. Implement a thin Pro input/render adapter against the shared 1.6.8 Reader action/settings model when that interface is available; keep font settings, persistence, actions, and conflict policy owned by the shared model. Do not fork shared settings architecture. The requested touch sliders, edge gesture zones, text-selection handles, floating dictionary/clipping actions, and lighting gestures remain unimplemented or unvalidated on current hardware.
+
+### Build and restart status
+
+The new memory changes were not included in the preserved BIN/ELF files. No new firmware build was attempted because the available D: native PlatformIO virtual environments currently fail a standard launch with `ModuleNotFoundError: semantic_version`; adding the already cached uv archive paths process-locally allows the command to start but reports Core `6.1.19`, while the previous build identity was recorded as `6.2.0.post1`. No package was installed, no global or shared environment was changed, and no alternate Core was used. Reconcile the exact pinned D: PlatformIO environment before the next Pro/Classic build; then build both into fresh named artifact folders and update BIN/ELF hashes and map usage.
+
+No firmware was flashed. No release, stable merge, or changes to the original-X4 1.6.8, official 1.6.7, standalone Web Emulator, Status Bar, or MihonNooir workstreams occurred. Preserve the known original recovery gate: exact-model backup and an independent validated recovery route are required before any separately approved physical write.
+
+## 2026-12-01 capability checkpoint addendum
+
+The BLE-enabled Pro and Classic BIN/ELF pairs above remain unchanged and hash-verified. Their build-pair records identify root commit 04bda759eb0fa67fd05e41bd59752c9c4c87aafc and the build-time source-delta SHA-256 1b8adae97f0b8650baa94cd1eee2a7f722640871810202681849553d26d012bb. The root and SDK trees were dirty at that build; the sidecars record the dirty state. These images do not contain the later S3 transient-memory policy.
+
+The pinned D: PlatformIO launch still fails to import semantic_version. Supplying existing uv cache folders through process-local PYTHONPATH starts PlatformIO Core 6.1.19, which differs from the certified BLE pair's recorded Core 6.2.0.post1. Full output is at D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\milestones\s3-capability-20261201\logs\priority1-20261201\platformio-core-health-final.log (SHA-256 A2DE3EB645D1BCB52A1592B7A3A8054DECFC40232710B17DA4FE92459ADD53EC). No substitute Core or new firmware build was used.
+
+Final focused results:
+- S3 PSRAM policy/XTC host tests: 2/2 passed. Log SHA-256 35de5c6324f09e191e4154c914b0d3db7abf96f13a32051403e65c949d7c1a7c.
+- BLE/USB entry, exclusive SD ownership, stop acknowledgement and post-USB readmission source contracts: 4/4 passed. Log SHA-256 ef7222b223847648a4d744b5871ef01d6740e7e4d6ad450e401eac7d0de92c5b.
+- USB Drive host activity lifecycle/eject/exit suite passed. Log SHA-256 4e065e8ea0eb08c44c8b9e571a2e8ca201a51bde095cfc93881fbbb8e41effd0.
+- FreeInk USB MSC host suite passed, including checked sync, error latching, eject ownership and I/O drain. The new 40-sector case passed: aligned reads and writes used three 16-sector-bounded device operations and invoked watchdog service and task yield for every chunk. Logs: usb-storage-host-functional-final.log SHA-256 29bcf64a6336392bdafa566f67490644d8d62646deff452b1dd159fd375f539d; usb-storage-watchdog-chunking-final.log SHA-256 aeeabf943b7610ee9bcB75b555d83355c9ca01fc416f4f168ec4f95d455598bf.
+- Existing BLE SDK API/decoder suite: 765 checks, 0 failures; log SHA-256 d62d45f41e78bcd6bc2f2dae2fb3402026b05f548ea296770bf6c94693fca37c. BLE keyboard host suite: 739 checks, 0 failures; log SHA-256 0a10720209786704401b9b5a15552e17647bcd93a73c40379a5de2db94ea708d. Nearby Wi-Fi ownership and ESP-NOW lifecycle host checks passed; lifecycle log SHA-256 218ad9da0b6b19a8b7c18dbe1064434865813a0a5bca9700b864cf42431972dd.
+
+FreeInk SDK source work is committed locally as 2418201 on codex/nooir-s3-capability-20261201, based on SDK de19f154ef0963879592f3baf6da68606122797c. It includes BLE reconnect admission, fail-closed same-channel Nearby Wi-Fi ownership, and watchdog-aware USB MSC I/O with host tests. It has not been backed up remotely. The upstream Free-Ink repository rejected writes and the connected GitHub integration has no write access there. Automatic approval review then rejected uploading these SDK files to the separate toshio2011/freeink-sdk fork because that destination was not explicitly authorized. No SDK branch was pushed and no workaround was attempted. The local SDK commit and worktree are preserved; remote backup requires explicit approval for that repository destination.
+
+Native typography remains unintegrated: pinned SDK FreeInkFont provides TtfFont with borrowed font bytes and a caller-sized glyph arena, but Nooir still uses cpfont/EpdFont and has no renderer/font-registry/EPUB-font adapter. Pro drawer/live-page preview and touch action adapters remain unimplemented; common settings/actions stay owned by original-X4 1.6.8. Classic remains button-only. The 1.6.7 sync, Nearby workflows, plugins, resource packs, common status bars, shared Dark Mode, and conflict model remain outside S3 ownership.
+
+The new firmware code was not built. QEMU/SDL2 were not rerun. No physical hardware, BLE radio, USB host, SDMMC, PSRAM training, panel, sleep/wake, touch, battery or recovery behavior is certified. Existing OTA and SD firmware-write safeguards remain enabled; no physical flash, stable merge, release or deployment occurred.
+
+## 2026-12-01 follow-up — SDK backup, font-cache PSRAM, and CrossInk v2.0.0
+
+### Exact SDK backup
+
+The user explicitly authorized the two named repositories and development branches. The SDK changes are now backed up at [FreeInk SDK development commit `4d01f71`](https://github.com/toshio2011/freeink-sdk/commit/4d01f71ec5f322987cad4a309684ae2f6f6dc047), branch [`codex/nooir-s3-capability-20261201`](https://github.com/toshio2011/freeink-sdk/tree/codex/nooir-s3-capability-20261201). This GitHub-generated commit is based on SDK `de19f154ef0963879592f3baf6da68606122797c`; all 20 uploaded blob SHAs match the reviewed local tree exactly. Its tree SHA is `f9c3b30b320dbe7658c9d9e447d2cd881539806d`. The earlier local commit `241820166e4cfd120e969ead80e31d70e284c946` remains preserved on `codex/nooir-s3-capability-20261201`; its tree is identical to the published commit, although its commit SHA differs because the GitHub API created the remote commit. The Nooir parent changes the `freeink-sdk-s3` submodule URL to the user fork and pins the exact published SDK commit. No upstream Free-Ink branch was written.
+
+### Bounded cpfont bitmap cache in PSRAM
+
+`lib/EpdFont/SdCardFont.cpp` now places only the disposable `.cpfont` mini bitmap byte arena in external PSRAM when the request is at least 8 KiB and allocation preserves at least 64 KiB total PSRAM and 16 KiB in the largest block. Glyph metrics, intervals, advances, kerning, and lookup tables remain in internal memory. This buffer is CPU-read during drawing, is not DMA/framebuffer memory, and does not move task stacks. If PSRAM admission or allocation fails, the existing internal prewarm admission/reserve path remains the fallback. The `SDMEM`/`S3MEM` accounting distinguishes cached bitmap bytes in internal RAM and PSRAM.
+
+The changed code and policy test are in the S3 root source tree. A focused build of the existing `XtcThumbnailStreamTest` target succeeded; its two `S3MemoryPolicy` tests passed, covering the 8 KiB threshold and both reserve boundaries. The test log is `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\logs\priority1-20261201\s3-font-psram-policy-test-run-02.log`; the earlier malformed filter invocation is preserved as `s3-font-psram-focused-test-run-01.log`. This did not compile the ESP-IDF allocator branch or prove PSRAM use, glyph render performance, or memory-watermark improvement. No firmware BIN/ELF was rebuilt.
+
+### CrossInk v2.0.0 source review
+
+The signed [CrossInk v2.0.0 release](https://github.com/uxjulia/CrossInk/releases/tag/v2.0.0) resolves to app commit `2cdd6117568c8877c3180d5fac8d5b20e55d1ac7` and SDK gitlink `f7fa9b6871192ea27d8aa37a03beaa749462c3ab`. The pinned Nooir SDK `de19f154ef0963879592f3baf6da68606122797c` descends from that SDK revision and is seven commits ahead of it.
+
+CrossInk's v2.0.0 notes and source include S3 native TTF and static OTF, publisher-embedded EPUB fonts, UI fallback fonts, scalable sizes, single-pass anti-aliasing on Pro/Classic, touch drawers, reader touch controls, adjustable text-selection handles, floating Look Up/Clip actions, and configurable edge actions. Variable fonts and font collections remain unsupported. Its `lib/ScalableFont/HalScalableFont.*` adapter uses the SDK `FtFont`, streams files through bounded windows, and owns bounded PSRAM arenas/caches. This is the implementation reference; those capabilities are not yet integrated into Nooir.
+
+Nooir still renders `.cpfont` through `EpdFont`, and its PlatformIO app profiles do not link `FreeInkFont`. `GfxRenderer`/`EpdFontData` do not yet expose the scalable-font bitmap callback and ownership adapter used upstream. Continue by adapting that renderer boundary while retaining cpfont, then resolve embedded-font lookup, UI fallback, point-size mapping, cache invalidation, grayscale/AA behavior, and bounded stack/PSRAM costs. Keep common font settings, Text Darkness, and Reader menu/action ownership with original-X4 1.6.8.
+
+Pro already has touch/swipe menu input and frontlight controls, but its current Reader menu is an activity rather than a compact drawer with the live page behind it. Do not add a second settings model. The S3 contribution should be Pro touch input/render adapters for the shared 1.6.8 action/settings model. Classic remains touch-disabled and uses physical buttons.
+
+### Remaining immediate work and limitations
+
+1. Restore the exact D: PlatformIO Core launch without modifying shared/global environments; build new Pro and Classic pairs only after source changes compile with the certified toolchain.
+2. Add target logging and measurements that distinguish byte-addressable internal DRAM/DIRAM capability, executable IRAM capability, PSRAM, largest blocks, low-water marks, and task stack watermarks. Capability totals may overlap on ESP32-S3 and must not be summed as disjoint pools.
+3. Exercise `.cpfont` and image decode caches on both target builds, measuring cold/warm Reader time and memory before extending PSRAM placement to more caches.
+4. Adapt native-font rendering behind a Pro/Classic S3 opt-in, retain cpfont fallback, and measure flash/IRAM/stack/PSRAM before enabling more FreeType options.
+5. Add the app-level radio/storage session coordinator before linking Nearby or shared sync. Preserve BLE suspend/resume around USB MSC and yield all SD users while MSC owns the card.
+6. Build Pro drawer adapters only against the shared 1.6.8 menu/settings actions; leave Classic button navigation separate.
+
+The preserved BLE BIN/ELF hashes remain those in the previous artifact tables. They predate the cpfont bitmap allocator. OTA and SD firmware writes remain disabled. Physical flash readiness is still blocked on an exact-model full backup and independent tested recovery route; no physical flashing, stable merge, release, or deployment occurred.
+
+### Evidence digest and current integration boundary
+
+The focused policy test log `s3-font-psram-policy-test-run-02.log` has SHA-256 `5c6c9e08a1e037b27518a16f7e980a6791542eb47195813c9a5641d7aa1c202e` (2/2 passed). The preserved malformed-filter attempt `s3-font-psram-focused-test-run-01.log` has SHA-256 `04f02c0a59242627a3d4a2877654408852e0c0f74b50aae63862454d78ffa722`; it failed because of command quoting, not a product test failure. The SDK remote tree, parent submodule URL, and gitlink are verified as described above. Native font rendering and the Pro Reader drawer are the next implementation stages; the current top-edge swipe still opens the full menu activity.
+
+### Pro drawer input groundwork
+
+A pure, allocation-free classifier in `src/activities/reader/ReaderDrawerGesture.h` recognizes left/right edge-swipe open and dismiss transitions. It requires both touch capability and the touch-controls setting; Classic is rejected by policy. The existing D:-hosted CMake build passed four focused tests. Log `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\logs\priority1-20261201\s3-pro-drawer-gesture-focused-test-01.log` SHA-256: `a813f95b1f6877efc2d7d1435523b8a2888ca6df1bd4716cb3597ef57602a56b`. The classifier is not connected to the current menu or renderer. It is an input adapter for eventual use with the shared 1.6.8 action model; no live-page drawer, animation, or Classic touch support is claimed.
+
+### Latest focused S3 policy and gesture run
+
+The final focused host run for this checkpoint passed **7/7** tests: three `S3MemoryPolicy` boundaries (including the 24 KiB internal reserve) and four Pro drawer gesture cases. Log: `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\logs\priority1-20261201\s3-memory-and-drawer-focused-test-02.log`; SHA-256 `3e416b9c2a0c60131f5c193c0eac48fa543a0a4c65bfdab63e2d146a76588316`. The font allocator firmware branch remains uncompiled; exact D: PlatformIO Core is 6.1.19 and lacks `semantic_version`, and no substitution was made.
+
+### Drawer adapter portability re-run
+
+After switching the new header to standard fixed-width integer names and adding final newlines, the focused `ReaderDrawerGesture` target rebuilt and passed 4/4 again. Log: `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\logs\priority1-20261201\s3-pro-drawer-gesture-final-test-03.log`; SHA-256 `b9495f7902d63f4fa2c37246c9ecc82673234c79209b3f618703af5764b1429d`. No gesture behavior changed in this cleanup.
+
+### Native font raster bridge groundwork
+
+`src/util/S3RasterGlyphAdapter.h` adds an allocation-free conversion from FreeInkFont-style 8-bit glyph coverage to the existing packed 2-bit `EpdFont` bitmap order. It bounds dimensions to `EpdGlyph` limits, validates caller-owned capacity before writing, and leaves the current `.cpfont` renderer untouched. Combined focused tests passed **10/10** (three memory-policy, four drawer-policy, three raster packing tests). Log: `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\logs\priority1-20261201\s3-font-gesture-memory-tests-04.log`; SHA-256 `f7087444caebf788c12aa60c983637654fccaab559b4493137558d286fecd7cd`. This helper is not yet called by `GfxRenderer` and does not implement TTF/OTF discovery, embedded-font decoding, layout metrics, fallback, or a glyph cache. No firmware build or font timing measurement was made.

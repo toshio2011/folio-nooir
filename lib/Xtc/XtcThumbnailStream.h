@@ -5,11 +5,15 @@
 #include <cstring>
 #include <limits>
 
+#include "../../src/util/S3MemoryPolicy.h"
+
 namespace xtc_thumb {
 constexpr size_t kMaxWorkspaceBytes = 64u * 1024u;
 constexpr size_t kPostWorkspaceHeapReserve = 40u * 1024u;
 constexpr size_t kLargestBlockMargin = 8u * 1024u;
 constexpr size_t kStreamingChunkBytes = 512u;
+constexpr size_t kPsramPostWorkspaceReserve = 64u * 1024u;
+constexpr size_t kPsramLargestBlockMargin = 16u * 1024u;
 constexpr uint16_t kUnmapped = 0xFFFFu;
 
 struct SourceRange { uint32_t begin = 0; uint32_t end = 0; };
@@ -100,7 +104,9 @@ inline bool canAllocateWorkspaceWithPsram(const size_t workspaceBytes, const siz
   return workspaceBytes > 0 && largestAllocationBytes > 0 &&
          internalFreeBytes >= kPostWorkspaceHeapReserve + kStreamingChunkBytes &&
          internalLargestFreeBlock >= kLargestBlockMargin + kStreamingChunkBytes &&
-         psramFreeBytes >= workspaceBytes && psramLargestFreeBlock >= largestAllocationBytes;
+         s3_memory::canAllocatePsramWorkspace(workspaceBytes, largestAllocationBytes,
+                                              psramFreeBytes, psramLargestFreeBlock,
+                                              kPsramPostWorkspaceReserve, kPsramLargestBlockMargin);
 }
 
 struct OnePlaneWorkspaceLayout {

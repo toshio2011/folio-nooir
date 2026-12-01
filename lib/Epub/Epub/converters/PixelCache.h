@@ -8,8 +8,13 @@
 #include <cstring>
 #include <string>
 
+#if defined(BOARD_HAS_PSRAM) && !defined(SIMULATOR)
+#include <esp_heap_caps.h>
+#endif
+
 #include "ImageDiagnostics.h"
 #include "../../../../src/util/EpubDiagnostics.h"
+#include "../../../../src/util/S3MemoryPolicy.h"
 
 // Streaming cache writer for 2-bit pixels (4 levels). Packs 4 pixels per byte,
 // MSB first.
@@ -29,6 +34,64 @@
 // to contiguous, non-overlapping destination row ranges, so once a block whose
 // top row is Y arrives, every output row < Y is final and is flushed to disk.
 struct PixelCache {
+  static constexpr size_t INTERNAL_FALLBACK_RESERVE = 12 * 1024;
+
+  static uint8_t* allocateDecodeBuffer(const size_t bytes, const char*& pool) {
+#if defined(BOARD_HAS_PSRAM) && !defined(SIMULATOR)
+    constexpr unsigned psramCaps = MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT;
+    constexpr unsigned internalCaps = MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
+    const size_t psramFreeBefore = heap_caps_get_free_size(psramCaps);
+    const size_t psramLargestBefore = heap_caps_get_largest_free_block(psramCaps);
+    const size_t internalFreeBefore = heap_caps_get_free_size(internalCaps);
+    const size_t internalLargestBefore = heap_caps_get_largest_free_block(internalCaps);
+    if (s3_memory::canAllocatePsramTransient(bytes, psramFreeBefore, psramLargestBefore)) {
+      if (auto* buffer = static_cast<uint8_t*>(heap_caps_malloc(bytes, psramCaps))) {
+        pool = "psram";
+        LOG_INF("S3MEM", "owner=epub_pixelcache event=alloc pool=psram requested=%u internal_free=%u internal_largest=%u psram_free_before=%u psram_largest_before=%u psram_free_after=%u psram_largest_after=%u",
+                static_cast<unsigned>(bytes), static_cast<unsigned>(internalFreeBefore),
+                static_cast<unsigned>(internalLargestBefore), static_cast<unsigned>(psramFreeBefore),
+                static_cast<unsigned>(psramLargestBefore),
+                static_cast<unsigned>(heap_caps_get_free_size(psramCaps)),
+                static_cast<unsigned>(heap_caps_get_largest_free_block(psramCaps)));
+        return buffer;
+      }
+    }
+
+    const size_t required = bytes + INTERNAL_FALLBACK_RESERVE;
+    if (required >= bytes && s3_memory::canAllocateInternalTransient(
+                                 bytes, internalFreeBefore, internalLargestBefore,
+                                 INTERNAL_FALLBACK_RESERVE, INTERNAL_FALLBACK_RESERVE)) {
+      if (auto* buffer = static_cast<uint8_t*>(heap_caps_malloc(bytes, internalCaps))) {
+        pool = "internal_fallback";
+        LOG_INF("S3MEM", "owner=epub_pixelcache event=alloc pool=internal requested=%u internal_free_before=%u internal_largest_before=%u internal_free_after=%u internal_largest_after=%u psram_free=%u psram_largest=%u",
+                static_cast<unsigned>(bytes), static_cast<unsigned>(internalFreeBefore),
+                static_cast<unsigned>(internalLargestBefore),
+                static_cast<unsigned>(heap_caps_get_free_size(internalCaps)),
+                static_cast<unsigned>(heap_caps_get_largest_free_block(internalCaps)),
+                static_cast<unsigned>(psramFreeBefore), static_cast<unsigned>(psramLargestBefore));
+        return buffer;
+      }
+    }
+    pool = "unavailable";
+    LOG_INF("S3MEM", "owner=epub_pixelcache event=alloc_unavailable requested=%u internal_free=%u internal_largest=%u psram_free=%u psram_largest=%u",
+            static_cast<unsigned>(bytes), static_cast<unsigned>(internalFreeBefore),
+            static_cast<unsigned>(internalLargestBefore), static_cast<unsigned>(psramFreeBefore),
+            static_cast<unsigned>(psramLargestBefore));
+    return nullptr;
+#else
+    pool = "host_or_no_psram";
+    return static_cast<uint8_t*>(malloc(bytes));
+#endif
+  }
+
+  static void releaseDecodeBuffer(uint8_t* buffer) {
+#if defined(BOARD_HAS_PSRAM) && !defined(SIMULATOR)
+    heap_caps_free(buffer);
+#else
+    free(buffer);
+#endif
+  }
+
   uint8_t* buffer;   // band buffer: (bandRows + 1) rows; last row kept zeroed
   uint8_t* zeroRow;  // points at the spare zeroed row, for gap/clip fill
   int width;
@@ -43,6 +106,7 @@ struct PixelCache {
   std::string cachePathStr;
   bool ok;
   ImageRenderDiagnostics* diagnostics = nullptr;
+  const char* allocationPool = "none";
 
   PixelCache()
       : buffer(nullptr),
@@ -97,9 +161,16 @@ struct PixelCache {
     bandRows = wantRows;
 
     const size_t bufSize = (size_t)(bandRows + 1) * bytesPerRow;  // +1 spare zero row
-    buffer = (uint8_t*)malloc(bufSize);
-    EpubDiagnostics::record("pixelcache_decode_buffer_alloc", -1, -1, 0, bufSize,
+    buffer = allocateDecodeBuffer(bufSize, allocationPool);
+    const char* allocationStage = strcmp(allocationPool, "psram") == 0
+                                      ? "pixelcache_decode_buffer_alloc_psram"
+                                      : strcmp(allocationPool, "internal_fallback") == 0
+                                            ? "pixelcache_decode_buffer_alloc_internal"
+                                            : "pixelcache_decode_buffer_alloc";
+    EpubDiagnostics::record(allocationStage,
+                            -1, -1, 0, bufSize,
                             static_cast<unsigned long>(bandRows + 1), bufSize, buffer ? 1 : 0);
+    LOG_DBG("IMG", "Cache decode buffer pool=%s bytes=%u", allocationPool, static_cast<unsigned>(bufSize));
     if (!buffer) {
       LOG_ERR("IMG", "OOM cache band: %u bytes", (unsigned)bufSize);
       return false;
@@ -109,7 +180,7 @@ struct PixelCache {
 
     if (!Storage.openFileForWrite("IMG", cachePath, file)) {
       LOG_ERR("IMG", "Failed to open cache file for writing: %s", cachePath.c_str());
-      free(buffer);
+      releaseDecodeBuffer(buffer);
       buffer = nullptr;
       return false;
     }
@@ -204,7 +275,7 @@ struct PixelCache {
       abort();
     }
     if (buffer) {
-      free(buffer);
+      releaseDecodeBuffer(buffer);
       buffer = nullptr;
       EpubDiagnostics::record("pixelcache_decode_buffer_free", -1, -1, 0,
                               static_cast<size_t>(bandRows + 1) * bytesPerRow,

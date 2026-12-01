@@ -7,7 +7,12 @@
 #include <algorithm>
 #include <climits>
 #include <cstring>
+#include <cstdlib>
 #include <memory>
+
+#if defined(BOARD_HAS_PSRAM) && !defined(SIMULATOR)
+#include <esp_heap_caps.h>
+#endif
 
 #include "EpdFontFamily.h"
 #include "LowestCodepoints.h"
@@ -15,6 +20,7 @@
 #include "SharedIntervalTableRegistry.h"
 #include "../Memory/Memory.h"
 #include "../../src/util/EpubDiagnostics.h"
+#include "../../src/util/S3MemoryPolicy.h"
 
 static_assert(sizeof(EpdGlyph) == 16, "EpdGlyph must be 16 bytes to match .cpfont file layout");
 static_assert(sizeof(EpdUnicodeInterval) == 12, "EpdUnicodeInterval must be 12 bytes to match .cpfont file layout");
@@ -108,8 +114,9 @@ void SdCardFont::freeStyleMiniData(PerStyle& s) {
   s.miniIntervals = nullptr;
   delete[] s.miniGlyphs;
   s.miniGlyphs = nullptr;
-  delete[] s.miniBitmap;
+  free(s.miniBitmap);
   s.miniBitmap = nullptr;
+  s.miniBitmapPsram = false;
   s.miniIntervalCount = 0;
   s.miniGlyphCount = 0;
   s.miniIntervalCapacity = 0;
@@ -1256,16 +1263,64 @@ int SdCardFont::prewarmStyle(uint8_t styleIdx, const uint32_t* codepoints, uint3
     // still require sorted offsets.
     if (totalBitmapSize > s.miniBitmapCapacity) readOrder.reset();
 
-    const size_t bitmapAllocationBytes = s.miniBitmapCapacity < totalBitmapSize ? totalBitmapSize : 0;
-    if (!admitPrewarmAllocation(bitmapAllocationBytes, admissionHook, admissionContext, "mini_bitmap")) {
-      useStubForThisPage();
-      return -2;
-    }
-    if (!ensureArrayCapacity(s.miniBitmap, s.miniBitmapCapacity, totalBitmapSize)) {
-      ++stats_.failedAllocationCount;
-      deferMiniData("mini_bitmap", totalBitmapSize);
-      useStubForThisPage();
-      return static_cast<int>(cpCount);
+    if (s.miniBitmapCapacity < totalBitmapSize) {
+      uint8_t* replacement = nullptr;
+      bool replacementPsram = false;
+#if defined(BOARD_HAS_PSRAM) && !defined(SIMULATOR)
+      constexpr uint32_t psramCaps = MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT;
+      const size_t internalFreeBefore = ESP.getFreeHeap();
+      const size_t psramFreeBefore = heap_caps_get_free_size(psramCaps);
+      const size_t psramLargestBefore = heap_caps_get_largest_free_block(psramCaps);
+      const bool psramPlacementAllowed = s3_memory::canPlaceFontBitmapCacheInPsram(
+          totalBitmapSize, psramFreeBefore, psramLargestBefore, internalFreeBefore, PREWARM_HEAP_RESERVE_BYTES);
+      // PSRAM removes the bitmap request from internal DRAM, but Reader still
+      // needs its existing internal reserve for layout/render work. Ask the
+      // admission hook for that reserve with no contiguous internal request.
+      if (psramPlacementAllowed && admissionHook &&
+          !admissionHook(admissionContext, PREWARM_HEAP_RESERVE_BYTES, 0)) {
+        LOG_INF("SDCF", "prewarm_deferred stage=mini_bitmap_psram requested=%u internal_reserve=%u free=%u largest=%u font=%s spine=%d page=%d",
+                static_cast<unsigned>(totalBitmapSize), static_cast<unsigned>(PREWARM_HEAP_RESERVE_BYTES),
+                static_cast<unsigned>(ESP.getFreeHeap()), static_cast<unsigned>(ESP.getMaxAllocHeap()), filePath_,
+                EpubDiagnostics::currentSpineIndex(), EpubDiagnostics::currentPageIndex());
+        useStubForThisPage();
+        return -2;
+      }
+      if (psramPlacementAllowed) {
+        recordAllocationRequest(totalBitmapSize);
+        replacement = static_cast<uint8_t*>(heap_caps_malloc(totalBitmapSize, psramCaps));
+        if (replacement) {
+          replacementPsram = true;
+          LOG_INF("S3MEM", "owner=sd_cpfont_bitmap event=alloc pool=psram requested=%u internal_free=%u internal_largest=%u psram_free_before=%u psram_largest_before=%u psram_free_after=%u psram_largest_after=%u",
+                  static_cast<unsigned>(totalBitmapSize), static_cast<unsigned>(ESP.getFreeHeap()),
+                  static_cast<unsigned>(ESP.getMaxAllocHeap()), static_cast<unsigned>(psramFreeBefore),
+                  static_cast<unsigned>(psramLargestBefore),
+                  static_cast<unsigned>(heap_caps_get_free_size(psramCaps)),
+                  static_cast<unsigned>(heap_caps_get_largest_free_block(psramCaps)));
+        }
+      }
+#endif
+      if (!replacement) {
+        if (!admitPrewarmAllocation(totalBitmapSize, admissionHook, admissionContext, "mini_bitmap")) {
+          useStubForThisPage();
+          return -2;
+        }
+        replacement = static_cast<uint8_t*>(malloc(totalBitmapSize));
+        if (replacement) {
+          LOG_INF("S3MEM", "owner=sd_cpfont_bitmap event=alloc pool=internal requested=%u internal_free_after=%u internal_largest_after=%u psram_fallback=1",
+                  static_cast<unsigned>(totalBitmapSize), static_cast<unsigned>(ESP.getFreeHeap()),
+                  static_cast<unsigned>(ESP.getMaxAllocHeap()));
+        }
+      }
+      if (!replacement) {
+        ++stats_.failedAllocationCount;
+        deferMiniData("mini_bitmap", totalBitmapSize);
+        useStubForThisPage();
+        return static_cast<int>(cpCount);
+      }
+      free(s.miniBitmap);
+      s.miniBitmap = replacement;
+      s.miniBitmapCapacity = totalBitmapSize;
+      s.miniBitmapPsram = replacementPsram;
     }
 
     if (!readOrder) {
@@ -1822,8 +1877,15 @@ int SdCardFont::buildAdvanceTable(const std::deque<std::string>& words, bool inc
 // --- Stats ---
 
 void SdCardFont::logStats(const char* label) {
-  LOG_DBG("SDCF", "[%s] total=%ums sd_read=%ums seeks=%u glyphs=%u bitmap=%u bytes", label, stats_.prewarmTotalMs,
-          stats_.sdReadTimeMs, stats_.seekCount, stats_.uniqueGlyphs, stats_.bitmapBytes);
+  uint32_t internalBitmapBytes = 0;
+  uint32_t psramBitmapBytes = 0;
+  for (const auto& style : styles_) {
+    if (style.miniBitmapPsram) psramBitmapBytes += style.miniBitmapCapacity;
+    else internalBitmapBytes += style.miniBitmapCapacity;
+  }
+  LOG_DBG("SDCF", "[%s] total=%ums sd_read=%ums seeks=%u glyphs=%u bitmap_loaded=%uB bitmap_cache_internal=%uB bitmap_cache_psram=%uB",
+          label, stats_.prewarmTotalMs, stats_.sdReadTimeMs, stats_.seekCount, stats_.uniqueGlyphs,
+          stats_.bitmapBytes, internalBitmapBytes, psramBitmapBytes);
 }
 
 void SdCardFont::resetStats() { stats_ = Stats{}; }
@@ -1922,6 +1984,8 @@ SdCardFont::MemoryStats SdCardFont::getMemoryStats() const {
     result.miniIntervalBytes += s.miniIntervalCapacity * sizeof(EpdUnicodeInterval);
     result.miniGlyphBytes += s.miniGlyphCapacity * sizeof(EpdGlyph);
     result.miniBitmapBytes += s.miniBitmapCapacity;
+    if (s.miniBitmapPsram) result.miniBitmapPsramBytes += s.miniBitmapCapacity;
+    else result.miniBitmapInternalBytes += s.miniBitmapCapacity;
     result.miniKernBytes += s.miniKernLeftCapacity * sizeof(EpdKernClassEntry) +
                             s.miniKernRightCapacity * sizeof(EpdKernClassEntry) +
                             s.miniKernMatrixCapacity * sizeof(int8_t);

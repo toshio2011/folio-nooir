@@ -3,4 +3,4 @@
 	url = https://github.com/toshio2011/freeink-sdk.git
 [submodule "freeink-sdk-s3"]
 	path = freeink-sdk-s3
-	url = https://github.com/Free-Ink/freeink-sdk.git
+	url = https://github.com/toshio2011/freeink-sdk.git

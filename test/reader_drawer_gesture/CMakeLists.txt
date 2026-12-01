@@ -1,0 +1,3 @@
+add_executable(ReaderDrawerGestureTest ReaderDrawerGestureTest.cpp)
+target_link_libraries(ReaderDrawerGestureTest PRIVATE crosspoint_test_common GTest::gtest_main)
+gtest_discover_tests(ReaderDrawerGestureTest)

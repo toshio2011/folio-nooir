@@ -1,0 +1,3 @@
+add_executable(S3RasterGlyphAdapterTest S3RasterGlyphAdapterTest.cpp)
+target_link_libraries(S3RasterGlyphAdapterTest PRIVATE crosspoint_test_common GTest::gtest_main)
+gtest_discover_tests(S3RasterGlyphAdapterTest)

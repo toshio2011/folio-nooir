@@ -24,7 +24,8 @@ static void testSetupOrdersFontReleaseBeforeExclusiveStorage() {
   assert(sdFontSystem.releaseCalls==1 && Storage.beginCalls==1);
   assert(eventIndex("fonts.release")<eventIndex("activity.render.wait"));
   assert(eventIndex("activity.render.wait")<eventIndex("storage.begin"));
-  assert(activity.requiresExclusiveStorageLoop() && !activity.preventAutoSleep());
+  assert(activity.requiresExclusiveStorageLoop() && activity.bluetoothResourceSensitive() &&
+         !activity.preventAutoSleep());
   activity.onExit(); assert(Storage.endCalls==1);
 }
 static void testPowerBackAndHomeExitWaitingStateOnce() {

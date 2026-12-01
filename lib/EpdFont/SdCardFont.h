@@ -171,6 +171,8 @@ class SdCardFont {
     uint32_t miniIntervalBytes = 0;
     uint32_t miniGlyphBytes = 0;
     uint32_t miniBitmapBytes = 0;
+    uint32_t miniBitmapInternalBytes = 0;
+    uint32_t miniBitmapPsramBytes = 0;
     uint32_t miniKernBytes = 0;
     uint32_t overflowGlyphs = 0;
     uint32_t overflowBitmapBytes = 0;
@@ -253,6 +255,7 @@ class SdCardFont {
     EpdUnicodeInterval* miniIntervals = nullptr;
     EpdGlyph* miniGlyphs = nullptr;
     uint8_t* miniBitmap = nullptr;
+    bool miniBitmapPsram = false;
     uint32_t miniIntervalCount = 0;
     uint32_t miniGlyphCount = 0;
     uint32_t miniIntervalCapacity = 0;

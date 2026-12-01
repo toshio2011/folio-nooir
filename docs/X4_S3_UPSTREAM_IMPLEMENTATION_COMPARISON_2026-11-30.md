@@ -56,3 +56,26 @@ Before any separate hardware-write approval, require a model/region/revision inv
 - [Xteink firmware update page](https://xtcloud.xteink.cn/firmware)
 - [CrossPoint Pro/Classic installation and recovery notes](https://crosspoint.kr/en/install)
 - [Community X4 Pro stock/recovery guide — unverified, Pro-only](https://einktools.com/guides/xteink-x4-pro-china-to-global)
+
+## 2026-12-01 CrossInk v2.0.0 addendum
+
+The reviewed release tag resolves to CrossInk app commit `2cdd6117568c8877c3180d5fac8d5b20e55d1ac7` (signed release commit, 2026-11-25). The CrossInk source snapshot previously compared at `d53849e1c620b7d600d9fe02b544fdf1534d4f51` is an earlier main revision and records SDK `f7fa9b6871192ea27d8aa37a03beaa749462c3ab`; the v2.0.0 release's SDK gitlink was not independently resolved in this update. Nooir's SDK remains pinned at `de19f154ef0963879592f3baf6da68606122797c`; CrossPoint comparison remains the reviewed `4ad46a1875eb082edada02615940b9f195944537` app snapshot with the same Nooir SDK base.
+
+The release notes/source record S3 static TTF and OTF, publisher-embedded fonts (including Adobe-obfuscated fonts), scalable sizes, UI fallback, single-pass anti-aliasing, Text Darkness, touch Reader drawer/menu, drag handles and floating Look Up/Clip actions. The release describes a live preview for character/word spacing; do not assume this is identical to the requested actual-page-under-drawer preview without inspecting the reader implementation. Static OTF is supported; variable fonts and collections are not. CrossInk's Pro touch presentation does not change Classic's physical-button navigation.
+
+Nooir currently links none of `FreeInkFont` in its S3 PlatformIO profiles and still renders `.cpfont` through `EpdFont`. A native-font port must preserve this fallback, add bounded font bytes/glyph caches, map 8-bit coverage into the device's grayscale/anti-alias policy once, preserve page-cache invalidation, and measure stack/flash/heap. CrossInk's release is reference implementation evidence, not validation for Nooir's renderer or S3 build.
+
+The original-X4 1.6.8 workstream owns common Reader settings, fonts, Text Darkness, status bars, menu/action model, synchronization, Nearby UX, plugins, conflict behavior, and shared Dark Mode. S3 should contribute only native-font/memory integration and separate Pro touch versus Classic button adapters.
+## 2026-12-01 reconciliation — exact CrossInk and Nooir SDK pins
+
+The v2.0.0 CrossInk release tree's SDK gitlink is verified as `f7fa9b6871192ea27d8aa37a03beaa749462c3ab`; this corrects the earlier addendum that left that gitlink unresolved. Nooir's prior base SDK `de19f154ef0963879592f3baf6da68606122797c` descends from that revision and is seven commits ahead. The reviewed Nooir SDK changes are now published to the authorized fork as `4d01f71ec5f322987cad4a309684ae2f6f6dc047`; this has the exact tree of local commit `241820166e4cfd120e969ead80e31d70e284c946`. The Nooir parent URL and gitlink now point at the fork and commit.
+
+The app implementation gap remains: Nooir still uses `.cpfont` and `EpdFont`, while CrossInk uses `HalScalableFont` on `FreeInkFont`. Nooir now has a guarded S3 PSRAM tier for its own `.cpfont` bitmap arena, but this does not enable TTF/OTF, embedded publisher fonts, scalable sizing, AA, or cross-font fallback. The preserved BIN/ELF pairs predate this change. The native font adapter and Pro drawer/live-page preview remain unimplemented; shared settings/actions remain owned by original-X4 1.6.8.
+
+## 2026-12-01 S3 implementation follow-through
+
+Nooir now has a guarded `.cpfont` bitmap-cache PSRAM tier that retains the existing 24 KiB internal Reader reserve, 64 KiB PSRAM total reserve, 16 KiB PSRAM largest-block reserve, and application admission hook. Its allocation branch remains uncompiled for ESP32-S3 because the exact D: PlatformIO Core is unavailable. The same focused host run passed 3 memory-policy and 4 drawer-gesture tests. The reusable Pro gesture classifier contains only edge-swipe input policy; it does not yet render a drawer or live-page preview and is not wired to the current menu. CrossInk's FreeInkFont renderer bridge remains the reference for the next typography stage; Nooir's cpfont path is retained.
+
+### Native font raster bridge groundwork
+
+`src/util/S3RasterGlyphAdapter.h` adds an allocation-free conversion from FreeInkFont-style 8-bit glyph coverage to the existing packed 2-bit `EpdFont` bitmap order. It bounds dimensions to `EpdGlyph` limits, validates caller-owned capacity before writing, and leaves the current `.cpfont` renderer untouched. Combined focused tests passed **10/10** (three memory-policy, four drawer-policy, three raster packing tests). Log: `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\logs\priority1-20261201\s3-font-gesture-memory-tests-04.log`; SHA-256 `f7087444caebf788c12aa60c983637654fccaab559b4493137558d286fecd7cd`. This helper is not yet called by `GfxRenderer` and does not implement TTF/OTF discovery, embedded-font decoding, layout metrics, fallback, or a glyph cache. No firmware build or font timing measurement was made.

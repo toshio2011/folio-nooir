@@ -15,6 +15,7 @@ class UsbDriveActivity final : public Activity {
   void render(RenderLock&&) override;
   bool preventAutoSleep() override;
   bool requiresExclusiveStorageLoop() const override { return true; }
+  bool bluetoothResourceSensitive() const override { return true; }
 
  private:
   static constexpr unsigned long HOST_WAIT_TIMEOUT_MS = 5UL * 60UL * 1000UL;

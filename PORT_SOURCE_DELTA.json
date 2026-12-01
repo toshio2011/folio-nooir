@@ -243,8 +243,8 @@
     }
   },
   "commit": "b6d428a3187afc25d434fcb475e9ab436099c1ba",
-  "handoff_sha256": "b8ba59df4c2138a2240cd7ac0a734f98fec955dfc570c101333b53029715f41f",
-  "handoff_git_blob_sha256": "c052cd3582976eea8f11bd645f8d951ddc25388414f3c6f0d9b39c600e86bcf6",
+  "handoff_sha256": "6f49719d612ad5583d99fcfad9ae0daf994584482c6790e7c1fb84b8bfa97936",
+  "handoff_git_blob_sha256": "550ded598a25384e755a3c23d1b8e111287b534dd75e73043fd7f74030857afe",
   "limitations": [
     "Classic SDL2 simulator uses folder-backed host storage and does not validate physical SDMMC, PSRAM, panel, GPIO, power, or touch hardware.",
     "No physical validation or flash is claimed.",
@@ -1216,7 +1216,7 @@
     "Exercise Home, Library, EPUB first page, next/previous, exit, progress reopen, deep sleep, button wake, and repeated transitions while monitoring reset/brownout/heap/card integrity.",
     "Keep OTA unavailable until image/manifest, partition/rollback state, and external recovery are reviewed and tested."
   ],
-  "workstream_status": "S3 HARDWARE PARITY — bounded XTC PSRAM fallback implemented and focused suite passed; fresh firmware build blocked before compile by D: WSL dependency scanning; physical validation open.",
+  "workstream_status": "ACTIVE — BLE-enabled Pro/Classic candidates built and hash-verified; USB MSC now suspends BLE during exclusive SD ownership; shared 1.6.8 integration adapters, native fonts, PSRAM optimization, radio arbitration, and physical validation remain in progress.",
   "closing_checkpoint": {
     "date": "2026-11-13",
     "status": "PAUSED — awaiting physical hardware testing or a concrete Web Emulator integration requirement",
@@ -1607,7 +1607,7 @@
       "No validated external recovery/backup process; builds are not flash-ready",
       "BLE HID, USB MSC, frontlight and warm light intentionally disabled"
     ],
-    "handoff_sha256": "aaf365dc0b0ad636e4b33228d403b6bbcbf2906bb8f373027fcfb297f107b3e2",
+    "handoff_sha256": "6f49719d612ad5583d99fcfad9ae0daf994584482c6790e7c1fb84b8bfa97936",
     "remote_backup": {
       "status": "verified",
       "branch": "codex/nooir-x4pro-x4classic-s3-port-v1.6.7-20261124",
@@ -1953,7 +1953,7 @@
         "PORT_SOURCE_DELTA.json",
         "docs/PORT_1.6.7_FEATURE_PARITY.md"
       ],
-      "handoff_sha256": "c18184236d0af802b633b56cae5576e79f1154a607f455832a9337ac69c2c124",
+      "handoff_sha256": "6f49719d612ad5583d99fcfad9ae0daf994584482c6790e7c1fb84b8bfa97936",
       "feature_parity_sha256": "12641b37b7ddf7646684e72099d4816fe3ab4d2fa78fb20ed018c943be64f232",
       "staged_scope": "Documentation only; source patch, cache, logs, BIN/ELF and temporary outputs excluded."
     },
@@ -2488,7 +2488,7 @@
     ],
     "physical_flash": "not performed; not authorized",
     "checksum_basis": "sha256 is over current D: working-tree bytes; git_blob_sha256 is over the canonical staged Git file bytes (LF), to remain comparable across checkout platforms.",
-    "handoff_git_blob_sha256": "50d6dda86fb2fcd507479e23b2645a981a43c68452e1809de456d24fe61bb8fe"
+    "handoff_git_blob_sha256": "550ded598a25384e755a3c23d1b8e111287b534dd75e73043fd7f74030857afe"
   },
   "hardware_foundation_feasibility_2026_11_27": {
     "recorded_at": "2026-11-27",
@@ -3043,87 +3043,87 @@
       "contains_raw_test_evidence": false
     }
   },
-  "handoff_git_blob_id": "03427736e7e652fba20e08120dfb826c5a3ee459",
-  "handoff_git_blob_sha256_method": "SHA-256 over Git blob object payload: b\"blob <size>\\0\" plus the exact UTF-8 handoff bytes; repository Git object format is SHA-1.",
+  "handoff_git_blob_id": "eb23f985bde8c518b1775c24fb12e1945cd88a8c",
+  "handoff_git_blob_sha256_method": "SHA-256 over Git blob object payload: b\"blob <size>\\0\" plus the exact UTF-8 handoff bytes; repository Git object format is SHA-1.",
   "local_simulator_launchers_2026_11_30": {
-  "date": "2026-11-30",
-  "worktree": "D:\\fatiha\\side\\_worktrees\\nooir-hardware-foundation-feasibility-20261127",
-  "branch": "codex/nooir-crosspoint-hardware-foundation-feasibility-20261127",
-  "base_commit": "c9a925defeee0a840c9e4517da5ec87d7d821442",
-  "files": [
-    "platformio.ini",
-    "tools/simulator-launchers/*"
-  ],
-  "host_only_usb_msc_define": "FREEINK_CAP_USB_MSC=1 in simulator_nooir167_x4pro and simulator_nooir167_x4classic only; does not emulate MSC transport or change physical firmware profiles",
-  "builds": [
-    {
-      "profile": "X4 Pro SDL2",
-      "environment": "simulator_nooir167_x4pro",
-      "path": ".pio/build/simulator_nooir167_x4pro/program",
-      "kind": "Linux x86-64 ELF host simulator",
-      "bytes": 15375936,
-      "sha256": "06f8136e264a6a3bfb97fbcb9b90f78076dfdb67b2eff0abd02c56c475513139",
-      "duration": "22m29s",
-      "log": "local-simulator/logs/simulator_nooir167_x4pro-build.log"
-    },
-    {
-      "profile": "X4 Classic SDL2",
-      "environment": "simulator_nooir167_x4classic",
-      "path": ".pio/build/simulator_nooir167_x4classic/program",
-      "kind": "Linux x86-64 ELF host simulator",
-      "bytes": 15375936,
-      "sha256": "ada23e8deff9c97f690b8349303183828c73da01e1776e03389df990955829a7",
-      "duration": "22m53s",
-      "log": "local-simulator/logs/simulator_nooir167_x4classic-build.log"
-    }
-  ],
-  "qemu": {
-    "version": "eink-qemu 0.9.2",
-    "machine": "x4pro",
-    "run": "D:/fatiha/side/_builds/nooir-hardware-foundation-20261127/local-simulator/qemu-runs/interactive-20261130-123210",
-    "state": "saved ready state; live status unconfirmed because local socket access is restricted; new start refused because persistent QEMU SD image is marked open",
-    "steps": [
-      "wait:51 succeeded (guest_ms 51092)",
-      "Home frame screen0001.png captured after RecentBooks activity and refresh completion"
+    "date": "2026-11-30",
+    "worktree": "D:\\fatiha\\side\\_worktrees\\nooir-hardware-foundation-feasibility-20261127",
+    "branch": "codex/nooir-crosspoint-hardware-foundation-feasibility-20261127",
+    "base_commit": "c9a925defeee0a840c9e4517da5ec87d7d821442",
+    "files": [
+      "platformio.ini",
+      "tools/simulator-launchers/*"
     ],
-    "screenshot_sha256": "ED22E869007EA9531C5ABD9840E2DC8E906E697CF4B7B553CF4F620085571F9B",
-    "guest_pixel_sha256": "5442eba9eb760051a308a18f4ba53b36375af01b375019977be05a337a540576",
-    "flash_sha256": "a3ee6293c3cbd524fd0f462aa71413628c59aaec687e5b0cca25bc9e48239725",
-    "flash_restriction": "QEMU ONLY — NOT FOR PHYSICAL FLASHING",
-    "clock_override": "-icount sleep=off; virtual timing is not hardware performance"
+    "host_only_usb_msc_define": "FREEINK_CAP_USB_MSC=1 in simulator_nooir167_x4pro and simulator_nooir167_x4classic only; does not emulate MSC transport or change physical firmware profiles",
+    "builds": [
+      {
+        "profile": "X4 Pro SDL2",
+        "environment": "simulator_nooir167_x4pro",
+        "path": ".pio/build/simulator_nooir167_x4pro/program",
+        "kind": "Linux x86-64 ELF host simulator",
+        "bytes": 15375936,
+        "sha256": "06f8136e264a6a3bfb97fbcb9b90f78076dfdb67b2eff0abd02c56c475513139",
+        "duration": "22m29s",
+        "log": "local-simulator/logs/simulator_nooir167_x4pro-build.log"
+      },
+      {
+        "profile": "X4 Classic SDL2",
+        "environment": "simulator_nooir167_x4classic",
+        "path": ".pio/build/simulator_nooir167_x4classic/program",
+        "kind": "Linux x86-64 ELF host simulator",
+        "bytes": 15375936,
+        "sha256": "ada23e8deff9c97f690b8349303183828c73da01e1776e03389df990955829a7",
+        "duration": "22m53s",
+        "log": "local-simulator/logs/simulator_nooir167_x4classic-build.log"
+      }
+    ],
+    "qemu": {
+      "version": "eink-qemu 0.9.2",
+      "machine": "x4pro",
+      "run": "D:/fatiha/side/_builds/nooir-hardware-foundation-20261127/local-simulator/qemu-runs/interactive-20261130-123210",
+      "state": "saved ready state; live status unconfirmed because local socket access is restricted; new start refused because persistent QEMU SD image is marked open",
+      "steps": [
+        "wait:51 succeeded (guest_ms 51092)",
+        "Home frame screen0001.png captured after RecentBooks activity and refresh completion"
+      ],
+      "screenshot_sha256": "ED22E869007EA9531C5ABD9840E2DC8E906E697CF4B7B553CF4F620085571F9B",
+      "guest_pixel_sha256": "5442eba9eb760051a308a18f4ba53b36375af01b375019977be05a337a540576",
+      "flash_sha256": "a3ee6293c3cbd524fd0f462aa71413628c59aaec687e5b0cca25bc9e48239725",
+      "flash_restriction": "QEMU ONLY — NOT FOR PHYSICAL FLASHING",
+      "clock_override": "-icount sleep=off; virtual timing is not hardware performance"
+    },
+    "virtual_sd": {
+      "qemu_personal_books": "D:/fatiha/side/_builds/nooir-hardware-foundation-20261127/local-simulator/qemu-personal-books",
+      "optional_library400": "D:/fatiha/side/_builds/nooir-hardware-foundation-20261127/evidence/full-ux-validation-20261127/fixtures/Library400",
+      "pro_sdl": "D:/fatiha/side/_builds/nooir-hardware-foundation-20261127/local-simulator/virtual-sd/X4Pro-SDL2",
+      "classic_sdl": "D:/fatiha/side/_builds/nooir-hardware-foundation-20261127/local-simulator/virtual-sd/X4Classic-SDL2",
+      "pro_qemu": "D:/fatiha/side/_builds/nooir-hardware-foundation-20261127/local-simulator/virtual-sd/X4Pro-QEMU-SD.img"
+    },
+    "checks": [
+      "PowerShell 5.1 parser passed for launcher/reset/large-library scripts",
+      "bash -n passed for SDL runner and one-time build script",
+      "Pro and Classic SDL2 launcher smoke checks identified expected device profiles",
+      "Pro QEMU reached X4 Pro Home; no repeated automated screenshot suite"
+    ],
+    "safety": {
+      "standalone_web_emulator_modified": false,
+      "deployment": false,
+      "release": false,
+      "push": false,
+      "original_x4_1_6_8_modified": false,
+      "source_commit": false,
+      "physical_flash": false
+    },
+    "limitations": [
+      "SDL2 is host simulation and does not execute S3 firmware",
+      "QEMU evidence is emulator-only; accelerated guest timing is not device performance",
+      "Pro touch/swipe/frontlight/warmth and production power behavior require hardware",
+      "Classic firmware execution, physical buttons, panel, SDMMC and PSRAM require hardware or a matching emulator",
+      "USB Drive is UI only; MSC transport is not simulated",
+      "Automated screenshot testing stops here for user exploration"
+    ],
+    "git": "No commit or push was made; local modifications are intended for review."
   },
-  "virtual_sd": {
-    "qemu_personal_books": "D:/fatiha/side/_builds/nooir-hardware-foundation-20261127/local-simulator/qemu-personal-books",
-    "optional_library400": "D:/fatiha/side/_builds/nooir-hardware-foundation-20261127/evidence/full-ux-validation-20261127/fixtures/Library400",
-    "pro_sdl": "D:/fatiha/side/_builds/nooir-hardware-foundation-20261127/local-simulator/virtual-sd/X4Pro-SDL2",
-    "classic_sdl": "D:/fatiha/side/_builds/nooir-hardware-foundation-20261127/local-simulator/virtual-sd/X4Classic-SDL2",
-    "pro_qemu": "D:/fatiha/side/_builds/nooir-hardware-foundation-20261127/local-simulator/virtual-sd/X4Pro-QEMU-SD.img"
-  },
-  "checks": [
-    "PowerShell 5.1 parser passed for launcher/reset/large-library scripts",
-    "bash -n passed for SDL runner and one-time build script",
-    "Pro and Classic SDL2 launcher smoke checks identified expected device profiles",
-    "Pro QEMU reached X4 Pro Home; no repeated automated screenshot suite"
-  ],
-  "safety": {
-    "standalone_web_emulator_modified": false,
-    "deployment": false,
-    "release": false,
-    "push": false,
-    "original_x4_1_6_8_modified": false,
-    "source_commit": false,
-    "physical_flash": false
-  },
-  "limitations": [
-    "SDL2 is host simulation and does not execute S3 firmware",
-    "QEMU evidence is emulator-only; accelerated guest timing is not device performance",
-    "Pro touch/swipe/frontlight/warmth and production power behavior require hardware",
-    "Classic firmware execution, physical buttons, panel, SDMMC and PSRAM require hardware or a matching emulator",
-    "USB Drive is UI only; MSC transport is not simulated",
-    "Automated screenshot testing stops here for user exploration"
-  ],
-  "git": "No commit or push was made; local modifications are intended for review."
-},
   "hardware_feature_parity_2026_11_30": {
     "recorded_at": "2026-11-30",
     "worktree": "D:\\fatiha\\side\\_worktrees\\nooir-hardware-foundation-feasibility-20261127",
@@ -3248,5 +3248,314 @@
       "virtual SD cards and test fixtures",
       "build/test logs and caches"
     ]
+  },
+  "transport_coexistence_2026_12_01": {
+    "date": "2026-12-01",
+    "status": "ACTIVE",
+    "main_branch": "codex/nooir-crosspoint-hardware-foundation-feasibility-20261127",
+    "source_commit": "04bda759eb0fa67fd05e41bd59752c9c4c87aafc",
+    "sdk_base_commit": "de19f154ef0963879592f3baf6da68606122797c",
+    "source_file_sha256": [
+      {
+        "path": "freeink-sdk-s3/libs/network/NearbyTransfer/include/NearbyTransfer.h",
+        "sha256": "bbe759a1f92bb164e2f6d5f8b6d18caa7b68fca69db7a3de817dc2ca5afda94a"
+      },
+      {
+        "path": "freeink-sdk-s3/libs/network/NearbyTransfer/src/NearbyTransfer.cpp",
+        "sha256": "ddd75c14bffc69643feccac94121c6310327f4f329791eb49decb5b981b86ad0"
+      },
+      {
+        "path": "freeink-sdk-s3/libs/network/NearbyTransfer/src/WifiRadioPolicy.h",
+        "sha256": "e3d1750462eae639c85ae40b4af879bcb370ae2adcdfd05d20222c22243a10da"
+      },
+      {
+        "path": "freeink-sdk-s3/libs/network/NearbyTransfer/test/host/run.sh",
+        "sha256": "c3b1f101867e676252febfcdb0edc2b2ad3072de09667aab19b8ce72ea2af8e3"
+      },
+      {
+        "path": "freeink-sdk-s3/libs/network/NearbyTransfer/test/host/test_wifi_radio_policy.cpp",
+        "sha256": "c79e9eb85a04035cfc44c28ea46f4aa51d21e672ff7607a9f40670bad4c0daa4"
+      },
+      {
+        "path": "freeink-sdk-s3/libs/network/NearbyTransfer/test/host/test_espnow_wifi_lifecycle.cpp",
+        "sha256": "86847c2dc0004b8fd8e66649938d3971f125938323bd80fa22fa44d9a1bf8cf0"
+      },
+      {
+        "path": "freeink-sdk-s3/libs/network/NearbyTransfer/test/host/stubs/esp_wifi.h",
+        "sha256": "53aa19a7df8e16a5ea23ec44cf937dc9aef9598e77000fb364dd75b2774c93c5"
+      },
+      {
+        "path": "freeink-sdk-s3/libs/network/NearbyTransfer/test/host/stubs/WiFi.h",
+        "sha256": "e6ef2b10075337c729559e68b195a0e102c39cb59417f4758b6a79968de42e71"
+      },
+      {
+        "path": "freeink-sdk-s3/libs/network/NearbyTransfer/test/host/stubs/esp_now.h",
+        "sha256": "33dcbb27d075d3caf63a084a7287a10ba34e020b7080b43aeaec470c1c589ef1"
+      },
+      {
+        "path": "freeink-sdk-s3/libs/network/NearbyTransfer/test/host/stubs/esp_mac.h",
+        "sha256": "b3adf106d95b8934f690943f2921308b90be5b766c4c8ba250c792de56400201"
+      },
+      {
+        "path": "freeink-sdk-s3/libs/network/NearbyTransfer/test/host/stubs/freertos/FreeRTOS.h",
+        "sha256": "2b0ecbe1195fbd98bc664c1d18fd2456461443ed5ce97e496e58289caba69b36"
+      },
+      {
+        "path": "freeink-sdk-s3/libs/network/NearbyTransfer/test/host/stubs/freertos/semphr.h",
+        "sha256": "65565eca1fea7478b5a7228859e983640cafc0a3efe11d32e048c0a692b3b1ba"
+      },
+      {
+        "path": "freeink-sdk-s3/docs/testing.md",
+        "sha256": "d96f19252c9981c1480e0774f081c3a01ab1118386dd86131d1964222ae5b29e"
+      },
+      {
+        "path": "freeink-sdk-s3/libs/hardware/UsbMassStorage/src/UsbMassStorage.cpp",
+        "sha256": "10ab5d84853d5d7db376685bd332bb4aaaa07908924e6a7c4d6db1b22f402fe9"
+      },
+      {
+        "path": "docs/S3_1.6.8_INTEGRATION_BOUNDARIES.md",
+        "sha256": "e6d686bdf28ed7c198d2e544cb60e1425beaaca8e1745a503b248d495f718f62"
+      }
+    ],
+    "nearby_transport": {
+      "implementation": "ESP-NOW may share an already-connected STA/APSTA only on the current same channel; it does not alter shared Wi-Fi settings and powers Wi-Fi off only if it started the radio; all other active modes or channel mismatches fail closed.",
+      "linked_by_current_nooir_platformio_profiles": false,
+      "host_suite": "passed: policy and production NearbyTransfer lifecycle compiled against radio stubs",
+      "log": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-capability-20261201\\logs\\transport-coexistence-20261201\\nearby-wifi-radio-lifecycle-host-03.log",
+      "log_sha256": "218ad9da0b6b19a8b7c18dbe1064434865813a0a5bca9700b864cf42431972dd",
+      "physical_wifi_validation": "pending"
+    },
+    "ble_hid_host_suite": {
+      "status": "passed",
+      "checks": 739,
+      "failed": 0,
+      "log": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-capability-20261201\\logs\\transport-coexistence-20261201\\ble-keyboard-host-attempt02.log",
+      "log_sha256": "0a10720209786704401b9b5a15552e17647bcd93a73c40379a5de2db94ea708d",
+      "hardware_validation": "pending"
+    },
+    "baseline_firmware": {
+      "ble_enabled": false,
+      "physical_flash": false,
+      "partition_table_sha256": "98e02c50532c388d85cc3b7c96d004142dc713b23368d293c881ecdcb419e44e",
+      "pro": {
+        "bin": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-baseline-psram-usb-20261201\\artifacts-native-pro-baseline-02\\FolioNooir_1.6.7-X4Pro-Experimental.bin",
+        "bin_bytes": 5785824,
+        "bin_sha256": "ada6c520cc5e5e2ed0bd58b8b6284e7d386e1a94ddf93af37b73685d1b76fe01",
+        "elf": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-baseline-psram-usb-20261201\\artifacts-native-pro-baseline-02\\FolioNooir_1.6.7-X4Pro-Experimental.elf",
+        "elf_bytes": 94349544,
+        "elf_sha256": "551eb9fbb1b8b80107f48de18c5ed13c68235831aa0ed7922386b5db54d3ca54",
+        "build_log": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-baseline-psram-usb-20261201\\logs\\native-windows-pro-baseline-02.log"
+      },
+      "classic": {
+        "bin": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-baseline-psram-usb-20261201\\artifacts-native-classic-baseline-02\\FolioNooir_1.6.7-X4Classic-Experimental.bin",
+        "bin_bytes": 5776448,
+        "bin_sha256": "3e6f981ff3d2b48e40bee6fc1ec39baaf38abe92a902297a37c7f7bda59c6859",
+        "elf": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-baseline-psram-usb-20261201\\artifacts-native-classic-baseline-02\\FolioNooir_1.6.7-X4Classic-Experimental.elf",
+        "elf_bytes": 94006000,
+        "elf_sha256": "f85abec9b124fb2b04a58efbf0ac8053ee6a08dff3696ee869be0657d5bfd7d1",
+        "build_log": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-baseline-psram-usb-20261201\\logs\\native-windows-classic-baseline-02.log"
+      }
+    },
+    "shared_application_ownership": [
+      "Sync Server, reading progress/statistics/clippings, Sync Book/Folder/Books belong to original-X4 1.6.8.",
+      "Nearby discovery/actions/protocol and nearby progress/statistics sync belong to original-X4 1.6.8; S3 exposes only transport and device capability.",
+      "Plugin catalog/Hub, common File Transfer menus, and Dark Mode model belong to original-X4 1.6.8."
+    ],
+    "safety": {
+      "firmware_updates_disabled": "NOOIR_DISABLE_FIRMWARE_FLASHING=1 and NOOIR_EXPERIMENTAL_DEVICE_BUILD=1",
+      "physical_flash_performed": false,
+      "release_or_deployment": false,
+      "other_workstreams_modified": false
+    },
+    "next_steps": [
+      "Investigate reported full IRAM occupancy and quantify BLE internal-heap/largest-block cost before adding more target code.",
+      "Integrate Nearby only behind shared radio/session ownership; current Nooir Wi-Fi activities still manipulate radio state directly.",
+      "Continue S3-only scalable-font adapter investigation and Pro touch drawer components without duplicating 1.6.8 settings/menu models.",
+      "Keep USB MSC exclusive SD ownership and gate common sync while mounted; verify cache flush/eject/remount on hardware.",
+      "Keep physical recovery and flashing disabled until separately validated and authorized."
+    ]
   }
+,
+  "ble_usb_exclusive_checkpoint_2026_12_01": {
+    "status": "native builds passed; application lifecycle gate implemented; physical behavior unverified",
+    "integration_boundary_doc": {
+      "path": "docs/S3_1.6.8_INTEGRATION_BOUNDARIES.md",
+      "sha256": "4c5b9d8d7ba78f0ee3b5cd1ac8b9e7bb48bc70f09114aaac72470cbe901616c7"
+    },
+    "source_state": {
+      "branch": "codex/nooir-crosspoint-hardware-foundation-feasibility-20261127",
+      "head": "04bda759eb0fa67fd05e41bd59752c9c4c87aafc",
+      "working_tree_dirty": true,
+      "change": "src/activities/network/UsbDriveActivity.h now marks USB MSC resource-sensitive to BLE; ActivityManager stops BLE before exclusive SD handoff and suppresses re-admission during USB ownership",
+      "file_sha256": "a2f7de4e4fc3f1610e9982d4b1e95e9f04e8eab676edf75da76bd043f4333c84"
+    },
+    "shared_application_ownership": [
+      "Original-X4 1.6.8 owns CrossPoint-compatible Sync Server, progress/statistics/clipping synchronization, Sync Book/Folder/Books, Nearby Device actions and nearby sync, SD plugins/Plugin Hub, common File Transfer menus, Dark Mode, and shared conflict policy.",
+      "S3 adds only board capability, transport, storage, bounded-memory, and input adapters; it does not duplicate the shared application systems.",
+      "Pro touch and Classic physical-button presentation remain separate; Classic stays touchless."
+    ],
+    "coexistence_policy": {
+      "wifi_ble": "Nooir BLE admission rejects whenever Wi-Fi mode is active; Wi-Fi/network activities are BLE-resource-sensitive.",
+      "usb_ble": "UsbDriveActivity is BLE-resource-sensitive and owns the exclusive storage loop; the web-server exit path stops server and Wi-Fi before USB entry.",
+      "nearby": "FreeInk NearbyTransfer may share an already-connected same-channel STA/APSTA and shuts down Wi-Fi only if it started it; incompatible radio modes/channels fail closed. Library remains unlinked in Nooir PlatformIO profiles.",
+      "sync_storage": "MSC exposes the raw SD card; library scan, sync, plugin installation, and SD writes must yield while the host owns the card.",
+      "radio_arbitration_gap": "There is no common app-level session coordinator for Wi-Fi sync, Nearby, BLE, and USB. Add one before linking shared synchronization or Nearby actions; host policy tests do not certify concurrent operation."
+    },
+    "toolchain": {
+      "platformio_core": "6.2.0.post1",
+      "espressif32": "55.3.37",
+      "arduino_esp32": "3.3.7",
+      "esp_idf_libraries": "5.5.0+sha.87912cd291",
+      "xtensa": "14.2.0+20251107",
+      "esptool": "5.1.2",
+      "build_storage": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127",
+      "platformio_cache": "D:\\npio"
+    },
+    "flash_profile": {
+      "chip_target": "ESP32-S3",
+      "board": "esp32-s3-devkitc1-n16r8",
+      "flash_size_bytes": 16777216,
+      "flash_mode": "DIO",
+      "flash_frequency_hz": 80000000,
+      "psram_bytes": 8388608,
+      "psram_type": "OPI",
+      "app_slot_bytes": 6553600,
+      "partition_table_sha256": "98e02c50532c388d85cc3b7c96d004142dc713b23368d293c881ecdcb419e44e",
+      "image_role": "app-only",
+      "is_for_flashing": false,
+      "physical_flash_performed": false
+    },
+    "pro": {
+      "platformio_environment": "nooir167_x4pro_ble_exp",
+      "firmware_identity": "1.6.7-x4p-ble-exp-no-flash",
+      "ble_enabled": true,
+      "touch_enabled": true,
+      "bin": {
+        "path": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-ble-usb-coexistence-20261201\\artifacts-x4pro-ble-usb-exclusive-01\\FolioNooir_1.6.7-X4Pro-BLE-Experimental.bin",
+        "size_bytes": 6063296,
+        "sha256": "83150d07b2d8f78362959564ecfbfcd1bbafb2c0dea1b8342499ddae56397205"
+      },
+      "elf": {
+        "path": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-ble-usb-coexistence-20261201\\artifacts-x4pro-ble-usb-exclusive-01\\FolioNooir_1.6.7-X4Pro-BLE-Experimental.elf",
+        "size_bytes": 99935852,
+        "sha256": "9289cf5916a1e837d5805a30708965acdd5e365832f283c9a5528d0d3096e8ec"
+      },
+      "memory": {
+        "ram_bytes": 99084,
+        "ram_percent": 30.2,
+        "pio_flash_bytes": 6062750,
+        "pio_flash_percent": 92.5,
+        "app_slot_margin_bytes": 490304,
+        "iram_bytes_used": 16384,
+        "iram_bytes_total": 16384,
+        "iram_percent": 100.0,
+        "iram_scope": "dedicated IRAM bank only; not total instruction-memory capacity",
+        "iram0_0_seg_bytes": 358144,
+        "iram0_text_bytes": 100619,
+        "iram0_vectors_bytes": 1028,
+        "diram_used_bytes": 184346,
+        "diram_free_bytes": 157414,
+        "diram_text_bytes": 85263
+      },
+      "build_log": {
+        "path": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-ble-usb-coexistence-20261201\\logs\\pro-ble-usb-exclusive-build-01.log",
+        "sha256": "1418747558e468a391f6bb35f2f5e94c0f0da6f5467b81db2e5182581d76bfc1"
+      },
+      "image_info_log": {
+        "path": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-ble-usb-coexistence-20261201\\logs\\pro-ble-usb-exclusive-image-info-pio-5.1.2.log",
+        "sha256": "9390a1ae885674b051fd5d9354954100f4c50c4a70aaf1355f29b46248792bd3"
+      }
+    },
+    "classic": {
+      "platformio_environment": "nooir167_x4classic_ble_exp",
+      "firmware_identity": "1.6.7-x4c-ble-exp-no-flash",
+      "ble_enabled": true,
+      "touch_enabled": false,
+      "bin": {
+        "path": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-ble-usb-coexistence-20261201\\artifacts-x4classic-ble-usb-exclusive-01\\FolioNooir_1.6.7-X4Classic-BLE-Experimental.bin",
+        "size_bytes": 6053936,
+        "sha256": "10719a315a977788b8a6cd23bf593d4dff8011757ad7d6123bf1e3e1e5247b7c"
+      },
+      "elf": {
+        "path": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-ble-usb-coexistence-20261201\\artifacts-x4classic-ble-usb-exclusive-01\\FolioNooir_1.6.7-X4Classic-BLE-Experimental.elf",
+        "size_bytes": 99547652,
+        "sha256": "97a207a535b0f17345f253470c29361bd6280ea01c41875d4d4a630aa5ad629d"
+      },
+      "memory": {
+        "ram_bytes": 98940,
+        "ram_percent": 30.2,
+        "pio_flash_bytes": 6053395,
+        "pio_flash_percent": 92.4,
+        "app_slot_margin_bytes": 499664,
+        "iram_bytes_used": 16384,
+        "iram_bytes_total": 16384,
+        "iram_percent": 100.0,
+        "iram_scope": "dedicated IRAM bank only; not total instruction-memory capacity",
+        "iram0_0_seg_bytes": 358144,
+        "iram0_text_bytes": 100143,
+        "iram0_vectors_bytes": 1028,
+        "diram_used_bytes": 183727,
+        "diram_free_bytes": 158033,
+        "diram_text_bytes": 84787
+      },
+      "build_log": {
+        "path": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-ble-usb-coexistence-20261201\\logs\\classic-ble-usb-exclusive-build-01.log",
+        "sha256": "d7a908d0831e5013eb9de98db3a5124ae7c77e28739f40d048d24c9d058b6f73"
+      },
+      "image_info_log": {
+        "path": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-ble-usb-coexistence-20261201\\logs\\classic-ble-usb-exclusive-image-info-01.log",
+        "sha256": "08ec71cc0131427003f6835a067fd7571672f1834c5bccfd308c0f54d99f8f00"
+      }
+    },
+    "host_validation": {
+      "ble_sdk": {
+        "status": "passed",
+        "checks": 765,
+        "failed": 0,
+        "log": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-ble-profiles-20261201\\logs\\ble-sdk-host-api-align-03.log",
+        "log_sha256": "d62d45f41e78bcd6bc2f2dae2fb3402026b05f548ea296770bf6c94693fca37c",
+        "hardware_validation": "pending"
+      },
+      "nearby": {
+        "status": "prior host lifecycle suite passed",
+        "linked_by_current_nooir_profiles": false,
+        "hardware_validation": "pending"
+      }
+    },
+    "warnings": [
+      "The dedicated 16 KiB IRAM row is full, but linker maps show the larger 0x57700-byte iram0_0_seg uses dual-use DIRAM for additional instruction code; 157,414 Pro and 158,033 Classic DIRAM bytes remain. This is not total instruction-memory exhaustion.",
+      "Arduino FS/SdFat FILE_READ and FILE_WRITE macro redefinitions are present in both build logs.",
+      "Windows long-path support is disabled in both environments.",
+      "Classic build reports pre-existing wolfSSL feature macro redefinitions.",
+      "An unrelated official X4 PlatformIO section reports an unknown nooir_version option."
+    ],
+    "limitations": [
+      "No Pro QEMU or Classic SDL2 rerun was performed for the BLE-enabled candidates; prior emulator evidence belongs to earlier BLE-disabled artifacts.",
+      "QEMU/SDL2 do not validate BLE or physical USB MSC.",
+      "BLE radio reconnection, USB host eject/remount, SDMMC ownership, PSRAM/panel/power behavior, deep sleep, and physical recovery remain unverified.",
+      "No shared Wi-Fi/Nearby/BLE/USB/synchronization session coordinator is implemented.",
+      "No USB application-level sync protocol, Sync Server, Nearby UI, plugin catalog, common file-transfer menu, conflict model, or Dark Mode was added on S3.",
+      "Large-library synchronization is not implemented; bounded streaming/PSRAM is a future adapter requirement."
+    ],
+    "safety": {
+      "experimental_not_for_flashing": true,
+      "ota_and_sd_firmware_writes_disabled": true,
+      "physical_flash_performed": false,
+      "release_or_deployment": false,
+      "other_workstreams_modified": false
+    },
+    "next_steps": [
+      "Track dedicated IRAM and remaining DIRAM placement in future linker maps; quantify BLE internal heap/largest-block requirements.",
+      "Continue S3-only native fonts, bounded PSRAM optimization, and Pro touch adapters without duplicating shared 1.6.8 application models.",
+      "Add app-level radio/session arbitration before linking Nearby or shared synchronization.",
+      "Validate BLE/USB/Wi-Fi/SDMMC and recovery only on exact-model hardware after backup and external recovery are ready and flashing is separately authorized."
+    ]
+  },
+  "s3_resource_reliability_checkpoint_2026_12_01": {"date":"2026-12-01","checkpoint":"bounded S3 transient-memory policy and USB/BLE/MSC lifecycle follow-through","root_branch":"codex/nooir-crosspoint-hardware-foundation-feasibility-20261127","root_parent_commit":"04bda759eb0fa67fd05e41bd59752c9c4c87aafc","sdk_base_commit":"de19f154ef0963879592f3baf6da68606122797c","sdk_local_branch":"codex/nooir-s3-capability-20261201","sdk_local_commit":"241820166e4cfd120e969ead80e31d70e284c946","sdk_remote_status":"not pushed; local commit preserved","sdk_remote_blocker":"GitHub integration denied writes to Free-Ink/freeink-sdk. Automatic approval review rejected transfer of 20 SDK files to toshio2011/freeink-sdk because this separate repository destination was not explicitly authorized. Do not retry without user approval.","source_changes":[{"path":"src/util/S3MemoryPolicy.h","sha256":"d7f69071bc0f9e0a8e0757910b47e62dc6f60adab7e25a66316f2c84038a91e7","scope":"pure bounded transient 8-bit allocation policy; not DMA/framebuffer/stack"},{"path":"lib/Epub/Epub/converters/PixelCache.h","sha256":"0df6fc04b61f7735a5e0f8639ae893c855c7403139c0c541472dbaf38d92983b","scope":"24 KiB bounded decode buffer; guarded PSRAM and internal fallback; per-pool free/largest telemetry"},{"path":"lib/Xtc/XtcThumbnailStream.h","sha256":"4c2c1136f6090cea21f70c4e67025355ba241e422438021d7c509adfeb167db8","scope":"preserves internal-first thumbnail workspace; adds PSRAM headroom guards"},{"path":"src/activities/network/UsbDriveActivity.h","sha256":"a2f7de4e4fc3f1610e9982d4b1e95e9f04e8eab676edf75da76bd043f4333c84","scope":"USB MSC marks BLE resource sensitivity while retaining exclusive SD ownership"},{"path":"test/ble_session_lifecycle/test_usb_ble_resource_contract.py","sha256":"065275e428520a10ca04d1b46584ceedd89f9a35db16e224ba007c21f76e1000","scope":"source contracts for stop acknowledgement and post-USB BLE readmission"},{"path":"freeink-sdk-s3","sdk_commit":"241820166e4cfd120e969ead80e31d70e284c946","scope":"local-only SDK commit; BLE admission, Nearby same-channel Wi-Fi policy, MSC watchdog/sync and host tests"}],"artifacts":{"pro":{"bin":"D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-ble-usb-coexistence-20261201\\artifacts-x4pro-ble-usb-exclusive-01\\FolioNooir_1.6.7-X4Pro-BLE-Experimental.bin","bytes":6063296,"sha256":"83150d07b2d8f78362959564ecfbfcd1bbafb2c0dea1b8342499ddae56397205","elf":"D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-ble-usb-coexistence-20261201\\artifacts-x4pro-ble-usb-exclusive-01\\FolioNooir_1.6.7-X4Pro-BLE-Experimental.elf","elf_bytes":99935852,"elf_sha256":"9289cf5916a1e837d5805a30708965acdd5e365832f283c9a5528d0d3096e8ec","firmware":"1.6.7 BLE experimental app-only; X4 Pro; BLE/touch enabled"},"classic":{"bin":"D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-ble-usb-coexistence-20261201\\artifacts-x4classic-ble-usb-exclusive-01\\FolioNooir_1.6.7-X4Classic-BLE-Experimental.bin","bytes":6053936,"sha256":"10719a315a977788b8a6cd23bf593d4dff8011757ad7d6123bf1e3e1e5247b7c","elf":"D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-ble-usb-coexistence-20261201\\artifacts-x4classic-ble-usb-exclusive-01\\FolioNooir_1.6.7-X4Classic-BLE-Experimental.elf","elf_bytes":99547652,"elf_sha256":"97a207a535b0f17345f253470c29361bd6280ea01c41875d4d4a630aa5ad629d","firmware":"1.6.7 BLE experimental app-only; X4 Classic; BLE enabled/touch disabled"},"shared_flash":"16 MiB DIO, 8 MiB OPI PSRAM, unchanged 6,553,600-byte app slot; partition SHA-256 98e02c50532c388d85cc3b7c96d004142dc713b23368d293c881ecdcb419e44e","physical_flash_performed":false},"tests":[{"name":"S3 memory policy and XTC PSRAM guard","result":"2 passed","log":"D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-capability-20261201\\logs\\priority1-20261201\\s3-memory-policy-focused-tests.log","log_sha256":"35de5c6324f09e191e4154c914b0d3db7abf96f13a32051403e65c949d7c1a7c","scope":"host policy only; no target heap measurement"},{"name":"USB BLE stop and post-exit readmission contracts","result":"4 passed","log":"D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-capability-20261201\\logs\\priority1-20261201\\usb-ble-resource-contract-02.log","log_sha256":"ef7222b223847648a4d744b5871ef01d6740e7e4d6ad450e401eac7d0de92c5b","scope":"source-level lifecycle contract; no NimBLE target runtime"},{"name":"USB Drive app host lifecycle","result":"passed","log":"D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-capability-20261201\\logs\\priority1-20261201\\usb-drive-ble-resource-test-02.log","log_sha256":"4e065e8ea0eb08c44c8b9e571a2e8ca201a51bde095cfc93881fbbb8e41effd0","scope":"host stubs"},{"name":"FreeInk USB MSC host suite","result":"passed","log":"D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-capability-20261201\\logs\\priority1-20261201\\usb-storage-host-functional-final.log","log_sha256":"29bcf64a6336392bdfa566f67490644d8d62646deff452b1dd159fd375f539d4","scope":"checked sync, latched errors, eject ownership, I/O drain"},{"name":"FreeInk USB MSC 40-sector watchdog test","result":"passed; three 16-sector-bounded operations and watchdog/yield per chunk for aligned read and write","log":"D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-capability-20261201\\logs\\priority1-20261201\\usb-storage-watchdog-chunking-final.log","log_sha256":"aeeabf943b7610ee9bcb75b555d83355c9ca01fc416f4f168ec4f95d455598bf","scope":"host stubs"},{"name":"BLE SDK API/decoder suite","result":"765 checks, 0 failures","log":"D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-ble-profiles-20261201\\logs\\ble-sdk-host-api-align-03.log","log_sha256":"d62d45f41e78bcd6bc2f2dae2fb3402026b05f548ea296770bf6c94693fca37c","scope":"SDK host only"},{"name":"BLE keyboard host suite","result":"739 checks, 0 failures","log":"D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-capability-20261201\\logs\\transport-coexistence-20261201\\ble-keyboard-host-attempt02.log","log_sha256":"0a10720209786704401b9b5a15552e17647bcd93a73c40379a5de2db94ea708d","scope":"SDK host only"},{"name":"Nearby Wi-Fi policy and ESP-NOW lifecycle","result":"passed","log":"D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-capability-20261201\\logs\\transport-coexistence-20261201\\nearby-wifi-radio-lifecycle-host-03.log","log_sha256":"218ad9da0b6b19a8b7c18dbe1064434865813a0a5bca9700b864cf42431972dd","scope":"SDK host only; Nearby not linked to Nooir"}],"toolchain":{"pair_platformio_core":"6.2.0.post1","current_direct_launch":"ModuleNotFoundError: semantic_version","process_local_cached_core":"6.1.19","log":"D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-capability-20261201\\logs\\priority1-20261201\\platformio-core-health-final.log","log_sha256":"a2de3eb645d1bcb52a1592b7a3a8054decfc40232710b17da4fe92459add53ec","firmware_build_attempted":false,"reason":"exact certified Core unavailable; no dependency installation or Core substitution"},"feature_status":{"psram":"bounded PixelCache and XTC/XTCH transient allocation guards implemented; no firmware rebuild or runtime measurement","ble_usb":"USB owns SD exclusively and blocks BLE admission until teardown; post-USB lifecycle reevaluation is source-tested","radio":"SDK Nearby same-channel connected-STA policy is host-tested; no application-level BLE/Wi-Fi/Nearby/USB/session lease coordinator exists; Nearby remains unlinked","typography":"FreeInkFont TtfFont/FtFont exists at the pinned SDK; Nooir remains cpfont/EpdFont-only; no scalable or embedded-font renderer bridge","pro_interaction":"existing Pro touch routes retained; Reader drawer, live-page preview and requested touch actions remain pending shared 1.6.8 action/settings interface","classic_interaction":"touch disabled; physical-button path retained","shared_application_ownership":"1.6.8 owns shared fonts/settings, sync, Nearby workflows, plugins, resource packs, common status bars, Dark Mode and conflict policy"},"validation":{"firmware_rebuilt":false,"qemu_repeated":false,"sdl2_repeated":false,"physical_hardware":false,"ota_safeguards_enabled":true,"sd_firmware_write_safeguards_enabled":true,"release_or_stable_merge":false,"other_workstreams_modified":false},"limitations":["The preserved BLE BIN/ELF pairs predate S3MemoryPolicy and must not be described as containing it.","No target heap low-watermark, per-pool runtime validation, task stack watermark, panel timing, SDMMC, radio coexistence or sleep/wake measurements were collected.","No native TTF/OTF/embedded-font rendering or Pro Reader drawer/live preview is integrated.","SDK source commit is local-only pending explicit approval for the fork destination; the top-level remote backup must not claim it contains this SDK commit.","No physical flashing or recovery readiness is claimed."]},
+  "s3_native_font_cache_and_sdk_backup_2026_12_01": {"date":"2026-12-01","status":"active-development","supersedes":"transport_coexistence_2026_12_01 remote-pending/local-only status and earlier CrossInk v2.0.0 unresolved SDK-pin note","root":{"branch":"codex/nooir-crosspoint-hardware-foundation-feasibility-20261127","pre_checkpoint_local_commit":"db97af73b687883ce8b5cdba6e868af0980b622e","remote_base":"04bda759eb0fa67fd05e41bd59752c9c4c87aafc","authoritative_workspace":"D:\\fatiha\\side\\_worktrees\\nooir-hardware-foundation-feasibility-20261127","user_authorized_destination":"toshio2011/folio-nooir","remote_branch":"codex/nooir-crosspoint-hardware-foundation-feasibility-20261127"},"sdk":{"repository":"toshio2011/freeink-sdk","branch":"codex/nooir-s3-capability-20261201","local_source_commit":"241820166e4cfd120e969ead80e31d70e284c946","published_commit":"4d01f71ec5f322987cad4a309684ae2f6f6dc047","tree":"f9c3b30b320dbe7658c9d9e447d2cd881539806d","parent":"de19f154ef0963879592f3baf6da68606122797c","local_and_remote_trees_match":true,"no_upstream_branch_written":true,"parent_submodule_url":"https://github.com/toshio2011/freeink-sdk.git","parent_gitlink":"4d01f71ec5f322987cad4a309684ae2f6f6dc047"},"crossink":{"release":"v2.0.0","app_commit":"2cdd6117568c8877c3180d5fac8d5b20e55d1ac7","sdk_gitlink":"f7fa9b6871192ea27d8aa37a03beaa749462c3ab","nooir_base_sdk":"de19f154ef0963879592f3baf6da68606122797c","relation":"Nooir SDK base descends from CrossInk pinned SDK and is seven commits ahead"},"implementation":{"cpfont_bitmap_psram":{"minimum_request_bytes":8192,"free_reserve_bytes":65536,"largest_block_reserve_bytes":16384,"metadata":"internal","fallback":"existing internal admission","source_built_for_target":false,"runtime_psram_use_verified":false},"native_ttf_otf":"not integrated; FreeInkFont remains unlinked from Nooir app profile; cpfont preserved","pro_touch":"existing top-edge downward gesture opens full Reader Menu activity; drawer/live page preview adapter remains pending shared 1.6.8 action model","classic":"touchless; physical buttons retained"},"validation":{"focused_policy_tests":"2 passed","log":"D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\logs\\priority1-20261201\\s3-font-psram-policy-test-run-02.log","log_sha256":"5c6c9e08a1e037b27518a16f7e980a6791542eb47195813c9a5641d7aa1c202e","malformed_filter_log_sha256":"04f02c0a59242627a3d4a2877654408852e0c0f74b50aae63862454d78ffa722","malformed_filter_note":"command-quoting mistake, not a product test failure","firmware_rebuilt":false,"qemu_or_sdl2_rerun":false,"physical_hardware":false},"preserved_artifacts":{"pro_bin_sha256":"83150d07b2d8f78362959564ecfbfcd1bbafb2c0dea1b8342499ddae56397205","pro_elf_sha256":"9289cf5916a1e837d5805a30708965acdd5e365832f283c9a5528d0d3096e8ec","classic_bin_sha256":"10719a315a977788b8a6cd23bf593d4dff8011757ad7d6123bf1e3e1e5247b7c","classic_elf_sha256":"97a207a535b0f17345f253470c29361bd6280ea01c41875d4d4a630aa5ad629d","candidate_pairs_unchanged":true},"source_sha256":{".gitmodules":"a716d25a4d45beb730a203f438334bbc957a449614174563e4c9c38a31e2807e","src/util/S3MemoryPolicy.h":"e2e683124be6ddcfb4f0d8770446aad3815903c3ae571394510adea2d6e22fdf","lib/EpdFont/SdCardFont.cpp":"747131ffd12808aee054406bbcc1c9ca4d0cc17e98e57eeef73e3bedec5c29e9","lib/EpdFont/SdCardFont.h":"1bfbb4351afe13d5eb9ca5ccd16c489730023b6a36c83a12d29cc599ec32bd36","test/xtc_thumbnail_stream/XtcThumbnailStreamTest.cpp":"0982a654efd658126036d287451b5f3a3cf99e12bb63371ea0a9a3aa9476188f","PORT_HANDOFF.md":"8fea5aff753cbedc0ab301cfb2824c2ae3e98995c03cfb91bc8b96be7a39c13c","PORT_SOURCE_DELTA.json":"omitted: self-referential hash","docs/PORT_1.6.7_CONTINUATION.md":"79a345c83f7845534d95cfcec9daa01fffa613bc568b17faff2a291718be90b4","docs/PORT_1.6.7_FEATURE_PARITY.md":"45d3b1b82adbd8c708b8cabc49589278eea47a9160538a5692af6d9256b199b2","docs/S3_1.6.8_INTEGRATION_BOUNDARIES.md":"5a08cb58e7b0bb7667086b8b143beb4d7c0fe13e6b44d6f37c91ba7aad355945","docs/X4_S3_UPSTREAM_IMPLEMENTATION_COMPARISON_2026-11-30.md":"45c458705f739f19fee77be46d3c25c9a7054b72cd7f4e7e28f4a9a629c7e723"},"limitations":["No target firmware build due unresolved exact PlatformIO Core; no substitute Core or global dependency changes.","PSRAM cache branch is policy-tested only; allocator compilation and target runtime/heap/stack timing remain unverified.","No native TTF/OTF, publisher embedded font, scalable size, UI fallback, or new Pro drawer/live preview integration.","Pro physical touch/frontlight, Classic physical buttons, panel, SDMMC, BLE/USB/Wi-Fi coexistence, sleep/wake and recovery remain unverified.","OTA and SD firmware write safeguards remain enabled; no physical flashing."]},
+  "s3_pro_drawer_gesture_adapter_2026_12_01": {"date":"2026-12-01","status":"implemented-input-policy-host-tested-not-integrated","root_branch":"codex/nooir-crosspoint-hardware-foundation-feasibility-20261127","local_base_commit":"db97af73b687883ce8b5cdba6e868af0980b622e","component":"src/activities/reader/ReaderDrawerGesture.h","behavior":"Allocation-free logical-coordinate left/right edge swipe open/dismiss policy; no menu actions, settings, persistence, animation, or rendering ownership.","gating":"Requires device touch capability and touch-controls enabled; Classic touchless profile is explicitly rejected.","integration":"Not wired to current full-screen Reader Menu. Keep existing top-edge gesture and button paths unchanged until the shared original-X4 1.6.8 action/settings model is available.","validation":{"test":"ReaderDrawerGesture","result":"4/4 passed","log":"D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\logs\\priority1-20261201\\s3-pro-drawer-gesture-focused-test-01.log","log_sha256":"a813f95b1f6877efc2d7d1435523b8a2888ca6df1bd4716cb3597ef57602a56b","build":"reused existing D:-hosted WSL CMake build","simulator_rerun":false,"firmware_rebuild":false,"physical_test":false},"source_sha256":{"src/activities/reader/ReaderDrawerGesture.h":"a439be6660875767c7b550476f2222b4b28ff4ef8592bb0c7df1bcf6846a6671","test/CMakeLists.txt":"d97a51d67fe257253867eb8408e1a588cdcf5969c05ac57c68d7d8d083f495cd","test/reader_drawer_gesture/CMakeLists.txt":"e835ee410a0c1071022b67d565dc26fba79942469ef8ff5926251b376c23cce9","test/reader_drawer_gesture/ReaderDrawerGestureTest.cpp":"adf09b3b853f44192d54822cb902da41f7677636c56b166cd5db3727e7f6fc70","PORT_HANDOFF.md":"2c5b75da2cd0014911af8f566a05e634d60fb2fec348b48e7b9355af4ee80606","docs/PORT_1.6.7_CONTINUATION.md":"aed8bef105910cd7bf7d8f5428941e8405fc745d670a12da5a7a2070770f5506","docs/PORT_1.6.7_FEATURE_PARITY.md":"291d4a061e8781ad2ea617985835bcecc1298c9cc64d96d39d922776102b4c28","docs/S3_1.6.8_INTEGRATION_BOUNDARIES.md":"8ae8d6f3f465c9c30a6349e93e8d0378eb59a7fefa924d7d08d7b1bc66eb98ce"},"limitations":["No drawer rendering or live-page preview.","No actual-device touch/swipe confirmation.","Host policy test does not compile firmware profile.","Native TTF/OTF integration remains outstanding."]},
+  "s3_psram_reserve_and_drawer_tests_2026_12_01": {"date":"2026-12-01","status":"bounded-font-psram-policy-and-pro-drawer-input-policy-host-tested","root_branch":"codex/nooir-crosspoint-hardware-foundation-feasibility-20261127","local_base_commit":"db97af73b687883ce8b5cdba6e868af0980b622e","font_psram":{"minimum_request":8192,"psram_free_reserve":65536,"psram_largest_block_reserve":16384,"internal_reader_reserve":24576,"app_admission_hook":"called before PSRAM placement with required internal free reserve and zero internal contiguous request","metadata_internal":true,"fallback_internal":true,"firmware_branch_compiled":false},"drawer":{"component":"src/activities/reader/ReaderDrawerGesture.h","supports":"left/right edge open and dismiss","requires":"touch capability and touch controls enabled","owns":"input classification only; no actions/settings/persistence/animation/rendering","wired_to_current_menu":false,"classic_touch_added":false},"validation":{"test_group":"S3MemoryPolicy and ReaderDrawerGesture","result":"7/7 passed","log":"D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\logs\\priority1-20261201\\s3-memory-and-drawer-focused-test-02.log","log_sha256":"3e416b9c2a0c60131f5c193c0eac48fa543a0a4c65bfdab63e2d146a76588316","firmware_rebuilt":false,"simulator_rerun":false,"physical_test":false},"toolchain":{"path":"D:\\npio\\penv","platformio_core":"6.1.19","missing":"semantic_version","required_pair_build_identity":"6.2.0.post1","changes_made":false},"source_sha256":{"lib/EpdFont/SdCardFont.cpp":"393635dc8bd53f16a56e3312b053030d1f7161e61a5cddd2082afdaf78713be1","src/util/S3MemoryPolicy.h":"55be1d5463b10255c79f28fe9c0acdee2e03b69934488e1000bdb2af839c0619","test/xtc_thumbnail_stream/XtcThumbnailStreamTest.cpp":"5168b8f9b7b0da2c45e3c2b25f1840f878022532bec2ac65759840a7cb3d3429","src/activities/reader/ReaderDrawerGesture.h":"a439be6660875767c7b550476f2222b4b28ff4ef8592bb0c7df1bcf6846a6671","test/CMakeLists.txt":"d97a51d67fe257253867eb8408e1a588cdcf5969c05ac57c68d7d8d083f495cd","test/reader_drawer_gesture/CMakeLists.txt":"e835ee410a0c1071022b67d565dc26fba79942469ef8ff5926251b376c23cce9","test/reader_drawer_gesture/ReaderDrawerGestureTest.cpp":"adf09b3b853f44192d54822cb902da41f7677636c56b166cd5db3727e7f6fc70","PORT_HANDOFF.md":"4495f952375c44b45f9789f8226b03f85904fdeee9617c35603ce2eb47c47b10","docs/PORT_1.6.7_CONTINUATION.md":"c008ebff1fd7f267eb64c8dbe2ddc8eecc11fb5870f889063bbee37764ab69de","docs/PORT_1.6.7_FEATURE_PARITY.md":"14e0af0f91a3e4dba4ab19160e6b96999eda40401b2fed1a0fa895fae62d7a37","docs/S3_1.6.8_INTEGRATION_BOUNDARIES.md":"c0de072c28cf20360d5a95edcfb4da0e71d49add5000bd9ad85121905d66b893"},"limitations":["No firmware build; allocator branch has not been ESP32-S3 compiled.","Drawer policy is not connected to a rendered drawer or live-page preview.","No target memory/performance measurements.","Existing firmware candidates unchanged."]},
+  "s3_reviewed_source_change_set_2026_12_01": {"date":"2026-12-01","status":"reviewed-source-change-set","root_branch":"codex/nooir-crosspoint-hardware-foundation-feasibility-20261127","base_local_commit":"db97af73b687883ce8b5cdba6e868af0980b622e","remote_parent":"04bda759eb0fa67fd05e41bd59752c9c4c87aafc","sdk_fork_commit":"4d01f71ec5f322987cad4a309684ae2f6f6dc047","changes":["Parent freeink-sdk-s3 URL now points to the authorized fork; gitlink is the exact published SDK commit.","Added bounded cpfont bitmap PSRAM allocation with 8 KiB threshold, 24 KiB internal Reader reserve, 64 KiB PSRAM free reserve, 16 KiB PSRAM largest-block reserve, existing app admission hook, and internal fallback.","Added allocation-pool telemetry and separate internal/PSRAM bitmap-byte accounting.","Added Pro-only reusable edge-swipe drawer input policy; no menu/settings ownership and not wired into current full-screen menu.","Updated handoff, parity, integration-boundary, upstream-comparison, and source-delta records."],"validation":{"result":"7/7 focused host tests passed","log":"D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\logs\\priority1-20261201\\s3-memory-and-drawer-focused-test-02.log","log_sha256":"3e416b9c2a0c60131f5c193c0eac48fa543a0a4c65bfdab63e2d146a76588316","firmware_build":false,"simulator_test":false,"physical_test":false},"artifacts_unchanged":true,"physical_flash":false,"stable_merge_or_release":false,"source_sha256":{".gitmodules":"a716d25a4d45beb730a203f438334bbc957a449614174563e4c9c38a31e2807e","lib/EpdFont/SdCardFont.cpp":"393635dc8bd53f16a56e3312b053030d1f7161e61a5cddd2082afdaf78713be1","lib/EpdFont/SdCardFont.h":"1bfbb4351afe13d5eb9ca5ccd16c489730023b6a36c83a12d29cc599ec32bd36","src/util/S3MemoryPolicy.h":"55be1d5463b10255c79f28fe9c0acdee2e03b69934488e1000bdb2af839c0619","src/activities/reader/ReaderDrawerGesture.h":"a439be6660875767c7b550476f2222b4b28ff4ef8592bb0c7df1bcf6846a6671","test/CMakeLists.txt":"d97a51d67fe257253867eb8408e1a588cdcf5969c05ac57c68d7d8d083f495cd","test/xtc_thumbnail_stream/XtcThumbnailStreamTest.cpp":"5168b8f9b7b0da2c45e3c2b25f1840f878022532bec2ac65759840a7cb3d3429","test/reader_drawer_gesture/CMakeLists.txt":"e835ee410a0c1071022b67d565dc26fba79942469ef8ff5926251b376c23cce9","test/reader_drawer_gesture/ReaderDrawerGestureTest.cpp":"adf09b3b853f44192d54822cb902da41f7677636c56b166cd5db3727e7f6fc70","PORT_HANDOFF.md":"4495f952375c44b45f9789f8226b03f85904fdeee9617c35603ce2eb47c47b10","docs/PORT_1.6.7_CONTINUATION.md":"c008ebff1fd7f267eb64c8dbe2ddc8eecc11fb5870f889063bbee37764ab69de","docs/PORT_1.6.7_FEATURE_PARITY.md":"14e0af0f91a3e4dba4ab19160e6b96999eda40401b2fed1a0fa895fae62d7a37","docs/S3_1.6.8_INTEGRATION_BOUNDARIES.md":"c0de072c28cf20360d5a95edcfb4da0e71d49add5000bd9ad85121905d66b893","docs/X4_S3_UPSTREAM_IMPLEMENTATION_COMPARISON_2026-11-30.md":"60563a1df4ff7084f0cdacdeb70307f7ec59e25d2c48c0b98fc3f7444736f3b9"},"manifest_self_hash":"omitted to avoid self-reference"},
+  "s3_drawer_gesture_final_portability_retest_2026_12_01": {"date":"2026-12-01","status":"final-portability-retest","component":"ReaderDrawerGesture","result":"4/4 passed after standard fixed-width integer names and newline normalization","behavior_changed":false,"log":"D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\logs\\priority1-20261201\\s3-pro-drawer-gesture-final-test-03.log","log_sha256":"b9495f7902d63f4fa2c37246c9ecc82673234c79209b3f618703af5764b1429d","firmware_rebuild":false,"simulator_rerun":false,"physical_test":false,"source_sha256":{"src/activities/reader/ReaderDrawerGesture.h":"2a1dd6868f78d6d63e4010858cb097f96a8b8a5cd4394d969e0fd272af7e8716","test/reader_drawer_gesture/ReaderDrawerGestureTest.cpp":"b5675909838a43edfa270695f411e14cb406e68e98dd218293153603d165440e","test/reader_drawer_gesture/CMakeLists.txt":"cd8cc4659b0e2eecbe31c50e6e0b58d2703b7c4cf18f8bab4a928701187f9b96","PORT_HANDOFF.md":"f190f17ad6f3a79bd677fb5be5d5008bd0b4651b7f65850dff20f7c4b31defd3","docs/PORT_1.6.7_CONTINUATION.md":"12c69b6b605817f774ffe1d3ddf25db89c78cf8e4de5e2c75218cea3ef95c174"}},
+  "s3_native_font_raster_bridge_groundwork_2026_12_01": {"date":"2026-12-01","status":"allocation-free-coverage-packing-primitive-host-tested-not-integrated","branch":"codex/nooir-crosspoint-hardware-foundation-feasibility-20261127","component":"src/util/S3RasterGlyphAdapter.h","format":"FreeInk-style 8-bit coverage to the current EpdFont 2-bit packed pixel order; no allocations; caller provides output slot","bounds":"dimensions must fit EpdGlyph uint8 fields; output capacity validated before any write; empty glyph supported","integration":"not called by GfxRenderer; no TTF/OTF discovery, EPUB embedded font parsing, metrics/layout, fallback, or glyph cache","validation":{"test_group":"S3MemoryPolicy + ReaderDrawerGesture + S3RasterGlyphAdapter","result":"10/10 passed","log":"D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\logs\\priority1-20261201\\s3-font-gesture-memory-tests-04.log","log_sha256":"f7087444caebf788c12aa60c983637654fccaab559b4493137558d286fecd7cd","firmware_build":false,"simulator":false,"physical":false},"source_sha256":{"src/util/S3RasterGlyphAdapter.h":"bf03266ce54c9fa1d15d3085f4ca80a2f83ac7cc36e5a3cb9a16bed94598c4ae","test/CMakeLists.txt":"295a5322242c62a85640660965e8ac654b022b7140be97716d7cfd9af1b08d14","test/s3_raster_glyph_adapter/CMakeLists.txt":"a3b30c7d0c627e8817770a05b6155a424ae059c4a13ca34403f13ea9c570caef","test/s3_raster_glyph_adapter/S3RasterGlyphAdapterTest.cpp":"4cef12f80d79cda5cec3e9aaf819f5956bdd27c6c6928ec1f2903622b4d30dfc","PORT_HANDOFF.md":"57546d324dbfa4a67d03d2dc4a473e3d6b0ab1d8cbae97ec8a7ac4808a1325b3","docs/PORT_1.6.7_CONTINUATION.md":"ac66b286280cb621b49e9ef99fe1c5620d8c29037914ec141c4c56cbc286739b","docs/PORT_1.6.7_FEATURE_PARITY.md":"c4e1bfec75e9aeecf4b304a82771f072a4ec2461f7fa074b947a62ca6ef3b3cd","docs/S3_1.6.8_INTEGRATION_BOUNDARIES.md":"d94e57f2e2e921d55928669c19013b3aa0fbeb1173680530dde2c8abb3244d34","docs/X4_S3_UPSTREAM_IMPLEMENTATION_COMPARISON_2026-11-30.md":"2fee05238b7efff2035be36d9704ff87d18e2555afc55b37c49676285a440359"},"existing_cpfont_path_changed":false}
 }

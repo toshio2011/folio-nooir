@@ -20,6 +20,7 @@ class Activity {
   virtual void render(RenderLock&&) {}
   virtual bool preventAutoSleep() { return false; }
   virtual bool requiresExclusiveStorageLoop() const { return false; }
+  virtual bool bluetoothResourceSensitive() const { return false; }
   void requestUpdate(bool=false) { usb_drive_test::record("activity.update"); }
   void requestUpdateAndWait() { usb_drive_test::record("activity.render.wait"); }
 };

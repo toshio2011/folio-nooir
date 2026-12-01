@@ -82,3 +82,64 @@ The Pro QEMU review is extended with a generated EPUB, a 400-file EPUB folder li
 The prior Classic SDL2 button-navigation pass and screenshots remain host-only. A current-source WSL simulator build was attempted using D:-hosted caches but failed after 18m42s because `FREEINK_CAP_USB_MSC` is undefined for the simulator target. The failed build log is preserved at `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\evidence\full-ux-validation-20261127\logs\classic-simulator-build-attempt02.log`. No source workaround, app build, device flash, or physical test occurred.
 
 The matched QEMU 20-turn comparison shows candidate Nooir at the original Nooir timing level, with no meaningful speedup. The outstanding work is the missing screen-mode review, book-selection/pagination/thumbnail timing, storage/decode/display attribution, current host simulator configuration, and all physical bring-up/recovery checks. Keep the 16 MiB QEMU image emulator-only.
+
+## 2026-12-01 active continuation — priority order
+
+Authoritative workspace remains `D:\fatiha\side\_worktrees\nooir-hardware-foundation-feasibility-20261127` (`D:\ns3`), branch `codex/nooir-crosspoint-hardware-foundation-feasibility-20261127`, source base `04bda759eb0fa67fd05e41bd59752c9c4c87aafc`, SDK base `de19f154ef0963879592f3baf6da68606122797c`. The worktree is intentionally dirty; preserve uncommitted SDK USB/Nearby changes and simulator launchers, and do not clean it.
+
+The BLE-enabled Pro/Classic BIN/ELF pair paths and hashes are recorded in `PORT_HANDOFF.md`. They predate the new S3 transient-memory policy. The latest focused host checks are preserved under `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\milestones\s3-capability-20261201\logs\priority1-20261201`.
+
+### Continuation order
+
+1. Reconcile the pinned D: native PlatformIO launcher: default import fails for missing `semantic_version`; the current cache-assisted process reports Core 6.1.19, while the previous handoff records Core 6.2.0.post1. Do not install packages into a shared environment or silently use a different Core. Once exact identity is confirmed, build Pro and Classic into new named output folders and verify BIN/ELF/pair manifests and link maps.
+2. Measure memory separately: internal free/largest block, PSRAM free/largest block, IRAM/DIRAM linker sections, task stack watermarks, and BLE allocation/reclaim across Home, EPUB open/render, USB entry/exit, Wi-Fi, and sleep. Existing host policy tests do not replace runtime evidence.
+3. Review `FreeInkFont` integration at SDK `de19f154ef0963879592f3baf6da68606122797c` against CrossPoint `4ad46a1875eb082edada02615940b9f195944537` and CrossInk v2.0.0 app commit `2cdd6117568c8877c3180d5fac8d5b20e55d1ac7`. Prototype static TTF/static OTF and bounded glyph caches behind an S3-only opt-in; keep cpfont fallback; measure text layout, draw, cold/warm performance, stack, PSRAM and flash before broader enablement.
+4. Build reusable Pro drawer/touch rendering and input adapters against the shared 1.6.8 action/settings model; do not add a second settings model. Preserve button navigation and no-touch capability for Classic.
+5. Add shared radio/storage session ownership before linking Nearby or shared sync. Sync/Nearby/plugin UX, protocol, conflicts, and Dark Mode stay owned by original-X4 1.6.8. While MSC is active, all firmware SD access must yield.
+6. Keep OTA and SD firmware write safeguards enabled. Physical bring-up remains blocked on exact-model full backup and independent recovery validation; no physical flashing is authorized.
+
+Current code updates: bounded PSRAM reserve policy and pool telemetry for PixelCache; XTC/XTCH external headroom guard; USB activity BLE-sensitivity source gate; focused source/host checks passed. No firmware rebuild, QEMU run, SDL2 rerun, or physical test occurred after these code changes.
+
+## 2026-12-01 capability follow-through
+
+The preserved BLE Pro/Classic pairs are still the latest certified firmware; neither includes the newly added bounded transient PSRAM policy. Their sidecars identify root source commit 04bda759eb0fa67fd05e41bd59752c9c4c87aafc, dirty source state, and build-manifest SHA-256 1b8adae97f0b8650baa94cd1eee2a7f722640871810202681849553d26d012bb. Do not rebuild with the cache-assisted PlatformIO Core 6.1.19 in place of the pair's recorded 6.2.0.post1.
+
+Completed since the prior handoff: bounded allocation policy for PixelCache and XTC/XTCH; separated internal/PSRAM free and largest-block telemetry on PixelCache; USB MSC now gates BLE entry and requests lifecycle re-evaluation on exit; the SDK MSC test now proves 40-sector aligned transfers service the watchdog and yield at each 16-sector chunk. Focused test logs and hashes are recorded in PORT_HANDOFF.md and PORT_SOURCE_DELTA.json.
+
+The shared FreeInk SDK source changes are committed locally as 2418201 on codex/nooir-s3-capability-20261201. They include BLE host admission/reconnect control, Nearby radio ownership, and USB MSC watchdog/sync work. The source commit is not on a remote: upstream write access was unavailable and automatic review blocked transfer to the user's separate SDK fork without explicit authorization. Preserve the local commit. Once the destination is authorized, back up that branch and update the Nooir SDK gitlink deliberately.
+
+Next: restore the exact D: PlatformIO Core 6.2.0.post1 launch without package installation or shared-environment changes; then build both profiles into new artifact folders. Measure internal and PSRAM free/largest/minimum heap separately, linker IRAM/DIRAM, and task stack watermarks. Prototype the FreeInkFont bridge while preserving cpfont, and keep it opt-in until flash/stack/performance are measured. Implement Pro touch presentation only as an adapter to the shared 1.6.8 Reader action/settings model. Add app-level radio/storage leases before linking Nearby or sync. Hardware BLE/MSC/SDMMC, deep-sleep, display/touch, and recovery remain unverified.
+
+## 2026-12-01 follow-up — published SDK pin and cpfont PSRAM tier
+
+The user's approval now covers `toshio2011/freeink-sdk`; the reviewed 20-file SDK tree is backed up on `codex/nooir-s3-capability-20261201` at `4d01f71ec5f322987cad4a309684ae2f6f6dc047`. Its tree exactly matches the local `241820166e4cfd120e969ead80e31d70e284c946`; the API-created commit SHA differs, but both use parent `de19f154ef0963879592f3baf6da68606122797c`. The Nooir S3 submodule URL and gitlink now point to the published fork revision. The earlier pending-approval notes in this file are historical.
+
+New root-source change: the `.cpfont` per-page bitmap byte arena may use PSRAM at 8 KiB or larger, only if both the 64 KiB total and 16 KiB largest-block PSRAM reserves survive. Metrics and lookup structures stay internal; fallback uses the existing internal admission policy. Pure policy tests passed 2/2, but the S3 allocator branch has not been firmware-compiled. The BLE BIN/ELF pairs remain unchanged and do not include this change.
+
+CrossInk v2.0.0 app commit is `2cdd6117568c8877c3180d5fac8d5b20e55d1ac7`, pinned to SDK `f7fa9b6871192ea27d8aa37a03beaa749462c3ab`. Nooir's SDK pin `de19f154ef0963879592f3baf6da68606122797c` descends from that SDK commit. Source review found the `HalScalableFont` FreeType adapter, streaming windows, fixed PSRAM arenas, and bounded caches; Nooir's app still uses cpfont and does not link FreeInkFont. See the new handoff section and upstream comparison addendum for the integration gap and feature list.
+
+The exact PlatformIO Core mismatch remains unresolved, so do not start firmware builds until the D:-only launch is restored. Keep native-font work opt-in, preserve cpfont, and do not duplicate shared 1.6.8 Reader settings or menu models. Before hardware, retain firmware-write safeguards and require exact-model backup plus independently validated recovery.
+
+## 2026-12-01 continuation correction — SDK backup and font memory tier
+
+This status supersedes earlier statements in this continuation that the SDK changes were local-only or that the Nooir parent still needed approval to update the SDK pin. The user approved `toshio2011/freeink-sdk` and the dedicated development branch. Published SDK commit `4d01f71ec5f322987cad4a309684ae2f6f6dc047` (tree `f9c3b30b320dbe7658c9d9e447d2cd881539806d`) matches the reviewed local SDK tree at commit `241820166e4cfd120e969ead80e31d70e284c946`. The Nooir `freeink-sdk-s3` submodule URL and gitlink now point to that fork revision. CrossInk v2.0.0's exact SDK gitlink is `f7fa9b6871192ea27d8aa37a03beaa749462c3ab`; Nooir SDK base `de19f154ef0963879592f3baf6da68606122797c` descends from it and is seven commits ahead.
+
+The `.cpfont` mini bitmap arena has a new guarded PSRAM placement path for requests >=8 KiB, reserving 64 KiB external free memory and 16 KiB external largest block. Internal metadata and fallback remain. The pure host policy tests passed 2/2; no firmware build or target-runtime measurement was made. Keep the certified BLE BIN/ELF pairs unchanged.
+
+Next implementation sequence: restore the exact certified D: PlatformIO Core, then build only after the S3 font allocator and dependency changes are ready; prototype FreeInkFont behind an S3-only opt-in with cpfont fallback and measure flash/IRAM, internal heap, PSRAM, stack, cold/warm draw and page layout; then build Pro touch drawer input/presentation adapters against the shared 1.6.8 action/settings model. Add application-level radio/storage leases before connecting shared Nearby or sync. Preserve Classic's button-only path. OTA/SD writes stay disabled pending independently proven recovery; no physical flash is authorized.
+
+### 2026-12-01 Pro drawer input groundwork
+
+Added a pure, allocation-free edge-swipe classifier in `src/activities/reader/ReaderDrawerGesture.h`, with separate left/right open/dismiss transitions and explicit Pro touch/settings gates. Focused CMake host validation passed 4/4; log and SHA-256 are recorded in `PORT_HANDOFF.md` and the source-delta manifest. This is not wired into the active menu, so do not describe the Reader UI as having a drawer or live-page preview. Continue only once the shared 1.6.8 menu/action contract is available. The current full-screen menu and top-edge gesture remain unchanged; Classic receives no touch behavior.
+
+### 2026-12-01 reserve-gate correction and validation
+
+The cpfont PSRAM path now requires both external-memory headroom and the 24 KiB internal Reader reserve. It also calls the existing Reader allocation-admission hook with no internal contiguous allocation request before using PSRAM, so the memory-policy tier does not bypass render safety gates. A combined focused CMake run passed **7/7** policy and drawer tests. The log is `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\logs\priority1-20261201\s3-memory-and-drawer-focused-test-02.log`, SHA-256 `3e416b9c2a0c60131f5c193c0eac48fa543a0a4c65bfdab63e2d146a76588316`. This validates pure policy and gesture logic only; the `BOARD_HAS_PSRAM` firmware allocator branch remains uncompiled because the only local PlatformIO Core is 6.1.19 and missing `semantic_version`.
+
+### Drawer adapter portability re-run
+
+After switching the new header to standard fixed-width integer names and adding final newlines, the focused `ReaderDrawerGesture` target rebuilt and passed 4/4 again. Log: `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\logs\priority1-20261201\s3-pro-drawer-gesture-final-test-03.log`; SHA-256 `b9495f7902d63f4fa2c37246c9ecc82673234c79209b3f618703af5764b1429d`. No gesture behavior changed in this cleanup.
+
+### Native font raster bridge groundwork
+
+`src/util/S3RasterGlyphAdapter.h` adds an allocation-free conversion from FreeInkFont-style 8-bit glyph coverage to the existing packed 2-bit `EpdFont` bitmap order. It bounds dimensions to `EpdGlyph` limits, validates caller-owned capacity before writing, and leaves the current `.cpfont` renderer untouched. Combined focused tests passed **10/10** (three memory-policy, four drawer-policy, three raster packing tests). Log: `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\logs\priority1-20261201\s3-font-gesture-memory-tests-04.log`; SHA-256 `f7087444caebf788c12aa60c983637654fccaab559b4493137558d286fecd7cd`. This helper is not yet called by `GfxRenderer` and does not implement TTF/OTF discovery, embedded-font decoding, layout metrics, fallback, or a glyph cache. No firmware build or font timing measurement was made.

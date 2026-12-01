@@ -150,3 +150,19 @@ Path: lib/EpdFont/SdCardFont.cpp, buildAdvanceTableRange() -> fetchAdvancesForCo
 ## Guardrails / audit status
 
 No proprietary Licorice firmware copied. No extra full-screen raster cache, global purge, broad renderer rewrite, Android/Windows MihonNooir edits or unrelated code changes. This document is a **documentation-only** Nov 1 audit/handover; no source compilation or hardware verification was performed.
+
+## 2026-12-01 S3 transient allocation checkpoint
+
+A new pure policy reserves 64 KiB of total PSRAM and 16 KiB in its largest block after ordinary transient allocations. The bounded PixelCache decode band remains at most 24 KiB; PSRAM is preferred only when both reserves remain, otherwise a guarded internal fallback preserves its 12 KiB reserve. XTC/XTCH still uses internal RAM first and only reaches PSRAM after its 40 KiB internal free reserve, 8 KiB largest-block margin and 512-byte streaming reserve pass; its external workspace is still capped at 64 KiB and now leaves the same 64/16 KiB PSRAM headroom.
+
+The host policy tests passed 2/2, with raw log at `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\milestones\s3-capability-20261201\logs\priority1-20261201\s3-memory-policy-focused-tests.log`. PixelCache emits separate internal free/largest and PSRAM free/largest before/after data. These changes have not been rebuilt into firmware. Do not compare the old BLE firmware/QEMU 1,323 ms median with this source as if it were a measured result. Rebuild both exact profiles once the pinned D: PlatformIO Core can be invoked, then collect matched cold/warm Reader image timings and memory minima; distinguish IRAM/DIRAM link-map data from runtime heap metrics.
+
+Remaining resource questions: allocator-pool selection under the actual Pro/Classic workload; BLE's incremental internal heap and largest-block cost; PSRAM contention with framebuffer/image decode/font cache; task-stack high-water during FreeType if later added; and memory return after MSC, Wi-Fi, reader exit and sleep. No panel, refresh, decode, SD-access or QEMU overhead timings were remeasured.
+
+## 2026-12-01 resource follow-through
+
+A deterministic policy now bounds transient PixelCache/XTC allocations while preserving separate internal and PSRAM headroom. Focused host policy tests passed 2/2. PixelCache records internal free/largest and PSRAM free/largest before and after allocation; this is current pool telemetry, not a target minimum-free watermark. Link-map IRAM and DIRAM values remain static build figures, and task stack high-water has not been collected.
+
+USB MSC host testing now covers checked sync/eject/ownership plus a 40-sector aligned transfer. The 16-sector chunk path services the task watchdog and yields on each of three chunks for both read and write. This does not measure physical SDMMC throughput or TinyUSB timing.
+
+No new S3 BIN contains these changes because the exact pinned PlatformIO launch is unavailable: direct launch reports missing semantic_version, while cached dependencies start Core 6.1.19 instead of the BLE candidates' recorded 6.2.0.post1. No performance comparison or QEMU/SDL2 rerun was done. Next runtime capture should separate internal free/minimum/largest, PSRAM free/minimum/largest, dedicated IRAM and DIRAM link-map sections, and task stack watermark across Home, EPUB open/render, MSC, Wi-Fi/BLE teardown and sleep.
