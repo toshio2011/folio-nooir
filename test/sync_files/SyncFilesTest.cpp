@@ -1,5 +1,4 @@
 #include <gtest/gtest.h>
-#include <uzlib.h>
 
 #include "SyncFiles.h"
 
