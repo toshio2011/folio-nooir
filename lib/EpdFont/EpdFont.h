@@ -11,6 +11,9 @@ class EpdFont {
   void getTextDimensions(const char* string, int* w, int* h) const;
 
   const EpdGlyph* getGlyph(uint32_t cp) const;
+  /// Returns glyph geometry for measurement, using glyphMetricsHandler when
+  /// present and falling back to getGlyph() for legacy/static font data.
+  const EpdGlyph* getGlyphMetrics(uint32_t cp) const;
 
   /// Returns true if this font covers `cp`: either via its in-RAM interval
   /// table or, for SD card fonts, via the coverageHandler that consults the

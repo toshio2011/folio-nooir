@@ -10,4 +10,5 @@ class FsBlockDeviceInterface {
   virtual bool writeSectors(Sector_t sector, const uint8_t* src, size_t count) = 0;
   virtual bool readSector(Sector_t sector, uint8_t* dst) = 0;
   virtual bool writeSector(Sector_t sector, const uint8_t* src) = 0;
+  virtual bool syncDevice() { return true; }
 };

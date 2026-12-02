@@ -57,6 +57,12 @@ class FakeBlockDevice final : public FsBlockDeviceInterface {
   size_t maxWriteSectors = 0;
   unsigned singleReads = 0;
   unsigned singleWrites = 0;
+  unsigned syncCalls = 0;
+  bool syncOk = true;
+  bool syncDevice() override {
+    ++syncCalls;
+    return syncOk;
+  }
 
  private:
   uint32_t sectors_;
@@ -92,6 +98,15 @@ int main() {
 
   FakeBlockDevice card(128);
   for (size_t i = 0; i < 128u * 512u; ++i) card.data()[i] = static_cast<uint8_t>(i * 17u);
+
+  // Arduino's MSC callback table is configured only once per process, so
+  // exercise the first-time MSC startup failure before the successful begin.
+  usb_test::mscBeginResult = false;
+  freeink::UsbMassStorage mscBeginFailure;
+  assert(!mscBeginFailure.begin(&card));
+  assert(mscBeginFailure.state() == freeink::UsbMassStorageState::Idle);
+  resetUsbTestState();
+
   freeink::UsbMassStorage msc;
   assert(msc.begin(&card));
   assert(usb_test::lastBlockCount == 128 && usb_test::lastBlockSize == 512);
@@ -116,6 +131,7 @@ int main() {
   assert(driver->writeCallback(20, 0, readBuffer.data(), static_cast<uint32_t>(readBuffer.size())) ==
          static_cast<int32_t>(readBuffer.size()));
   assert(card.maxWriteSectors <= 16 && card.maxWriteSectors > 0);
+  assert(card.syncCalls == 1);
   assert(std::equal(readBuffer.begin(), readBuffer.end(), card.data() + 20u * 512u));
 
   uint8_t partial[31]{};
@@ -126,6 +142,7 @@ int main() {
   uint8_t partialWrite[31];
   std::fill(std::begin(partialWrite), std::end(partialWrite), 0x3C);
   assert(driver->writeCallback(5, 7, partialWrite, sizeof(partialWrite)) == static_cast<int32_t>(sizeof(partialWrite)));
+  assert(card.syncCalls == 2);
   assert(std::equal(std::begin(partialWrite), std::end(partialWrite), card.data() + partialStart));
 
   // A non-subscribed transfer yields without altering watchdog configuration.
@@ -138,10 +155,12 @@ int main() {
   assert(msc.state() == freeink::UsbMassStorageState::Ejected);
   msc.end();
   assert(msc.state() == freeink::UsbMassStorageState::Idle);
-  assert(usb_test::disconnectCalls == 1 && usb_test::mscEndCalls == 1);
+  // Arduino's callback table remains registered after disconnect so a callback
+  // already dispatched inside the USBMSC wrapper stays callable.
+  assert(usb_test::disconnectCalls == 1 && usb_test::mscEndCalls == 0);
 
   resetUsbTestState();
-  FakeBlockDevice failedCard(16);
+  FakeBlockDevice failedCard(128);
   failedCard.failRead = true;
   freeink::UsbMassStorage failedMsc;
   assert(failedMsc.begin(&failedCard));
@@ -156,18 +175,26 @@ int main() {
   failedMsc.end();
 
   resetUsbTestState();
-  usb_test::mscBeginResult = false;
-  freeink::UsbMassStorage mscBeginFailure;
-  assert(!mscBeginFailure.begin(&card));
-  assert(mscBeginFailure.state() == freeink::UsbMassStorageState::Idle);
-  assert(usb_test::mscEndCalls == 1);
-
-  resetUsbTestState();
   usb_test::usbBeginResult = false;
   freeink::UsbMassStorage usbBeginFailure;
   assert(!usbBeginFailure.begin(&card));
-  assert(usb_test::usbBeginCalls == 1 && usb_test::mscEndCalls == 1);
+  // Keep the callback table registered even if USB.begin() fails: the wrapper
+  // may already have captured those callbacks while startup is unwinding.
+  assert(usb_test::usbBeginCalls == 1 && usb_test::mscEndCalls == 0);
 
-  std::puts("USB MSC callback, sector bounds, eject/disconnect, startup-failure, and watchdog-yield tests passed");
+  resetUsbTestState();
+  FakeBlockDevice syncFailureCard(128);
+  syncFailureCard.syncOk = false;
+  freeink::UsbMassStorage syncFailureMsc;
+  assert(syncFailureMsc.begin(&syncFailureCard));
+  usb_test::mounted = true;
+  driver = USBMSC::current;
+  assert(driver->writeCallback(0, 0, sector, sizeof(sector)) == -1);
+  assert(syncFailureCard.syncCalls == 1);
+  assert(syncFailureMsc.state() == freeink::UsbMassStorageState::IoError);
+  syncFailureCard.syncOk = true;
+  assert(syncFailureMsc.end());
+
+  std::puts("USB MSC callback, checked sync, sector bounds, eject/disconnect, startup-failure, and watchdog-yield tests passed");
   return 0;
 }

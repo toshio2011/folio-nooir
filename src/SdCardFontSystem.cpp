@@ -17,6 +17,11 @@ static uint8_t fontSizeEnumFromSettings() {
   return e;
 }
 
+static uint8_t readerPointSizeFromEnum(const uint8_t sizeEnum) {
+  static constexpr uint8_t kReaderPointSizes[] = {12, 14, 16, 18};
+  return kReaderPointSizes[sizeEnum < 4 ? sizeEnum : 1];
+}
+
 // Built-in UI fonts and their physical point sizes (at 150 DPI, matching the
 // SD-font converter). Each is paired with a same-size SD fallback so CJK UI
 // text matches the surrounding Latin. See SdCardFontSystem::setupUiFallbacks.
@@ -82,6 +87,13 @@ void SdCardFontSystem::begin(GfxRenderer& renderer) {
   if (SETTINGS.sdFontFamilyName[0] != '\0') {
     const auto* family = registry_.findFamily(SETTINGS.sdFontFamilyName);
     if (family) {
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+      if (family->files.empty() && !family->nativeFontPath.empty()) {
+        // Native faces need FreeType state and an open streamed SD file. Keep
+        // Home/boot light and load the selected face only at the Reader entry.
+        LOG_INF("SDFS", "Deferred scalable family until Reader entry: %s", SETTINGS.sdFontFamilyName);
+      } else
+#endif
       if (manager_.loadFamily(*family, renderer, fontSizeEnumFromSettings())) {
         setupUiFallbacks(renderer);
         LOG_DBG("SDFS", "Loaded SD card font family: %s", SETTINGS.sdFontFamilyName);
@@ -137,7 +149,12 @@ void SdCardFontSystem::ensureLoaded(GfxRenderer& renderer) {
       return;
     }
     const auto* selected = family->findClosestReaderSize(sizeEnum);
-    const uint8_t wantedPt = selected ? selected->pointSize : 0;
+    uint8_t wantedPt = selected ? selected->pointSize : 0;
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+    if (family->files.empty() && !family->nativeFontPath.empty()) {
+      wantedPt = readerPointSizeFromEnum(sizeEnum);
+    }
+#endif
     if (!registryWasDirty && wantedPt == manager_.currentPointSize()) return;
     LOG_DBG("SDFS", "Reloading %s: size %u -> %u (enum %u)%s", wantedFamily, manager_.currentPointSize(), wantedPt,
             sizeEnum, registryWasDirty ? " [registry dirty]" : "");

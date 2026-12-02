@@ -13,6 +13,9 @@
 
 class GfxRenderer;
 class SdCardFont;
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+class S3NativeFontFamily;
+#endif
 struct SdCardFontFamilyInfo;
 struct SdCardFontFileInfo;
 
@@ -80,9 +83,12 @@ class SdCardFontManager {
 
  private:
   struct LoadedFont {
-    SdCardFont* font;  // heap-allocated, owned
+    SdCardFont* font = nullptr;  // heap-allocated, owned
     int fontId;
     uint8_t size;
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+    S3NativeFontFamily* native = nullptr;  // S3-only scalable face family, heap-allocated and owned
+#endif
   };
   int computeFontId(uint32_t contentHash, const char* familyName, uint8_t pointSize) const;
 
@@ -93,6 +99,9 @@ class SdCardFontManager {
   // back independently to built-in faces.
   bool loadFile(const SdCardFontFileInfo& file, const char* familyName, GfxRenderer& renderer, uint8_t styleMask,
                 int& fontId, uint8_t* loadedStyleMask = nullptr);
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+  bool loadNativeFamily(const SdCardFontFamilyInfo& family, GfxRenderer& renderer, uint8_t fontSizeEnum);
+#endif
 
   std::string loadedFamilyName_;
   uint8_t loadedPointSize_ = 0;

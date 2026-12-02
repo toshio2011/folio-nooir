@@ -269,4 +269,10 @@ typedef struct {
   const uint8_t* (*glyphBitmapHandler)(void* ctx, const EpdGlyph* glyph);
   int8_t (*kerningHandler)(void* ctx, uint32_t leftCodepoint, uint32_t rightCodepoint);
   uint32_t (*ligatureHandler)(void* ctx, uint32_t leftCodepoint, uint32_t rightCodepoint);
+
+  /// Optional on-demand metrics path used by text layout. This must return
+  /// geometry and advance only; the glyph bitmap is not needed for measuring.
+  /// Keeping it separate from glyphMissHandler avoids rasterizing runtime fonts
+  /// repeatedly while wrapping EPUB text.
+  const EpdGlyph* (*glyphMetricsHandler)(void* ctx, uint32_t codepoint);
 } EpdFontData;

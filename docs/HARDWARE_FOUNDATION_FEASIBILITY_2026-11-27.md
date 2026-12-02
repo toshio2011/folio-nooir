@@ -1,5 +1,15 @@
 # X4 Pro / X4 Classic hardware-foundation evidence review — 2026-11-27
 
+## Follow-up implementation update — 2026-12-02
+
+This investigation now has a source implementation and compile milestone beyond the original November feasibility review. FreeInk `FtFont`/`FontChain` is connected to the S3-only SD font registry and Reader font-owner lifecycle, and the PSRAM glyph workspace retries internal RAM only after rechecking reserve and largest-block limits. Focused adapter/policy checks passed 9/9; separate BLE-enabled Pro and Classic candidate-03 builds succeeded with PlatformIO Core 6.2.0.post1. Exact artifacts, source hashes, and logs are recorded at the top of `PORT_HANDOFF.md`.
+
+The new loader has not yet opened a font in QEMU or on physical hardware. No cold/warm performance or runtime internal/PSRAM high-water has been measured. Candidate-03 has not been rerun in QEMU/SDL2; historical simulator evidence remains tied to prior firmware. Native embedded EPUB fonts, UI fallback, glyph caching, Text Darkness/Dark Mode composition, and actual Pro drawer interaction remain open. The shared 1.6.8 `ReaderSettingsDrawerModel` is in a separate dirty worktree; it was read-only inspected and was not copied. Classic remains touchless.
+
+The original November source/revision analysis below is preserved as historical evidence, not a description of the current implementation status. No physical firmware write was performed and the update/recovery safeguards remain enabled.
+
+---
+
 **Status:** isolated feasibility branch only. Experimental binaries are not release candidates and are not safe for physical flashing. No source application files, original X4/X3 firmware, Web Emulator implementation, or shared toolchain were changed. No physical device was connected or flashed.
 
 ## Provenance and approach decision

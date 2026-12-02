@@ -2,6 +2,7 @@
 #include <BoardConfig.h>
 #include <Epub.h>
 #include <FontCacheManager.h>
+#include "util/FreeInkFontMemory.h"
 #include <FontDecompressor.h>
 #include <GfxRenderer.h>
 #include <HalClock.h>
@@ -346,6 +347,15 @@ void enterDeepSleep(bool fromTimeout = false) {
 }
 
 void setupDisplayAndFonts(bool seamless = false) {
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+  static bool freeInkAllocatorSetupAttempted = false;
+  if (!freeInkAllocatorSetupAttempted) {
+    freeInkAllocatorSetupAttempted = true;
+    if (!freeink_memory::configureS3Allocator()) {
+      LOG_ERR("FONT", "FreeInk allocator setup failed; native font loading will remain unavailable");
+    }
+  }
+#endif
   display.begin(seamless);
   renderer.begin();
   activityManager.begin();

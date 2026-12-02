@@ -1,3 +1,70 @@
+## 2026-12-02 — Codex Cloud continuation and candidate-06 evidence
+
+**Workstream status: ACTIVE — prepared for Codex Cloud.** This entry supersedes the earlier Dec 2 text that said no native-font loader existed and no font-rendering runtime had been exercised. The authoritative isolated checkout remains the S3 development branch; the pre-publication branch head was a813188726288d2efb28e78e099cd5c49eae55aa, and the exact Cloud start commit is reported with the published checkpoint.
+
+### Pinned inputs and Linux build guide
+
+- Nooir repository: https://github.com/toshio2011/folio-nooir, branch codex/nooir-crosspoint-hardware-foundation-feasibility-20261127.
+- Base SDK gitlink: 958720659ea289ae325e83db20049d0ea844800d.
+- S3 SDK gitlink: 4d01f71ec5f322987cad4a309684ae2f6f6dc047, published on toshio2011/freeink-sdk branch codex/nooir-s3-capability-20261201; it corresponds to local SDK commit 241820166e4cfd120e969ead80e31d70e284c946. The parent gitlink already pins this exact revision.
+- Reproducible Linux build steps, environment variables, profile names, outputs, and safeguards are in [docs/S3_CLOUD_BUILD.md](docs/S3_CLOUD_BUILD.md). Use pioarduino 6.2.0.post1 and semantic-version 2.10.0 with Python 3.12; do not substitute standard PlatformIO Core 6.2.0. The pioarduino platform URL is pinned at release 55.03.37 in platformio.ini.
+- The Cloud build itself has not yet been run. No local build was started for this transition. D: build tools, caches, WSL ext4 image, simulator launchers, SD cards, firmware artifacts, logs, and test evidence remain preserved. D: currently has approximately 5.42 GB free.
+
+### Latest firmware evidence: candidate-06 Pro
+
+- X4 Pro BLE experimental BIN: 6,145,936 bytes, SHA-256 22e69b1230a8cffcf00c3f44e2ff3943ba07d3de0b76d22ca6b172c9630227f3.
+- Matching ELF: 102,923,492 bytes, SHA-256 73e1130444217ec63939e72b71bdfc98b0503fef053526010649ac573a6dba1e.
+- App slot use: 6,145,402 / 6,553,600 bytes (93.8%); RAM 99,164 / 327,680 (30.3%); DIRAM 184,426 / 341,760 (53.96%); IRAM 16,384 / 16,384 (100%).
+- The build uses board esp32-s3-devkitc1-n16r8, 16 MiB DIO flash at 80 MHz, 8 MiB OPI PSRAM, unchanged partition table SHA-256 98e02c50532c388d85cc3b7c96d004142dc713b23368d293c881ecdcb419e44e. It was produced from dirty source at commit a813188726288d2efb28e78e099cd5c49eae55aa; its exporter sidecar records source-delta SHA-256 d6340f27a7ce52882404dbb2364c50c9d8687bace54ba2e66f1f173232a5fcc1. It remains experimental, app-only, flash_performed=false and is_for_flashing=false.
+- The exact build log and hash, matching ELF, app sidecar, QEMU-only flash image, QEMU report, serial evidence, screenshot, and focused host test record are documented in [docs/validation/S3_NATIVE_FONT_CANDIDATE06_2026-12-02.md](docs/validation/S3_NATIVE_FONT_CANDIDATE06_2026-12-02.md). Candidate-06 runs under D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\milestones\s3-font-psram-20261202\candidate-06; do not replace it.
+
+The exact X4 Pro QEMU 0.9.2 X4 Pro machine run passed 18/18 Reader steps. DejaVu Sans TTF loaded and rendered the first page, a next page rendered, and Reader exit returned to RecentBooks. Render totals were 2,247 ms and 1,447 ms; median 1,847 ms, with display refresh dominating. The 64 KiB PSRAM glyph cache logged 13,698 hits, 55 misses/inserts, and no evictions. Stack high-water left 7,624 bytes free from the 16 KiB Reader render stack. The QEMU serial log includes the absent virtual IMU, a minimal settings fixture migration/save failure, and a sample EPUB missing-TOC warning. Reader progress persistence after restart is not claimed.
+
+### Classic result and current implementation boundary
+
+The candidate-06 Classic build attempt stopped during compilation because D: was full at that time; it produced no BIN/ELF and did not alter prior Classic pairs. The failure log is retained locally and its hash is recorded in the validation evidence document. Use Codex Cloud for the next paired Pro/Classic build; do not rerun large local builds.
+
+Native TTF discovery/loading now feeds FreeInk FtFont/FontChain into Nooir's EpdFont/GfxRenderer path; layout uses FreeType glyph metrics, the bounded PSRAM cache is active, and the selected TTF completed Pro QEMU first-page and next-page rendering. Existing cpfont support remains. Static OTF was discovered by extension but has not been runtime-verified. Publisher EPUB fonts, native UI fallback, comprehensive font-family/size UX, Dark Mode/Text Darkness, and physical PSRAM allocation remain open. Pro touch drawers remain adapters only until the shared 1.6.8 ReaderSettingsDrawerModel is available; Classic remains touchless.
+
+### Physical validation still required
+
+No physical Pro or Classic was flashed. Before any future firmware write: establish exact model and hardware revision; capture and verify a full stock firmware/partition backup; independently validate a recovery route and external recovery media; confirm device-specific panel, touch/buttons, SDMMC, flash/PSRAM, power/sleep, BLE and USB behavior; then request separate flashing approval. Keep NOOIR_DISABLE_FIRMWARE_FLASHING=1 and NOOIR_EXPERIMENTAL_DEVICE_BUILD=1 enabled. No stable merge, firmware release, or deployment is authorized.
+
+Local-only simulator files with absolute D:/WSL paths remain preserved but are excluded from the Cloud branch: tools/simulator-launchers/Build-Simulators-Once.bat and tools/simulator-launchers/build-simulators-ext4.sh. Raw build logs remain on D:; the published validation folder contains the firmware sidecar, sanitized serial log, QEMU script and screenshot. They can be reviewed locally through their hashes in the evidence report.
+
+---
+## 2026-12-02 — S3 FontChain and bounded font-memory build checkpoint
+
+**Workstream status: ACTIVE.** This checkpoint supersedes the 2026-12-01 note that no firmware build had been attempted for the native-font allocator branch. The reproducible D: PlatformIO wrapper is working: PlatformIO Core `6.2.0.post1`, `semantic_version` available, pinned package home under `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\platformio-home-native-pinned-20261130`, Espressif32 `55.3.37`, Arduino-ESP32 `3.3.7` / ESP-IDF `5.5.2`, esptool `5.1.2`, Xtensa `14.2.0+20251107`. `D:\npio` remains unchanged at Core `6.1.19`.
+
+### Implementation and validation
+
+- `FreeInkRasterEpdAdapter` now accepts either one `RasterFont` or a style-aware FreeInk `FontChain`. Its callbacks route glyph coverage, metrics, rasterization, kerning and ligatures through Nooir's `EpdFont` interface; the 8-bit FreeInk coverage is converted into the existing 2-bit EPD bitmap format using caller-owned bounded storage. The pinned SDK's `FontChain` and TtfFont implementation are linked in the focused host target. This is renderer-adapter integration, **not** a completed native-font feature: no TTF/OTF discovery, file loader, selection UI, embedded EPUB font path, UI fallback policy, or glyph cache uses it yet. Existing `.cpfont` behavior is unchanged.
+- `FreeInkFontMemory` installs a process-wide FreeType allocation callback before any `FtFont` initialization in the S3 display/font setup. Each allocation is bounded by separate PSRAM free/largest-block reserves and a 24 KiB internal-heap reserve; it uses byte-addressable PSRAM first with safe internal fallback, and allocate-copy-free growth so the temporary peak is also checked. It does not touch DMA, framebuffer, stack, or other hardware buffers. Both S3 firmware environments compiled this path. **No FtFont instance has been created at runtime**, so actual allocator placement, fragmentation, and runtime memory use remain unverified.
+- Focused host coverage passed **8/8** (FreeInk EPD adapter + S3 memory policy), log `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\logs\native-font-20261202\fontchain-and-allocator-policy-test-01.log`, SHA-256 `645e85c00880fd905a73da936428069821e9200ce30edb5a9a299676985c18f6`.
+- Pro and Classic firmware builds both succeeded with their separate BLE-enabled S3 environments. Each is ESP32-S3 DevKitC-1 N16R8, 16 MiB DIO flash at 80 MHz, 8 MiB OPI PSRAM, unchanged app slot `0x640000` bytes and partition-table SHA-256 `98e02c50532c388d85cc3b7c96d004142dc713b23368d293c881ecdcb419e44e`. Both manifests say app-only, experimental, `flash_performed=false`, `is_for_flashing=false`, and `physical_validation=pending`.
+
+| Device / profile | BIN (bytes, SHA-256) | Matching ELF (bytes, SHA-256) | Build result and static memory |
+|---|---|---|---|
+| X4 Pro / `nooir167_x4pro_ble_exp` | `6,069,776`; `cadf2693f5f01624dfd54cb5be420a49348c530ee83bb3e45352ebf3d149586b` | `101,676,592`; `698f73fb61d77290137d0a9cd6b10a90683e316fb105a6d377431c1a2c8cd311` | SUCCESS, 8:57; RAM `99,132/327,680` (30.3%); Flash `6,069,230/6,553,600` (92.6%); DIRAM `184,394/341,760` (53.95%); IRAM `16,384/16,384` (100%). |
+| X4 Classic / `nooir167_x4classic_ble_exp` | `6,060,144`; `de0f5ec6ec2cc4cdf33fdf4a2e84a1e6abbe55b88fb1a73305625683c0d1db31` | `101,329,096`; `0dcd57f08a3621727cf1a08678c896aa2b65a1800d1a3c6b5e5e8baac5384015` | SUCCESS, 7:58; RAM `98,988/327,680` (30.2%); Flash `6,059,611/6,553,600` (92.5%); DIRAM `183,775/341,760` (53.77%); IRAM `16,384/16,384` (100%). |
+
+The build logs are `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\logs\s3-font-psram-20261202\x4pro-ble-font-psram-build-01.log` (SHA-256 `223d6aa4ad0a181feb7f2c5e41114a8d5aee417fcf5fbf1ab8e01777052ae0a2`) and `...\x4classic-ble-font-psram-build-01.log` (SHA-256 `462633a90ebda1ad90fa33804cd37ddb31e54a95ceb8d076a36f55eb1811caba`). Existing warnings include Arduino `FILE_READ`/`FILE_WRITE` macro redefinitions and explicit-`Rect` aggregate initialization; both builds linked successfully. App images use 92.5–92.6% of the app slot. IRAM was already at 100% in the prior BLE checkpoints and remains at 100%; this needs continued attention before adding more code.
+
+The Dec 1 BLE-enabled pairs were re-hashed and remain unchanged: Pro BIN/ELF `83150d07b2d8f78362959564ecfbfcd1bbafb2c0dea1b8342499ddae56397205` / `9289cf5916a1e837d5805a30708965acdd5e365832f283c9a5528d0d3096e8ec`; Classic `10719a315a977788b8a6cd23bf593d4dff8011757ad7d6123bf1e3e1e5247b7c` / `97a207a535b0f17345f253470c29361bd6280ea01c41875d4d4a630aa5ad629d`. New outputs are preserved separately under `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\milestones\s3-font-psram-20261202\candidate-01\`; do not replace the older candidates.
+
+Build-sidecar `source_commit` is `a813188726288d2efb28e78e099cd5c49eae55aa`; the build captured its then-dirty source list and source-delta hash `bd1dc3df7b9bb3a0af2bf69d73896b26fc44ca54b825d3309f391f76894046d5`. This checkpoint's source manifest records the exact post-build source hashes; the build was not produced from a clean committed tree. The only source cleanup after compilation restored four malformed punctuation marks in comments; firmware behavior and generated bytes are unaffected.
+
+### Still open / next work
+
+1. Integrate FreeInk `FtFont`/FontChain instances into the existing SD font registry and reader-font owner lifecycle behind the S3 capability gate. Reuse existing Nooir font-family selection and preserve `.cpfont`; do not introduce a duplicate shared typography model. Add supported static TTF/OTF file handling only after bounded streaming, fallback and cleanup behavior are verified. Publisher EPUB fonts, UI fallback, scalable settings convergence, dark-mode/text-darkness interaction, and glyph caching remain pending.
+2. Keep Pro touch work on the device-specific adapter side and wait for the shared 1.6.8 `ReaderSettingsDrawerModel` before wiring drawers, live preview, sliders or actions. Do not create another settings/action model. Classic remains touchless and button-driven.
+3. Validate native font cold/warm rendering and internal/PSRAM high-water separately after a real font loader exists. Continue the IRAM budget, BLE/USB MSC/Wi-Fi/SDMMC coordination and sleep-lifecycle review. Do not repeat the previous QEMU/SDL2 runs: these new BINs have not been run in an emulator.
+
+No physical device was flashed. No firmware was released, merged or deployed. Firmware update and recovery safeguards remain enabled; stock backup/recovery and all Pro/Classic physical panel, touch/button, SDMMC, PSRAM, frontlight, BLE/USB, sleep/wake and power behavior remain unverified.
+
+---
+
 ## 2026-12-01 — S3 native-font rendering-path checkpoint
 
 **Workstream status: ACTIVE - resumed 2026-12-02.**
@@ -1425,3 +1492,44 @@ After switching the new header to standard fixed-width integer names and adding 
 ### Native font raster bridge groundwork
 
 `src/util/S3RasterGlyphAdapter.h` adds an allocation-free conversion from FreeInkFont-style 8-bit glyph coverage to the existing packed 2-bit `EpdFont` bitmap order. It bounds dimensions to `EpdGlyph` limits, validates caller-owned capacity before writing, and leaves the current `.cpfont` renderer untouched. Combined focused tests passed **10/10** (three memory-policy, four drawer-policy, three raster packing tests). Log: `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\logs\priority1-20261201\s3-font-gesture-memory-tests-04.log`; SHA-256 `f7087444caebf788c12aa60c983637654fccaab559b4493137558d286fecd7cd`. This helper is not yet called by `GfxRenderer` and does not implement TTF/OTF discovery, embedded-font decoding, layout metrics, fallback, or a glyph cache. No firmware build or font timing measurement was made.
+## 2026-12-02 — Candidate-03 native font loader and S3 allocator checkpoint
+
+**Workstream status: ACTIVE.** The authoritative checkout remains `D:\fatiha\side\_worktrees\nooir-hardware-foundation-feasibility-20261127`, branch `codex/nooir-crosspoint-hardware-foundation-feasibility-20261127`, base commit `a813188726288d2efb28e78e099cd5c49eae55aa`. PlatformIO ran through `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\tooling\platformio\run-pio-core-6.2.ps1`; `--version` verified Core `6.2.0.post1` (verification log SHA-256 `334619178c993fcdfa5aed6cfab2ff25170bb945655fd293055938fcf7d9db3b`). It uses the pinned D: package home; `D:\npio` Core 6.1.19 and the shared toolchains were not changed.
+
+### Implementation completed in source
+
+- FreeInk `FtFont` is now connected to the existing SD font registry, family selection, `SdCardFontManager` owner lifecycle, runtime `EpdFontFamily`, and Reader font path behind `FREEINK_CAP_NATIVE_FONTS`. It discovers `.ttf` and static `.otf` files in an existing font-family directory. A `.cpfont` family takes precedence when both formats are present. Native faces are streamed from the SD card through one retained `HalFile`, limited to 24 MiB, inspected before initialization, and released when the Reader font owner is released.
+- Existing Reader size choices map to scalable 12/14/16/18 pt faces at the current 150-DPI convention. Four regular/bold/italic/bold-italic style adapters share one bounded 16 KiB glyph workspace. GSUB and GPOS budgets are capped at 64 KiB and 128 KiB. Font discovery and native face initialization remain lazy until Reader entry; Home does not retain an open native font file.
+- The FreeInk allocator preserves 64 KiB PSRAM free space, a 16 KiB largest-block margin, and a 24 KiB internal-heap reserve. If a PSRAM workspace allocation loses a race after the policy snapshot, it now rechecks and may fall back to internal RAM only when the same reserve and contiguous-block bounds still pass. It does not redirect DMA, framebuffer, stack, or SDK hardware allocations.
+- The native-font manager field and call sites are now compile-time gated, so C3 builds do not carry the S3 native-family pointer in `LoadedFont`. This small C3-layout isolation was added after candidate-03 was built; the S3 capability macro is enabled in both candidate profiles, so this guard does not change their effective compiled code. No C3 firmware build was performed.
+- Existing `.cpfont` behavior and built-in fallback remain. No proprietary or third-party font assets were added.
+
+Focused host validation passed **9/9** for S3 memory policy and FreeInk raster adapter behavior. This validates policy boundaries and the rendering adapter, not SD streaming or runtime `FtFont` initialization. Build log: `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\logs\native-font-20261202\font-workspace-fallback-test-02.log`, SHA-256 `7dd9ecdb48a291c6b3fd7ad05dd8bb10c075a2aad1ed77379fc9fa84d8ff85d5`; target build log SHA-256 `48296025871afa997b367e10a8343d018a7417617e5dccc73f1e3683be0f259c`.
+
+### Fresh candidate-03 firmware
+
+Both BLE-enabled device profiles compiled successfully with the same pinned toolchain: Espressif32 `55.3.37`, Arduino-ESP32 `3.3.7` / ESP-IDF libraries `5.5.0+sha.87912cd291`, esptool `5.1.2`, Xtensa `14.2.0+20251107`. Profiles remain separate: `nooir167_x4pro_ble_exp` enables Pro touch/frontlight/warmth; `nooir167_x4classic_ble_exp` remains touchless and without lighting. Both target ESP32-S3 DevKitC-1 N16R8, 16 MiB DIO flash at 80 MHz, 8 MiB OPI PSRAM, and the unchanged `0x640000` app slot / partition SHA-256 `98e02c50532c388d85cc3b7c96d004142dc713b23368d293c881ecdcb419e44e`.
+
+| Device / environment | BIN size and SHA-256 | Matching ELF size and SHA-256 | Static build use |
+|---|---|---|---|
+| Pro / `nooir167_x4pro_ble_exp` | 6,144,256 bytes; `28c9a400f40b038be4e7907a4492254ec7c5d0970caece176832c541799aa028` | 102,894,100 bytes; `48ab8495545c6ecf1ba80393dc33c17046f3f16ad1fca6c14ade5fabb84f83a0` | SUCCESS 125.14 s; RAM 99,148/327,680 (30.3%); flash 6,143,722/6,553,600 (93.7%); DIRAM 184,410/341,760 (53.96%); IRAM 16,384/16,384 (100%). |
+| Classic / `nooir167_x4classic_ble_exp` | 6,135,008 bytes; `475381fcee8446574c6ed44cdf6eb16806b618e081c500de0ef2b63c5168b08c` | 102,550,832 bytes; `99008c9fafb032513f73832782d671b4ad7dc5f91b86719420907c73f46182d7` | SUCCESS 139.00 s; RAM 99,004/327,680 (30.2%); flash 6,134,475/6,553,600 (93.6%); DIRAM 183,791/341,760 (53.78%); IRAM 16,384/16,384 (100%). |
+
+The matching app-only BIN/ELF pairs and exporter manifests are preserved under `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\milestones\s3-font-psram-20261202\candidate-03\`. The BIN manifests hash to Pro `a4d6dd6ad702decb349fe02b15a88a7e8cedc44c64a79e65450a2f22319d6bbe` and Classic `5471c01d4e067a313cc2c9ebc4ecde2e1460520bfe640647ee52a086f1de87f0`. Pro build log `...\logs\native-font-20261202\x4pro-ble-font-psram-build-04.log` SHA-256 `e8159b7f454b7f4a34cb5c1f680372c0489a85895240b50d112b4cdf4614291d`; Classic build log `...\x4classic-ble-font-psram-build-04.log` SHA-256 `8ee7379ee1d67bdb36538ecf4fd1cfd646e17106d58ab83c12ba2237377b8277`.
+
+The exporter sidecars report source commit `a813188726288d2efb28e78e099cd5c49eae55aa`, a dirty source tree, and the then-current source-delta SHA-256 `3c30f98f02a6bb30d2cd38fb66705b0190a1d01a27062d7a39a73a1c675407b5`. This manifest is historical build-input evidence; the new source-delta entry below reconciles the native loader, allocator fallback, source hashes, and candidate-03 outputs. Sidecars classify both files as ESP32-S3 application-only, experimental, `flash_performed=false`, `is_for_flashing=false`, with physical validation pending. They are not physical-flash images.
+
+Existing candidate-01 and candidate-02 BIN/ELF pairs were independently re-hashed and match their prior handoff values; they remain unchanged. Candidate-03 has **not** been run in QEMU or SDL2. Prior Pro QEMU Reader checkpoints and Classic SDL2 results remain tied to their recorded older firmware/source revisions. No physical device was tested or flashed.
+
+Warnings retained in the build logs: existing SdFat/Arduino `FILE_READ` and `FILE_WRITE` macro redefinitions, the unrelated `nooir_version` option warning, and the Windows long-path-support notice. Neither build reported a compile/link error. IRAM is fully occupied in both profiles and remains a hardware-safety/performance concern; static RAM figures do not report runtime PSRAM, largest free block, minimum heap, or stack high-water.
+
+### Remaining work and restart order
+
+1. Run a controlled TTF/static OTF runtime test against a known redistributable fixture on a disposable virtual SD, checking discovery, invalid-file rejection, Reader layout, missing glyph fallback, close/reopen, and font-owner release. Record actual internal/PSRAM free and largest blocks before/after; candidate-03 has not exercised an `FtFont` instance.
+2. Add embedded EPUB font handling, a general UI fallback chain, glyph caching, single-pass alpha/text-darkness integration, and a user-facing native-family workflow only after bounded runtime and licensing checks. Preserve `.cpfont` and the existing shared settings model.
+3. Keep the Pro drawer adapter input-only until the shared 1.6.8 `ReaderSettingsDrawerModel` stabilizes. It currently exists as uncommitted work in a separate 1.6.8 worktree and is not in this branch. Do not copy that model or its settings UI here. Classic remains touchless.
+4. Review map attribution for the 100% IRAM use before adding BLE, font, touch, or synchronization code. Then perform focused BLE suspend/resume + USB MSC ownership and radio/SDMMC/render/sleep lifecycle checks. Do not repeat completed QEMU/SDL2 tests without a concrete change that they exercise.
+
+No physical firmware write, public release, stable merge, or deployment occurred. OTA and SD firmware-write safeguards remain enabled. Safe stock backup and an independently validated recovery route are still prerequisites to any separately approved physical write.
+
+---

@@ -30,7 +30,7 @@ void EpdFont::getTextBounds(const char* string, const int startX, const int star
       cp = applyLigatures(cp, string);
     }
 
-    const EpdGlyph* glyph = getGlyph(cp);
+    const EpdGlyph* glyph = getGlyphMetrics(cp);
     if (!glyph) {
       // Keep cursor movement stable when a base glyph is missing, but don't attach subsequent
       // combining marks to stale base metrics.
@@ -207,6 +207,25 @@ const EpdGlyph* EpdFont::getGlyph(const uint32_t cp) const {
   if (cp != REPLACEMENT_GLYPH) {
     return getGlyph(REPLACEMENT_GLYPH);
   }
+  return nullptr;
+}
+
+const EpdGlyph* EpdFont::getGlyphMetrics(const uint32_t cp) const {
+  const int count = data->intervalCount;
+  if (count > 0) {
+    const EpdUnicodeInterval* intervals = data->intervals;
+    const auto* end = intervals + count;
+    const auto it = std::upper_bound(
+        intervals, end, cp, [](uint32_t value, const EpdUnicodeInterval& interval) { return value < interval.first; });
+    if (it != intervals) {
+      const auto& interval = *(it - 1);
+      if (cp <= interval.last) return &data->glyph[interval.offset + (cp - interval.first)];
+    }
+  }
+
+  if (!data->glyphMetricsHandler) return getGlyph(cp);
+  if (const EpdGlyph* metrics = data->glyphMetricsHandler(data->glyphMissCtx, cp)) return metrics;
+  if (cp != REPLACEMENT_GLYPH) return getGlyphMetrics(REPLACEMENT_GLYPH);
   return nullptr;
 }
 

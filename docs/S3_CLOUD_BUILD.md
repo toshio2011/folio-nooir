@@ -1,0 +1,68 @@
+# Folio Nooir X4 Pro / X4 Classic — Codex Cloud continuation
+
+This document is the Linux build and restart guide for the isolated S3 workstream. The Windows/WSL development environment and all previous firmware artifacts remain on D:. No local build was started for this Cloud handoff.
+
+## Repository and immutable inputs
+
+- Repository: https://github.com/toshio2011/folio-nooir
+- Development branch: codex/nooir-crosspoint-hardware-foundation-feasibility-20261127
+- Check out the exact checkpoint commit reported with this handoff; do not use a later branch tip if new commits have appeared.
+- Previous root commit before this publication: a813188726288d2efb28e78e099cd5c49eae55aa
+- The parent repository pins the S3 SDK as a gitlink. Do not advance the submodule to its branch tip.
+- Base SDK gitlink: 958720659ea289ae325e83db20049d0ea844800d.
+- S3 SDK gitlink: 4d01f71ec5f322987cad4a309684ae2f6f6dc047. This is the published user-fork commit corresponding to local SDK commit 241820166e4cfd120e969ead80e31d70e284c946, on branch codex/nooir-s3-capability-20261201.
+- Both SDK submodules use https://github.com/toshio2011/freeink-sdk.git. The parent commit records the exact trees; use git submodule update rather than manually changing either SDK.
+
+## Linux environment
+
+Use a Linux-native checkout and filesystem in Codex Cloud. Do not build through a Windows-mounted D: path or use the local WSL/ext4 simulator helper.
+
+The tested Windows environment reported Python 3.12.10, pioarduino Core 6.2.0.post1, and semantic-version 2.10.0. Install the same pinned Python packages in an isolated virtual environment. pioarduino is the independent Core fork used for the successful local build; installing the unrelated PyPI platformio 6.2.0 package does not reproduce that Core identity. The pioarduino 6.2.0.post1 package metadata requires Python 3.10 or later:
+- https://pypi.org/project/pioarduino/6.2.0.post1/
+- https://docs.platformio.org/en/stable/core/installation/requirements.html
+
+From the Cloud Linux shell:
+
+~~~bash
+git clone --branch codex/nooir-crosspoint-hardware-foundation-feasibility-20261127 --recurse-submodules https://github.com/toshio2011/folio-nooir.git folio-nooir-s3
+cd folio-nooir-s3
+git checkout <PINNED_CLOUD_COMMIT>
+git submodule sync --recursive
+git submodule update --init --recursive
+
+test "$(git -C freeink-sdk rev-parse HEAD)" = "958720659ea289ae325e83db20049d0ea844800d"
+test "$(git -C freeink-sdk-s3 rev-parse HEAD)" = "4d01f71ec5f322987cad4a309684ae2f6f6dc047"
+
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install "pioarduino==6.2.0.post1" "semantic-version==2.10.0"
+
+mkdir -p .cloud/platformio-home .cloud/tmp
+export PLATFORMIO_CORE_DIR="$PWD/.cloud/platformio-home"
+export TMPDIR="$PWD/.cloud/tmp"
+export TMP="$TMPDIR"
+export TEMP="$TMPDIR"
+
+python -m platformio --version
+python -m platformio run --environment nooir167_x4pro_ble_exp --jobs 2
+python -m platformio run --environment nooir167_x4classic_ble_exp --jobs 2
+
+sha256sum .pio/build/nooir167_x4pro_ble_exp/firmware.bin .pio/build/nooir167_x4pro_ble_exp/firmware.elf
+sha256sum .pio/build/nooir167_x4classic_ble_exp/firmware.bin .pio/build/nooir167_x4classic_ble_exp/firmware.elf
+~~~
+
+Expected Core output is 6.2.0.post1. The build profiles fetch pioarduino Espressif32 release 55.03.37 from the immutable URL in platformio.ini and use Arduino-ESP32 3.3.7 / ESP-IDF 5.5.2, esptool 5.1.2, and Xtensa 14.2.0+20251107. The S3 board profile is esp32-s3-devkitc1-n16r8 with 16 MiB DIO flash at 80 MHz, 8 MiB OPI PSRAM, and the unchanged 6,553,600-byte application slot.
+
+The profiles retain FREEINK_CAP_NATIVE_FONTS=1, the device-specific X4PRO/X4CLASSIC identity, and both firmware-write safeguards: NOOIR_DISABLE_FIRMWARE_FLASHING=1 and NOOIR_EXPERIMENTAL_DEVICE_BUILD=1. The BLE experimental profiles use nooir167_x4pro_ble_exp and nooir167_x4classic_ble_exp. Run plain build commands only; do not add upload, program, erase, or uploadfs targets. Build outputs are experimental app images and are not physical-flash candidates.
+
+The Cloud build has not yet been run. Candidate-06 is a local Pro artifact built from a dirty tree at the previous root commit; its sidecar records the source-delta manifest SHA used at build time. Build both profiles in Cloud for a fresh paired result, and record the resulting source commit, source state, package versions, logs, memory report, file sizes, and hashes. Do not overwrite or rename any preserved D: candidate.
+
+## Current implementation and known gaps
+
+The S3 path now discovers a native .ttf or .otf in an SD font-family directory and streams the selected face through FreeInk FtFont/FontChain into Nooir's existing EpdFont/GfxRenderer path. Existing .cpfont loading remains available. Layout uses FreeType metrics without rasterizing every measured character. A bounded 64 KiB PSRAM glyph LRU is optional; workspace fallback continues to render when the cache is unavailable or a glyph is too large. Reader sizes map to 12, 14, 16, and 18 points.
+
+Candidate-06 proves selected DejaVu Sans TTF loading, first-page rendering, next-page rendering, Reader exit, cache activity, and memory telemetry in Pro QEMU. It does not prove static OTF rendering, publisher-embedded EPUB fonts, native UI fallback fonts, dark-mode/text-darkness integration, BLE/USB/Wi-Fi coexistence, physical PSRAM behavior, or hardware performance. Classic has no firmware-execution QEMU machine. The Pro Reader drawer still waits for the shared 1.6.8 ReaderSettingsDrawerModel; Classic remains touchless and button-driven.
+
+## Cloud continuation prompt
+
+Use the exact commit from the handoff response in place of PINNED_CLOUD_COMMIT. Start by reading PORT_HANDOFF.md, PORT_SOURCE_DELTA.json, ROADMAP.md, and this guide. Preserve candidate-06 and all prior local artifacts. Build and hash both S3 profiles only in Codex Cloud. Do not flash hardware, merge to stable, release, publish firmware, or weaken firmware-write safeguards. Continue native font compatibility and Pro touch adapters without duplicating shared 1.6.8 settings models. Record untested physical requirements explicitly.

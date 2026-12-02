@@ -1,0 +1,302 @@
+$ qemu-system-xtensa.exe -L $NOOIR_D_ROOT\_c-side-migration-20261110\_isolated_nooir_x4_pro_classic_v166\diagnostics\eink-qemu-0.9.2\qemu\bin\../share/qemu -machine x4pro,panel=uc8279-68 -icount shift=0,sleep=on -global uc8179.ghosting=off -global uc8179.animate=off -global x4pro-keys.power-boot-ms=50000 -drive file=$NOOIR_D_ROOT\_builds\nooir-hardware-foundation-20261127\tmp\qemu-candidate06-native-font-reader\eink-qemu-IgGCMH\flash.bin,if=mtd,format=raw -drive file=$NOOIR_D_ROOT\_builds\nooir-hardware-foundation-20261127\milestones\s3-font-psram-20261202\candidate-06\qemu-only\pro-native-font-reader-glyphcache-run01\card.img,if=sd,format=raw,id=sd-card -chardev stdio,id=cdc,mux=off -serial null -global driver=misc.esp32s3.usb_serial_jtag,property=chardev,value=cdc -chardev socket,id=qmp,host=127.0.0.1,port=64992 -object monitor-qmp,id=qmp-monitor,chardev=qmp -display eink,addr=127.0.0.1:64993 -nic hubport,hubid=0,model=esp32_wifi -global esp32_wifi.access-points=off -object guest-clock,id=eink-clock -rtc base=2026-01-01T09:00:00,clock=vm -icount sleep=off
+Adding SPI flash device
+$NOOIR_D_ROOT\_c-side-migration-20261110\_isolated_nooir_x4_pro_classic_v166\diagnostics\eink-qemu-0.9.2\qemu\bin\qemu-system-xtensa.exe: warning: hub 0 is not connected to host network
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0x4 (SPI_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0xfb0
+load:0x403c8700,len:0xaf4
+load:0x403cb700,len:0x2e34
+entry 0x403c8898
+[933] [XTDET] NVS hw_calib/screenType: not set
+[1052] [XTDET] bus probe VER=00 0F 68 01 00 FLG=13 -> UltraChip
+[1052] [XTDET] MTP[0x000..0x02F]: A5 A5 1F 20 25 25 3C 00 97 02 02 03 20 02 58 00 00 00 00 00 00 00 00 0F 00 00 68 01 00 00 00 00 00 00 00 00 00 00 00 00 05 0A 0F 14 50 5F 64 7F
+[1053] [XTDET] promoted SSD1677 -> UC8279 800x480 (LUT_VER=68)
+[1222] [ERR] [GYR] SDK IMU not found
+[1222] [INF] [CLK] SDK RTC found[1222] [INF] [MAIN] Hardware detect: X4 Pro
+[1456] [SD] SDMMC card mounted
+[1458] [INF] [PERSIST] settings_candidate=main exists=1 read=1 parse=1 validation=1
+[1458] [INF] [PERSIST] settings_source=main
+[1458] [INF] [PERSIST] settings_candidates main=valid bak=not_checked tmp=not_checked selected=main
+[1462] [DBG] [CPS] Resaving settings to update format
+[1462] [DBG] [CPS] Settings loaded from file
+[1498] [INF] [PERSIST] settings_save_phase=temp_validation read=1 parse=1 validation=0
+[1498] [ERR] [PERSIST] settings_save_phase=temp_validation_failed
+[1506] [INF] [PERSIST] save_result=failed elapsed_us=43708 bytes=2417
+[1506] [ERR] [PERSIST] Failed to resave /.crosspoint/settings.json after format update
+[1516] [INF] [RBS] load_candidate=primary result=missing
+[1518] [INF] [RBS] load_candidate=backup result=missing
+[1520] [INF] [RBS] load_candidate=temporary result=missing
+[1520] [INF] [RBS] load_result=missing_first_boot count=0 writes=allowed
+[1520] [INF] [RBS] boot_load=missing_first_boot count=0 free=219568 largest=172020
+[1539] [DBG] [UI] Using Folio Nooir theme
+[1539] [DBG] [MAIN] Verifying power button press duration
+[1558] [INF] [FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+[1558] [INF] [FrontlightMgr] begin: attached gpio=8 warm=9 ok=1
+[1558] [INF] [FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+[1558] [INF] [FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+[1559] [INF] [LIGHT] X4 Pro frontlight: 60% warm=50% off
+[1559] [DBG] [MAIN] Starting CrossPoint version 1.6.7-x4p-ble-exp-no-flash
+[1639] [DBG] [MAIN] Display initialized
+[1642] [DBG] [SDREG] Found family: DejaVuSans (0 files) in /.fonts
+[1643] [DBG] [SDREG] Fonts directory not found: /fonts
+[1643] [DBG] [SDREG] Discovery complete: 1 families
+[1643] [INF] [SDFS] Deferred scalable family until Reader entry: DejaVuSans
+[1643] [DBG] [SDFS] SD font system ready (1 families discovered)
+[1643] [DBG] [MAIN] Fonts setup
+[1643] [DBG] [ACT] Entering activity: Boot
+[1651] [INF] [UIFONT] render role=small_8pt style=regular source=built_in_fallback requested_id=674098198 mapped_id=674098198
+[1652] [DBG] [GFX] Time = 9 ms from clearScreen to displayBuffer
+[1799]   Wait complete:  8279x4_PON (40 ms)
+[3128]   Wait complete:  8279x4_DRF (1329 ms)
+[50082] [INF] [MEM] activity=Boot free=199164 total=277580 minFree=198884 largest=155636 bleRunning=0 bleConnected=0
+[50082] [DBG] [ACT] Exiting activity: Boot
+[50083] [DBG] [ACT] Entering activity: RecentBooks
+[50083] [INF] [SHELF] stage=onEnter_ready duration_us=414 store_result=missing_first_boot store_records=0 view_records=0 visible=0 tab=1 filtered_empty=0 free=199312 largest=155636
+[50083] [INF] [SHELF] stage=on_enter_view store_result=missing_first_boot store_records=0 view_records=0 visible=0 selected=0 tab=1 empty_reason=no_records
+[50084] [SHELF] Failed to open file for reading: /.crosspoint/folio_home.bin
+[50084] [INF] [SHELF] stage=snapshot_restore_invalidated theme=4 layout=0 reason=snapshot_missing
+[50084] [INF] [SHELF] stage=on_enter_snapshot_invalidated reason=snapshot_missing
+[50084] [INF] [SHELF] stage=on_enter_snapshot_invalidated store_result=missing_first_boot store_records=0 view_records=0 visible=0 selected=0 tab=1 empty_reason=no_records
+[50086] [INF] [UIFONT] render role=ui_10pt style=regular source=built_in_fallback requested_id=22918846 mapped_id=22918846
+[50086] [INF] [UIFONT] render role=ui_10pt style=bold source=built_in_fallback requested_id=22918846 mapped_id=22918846
+[50175] [INF] [SHELF] render_ready theme=Main layout=0 reason=initial cpu_us=90444 free=199288 largest=155636
+[50175] [INF] [SHELFPERF] theme=Main layout=0 reason=initial total_us=90444
+[50175] [DBG] [GFX] Time = 91 ms from clearScreen to displayBuffer
+[50175] [INF] [SHELF] render_before_refresh reason=initial draw_ms=91 mode=fast
+[50714]   Wait complete:  8279x4_DRF (483 ms)
+[50769] [INF] [STACK] activity=RecentBooks render_stack_high_water_bytes=11772
+[50769] [DBG] [LOOP] New max loop duration: 676 ms (activity: 676 ms)
+[51428] [INF] [SHELF] stage=on_exit_view store_result=missing_first_boot store_records=0 view_records=0 visible=0 selected=0 tab=1 empty_reason=no_records
+[51428] [INF] [HEAPSHAPE] stage=recentbooks_transition_before_release books=0 capacity=0 bytes=0 free=197236 largest=155636
+[51428] [DBG] [ACT] Exiting activity: RecentBooks
+[51428] [INF] [HEAPSHAPE] stage=recentbooks_transition_after_release free=197236 largest=155636
+[51428] [DBG] [ACT] Entering activity: FolioLibrary
+[51437] [INF] [UIFONT] render role=ui_12pt style=regular source=built_in_fallback requested_id=1635686837 mapped_id=1635686837
+[51442] [INF] [UIFONT] render role=small_8pt style=bold source=built_in_fallback requested_id=674098198 mapped_id=674098198
+[51447] [DBG] [GFX] Time = 18 ms from clearScreen to displayBuffer
+[51986]   Wait complete:  8279x4_DRF (483 ms)
+[52067] [DBG] [GFX] Time = 17 ms from clearScreen to displayBuffer
+[52607]   Wait complete:  8279x4_DRF (483 ms)
+[52941] [BMC] Failed to open file for reading: /.crosspoint/epub_2143049416/metadata.bin
+[52942] [BMC] Failed to open file for reading: /.crosspoint/epub_2143049416/book.bin
+[52943] [BookCache] Failed to open file for reading: /.crosspoint/epub_2143049416/thumb_220.bmp
+[52969] [DBG] [GFX] Time = 25 ms from clearScreen to displayBuffer
+[53509]   Wait complete:  8279x4_DRF (483 ms)
+[53563] [DBG] [GFX] Time = 619 ms from clearScreen to displayBuffer
+[54103]   Wait complete:  8279x4_DRF (484 ms)
+[54157] [DBG] [GFX] Time = 1213 ms from clearScreen to displayBuffer
+[54696]   Wait complete:  8279x4_DRF (483 ms)
+[54750] [DBG] [LOOP] New max loop duration: 1806 ms (activity: 1806 ms)
+[54776] [DBG] [GFX] Time = 25 ms from clearScreen to displayBuffer
+[55316]   Wait complete:  8279x4_DRF (484 ms)
+[55370] [DBG] [GFX] Time = 619 ms from clearScreen to displayBuffer
+[55909]   Wait complete:  8279x4_DRF (483 ms)
+[55963] [DBG] [GFX] Time = 1212 ms from clearScreen to displayBuffer
+[56502]   Wait complete:  8279x4_DRF (483 ms)
+[56556] [INF] [LIBMEM] stage=hover_before_loan ms=56556 path=/classic-simulator-multipage-sample.epub free=7870960 largest=7602164 catalog=1/1 vector_bytes=1560 path_capacity=78 preview_capacity=624 dirs=0/0 queues=0/0/0 file_name_buffer=500 framebuffer=
+[56557] [BMC] Failed to open file for reading: /.crosspoint/epub_2143049416/metadata.bin
+[56558] [BMC] Failed to open file for reading: /.crosspoint/epub_2143049416/book.bin
+[56643] [DBG] [ZIP] Decompressed 153 bytes into 221 bytes
+[56643] [DBG] [EBP] Parsing content.opf: OEBPS/content.opf
+[56661] [DBG] [COF] Using fast index for 1 manifest items
+[56662] [DBG] [ZIP] Decompressed 276 bytes into 480 bytes
+[56662] [DBG] [EBP] Successfully parsed content.opf
+[56689] [BookCache] Failed to open file for reading: /.crosspoint/epub_2143049416/thumb_220.bmp
+[56689] [INF] [LIBMEM] stage=hover_inside_loan ms=56689 path=/classic-simulator-multipage-sample.epub free=7870632 largest=7602164 catalog=1/1 vector_bytes=1560 path_capacity=78 preview_capacity=624 dirs=0/0 queues=0/0/0 file_name_buffer=500 framebuffer=
+[56690] [INF] [LIBMEM] stage=hover_after_loan ms=56690 path=/classic-simulator-multipage-sample.epub free=7870632 largest=7602164 catalog=1/1 vector_bytes=1560 path_capacity=78 preview_capacity=624 dirs=0/0 queues=0/0/0 file_name_buffer=500 framebuffer=1
+[56690] [DBG] [PERF] Metadata retrieval book=/classic-simulator-multipage-sample.epub elapsed=134ms
+[56690] [INF] [FLIB] Hover retrieval path=/classic-simulator-multipage-sample.epub metadata=ready thumbnail=missing no_cover=yes
+[56690] [INF] [LIBMEM] stage=hover_complete ms=56690 path=/classic-simulator-multipage-sample.epub free=7870568 largest=7602164 catalog=1/1 vector_bytes=1560 path_capacity=78 preview_capacity=656 dirs=0/0 queues=0/0/0 file_name_buffer=500 framebuffer=1/4
+[56691] [DBG] [LOOP] New max loop duration: 1941 ms (activity: 1941 ms)
+[56696] [FLIB] Failed to open file for reading: /.crosspoint/epub_2143049416/thumb_220.bmp
+[56706] [DBG] [GFX] Time = 15 ms from clearScreen to displayBuffer
+[57245]   Wait complete:  8279x4_DRF (483 ms)
+[57301] [DBG] [ACT] Exiting activity: FolioLibrary
+[57301] [DBG] [ACT] Entering activity: Reader
+[57303] [DBG] [GFX] Time = 612 ms from clearScreen to displayBuffer
+[57843]   Wait complete:  8279x4_DRF (483 ms)
+[58086] [INF] [NATFONT] glyph_cache enabled bytes=65536 slots=64
+[58086] [INF] [NATFONT] Loaded family=DejaVu Sans point=14 pixel=29 bytes=757076 styles=4 gsub_budget=65536 gpos_budget=131072
+[58086] [INF] [SDMGR] Loaded scalable family=DejaVuSans path=/.fonts/DejaVuSans/DejaVuSans.ttf point=14 id=1780696961
+[58087] [DBG] [SDFS] DejaVuSans has no CJK coverage - skipping UI fallback sizes
+[58087] [DBG] [SDFS] Loaded SD font family: DejaVuSans
+[58090] [BookCache] Failed to open file for reading: /.crosspoint/epub_2143049416/thumb_220.bmp
+[58090] [INF] [UIFONT] render role=ui_12pt style=regular source=built_in_fallback requested_id=1635686837 mapped_id=1635686837
+[58091] [DBG] [GFX] Time = 1400 ms from clearScreen to displayBuffer
+[58630]   Wait complete:  8279x4_DRF (483 ms)
+[58684] [DBG] [EBP] Loading ePub: /classic-simulator-multipage-sample.epub
+[58685] [BMC] Failed to open file for reading: /.crosspoint/epub_2143049416/book.bin
+[58686] [DBG] [EBP] Cache not found, building spine/TOC cache
+[58687] [DBG] [BMC] Entering write mode
+[58687] [DBG] [BMC] Beginning content opf pass
+[58698] [DBG] [ZIP] Decompressed 153 bytes into 221 bytes
+[58698] [DBG] [EBP] Parsing content.opf: OEBPS/content.opf
+[58716] [DBG] [COF] Using fast index for 1 manifest items
+[58717] [DBG] [ZIP] Decompressed 276 bytes into 480 bytes
+[58717] [DBG] [EBP] Successfully parsed content.opf
+[58733] [DBG] [EBP] OPF pass completed in 46 ms
+[58733] [DBG] [BMC] Beginning toc pass
+[58738] [ERR] [EBP] Warning: Could not parse any TOC format
+[58739] [DBG] [EBP] TOC pass completed in 6 ms
+[58739] [DBG] [BMC] Wrote 1 spine, 0 TOC entries
+[58746] [DBG] [BMC] Warning: Could not find TOC entry for spine item 0: OEBPS/chapter.xhtml, using title from last section
+[58754] [DBG] [BMC] Successfully built book.bin
+[58754] [DBG] [EBP] buildBookBin completed in 15 ms
+[58754] [DBG] [EBP] Total indexing completed in 67 ms
+[58767] [DBG] [EBP] No CSS files to parse, but CssParser created for inline styles
+[58767] [DBG] [EBP] CSS files to parse: 0
+[58793] [DBG] [CSS] Saved 0 rules to cache
+[58793] [DBG] [EBP] Loaded 0 CSS style rules from 0 files (0 identical duplicates skipped)
+[58797] [DBG] [BMC] Loaded cache data: 1 spine, 0 TOC entries
+[58797] [DBG] [EBP] Loaded ePub: /classic-simulator-multipage-sample.epub
+[58798] [INF] [HEAPSHAPE] stage=reader_transition_before_reader_shell_exit ble_runtime=runtime_off ble_enabled=0 free=192280 largest=147444 min=177216 internal8=192280/147444 dma8=184616/147444
+[58798] [DBG] [ACT] Exiting activity: Reader
+[58798] [INF] [HEAPSHAPE] stage=reader_transition_after_reader_shell_destroyed ble_runtime=runtime_off ble_enabled=0 free=192676 largest=147444 min=177216 internal8=192676/147444 dma8=185012/147444
+[58799] [INF] [HEAPSHAPE] stage=reader_transition_before_epub_reader_enter ble_runtime=runtime_off ble_enabled=0 free=192676 largest=147444 min=177216 internal8=192676/147444 dma8=185012/147444
+[58799] [DBG] [ACT] Entering activity: EpubReader
+[58801] [ERS] Failed to open file for reading: /.crosspoint/epub_2143049416/progress.bin
+[58803] [DBG] [EBP] Core Metadata: cover(0)=, textReference(0)=
+[58823] [INF] [PERSIST] save_profile file=state.json bytes=455 backup_mode=checked encode_us=2861 probe_us=1456 open_us=3054 write_call_us=2548 sync_flush_us=2538 close_us=6
+[58823] [INF] [PERSIST] save_profile_detail file=state.json validation_us=1795 backup_us=0 primary_rename_us=0 temp_rename_us=6084 cleanup_us=1411 total_us=19950
+[58823] [INF] [PERSIST] save_io file=state.json write_calls=2 write_bytes=455 write_max=256 read_calls=2 read_bytes=455 read_max=455
+[58836] [INF] [RBS] save_phase=temp_validated bytes=377
+[58846] [INF] [RBS] save_result=committed bytes=377
+[58846] [INF] [RBS] save_profile file=recent.json bytes=377 backup_mode=checked encode_us=2813 probe_us=2370 open_us=3963 write_call_us=2548 sync_flush_us=2538 close_us=6
+[58846] [INF] [RBS] save_profile_detail file=recent.json validation_us=1731 backup_us=0 primary_rename_us=0 temp_rename_us=8036 cleanup_us=0 total_us=22250
+[58846] [INF] [RBS] save_backup file=recent.json probes=0 collisions=0 probe_us=0 rename_us=0
+[58846] [INF] [RBS] save_io file=recent.json write_calls=2 write_bytes=377 write_max=256 read_calls=2 read_bytes=377 read_max=377
+[58855] [DBG] [CLP] Reader loaded 0 clipping(s)
+[58856] [INF] [HEAPSHAPE] stage=reader_transition_after_epub_reader_enter ble_runtime=runtime_off ble_enabled=0 free=191256 largest=147444 min=177216 internal8=191256/147444 dma8=183592/147444
+[58856] [DBG] [LOOP] New max loop duration: 2156 ms (activity: 2156 ms)
+[58856] [INF] [BLEMEM] stage=reader_pressure tier=0 observed=0 free=191256 largest=147444 recent_min=0 group_request=0 window=0 allocation_failure=0 image_gray=0 cache_glyphs=512 scan_bytes=4096
+[58856] [DBG] [GFX] Time = 2165 ms from clearScreen to displayBuffer
+[59400]   Wait complete:  8279x4_DRF (484 ms)
+[59457] [DBG] [LONGOP] loading_ui=shown op=EPUB_RENDER
+[59457] [DBG] [LONGOP] loading_ui=shown rect=8,8,464,4 placement=top_edge
+[59457] [DBG] [LONGOP] loading_ui_refresh_ms=601ms
+[59458] [INF] [STACK] activity=Reader render_stack_high_water_bytes=11772
+[59458] [DBG] [LONGOP] begin op=EPUB_RENDER stage=preparing
+[59458] [DBG] [LONGOP] stage op=EPUB_RENDER stage=parsing elapsed=0ms
+[59459] [DBG] [ERS] Loading file: OEBPS/chapter.xhtml, index: 0
+[59459] [INF] [SCT] section_deserialize_begin spine=0 pages=0 free=191016 largest=147444
+[59460] [SCT] Failed to open file for reading: /.crosspoint/epub_2143049416/sections/0.bin
+[59460] [INF] [SCT] section_deserialize_fail reason=cache_missing_or_open spine=0 pages=0 free=190920 largest=147444
+[59460] [DBG] [ERS] Cache not found, building...
+[59462] [INF] [SCT] section_build_begin spine=0 pages=0 free=190920 largest=147444
+[59674] [DBG] [ZIP] Decompressed 336 bytes into 4905 bytes
+[59676] [DBG] [SCT] Streamed temp HTML to /.crosspoint/epub_2143049416/html/.tmp_0.html (4905 bytes)
+[59699] [DBG] [CSS] Loaded 0 rules from cache
+[59702] [INF] [SCT] section_build_active spine=0 pages=0 free=183556 largest=139252
+[60082] [INF] [MEM] activity=EpubReader free=176956 total=277580 minFree=176940 largest=131060 bleRunning=0 bleConnected=0
+[60324] [DBG] [SCT] Page 0 processed
+[60637] [DBG] [SCT] Page 1 processed
+[60950] [DBG] [SCT] Page 2 processed
+[61254] [DBG] [SCT] Page 3 processed
+[61548] [DBG] [SCT] Page 4 processed
+[61847] [DBG] [SCT] Page 5 processed
+[62148] [DBG] [SCT] Page 6 processed
+[62360] [DBG] [EHP] Time to parse and build pages: 2658 ms
+[62448] [DBG] [SCT] Page 7 processed
+[62468] [DBG] [SCT] Page 8 processed
+[62491] [INF] [SCT] section_post_persist_before_release spine=0 pages=9 free=186708 largest=131060 lut_cap=128 path_cap=206 css_rules=0 css_buckets=4
+[62491] [INF] [SCT] section_post_persist_after_release spine=0 pages=9 free=190920 largest=147444 free_gain=4212 largest_gain=16384 build_context_free=4164 css_buckets=4->2 css_free=48 css_released=1
+[62491] [INF] [HEAPSHAPE] stage=section_core_a spine=0 pages=9 free=173500/186708/186708/190920
+[62492] [INF] [HEAPSHAPE] stage=section_core_b spine=0 largest=131060/131060/131060/147444 min=173048
+[62492] [INF] [HEAPSHAPE] stage=section_caps spine=0 lut=128 path=206 css=0 buckets=4>4
+[62492] [INF] [HEAPSHAPE] stage=section_post_persist spine=0 free=186708/190872/190920 largest=131060/147444/147444 css=4>2
+[62492] [INF] [SCT] section_build_complete spine=0 pages=9 free=190920 largest=147444
+[62492] [INF] [SCT] section_transients_released spine=0 pages=9 free=190920 largest=147444
+[62492] [DBG] [LONGOP] stage op=EPUB_RENDER stage=rendering elapsed=3034ms
+[62502] [INF] [BLEMEM] stage=reader_pressure tier=1 observed=1 free=187244 largest=139252 recent_min=0 group_request=0 window=0 allocation_failure=0 image_gray=1 cache_glyphs=384 scan_bytes=3072
+[62589] [INF] [UIFONT] render role=small_8pt style=regular source=built_in_fallback requested_id=674098198 mapped_id=674098198
+[62590] [DBG] [LONGOP] stage op=EPUB_RENDER stage=refreshing elapsed=3132ms
+[62590] [DBG] [GFX] Time = 98 ms from clearScreen to displayBuffer
+[64030]   Wait complete:  8279x4_DRF (1329 ms)
+[64086] [DBG] [GFX] Stored BW buffer in 6 chunks (8000 bytes each)
+[64583]   Wait complete:  8279x4_gray (228 ms)
+[64749] [DBG] [GFX] Restored and freed BW buffer chunks
+[64749] [DBG] [ERS] Page render: prewarm=1ms bw_render=87ms display=1494ms bw_store=3ms gray_lsb=126ms gray_msb=141ms gray_display=338ms bw_restore=57ms total=2247ms
+[64749] [DBG] [ERS] Rendered page in 2247ms
+[64767] [INF] [PRG] save_profile file=progress.bin bytes=6 result=1 open_us=3538 write_us=2540 flush_us=2538 close_us=6 backup_rename_us=1432 probe_us=1432 backup_cleanup_us=0 backup_retry_us=0 publish_rename_us=6023 rollback_us=0 cleanup_us=0 total_us=1
+[64767] [DBG] [ERS] Progress saved: spine=0 page=0
+[64767] [DBG] [LONGOP] complete op=EPUB_RENDER stage=refreshing duration=5309ms presented=1
+[64767] [DBG] [LONGOP] loading_ui=hidden op=EPUB_RENDER
+[64767] [INF] [ERS] reader_quiescent reason=render_complete spine=0 page=0 free=188788 largest=139252
+[64767] [INF] [STACK] activity=Reader render_stack_high_water_bytes=7624
+[64792] [DBG] [PWR] Going to low-power mode
+[65217] [DBG] [ERS] Idle prewarm: page 1 in 2ms
+[65932] [DBG] [PWR] Restoring normal CPU frequency
+[65933] [DBG] [LONGOP] begin op=EPUB_RENDER stage=preparing
+[65933] [DBG] [LONGOP] stage op=EPUB_RENDER stage=parsing elapsed=0ms
+[65933] [DBG] [LONGOP] stage op=EPUB_RENDER stage=rendering elapsed=0ms
+[66033] [DBG] [LONGOP] stage op=EPUB_RENDER stage=refreshing elapsed=100ms
+[66033] [DBG] [GFX] Time = 100 ms from clearScreen to displayBuffer
+[66036]   Wait complete:  8279x4_gray_base_ready (1 ms)
+[66094]   Wait complete:  8279x4_gray_pre_ready (1 ms)
+[66652]   Wait complete:  8279x4_gray_pre_DRF (558 ms)
+[66711] [DBG] [GFX] Stored BW buffer in 6 chunks (8000 bytes each)
+[67217]   Wait complete:  8279x4_gray (229 ms)
+[67390] [DBG] [GFX] Restored and freed BW buffer chunks
+[67390] [DBG] [ERS] Page render: prewarm=1ms bw_render=89ms display=676ms bw_store=2ms gray_lsb=130ms gray_msb=147ms gray_display=343ms bw_restore=59ms total=1447ms
+[67390] [DBG] [ERS] Rendered page in 1447ms
+[67418] [INF] [PRG] save_profile file=progress.bin bytes=6 result=1 open_us=3536 write_us=2751 flush_us=2539 close_us=6 backup_rename_us=6009 probe_us=0 backup_cleanup_us=0 backup_retry_us=0 publish_rename_us=6907 rollback_us=0 cleanup_us=6519 total_us=2
+[67418] [DBG] [ERS] Progress saved: spine=0 page=1
+[67419] [DBG] [LONGOP] complete op=EPUB_RENDER stage=refreshing duration=1486ms presented=0
+[67419] [INF] [ERS] reader_quiescent reason=render_complete spine=0 page=1 free=188788 largest=139252
+[67804] [DBG] [ERS] Idle prewarm: page 2 in 1ms
+[68125] [INF] [MEM] reader_exit stage=before_section_release free=188788 max=139252
+[68125] [INF] [HEAPSHAPE] stage=before_section_release ble_runtime=runtime_off ble_enabled=0 free=188788 largest=139252 min=173048 internal8=188788/139252 dma8=181124/139252
+[68125] [DBG] [ACT] Exiting activity: EpubReader
+[68138] [INF] [RBS] save_phase=temp_validated bytes=385
+[68156] [INF] [RBS] save_result=committed bytes=385
+[68156] [INF] [RBS] save_profile file=recent.json bytes=385 backup_mode=validated_primary encode_us=2820 probe_us=2381 open_us=3966 write_call_us=2548 sync_flush_us=2538 close_us=6
+[68156] [INF] [RBS] save_profile_detail file=recent.json validation_us=1753 backup_us=1437 primary_rename_us=7022 temp_rename_us=8064 cleanup_us=0 total_us=30814
+[68156] [INF] [RBS] save_backup file=recent.json probes=1 collisions=0 probe_us=1436 rename_us=0
+[68156] [INF] [RBS] save_io file=recent.json write_calls=2 write_bytes=385 write_max=256 read_calls=2 read_bytes=385 read_max=385
+[68157] [INF] [ERS] reader_exit_save kind=recent us=31397
+[68180] [INF] [PERSIST] save_profile file=book-states.json bytes=209 backup_mode=checked encode_us=152 probe_us=2395 open_us=3973 write_call_us=2545 sync_flush_us=2539 close_us=6
+[68180] [INF] [PERSIST] save_profile_detail file=book-states.json validation_us=1623 backup_us=0 primary_rename_us=0 temp_rename_us=8062 cleanup_us=1434 total_us=23396
+[68181] [INF] [PERSIST] save_io file=book-states.json write_calls=1 write_bytes=209 write_max=209 read_calls=2 read_bytes=209 read_max=209
+[68181] [INF] [ERS] reader_exit_save kind=book_state us=23961
+[68204] [INF] [PERSIST] save_profile file=reading-stats.json bytes=63 backup_mode=checked encode_us=46 probe_us=2409 open_us=3979 write_call_us=2539 sync_flush_us=2538 close_us=6
+[68204] [INF] [PERSIST] save_profile_detail file=reading-stats.json validation_us=1512 backup_us=0 primary_rename_us=0 temp_rename_us=8071 cleanup_us=1441 total_us=23155
+[68204] [INF] [PERSIST] save_io file=reading-stats.json write_calls=1 write_bytes=63 write_max=63 read_calls=2 read_bytes=63 read_max=63
+[68204] [INF] [ERS] reader_exit_save kind=reading_stats us=23583
+[68205] [INF] [SCT] section_destroyed spine=0 pages=9 free=188624 largest=139252
+[68206] [INF] [MEM] reader_exit stage=after_section_release free=188912 max=139252
+[68206] [INF] [HEAPSHAPE] stage=after_section_release ble_runtime=runtime_off ble_enabled=0 free=188912 largest=139252 min=173048 internal8=188912/139252 dma8=181248/139252
+[68206] [INF] [MEM] reader_exit stage=after_epub_release free=190628 max=139252
+[68206] [INF] [HEAPSHAPE] stage=after_epub_release ble_runtime=runtime_off ble_enabled=0 free=190628 largest=139252 min=173048 internal8=190628/139252 dma8=182964/139252
+[68207] [INF] [MEM] reader_exit stage=after_disposable_font_release free=190628 max=139252
+[68207] [INF] [HEAPSHAPE] stage=after_disposable_font_release ble_runtime=runtime_off ble_enabled=0 free=190628 largest=139252 min=173048 internal8=190628/139252 dma8=182964/139252
+[68207] [INF] [MEM] reader_exit stage=after_renderer_shared_release free=190628 max=139252
+[68207] [INF] [HEAPSHAPE] stage=after_renderer_shared_release ble_runtime=runtime_off ble_enabled=0 free=190628 largest=139252 min=173048 internal8=190628/139252 dma8=182964/139252
+[68207] [INF] [NATFONT] glyph_cache bytes=65536 slots=64 occupied=55 hits=13698 misses=55 inserts=55 evictions=0
+[68208] [INF] [SDMEM] owner=native_reader_font result=unloaded pt=14 id=1780696961 free=190628->194536 largest=139252->139252
+[68209] [INF] [MEM] reader_exit stage=after_reader_shared_cache_release free=194536 max=139252
+[68209] [INF] [HEAPSHAPE] stage=after_reader_shared_cache_release ble_runtime=runtime_off ble_enabled=0 free=194536 largest=139252 min=173048 internal8=194536/139252 dma8=186872/139252
+[68209] [INF] [MEM] reader_exit stage=pressure_state_reset scan_capacity=2063 free=196716 largest=147444
+[68209] [INF] [ERS] reader_exit_profile request_to_on_exit_ms=0 save_us=79104 section_us=146 epub_us=62 folder_move_us=0 cache_reset_us=8 cleanup_us=3738 total_us=84420
+[68209] [INF] [MEM] reader_exit stage=activity_destroyed free=198452 max=147444
+[68210] [INF] [HEAPSHAPE] stage=after_activity_destroyed ble_runtime=runtime_off ble_enabled=0 free=198452 largest=147444 min=173048 internal8=198452/147444 dma8=190788/147444
+[68210] [DBG] [ACT] Entering activity: RecentBooks
+[68210] [INF] [SHELF] stage=onEnter_ready duration_us=471 store_result=valid store_records=1 view_records=1 visible=1 tab=1 filtered_empty=0 free=198452 largest=147444
+[68210] [INF] [SHELF] stage=on_enter_view store_result=valid store_records=1 view_records=1 visible=1 selected=0 tab=1 empty_reason=none
+[68212] [SHELF] Failed to open file for reading: /.crosspoint/folio_home.bin
+[68212] [INF] [SHELF] stage=snapshot_restore_invalidated theme=4 layout=0 reason=snapshot_missing
+[68212] [INF] [SHELF] stage=on_enter_snapshot_invalidated reason=snapshot_missing
+[68212] [INF] [SHELF] stage=on_enter_snapshot_invalidated store_result=valid store_records=1 view_records=1 visible=1 selected=0 tab=1 empty_reason=none
+[68214] [INF] [UIFONT] render role=ui_10pt style=regular source=built_in_fallback requested_id=22918846 mapped_id=22918846
+[68214] [INF] [UIFONT] render role=ui_10pt style=bold source=built_in_fallback requested_id=22918846 mapped_id=22918846
+[68218] [SHELF] Failed to open file for reading: /.crosspoint/epub_2143049416/thumb_220.bmp
+[68223] [INF] [UIFONT] render role=small_8pt style=bold source=built_in_fallback requested_id=674098198 mapped_id=674098198
+[68223] [DBG] [PERF] Home featured cover decorations=2472us
+[68225] [INF] [UIFONT] render role=ui_12pt style=bold source=built_in_fallback requested_id=1635686837 mapped_id=1635686837
+[68233] [DBG] [PERF] Home grid cover decorations cards=1 total=1073us
+[68235] [INF] [SHELF] render_ready theme=Main layout=0 reason=initial cpu_us=22970 free=198076 largest=147444
+[68235] [INF] [SHELFPERF] theme=Main layout=0 reason=initial total_us=22970
+[68235] [DBG] [GFX] Time = 23 ms from clearScreen to displayBuffer
+[68238]   Wait complete:  8279x4_gray_base_ready (0 ms)

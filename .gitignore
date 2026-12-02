@@ -48,3 +48,4 @@ sdkconfig.sticky
 sdkconfig.x4pro
 sdkconfig.x4classic
 sdkconfig.nooir167_*
+/.cloud/

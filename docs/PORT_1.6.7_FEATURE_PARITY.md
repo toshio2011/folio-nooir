@@ -1,5 +1,18 @@
 # Folio Nooir 1.6.7 — X4 Pro / X4 Classic S3 parity checkpoint
 
+## 2026-12-02 engineering checkpoint — candidate-03
+
+| Area | Current status | Evidence / open gap |
+|---|---|---|
+| S3 build and memory | Candidate-03 Pro and Classic BLE-enabled firmware both compile with the native-font loader and bounded allocator. | App-only BIN/ELF pairs and static memory reports are in `PORT_HANDOFF.md`; flash uses 93.6–93.7% of the app slot and IRAM remains 100%. Runtime heap/PSRAM is unmeasured. |
+| FreeInk native rendering | Integrated in source: S3-only `.ttf`/`.otf` family discovery, streamed Reader loading, style `FontChain`, EpdFont registration, bounded workspace/GSUB/GPOS, and release lifecycle. | Focused adapter and policy tests 9/9; both firmware profiles compile. No actual font asset has been loaded in a runtime. Embedded EPUB fonts, general UI fallback, glyph cache, text-darkness visuals and cold/warm performance remain open. `.cpfont` retains precedence and fallback. |
+| Touch / Reader drawer | No new Reader drawer behavior. | The shared 1.6.8 `ReaderSettingsDrawerModel` is in a separate uncommitted 1.6.8 worktree and was inspected read-only. The S3 classifier remains input-only until the shared model API stabilizes. Classic remains touchless. |
+| USB/BLE/radio | Prior ownership guards and device-specific profiles are preserved. | Candidate-03 compiles these paths, but USB eject/remount, BLE suspend/resume, radio coexistence, SDMMC, rendering/sleep coordination remain untested on hardware. |
+
+Do not infer simulator or device success from compilation. Candidate-03 has not been run under QEMU/SDL2. Prior simulator results remain tied to older firmware. No physical device was flashed.
+
+---
+
 **Status: PAUSED — end-of-day checkpoint 2026-11-25.** Both corrected v1.6.7 X4 Pro and X4 Classic ESP32-S3 builds succeeded from base commit 91e1fac80375bf568558b5684f8245e2ab46caa5 plus the local source diff affecting three tracked files recorded in the handoff. The source files are present in remote checkpoint commit 375173cfd4e6d721a8406562ae3bdcc0dc641b77. Their fresh app-only BIN/ELF pairs are preserved under D:\p\run3\artifacts. No QEMU or SDL2 runtime test was repeated against the new pairs. Earlier Pro QEMU 27/27 and 30/30, Classic SDL2, and USB host-harness results remain tied to older source/artifacts. Physical validation remains open. Reference revisions: CrossPoint Reader 92e8714a332c2c1903ea93290cf0b9b4f6f6697c with FreeInk SDK 995d9bd523b9c45b18710bca17a3158ce724a7f4; CrossInk 9914146eeae7b46b300f475a16c32426fc02ec1f with FreeInk SDK 699370183fa3a0e33c9cb83a36f701bbb6022095.
 
 | Model / capability | CrossPoint reference | CrossInk reference | Folio Nooir 1.6.7 S3 status / evidence |

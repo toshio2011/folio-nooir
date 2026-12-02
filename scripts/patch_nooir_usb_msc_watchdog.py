@@ -71,10 +71,6 @@ def patch_source(source: str) -> str:
       if (++sectorsSinceYield >= kSectorsPerWatchdogYield && remaining > 0) {
         serviceTransferWatchdog();
         sectorsSinceYield = 0;
-      }
-    }
-  }
-
 """
     read = read[:block_start] + read_replacement + read[block_end:]
     source = source[:read_start] + read + source[read_end:]
@@ -123,6 +119,13 @@ def patch_source(source: str) -> str:
     }
   }
 
+  // USBMSC has no SYNCHRONIZE CACHE callback. Keep one checked sync per USB
+  // buffer so block devices with deferred writes are durable before success is
+  // reported; SDMMC implementations may complete this synchronously.
+  if (!dev->syncDevice()) {
+    if (owner) owner->markIoError();
+    return -1;
+  }
 """
     write = write[:block_start] + write_replacement + write[block_end:]
     return source[:write_start] + write + source[write_end:]

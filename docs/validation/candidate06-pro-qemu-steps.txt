@@ -1,0 +1,18 @@
+wait:51
+expect-log:Hardware detect: X4 Pro
+expect-log:SDMMC card mounted
+expect-log:Found family: DejaVuSans
+expect-log:Deferred scalable family until Reader entry: DejaVuSans
+touch:17%,4%
+wait-screen:15
+touch:20%,40%
+wait-log:Loaded scalable family=DejaVuSans
+wait-log:Page render
+heap:font-reader-cold
+shot:font-reader-first-page
+press:down
+wait-log:Page render
+heap:font-reader-next
+shot:font-reader-next-page
+press:home
+wait-log:Entering activity: RecentBooks

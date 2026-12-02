@@ -55,4 +55,26 @@ constexpr bool canAllocateInternalTransient(const size_t requestedBytes, const s
          largestFreeBlock - requestedBytes >= largestBlockReserve;
 }
 
+constexpr size_t kFontInternalHeapReserve = 24u * 1024u;
+constexpr bool canFallbackFontWorkspaceToInternal(const size_t requestedBytes, const size_t freeBytes,
+                                                   const size_t largestFreeBlock,
+                                                   const size_t internalReserve = kFontInternalHeapReserve) {
+  return canAllocateInternalTransient(requestedBytes, freeBytes, largestFreeBlock, internalReserve);
+}
+enum class FontEnginePool : unsigned char { None, Psram, Internal };
+constexpr FontEnginePool chooseFontEnginePool(const size_t requestedBytes,
+                                               const size_t psramFreeBytes,
+                                               const size_t psramLargestBlock,
+                                               const size_t internalFreeBytes,
+                                               const size_t internalLargestBlock,
+                                               const size_t internalReserve = kFontInternalHeapReserve) {
+  if (canAllocatePsramTransient(requestedBytes, psramFreeBytes, psramLargestBlock)) {
+    return FontEnginePool::Psram;
+  }
+  if (canAllocateInternalTransient(requestedBytes, internalFreeBytes, internalLargestBlock, internalReserve)) {
+    return FontEnginePool::Internal;
+  }
+  return FontEnginePool::None;
+}
+
 }  // namespace s3_memory

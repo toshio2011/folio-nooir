@@ -41,6 +41,14 @@
 #include "util/ReaderMemoryDiagnostics.h"
 
 static portMUX_TYPE activityManagerSpinlock = portMUX_INITIALIZER_UNLOCKED;
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+// FreeType outline loading and glyph metric extraction add a deeper call chain
+// to Reader section layout than the built-in/cpfont path. Keep that stack in
+// internal RAM and leave legacy/C3 profiles at their established size.
+static constexpr uint32_t ACTIVITY_MANAGER_RENDER_STACK_BYTES = 16u * 1024u;
+#else
+static constexpr uint32_t ACTIVITY_MANAGER_RENDER_STACK_BYTES = 8u * 1024u;
+#endif
 #if NOOIR_EPUB_DIAGNOSTICS
 static bool lifecycleHomeConstructionRecorded = false;
 static bool lifecycleFirstRenderRecorded = false;
@@ -76,7 +84,7 @@ void ActivityManager::begin() {
   constexpr BaseType_t renderTaskCore = 0;
 #endif
   xTaskCreatePinnedToCore(&renderTaskTrampoline, "ActivityManagerRender",
-                          8192,               // Stack size
+                          ACTIVITY_MANAGER_RENDER_STACK_BYTES,
                           this,               // Parameters
                           1,                  // Priority
                           &renderTaskHandle,  // Task handle
@@ -92,6 +100,7 @@ void ActivityManager::renderTaskTrampoline(void* param) {
 
 void ActivityManager::renderTaskLoop() {
   static UBaseType_t lastReportedStackHighWaterBytes = static_cast<UBaseType_t>(-1);
+  static UBaseType_t lastReportedReaderStackHighWaterBytes = static_cast<UBaseType_t>(-1);
   while (true) {
     ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
     // Move the notification into the in-flight state while holding the same
@@ -148,6 +157,14 @@ void ActivityManager::renderTaskLoop() {
         if (stackHighWaterBytes < lastReportedStackHighWaterBytes) {
           lastReportedStackHighWaterBytes = stackHighWaterBytes;
           LOG_INF("STACK", "activity=RecentBooks render_stack_high_water_bytes=%u",
+                  static_cast<unsigned>(stackHighWaterBytes));
+        }
+      }
+      if (currentActivity->isReaderActivity()) {
+        const UBaseType_t stackHighWaterBytes = uxTaskGetStackHighWaterMark(nullptr);
+        if (stackHighWaterBytes < lastReportedReaderStackHighWaterBytes) {
+          lastReportedReaderStackHighWaterBytes = stackHighWaterBytes;
+          LOG_INF("STACK", "activity=Reader render_stack_high_water_bytes=%u",
                   static_cast<unsigned>(stackHighWaterBytes));
         }
       }

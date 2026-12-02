@@ -1,5 +1,29 @@
 # Folio Nooir S3 1.6.7 — Continuation Notes
 
+## Current checkpoint — candidate-03 native font integration (2026-12-02)
+
+**State: ACTIVE.** Authoritative source checkout: `D:\fatiha\side\_worktrees\nooir-hardware-foundation-feasibility-20261127`, branch `codex/nooir-crosspoint-hardware-foundation-feasibility-20261127`, base `a813188726288d2efb28e78e099cd5c49eae55aa`. The pinned D: PlatformIO Core 6.2.0.post1 wrapper was verified and both BLE-enabled profiles built successfully. Exact BIN/ELF/log hashes and resource usage are at the top of `PORT_HANDOFF.md`; all candidate-01/02 BIN/ELF pairs remain unchanged.
+
+Native TTF/static OTF support is now wired through S3-gated SD family discovery, lazy Reader font loading, streamed `HalFile` access, FreeInk `FtFont`/`FontChain`, the existing runtime `EpdFontFamily` registration, and the existing font-owner release path. `.cpfont` still takes precedence when both forms share a family; built-in fallback remains available. The file limit is 24 MiB, the shared glyph workspace is 16 KiB, and GSUB/GPOS budgets are 64/128 KiB. PSRAM allocation now retries internal memory only after rechecking the 24 KiB internal reserve and largest block. Focused adapter/policy validation passed 9/9.
+
+Candidate-03 is a successful **compile checkpoint only**. No TTF/OTF was loaded on an emulator or device, and no cold/warm timing or runtime heap/PSRAM measurement exists. The source now compile-time-gates the native-font owner member when the S3 feature is absent; that C3-only layout cleanup happened after candidate-03, while the S3 macro expands to the same built code. No C3 firmware was rebuilt.
+
+The shared 1.6.8 `ReaderSettingsDrawerModel` is currently only in its separate dirty worktree. It was inspected read-only; this branch must not copy it. The S3 edge-swipe classifier remains input-only. Pro drawer rendering and action wiring wait for that model to stabilize; Classic remains touchless/button-driven.
+
+**Next:** create a disposable virtual SD with a redistributable TTF/OTF fixture and exercise the real loader through Reader open/close, malformed fonts, fallback, and memory logging. Then connect only Pro input/rendering adapters to the shared drawer model when its owner provides a stable integration point. Review IRAM map attribution before another feature build. No repeat QEMU/SDL2 session unless the font or touch change under test is exercised. Physical testing, BLE/USB/Wi-Fi/SDMMC coexistence, deep sleep, recovery, and safe firmware installation remain open.
+
+## Earlier checkpoint — candidate-01 renderer adapter (2026-12-02)
+
+**State: ACTIVE.** Authoritative source checkout: `D:\fatiha\side\_worktrees\nooir-hardware-foundation-feasibility-20261127`, branch `codex/nooir-crosspoint-hardware-foundation-feasibility-20261127`, base source revision before this implementation `a813188726288d2efb28e78e099cd5c49eae55aa`. The D: PlatformIO Core 6.2.0.post1 wrapper and `semantic_version` are available; retain its pinned package home and do not switch to the separate Core 6.1.19 installation.
+
+The FreeInk renderer adapter supports a `FontChain` and passed the focused EpdFont/allocator policy group 8/8. `FreeInkFontMemory` configures a reserve-aware FreeType allocator before `FtFont` initialization in both device profiles. This is partial native-font integration: current Nooir registry/reader selection still loads `.cpfont`; no `FtFont` is instantiated in the application. Discovery, file/EPUB loaders, glyph caching, UI fallback and native-font visual/performance behavior remain unimplemented or unverified.
+
+Fresh BLE-enabled candidate pairs are preserved under `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\milestones\s3-font-psram-20261202\candidate-01\`. The top of `PORT_HANDOFF.md` contains their exact BIN/ELF hashes and memory reports; build logs are in `...\logs\s3-font-psram-20261202\`. The prior Dec 1 pairs were re-hashed and remain unchanged. Both current builds are app-only, marked `NOT FOR FLASHING`, and have not been run in eink-qemu or SDL2. No physical device was flashed.
+
+Continue with bounded native-font loading through existing SD font family and renderer ownership paths, retaining cpfont and built-in fallback. Do not create a parallel font settings model. Pro touch drawer integration remains dependent on the shared original-X4 1.6.8 `ReaderSettingsDrawerModel`; Classic remains button-only. Firmware update/recovery safeguards remain enabled, and physical backup/recovery is still a prerequisite to any separately approved device write.
+
+Earlier notes below are historical and remain intact.
+
 **Updated:** 2026-11-27. **State:** hardware-readiness and parity work resumed for documentation/research. Physical writes remain unauthorized. No firmware rebuild, simulator rerun, or physical test was performed in this continuation.
 
 ## Authoritative project state

@@ -113,6 +113,7 @@ try:
         raise RuntimeError("experimental artifact export requires custom_nooir_device_id")
     _project_dir = Path(env.subst("$PROJECT_DIR"))  # noqa: F821
     _source = Path(env.subst("$BUILD_DIR/firmware.bin"))  # noqa: F821
+    _ble_enabled = str(env["PIOENV"]).endswith("_ble_exp")
     _metadata = {
         "device": _device,
         "firmware_version": RELEASE_VERSION,
@@ -126,18 +127,31 @@ try:
         "psram_size_bytes": 8 * 1024 * 1024,
         "psram_type": "OPI",
         "touch_enabled": _device == "X4PRO",
-        "ble_enabled": False,
+        "ble_enabled": _ble_enabled,
+        "build_feature_profile": "s3_ble_hid_host" if _ble_enabled else "s3_baseline",
         **partition_metadata(_project_dir, _device),
     }
     _output_setting = os.environ.get("NOOIR_S3_OUTPUT_DIR")
     _output_root = Path(_output_setting).expanduser() if _output_setting else _project_dir / "artifacts"
     _target_label = {"X4PRO": "X4Pro", "X4CLASSIC": "X4Classic"}[_device]
-    _requested = _output_root / f"FolioNooir_{RELEASE_VERSION}-{_target_label}-Experimental.bin"
+    _feature_suffix = "-BLE" if _ble_enabled else ""
+    _requested = _output_root / f"FolioNooir_{RELEASE_VERSION}-{_target_label}{_feature_suffix}-Experimental.bin"
     _git_head = subprocess.run(
         ["git", "rev-parse", "HEAD"], cwd=_project_dir, check=True,
         capture_output=True, text=True,
     ).stdout.strip()
-    _metadata.update({"source_commit": _git_head, "platformio_environment": env["PIOENV"]})
+    _status = subprocess.run(
+        ["git", "status", "--short"], cwd=_project_dir, check=True,
+        capture_output=True, text=True,
+    ).stdout.splitlines()
+    _delta_manifest = _project_dir / "PORT_SOURCE_DELTA.json"
+    _metadata.update({
+        "source_commit": _git_head,
+        "source_worktree_status": _status,
+        "source_delta_manifest_sha256": hashlib.sha256(_delta_manifest.read_bytes()).hexdigest()
+        if _delta_manifest.is_file() else None,
+        "platformio_environment": env["PIOENV"],
+    })
 
     def _export_after_build(source, target, env):  # noqa: ARG001
         output, digest = export_experimental_firmware(_source, _requested, _metadata)

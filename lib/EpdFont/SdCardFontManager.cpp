@@ -7,6 +7,10 @@
 #include <SdCardFont.h>
 #include <SdCardFontRegistry.h>
 
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+#include "../../src/util/S3NativeFontFamily.h"
+#endif
+
 #ifndef NOOIR_INTERFACE_FONT_DIAGNOSTICS
 #define NOOIR_INTERFACE_FONT_DIAGNOSTICS 0
 #endif
@@ -20,6 +24,9 @@ uint8_t interfaceFontLoadDiagnosticRecords = 0;
 SdCardFontManager::~SdCardFontManager() {
   for (auto& lf : loaded_) {
     delete lf.font;
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+    delete lf.native;
+#endif
   }
 }
 
@@ -87,7 +94,11 @@ bool SdCardFontManager::loadFile(const SdCardFontFileInfo& file, const char* fam
   }
   renderer.registerSdCardFont(fontId, font);
   renderer.registerFontPointSize(fontId, file.pointSize);
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+  loaded_.push_back({font, fontId, file.pointSize, nullptr});
+#else
   loaded_.push_back({font, fontId, file.pointSize});
+#endif
 
   LOG_DBG("SDMGR", "Loaded %s size=%u id=%d styles=%u", file.path.c_str(), file.pointSize, fontId, font->styleCount());
 
@@ -101,6 +112,14 @@ bool SdCardFontManager::loadFamily(const SdCardFontFamilyInfo& family, GfxRender
   if (!loadedFamilyName_.empty()) {
     unloadAll(renderer);
   }
+
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+  // Preserve the established .cpfont path whenever the family contains one.
+  // A scalable face is used only for a native-only family discovered on S3.
+  if (family.files.empty() && !family.nativeFontPath.empty()) {
+    return loadNativeFamily(family, renderer, fontSizeEnum);
+  }
+#endif
 
   // Select the physical point size closest to the built-in reader sizes. Some
   // CJK font packs only ship larger sizes, so ordinal selection can make
@@ -121,6 +140,42 @@ bool SdCardFontManager::loadFamily(const SdCardFontFamilyInfo& family, GfxRender
   loadedPointSize_ = selected->pointSize;
   return true;
 }
+
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+bool SdCardFontManager::loadNativeFamily(const SdCardFontFamilyInfo& family, GfxRenderer& renderer,
+                                         const uint8_t fontSizeEnum) {
+  static constexpr uint8_t kReaderPointSizes[] = {12, 14, 16, 18};
+  const uint8_t sizeIndex = fontSizeEnum < 4 ? fontSizeEnum : 1;
+  const uint8_t pointSize = kReaderPointSizes[sizeIndex];
+
+  auto* native = new (std::nothrow) S3NativeFontFamily();
+  if (!native) return false;
+  if (!native->load(family.nativeFontPath.c_str(), pointSize)) {
+    delete native;
+    return false;
+  }
+
+  // Runtime font IDs must be positive. Mix a bounded file fingerprint with
+  // the existing family/size identity, then refuse all collisions.
+  const uint32_t hash = static_cast<uint32_t>(computeFontId(native->contentFingerprint(), family.name.c_str(),
+                                                           pointSize)) & 0x7fffffffu;
+  const int fontId = static_cast<int>(hash == 0 ? 1 : hash);
+  if (renderer.getFontMap().count(fontId) != 0 ||
+      !renderer.registerRuntimeFontFamily(fontId, native->epdFamily(), pointSize)) {
+    LOG_ERR("SDMGR", "Native font ID collision for %s", family.name.c_str());
+    delete native;
+    return false;
+  }
+
+  renderer.bindArabicFallbackForPointSize(fontId, pointSize);
+  loaded_.push_back({nullptr, fontId, pointSize, native});
+  loadedFamilyName_ = family.name;
+  loadedPointSize_ = pointSize;
+  LOG_INF("SDMGR", "Loaded scalable family=%s path=%s point=%u id=%d", family.name.c_str(),
+          family.nativeFontPath.c_str(), static_cast<unsigned>(pointSize), fontId);
+  return true;
+}
+#endif
 
 bool SdCardFontManager::loadFamilyUiSizes(const SdCardFontFamilyInfo& family, GfxRenderer& renderer) {
   if (!beginFamilyUiSizes(family, renderer)) return false;
@@ -189,8 +244,19 @@ void SdCardFontManager::unloadAll(GfxRenderer& renderer, const bool clearRendere
               static_cast<unsigned>(lf.font->retainedCoverageBytes()));
       lf.font->logCoverageOwners();
     }
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+    if (lf.native) {
+      renderer.unregisterRuntimeFontFamily(lf.fontId);
+    } else {
+      renderer.removeFont(lf.fontId);
+    }
+#else
     renderer.removeFont(lf.fontId);
+#endif
     delete lf.font;
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+    delete lf.native;
+#endif
   }
   if (releasedEightPointOwner) {
     LOG_INF("SDMEM", "owner=8pt_coverage event=released role=%s manager=%p free=%u->%u largest=%u->%u",
@@ -234,6 +300,20 @@ void SdCardFontManager::releaseReaderFontOwner(GfxRenderer& renderer) {
             static_cast<unsigned>(beforeFree), static_cast<unsigned>(beforeLargest));
     return;
   }
+
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+  if (selected.native) {
+    renderer.unregisterRuntimeFontFamily(selected.fontId);
+    delete selected.native;
+    loaded_.erase(loaded_.begin());
+    loadedPointSize_ = 0;
+    LOG_INF("SDMEM", "owner=native_reader_font result=unloaded pt=%u id=%d free=%u->%u largest=%u->%u",
+            static_cast<unsigned>(selected.size), selected.fontId, static_cast<unsigned>(beforeFree),
+            static_cast<unsigned>(ESP.getFreeHeap()), static_cast<unsigned>(beforeLargest),
+            static_cast<unsigned>(ESP.getMaxAllocHeap()));
+    return;
+  }
+#endif
 
   renderer.removeFont(selected.fontId);
   delete selected.font;
@@ -294,6 +374,9 @@ int SdCardFontManager::getFontIdForPointSize(const uint8_t pointSize) const {
 
 uint8_t SdCardFontManager::getLoadedStyleMaskForPointSize(const uint8_t pointSize) const {
   for (const auto& lf : loaded_) {
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+    if (lf.size == pointSize && lf.native) return 0x0f;
+#endif
     if (lf.size == pointSize && lf.font) return lf.font->loadedStyleMask();
   }
   return 0;

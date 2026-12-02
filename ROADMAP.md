@@ -1,4 +1,26 @@
+## Folio Nooir S3 — Codex Cloud continuation, 2026-12-02
+
+**Status: ACTIVE; Cloud handoff prepared.** The exact remote Nooir branch and S3 SDK gitlink are recorded in PORT_HANDOFF.md and docs/S3_CLOUD_BUILD.md. No local builds were resumed.
+
+1. Start Cloud from the exact published checkpoint commit; initialize both SDK submodules and verify the base SDK and S3 SDK gitlink hashes before building.
+2. In Linux, install pioarduino 6.2.0.post1 and semantic-version 2.10.0 into an isolated Python 3.12 environment. Build the Pro and Classic BLE experimental profiles separately. Keep both firmware-write safeguard flags. Preserve every prior D: candidate.
+3. Record new BIN/ELF hashes, build logs, app/IRAM/DIRAM/internal heap/PSRAM metrics and build source identity. A new Classic pair is still needed; its last local attempt failed from D: disk exhaustion before firmware output.
+4. Do not repeat Pro QEMU Reader tests without a source change. Candidate-06 already passed first/next-page TTF rendering and Reader exit. Reconcile its settings-fixture and missing-TOC serial messages before using those paths as clean persistence evidence.
+5. Continue static OTF validation, EPUB publisher fonts, UI fallback and shared settings integration. Keep Pro touch components compatible with the common 1.6.8 ReaderSettingsDrawerModel; do not build a parallel settings system. Classic remains button-only.
+6. Continue bounded PSRAM and BLE/USB/Wi-Fi/SDMMC/sleep coexistence work. Keep physical hardware, recovery, deep sleep/wake, frontlight/touch/buttons, Classic firmware execution and performance on actual hardware explicitly open.
 # CrossPoint Reader Roadmap
+
+## Folio Nooir S3 continuation — 2026-12-02
+
+**Status: ACTIVE.** Candidate-03 adds the FreeInk native-font loader to the existing S3 SD font and Reader lifecycle, and adds a reserve-checked internal retry when a bounded PSRAM glyph workspace allocation loses a race. The BLE-enabled Pro and Classic builds succeeded under pinned PlatformIO Core 6.2.0.post1; focused policy/raster tests passed 9/9. Candidate-03 BIN/ELF pairs are app-only and not runtime-validated. See `PORT_HANDOFF.md` and `PORT_SOURCE_DELTA.json` for hashes, build logs, memory use, and source hashes.
+
+1. Exercise TTF/static OTF loading with a known redistributable font on a disposable virtual SD. Verify family discovery, invalid-font rejection, cpfont/built-in fallback, Reader close/reopen, and owner release. Measure cold/warm rendering and internal/PSRAM free, largest, minimum, and stack metrics; none are yet known at runtime.
+2. Inspect linker map attribution for the 100% IRAM report and preserve the 6.25 MiB app-slot margin. Review target-specific static memory before adding new features.
+3. Coordinate Pro drawer input/rendering adapters with the shared 1.6.8 `ReaderSettingsDrawerModel` after its owner stabilizes the API. Do not duplicate the settings model, action IDs, persistence, or common Reader menu. Classic remains touchless.
+4. Continue BLE/USB MSC/Wi-Fi/SDMMC/read/sleep lifecycle work with focused tests. Do not repeat the completed QEMU/SDL2 checkpoints; candidate-03 has not been run in either simulator.
+5. Keep firmware-write safeguards and app-only labels. Hardware bring-up requires exact-model backup and independently validated recovery followed by separate approval.
+
+---
 
 ## Combined X4 stabilization pass — 2026-10-09
 

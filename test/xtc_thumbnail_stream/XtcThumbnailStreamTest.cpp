@@ -107,6 +107,40 @@ TEST(S3MemoryPolicy, KeepsTransientPsramHeadroomAndChecksLargestBlockSeparately)
   EXPECT_FALSE(s3_memory::canAllocatePsramTransient(0, 1024, 1024));
 }
 
+TEST(S3MemoryPolicy, SelectsBoundedFreeInkFontPoolAndPreservesInternalReserve) {
+  constexpr size_t request = 12u * 1024u;
+  EXPECT_EQ(s3_memory::FontEnginePool::Psram,
+            s3_memory::chooseFontEnginePool(request,
+                request + s3_memory::kTransientPsramFreeReserve,
+                request + s3_memory::kTransientPsramLargestBlockReserve,
+                request + s3_memory::kFontInternalHeapReserve,
+                request));
+  EXPECT_EQ(s3_memory::FontEnginePool::Internal,
+            s3_memory::chooseFontEnginePool(request,
+                request + s3_memory::kTransientPsramFreeReserve - 1u,
+                request + s3_memory::kTransientPsramLargestBlockReserve,
+                request + s3_memory::kFontInternalHeapReserve,
+                request));
+  EXPECT_EQ(s3_memory::FontEnginePool::None,
+            s3_memory::chooseFontEnginePool(request,
+                request + s3_memory::kTransientPsramFreeReserve - 1u,
+                request + s3_memory::kTransientPsramLargestBlockReserve,
+                request + s3_memory::kFontInternalHeapReserve - 1u,
+                request));
+}
+
+TEST(S3MemoryPolicy, AllowsFontWorkspaceInternalFallbackOnlyWithReserveAndContiguousRoom) {
+  constexpr size_t request = 16u * 1024u;
+  constexpr size_t reserve = s3_memory::kFontInternalHeapReserve;
+  EXPECT_TRUE(s3_memory::canFallbackFontWorkspaceToInternal(
+      request, request + reserve, request));
+  EXPECT_FALSE(s3_memory::canFallbackFontWorkspaceToInternal(
+      request, request + reserve - 1u, request));
+  EXPECT_FALSE(s3_memory::canFallbackFontWorkspaceToInternal(
+      request, request + reserve, request - 1u));
+  EXPECT_FALSE(s3_memory::canFallbackFontWorkspaceToInternal(0u, reserve, reserve));
+}
+
 TEST(S3MemoryPolicy, UsesPsramOnlyForLargeFontBitmapCachesWithBothReserves) {
   constexpr size_t request = 12u * 1024u;
   EXPECT_FALSE(s3_memory::shouldPlaceFontBitmapCacheInPsram(

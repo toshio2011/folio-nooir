@@ -6,6 +6,28 @@
 #include <algorithm>
 #include <cstring>
 
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+namespace {
+bool hasNativeFontExtension(const char* filename) {
+  if (!filename) return false;
+  const size_t length = std::strlen(filename);
+  if (length < 4) return false;
+  const char* ext = filename + length - 4;
+  return (ext[0] == '.' && (ext[1] == 't' || ext[1] == 'T') &&
+          (ext[2] == 't' || ext[2] == 'T') && (ext[3] == 'f' || ext[3] == 'F')) ||
+         (ext[0] == '.' && (ext[1] == 'o' || ext[1] == 'O') &&
+          (ext[2] == 't' || ext[2] == 'T') && (ext[3] == 'f' || ext[3] == 'F'));
+}
+
+int nativeFontCandidateRank(const std::string& family, const char* filename) {
+  const std::string name(filename ? filename : "");
+  if (name == family + ".ttf" || name == family + ".TTF") return 0;
+  if (name == family + ".otf" || name == family + ".OTF") return 1;
+  return 2;
+}
+}  // namespace
+#endif
+
 // --- SdCardFontFamilyInfo helpers ---
 
 const SdCardFontFileInfo* SdCardFontFamilyInfo::findFile(uint8_t size, uint8_t style) const {
@@ -160,6 +182,26 @@ void SdCardFontRegistry::scanDirectory(const char* dirPath, SdCardFontFamilyInfo
     // Skip macOS resource fork files (._*) and other hidden files
     if (nameBuffer[0] == '.' || nameBuffer[0] == '_') continue;
 
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+    if (hasNativeFontExtension(nameBuffer)) {
+      const std::string candidatePath = std::string(dirPath) + "/" + nameBuffer;
+      if (family.nativeFontPath.empty()) {
+        family.nativeFontPath = candidatePath;
+      } else {
+        const char* currentName = family.nativeFontPath.c_str() + family.nativeFontPath.find_last_of('/') + 1;
+        const int candidateRank = nativeFontCandidateRank(family.name, nameBuffer);
+        const int currentRank = nativeFontCandidateRank(family.name, currentName);
+        if (candidateRank < currentRank ||
+            (candidateRank == currentRank && candidatePath < family.nativeFontPath)) {
+          family.nativeFontPath = candidatePath;
+        }
+        LOG_DBG("SDREG", "Multiple native faces in %s; selected %s", dirPath,
+                family.nativeFontPath.c_str());
+      }
+      continue;
+    }
+#endif
+
     uint8_t size, style;
     if (!parseFilename(nameBuffer, size, style)) continue;
 
@@ -227,7 +269,11 @@ void SdCardFontRegistry::scanRoot(const char* rootPath, std::vector<SdCardFontFa
       std::string subDirPath = std::string(rootPath) + "/" + nameBuffer;
       SdCardFontRegistry::scanDirectory(subDirPath.c_str(), family);
 
-      if (!family.files.empty()) {
+      if (!family.files.empty()
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+          || !family.nativeFontPath.empty()
+#endif
+      ) {
         out.push_back(std::move(family));
         LOG_DBG("SDREG", "Found family: %s (%d files) in %s", out.back().name.c_str(),
                 static_cast<int>(out.back().files.size()), rootPath);
