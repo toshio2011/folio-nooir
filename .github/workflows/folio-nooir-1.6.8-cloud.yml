@@ -8,7 +8,6 @@ on:
       - '**/*.md'
       - 'docs/**'
       - 'HANDOFF.md'
-      - '.github/workflows/folio-nooir-1.6.8-cloud.yml'
   workflow_dispatch:
 
 permissions:
@@ -90,6 +89,8 @@ jobs:
         run: |
           set -euo pipefail
           pio run -e gh_release_nooir168_dev_x4 -j 2 2>&1 | tee cloud-firmware.log
+        env:
+          NOOIR_FIRMWARE_OUTPUT: ${{ github.workspace }}/cloud-output/firmware-${{ github.sha }}.bin
       - name: Create firmware manifest
         if: success()
         run: |
@@ -121,6 +122,7 @@ jobs:
           path: |
             .pio/build/gh_release_nooir168_dev_x4/firmware.bin
             .pio/build/gh_release_nooir168_dev_x4/firmware.elf
+            cloud-output/firmware-${{ github.sha }}.bin
             cloud-firmware-manifest.txt
             cloud-firmware.log
             cloud-toolchain.log
