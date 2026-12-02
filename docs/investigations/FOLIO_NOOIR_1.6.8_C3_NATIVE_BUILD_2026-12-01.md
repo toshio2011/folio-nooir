@@ -90,6 +90,12 @@ Run 46830534578 configured successfully and compiled 118 of 261 host build steps
 
 The first clean cloud firmware attempt is recorded at workflow run 46831484189, source 8324db9aaad7766a98be9f5ea05bd553b05facf5. Host CMake configure/build and CTest passed 858/858. The Original X4 C3 compile did not produce a BIN/ELF: compilation failed in src/sync/SyncFiles.h, SyncIds.cpp, and SyncParked.cpp because the code referred to FsFile, which is not declared by the production lib/hal/HalStorage.h; the production handle class is HalFile. Test stubs aliased FsFile to HalFile, masking the mismatch.
 
-The current checkpoint changes the production references to HalFile and removes the test aliases so host compilation checks the same API name. No local firmware build was started. The branch workflow must verify this correction with consolidated host regression and C3 compilation. Do not retire local environments until that run succeeds.
+Commit 60185 changes the production references to HalFile and removes the test aliases. Follow-up run 468348 compiled those files successfully before exposing a separate SyncPending settings API mismatch. No local firmware build was started. Validate the current SyncPending fix with the next branch workflow. Do not retire local environments until the complete host regression and C3 build both succeed.
 
 The host log and failed firmware log/tool record remain in GitHub artifacts 15579852381 and 15580999908 respectively (90-day retention); prior local BIN/ELF candidates and cleanup reports/manifests are unchanged.
+
+## Cloud validation follow-up — second clean run
+
+Run 46834882689 at source 60185aae04f884202d1f5683ef264b163464e39f passed CMake configure/build and CTest 858/858. The Original X4 C3 compile then failed in src/sync/SyncPending.cpp because CrossPointSettings has no shouldTrackReadingStats() member. The host-only CrossPointSettings test stub provided that method and hid the firmware mismatch. The Nooir settings model has no separate statistics-tracking preference; KoReader Sync Stats is the existing user-controlled gate.
+
+The current focused change removes the invalid settings dependency, keeps the existing getSyncStats() gate, adds a focused disabled-toggle test, and removes the masking stub. No local build was started and no cloud BIN/ELF was produced. Host and failure logs remain in run artifacts 15581338443 and 15582711719, respectively (90-day retention). Validate this change with the next branch workflow before retiring local dependencies or environments.

@@ -4,7 +4,6 @@
 #include <KOReaderCredentialStore.h>
 #include <Logging.h>
 
-#include "CrossPointSettings.h"
 #include "SyncFiles.h"
 #include "SyncState.h"
 
@@ -19,7 +18,7 @@ constexpr uint8_t ALL_BITS = PROGRESS_BIT | STATS_BIT | CLIPPINGS_BIT;
 uint8_t allowedBits(const uint8_t bits) {
   if (!KOREADER_STORE.hasCredentials()) return 0;
   uint8_t allowed = bits & PROGRESS_BIT;
-  if (KOREADER_STORE.getSyncStats() && SETTINGS.shouldTrackReadingStats()) allowed |= bits & STATS_BIT;
+  if (KOREADER_STORE.getSyncStats()) allowed |= bits & STATS_BIT;
   if (KOREADER_STORE.getSyncClippings()) allowed |= bits & CLIPPINGS_BIT;
   return allowed;
 }

@@ -4,7 +4,7 @@
 **Target:** Original XTEINK X4 (ESP32-C3, 16 MB flash)
 **Development branch:** `codex/folio-nooir-1.6.8-development`
 **Worktree:** `D:\fatiha\side_worktrees\folio-nooir-1.6.8-development-20261126`
-**Latest cloud status (2026-12-02):** run 46831484189 at commit 8324db9aaad7766a98be9f5ea05bd553b05facf5 passed all 858/858 host tests; its clean Original X4 C3 compile found sync code using FsFile instead of production HalFile. The focused source/stub correction is included in this checkpoint and awaits a cloud rerun. No cloud firmware image was produced; all previous local candidates remain preserved.
+**Latest cloud status (2026-12-02):** run 46831484189 at 8324db9aaad7766a98be9f5ea05bd553b05facf5 passed 858/858 and found the FsFile/HalFile mismatch. Follow-up run 46834882689 at 60185aae passed 858/858 after that fix, then found SyncPending calling nonexistent CrossPointSettings::shouldTrackReadingStats(). Current changes use the existing KoReader Sync Stats toggle and await another cloud run. No cloud firmware image has been produced; prior candidates remain preserved.
 
 This is the ordered product and validation plan for the isolated 1.6.8 development branch. The current implementation record and source lineage are in the [1.6.8 continuation checkpoint](../milestones/FOLIO_NOOIR_1.6.8_DEV_CONTINUATION_2026-11-26.md). Keep the published 1.6.7 image, the X4 Pro/Classic S3 port, Web Emulator, Status Bar experiment, MihonNooir, and migration archives separate.
 

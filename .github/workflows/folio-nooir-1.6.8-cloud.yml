@@ -4,6 +4,11 @@ on:
   push:
     branches:
       - codex/folio-nooir-1.6.8-development
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+      - 'HANDOFF.md'
+      - '.github/workflows/folio-nooir-1.6.8-cloud.yml'
   workflow_dispatch:
 
 permissions:

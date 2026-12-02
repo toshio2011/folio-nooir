@@ -2,13 +2,13 @@
 
 Emergency D: cleanup is concluded. The storage report and four phase manifests remain at D:\fatiha\storage-cleanup\; no development environments or worktrees were deleted in this continuation. Original firmware candidates, BIN/ELF pairs, logs, dependencies, virtual SD cards, simulator data, and other workstreams remain protected.
 
-Branch: codex/folio-nooir-1.6.8-development; source checkpoint 8324db9aaad7766a98be9f5ea05bd553b05facf5 is pushed. Earlier implementation and clean-CMake fixes are also in its history.
+Branch: codex/folio-nooir-1.6.8-development; the 60185aae04f884202d1f5683ef264b163464e39f checkpoint is pushed. This follow-up removes a nonexistent reading-statistics settings call while keeping the existing KoReader Sync Stats gate.
 
-Cloud run 46831484189: Ubuntu 24.04 clean configure/build and full CTest passed 858/858. The Original X4 C3 firmware compile failed because FsFile was used by SyncFiles, SyncIds, and SyncParked, while lib/hal/HalStorage.h provides HalFile; the sync host-test stubs masked this with using FsFile = HalFile. This checkpoint includes the focused source/test correction: use HalFile and remove those aliases. The run produced no cloud BIN/ELF. Its logs and host-test log are preserved in the GitHub Actions artifacts linked in the cloud continuation plan.
+Cloud run 46831484189: Ubuntu 24.04 clean configure/build and full CTest passed 858/858. Its C3 compile first found FsFile used instead of production HalFile; this was fixed in commit 60185aae. Follow-up run 46834882689 again passed 858/858 host tests, then found SyncPending calling nonexistent CrossPointSettings::shouldTrackReadingStats(); a host-only test stub had masked that API mismatch. The current changes use the existing KoReader Sync Stats toggle and remove the masking stub. No cloud BIN/ELF has been produced. Run logs are retained in artifacts 15579852381/15580999908 and 15581338443/15582711719, as listed in the cloud continuation plan.
 
 Next:
-1. Confirm the focused HalFile fix and updated roadmap/investigation/handoff are in the pushed checkpoint.
-2. Let the branch-push workflow run; confirm host CTest and the Original X4 C3 build both succeed before calling cloud continuation verified.
+1. Review the next branch-push workflow to confirm the focused SyncPending fix and current cloud status.
+2. Confirm the next host regression and Original X4 C3 firmware compilation both succeed before calling cloud continuation verified.
 3. Preserve the newly generated remote firmware BIN/ELF as a separate candidate; never flash it automatically. Keep previous local candidates and cleanup manifests unchanged.
 4. Continue the remaining roadmap from docs/roadmaps/FOLIO_NOOIR_1.6.8_CROSSINK_ENHANCEMENT_CHECKLIST.md. No environment retirement until cloud continuation and compilation have been verified.
 

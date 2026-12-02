@@ -2,7 +2,6 @@
 
 #include <map>
 
-#include "CrossPointSettings.h"
 #include "KOReaderCredentialStore.h"
 #include "SyncFiles.h"
 #include "SyncPending.h"
@@ -30,7 +29,6 @@ class SyncPendingTest : public ::testing::Test {
   void SetUp() override {
     Storage.reset();
     KOREADER_STORE = {};
-    SETTINGS = {};
   }
 };
 }  // namespace
@@ -44,6 +42,11 @@ TEST_F(SyncPendingTest, MarksOnlyRecordableBitsAndMergesThem) {
                                 {"/b.epub", SyncPending::PROGRESS_BIT}}));
 }
 
+TEST_F(SyncPendingTest, DisabledStatsSyncToggleDoesNotQueueStats) {
+  KOREADER_STORE.stats = false;
+  ASSERT_TRUE(SyncPending::mark("/a.epub", SyncPending::STATS_BIT));
+  EXPECT_TRUE(entries().empty());
+}
 TEST_F(SyncPendingTest, NothingIsQueuedWithoutAnAccount) {
   KOREADER_STORE.credentials = false;
   ASSERT_TRUE(SyncPending::mark("/a.epub", SyncPending::PROGRESS_BIT | SyncPending::STATS_BIT));
