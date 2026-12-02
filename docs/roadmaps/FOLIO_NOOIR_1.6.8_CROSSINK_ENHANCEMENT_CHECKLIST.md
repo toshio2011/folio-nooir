@@ -128,3 +128,8 @@ A reproducible cloud guide and branch-scoped Actions workflow run full host CTes
 - **Local preservation:** docs/cloud/FOLIO_NOOIR_1.6.8_CLOUD_CONTINUATION_PLAN_2026-12-02.md lists local firmware, logs, SDK/tool caches, screenshots, SD cards, and cleanup manifests to retain before future retirement.
 
 Next: inspect Actions for this revision, fix concrete failures, and continue pending work. Do not restart completed features or overwrite candidates.
+
+
+### Cloud configure finding — 2026-12-02
+
+GitHub Actions run 46830088071 stopped at CMake configuration because four host suites looked for ArduinoJson under a previously populated .pio/libdeps directory. No host test executable ran, and the firmware job correctly remained skipped. The host test project now FetchContents the firmware-matched ArduinoJson v7.4.2 tag at its root and shares that include path with the four suites. A new branch push will verify the fix; until then the current full cloud regression and C3 compile are pending. This failure did not alter or invalidate any preserved local candidate. Run: https://github.com/toshio2011/folio-nooir/actions/runs/46830088071

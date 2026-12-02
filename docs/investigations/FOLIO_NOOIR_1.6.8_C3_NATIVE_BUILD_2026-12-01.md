@@ -75,3 +75,8 @@ Verified versions from the successful local Dec 2 compile and pioarduino 55.03.3
 .github/workflows/folio-nooir-1.6.8-cloud.yml runs on branch pushes/manual dispatch, checks out recursive submodules, runs CTest, then compiles C3 and uploads BIN/ELF/logs. It uses no cross-run PlatformIO cache to avoid stale SCons conflicts and invokes no flash target.
 
 The local candidate remains artifacts/1.6.8-dev-edge-status-bars-candidate-20261202/ (BIN 6,066,000 B; ELF 93,536,396 B; flash 92.3%; RAM 21.0%). The 719/719 run from Nov 30 is historical. Current cloud tests/build are pending Actions. Preserve caches, sdkconfig diagnostics, artifacts, logs, simulator data, and reference screenshots.
+
+
+### Cloud configure finding — 2026-12-02
+
+GitHub Actions run 46830088071 stopped at CMake configuration because four host suites looked for ArduinoJson under a previously populated .pio/libdeps directory. No host test executable ran, and the firmware job correctly remained skipped. The host test project now FetchContents the firmware-matched ArduinoJson v7.4.2 tag at its root and shares that include path with the four suites. A new branch push will verify the fix; until then the current full cloud regression and C3 compile are pending. This failure did not alter or invalidate any preserved local candidate. Run: https://github.com/toshio2011/folio-nooir/actions/runs/46830088071

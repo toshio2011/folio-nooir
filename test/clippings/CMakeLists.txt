@@ -4,13 +4,7 @@ add_executable(ClipFileAnnotationTest
   ${REPO_ROOT}/src/util/ClipFile.cpp
   ${REPO_ROOT}/src/util/BookmarkUtil.cpp
 )
-file(GLOB ARDUINOJSON_INCLUDE_CANDIDATES
-  "${REPO_ROOT}/.pio/libdeps/*/ArduinoJson/src"
-)
-if(NOT ARDUINOJSON_INCLUDE_CANDIDATES)
-  message(FATAL_ERROR "ArduinoJson is not installed yet; run the firmware dependency setup before host tests")
-endif()
-list(GET ARDUINOJSON_INCLUDE_CANDIDATES 0 ARDUINOJSON_INCLUDE_DIR)
+# ArduinoJson is fetched at the root test scope at the same pinned version as firmware.
 target_include_directories(ClipFileAnnotationTest BEFORE PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/stubs
   ${REPO_ROOT}/test/sync_pending

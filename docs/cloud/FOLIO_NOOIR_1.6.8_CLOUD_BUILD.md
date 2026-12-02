@@ -12,7 +12,7 @@ Updated 2026-12-02. No flashing, release, or stable merge.
 - ESP-IDF component versions/hashes: tracked dependencies.lock, target esp32c3.
 - FreeInk SDK gitlink 958720659ea289ae325e83db20049d0ea844800d. Nooir patch patches/freeink-sdk/nooir-1.6.7_20261120_04.patch has SHA-256 3d2e37ac22cf8727bd1e6aff6431617a3f60b071e972a2d01e7857ec048b191f; scripts/apply_nooir_freeink_patch.py verifies/applies it.
 - PlatformIO libraries: ArduinoJson 7.4.2, QRCode 0.0.1, PNGdec 1.1.6, JPEGDEC commit 86282979224c8a32fd51e091ed5a35b0c699a52b, WebSockets 2.7.3, Arduino-wolfSSL 5.7.2, NimBLE-Arduino 2.5.1.
-- Host tests: C++20, CMake minimum 3.16, Ninja, GoogleTest v1.17.0 from test/CMakeLists.txt.
+- Host tests: C++20, CMake minimum 3.16, Ninja, GoogleTest v1.17.0, and ArduinoJson v7.4.2 fetched from their pinned tags in test/CMakeLists.txt. The host suite needs no prior PlatformIO library installation.
 
 Successful local Dec 2 build reports 92.3% app flash and 21.0% static RAM. This is local candidate evidence, not a cloud result or physical test.
 
@@ -51,3 +51,6 @@ Firmware output is under .pio/build/gh_release_nooir168_dev_x4/. Record commit, 
 
 ## Evidence status
 The 719/719 result from 2026-11-30 predates current integration. Focused host checks and the Dec 2 local candidate are recorded in the checklist. Branch push starts first full cloud regression on this revision. Until Actions passes, current full host regression and cloud C3 compile are pending. Physical Bookish/Reader/BLE testing remains pending.
+
+
+Cloud configure note from run 46830088071: the first attempt exposed a host-test dependency on .pio/libdeps for ArduinoJson. The standalone test project now fetches the same pinned ArduinoJson v7.4.2 directly, so host configuration does not require the firmware package setup. The failed attempt ran no test binaries and skipped the firmware job; the next branch push reruns both gates. https://github.com/toshio2011/folio-nooir/actions/runs/46830088071
