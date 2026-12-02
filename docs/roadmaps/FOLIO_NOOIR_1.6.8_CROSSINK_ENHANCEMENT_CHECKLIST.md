@@ -133,3 +133,8 @@ Next: inspect Actions for this revision, fix concrete failures, and continue pen
 ### Cloud configure finding — 2026-12-02
 
 GitHub Actions run 46830088071 stopped at CMake configuration because four host suites looked for ArduinoJson under a previously populated .pio/libdeps directory. No host test executable ran, and the firmware job correctly remained skipped. The host test project now FetchContents the firmware-matched ArduinoJson v7.4.2 tag at its root and shares that include path with the four suites. A new branch push will verify the fix; until then the current full cloud regression and C3 compile are pending. This failure did not alter or invalidate any preserved local candidate. Run: https://github.com/toshio2011/folio-nooir/actions/runs/46830088071
+
+
+### Cloud build finding — 2026-12-02
+
+Run 46830534578 configured successfully and compiled 118 of 261 host build steps before the web-stability test failed on missing generated I18nKeys.h. No CTest cases ran; the firmware job was skipped. Root CMake now invokes the repository translation generator into the build tree and shares that include directory with host targets. The next branch push will verify this clean-checkout path. Existing firmware candidates are unaffected. Run: https://github.com/toshio2011/folio-nooir/actions/runs/46830534578

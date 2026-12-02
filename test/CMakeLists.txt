@@ -33,12 +33,32 @@ FetchContent_MakeAvailable(arduinojson)
 set(ARDUINOJSON_INCLUDE_DIR "${arduinojson_SOURCE_DIR}/src")
 
 set(REPO_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/..")
+# Generate ignored i18n headers in the build tree for clean host checkouts.
+# The firmware pre-build hook generates the same headers in lib/I18n.
+find_package(Python3 COMPONENTS Interpreter REQUIRED)
+set(I18N_GENERATED_DIR "${CMAKE_BINARY_DIR}/generated/i18n")
+file(MAKE_DIRECTORY "${I18N_GENERATED_DIR}")
+execute_process(
+  COMMAND "${Python3_EXECUTABLE}" "${REPO_ROOT}/scripts/gen_i18n.py"
+          "${REPO_ROOT}/lib/I18n/translations" "${I18N_GENERATED_DIR}"
+          --src-dirs "${REPO_ROOT}/src" "${REPO_ROOT}/lib"
+          --strip-unused --builtin-langs en
+  WORKING_DIRECTORY "${REPO_ROOT}"
+  RESULT_VARIABLE I18N_GENERATOR_RESULT
+  OUTPUT_VARIABLE I18N_GENERATOR_OUTPUT
+  ERROR_VARIABLE I18N_GENERATOR_ERROR
+)
+if(NOT I18N_GENERATOR_RESULT EQUAL 0)
+  message(FATAL_ERROR
+    "Could not generate host i18n headers: ${I18N_GENERATOR_ERROR}${I18N_GENERATOR_OUTPUT}")
+endif()
 
 add_library(crosspoint_test_common INTERFACE)
 target_include_directories(crosspoint_test_common INTERFACE
   ${REPO_ROOT}
   ${REPO_ROOT}/lib
   ${REPO_ROOT}/src
+  ${I18N_GENERATED_DIR}
 )
 if(MSVC)
   target_compile_options(crosspoint_test_common INTERFACE /W4)

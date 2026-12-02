@@ -54,3 +54,8 @@ The 719/719 result from 2026-11-30 predates current integration. Focused host ch
 
 
 Cloud configure note from run 46830088071: the first attempt exposed a host-test dependency on .pio/libdeps for ArduinoJson. The standalone test project now fetches the same pinned ArduinoJson v7.4.2 directly, so host configuration does not require the firmware package setup. The failed attempt ran no test binaries and skipped the firmware job; the next branch push reruns both gates. https://github.com/toshio2011/folio-nooir/actions/runs/46830088071
+
+
+The root test CMake project generates its ignored English i18n headers into build/test/generated/i18n during configuration. The checked-in generator uses its lightweight YAML parser and Python standard library, so no extra host pip package is needed.
+
+Cloud finding from run 46830534578: CMake configuration succeeded after pinning ArduinoJson, but compilation failed because SettingsGroups.h needs generated I18nKeys.h. CMake now generates these headers in its build tree and adds that directory to the host-test include path. No CTest cases ran and the firmware job was skipped; the next branch push will verify the fix. https://github.com/toshio2011/folio-nooir/actions/runs/46830534578
