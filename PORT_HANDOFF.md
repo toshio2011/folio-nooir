@@ -1,6 +1,6 @@
 ## 2026-12-01 — S3 native-font rendering-path checkpoint
 
-**Workstream status: PAUSED - ready to resume.** Development stopped safely for today's 17:30 MYT checkpoint.
+**Workstream status: ACTIVE - resumed 2026-12-02.**
 
 The D: PlatformIO environment is usable through `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\tooling\platformio\run-pio-core-6.2.ps1`. This wrapper was verified with PlatformIO Core 6.2.0.post1, `semantic_version` available, the pinned D: package home, and the ESP32 platform list. `D:\npio` remains unchanged at Core 6.1.19; builds must use the wrapper and its pinned home. No firmware build was started because the font integration is not yet fully wired to discovery and selection.
 
@@ -8,7 +8,7 @@ A FreeInk RasterFont bridge now enters Nooir’s ordinary EpdFont/GfxRenderer me
 
 This is rendering-path integration groundwork, not a complete native-font feature: no font file discovery/opening, UI family selection, scalable-size catalogue, EPUB embedded-font loading, UI fallback policy, cache policy, or firmware compilation is verified. Existing cpfont support remains in place. Dark Mode/Text Darkness and single-pass rendering have not been validated with FreeInk glyphs.
 
-The D: toolchain, caches, temporary files, logs and all preserved outputs remain on D:. Existing BLE-enabled app-only candidates remain unchanged: Pro BIN/ELF SHA-256 `83150d07b2d8f78362959564ecfbfcd1bbaafb2c0dea1b8342499ddae56397205` / `9289cf5916a1e837d5805a30708965acdd5e365832f283c9a5528d0d3096e8ec`; Classic BIN/ELF `10719a315a977788b8a6cd23bf593d4dff8011757ad7d6123bf1e3e1e5247b7c` / `97a207a535b0f17345f253470c29361bd6280ea01c41875d4d4a630aa5ad629d`. They were built from the earlier source checkpoint and do not contain these edits.
+The D: toolchain, caches, temporary files, logs and all preserved outputs remain on D:. Existing BLE-enabled app-only candidates remain unchanged: Pro BIN/ELF SHA-256 `83150d07b2d8f78362959564ecfbfcd1bbafb2c0dea1b8342499ddae56397205` / `9289cf5916a1e837d5805a30708965acdd5e365832f283c9a5528d0d3096e8ec`; Classic BIN/ELF `10719a315a977788b8a6cd23bf593d4dff8011757ad7d6123bf1e3e1e5247b7c` / `97a207a535b0f17345f253470c29361bd6280ea01c41875d4d4a630aa5ad629d`. They were built from the earlier source checkpoint and do not contain these edits.
 
 Pro Reader drawer work remains pending: the shared 1.6.8 `ReaderSettingsDrawerModel` is not present in this checkout; the S3 edge gesture classifier has no rendered drawer, live-page preview, controls, or action wiring. Do not add a second settings model. Classic remains touchless.
 

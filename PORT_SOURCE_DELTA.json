@@ -3577,7 +3577,7 @@
     "status": "freeink-rasterfont-bridged-to-epdfont-and-gfxrenderer-host-tested-incomplete-product-integration",
     "branch": "codex/nooir-crosspoint-hardware-foundation-feasibility-20261127",
     "base_commit": "ad853e864122284dd41eec89c78786bf79532d59",
-    "workstream_status": "PAUSED - ready to resume",
+    "workstream_status": "ACTIVE - resumed 2026-12-02",
     "component": "FreeInkRasterEpdAdapter",
     "integration": [
       "EpdFont glyph miss and coverage hooks",
@@ -3602,7 +3602,7 @@
       "build_started": false
     },
     "preserved_firmware_sha256": {
-      "x4pro_bin": "83150d07b2d8f78362959564ecfbfcd1bbaafb2c0dea1b8342499ddae56397205",
+      "x4pro_bin": "83150d07b2d8f78362959564ecfbfcd1bbafb2c0dea1b8342499ddae56397205",
       "x4pro_elf": "9289cf5916a1e837d5805a30708965acdd5e365832f283c9a5528d0d3096e8ec",
       "x4classic_bin": "10719a315a977788b8a6cd23bf593d4dff8011757ad7d6123bf1e3e1e5247b7c",
       "x4classic_elf": "97a207a535b0f17345f253470c29361bd6280ea01c41875d4d4a630aa5ad629d"
@@ -3628,7 +3628,7 @@
       "test/CMakeLists.txt": "e904fa5485451ad85033f8f4ab12556a0ea011f6a4787d301423483d21fa8389",
       "test/freeink_epd_adapter/CMakeLists.txt": "c72ff8c1509613aceb984090be109aa15abdfe1ac7380bb7bb4c3964b1ce9719",
       "test/freeink_epd_adapter/FreeInkRasterEpdAdapterTest.cpp": "015c8b934c86aebd89067966622627572af7ea75e85f3ea1e677a09a22a92495",
-      "PORT_HANDOFF.md": "b4a5d4c56ca8567665327ffd035e67cf1b75a3fdf582bd0bfc94e9a7c2b1663a",
+      "PORT_HANDOFF.md": "b7046ca302d89745629fc38e8a7536bf6c04480c28bb1f0204a518d90ed81b37",
       "ROADMAP.md": "8dd17f9fc7b7f6387d2286e1f8cd67506f228670db9ab734f60e0de05408fda6",
       "docs/PORT_1.6.7_CONTINUATION.md": "65a815c31cf7d28611463e8fbbee2e8ff0acb461a238ca9f3f3032f06cbf5ce0",
       "docs/PORT_1.6.7_FEATURE_PARITY.md": "14a42cdaf7019b1cacde05a4901e82c19d7db3ae2f259e6ab662e9b07c59cb28",
