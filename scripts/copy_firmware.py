@@ -1,8 +1,9 @@
 """Copy the finished PlatformIO firmware to the project's artifacts folder."""
 
-from pathlib import Path
+import filecmp
 import os
 import shutil
+from pathlib import Path
 
 
 Import("env")  # noqa: F821  -- provided by PlatformIO at script load
@@ -24,6 +25,13 @@ def copy_firmware(source, target, env):  # noqa: F811, ARG001
         artifacts_dir = project_dir / "artifacts"
         destination = artifacts_dir / "firmware.bin"
     if destination.exists():
+        # PlatformIO may invoke this post-action twice while it restores the
+        # generated ESP-IDF manifest and repeats the final firmware target.
+        # Accept only an identical already-copied image; never replace a
+        # different candidate at the same path.
+        if destination.is_file() and source_path.is_file() and filecmp.cmp(source_path, destination, shallow=False):
+            print(f"Firmware artifact already matches: {destination}")
+            return
         raise RuntimeError(f"Refusing to overwrite existing firmware artifact: {destination}")
     destination.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(source_path, destination)
