@@ -1,0 +1,80 @@
+name: Folio Nooir 1.6.8 Linux simulator
+
+on:
+  push:
+    branches:
+      - codex/folio-nooir-1.6.8-cloud-continuation-2026-12-02
+    paths:
+      - '.github/workflows/folio-nooir-1.6.8-cloud-simulator.yml'
+      - 'platformio.ini'
+      - 'src/**'
+      - 'lib/**'
+      - 'freeink-sdk/**'
+      - 'simulator_compat/**'
+      - 'scripts/simulator_*.py'
+      - 'scripts/cloud/**'
+      - 'docs/cloud/FOLIO_NOOIR_1.6.8_CLOUD_SIMULATOR_MIGRATION.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nooir-168-cloud-simulator-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  linux-sdl2-simulator:
+    name: Linux SDL2 X4/X3 simulator
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      PYTHONUTF8: '1'
+      PYTHONIOENCODING: utf-8
+      LC_ALL: C.UTF-8
+      PLATFORMIO_CORE_DIR: ${{ github.workspace }}/.platformio-simulator
+    steps:
+      - name: Checkout source and pinned submodules
+        uses: actions/checkout@v6
+        with:
+          submodules: recursive
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12.10'
+      - name: Install Linux SDL2 and headless desktop tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config libsdl2-dev libssl-dev xvfb xdotool x11-utils imagemagick
+      - name: Install pinned pioarduino PlatformIO Core
+        run: python -m pip install --disable-pip-version-check https://github.com/pioarduino/platformio-core/archive/refs/tags/v6.1.19.zip
+      - name: Record simulator toolchain
+        run: |
+          {
+            python --version
+            pio --version
+            sdl2-config --version
+            git -C freeink-sdk rev-parse HEAD
+          } | tee "$RUNNER_TEMP/nooir-simulator-toolchain.log"
+      - name: Build X4 and X3 native simulator profiles
+        run: pio run -e simulator_x4 -e simulator_x3 -j 2
+      - name: Record pinned simulator revision
+        run: git -C .pio/libdeps/simulator_x4/simulator rev-parse HEAD | tee -a "$RUNNER_TEMP/nooir-simulator-toolchain.log"
+      - name: Capture headless SDL2 startup and input smoke
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/nooir-simulator"
+          mkdir -p "$output"
+          for profile in simulator_x4 simulator_x3; do
+            xvfb-run -a -s '-screen 0 1600x1600x24' \
+              bash scripts/cloud/run_native_simulator_smoke.sh "$profile" "$output/$profile"
+          done
+          cp "$RUNNER_TEMP/nooir-simulator-toolchain.log" "$output/toolchain.log"
+      - name: Preserve screenshots, logs, and host measurements
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: nooir-1.6.8-native-simulator-${{ github.sha }}
+          path: ${{ runner.temp }}/nooir-simulator/
+          if-no-files-found: warn
+          retention-days: 90

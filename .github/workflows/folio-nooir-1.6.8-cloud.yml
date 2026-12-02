@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - codex/folio-nooir-1.6.8-development
+      - codex/folio-nooir-1.6.8-cloud-continuation-2026-12-02
     paths-ignore:
       - '**/*.md'
       - 'docs/**'
@@ -106,8 +107,23 @@ jobs:
             echo "Arduino: 3.3.7; ESP-IDF: 5.5.2"
             echo "C3 toolchain: riscv32-esp-elf 14.2.0+20251107"
             echo "SCons: 4.8.1 (platform package 4.40801.0)"
-            grep -m1 'RAM:' cloud-firmware.log || true
-            grep -m1 'Flash:' cloud-firmware.log || true
+            awk '
+              {
+                line = $0
+                gsub(/\033\[[0-9;]*m/, "", line)
+                if (line ~ /^[[:space:]]*RAM:/) ram = line
+                if (line ~ /^[[:space:]]*Flash:[[:space:]]*\[/) flash = line
+              }
+              END {
+                if (ram == "" || flash == "") {
+                  print "Missing final PlatformIO RAM/Flash summary" > "/dev/stderr"
+                  exit 1
+                }
+                print "Final PlatformIO memory summary:"
+                print ram
+                print flash
+              }
+            ' cloud-firmware.log
             for image in firmware.bin firmware.elf; do
               printf '%s bytes: ' "$image"
               wc -c < "$firmware_dir/$image" | tr -d ' '
