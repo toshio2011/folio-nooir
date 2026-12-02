@@ -1533,3 +1533,43 @@ Warnings retained in the build logs: existing SdFat/Arduino `FILE_READ` and `FIL
 No physical firmware write, public release, stable merge, or deployment occurred. OTA and SD firmware-write safeguards remain enabled. Safe stock backup and an independently validated recovery route are still prerequisites to any separately approved physical write.
 
 ---
+
+## 2026-12-02 Cloud S3 baseline and QEMU handoff
+
+**Verified source:** `toshio2011/folio-nooir`, branch `codex/nooir-crosspoint-hardware-foundation-feasibility-20261127`, commit `2756113f2ebd9e8c05cf33e817655f1883fa338f`. SDK gitlinks: `freeink-sdk` `958720659ea289ae325e83db20049d0ea844800d`; `freeink-sdk-s3` `4d01f71ec5f322987cad4a309684ae2f6f6dc047`. Toolchain: Python `3.12.14`, pioarduino Core `6.2.0.post1`, semantic-version `2.10.0`, pioarduino/espressif32 `55.03.37`, Arduino ESP32 `3.3.7`, Xtensa `14.2.0+20251107`, esptool `5.1.2`. System CA `/etc/ssl/certs/ca-certificates.crt`; strict TLS verification remained enabled.
+
+The latest runtime observation was policy revision 2, current/enforced/unrestricted. `api.registry.platformio.org` and `api.registry.nm1.platformio.org` each returned HTTP 200 with TLS verify result 0. Network narrowing has not yet been proven safe: a fresh restricted-policy dependency/build plus QEMU/SDL2 setup is required before changing the reusable policy. Candidate domains to validate include the PlatformIO registries, PyPI package hosts, and GitHub clone/release/CDN hosts; do not treat this preliminary list as a tested complete allowlist.
+
+### Preserved exact-checkpoint app-only pairs
+
+| Target | BIN bytes / SHA-256 | Matching ELF bytes / SHA-256 | Static memory |
+|---|---|---|---|
+| `nooir167_x4pro_ble_exp` | 6,143,488 / `9f61f58e5f5e3db6ce02d259ff4f80758a4ae8d2446497bf58b87b7556709475` | 102,610,512 / `eaf1f32d7063e4852d4682b74f75b0d721635ed031ceffc7567b613f4499e966` | RAM 99,164/327,680 (30.3%); app flash 6,142,954/6,553,600 (93.7%); DIRAM 184,426/341,760 (53.96%); IRAM 16,384/16,384 (100%). |
+| `nooir167_x4classic_ble_exp` | 6,134,304 / `5227ce398cc50fac1284e3b0bcce4efbf039fe27b13a40a8f8264b98a5261ec4` | 102,267,412 / `20b55b855407c624c38523f5ffcad64e8eb414c95379fa3528bc265b2fa3cc6a` | RAM 99,004/327,680 (30.2%); app flash 6,133,763/6,553,600 (93.6%); DIRAM 184,426/341,760 (53.96%); IRAM 16,384/16,384 (100%). |
+
+These preserved packages are in `.cloud/firmware/deliverable-2756113/`; the complete archive is `.cloud/firmware/FolioNooir_S3_checkpoint-2756113.zip`. Manifests mark the app images `EXPERIMENTAL-NOT-FOR-FLASHING`, `is_for_flashing=false`, and `flash_performed=false`. Firmware safeguards remain `NOOIR_DISABLE_FIRMWARE_FLASHING=1` and `NOOIR_EXPERIMENTAL_DEVICE_BUILD=1`.
+
+### Regressions and Pro QEMU
+
+Exact checkpoint regressions: Python firmware-artifact tests 5/5; firmware-write-safeguard contract 1/1; `S3RasterGlyphAdapterTest` 3/3. Pinned SDK host font tests with CFF enabled: FtFont 42/42, then two option suites 7/7 each; OpenDyslexic OTF was accepted by this host parser.
+
+Using eink-qemu `0.9.2` on the Pro machine, exact checkpoint TTF run passed 24 steps, three page renders, Reader exit/reopen. Median total render 2,285 ms; median BW render 182 ms. DejaVuSans TTF loaded, glyph cache activity and heap snapshots were recorded. Malformed-font fallback passed 14 steps: malformed font rejected, built-in fallback rendered, Reader exited. The `settings.json` fixtures failed the loader's format-migration temp validation/save phase; settings persistence and process-restart survival are therefore not claimed. The CFF-disabled exact checkpoint rejected OpenDyslexic static OTF as unsupported.
+
+A separate Pro BLE/CFF roadmap probe, built from the same source commit with `-DFREEINK_FONT_ENABLE_CFF=1`, passed the 24-step OTF load/render/exit/reopen run. Its BIN SHA-256 is `7ddc45a963e09f5c663fe0f262fb418ada0ddfeee927abee9cd4d670b9bffa08`, ELF SHA-256 `7a0dcbd97c3c8a61d04f70c10218b5b65917aad348c0a3e715d2179d7a2b7445`. RAM 99,164/327,680 (30.3%); flash 6,207,474/6,553,600 (94.7%); DIRAM 184,426/341,760 (53.96%); IRAM 100%. It is separately stored under `.cloud/roadmap-cff-candidate-01/`; it does not replace the checkpoint pair.
+
+### 1.6.8 application boundary
+
+The published C3/1.6.8 development source was inspected read-only at `45a9f2cb44059e44e075a058a75ed2241d22b3bc`. The user's clean regression/compile result is recorded as user-reported 859/859 plus successful firmware compilation. Its handoff shows shared Reader drawers/presets, Text Darkness, local resource packs, Bookish, status controls, annotations, journal/statistics and auto-turn progress. Reconcile individual feature integration against `docs/S3_C3_FEATURE_PARITY.md`; do not describe all those systems as unavailable, but do not imply they are integrated or S3-tested. C3/1.6.8 retains shared application ownership; S3 owns hardware-specific adapters.
+
+No flashing, stable merge or public release occurred. Pro physical behavior, Classic SDL2 cloud coverage, restart persistence, BLE/USB/Wi-Fi/SDMMC coexistence, and all physical recovery/validation remain open.
+
+### 2026-12-02 follow-up — integrated CFF profile build
+
+`experimental_x4_s3` now defines `FREEINK_FONT_ENABLE_CFF=1`; both X4 Pro and X4 Classic BLE experimental environments inherit it. C3 profiles do not inherit this S3 setting. The preserved exact-checkpoint artifacts above remain unchanged.
+
+- Pro CFF-enabled probe from source checkpoint `2756113f2ebd9e8c05cf33e817655f1883fa338f`: BIN `6,208,016` B, SHA-256 `7ddc45a963e09f5c663fe0f262fb418ada0ddfeee927abee9cd4d670b9bffa08`; ELF `103,290,192` B, SHA-256 `7a0dcbd97c3c8a61d04f70c10218b5b65917aad348c0a3e715d2179d7a2b7445`. Memory: app flash `6,207,474/6,553,600` (94.7%), RAM `99,164/327,680` (30.3%), DIRAM `184,426/341,760` (53.96%), IRAM `16,384/16,384` (100%). Pro QEMU loaded OpenDyslexic static OTF, rendered three pages, exercised glyph cache, Reader exit/reopen, 24/24 script steps.
+- Classic integrated profile build succeeded after setting the S3 profile flag: BIN `6,198,656` B, SHA-256 `875091e16ec795afc813a410b8f45d02c1eaff1d8340c21e428ff742d78ebddd`; ELF `102,913,436` B, SHA-256 `aac7a3de2c8d9b99b99989dd2b94db8832eebe6c06d6720080ebbd1583e88eab`. Memory: app flash `6,198,115/6,553,600` (94.6%), RAM `99,004/327,680` (30.2%), DIRAM `183,791/341,760` (53.78%), IRAM `16,384/16,384` (100%). Classic BIN/ELF/log/report are separately preserved in `.cloud/firmware/candidate-cff-integrated/`.
+
+CFF adds approximately 64.5 KB of reported app flash to Pro (from its prior CFF-disabled profile) and 64.4 KB to Classic; static RAM/DIRAM and IRAM figures are unchanged. Runtime PSRAM effect is not yet measured on Classic, and physical device validation is not claimed. The existing Pro CFF candidate and QEMU run use the same source commit and define; the new profile integration still needs a committed source hash and clean paired rebuild before final promotion.
+
+Settings migration remains open and fixture-specificity is unproven; see `docs/investigations/S3_QEMU_SETTINGS_MIGRATION.md`. The user-reported C3 859/859 regression/compile checkpoint remains separate and C3 was read-only throughout.

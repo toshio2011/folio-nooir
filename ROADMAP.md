@@ -505,3 +505,19 @@ The pinned D: PlatformIO Core 6.2.0.post1 wrapper is restored and verified; sema
 Native font work now bridges FreeInk RasterFont glyph rasterization, metrics, coverage, kerning and ligatures into EpdFont/GfxRenderer using caller-owned bounded scratch. Focused host tests passed 3/3; no ESP32-S3 build yet. Continue with font discovery/opening and reader/UI selection, then actual Pro/Classic firmware builds when integration is complete. Preserve cpfont and fallback.
 
 Pro drawer interaction remains blocked on availability of the shared 1.6.8 ReaderSettingsDrawerModel. Keep S3 touch classification device-specific and do not create a duplicate menu model. See PORT_HANDOFF.md for source/test/artifact identities and exact limits.
+
+## 2026-12-02 Cloud and cross-device continuation
+
+**Status: ACTIVE.** The exact S3 checkpoint `2756113f2ebd9e8c05cf33e817655f1883fa338f` built both BLE experimental profiles under pinned Python/PlatformIO/SDK inputs. Pro QEMU validated TTF loading and malformed-font fallback. A separate CFF-enabled Pro probe passed static OTF rendering. CFF is now an intentional S3-only profile define; rebuild both targets and measure the final profile before accepting the integrated milestone.
+
+The cross-device evidence matrix is in [`docs/S3_C3_FEATURE_PARITY.md`](docs/S3_C3_FEATURE_PARITY.md). Persistent firmware hashes/runtime evidence are in [`PORT_HANDOFF.md`](PORT_HANDOFF.md); settings migration diagnosis is in [`docs/investigations/S3_QEMU_SETTINGS_MIGRATION.md`](docs/investigations/S3_QEMU_SETTINGS_MIGRATION.md). C3/1.6.8 owns shared models, settings/persistence, reader actions, per-book overrides, presets and user-facing flows. S3 owns hardware-specific rendering/input/storage/memory/connectivity adapters. Keep branches independent.
+
+1. Compile Pro and Classic with CFF enabled; compare flash, DIRAM/IRAM, internal heap and PSRAM against the preserved checkpoint and CFF probe.
+2. Extend Pro QEMU coverage for production-shaped persistent settings, restart/reopen, TTF/OTF, malformed fallback, glyph cache and memory; determine whether the current migration write error is fixture-only or production.
+3. Establish Classic SDL2 cloud coverage using physical-button semantics. Keep Pro QEMU and Classic SDL2 evidence distinct.
+4. Integrate publisher-embedded fonts, UI fallback, Dark Mode, Text Darkness and touch/drawer adapters through the shared 1.6.8 contracts.
+5. Preserve Classic button navigation and tilt-page-turn capability. Continue BLE/USB/Wi-Fi/SDMMC/PSRAM/power coexistence, write-guard and recovery checks.
+6. Continue Nooir-preserving CrossInk/CrossPoint compatibility for sync/Nearby and plugin infrastructure in bounded opt-in slices.
+7. Narrow network egress only after observing package/SDK/simulator hosts and passing a fresh restricted-policy build with TLS verification enabled.
+
+No stable merge, public release or physical flashing is part of this checkpoint.
