@@ -20,6 +20,11 @@
 #include <cstring>
 
 #include "BookStateStore.h"
+#include "ReaderPersonalizationStore.h"
+#include "ReaderPresetsActivity.h"
+#include "ReaderAutoPageTurn.h"
+#include "EpubReaderClippingListActivity.h"
+#include "activities/util/KeyboardEntryActivity.h"
 #include "BookmarkEntry.h"
 #include "CrossPointState.h"
 #include "CrossPointSettings.h"
@@ -29,6 +34,7 @@
 #include "ReadingStatsStore.h"
 #include "RecentBooksStore.h"
 #include "util/BookmarkFile.h"
+#include "util/ClipFile.h"
 #include "components/UITheme.h"
 #include "components/themes/folio_nooir/FolioNooirTheme.h"
 #include "fontIds.h"
@@ -60,11 +66,16 @@ constexpr uint16_t CBZ_PREFETCH_MIN_BATTERY_PERCENT = 15;
 // and CPU-frequency transitions are serialized by HalPowerManager.
 constexpr bool CBZ_BACKGROUND_PREFETCH_ENABLED = true;
 constexpr const char* VIEW_MODE_LABELS[] = {"Fit Width", "Fit Page", "Landscape", "Zoom", "Reset View",
-                                            "Go to Page...", "Toggle Bookmark", "Bookmarks", "Reading Direction"};
+                                            "Go to Page...", "Toggle Bookmark", "Bookmarks", "Reading Direction",
+                                            "Reader Presets", "Top Status Bar", "Bottom Status Bar", "Add Page Note",
+                                            "Annotations", "Auto Page Turn"};
 constexpr int VIEW_MODE_LABEL_COUNT = static_cast<int>(sizeof(VIEW_MODE_LABELS) / sizeof(VIEW_MODE_LABELS[0]));
 constexpr const char* READING_DIRECTION_LABELS[] = {"LTR", "RTL"};
 constexpr int READING_DIRECTION_COUNT = static_cast<int>(sizeof(READING_DIRECTION_LABELS) /
                                                           sizeof(READING_DIRECTION_LABELS[0]));
+constexpr const char* AUTO_PAGE_TURN_LABELS[] = {"Off", "1 / min", "3 / min", "6 / min", "12 / min"};
+constexpr int AUTO_PAGE_TURN_LABEL_COUNT =
+    static_cast<int>(sizeof(AUTO_PAGE_TURN_LABELS) / sizeof(AUTO_PAGE_TURN_LABELS[0]));
 
 const char* inputButtonName(const MappedInputManager::Button button) {
   switch (button) {
@@ -164,6 +175,18 @@ void CbzReaderActivity::onEnter() {
   lastRenderCompleteMs = 0UL;
 
   if (!cbz) return;
+  if (!ReaderPersonalizationStore::enterBook(cbz->getPath())) {
+    LOG_ERR("CBZR", "Could not load per-book reader settings; using safe global settings");
+  }
+  viewMode = static_cast<ViewMode>(std::min<uint8_t>(SETTINGS.cbzViewMode,
+                                                     CrossPointSettings::CBZ_VIEW_MODE_COUNT - 1));
+  zoomLevel = std::min<uint8_t>(SETTINGS.cbzZoomLevel, MAX_ZOOM_LEVEL);
+  if (viewMode != ViewMode::Zoom) {
+    zoomLevel = 0;
+  }
+  readingRtl = SETTINGS.cbzReadingDirection != 0;
+  SETTINGS.cbzViewMode = static_cast<uint8_t>(viewMode);
+  SETTINGS.cbzReadingDirection = readingRtl ? 1 : 0;
   logCbzPath("cbz-activity-entry", cbz->getPath());
   cbz->setupCacheDir();
   persistentPageCache.reset();
@@ -210,9 +233,9 @@ void CbzReaderActivity::onEnter() {
   bookmarkSelection = 0;
   bookmarksLoaded = false;
   bookmarks.clear();
-  readingRtl = false;
   loadProgress();
   loadBookmarks();
+  scheduleAutoPageTurn();
 
   const std::string path = cbz->getPath();
   APP_STATE.openEpubPath = path;
@@ -259,6 +282,7 @@ void CbzReaderActivity::onExit() {
   cancelPrefetch("navigation");
   viewModePopup.dismiss();
   directionPopup.dismiss();
+  autoPageTurnPopup.dismiss();
   pagePickerActive = false;
   bookmarksActive = false;
   renderBusy = false;
@@ -305,6 +329,7 @@ void CbzReaderActivity::onExit() {
     APP_STATE.readerActivityLoadCount = 0;
     APP_STATE.saveToFile();
   }
+  ReaderPersonalizationStore::leaveBook();
 }
 
 void CbzReaderActivity::clearCurrentImage() {
@@ -719,7 +744,7 @@ bool CbzReaderActivity::renderNextPageToCache(const size_t page, const std::stri
     renderer.setOrientation(GfxRenderer::Orientation::LandscapeCounterClockwise);
   }
   const Rect safe = UITheme::getInstance().getScreenSafeArea(renderer, true, false);
-  const int statusHeight = UITheme::getStatusBarHeight();
+  const int statusHeight = UITheme::getReaderStatusBarsHeight();
   const int availableWidth = std::max(1, safe.width);
   const int availableHeight = std::max(1, safe.height - statusHeight);
   const float fitWidth = static_cast<float>(availableWidth) / dimensions.width;
@@ -1069,6 +1094,7 @@ void CbzReaderActivity::maybePrefetchNextPage() {
 }
 
 void CbzReaderActivity::openViewModePopup() {
+  nextAutoTurnMs = 0;
   const int selected = static_cast<int>(viewMode);
   const int popupIndex = selected >= 0 && selected < VIEW_MODE_LABEL_COUNT ? selected : 0;
   viewModePopup.show("Reader Menu", VIEW_MODE_LABELS, VIEW_MODE_LABEL_COUNT, popupIndex, [this](const int index) {
@@ -1094,6 +1120,60 @@ void CbzReaderActivity::openViewModePopup() {
       case 8:
         openDirectionPopup();
         break;
+      case 9:
+        startActivityForResult(std::make_unique<ReaderPresetsActivity>(renderer, mappedInput),
+                               [this](const ActivityResult& result) {
+                                 const auto* settings = std::get_if<ReaderSettingsResult>(&result.data);
+                                 if (!settings || !settings->changed || !cbz) {
+                                   requestUpdate();
+                                   return;
+                                 }
+                                 viewMode = static_cast<ViewMode>(std::min<uint8_t>(
+                                     SETTINGS.cbzViewMode, CrossPointSettings::CBZ_VIEW_MODE_COUNT - 1));
+                                 zoomLevel = std::min<uint8_t>(SETTINGS.cbzZoomLevel, MAX_ZOOM_LEVEL);
+                                 if (viewMode != ViewMode::Zoom) {
+                                   zoomLevel = 0;
+                                 }
+                                 readingRtl = SETTINGS.cbzReadingDirection != 0;
+                                 SETTINGS.cbzViewMode = static_cast<uint8_t>(viewMode);
+                                 SETTINGS.cbzZoomLevel = zoomLevel;
+                                 SETTINGS.cbzReadingDirection = readingRtl ? 1 : 0;
+                                 ReaderPersonalizationStore::saveCurrent();
+                                 clearPendingNavigation("preset");
+                                 cancelPrefetch("preset");
+                                 resetPrefetchWindow();
+                                 panX = 0;
+                                 panY = 0;
+                                 restorePreviousPageBottom = false;
+                                 pageLoadFailed = false;
+                                 ImageBlock::releaseRenderCache();
+                                 forceRenderCacheRebuild = true;
+                                 requestPageRender(true);
+                               });
+        break;
+      case 10:
+        SETTINGS.readerStatusBarTop = SETTINGS.readerStatusBarTop ? 0 : 1;
+        if (ReaderPersonalizationStore::isActive()) ReaderPersonalizationStore::saveCurrent();
+        else ReaderPersonalizationStore::saveGlobalSettings();
+        pagesUntilFullRefresh = 1;
+        requestPageRender(true);
+        break;
+      case 11:
+        SETTINGS.readerStatusBarBottom = SETTINGS.readerStatusBarBottom ? 0 : 1;
+        if (ReaderPersonalizationStore::isActive()) ReaderPersonalizationStore::saveCurrent();
+        else ReaderPersonalizationStore::saveGlobalSettings();
+        pagesUntilFullRefresh = 1;
+        requestPageRender(true);
+        break;
+      case 12:
+        openPageNoteEditor();
+        break;
+      case 13:
+        openAnnotations();
+        break;
+      case 14:
+        openAutoPageTurnPopup();
+        break;
       default:
         break;
     }
@@ -1101,6 +1181,82 @@ void CbzReaderActivity::openViewModePopup() {
   LOG_DBG("CBZMODE", "current=%s selected=menu render=%s", viewModeName(viewMode),
           bwDiagnosticMode ? "bw_diagnostic" : "gray4");
   requestUpdate();
+}
+
+void CbzReaderActivity::openAutoPageTurnPopup() {
+  nextAutoTurnMs = 0;
+  const uint8_t selected = reader_auto_page_turn::clampOption(SETTINGS.autoPageTurnOption);
+  autoPageTurnPopup.show("Auto Page Turn", AUTO_PAGE_TURN_LABELS, AUTO_PAGE_TURN_LABEL_COUNT, selected,
+                         [this](const int index) {
+                           updateAutoPageTurn(static_cast<uint8_t>(std::clamp(index, 0,
+                                                                            AUTO_PAGE_TURN_LABEL_COUNT - 1)));
+                         });
+  requestUpdate();
+}
+
+void CbzReaderActivity::scheduleAutoPageTurn() {
+  nextAutoTurnMs = !hasLogicalNextPage()
+                       ? 0
+                       : reader_auto_page_turn::nextDeadline(static_cast<uint32_t>(millis()),
+                                                             SETTINGS.autoPageTurnOption);
+}
+
+void CbzReaderActivity::updateAutoPageTurn(const uint8_t option) {
+  SETTINGS.autoPageTurnOption = reader_auto_page_turn::clampOption(option);
+  if (ReaderPersonalizationStore::isActive()) ReaderPersonalizationStore::saveCurrent();
+  else ReaderPersonalizationStore::saveGlobalSettings();
+  scheduleAutoPageTurn();
+}
+
+bool CbzReaderActivity::hasLogicalNextPage() const {
+  return cbz && reader_auto_page_turn::hasLogicalNextPage(currentPage, cbz->getPageCount(), readingRtl);
+}
+
+void CbzReaderActivity::openPageNoteEditor() {
+  if (!cbz || currentPage > UINT16_MAX) return;
+  const std::string path = cbz->getPath();
+  const uint16_t page = static_cast<uint16_t>(currentPage);
+  std::vector<ClippingEntry> saved;
+  std::vector<std::string> notes;
+  ClipFile::load(path, saved, notes);
+  std::string initial;
+  for (size_t index = 0; index < saved.size(); ++index) {
+    if (saved[index].isPageAnnotation && saved[index].page == page) {
+      if (index < notes.size()) initial = notes[index];
+      break;
+    }
+  }
+  clearCurrentImage();
+  startActivityForResult(
+      std::make_unique<KeyboardEntryActivity>(renderer, mappedInput,
+                                               initial.empty() ? tr(STR_ADD_NOTE) : tr(STR_EDIT_NOTE),
+                                               std::move(initial), ClipFile::MAX_NOTE_BYTES),
+      [this, path, page](const ActivityResult& result) {
+        const auto* keyboard = std::get_if<KeyboardResult>(&result.data);
+        if (!result.isCancelled && keyboard) {
+          const auto info = getScreenshotInfo();
+          const float progress = static_cast<float>(std::clamp(info.progressPercent, 0, 100)) / 100.0f;
+          if (!ClipFile::savePageAnnotation(path, page, 0, progress, keyboard->text)) {
+            LOG_ERR("CLP", "Could not save CBZ page note");
+          }
+        }
+        pagesUntilFullRefresh = 1;
+        requestPageRender(true);
+      });
+}
+
+void CbzReaderActivity::openAnnotations() {
+  if (!cbz) return;
+  const std::string path = cbz->getPath();
+  const size_t slash = path.find_last_of('/');
+  const std::string title = slash == std::string::npos ? path : path.substr(slash + 1);
+  clearCurrentImage();
+  startActivityForResult(
+      std::make_unique<EpubReaderClippingListActivity>(renderer, mappedInput, path, title),
+      [this](const ActivityResult&) {
+        pagesUntilFullRefresh = 1;
+        requestPageRender(true);
+      });
 }
 
 void CbzReaderActivity::resetView() {
@@ -1112,6 +1268,9 @@ void CbzReaderActivity::resetView() {
   resetPrefetchWindow();
   viewMode = ViewMode::FitWidth;
   zoomLevel = 0;
+  SETTINGS.cbzViewMode = static_cast<uint8_t>(viewMode);
+  SETTINGS.cbzZoomLevel = 0;
+  ReaderPersonalizationStore::saveCurrent();
   panX = 0;
   panY = 0;
   restorePreviousPageBottom = false;
@@ -1457,6 +1616,8 @@ void CbzReaderActivity::openDirectionPopup() {
                         const bool nextRtl = index == 1;
                         if (nextRtl == readingRtl) return;
                         readingRtl = nextRtl;
+                        SETTINGS.cbzReadingDirection = readingRtl ? 1 : 0;
+                        ReaderPersonalizationStore::saveCurrent();
                         clearPendingNavigation("mode_change");
                         cancelPrefetch("mode_change");
                         resetPrefetchWindow();
@@ -1469,7 +1630,7 @@ void CbzReaderActivity::openDirectionPopup() {
 }
 
 void CbzReaderActivity::applyViewMode(const int index) {
-  if (index < 0 || index > static_cast<int>(ViewMode::SourceOneToOne)) return;
+  if (index < 0 || index >= CrossPointSettings::CBZ_VIEW_MODE_COUNT) return;
   const ViewMode next = static_cast<ViewMode>(index);
   if (next == viewMode) {
     LOG_DBG("CBZMODE", "current=%s selected=%s changed=0", viewModeName(viewMode), viewModeName(next));
@@ -1484,10 +1645,13 @@ void CbzReaderActivity::applyViewMode(const int index) {
   resetPrefetchWindow();
   viewMode = next;
   if (viewMode == ViewMode::Zoom) {
-    zoomLevel = std::max<uint8_t>(zoomLevel, 2);
+    zoomLevel = std::max<uint8_t>(std::min<uint8_t>(SETTINGS.cbzZoomLevel, MAX_ZOOM_LEVEL), 2);
   } else if (viewMode != ViewMode::Zoom) {
     zoomLevel = 0;
   }
+  SETTINGS.cbzViewMode = static_cast<uint8_t>(viewMode);
+  SETTINGS.cbzZoomLevel = zoomLevel;
+  ReaderPersonalizationStore::saveCurrent();
   panX = 0;
   panY = 0;
   restorePreviousPageBottom = false;
@@ -1537,6 +1701,8 @@ void CbzReaderActivity::adjustZoom(const int direction) {
   const int next = std::max(0, std::min(MAX_ZOOM_LEVEL, static_cast<int>(zoomLevel) + direction));
   if (next == zoomLevel) return;
   zoomLevel = static_cast<uint8_t>(next);
+  SETTINGS.cbzZoomLevel = zoomLevel;
+  ReaderPersonalizationStore::saveCurrent();
   clearPendingNavigation("mode_change");
   cancelPrefetch("mode_change");
   resetPrefetchWindow();
@@ -1602,7 +1768,7 @@ bool CbzReaderActivity::handlePageTurn(const bool previous, const bool resolveVe
   // A page-sized scroll is resolved against the last rendered viewport. The
   // renderer clamps the final value again, so no image dimensions are kept in
   // RAM between frames.
-  const int viewport = std::max(1, renderer.getScreenHeight() - UITheme::getStatusBarHeight());
+  const int viewport = std::max(1, renderer.getScreenHeight() - UITheme::getReaderStatusBarsHeight());
   if (resolveVerticalPan && viewMode != ViewMode::FitPage) {
     if (!previous) {
       if (panY < currentMaxPanY) {
@@ -1644,6 +1810,7 @@ bool CbzReaderActivity::handlePageTurn(const bool previous, const bool resolveVe
   panX = 0;
   panY = 0;
   if (currentPage != oldPage && sessionPagesTurned < UINT32_MAX) ++sessionPagesTurned;
+  if (currentPage != oldPage) scheduleAutoPageTurn();
   if (currentPage != oldPage) {
     progressDirty = true;
     // Deliberate page changes from landscape/zoom controls should begin at a
@@ -1713,6 +1880,13 @@ void CbzReaderActivity::loop() {
 
   if (directionPopup.isActive()) {
     directionPopup.handleInput(mappedInput, [this] { requestUpdate(); });
+    if (!directionPopup.isActive()) scheduleAutoPageTurn();
+    return;
+  }
+
+  if (autoPageTurnPopup.isActive()) {
+    autoPageTurnPopup.handleInput(mappedInput, [this] { requestUpdate(); });
+    if (!autoPageTurnPopup.isActive()) scheduleAutoPageTurn();
     return;
   }
 
@@ -1819,6 +1993,20 @@ void CbzReaderActivity::loop() {
     staleLogEmitted = false;
     staleLogButton = -1;
     inputGateAfterRender = false;
+  }
+
+  if (nextAutoTurnMs == 0 && SETTINGS.autoPageTurnOption != 0 && hasLogicalNextPage()) {
+    scheduleAutoPageTurn();
+  }
+  if (hasLogicalNextPage() && reader_auto_page_turn::deadlineReached(millis(), nextAutoTurnMs)) {
+    if (mappedInput.wasAnyPressed() || mappedInput.wasAnyReleased()) {
+      scheduleAutoPageTurn();
+    } else {
+      // Reuse the serialized render/prefetch path. Never catch up multiple
+      // turns after a slow page decode or a sleeping reader.
+      handlePageTurn(false, false);
+      return;
+    }
   }
 
   // Temporary direct-mode action: hold Confirm to capture a small source
@@ -2257,6 +2445,10 @@ void CbzReaderActivity::render(RenderLock&&) {
     viewModePopup.processRender(renderer, mappedInput);
     return;
   }
+  if (autoPageTurnPopup.isActive()) {
+    autoPageTurnPopup.processRender(renderer, mappedInput);
+    return;
+  }
   if (directionPopup.isActive()) {
     directionPopup.processRender(renderer, mappedInput);
     return;
@@ -2513,7 +2705,7 @@ void CbzReaderActivity::renderPage() {
     selectedDecoder = decoder ? decoder->getFormatName() : "none";
     if (dimensionsReady) {
       const Rect safe = UITheme::getInstance().getScreenSafeArea(renderer, true, false);
-      const int statusHeight = UITheme::getStatusBarHeight();
+      const int statusHeight = UITheme::getReaderStatusBarsHeight();
       const int availableWidth = std::max(1, safe.width);
       const int availableHeight = std::max(1, safe.height - statusHeight);
       const float fitWidth = static_cast<float>(availableWidth) / imageDimensions.width;
@@ -3070,9 +3262,16 @@ void CbzReaderActivity::renderStatusBar() const {
   const int pageCount = static_cast<int>(cbz->getPageCount());
   const int displayedPage = pageCount > 0 ? std::min(static_cast<int>(currentPage) + 1, pageCount) : 0;
   const float progress = pageCount > 0 ? (static_cast<float>(displayedPage) * 100.0f) / pageCount : 0.0f;
-  const std::string title = SETTINGS.statusBarSpec().showsTitle() ? cbz->getTitle() : std::string();
-  GUI.drawStatusBar(renderer, progress, displayedPage, pageCount, title, 0, 0, true,
-                    isCurrentPageBookmarked());
+  const bool showTitle = SETTINGS.statusBarSpecForEdge(true).showsTitle() ||
+                         SETTINGS.statusBarSpecForEdge(false).showsTitle();
+  const std::string title = showTitle ? cbz->getTitle() : std::string();
+  const auto draw = [this, &title, progress, displayedPage, pageCount](const bool top) {
+    GUI.drawStatusBar(renderer, progress, displayedPage, pageCount, title, 0, 0, true,
+                      isCurrentPageBookmarked(), false, false, top);
+  };
+  const auto sb = SETTINGS.statusBarSpec();
+  if (sb.showTop) draw(true);
+  if (sb.showBottom) draw(false);
 }
 
 void CbzReaderActivity::saveProgress() {

@@ -15,7 +15,9 @@
 #include "BookStateStore.h"
 #include "HalClock.h"
 #include "MappedInputManager.h"
+#include "ReadingJournalStore.h"
 #include "components/UITheme.h"
+#include "activities/util/KeyboardEntryActivity.h"
 #include "fontIds.h"
 #include "util/BookRating.h"
 #include "util/StatisticsCover.h"
@@ -46,6 +48,25 @@ std::string dateText(const uint32_t dateKey) {
   char text[16];
   snprintf(text, sizeof(text), "%04d-%02d-%02d", year, month, day);
   return text;
+}
+
+bool parseJournalDate(const std::string& text, uint32_t& dateKey) {
+  if (text.size() != 10 || text[4] != '-' || text[7] != '-') return false;
+  uint32_t compact = 0;
+  for (size_t index = 0; index < text.size(); ++index) {
+    if (index == 4 || index == 7) continue;
+    const unsigned char value = static_cast<unsigned char>(text[index]);
+    if (value < '0' || value > '9') return false;
+    compact = compact * 10 + static_cast<uint32_t>(value - '0');
+  }
+  dateKey = compact;
+  return StatisticsDate::isValid(dateKey);
+}
+
+std::string averageRatingText(const uint32_t points, const uint32_t books) {
+  if (books == 0) return "—";
+  const uint64_t tenths = (static_cast<uint64_t>(points) * 10 + books / 2) / books;
+  return std::to_string(tenths / 10) + "." + std::to_string(tenths % 10) + "/5";
 }
 
 const char* statusText(const BookStatus status) {
@@ -283,11 +304,14 @@ void ReadingStatsActivity::onEnter() {
     bookDetailAction = BookDetailAction::Rating;
   }
   initializeCalendar();
+  if (activeTab == Tab::Calendar) refreshJournalPreview();
   logReadingStatsDiagnostic("onEnter_ready", snapshot.days.size(), snapshot.books.size(), snapshot.achievements.size());
   requestUpdate();
 }
 
 void ReadingStatsActivity::onExit() {
+  calendarActionsPopup.clear();
+  journalNotePreview.clear();
   logReadingStatsDiagnostic("onExit_begin", snapshot.days.size(), snapshot.books.size(), snapshot.achievements.size());
 
   const size_t snapshotBeforeFree = ESP.getFreeHeap();
@@ -333,6 +357,7 @@ int ReadingStatsActivity::contentBottom() const {
 void ReadingStatsActivity::switchTab(const int direction) {
   if (bookDetail) return;
   activeTab = static_cast<Tab>((static_cast<int>(activeTab) + direction + 4) % 4);
+  if (activeTab == Tab::Calendar) refreshJournalPreview();
   requestUpdate();
 }
 
@@ -377,8 +402,89 @@ void ReadingStatsActivity::handleConfirm() {
     bookDetailAction = BookDetailAction::Rating;
     requestUpdate();
   } else if (activeTab == Tab::Calendar) {
-    cycleCalendarDay();
+    showCalendarActions();
   }
+}
+
+void ReadingStatsActivity::showCalendarActions() {
+  if (calendarMonth == 0) {
+    promptManualJournalDate();
+    return;
+  }
+  static constexpr StrId actions[] = {StrId::STR_STATS_NEXT_ACTIVE_DAY, StrId::STR_STATS_EDIT_JOURNAL};
+  calendarActionsPopup.show(StrId::STR_STATS_DAY_ACTIONS, actions, 2, 0, [this](const int action) {
+    calendarActionsPopup.dismiss();
+    if (action == 0) {
+      cycleCalendarDay();
+    } else if (action == 1) {
+      queueJournalEdit();
+    }
+  });
+  requestUpdate();
+}
+
+void ReadingStatsActivity::promptManualJournalDate() {
+  startActivityForResult(
+      std::make_unique<KeyboardEntryActivity>(renderer, mappedInput, tr(STR_STATS_JOURNAL_PICK_DATE), "", 10),
+      [this](const ActivityResult& result) {
+        if (result.isCancelled) {
+          requestUpdate();
+          return;
+        }
+        const auto* keyboard = std::get_if<KeyboardResult>(&result.data);
+        uint32_t dateKey = 0;
+        if (keyboard == nullptr || !parseJournalDate(keyboard->text, dateKey)) {
+          journalDateInvalid = true;
+          requestUpdate();
+          return;
+        }
+        manualJournalDateKey = dateKey;
+        pendingJournalDateKey = dateKey;
+        journalNoteUnavailable = !ReadingJournalStore::load(dateKey, journalNotePreview);
+        journalDateInvalid = false;
+        journalNoteSaveFailed = false;
+        journalEditPending = !journalNoteUnavailable;
+        requestUpdate();
+      });
+}
+
+void ReadingStatsActivity::queueJournalEdit() {
+  if (calendarMonth == 0 || journalNoteUnavailable) return;
+  pendingJournalDateKey = makeDateKey(calendarYear, calendarMonth, selectedCalendarDay);
+  journalEditPending = pendingJournalDateKey != 0;
+}
+
+void ReadingStatsActivity::openJournalEditor() {
+  const uint32_t dateKey = pendingJournalDateKey;
+  journalEditPending = false;
+  pendingJournalDateKey = 0;
+  if (dateKey == 0 || journalNoteUnavailable) return;
+
+  startActivityForResult(
+      std::make_unique<KeyboardEntryActivity>(renderer, mappedInput, tr(STR_READING_JOURNAL),
+                                               std::move(journalNotePreview), ReadingJournalStore::MAX_NOTE_BYTES),
+      [this, dateKey](const ActivityResult& result) {
+        if (result.isCancelled) {
+          refreshJournalPreview();
+          requestUpdate();
+          return;
+        }
+        const auto* keyboard = std::get_if<KeyboardResult>(&result.data);
+        if (keyboard == nullptr) return;
+        journalNoteSaveFailed = !ReadingJournalStore::save(dateKey, keyboard->text);
+        if (!journalNoteSaveFailed) journalNotePreview = keyboard->text;
+        requestUpdate();
+      });
+}
+
+void ReadingStatsActivity::refreshJournalPreview() {
+  journalNotePreview.clear();
+  journalNoteUnavailable = false;
+  journalNoteSaveFailed = false;
+  journalDateInvalid = false;
+  if (calendarMonth == 0) return;
+  const uint32_t dateKey = makeDateKey(calendarYear, calendarMonth, selectedCalendarDay);
+  journalNoteUnavailable = !ReadingJournalStore::load(dateKey, journalNotePreview);
 }
 
 void ReadingStatsActivity::openBookRating() {
@@ -416,6 +522,34 @@ void ReadingStatsActivity::openBookDates() {
 }
 
 void ReadingStatsActivity::loop() {
+  const bool popupWasActive = calendarActionsPopup.isActive();
+  const bool popupConfirmPressed = popupWasActive && mappedInput.wasPressed(MappedInputManager::Button::Confirm);
+  const bool popupBackPressed = popupWasActive && mappedInput.wasPressed(MappedInputManager::Button::Back);
+  if (calendarActionsPopup.handleInput(mappedInput, [this] { requestUpdate(); })) {
+    swallowCalendarConfirmRelease = swallowCalendarConfirmRelease || popupConfirmPressed;
+    swallowCalendarBackRelease = swallowCalendarBackRelease || popupBackPressed;
+    return;
+  }
+  if (swallowCalendarConfirmRelease) {
+    if (mappedInput.wasReleased(MappedInputManager::Button::Confirm)) swallowCalendarConfirmRelease = false;
+    return;
+  }
+  if (swallowCalendarBackRelease) {
+    if (mappedInput.wasReleased(MappedInputManager::Button::Back)) swallowCalendarBackRelease = false;
+    return;
+  }
+  if (journalEditPending) {
+    // OptionPopup selects on button press. Wait through its release so the
+    // keyboard cannot interpret the same gesture as the first typed key.
+    if (mappedInput.isPressed(MappedInputManager::Button::Confirm) ||
+        mappedInput.wasReleased(MappedInputManager::Button::Confirm) ||
+        mappedInput.isPressed(MappedInputManager::Button::Back) ||
+        mappedInput.wasReleased(MappedInputManager::Button::Back)) {
+      return;
+    }
+    openJournalEditor();
+    return;
+  }
   if (ignoreInitialConfirm) {
     if (!mappedInput.isPressed(MappedInputManager::Button::Confirm) &&
         !mappedInput.wasReleased(MappedInputManager::Button::Confirm)) {
@@ -489,6 +623,7 @@ void ReadingStatsActivity::handleTap(const int x, const int y) {
   const int pageWidth = renderer.getScreenWidth();
   if (!bookDetail && y >= tabBarTop() && y < contentTop()) {
     activeTab = static_cast<Tab>(std::clamp(x * 4 / std::max(1, pageWidth), 0, 3));
+    if (activeTab == Tab::Calendar) refreshJournalPreview();
     requestUpdate();
     return;
   }
@@ -508,6 +643,10 @@ void ReadingStatsActivity::handleTap(const int x, const int y) {
     }
     return;
   }
+  if (activeTab == Tab::Calendar && calendarMonth == 0) {
+    if (y >= contentTop() + 150 && y < contentBottom()) promptManualJournalDate();
+    return;
+  }
   if (activeTab == Tab::Calendar && calendarMonth != 0) {
     const int side = UITheme::getInstance().getMetrics().contentSidePadding;
     const int gridTop = contentTop() + 62;
@@ -520,6 +659,7 @@ void ReadingStatsActivity::handleTap(const int x, const int y) {
       const int day = slot - firstWeekday + 1;
       if (day >= 1 && day <= StatisticsDate::daysInMonth(calendarYear, calendarMonth)) {
         selectedCalendarDay = day;
+        refreshJournalPreview();
         requestUpdate();
       }
     }
@@ -627,6 +767,7 @@ void ReadingStatsActivity::changeMonth(const int direction) {
   if (next == current) return;
   splitMonthSerial(next, calendarYear, calendarMonth);
   prepareCalendarMonth(false);
+  refreshJournalPreview();
   requestUpdate();
 }
 
@@ -637,6 +778,7 @@ void ReadingStatsActivity::cycleCalendarDay() {
     const int candidate = (selectedCalendarDay - 1 + offset) % monthDays;
     if (calendarDays[static_cast<size_t>(candidate)].dateKey != 0) {
       selectedCalendarDay = candidate + 1;
+      refreshJournalPreview();
       requestUpdate();
       return;
     }
@@ -716,35 +858,45 @@ void ReadingStatsActivity::renderOverview() {
   const std::string weekTotal = durationText(weekSeconds);
   renderer.drawText(SMALL_FONT_ID, side + width - renderer.getTextWidth(SMALL_FONT_ID, weekTotal.c_str()), top + 101,
                     weekTotal.c_str());
-  drawSevenDayChart(side, top + 126, width, 150);
+  const bool wideLayout = width >= 600;
+  drawSevenDayChart(side, top + 126, width, wideLayout ? 90 : 130);
 
-  const int kpiTop = top + 300;
-  const int columnWidth = width / 4;
-  const int rowHeight = std::max(82, (contentBottom() - kpiTop - 24) / 2);
-  const char* labels[8] = {tr(STR_STATS_STREAK_SHORT), tr(STR_STATS_BEST_SHORT), tr(STR_STATS_STARTED),
-                           tr(STR_STATS_FINISHED_DATE), tr(STR_STATS_RETAINED_TIME), tr(STR_PAGES), tr(STR_SESSIONS),
-                           tr(STR_STATS_AVERAGE_SHORT)};
-  const std::string values[8] = {
+  const int columns = wideLayout ? 5 : 3;
+  const int rows = (10 + columns - 1) / columns;
+  const int kpiTop = top + (wideLayout ? 224 : 264);
+  const int columnWidth = width / columns;
+  const int rowHeight = std::max(42, std::min(56, (contentBottom() - kpiTop - 22) / rows));
+  const char* labels[10] = {tr(STR_STATS_STREAK_SHORT), tr(STR_STATS_BEST_SHORT), tr(STR_STATS_STARTED),
+                            tr(STR_STATS_FINISHED_DATE), tr(STR_STATS_AVERAGE_RATING), tr(STR_STATS_FAVORITES),
+                            tr(STR_STATS_RETAINED_TIME), tr(STR_PAGES), tr(STR_SESSIONS), tr(STR_STATS_AVERAGE_SHORT)};
+  const std::string values[10] = {
       std::to_string(snapshot.overview.currentStreak) + " d", std::to_string(snapshot.overview.longestStreak) + " d",
       std::to_string(snapshot.overview.booksStarted), std::to_string(snapshot.overview.booksFinished),
-      durationText(snapshot.overview.retainedSeconds), std::to_string(snapshot.overview.retainedPages),
-      std::to_string(snapshot.overview.retainedSessions),
+      averageRatingText(snapshot.overview.ratingPoints, snapshot.overview.ratedBooks),
+      std::to_string(snapshot.overview.favoriteBooks), durationText(snapshot.overview.retainedSeconds),
+      std::to_string(snapshot.overview.retainedPages), std::to_string(snapshot.overview.retainedSessions),
       durationText(snapshot.overview.retainedSessions == 0
                        ? 0
                        : snapshot.overview.retainedSeconds / snapshot.overview.retainedSessions)};
-  for (int i = 0; i < 8; ++i) {
-    const int row = i / 4;
-    const int col = i % 4;
+  for (int i = 0; i < 10; ++i) {
+    const int row = i / columns;
+    const int col = i % columns;
     const int cellX = side + col * columnWidth;
     const int cellY = kpiTop + row * rowHeight;
-    if (col > 0) renderer.drawLine(cellX, cellY + 8, cellX, cellY + rowHeight - 8);
+    if (col > 0) renderer.drawLine(cellX, cellY + 4, cellX, cellY + rowHeight - 4);
     if (row > 0 && col == 0) renderer.drawLine(side, cellY, side + width, cellY);
-    drawCenteredValue(renderer, SMALL_FONT_ID, cellX, cellY + 18, columnWidth,
+    drawCenteredValue(renderer, SMALL_FONT_ID, cellX, cellY + 2, columnWidth,
                       renderer.truncatedText(SMALL_FONT_ID, labels[i], columnWidth - 8), EpdFontFamily::BOLD);
-    drawCenteredValue(renderer, UI_10_FONT_ID, cellX, cellY + 52, columnWidth,
+    drawCenteredValue(renderer, UI_10_FONT_ID, cellX, cellY + 23, columnWidth,
                       renderer.truncatedText(UI_10_FONT_ID, values[i].c_str(), columnWidth - 8));
   }
-  renderer.drawText(SMALL_FONT_ID, side, contentBottom() - 18, tr(STR_STATS_RETENTION_NOTE));
+  std::string footer = tr(STR_STATS_RETENTION_NOTE);
+  if (snapshot.overview.undatedSessions > 0) {
+    footer = std::to_string(snapshot.overview.undatedSessions) + " " + tr(STR_STATS_UNDATED_SESSIONS) + " · " +
+             durationText(snapshot.overview.undatedSeconds) + " " + tr(STR_STATS_UNDATED_INCLUDED);
+  }
+  const std::string fittedFooter = renderer.truncatedText(SMALL_FONT_ID, footer.c_str(), width);
+  renderer.drawText(SMALL_FONT_ID, side, contentBottom() - 18, fittedFooter.c_str());
 }
 
 void ReadingStatsActivity::renderCalendar() {
@@ -755,6 +907,18 @@ void ReadingStatsActivity::renderCalendar() {
   if (calendarMonth == 0) {
     renderer.drawCenteredText(UI_10_FONT_ID, top + 80, tr(STR_STATS_CLOCK_UNAVAILABLE));
     renderer.drawCenteredText(SMALL_FONT_ID, top + 120, tr(STR_STATS_NO_DATED_HISTORY));
+    const std::string chooseDate = renderer.truncatedText(SMALL_FONT_ID, tr(STR_STATS_JOURNAL_PICK_DATE), width);
+    renderer.drawCenteredText(SMALL_FONT_ID, top + 166, chooseDate.c_str());
+    if (manualJournalDateKey != 0) {
+      const std::string selectedDate = std::string(tr(STR_STATS_JOURNAL_LABEL)) + " · " + dateText(manualJournalDateKey);
+      renderer.drawCenteredText(SMALL_FONT_ID, top + 198, selectedDate.c_str(), true, EpdFontFamily::BOLD);
+      const char* note = journalNoteUnavailable ? tr(STR_STATS_JOURNAL_UNAVAILABLE)
+                           : journalNotePreview.empty() ? tr(STR_STATS_JOURNAL_EMPTY)
+                                                        : journalNotePreview.c_str();
+      const std::string preview = renderer.truncatedText(SMALL_FONT_ID, note, width - 24);
+      renderer.drawCenteredText(SMALL_FONT_ID, top + 224, preview.c_str());
+    }
+    if (journalDateInvalid) renderer.drawCenteredText(SMALL_FONT_ID, top + 254, tr(STR_STATS_JOURNAL_INVALID_DATE));
     return;
   }
 
@@ -801,9 +965,21 @@ void ReadingStatsActivity::renderCalendar() {
 
   const int summaryTop = gridTop + cellHeight * 6 + 18;
   const auto selected = selectedCalendarStat();
-  renderer.drawText(SMALL_FONT_ID, side, summaryTop,
-                    dateText(makeDateKey(calendarYear, calendarMonth, selectedCalendarDay)).c_str(), true,
-                    EpdFontFamily::BOLD);
+  const std::string selectedDate = dateText(makeDateKey(calendarYear, calendarMonth, selectedCalendarDay));
+  renderer.drawText(SMALL_FONT_ID, side, summaryTop, selectedDate.c_str(), true, EpdFontFamily::BOLD);
+  const int journalLabelX = side + renderer.getTextWidth(SMALL_FONT_ID, selectedDate.c_str(), EpdFontFamily::BOLD) + 12;
+  const char* journalLabel = tr(STR_STATS_JOURNAL_LABEL);
+  const int journalLabelWidth = renderer.getTextWidth(SMALL_FONT_ID, journalLabel, EpdFontFamily::BOLD);
+  renderer.drawText(SMALL_FONT_ID, journalLabelX, summaryTop, journalLabel, true, EpdFontFamily::BOLD);
+  const int journalTextX = journalLabelX + journalLabelWidth + 5;
+  const int journalTextWidth = side + width - journalTextX;
+  if (journalTextWidth > 4) {
+    const char* journalText = journalNoteSaveFailed ? tr(STR_STATS_JOURNAL_SAVE_FAILED)
+                                 : journalNoteUnavailable ? tr(STR_STATS_JOURNAL_UNAVAILABLE)
+                                 : journalNotePreview.empty() ? "—" : journalNotePreview.c_str();
+    const std::string preview = renderer.truncatedText(SMALL_FONT_ID, journalText, journalTextWidth);
+    renderer.drawText(SMALL_FONT_ID, journalTextX, summaryTop, preview.c_str(), true);
+  }
   const int summaryWidth = width / 3;
   const std::string values[] = {durationText(selected.seconds), std::to_string(selected.pagesTurned),
                                 std::to_string(selected.sessions)};
@@ -1040,10 +1216,14 @@ void ReadingStatsActivity::render(RenderLock&&) {
 
   const char* confirm = bookDetail ? tr(STR_SELECT)
                                    : (activeTab == Tab::Books ? tr(STR_STATS_DETAILS)
-                                      : activeTab == Tab::Calendar ? tr(STR_STATS_NEXT_ACTIVE_DAY) : "");
+                                      : activeTab == Tab::Calendar
+                                            ? (calendarMonth == 0 ? tr(STR_STATS_EDIT_JOURNAL)
+                                                                  : tr(STR_STATS_DAY_ACTIONS))
+                                            : "");
   const auto labels = mappedInput.mapLabels(tr(STR_BACK), confirm,
                                              bookDetail ? tr(STR_BOOK_RATING) : tr(STR_STATS_PREVIOUS_TAB),
                                              bookDetail ? tr(STR_BOOK_DATES) : tr(STR_STATS_NEXT_TAB));
   GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
+  if (calendarActionsPopup.processRender(renderer, mappedInput)) return;
   renderer.displayBuffer();
 }

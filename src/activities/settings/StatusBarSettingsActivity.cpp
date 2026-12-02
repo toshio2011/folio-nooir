@@ -9,6 +9,7 @@
 
 #include "ClockOffsetActivity.h"
 #include "ClockSyncActivity.h"
+#include "StatusBarEdgeContentsActivity.h"
 #include "CrossPointSettings.h"
 #include "MappedInputManager.h"
 #include "components/UITheme.h"
@@ -24,6 +25,10 @@ enum MenuItem {
   ITEM_PROGRESS_BAR_THICKNESS,
   ITEM_TITLE,
   ITEM_BATTERY,
+  ITEM_TOP_STATUS_BAR,
+  ITEM_BOTTOM_STATUS_BAR,
+  ITEM_TOP_STATUS_CONTENTS,
+  ITEM_BOTTOM_STATUS_CONTENTS,
   ITEM_XTC_STATUS_BAR,
   ITEM_CLOCK,             // X3 only
   ITEM_CLOCK_FORMAT,      // X3 only
@@ -42,6 +47,10 @@ const StrId menuNames[FULL_MENU_ITEMS] = {
     StrId::STR_PROGRESS_BAR_THICKNESS,
     StrId::STR_TITLE,
     StrId::STR_BATTERY,
+    StrId::STR_TOP_STATUS_BAR,
+    StrId::STR_BOTTOM_STATUS_BAR,
+    StrId::STR_TOP_STATUS_BAR_CONTENTS,
+    StrId::STR_BOTTOM_STATUS_BAR_CONTENTS,
     StrId::STR_XTC_STATUS_BAR,
     StrId::STR_CLOCK,
     StrId::STR_CLOCK_FORMAT,
@@ -74,8 +83,9 @@ const StrId progressBarThicknessNames[PROGRESS_BAR_THICKNESS_ITEMS] = {
 constexpr int TITLE_ITEMS = 3;
 const StrId titleNames[TITLE_ITEMS] = {StrId::STR_BOOK, StrId::STR_CHAPTER, StrId::STR_HIDE};
 
-constexpr int XTC_STATUS_BAR_ITEMS = 3;
-const StrId xtcStatusBarNames[XTC_STATUS_BAR_ITEMS] = {StrId::STR_HIDE, StrId::STR_BOTTOM, StrId::STR_TOP};
+constexpr int XTC_STATUS_BAR_ITEMS = 4;
+const StrId xtcStatusBarNames[XTC_STATUS_BAR_ITEMS] = {
+    StrId::STR_HIDE, StrId::STR_BOTTOM, StrId::STR_TOP, StrId::STR_BOTH};
 
 constexpr int STATUS_BAR_CLOCK_ITEMS = 3;
 const StrId statusBarClockNames[STATUS_BAR_CLOCK_ITEMS] = {StrId::STR_HIDE, StrId::STR_DIR_RIGHT, StrId::STR_DIR_LEFT};
@@ -206,6 +216,18 @@ void StatusBarSettingsActivity::handleSelection() {
     case ITEM_BATTERY:
       SETTINGS.statusBarBattery = (SETTINGS.statusBarBattery + 1) % 2;
       break;
+    case ITEM_TOP_STATUS_BAR:
+      SETTINGS.readerStatusBarTop = SETTINGS.readerStatusBarTop ? 0 : 1;
+      break;
+    case ITEM_BOTTOM_STATUS_BAR:
+      SETTINGS.readerStatusBarBottom = SETTINGS.readerStatusBarBottom ? 0 : 1;
+      break;
+    case ITEM_TOP_STATUS_CONTENTS:
+      startActivityForResult(std::make_unique<StatusBarEdgeContentsActivity>(renderer, mappedInput, true), nullptr);
+      return;
+    case ITEM_BOTTOM_STATUS_CONTENTS:
+      startActivityForResult(std::make_unique<StatusBarEdgeContentsActivity>(renderer, mappedInput, false), nullptr);
+      return;
     case ITEM_XTC_STATUS_BAR:
       optionPopup.show(StrId::STR_XTC_STATUS_BAR, xtcStatusBarNames, XTC_STATUS_BAR_ITEMS, SETTINGS.xtcStatusBarMode,
                        [this](int idx) {
@@ -262,6 +284,13 @@ void StatusBarSettingsActivity::render(RenderLock&&) {
             return I18N.get(titleNames[SETTINGS.statusBarTitle]);
           case ITEM_BATTERY:
             return SETTINGS.statusBarBattery ? tr(STR_SHOW) : tr(STR_HIDE);
+          case ITEM_TOP_STATUS_BAR:
+            return SETTINGS.readerStatusBarTop ? tr(STR_SHOW) : tr(STR_HIDE);
+          case ITEM_BOTTOM_STATUS_BAR:
+            return SETTINGS.readerStatusBarBottom ? tr(STR_SHOW) : tr(STR_HIDE);
+          case ITEM_TOP_STATUS_CONTENTS:
+          case ITEM_BOTTOM_STATUS_CONTENTS:
+            return std::string();
           case ITEM_XTC_STATUS_BAR:
             return I18N.get(xtcStatusBarNames[SETTINGS.xtcStatusBarMode]);
           case ITEM_CLOCK:
@@ -278,7 +307,9 @@ void StatusBarSettingsActivity::render(RenderLock&&) {
             return tr(STR_HIDE);
         }
       },
-      true);
+      true, nullptr, nullptr, [](const int index) {
+        return index == ITEM_TOP_STATUS_CONTENTS || index == ITEM_BOTTOM_STATUS_CONTENTS;
+      });
 
   // Draw button hints
   const auto labels = mappedInput.mapLabels(tr(STR_BACK), tr(STR_TOGGLE), tr(STR_DIR_UP), tr(STR_DIR_DOWN));

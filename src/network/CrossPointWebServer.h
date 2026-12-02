@@ -116,6 +116,8 @@ class CrossPointWebServer {
   void handleStatsPage() const;
   void handleStatsData() const;
   void handleStatsExport() const;
+  void handleGetReadingJournal() const;
+  void handlePostReadingJournal();
   void handleGetBookInfo() const;
   void handlePostBookUpdate();
   void handleFileList() const;

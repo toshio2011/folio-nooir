@@ -114,6 +114,7 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
     XTC_STATUS_BAR_HIDE = 0,
     XTC_STATUS_BAR_BOTTOM = 1,
     XTC_STATUS_BAR_TOP = 2,
+    XTC_STATUS_BAR_BOTH = 3,
     XTC_STATUS_BAR_MODE_COUNT
   };
 
@@ -338,6 +339,7 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
     SPINE_DECORATION_BALANCED = 0,
     SPINE_DECORATION_SUBTLE = 1,
     SPINE_DECORATION_EXPRESSIVE = 2,
+    SPINE_DECORATION_BOOKISH = 3,
     SPINE_DECORATION_STYLE_COUNT
   };
 
@@ -393,11 +395,32 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint8_t statusBarProgressBarThickness = PROGRESS_BAR_NORMAL;
   uint8_t statusBarTitle = CHAPTER_TITLE;
   uint8_t statusBarBattery = 1;
+  // Text and raster readers can independently reserve the existing compact
+  // status lane at either edge. Defaults preserve the established bottom bar.
+  uint8_t readerStatusBarTop = 0;
+  uint8_t readerStatusBarBottom = 1;
+  // Per-edge content overrides: 0=hide, 1=show, 2=inherit shared status-bar defaults.
+  uint8_t topStatusBarPageCount = 2;
+  uint8_t topStatusBarProgressPercent = 2;
+  uint8_t topStatusBarProgressBar = 2;
+  uint8_t topStatusBarTitle = 2;
+  uint8_t topStatusBarBattery = 2;
+  uint8_t topStatusBarClock = 2;
+  uint8_t bottomStatusBarPageCount = 2;
+  uint8_t bottomStatusBarProgressPercent = 2;
+  uint8_t bottomStatusBarProgressBar = 2;
+  uint8_t bottomStatusBarTitle = 2;
+  uint8_t bottomStatusBarBattery = 2;
+  uint8_t bottomStatusBarClock = 2;
   uint8_t xtcStatusBarMode = XTC_STATUS_BAR_HIDE;
   // Manga reader preferences are stored separately from generic UI options
   // so old settings files keep the left-to-right, fit-to-screen defaults.
   uint8_t xtcReadingDirection = XTC_LEFT_TO_RIGHT;
   uint8_t xtcPageFitMode = XTC_FIT_CONTAIN;
+  static constexpr uint8_t CBZ_VIEW_MODE_COUNT = 4;  // Persistent modes exclude the diagnostic Source 1:1 view.
+  uint8_t cbzViewMode = 0;
+  uint8_t cbzZoomLevel = 0;
+  uint8_t cbzReadingDirection = 0;
   // Clock display in status bar (X3 only, requires DS3231 RTC)
   uint8_t statusBarClock = STATUS_BAR_CLOCK_HIDE;
   // Clock UTC offset in quarter-hour steps, biased by 48 so it fits in uint8_t.
@@ -422,6 +445,12 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   // Text rendering settings
   uint8_t extraParagraphSpacing = 1;
   uint8_t textAntiAliasing = 1;
+  // 0=normal, 1=dark edges, 2=darker edges. Scoped to Reader text rendering.
+  uint8_t textDarkness = 0;
+  // Stored as -4..+4 slider index, with 4 meaning natural word spacing.
+  uint8_t wordSpacing = 4;
+  // 0..10 maps to -2.5..+2.5 px in half-pixel steps; 5 is Normal.
+  uint8_t characterSpacing = 5;
   // Short power button click behaviour
   uint8_t shortPwrBtn = IGNORE;
   // EPUB reading orientation settings
@@ -469,6 +498,9 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   // Reader font settings
   uint8_t fontFamily = NOTOSERIF;
   uint8_t fontSize = MEDIUM;
+  // Reader-menu auto page-turn rate: 0=off, then 1/3/6/12 pages per minute.
+  // Reader personalization snapshots override this per book when requested.
+  uint8_t autoPageTurnOption = 0;
   // Legacy three-way value retained for migration from older settings files.
   uint8_t lineSpacing = NORMAL;
   // Global reader line-height multiplier, expressed as a percentage.
@@ -584,8 +616,10 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   // Touch screen reader zones/gestures on boards with a touch controller.
   uint8_t touchReaderControls = TOUCH_READER_ON;
   uint8_t pageNumberMode = CURRENT_PAGES;
-  // Language setting (Language enum index, default 0 = EN)
+  // Locale identity remains a stable code; language is the matching legacy enum for existing UI paths.
   uint8_t language = 0;
+  char languageCode[32] = "EN";
+  uint64_t languageCacheGeneration = 0;
   // Quick Resume: keep current content visible with moon icon instead of showing a static sleep screen.
   uint8_t quickResumeSleepScreen = QUICK_RESUME_NEVER;
 
@@ -615,6 +649,8 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   // refresh. Locking here would instead put a mutex on the render path and
   // stall it behind the SD write inside saveToFile(). Don't add one back.
   struct StatusBarSpec {
+    bool showTop = false;
+    bool showBottom = true;
     bool showChapterPageCount = false;
     bool showBookProgressPercent = false;
     uint8_t percentageFormat = PERCENTAGE_WHOLE;  // STATUS_BAR_PERCENTAGE_FORMAT
@@ -639,12 +675,16 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
     }
   };
   StatusBarSpec statusBarSpec() const;
+  StatusBarSpec statusBarSpecForEdge(bool topPosition) const;
 
   // Resolved text-rendering configuration for the Epub layout engine. The
   // viewport is renderer/orientation-derived, so the caller supplies it —
   // passing it in keeps a spec from ever existing in a half-filled state.
   // Unlocked for the same reason as statusBarSpec(); see the note above.
   ReaderRenderSpec readerRenderSpec(uint16_t viewportWidth, uint16_t viewportHeight) const;
+  static int8_t characterSpacingLevel(uint8_t index) {
+    return static_cast<int8_t>(static_cast<int>(index > 10 ? 5 : index) - 5);
+  }
 
   static const char* getFilePath() { return "/.crosspoint/settings.json"; }
   void toJson(JsonDocument& doc) const;

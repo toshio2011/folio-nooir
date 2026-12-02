@@ -22,4 +22,6 @@ struct ReaderRenderSpec {
   uint8_t imageRendering = 0;
   bool focusReadingEnabled = false;
   bool forceParagraphIndents = false;
+  uint8_t wordSpacing = 4;
+  int8_t characterSpacing = 0;
 };

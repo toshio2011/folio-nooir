@@ -54,6 +54,7 @@ StatisticsBookSnapshot makeBook(const BookState* state, const RecentBook* recent
     book.finishDate = state->finishDate;
     book.lastOpenedDate = state->lastOpenedDate;
     book.rating = state->rating;
+    book.favorite = state->favorite;
   }
   return book;
 }
@@ -90,6 +91,9 @@ StatisticsSnapshot StatisticsSnapshot::build(const StatisticsSnapshotOptions& op
   result.overview.retainedSeconds = READING_STATS.totalSeconds();
   result.overview.retainedSessions = READING_STATS.totalSessions();
   result.overview.retainedPages = READING_STATS.totalPagesTurned();
+  result.overview.undatedSeconds = READING_STATS.secondsForDate(0);
+  result.overview.undatedSessions = READING_STATS.sessionsForDate(0);
+  result.overview.undatedPages = READING_STATS.pagesForDate(0);
   result.overview.currentStreak = READING_STATS.currentStreakDays();
   result.overview.longestStreak = READING_STATS.longestStreakDays();
   if (result.todayDateKey != 0) {
@@ -132,6 +136,11 @@ StatisticsSnapshot StatisticsSnapshot::build(const StatisticsSnapshotOptions& op
     bookSeconds = saturatedAdd(bookSeconds, book.readingSeconds);
     bookSessions = saturatedAdd(bookSessions, book.sessions);
     bookPages = saturatedAdd(bookPages, book.pages);
+    if (book.rating > 0) {
+      result.overview.ratingPoints = saturatedAdd(result.overview.ratingPoints, book.rating);
+      result.overview.ratedBooks = saturatedAdd(result.overview.ratedBooks, 1);
+    }
+    if (book.favorite) result.overview.favoriteBooks = saturatedAdd(result.overview.favoriteBooks, 1);
     if ((book.progress > 0 || book.readingSeconds > 0 || book.sessions > 0 || book.startDate != 0) &&
         result.overview.booksStarted < UINT16_MAX)
       ++result.overview.booksStarted;

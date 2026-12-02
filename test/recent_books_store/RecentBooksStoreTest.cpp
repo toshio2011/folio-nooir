@@ -12,6 +12,8 @@
 #include <utility>
 
 #include <BookMetadataOverridesStore.h>
+#include "SyncPendingTestRecorder.h"
+#include "sync/SyncPending.h"
 
 namespace {
 
@@ -592,6 +594,23 @@ TEST(RecentBooksStore, FailedResetReadingRestoresInMemoryHistory) {
   EXPECT_EQ(unchanged.dailyReadingSeconds, 987U);
   EXPECT_EQ(unchanged.readingSessions, 42U);
   EXPECT_EQ(unchanged.pagesTurned, 333U);
+}
+
+TEST(RecentBooksStore, QueuesEpubProgressAfterDurableSave) {
+  Storage.reset();
+  SyncPendingTestRecorder::reset();
+  RecentBooksStore& store = RECENT_BOOKS;
+  Storage.files[kPrimary] = "{\"books\":[]}";
+  ASSERT_TRUE(store.loadFromFile());
+  store.addBook("/books/Queued.epub", "Queued", "", "");
+  SyncPendingTestRecorder::reset();
+
+  store.recordReading("/books/Queued.epub", 24, 0, 0);
+
+  const auto marks = SyncPendingTestRecorder::marks();
+  ASSERT_EQ(marks.size(), 1U);
+  EXPECT_EQ(marks[0].path, "/books/Queued.epub");
+  EXPECT_EQ(marks[0].bits, SyncPending::PROGRESS_BIT);
 }
 
 const BookMetadataOverride* BookMetadataOverridesStore::find(const std::string&) const { return nullptr; }

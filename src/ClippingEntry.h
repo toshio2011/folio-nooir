@@ -30,4 +30,9 @@ struct ClippingEntry {
   // field is intentionally optional in JSON so older clipping files continue
   // to load; ClipFile derives it from styleMask when the key is absent.
   bool bold = false;
+
+  // Page-only notes share the existing per-book clipping JSON and note field.
+  // They intentionally have no quote text and are not exported to
+  // /My Clippings.txt. Older records omit this optional flag.
+  bool isPageAnnotation = false;
 };

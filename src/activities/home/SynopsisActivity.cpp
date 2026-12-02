@@ -135,8 +135,8 @@ void SynopsisActivity::onEnter() {
       progressPercent = std::max(progressPercent, state->progressPercent);
       readingSeconds = std::max(readingSeconds, state->readingSeconds);
       readingSessions = std::max(readingSessions, state->readingSessions);
-      personalReview = state->review;
     }
+    personalReview = BOOK_STATES.getReview(bookPath);
     if (const BookMetadataOverride* overrideData = BOOK_METADATA_OVERRIDES.find(bookPath)) {
       if (!overrideData->title.empty()) title = overrideData->title;
       author = overrideData->author;

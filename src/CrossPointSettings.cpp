@@ -1,7 +1,9 @@
 #include "CrossPointSettings.h"
+#include "util/StatusBarEdgeOverride.h"
 
 #include <HalStorage.h>
 #include <I18n.h>
+#include <LanguageCache.h>
 #include <Logging.h>
 #include <ObfuscationUtils.h>
 
@@ -258,6 +260,7 @@ void CrossPointSettings::toJson(JsonDocument& doc) const {
   }
   // Font family — uses dynamic getter/setter in SettingsList so the generic loop skips it.
   doc["fontFamily"] = fontFamily;
+  doc["autoPageTurnOption"] = autoPageTurnOption;
   // SD card font family name — not in SettingsList, save manually
   if (sdFontFamilyName[0] != '\0') {
     doc["sdFontFamilyName"] = sdFontFamilyName;
@@ -282,9 +285,9 @@ void CrossPointSettings::toJson(JsonDocument& doc) const {
   doc["xtcReadingDirection"] = xtcReadingDirection;
   doc["xtcPageFitMode"] = xtcPageFitMode;
 
-  // Language -- managed by LanguageSelectActivity, not in SettingsList.
-  // Stored as ISO code string ("EN", "DE", ...) for stability across enum reorders.
-  doc["language"] = (language < getLanguageCount()) ? LANGUAGE_CODES[language] : "EN";
+  // Locale code and cache generation are stable across enum reorders and pack updates.
+  doc["language"] = language_cache::validCode(languageCode) ? languageCode : "EN";
+  doc["languageCacheGeneration"] = languageCacheGeneration;
   // Sleep modes 8+ were simplified in Folio Nooir 1.5.2. Keep a small
   // layout marker so settings written by this firmware are not mistaken for
   // legacy values during the next boot.
@@ -669,6 +672,14 @@ bool CrossPointSettings::fromJsonForProfile(JsonVariantConst doc, const bool pre
   // Keep the legacy Noto Sans enum value in storage so rollback to older
   // firmware can restore the user's original preference.
   fontFamily = clamp(storedFontFamily, FONT_FAMILY_COUNT, NOTOSERIF);
+  if (hasInvalidInteger("autoPageTurnOption", 0, 4)) {
+    autoPageTurnOption = 0;
+    needsResave = true;
+  } else if (!doc["autoPageTurnOption"].isNull()) {
+    autoPageTurnOption = doc["autoPageTurnOption"].as<uint8_t>();
+  } else if (!preserveMissingManualFields) {
+    autoPageTurnOption = 0;
+  }
   // SD card/interface font family names — not in SettingsList, load manually.
   // Older schema-1 profiles may omit these fields; keep the current selection
   // in that compatibility case.  Current RC1-shaped profiles retain the
@@ -747,9 +758,30 @@ bool CrossPointSettings::fromJsonForProfile(JsonVariantConst doc, const bool pre
         std::clamp<uint16_t>(storedLineSpacing, LINE_SPACING_MIN_PERCENT, LINE_SPACING_MAX_PERCENT));
   }
 
-  // Language -- stored as code string for stability across enum reorders.
+  // Language identity remains a stable code; downloaded catalogs may not have an enum value.
   if (doc["language"].is<const char*>()) {
-    language = static_cast<uint8_t>(I18n::languageFromCode(doc["language"].as<const char*>()));
+    const char* code = doc["language"].as<const char*>();
+    if (language_cache::validCode(code)) {
+      copyToField(languageCode, code, sizeof(languageCode));
+      for (char* c = languageCode; *c; ++c)
+        if (*c >= 'a' && *c <= 'z') *c = static_cast<char>(*c - ('a' - 'A'));
+      language = static_cast<uint8_t>(I18n::languageFromCode(languageCode));
+    } else {
+      std::strcpy(languageCode, "EN");
+      language = 0;
+      needsResave = true;
+    }
+  } else if (doc["language"].is<uint8_t>()) {
+    const uint8_t legacyLanguage = doc["language"].as<uint8_t>();
+    language = legacyLanguage < getLanguageCount() ? legacyLanguage : 0;
+    copyToField(languageCode, LANGUAGE_CODES[language], sizeof(languageCode));
+    needsResave = true;
+  }
+  if (doc["languageCacheGeneration"].is<uint64_t>()) {
+    languageCacheGeneration = doc["languageCacheGeneration"].as<uint64_t>();
+  } else if (!doc["languageCacheGeneration"].isNull()) {
+    languageCacheGeneration = 0;
+    needsResave = true;
   }
 
   // Optional MangaNooir reader preferences use stable integer values. Older
@@ -781,6 +813,22 @@ bool CrossPointSettings::fromJsonForProfile(JsonVariantConst doc, const bool pre
                                           missingXtcReadingDirection);
   xtcPageFitMode = loadXtcPreference("xtcPageFitMode", xtcPageFitMode, XTC_FIT_CONTAIN, XTC_PAGE_FIT_MODE_COUNT,
                                      normalizeXtcPageFitMode, missingXtcPageFitMode);
+  const auto loadCbzPreference = [&](const char* key, uint8_t& value, const uint8_t maximum) {
+    const JsonVariantConst stored = doc[key];
+    if (stored.isNull()) {
+      if (!preserveMissingManualFields) value = 0;
+      return;
+    }
+    if (hasInvalidInteger(key, 0, maximum - 1)) {
+      value = 0;
+      needsResave = true;
+    } else {
+      value = stored.as<uint8_t>();
+    }
+  };
+  loadCbzPreference("cbzViewMode", cbzViewMode, CBZ_VIEW_MODE_COUNT);
+  loadCbzPreference("cbzZoomLevel", cbzZoomLevel, 5);
+  loadCbzPreference("cbzReadingDirection", cbzReadingDirection, 2);
 
   if (needsResave) {
     LOG_DBG("CPS", "Resaving settings to update format");
@@ -794,6 +842,8 @@ bool CrossPointSettings::fromJsonForProfile(JsonVariantConst doc, const bool pre
 
 CrossPointSettings::StatusBarSpec CrossPointSettings::statusBarSpec() const {
   StatusBarSpec spec;
+  spec.showTop = readerStatusBarTop != 0;
+  spec.showBottom = readerStatusBarBottom != 0;
   spec.showChapterPageCount = statusBarChapterPageCount != 0;
   spec.showBookProgressPercent = statusBarBookProgressPercentage != 0;
   spec.percentageFormat = statusBarPercentageFormat < STATUS_BAR_PERCENTAGE_FORMAT_COUNT
@@ -812,6 +862,31 @@ CrossPointSettings::StatusBarSpec CrossPointSettings::statusBarSpec() const {
   return spec;
 }
 
+CrossPointSettings::StatusBarSpec CrossPointSettings::statusBarSpecForEdge(const bool topPosition) const {
+  StatusBarSpec spec = statusBarSpec();
+  const uint8_t pageCount = topPosition ? topStatusBarPageCount : bottomStatusBarPageCount;
+  const uint8_t progressPercent = topPosition ? topStatusBarProgressPercent : bottomStatusBarProgressPercent;
+  const uint8_t progressBar = topPosition ? topStatusBarProgressBar : bottomStatusBarProgressBar;
+  const uint8_t title = topPosition ? topStatusBarTitle : bottomStatusBarTitle;
+  const uint8_t battery = topPosition ? topStatusBarBattery : bottomStatusBarBattery;
+  const uint8_t clock = topPosition ? topStatusBarClock : bottomStatusBarClock;
+  using status_bar_edge_override::resolveMode;
+  using status_bar_edge_override::resolveVisibility;
+  spec.showChapterPageCount = resolveVisibility(pageCount, spec.showChapterPageCount);
+  spec.showBookProgressPercent = resolveVisibility(progressPercent, spec.showBookProgressPercent);
+  spec.showBattery = resolveVisibility(battery, spec.showBattery);
+  spec.titleMode = resolveMode(title, spec.titleMode, HIDE_TITLE, BOOK_TITLE);
+  spec.progressBarMode = resolveMode(progressBar, spec.progressBarMode, HIDE_PROGRESS, BOOK_PROGRESS);
+  if (progressBar == 0) {
+    spec.progressBarHeightPx = 0;
+  } else if (progressBar == 1 && spec.progressBarHeightPx == 0) {
+    spec.progressBarHeightPx = static_cast<uint8_t>((statusBarProgressBarThickness + 1) * 2);
+  }
+  const uint8_t defaultClock = topPosition ? STATUS_BAR_CLOCK_RIGHT : STATUS_BAR_CLOCK_LEFT;
+  spec.clockMode = resolveMode(clock, spec.clockMode, STATUS_BAR_CLOCK_HIDE, defaultClock);
+  return spec;
+}
+
 ReaderRenderSpec CrossPointSettings::readerRenderSpec(const uint16_t viewportWidth,
                                                       const uint16_t viewportHeight) const {
   ReaderRenderSpec spec;
@@ -826,6 +901,8 @@ ReaderRenderSpec CrossPointSettings::readerRenderSpec(const uint16_t viewportWid
   spec.imageRendering = imageRendering;
   spec.focusReadingEnabled = focusReadingEnabled != 0;
   spec.forceParagraphIndents = forceParagraphIndents != 0;
+  spec.wordSpacing = std::min<uint8_t>(wordSpacing, 8);
+  spec.characterSpacing = characterSpacingLevel(characterSpacing);
   return spec;
 }
 

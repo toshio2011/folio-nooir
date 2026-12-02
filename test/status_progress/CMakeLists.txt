@@ -6,3 +6,7 @@ target_link_libraries(StatusProgressTest PRIVATE
 )
 
 gtest_discover_tests(StatusProgressTest)
+
+add_executable(StatusBarEdgeOverrideTest StatusBarEdgeOverrideTest.cpp)
+target_link_libraries(StatusBarEdgeOverrideTest PRIVATE crosspoint_test_common GTest::gtest_main)
+gtest_discover_tests(StatusBarEdgeOverrideTest)

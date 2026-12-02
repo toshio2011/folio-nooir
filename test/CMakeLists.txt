@@ -53,6 +53,7 @@ add_subdirectory(opds_torture)
 add_subdirectory(epub_parser)
 add_subdirectory(epub_inflate_scratch)
 add_subdirectory(library_book_preparation)
+add_subdirectory(library_sort)
 add_subdirectory(css_typography)
 add_subdirectory(css_cascade)
 add_subdirectory(minibidi_arabic)
@@ -90,13 +91,50 @@ add_subdirectory(book_rating_geometry)
 add_subdirectory(sleep_composer)
 add_subdirectory(random_sleep_pool)
 add_subdirectory(web_clippings_api)
+add_subdirectory(clippings)
 add_subdirectory(web_stability)
 add_subdirectory(settings_persistence)
 add_subdirectory(recent_books_store)
 add_subdirectory(book_state_store)
+add_subdirectory(reader_personalization)
+add_subdirectory(reader_word_spacing)
+add_subdirectory(reader_settings_drawer)
+add_subdirectory(reader_auto_page_turn)
+add_subdirectory(text_darkness)
 add_subdirectory(recent_books_view_policy)
 add_subdirectory(progress_file)
 add_subdirectory(book_cache_utils)
 add_subdirectory(sd_advance_table)
 add_subdirectory(sd_font_interval_registry)
 add_subdirectory(heap_lifetime_trace)
+
+# CrossInk v2.0.0 crash-safe sync state storage (MIT; see licenses/CrossInk-MIT.txt).
+add_subdirectory(sync_files)
+add_subdirectory(sync_pending)
+add_subdirectory(sync_ids)
+add_subdirectory(sync_parked)
+
+# CrossInk v2.0.0 portable resource-pack core (MIT; see licenses/CrossInk-MIT.txt).
+add_subdirectory(asset_catalog)
+add_subdirectory(asset_companion_index)
+add_subdirectory(asset_cache_storage)
+
+add_executable(HyphenationPackCoreTest
+  hyphenation_pack/HyphenationPackTest.cpp
+  ${REPO_ROOT}/lib/HyphenationPack/HyphenationPack.cpp)
+target_include_directories(HyphenationPackCoreTest PRIVATE
+  ${REPO_ROOT}/lib/HyphenationPack
+  ${REPO_ROOT}/lib/Memory)
+target_compile_features(HyphenationPackCoreTest PRIVATE cxx_std_20)
+target_compile_options(HyphenationPackCoreTest PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+add_test(NAME HyphenationPackCoreTest COMMAND HyphenationPackCoreTest)
+
+add_executable(LanguageCacheCoreTest
+  language_cache/LanguageCacheTest.cpp
+  ${REPO_ROOT}/lib/LanguageCache/LanguageCache.cpp)
+target_include_directories(LanguageCacheCoreTest PRIVATE
+  ${REPO_ROOT}/lib/LanguageCache
+  ${REPO_ROOT}/lib/Memory)
+target_compile_features(LanguageCacheCoreTest PRIVATE cxx_std_20)
+target_compile_options(LanguageCacheCoreTest PRIVATE -Wall -Wextra -Werror)
+add_test(NAME LanguageCacheCoreTest COMMAND LanguageCacheCoreTest)

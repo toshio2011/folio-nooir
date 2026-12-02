@@ -19,6 +19,9 @@ struct StatisticsOverview {
   uint32_t todaySeconds = 0;
   uint16_t todaySessions = 0;
   uint32_t todayPages = 0;
+  uint32_t undatedSeconds = 0;
+  uint16_t undatedSessions = 0;
+  uint32_t undatedPages = 0;
   uint32_t retainedSeconds = 0;
   uint32_t retainedSessions = 0;
   uint32_t retainedPages = 0;
@@ -30,6 +33,9 @@ struct StatisticsOverview {
   uint16_t booksStarted = 0;
   uint16_t booksFinished = 0;
   uint16_t activeDays = 0;
+  uint32_t ratingPoints = 0;
+  uint32_t ratedBooks = 0;
+  uint32_t favoriteBooks = 0;
   std::array<StatisticsWeekDay, 7> week{};
 };
 
@@ -44,6 +50,7 @@ struct StatisticsBookSnapshot {
   uint32_t readingSeconds = 0;
   uint16_t sessions = 0;
   uint32_t pages = 0;
+  bool favorite = false;
   uint32_t startDate = 0;
   uint32_t finishDate = 0;
   uint32_t lastOpenedDate = 0;

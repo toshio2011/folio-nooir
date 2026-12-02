@@ -168,6 +168,30 @@ Page pageAtStart(const Book* books, const size_t bookCount, const size_t start, 
     }
   }
 
+  if (result.itemCount > 0 && isBookish(books[start])) {
+    const int groupLeft = result.slots[0].rect.x;
+    const int groupRight = result.slots[result.itemCount - 1].rect.x + result.slots[result.itemCount - 1].rect.width;
+    const int bookendHeight = std::min(24, std::max(16, bounds.height / 5));
+    const int bookendY = bottom - bookendHeight;
+    const int leftGap = groupLeft - left;
+    const int rightGap = right - groupRight;
+    const bool leftFits = leftGap >= 18 && bookendHeight + SHELF_BOTTOM_GAP <= bounds.height;
+    const bool rightFits = rightGap >= 18 && bookendHeight + SHELF_BOTTOM_GAP <= bounds.height;
+    const Rect leftBookend{groupLeft - 12, bookendY, 10, bookendHeight};
+    const Rect rightBookend{groupRight + 2, bookendY, 10, bookendHeight};
+    const auto overlapsPlant = [&](const Rect& rect) {
+      return result.plant.visible && rect.x < result.plant.rect.x + result.plant.rect.width &&
+             rect.x + rect.width > result.plant.rect.x;
+    };
+    const bool chooseBoth = leftFits && rightFits && (seed & 0x03u) == 0u;
+    if (leftFits && !overlapsPlant(leftBookend) && (chooseBoth || !rightFits || (seed & 1u) == 0u)) {
+      result.bookends[0] = Bookend{true, leftBookend};
+    }
+    if (rightFits && !overlapsPlant(rightBookend) && (chooseBoth || !leftFits || (seed & 1u) != 0u)) {
+      result.bookends[1] = Bookend{true, rightBookend};
+    }
+  }
+
   // Center the complete visible composition after optional decoration is
   // known.  The shifted rectangles are the planner's final hit/render data;
   // there is no render-only offset that can desynchronize interaction.
@@ -177,11 +201,17 @@ Page pageAtStart(const Book* books, const size_t bookCount, const size_t start, 
     occupiedLeft = std::min(occupiedLeft, result.plant.rect.x);
     occupiedRight = std::max(occupiedRight, result.plant.rect.x + result.plant.rect.width);
   }
+  for (const auto& bookend : result.bookends) {
+    if (!bookend.visible) continue;
+    occupiedLeft = std::min(occupiedLeft, bookend.rect.x);
+    occupiedRight = std::max(occupiedRight, bookend.rect.x + bookend.rect.width);
+  }
   const int compositionCenter = (occupiedLeft + occupiedRight) / 2;
   const int shelfCenter = (left + right) / 2;
   const int offset = shelfCenter - compositionCenter;
   for (size_t slot = 0; slot < result.itemCount; ++slot) result.slots[slot].rect.x += offset;
   if (result.plant.visible) result.plant.rect.x += offset;
+  for (auto& bookend : result.bookends) if (bookend.visible) bookend.rect.x += offset;
   return result;
 }
 
@@ -204,10 +234,11 @@ int twoRowBookHeight(const Book& book, const Rect& bounds) {
   const int rowHeight = twoRowGeometry(bounds, 0).height;
   const int available = std::max(30, rowHeight - TWO_ROW_SHELF_HEIGHT - 8);
   if (available <= 48) return available;
-  const int lower = std::max(48, available * 78 / 100);
-  const int upper = std::max(lower, available - 2);
-  const int target = available * 87 / 100;
-  const int variation = std::max(3, available * 5 / 100);
+  const bool bookish = isBookish(book);
+  const int lower = std::max(48, available * (bookish ? 70 : 78) / 100);
+  const int upper = std::max(lower, available - (bookish ? 1 : 2));
+  const int target = available * (bookish ? 84 : 87) / 100;
+  const int variation = std::max(bookish ? 5 : 3, available * (bookish ? 10 : 5) / 100);
   const int offset = static_cast<int>((stableHash(book, 17) >> 8) % (variation * 2 + 1)) - variation;
   return std::clamp(target + offset, lower, upper);
 }
@@ -218,10 +249,12 @@ int twoRowBookWidth(const Book& book, const Rect& bounds) {
     const int coverWidth = std::max(TWO_ROW_MIN_BOOK_WIDTH, twoRowBookHeight(book, bounds) * 2 / 3);
     return std::min(coverWidth, available);
   }
-  const int width = TWO_ROW_MIN_BOOK_WIDTH +
-                    static_cast<int>(stableHash(book, 19) % static_cast<uint32_t>(TWO_ROW_MAX_BOOK_WIDTH -
-                                                                                   TWO_ROW_MIN_BOOK_WIDTH + 1));
-  if (available <= TWO_ROW_MIN_BOOK_WIDTH) return available;
+  const bool bookish = isBookish(book);
+  const int minimumWidth = bookish ? TWO_ROW_MIN_BOOK_WIDTH - 2 : TWO_ROW_MIN_BOOK_WIDTH;
+  const int maximumWidth = bookish ? TWO_ROW_MAX_BOOK_WIDTH + 4 : TWO_ROW_MAX_BOOK_WIDTH;
+  const int width = minimumWidth +
+                    static_cast<int>(stableHash(book, 19) % static_cast<uint32_t>(maximumWidth - minimumWidth + 1));
+  if (available <= minimumWidth) return available;
   return std::min(width, available);
 }
 
@@ -290,6 +323,34 @@ TwoRowPage twoRowPageAtStart(const Book* books, const size_t bookCount, const si
         result.plants[row] = Plant{true, Rect{plantX, geometry.shelfY - plantHeight, plantWidth, plantHeight}, seed};
       }
     }
+
+    if (rowCount > 0 && isBookish(books[start + rowSlotStart])) {
+      const int groupLeftAfter = result.slots[rowSlotStart].rect.x;
+      const int groupRightAfter = result.slots[result.itemCount - 1].rect.x +
+                                  result.slots[result.itemCount - 1].rect.width;
+      const int leftGap = groupLeftAfter - left;
+      const int rightGap = right - groupRightAfter;
+      const int availableHeight = std::max(0, geometry.shelfY - geometry.bookTop);
+      const int bookendHeight = std::min(22, availableHeight);
+      const bool leftFits = leftGap >= 18 && bookendHeight >= 14;
+      const bool rightFits = rightGap >= 18 && bookendHeight >= 14;
+      const auto overlapsPlant = [&](const Rect& rect) {
+        const Plant& plant = result.plants[row];
+        return plant.visible && rect.x < plant.rect.x + plant.rect.width &&
+               rect.x + rect.width > plant.rect.x;
+      };
+      const bool chooseBoth = leftFits && rightFits && (seed & 0x03u) == 0u;
+      const Rect leftBookend{groupLeftAfter - 12, geometry.shelfY - bookendHeight, 10, bookendHeight};
+      const Rect rightBookend{groupRightAfter + 2, geometry.shelfY - bookendHeight, 10, bookendHeight};
+      if (leftFits && !overlapsPlant(leftBookend) &&
+          (chooseBoth || !rightFits || (seed & 1u) == 0u)) {
+        result.bookends[row][0] = Bookend{true, leftBookend};
+      }
+      if (rightFits && !overlapsPlant(rightBookend) &&
+          (chooseBoth || !leftFits || (seed & 1u) != 0u)) {
+        result.bookends[row][1] = Bookend{true, rightBookend};
+      }
+    }
   }
   return result;
 }
@@ -322,10 +383,11 @@ ThreeRowGeometry threeRowGeometry(const Rect& bounds, const size_t row) {
 
 int threeRowBookHeight(const Book& book, const Rect& bounds) {
   const int available = std::max(20, threeRowGeometry(bounds, 0).height - THREE_ROW_SHELF_HEIGHT - 5);
-  const int lower = std::min(available, std::max(42, available * 76 / 100));
+  const bool bookish = isBookish(book);
+  const int lower = std::min(available, std::max(42, available * (bookish ? 66 : 76) / 100));
   const int upper = std::max(lower, available - 1);
-  const int target = available * 87 / 100;
-  const int variation = std::max(2, available * 4 / 100);
+  const int target = available * (bookish ? 82 : 87) / 100;
+  const int variation = std::max(bookish ? 4 : 2, available * (bookish ? 12 : 4) / 100);
   const int offset = static_cast<int>((stableHash(book, 31) >> 8) % (variation * 2 + 1)) - variation;
   return std::clamp(target + offset, lower, upper);
 }
@@ -335,9 +397,12 @@ int threeRowBookWidth(const Book& book, const Rect& bounds) {
   if (isCoverFace(book)) {
     return std::min(available, std::max(THREE_ROW_BOOK_MIN_WIDTH, threeRowBookHeight(book, bounds) * 2 / 3));
   }
-  if (available <= THREE_ROW_BOOK_MIN_WIDTH) return available;
-  return std::min(available, THREE_ROW_BOOK_MIN_WIDTH + static_cast<int>(
-      stableHash(book, 37) % static_cast<uint32_t>(THREE_ROW_BOOK_MAX_WIDTH - THREE_ROW_BOOK_MIN_WIDTH + 1)));
+  const bool bookish = isBookish(book);
+  const int minimumWidth = THREE_ROW_BOOK_MIN_WIDTH;
+  const int maximumWidth = bookish ? THREE_ROW_BOOK_MAX_WIDTH + 4 : THREE_ROW_BOOK_MAX_WIDTH;
+  if (available <= minimumWidth) return available;
+  return std::min(available, minimumWidth + static_cast<int>(
+      stableHash(book, 37) % static_cast<uint32_t>(maximumWidth - minimumWidth + 1)));
 }
 
 void threeRowPageAtStartInto(const Book* books, const size_t bookCount, const size_t start, const Rect& bounds,
@@ -374,6 +439,49 @@ void threeRowPageAtStartInto(const Book* books, const size_t bookCount, const si
     const int groupRight = result.slots[result.itemCount - 1].rect.x + result.slots[result.itemCount - 1].rect.width;
     const int offset = (left + right) / 2 - (groupLeft + groupRight) / 2;
     for (size_t slot = rowSlotStart; slot < result.itemCount; ++slot) result.slots[slot].rect.x += offset;
+
+    const uint32_t seed = stableHash(books[start + rowSlotStart], row + 41);
+    const int centeredLeft = result.slots[rowSlotStart].rect.x;
+    const int centeredRight = result.slots[result.itemCount - 1].rect.x +
+                              result.slots[result.itemCount - 1].rect.width;
+    const int leftGap = centeredLeft - left;
+    const int rightGap = right - centeredRight;
+    const int availableHeight = geometry.height - THREE_ROW_SHELF_HEIGHT - 4;
+    const int plantHeight = std::min(22, std::max(14, availableHeight / 3));
+    if (isBookish(books[start + rowSlotStart]) && (seed & 0x03u) == 0u && availableHeight >= plantHeight &&
+        (leftGap >= 28 || rightGap >= 28)) {
+      const bool useLeft = leftGap >= rightGap;
+      const int gap = useLeft ? leftGap : rightGap;
+      const int plantWidth = std::min(24, gap - 6);
+      if (plantWidth >= 18) {
+        const int plantX = useLeft ? left + (gap - plantWidth) / 2
+                                   : centeredRight + (gap - plantWidth) / 2;
+        result.plants[row] = Plant{true, Rect{plantX, geometry.shelfY - plantHeight, plantWidth, plantHeight}, seed};
+      }
+    }
+
+    if (isBookish(books[start + rowSlotStart])) {
+      const int top = geometry.top + 3;
+      const int bookendHeight = std::min(20, std::max(13, availableHeight));
+      const bool leftFits = leftGap >= 18 && geometry.shelfY - bookendHeight >= top;
+      const bool rightFits = rightGap >= 18 && geometry.shelfY - bookendHeight >= top;
+      const auto overlapsPlant = [&](const Rect& rect) {
+        const Plant& plant = result.plants[row];
+        return plant.visible && rect.x < plant.rect.x + plant.rect.width &&
+               rect.x + rect.width > plant.rect.x;
+      };
+      const bool chooseBoth = leftFits && rightFits && (seed & 0x03u) == 0u;
+      const Rect leftBookend{centeredLeft - 12, geometry.shelfY - bookendHeight, 10, bookendHeight};
+      const Rect rightBookend{centeredRight + 2, geometry.shelfY - bookendHeight, 10, bookendHeight};
+      if (leftFits && !overlapsPlant(leftBookend) &&
+          (chooseBoth || !rightFits || (seed & 1u) == 0u)) {
+        result.bookends[row][0] = Bookend{true, leftBookend};
+      }
+      if (rightFits && !overlapsPlant(rightBookend) &&
+          (chooseBoth || !leftFits || (seed & 1u) != 0u)) {
+        result.bookends[row][1] = Bookend{true, rightBookend};
+      }
+    }
   }
 }
 
@@ -395,22 +503,31 @@ uint32_t stableHash(const Book& book, const size_t itemIndex) {
 
 PageEdgeGeometry pageEdgeGeometryFor(const Book& book, const Rect& spine) {
   PageEdgeGeometry geometry{};
-  if (spine.width < THREE_ROW_BOOK_MIN_WIDTH || spine.height < 60) return geometry;
+  const bool bookish = isBookish(book);
+  if (spine.width < THREE_ROW_BOOK_MIN_WIDTH || spine.height < (bookish ? 48 : 60)) return geometry;
 
   const int top = spine.y + 8;
   const int bottom = spine.y + spine.height - 9;
   const int innerHeight = bottom - top + 1;
   if (innerHeight <= 0) return geometry;
 
-  const uint8_t notchCount = book.decorationStyle == 1 ? 1 : (book.decorationStyle == 2 ? 4 : 2);
-  const int edgeX = spine.x + spine.width - 5;
-  geometry.pageBlock = {edgeX, top, 5, innerHeight};
-  geometry.textureStep = static_cast<uint8_t>(std::max(7, (innerHeight + 4) / 5));
+  const uint8_t notchCount = book.decorationStyle == 1 ? 1 : (book.decorationStyle == 2 || bookish ? 4 : 2);
+  const int edgeWidth = bookish ? 8 : 5;
+  const int edgeX = spine.x + spine.width - edgeWidth;
+  geometry.pageBlock = {edgeX, top, edgeWidth, innerHeight};
+  // The renderer clamps hatch spacing to five pixels; publish that same
+  // bounded spacing here so planner data and painted geometry stay aligned.
+  geometry.textureStep = static_cast<uint8_t>(bookish ? 5 : std::max(7, (innerHeight + 4) / 5));
   if (book.decorationStyle != 1) geometry.seam = {edgeX, top, 1, innerHeight};
 
   const uint32_t seed = stableHash(book, 43);
-  const uint8_t leanChoice = static_cast<uint8_t>((seed >> 17) % 5u);
-  geometry.leanTopOffset = leanChoice == 1 ? -2 : (leanChoice == 2 ? 2 : 0);
+  if (bookish) {
+    const uint8_t leanChoice = static_cast<uint8_t>((seed >> 17) % 5u);
+    geometry.leanTopOffset = leanChoice == 0 ? -3 : (leanChoice == 1 ? 3 : 0);
+  } else {
+    const uint8_t leanChoice = static_cast<uint8_t>((seed >> 17) % 5u);
+    geometry.leanTopOffset = leanChoice == 1 ? -2 : (leanChoice == 2 ? 2 : 0);
+  }
   for (uint8_t index = 0; index < notchCount; ++index) {
     const int offset = innerHeight * (static_cast<int>(index) + 1) / (static_cast<int>(notchCount) + 1);
     const int jitter = static_cast<int>((seed >> (index * 3)) % 3u) - 1;
@@ -421,15 +538,71 @@ PageEdgeGeometry pageEdgeGeometryFor(const Book& book, const Rect& spine) {
   return geometry;
 }
 
+BookishSpineGeometry bookishSpineGeometryFor(const Book& book, const Rect& spine) {
+  BookishSpineGeometry geometry{};
+  if (!isBookish(book) || spine.width < THREE_ROW_BOOK_MIN_WIDTH || spine.height < 48) return geometry;
+
+  const uint32_t seed = stableHash(book, 47);
+  const int paperHeight = std::clamp(spine.height / 24, 4, 11);
+  geometry.paperTop = Rect{spine.x + 6, spine.y + 5, spine.width - 16, paperHeight};
+  const int titleTop = geometry.paperTop.y + paperHeight + 8;
+  const int titleBottom = spine.y + spine.height - 18;
+  // Keep the type block clear of the exposed right-hand page leaves as well
+  // as the left hinge. These are measured text bounds, not advance widths.
+  geometry.titleFace = Rect{spine.x + 7, titleTop, spine.width - 16,
+                            std::max(1, titleBottom - titleTop + 1)};
+
+  const PageEdgeGeometry edge = pageEdgeGeometryFor(book, spine);
+  geometry.pageEdge = edge.pageBlock;
+  geometry.leanTopOffset = edge.leanTopOffset;
+  geometry.paperSkew = static_cast<uint8_t>(1u + ((seed >> 5) & 1u));
+  geometry.edgeSkew = static_cast<uint8_t>(1u + ((seed >> 9) & 1u));
+  geometry.ornamentVariant = static_cast<uint8_t>((seed >> 13) % 3u);
+  return geometry;
+}
+
+void includeRotatedGlyphInk(RotatedInkBounds& bounds, const int cursorX, const int cursorY,
+                            const int fontAscender, const int glyphLeft, const int glyphTop,
+                            const int glyphWidth, const int glyphHeight) {
+  if (glyphWidth <= 0 || glyphHeight <= 0) return;
+  const int x0 = cursorX + fontAscender - glyphTop;
+  const int y0 = cursorY - glyphLeft - (glyphWidth - 1);
+  const int x1 = x0 + glyphHeight - 1;
+  const int y1 = cursorY - glyphLeft;
+  if (!bounds.valid()) {
+    bounds = RotatedInkBounds{x0, x1, y0, y1};
+    return;
+  }
+  bounds.minX = std::min(bounds.minX, x0);
+  bounds.maxX = std::max(bounds.maxX, x1);
+  bounds.minY = std::min(bounds.minY, y0);
+  bounds.maxY = std::max(bounds.maxY, y1);
+}
+
+int centeredRotatedBaselineX(const Rect& face, const RotatedInkBounds& ink) {
+  if (face.width <= 0 || !ink.valid()) return face.x + face.width / 2;
+  const int inkWidth = ink.maxX - ink.minX + 1;
+  return face.x + (face.width - inkWidth) / 2 - ink.minX;
+}
+
+int centeredRotatedBaselineY(const Rect& face, const RotatedInkBounds& ink) {
+  if (face.height <= 0 || !ink.valid()) return face.y + face.height / 2;
+  const int inkHeight = ink.maxY - ink.minY + 1;
+  return face.y + (face.height - inkHeight) / 2 - ink.minY;
+}
+
 int bookWidth(const Book& book, const Rect& bounds) {
   const int available = std::max(1, bounds.width - kShelfInset * 2);
   if (isCoverFace(book)) {
     const int coverWidth = std::max(MIN_BOOK_WIDTH, bookHeight(book, bounds) * 2 / 3);
     return std::min(coverWidth, available);
   }
-  const int width = MIN_BOOK_WIDTH +
-                    static_cast<int>(stableHash(book, 1) % static_cast<uint32_t>(MAX_BOOK_WIDTH - MIN_BOOK_WIDTH + 1));
-  if (available <= MIN_BOOK_WIDTH) return available;
+  const bool bookish = isBookish(book);
+  const int minimumWidth = bookish ? MIN_BOOK_WIDTH - 4 : MIN_BOOK_WIDTH;
+  const int maximumWidth = bookish ? MAX_BOOK_WIDTH + 8 : MAX_BOOK_WIDTH;
+  const int width = minimumWidth +
+                    static_cast<int>(stableHash(book, 1) % static_cast<uint32_t>(maximumWidth - minimumWidth + 1));
+  if (available <= minimumWidth) return available;
   return std::min(width, available);
 }
 
@@ -440,11 +613,12 @@ int bookHeight(const Book& book, const Rect& bounds) {
   // Use the actual book region rather than a fixed pixel height. Most books
   // sit around 82% of the available height, with a bounded spread and a hard
   // 74-90% envelope so the row stays book-like instead of becoming a chart.
-  const int lower = std::max(MIN_BOOK_HEIGHT, available * 74 / 100);
-  const int upper = std::min(MAX_BOOK_HEIGHT, available * 90 / 100);
+  const bool bookish = isBookish(book);
+  const int lower = std::max(MIN_BOOK_HEIGHT, available * (bookish ? 68 : 74) / 100);
+  const int upper = std::min(MAX_BOOK_HEIGHT, available * (bookish ? 94 : 90) / 100);
   if (upper <= lower) return available;
-  const int targetHeight = available * 82 / 100;
-  const int variation = std::max(6, available * 7 / 100);
+  const int targetHeight = available * (bookish ? 81 : 82) / 100;
+  const int variation = std::max(bookish ? 8 : 6, available * (bookish ? 12 : 7) / 100);
   const int offset = static_cast<int>((stableHash(book, 7) >> 8) % (variation * 2 + 1)) - variation;
   return std::clamp(targetHeight + offset, lower, upper);
 }
@@ -464,6 +638,13 @@ SpineStyle styleFor(const Book& book) {
     }
     return static_cast<SpineStyle>(style);
   }
+  if (isBookish(book)) {
+    uint8_t style = static_cast<uint8_t>(1u + ((hash >> 3) % 8u));
+    if (book.compact && style > static_cast<uint8_t>(SpineStyle::InsetDivider)) {
+      style = static_cast<uint8_t>(1u + ((style - 1u) % 3u));
+    }
+    return static_cast<SpineStyle>(style);
+  }
   if (roll < 3u) return SpineStyle::Plain;
   uint8_t style = static_cast<uint8_t>(1u + ((hash >> 3) % 8u));
   if (book.compact && style > static_cast<uint8_t>(SpineStyle::InsetDivider)) {
@@ -473,6 +654,15 @@ SpineStyle styleFor(const Book& book) {
 }
 
 SpineTone toneFor(const Book& book) {
+  if (isBookish(book)) {
+    switch (stableHash(book, 11) % 8u) {
+      case 0: return SpineTone::DarkGray;
+      case 1:
+      case 2:
+      case 3: return SpineTone::LightGray;
+      default: return SpineTone::White;
+    }
+  }
   switch (stableHash(book, 11) % 8u) {
     case 4:
     case 5:
@@ -483,6 +673,10 @@ SpineTone toneFor(const Book& book) {
     default:
       return SpineTone::White;
   }
+}
+
+bool isBookish(const Book& book) {
+  return book.decorationStyle == static_cast<uint8_t>(DecorationStyle::Bookish);
 }
 
 Rect shelfRect(const Page& page, const Rect& bounds) {
@@ -500,6 +694,11 @@ Rect shelfRect(const Page& page, const Rect& bounds) {
   if (page.plant.visible) {
     occupiedLeft = std::min(occupiedLeft, page.plant.rect.x);
     occupiedRight = std::max(occupiedRight, page.plant.rect.x + page.plant.rect.width);
+  }
+  for (const auto& bookend : page.bookends) {
+    if (!bookend.visible) continue;
+    occupiedLeft = std::min(occupiedLeft, bookend.rect.x);
+    occupiedRight = std::max(occupiedRight, bookend.rect.x + bookend.rect.width);
   }
 
   const int overhang = std::clamp(bounds.width / 40, SHELF_OVERHANG_MIN, SHELF_OVERHANG_MAX);
@@ -779,17 +978,24 @@ bool makeTitle(char* output, const size_t outputCapacity, const char* title, con
 }
 
 bool makeBookTitle(char* output, const size_t outputCapacity, const Book& book, const Rect& spine) {
+  const auto makeBookishTitle = [&](const char* text) {
+    if (outputCapacity < 8) return false;
+    const size_t maximumCodepoints = std::min<size_t>(39, outputCapacity - 4);
+    return makeSpineText(output, outputCapacity, text, spine, 32, 48, 4, 4, maximumCodepoints);
+  };
   // A valid metadata title always wins.  A filename stem is only a fallback
   // for absent or malformed metadata; a valid title that does not fit or is
   // not covered by the selected display font is intentionally omitted rather
   // than silently replaced.
   if (book.title != nullptr && *book.title != '\0') {
-    if (validUtf8Text(book.title)) return makeTitle(output, outputCapacity, book.title, spine);
+    if (validUtf8Text(book.title)) {
+      return isBookish(book) ? makeBookishTitle(book.title) : makeTitle(output, outputCapacity, book.title, spine);
+    }
   }
 
   char fallback[64];
   if (!copyFilenameStem(fallback, sizeof(fallback), book.key)) return false;
-  return makeTitle(output, outputCapacity, fallback, spine);
+  return isBookish(book) ? makeBookishTitle(fallback) : makeTitle(output, outputCapacity, fallback, spine);
 }
 
 bool makeAuthor(char* output, const size_t outputCapacity, const char* author, const Rect& spine) {

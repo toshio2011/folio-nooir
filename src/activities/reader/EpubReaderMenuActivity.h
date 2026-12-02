@@ -35,7 +35,8 @@ class EpubReaderMenuActivity final : public Activity {
     CLIP_TEXT,
     CLIPPINGS,
     QUICK_ACTIONS,
-    BLUETOOTH
+    BLUETOOTH,
+    READER_PRESETS
   };
 
   explicit EpubReaderMenuActivity(GfxRenderer& renderer, MappedInputManager& mappedInput, const std::string& title,

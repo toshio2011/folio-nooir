@@ -63,6 +63,7 @@ class TestStorage {
 
   bool ready() const { return sdReady; }
   bool mkdir(const char*) { return true; }
+  bool ensureDirectoryExists(const char* path) { return mkdir(path); }
   bool exists(const char* path) const {
     ++existsCount;
     return files.find(path ? path : "") != files.end();

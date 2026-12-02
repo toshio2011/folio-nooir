@@ -15,6 +15,13 @@ class LanguageHyphenator {
   }
 
   size_t minPrefix() const { return config_.minPrefix; }
+
+  // External packs share one statically allocated evaluator; update only its
+  // script-specific callbacks on the cold book-open path.
+  void configure(bool (*isLetterFn)(uint32_t), uint32_t (*toLowerFn)(uint32_t)) {
+    config_.isLetter = isLetterFn;
+    config_.toLower = toLowerFn;
+  }
   size_t minSuffix() const { return config_.minSuffix; }
 
  protected:

@@ -42,6 +42,7 @@ enum class SettingAction {
   QuickActions,
   DictionaryPicker,
   DeviceInfo,
+  HyphenationPacks,
 };
 
 struct SettingInfo {

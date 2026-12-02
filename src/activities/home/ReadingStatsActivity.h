@@ -8,6 +8,7 @@
 
 #include "StatisticsSnapshot.h"
 #include "activities/Activity.h"
+#include "components/OptionPopup.h"
 
 class ReadingStatsActivity final : public Activity {
  public:
@@ -22,6 +23,7 @@ class ReadingStatsActivity final : public Activity {
   void onExit() override;
   void loop() override;
   void render(RenderLock&&) override;
+  bool hasModalOverlay() const override { return calendarActionsPopup.isActive(); }
   // Snapshot construction retains per-day and per-book vectors; keep the
   // optional BLE controller out of this memory-sensitive screen.
   bool bluetoothResourceSensitive() const override { return true; }
@@ -44,6 +46,16 @@ class ReadingStatsActivity final : public Activity {
   int maxCalendarMonth = 0;
   uint32_t calendarMaxSeconds = 0;
   std::array<ReadingDayStat, 31> calendarDays{};
+  OptionPopup calendarActionsPopup;
+  std::string journalNotePreview;
+  uint32_t manualJournalDateKey = 0;
+  uint32_t pendingJournalDateKey = 0;
+  bool journalNoteUnavailable = false;
+  bool journalNoteSaveFailed = false;
+  bool journalDateInvalid = false;
+  bool journalEditPending = false;
+  bool swallowCalendarConfirmRelease = false;
+  bool swallowCalendarBackRelease = false;
 
   int contentTop() const;
   int contentBottom() const;
@@ -53,6 +65,11 @@ class ReadingStatsActivity final : public Activity {
   void handleConfirm();
   void openBookRating();
   void openBookDates();
+  void showCalendarActions();
+  void promptManualJournalDate();
+  void queueJournalEdit();
+  void openJournalEditor();
+  void refreshJournalPreview();
   void handleTap(int x, int y);
   void initializeCalendar();
   void prepareCalendarMonth(bool preserveDay = false);

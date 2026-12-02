@@ -15,6 +15,7 @@
 #include "EpubPageTurnQueue.h"
 #include "StablePageCache.h"
 #include "EpubReaderMenuActivity.h"
+#include "ReaderSettingsDrawerModel.h"
 #include "ProgressMapper.h"
 #include "activities/Activity.h"
 #include "components/LongOperationIndicator.h"
@@ -74,6 +75,10 @@ class EpubReaderActivity final : public Activity {
   // Keep the button release that closes Reader Options from being interpreted
   // as a Back/Home action by the restored reader.
   bool readerOptionsReturnGuard = false;
+  bool readerSettingsDrawerOpen = false;
+  bool readerSettingsDrawerOnlyRedraw = false;
+  bool readerSettingsDrawerRestoreAutoPageTurn = false;
+  int readerSettingsDrawerSelected = 0;
   bool automaticPageTurnActive = false;
   bool showBookmarkMessage = false;
   // "No dictionary set" popup, shown when a lookup is triggered without a configured dictionary.
@@ -319,6 +324,12 @@ class EpubReaderActivity final : public Activity {
   // Opens the reader menu for the current position (short-press Confirm)
   void openReaderMenu();
   void openReaderOptions();
+  void openFullReaderSettings();
+  bool handleReaderSettingsDrawerInput();
+  bool adjustReaderSettingsDrawerValue(int direction);
+  void requestReaderSettingsDrawerUpdate();
+  void renderReaderSettingsDrawer() const;
+  void openReaderPresets();
   void refreshAfterReaderSettings();
   void openDictionaryWordSelect();
   void requestExitToHome(HomeMenuItem item = HomeMenuItem::NONE);
@@ -365,6 +376,7 @@ class EpubReaderActivity final : public Activity {
   // speed would only burn battery; the suspended episode does not retry idle).
   bool skipLoopDelay() override { return section && section->isBuilding() && !buildHeapPaused; }
   bool isReaderActivity() const override { return true; }
+  bool hasModalOverlay() const override { return readerSettingsDrawerOpen; }
   bool bluetoothResourceSensitive() const override {
     const bool terminalFailure = sectionFailureKind != SectionFailureKind::None &&
                                  failedSectionSpineIndex == currentSpineIndex && !section;

@@ -114,12 +114,19 @@ inline SettingsGroupId settingsGroupIdForSettingKey(const char* key) {
 
   // Reader and status-bar keys that are exposed by the shared descriptor list.
   static constexpr const char* readingKeys[] = {
-      "fontFamily", "fontSize", "dictionaryFontFamily", "dictionaryFontSize", "lineSpacing", "screenMargin",
-      "paragraphAlignment", "embeddedStyle", "readerDarkMode", "highlightColor", "focusReadingEnabled",
+      "fontFamily", "fontSize", "dictionaryFontFamily", "dictionaryFontSize", "lineSpacing", "wordSpacing",
+      "characterSpacing",
+      "screenMargin", "paragraphAlignment", "embeddedStyle", "readerDarkMode", "highlightColor", "focusReadingEnabled",
       "forceParagraphIndents", "guideDots", "hyphenationEnabled", "orientation", "extraParagraphSpacing",
-      "textAntiAliasing", "imageRendering", "pageNumberMode", "statusBarChapterPageCount",
+      "textAntiAliasing", "textDarkness", "imageRendering", "cbzViewMode", "cbzZoomLevel",
+      "cbzReadingDirection", "pageNumberMode", "statusBarChapterPageCount",
       "statusBarBookProgressPercentage", "statusBarPercentageFormat", "statusBarProgressBar",
-      "statusBarProgressBarThickness", "statusBarTitle", "statusBarBattery", "xtcStatusBarMode", "statusBarClock",
+      "statusBarProgressBarThickness", "statusBarTitle", "statusBarBattery", "readerStatusBarTop",
+      "readerStatusBarBottom", "topStatusBarPageCount", "topStatusBarProgressPercent",
+      "topStatusBarProgressBar", "topStatusBarTitle", "topStatusBarBattery", "topStatusBarClock",
+      "bottomStatusBarPageCount", "bottomStatusBarProgressPercent", "bottomStatusBarProgressBar",
+      "bottomStatusBarTitle", "bottomStatusBarBattery", "bottomStatusBarClock",
+      "xtcStatusBarMode", "statusBarClock",
       "clockUtcOffsetQ", "clockFormat", "clockHasBeenSynced",
   };
   if (settingsKeyIn(key, readingKeys)) return SettingsGroupId::Reading;

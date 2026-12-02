@@ -39,6 +39,7 @@ constexpr int THREE_ROW_BOTTOM_GAP = 16;
 constexpr size_t THREE_ROW_SLOT_CAPACITY = 42;
 
 enum class Appearance : uint8_t { AllSpines = 0, SpinesAndCovers = 1, CoversOnly = 2 };
+enum class DecorationStyle : uint8_t { Balanced = 0, Subtle = 1, Expressive = 2, Bookish = 3 };
 
 struct Book {
   const char* key = nullptr;
@@ -76,6 +77,41 @@ struct PageEdgeGeometry {
   uint8_t textureStep = 0;
   int8_t leanTopOffset = 0;
 };
+
+// Bookish-only print geometry. All rectangles stay inside the existing book
+// slot, while the renderer uses the small skew values to draw angled page
+// edges without allocating transformed bitmaps or changing hit geometry.
+struct BookishSpineGeometry {
+  Rect paperTop{};
+  Rect pageEdge{};
+  Rect titleFace{};
+  int8_t leanTopOffset = 0;
+  uint8_t paperSkew = 0;
+  uint8_t edgeSkew = 0;
+  uint8_t ornamentVariant = 0;
+
+  bool valid() const {
+    return paperTop.width > 0 && paperTop.height > 0 && pageEdge.width > 0 && pageEdge.height > 0 &&
+           titleFace.width > 0 && titleFace.height > 0;
+  }
+};
+
+// Inclusive pixel bounds of the ink emitted by drawTextRotated90CW, expressed
+// relative to the text baseline. Glyph advances alone miss bearing/ascender
+// overhangs, so Bookish title placement centers this measured ink rectangle.
+struct RotatedInkBounds {
+  int minX = 0;
+  int maxX = -1;
+  int minY = 0;
+  int maxY = -1;
+
+  bool valid() const { return maxX >= minX && maxY >= minY; }
+};
+
+void includeRotatedGlyphInk(RotatedInkBounds& bounds, int cursorX, int cursorY, int fontAscender,
+                            int glyphLeft, int glyphTop, int glyphWidth, int glyphHeight);
+int centeredRotatedBaselineX(const Rect& face, const RotatedInkBounds& ink);
+int centeredRotatedBaselineY(const Rect& face, const RotatedInkBounds& ink);
 
 // The Home focus frame is painted just outside a slot so erasing it cannot
 // remove the book's own edge. Keep its complete inclusive paint extent with
@@ -163,6 +199,11 @@ struct Plant {
   uint32_t visualSeed = 0;
 };
 
+struct Bookend {
+  bool visible = false;
+  Rect rect{};
+};
+
 enum class SpineStyle : uint8_t {
   Plain = 0,
   TopBand = 1,
@@ -183,6 +224,7 @@ struct Page {
   uint8_t pageCount = 0;
   Slot slots[MAX_BOOKS]{};
   Plant plant{};
+  Bookend bookends[2]{};
 };
 
 // The additional two-row view uses a bounded page-local slot record; actual
@@ -195,6 +237,7 @@ struct TwoRowPage {
   uint8_t pageCount = 0;
   Slot slots[TWO_ROW_SLOT_CAPACITY]{};
   Plant plants[2]{};
+  Bookend bookends[2][2]{};
 };
 
 struct ThreeRowPage {
@@ -204,12 +247,15 @@ struct ThreeRowPage {
   uint8_t pageCount = 0;
   Slot slots[THREE_ROW_SLOT_CAPACITY]{};
   Plant plants[3]{};
+  Bookend bookends[3][2]{};
 };
 
 uint32_t stableHash(const Book& book, size_t itemIndex = 0);
 SpineStyle styleFor(const Book& book);
 SpineTone toneFor(const Book& book);
+bool isBookish(const Book& book);
 PageEdgeGeometry pageEdgeGeometryFor(const Book& book, const Rect& spine);
+BookishSpineGeometry bookishSpineGeometryFor(const Book& book, const Rect& spine);
 int bookWidth(const Book& book, const Rect& bounds);
 int bookHeight(const Book& book, const Rect& bounds);
 Rect shelfRect(const Page& page, const Rect& bounds);

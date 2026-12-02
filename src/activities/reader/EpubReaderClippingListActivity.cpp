@@ -71,10 +71,16 @@ template <typename Visitor>
 bool visitKnownBooks(Visitor&& visitor) {
   const auto recentBooks = RECENT_BOOKS.getBooks();
   for (const auto& recent : recentBooks) {
-    if (FsHelpers::hasEpubExtension(recent.path) && !visitor(recent.path, recent.title)) return false;
+    const bool supported = FsHelpers::hasEpubExtension(recent.path) || FsHelpers::hasXtcExtension(recent.path) ||
+                           FsHelpers::hasCbzExtension(recent.path) || FsHelpers::hasTxtExtension(recent.path) ||
+                           FsHelpers::hasMarkdownExtension(recent.path);
+    if (supported && !visitor(recent.path, recent.title)) return false;
   }
   for (const auto& state : BOOK_STATES.getBooks()) {
-    if (!FsHelpers::hasEpubExtension(state.path)) continue;
+    const bool supported = FsHelpers::hasEpubExtension(state.path) || FsHelpers::hasXtcExtension(state.path) ||
+                           FsHelpers::hasCbzExtension(state.path) || FsHelpers::hasTxtExtension(state.path) ||
+                           FsHelpers::hasMarkdownExtension(state.path);
+    if (!supported) continue;
     const bool alreadyRecent = std::any_of(recentBooks.begin(), recentBooks.end(),
                                            [&](const RecentBook& recent) { return recent.path == state.path; });
     if (!alreadyRecent && !visitor(state.path, std::string{})) return false;
@@ -151,13 +157,24 @@ void EpubReaderClippingListActivity::loadAllBooksPage() {
 
 void EpubReaderClippingListActivity::showActions() {
   if (clippings.empty() || selectedIndex >= static_cast<int>(clippings.size())) return;
+  const bool pageAnnotation = clippings[selectedIndex].clipping.isPageAnnotation;
   const char* noteAction = clippings[selectedIndex].note.empty() ? tr(STR_ADD_NOTE) : tr(STR_EDIT_NOTE);
-  const char* options[] = {tr(STR_CANCEL), tr(STR_READ_CLIPPING), tr(STR_EDIT_CLIP_TEXT), noteAction, tr(STR_DELETE)};
-  actionsPopup.show("Clipping actions", options, 5, 0, [this](const int action) {
+  const char* clippingOptions[] = {tr(STR_CANCEL), tr(STR_READ_CLIPPING), tr(STR_EDIT_CLIP_TEXT), noteAction,
+                                   tr(STR_DELETE)};
+  const char* annotationOptions[] = {tr(STR_CANCEL), tr(STR_READ_CLIPPING), noteAction, tr(STR_DELETE)};
+  actionsPopup.show(pageAnnotation ? "Annotation actions" : "Clipping actions",
+                   pageAnnotation ? annotationOptions : clippingOptions, pageAnnotation ? 4 : 5, 0,
+                   [this, pageAnnotation](const int selectedAction) {
+    const int action = pageAnnotation && selectedAction >= 2 ? selectedAction + 1 : selectedAction;
     if (action == 1) {
       const ClippingItem item = clippings[selectedIndex];
-      std::string detail = "Highlight:\n\n" + escapeHtmlText(item.clipping.text);
-      if (!item.note.empty()) detail += "\n\nNote:\n\n" + escapeHtmlText(item.note);
+      std::string detail;
+      if (item.clipping.isPageAnnotation) {
+        detail = "Page annotation:\n\n" + escapeHtmlText(item.note);
+      } else {
+        detail = "Highlight:\n\n" + escapeHtmlText(item.clipping.text);
+        if (!item.note.empty()) detail += "\n\nNote:\n\n" + escapeHtmlText(item.note);
+      }
       detail += "\n\nProgress: " +
                 std::to_string(static_cast<unsigned>(item.clipping.percentage * 100.0f + 0.5f)) +
                 "% · Page: " + std::to_string(static_cast<unsigned>(item.clipping.page) + 1) +
@@ -166,15 +183,16 @@ void EpubReaderClippingListActivity::showActions() {
       startActivityForResult(
           std::make_unique<SynopsisActivity>(renderer, mappedInput, title, "", detail),
           nullptr);
-    } else if (action == 2) {
+    } else if (action == 2 && !pageAnnotation) {
       editSelected();
     } else if (action == 3) {
       editNoteSelected();
     } else if (action == 4) {
       const char* confirm[] = {tr(STR_CANCEL), tr(STR_DELETE)};
-      // A saved entry is both the in-book highlight and its reusable/exported
-      // text clipping, so deleting it removes both representations.
-      confirmPopup.show(tr(STR_DELETE_HIGHLIGHT_AND_CLIPPING), confirm, 2, 0, [this](const int choice) {
+      // Page notes share the per-book JSON; highlight deletion also removes
+      // the matching in-book mark and leaves the append-only export untouched.
+      confirmPopup.show(pageAnnotation ? "Delete page annotation?" : tr(STR_DELETE_HIGHLIGHT_AND_CLIPPING),
+                        confirm, 2, 0, [this](const int choice) {
         if (choice == 1) deleteSelected();
         requestUpdate();
       });
@@ -252,7 +270,8 @@ bool EpubReaderClippingListActivity::changeSavedClipping(const ClippingItem& ite
   if (!ClipFile::load(item.bookPath, bookClippings, notes) || item.bookClipIndex >= bookClippings.size()) return false;
   const ClippingEntry& saved = bookClippings[item.bookClipIndex];
   const std::string savedNote = item.bookClipIndex < notes.size() ? notes[item.bookClipIndex] : std::string{};
-  if (saved.text != item.clipping.text || saved.page != item.clipping.page || saved.spineIndex != item.clipping.spineIndex ||
+      if (saved.text != item.clipping.text || saved.page != item.clipping.page || saved.spineIndex != item.clipping.spineIndex ||
+      saved.isPageAnnotation != item.clipping.isPageAnnotation ||
       saved.dateKey != item.clipping.dateKey || saved.percentage != item.clipping.percentage ||
       saved.styleMask != item.clipping.styleMask || saved.bold != item.clipping.bold ||
       saved.hasWordRange != item.clipping.hasWordRange || saved.firstWord != item.clipping.firstWord ||
@@ -379,13 +398,18 @@ void EpubReaderClippingListActivity::render(RenderLock&&) {
   } else {
     GUI.drawList(
         renderer, Rect{screen.x, top, screen.width, height}, clippings.size(), selectedIndex,
-        [this](int index) { return previewText(clippings[index].clipping.text); },
+        [this](int index) {
+          const auto& item = clippings[index];
+          return item.clipping.isPageAnnotation ? previewText(item.note) : previewText(item.clipping.text);
+        },
         [this](int index) {
           const auto& item = clippings[index];
           const auto& clip = item.clipping;
           std::string subtitle;
           if (allBooks && !item.bookTitle.empty()) subtitle = previewText(item.bookTitle, 32) + " · ";
-          if (!item.note.empty()) {
+          if (clip.isPageAnnotation) {
+            subtitle += "Page annotation";
+          } else if (!item.note.empty()) {
             subtitle += "Note: " + previewText(item.note, 56);
           } else {
             subtitle += "Page " + std::to_string(static_cast<unsigned>(clip.page) + 1) + " · " +

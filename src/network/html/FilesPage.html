@@ -1897,6 +1897,12 @@
         <label class="file-info" for="metadataAuthor">Author
           <input type="text" id="metadataAuthor" class="folder-input" maxlength="128">
         </label>
+        <label class="file-info" for="metadataTags">Tags (comma separated)
+          <input type="text" id="metadataTags" class="folder-input" maxlength="128" placeholder="Fantasy, Mystery">
+        </label>
+        <label class="file-info" for="metadataCollection">Collection
+          <input type="text" id="metadataCollection" class="folder-input" maxlength="48" placeholder="Series or shelf">
+        </label>
         <label class="file-info" for="metadataStatusSelect">Status
           <select id="metadataStatusSelect" class="folder-input">
             <option value="0">New</option><option value="1">Reading</option>
@@ -2233,6 +2239,8 @@
     document.getElementById('metadataItemName').textContent = name;
     document.getElementById('metadataTitle').value = '';
     document.getElementById('metadataAuthor').value = '';
+    document.getElementById('metadataTags').value = '';
+    document.getElementById('metadataCollection').value = '';
     document.getElementById('metadataSynopsis').value = '';
     document.getElementById('metadataStatusSelect').value = '0';
     document.getElementById('metadataProgress').value = '0';
@@ -2247,6 +2255,8 @@
       const book = await response.json();
       document.getElementById('metadataTitle').value = book.title || '';
       document.getElementById('metadataAuthor').value = book.author || '';
+      document.getElementById('metadataTags').value = book.tags || '';
+      document.getElementById('metadataCollection').value = book.collection || '';
       document.getElementById('metadataSynopsis').value = book.synopsis || '';
       document.getElementById('metadataStatusSelect').value = String(book.status || 0);
       document.getElementById('metadataProgress').value = String(book.progress || 0);
@@ -2290,6 +2300,8 @@
           path,
           title: document.getElementById('metadataTitle').value,
           author: document.getElementById('metadataAuthor').value,
+          tags: document.getElementById('metadataTags').value,
+          collection: document.getElementById('metadataCollection').value,
           synopsis: document.getElementById('metadataSynopsis').value,
           status: Number(document.getElementById('metadataStatusSelect').value),
           progress: Math.max(0, Math.min(100, Number(document.getElementById('metadataProgress').value) || 0)),

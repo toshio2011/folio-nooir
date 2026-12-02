@@ -8,11 +8,13 @@ list(GET ARDUINOJSON_INCLUDE_CANDIDATES 0 ARDUINOJSON_INCLUDE_DIR)
 
 add_executable(RecentBooksStoreTest
   RecentBooksStoreTest.cpp
+  ${REPO_ROOT}/test/sync_pending/SyncPendingTestRecorder.cpp
   ${REPO_ROOT}/src/RecentBooksStore.cpp
   ${REPO_ROOT}/lib/Serialization/PersistableStore.cpp
 )
 target_include_directories(RecentBooksStoreTest BEFORE PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/stubs
+  ${REPO_ROOT}/test/sync_pending
   ${ARDUINOJSON_INCLUDE_DIR}
   ${REPO_ROOT}/lib/Serialization
 )

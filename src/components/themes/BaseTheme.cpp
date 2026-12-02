@@ -15,6 +15,7 @@
 #include "I18n.h"
 #include "RecentBooksStore.h"
 #include "components/UITheme.h"
+#include "components/themes/StatusBarGeometry.h"
 #include "components/icons/bookmark.h"
 #include "components/themes/BookCoverTreatment.h"
 #include "components/themes/BookProgressFormatter.h"
@@ -902,17 +903,25 @@ void BaseTheme::fillPopupProgress(const GfxRenderer& renderer, const Rect& layou
 void BaseTheme::drawStatusBar(GfxRenderer& renderer, const float bookProgress, const int currentPage,
                               const int pageCount, std::string title, const int paddingBottom, const int textYOffset,
                               const bool fillMargin, const bool isPageBookmarked, const bool pageCountEstimated,
-                              const bool stablePageCount) const {
+                              const bool stablePageCount, const bool topPosition) const {
   auto metrics = UITheme::getInstance().getMetrics();
   int orientedMarginTop, orientedMarginRight, orientedMarginBottom, orientedMarginLeft;
   renderer.getOrientedViewableTRBL(&orientedMarginTop, &orientedMarginRight, &orientedMarginBottom,
                                    &orientedMarginLeft);
-  const auto sb = SETTINGS.statusBarSpec();
+  const auto sb = SETTINGS.statusBarSpecForEdge(topPosition);
   const bool showStatusBarTextLane = sb.textLaneVisible(halClock.isAvailable());
+  if (!sb.showsTitle()) title.clear();
 
   // Draw Progress Text
   const auto screenHeight = renderer.getScreenHeight();
-  auto textY = screenHeight - UITheme::getInstance().getStatusBarHeight() - orientedMarginBottom - paddingBottom - 4;
+  const int laneHeight = UITheme::getStatusBarHeightForEdge(topPosition);
+  // The top bar is laid out in the opposite order from the bottom bar: the
+  // progress strip hugs the outer edge and the text lane sits below it. Keep
+  // the title/counter out of the progress strip when both are enabled.
+  int textY = topPosition
+                        ? status_bar_geometry::topTextY(orientedMarginTop, sb.progressBarHeightPx,
+                                                        metrics.progressBarMarginTop)
+                        : screenHeight - laneHeight - orientedMarginBottom - paddingBottom - 4;
 
   const int leftClusterX = metrics.statusBarHorizontalMargin + orientedMarginLeft + 1;
   const int rightClusterX = renderer.getScreenWidth() - metrics.statusBarHorizontalMargin - orientedMarginRight;
@@ -948,8 +957,10 @@ void BaseTheme::drawStatusBar(GfxRenderer& renderer, const float bookProgress, c
     const int barMarginLeft = fillMargin ? 0 : orientedMarginLeft;
     const int barMarginRight = fillMargin ? 0 : orientedMarginRight;
     const int progressBarMaxWidth = renderer.getScreenWidth() - barMarginLeft - barMarginRight;
-    const int progressBarY = renderer.getScreenHeight() - orientedMarginBottom - sb.progressBarHeightPx -
-                             paddingBottom + (fillMargin ? 1 : 0);
+    const int progressBarY = topPosition
+                                 ? orientedMarginTop + (fillMargin ? 1 : 0)
+                                 : renderer.getScreenHeight() - orientedMarginBottom - sb.progressBarHeightPx -
+                                       paddingBottom + (fillMargin ? 1 : 0);
     size_t progress;
     if (sb.progressBarMode == CrossPointSettings::STATUS_BAR_PROGRESS_BAR::BOOK_PROGRESS || stablePageCount) {
       progress = static_cast<size_t>(bookProgress);
@@ -958,7 +969,8 @@ void BaseTheme::drawStatusBar(GfxRenderer& renderer, const float bookProgress, c
       progress = (pageCount > 0) ? (static_cast<float>(currentPage) / pageCount) * 100 : 0;
     }
     const int barWidth = progressBarMaxWidth * progress / 100;
-    const int barHeight = sb.progressBarHeightPx + (fillMargin ? orientedMarginBottom - 1 : 0);
+    const int edgeMargin = topPosition ? orientedMarginTop : orientedMarginBottom;
+    const int barHeight = sb.progressBarHeightPx + (fillMargin ? edgeMargin - 1 : 0);
     renderer.fillRect(barMarginLeft, progressBarY, barWidth, barHeight, true);
   }
 
@@ -1010,7 +1022,7 @@ void BaseTheme::drawStatusBar(GfxRenderer& renderer, const float bookProgress, c
 
   // Draw Title
   if (!title.empty()) {
-    textY -= textYOffset;
+    textY += topPosition ? textYOffset : -textYOffset;
     // Centered chapter title text
     // Page width minus existing content with 30px padding on each side
     const int rendererableScreenWidth =

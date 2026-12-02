@@ -1,0 +1,5 @@
+add_executable(text_darkness_test TextDarknessTest.cpp)
+target_link_libraries(text_darkness_test PRIVATE crosspoint_test_common GTest::gtest_main)
+
+include(GoogleTest)
+gtest_discover_tests(text_darkness_test)

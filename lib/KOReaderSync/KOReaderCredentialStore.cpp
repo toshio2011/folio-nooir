@@ -26,6 +26,8 @@ void KOReaderCredentialStore::toJson(JsonDocument& doc) const {
   doc["deviceName"] = getDeviceName();
   doc["matchMethod"] = static_cast<uint8_t>(getMatchMethod());
   doc["sendMetadata"] = getSendMetadata();
+  doc["syncStats"] = getSyncStats();
+  doc["syncClippings"] = getSyncClippings();
   doc["syncBehavior"] = static_cast<uint8_t>(getSyncBehavior());
 }
 
@@ -65,6 +67,9 @@ bool KOReaderCredentialStore::fromJson(JsonVariantConst doc) {
     setMatchMethod(DocumentMatchMethod::FILENAME);
   }
   setSendMetadata(doc["sendMetadata"] | false);
+  // Optional keys keep existing credential files progress-only by default.
+  setSyncStats(doc["syncStats"] | false);
+  setSyncClippings(doc["syncClippings"] | false);
 
   const JsonVariantConst behaviorValue = doc["syncBehavior"];
   const bool missingBehavior = behaviorValue.isNull();
@@ -172,4 +177,12 @@ void KOReaderCredentialStore::setSyncBehavior(KOReaderSyncBehavior behavior) {
   }
   syncBehavior = behavior;
   LOG_DBG("KRS", "Set sync behavior: %s", behavior == KOReaderSyncBehavior::SMART ? "Smart" : "Ask");
+}
+
+void KOReaderCredentialStore::setSyncStats(const bool enabled) {
+  syncStats = enabled;
+}
+
+void KOReaderCredentialStore::setSyncClippings(const bool enabled) {
+  syncClippings = enabled;
 }

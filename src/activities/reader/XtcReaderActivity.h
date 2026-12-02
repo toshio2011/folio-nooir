@@ -16,6 +16,7 @@
 #include "EndOfBookOptions.h"
 #include "activities/Activity.h"
 #include "activities/reader/EpubReaderMenuActivity.h"
+#include "activities/reader/XtcReaderSettingsDrawerModel.h"
 
 class XtcReaderActivity final : public Activity {
   std::shared_ptr<Xtc> xtc;
@@ -32,6 +33,9 @@ class XtcReaderActivity final : public Activity {
   bool darkShortcutFired = false;
   bool longPowerShortcutFired = false;
   bool skipNextButtonCheck = false;
+  bool readerSettingsDrawerOpen = false;
+  bool readerSettingsDrawerOnlyRedraw = false;
+  int readerSettingsDrawerSelected = 0;
   uint8_t autoTurnOption = 0;
   unsigned long nextAutoTurnMs = 0UL;
   // Render the same saving feedback as EPUB before queuing the home transition.
@@ -48,6 +52,14 @@ class XtcReaderActivity final : public Activity {
   };
 
   void renderPage();
+  void openReaderSettingsDrawer();
+  void closeReaderSettingsDrawer();
+  bool handleReaderSettingsDrawerInput();
+  bool adjustReaderSettingsDrawerValue(int direction);
+  void openReaderPresets();
+  void openPageNoteEditor();
+  void openAnnotations();
+  void renderReaderSettingsDrawer() const;
   // Opens the XTC/XTCH reader menu (short-press Confirm or the touch menu gesture).
   void openReaderMenu();
   void onReaderMenuConfirm(EpubReaderMenuActivity::MenuAction action, int quickAction);
@@ -57,7 +69,7 @@ class XtcReaderActivity final : public Activity {
   void toggleCurrentBookmark();
   void updateAutoPageTurn(uint8_t pageTurnOption);
   void renderStatusBarOverlay(StatusBarOverlayPosition position) const;
-  StatusBarInfo getStatusBarInfo() const;
+  StatusBarInfo getStatusBarInfo(bool topPosition) const;
   bool saveProgress();
   void loadProgress();
   void setCurrentPage(uint32_t page);
@@ -74,5 +86,6 @@ class XtcReaderActivity final : public Activity {
   void loop() override;
   void render(RenderLock&&) override;
   bool isReaderActivity() const override { return true; }
+  bool hasModalOverlay() const override { return readerSettingsDrawerOpen; }
   ScreenshotInfo getScreenshotInfo() const override;
 };

@@ -26,6 +26,9 @@ class Epub {
   // Lightweight metadata used by the bookshelf before a reader cache exists.
   BookMetadataCache::BookMetadata metadataOnly;
   bool metadataOnlyLoaded = false;
+  mutable bool packagedThumbnailChecked = false;
+  mutable bool packagedThumbnailAvailable = false;
+  mutable size_t packagedThumbnailSize = 0;
   // Spine and TOC cache
   std::unique_ptr<BookMetadataCache> bookMetadataCache;
   // CSS parser for styling
@@ -36,6 +39,7 @@ class Epub {
   bool findContentOpfFile(std::string* contentOpfFile) const;
   bool parseContentOpf(BookMetadataCache::BookMetadata& bookMetadata, bool writeSpineEntries = true);
   const BookMetadataCache::BookMetadata* activeMetadata() const;
+  bool probePackagedThumbnail() const;
   bool parseTocNcxFile() const;
   bool parseTocNavFile() const;
   void discoverCssFilesFromZip();

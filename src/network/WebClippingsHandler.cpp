@@ -74,7 +74,8 @@ std::string titleForPath(const std::string& path, const std::string& storedTitle
 bool validBookPath(const std::string& path) {
   if (path.empty() || path.size() > 240 || path.front() != '/' || path.rfind("/.crosspoint/", 0) == 0 ||
       path.find("..") != std::string::npos || path.find('\\') != std::string::npos ||
-      !FsHelpers::hasEpubExtension(path)) {
+      !(FsHelpers::hasEpubExtension(path) || FsHelpers::hasXtcExtension(path) || FsHelpers::hasCbzExtension(path) ||
+        FsHelpers::hasTxtExtension(path) || FsHelpers::hasMarkdownExtension(path))) {
     return false;
   }
   return Storage.exists(path.c_str());
@@ -87,7 +88,7 @@ bool recentContains(const std::string& path) {
   });
 }
 
-// Visit existing EPUBs in the two stores the reader already maintains. No
+// Visit supported reader documents in the two stores the reader already maintains. No
 // second library index is built, and each visitor loads at most one book's
 // bounded clipping vector at a time.
 template <typename Visitor>
@@ -171,6 +172,7 @@ void appendClippingRow(WebServer* server, JsonDocument& row, bool& first, const 
   row["index"] = index;
   row["text"] = clip.text;
   row["note"] = note;
+  row["isPageAnnotation"] = clip.isPageAnnotation;
   row["page"] = static_cast<unsigned>(clip.page) + 1;
   row["spine"] = clip.spineIndex;
   row["date"] = clip.dateKey;
@@ -306,6 +308,7 @@ void handlePost(WebServer* server) {
 
   const std::string expectedText = doc["expectedText"] | "";
   const std::string expectedNote = doc["expectedNote"] | "";
+  const bool expectedAnnotation = doc["expectedAnnotation"] | false;
   const int expectedPage = doc["expectedPage"] | -1;
   const int expectedSpine = doc["expectedSpine"] | -1;
   std::vector<ClippingEntry> clips;
@@ -320,7 +323,8 @@ void handlePost(WebServer* server) {
   const std::string savedNote = static_cast<size_t>(index) < notes.size() ? notes[index] : std::string{};
   const bool expectedDateMissing = doc["expectedDate"].isNull();
   const uint32_t expectedDate = doc["expectedDate"] | static_cast<uint32_t>(0);
-  if (clips[index].text != expectedText || savedNote != expectedNote || expectedPage < 1 ||
+  if (clips[index].text != expectedText || clips[index].isPageAnnotation != expectedAnnotation ||
+      savedNote != expectedNote || expectedPage < 1 ||
       static_cast<unsigned>(expectedPage) != static_cast<unsigned>(clips[index].page) + 1 ||
       expectedSpine < 0 || static_cast<unsigned>(expectedSpine) != clips[index].spineIndex || expectedDateMissing ||
       expectedDate != clips[index].dateKey) {
@@ -334,12 +338,15 @@ void handlePost(WebServer* server) {
   if (action == "edit") {
     const std::string text = doc["text"] | "";
     const std::string note = doc["note"] | "";
-    if (text.empty() || text.size() > ClipFile::MAX_CLIPPING_TEXT_BYTES ||
-        note.size() > ClipFile::MAX_NOTE_BYTES) {
+    const bool invalidFields = clips[index].isPageAnnotation
+                                   ? (!text.empty() || note.empty() || note.size() > ClipFile::MAX_NOTE_BYTES)
+                                   : (text.empty() || text.size() > ClipFile::MAX_CLIPPING_TEXT_BYTES ||
+                                      note.size() > ClipFile::MAX_NOTE_BYTES);
+    if (invalidFields) {
       LOG_ERR("CLPWEB",
               "route=/api/clippings method=POST action=edit book=%s page=index:%d records_found=%u response_count=0 response_status=400 reason=field_bounds",
               path.c_str(), index, static_cast<unsigned>(clips.size()));
-      server->send(400, "application/json", "{\"error\":\"Quote or note is empty or too long.\"}");
+      server->send(400, "application/json", "{\"error\":\"Clipping text or page note is empty or too long.\"}");
       return;
     }
     clips[index].text = text;

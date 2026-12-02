@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "hyphenation/Hyphenator.h"
+#include "WordSpacing.h"
 
 constexpr int MAX_COST = std::numeric_limits<int>::max();
 
@@ -182,6 +183,12 @@ int computeJustifyExtra(const int spareSpace, const size_t gapCount) {
   return spareSpace / static_cast<int>(gapCount);
 }
 
+int wordSpaceAdvance(const GfxRenderer& renderer, const int fontId, const uint32_t leftCp,
+                     const uint32_t rightCp, const EpdFontFamily::Style style, const uint8_t wordSpacing) {
+  const int naturalGap = renderer.getSpaceAdvance(fontId, leftCp, rightCp, style);
+  return std::max(0, naturalGap + WordSpacing::extra(naturalGap, wordSpacing));
+}
+
 // Removes every soft hyphen in-place so rendered glyphs match measured widths.
 void stripSoftHyphensInPlace(std::string& word) {
   size_t pos = 0;
@@ -194,13 +201,14 @@ void stripSoftHyphensInPlace(std::string& word) {
 // Uses advance width (sum of glyph advances + kerning) rather than bounding box width so that italic glyph overhangs
 // don't inflate inter-word spacing.
 uint16_t measureWordWidth(const GfxRenderer& renderer, const int fontId, const std::string& word,
-                          const EpdFontFamily::Style style, const bool appendHyphen = false) {
+                          const EpdFontFamily::Style style, const bool appendHyphen = false,
+                          const int8_t characterSpacing = 0) {
   if (word.size() == 1 && word[0] == ' ' && !appendHyphen) {
     return renderer.getSpaceWidth(fontId, style);
   }
   const bool hasSoftHyphen = containsSoftHyphen(word);
   if (!hasSoftHyphen && !appendHyphen) {
-    return renderer.getTextAdvanceX(fontId, word.c_str(), style);
+    return renderer.getTextAdvanceX(fontId, word.c_str(), style, characterSpacing);
   }
 
   std::string sanitized = word;
@@ -210,7 +218,7 @@ uint16_t measureWordWidth(const GfxRenderer& renderer, const int fontId, const s
   if (appendHyphen) {
     sanitized.push_back('-');
   }
-  return renderer.getTextAdvanceX(fontId, sanitized.c_str(), style);
+  return renderer.getTextAdvanceX(fontId, sanitized.c_str(), style, characterSpacing);
 }
 
 // Checks if a UTF-8 codepoint should be counted as part of a word for Focus Reading
@@ -550,7 +558,7 @@ std::vector<uint16_t> ParsedText::calculateWordWidths(const GfxRenderer& rendere
   wordWidths.reserve(words.size());
 
   for (size_t i = 0; i < words.size(); ++i) {
-    wordWidths.push_back(measureWordWidth(renderer, fontId, words[i], wordStyles[i]));
+    wordWidths.push_back(measureWordWidth(renderer, fontId, words[i], wordStyles[i], false, characterSpacing));
   }
 
   return wordWidths;
@@ -598,13 +606,15 @@ std::vector<size_t> ParsedText::computeLineBreaks(const GfxRenderer& renderer, c
       // Add space before word j, unless it's the first word on the line or a continuation
       int gap = 0;
       if (j > static_cast<size_t>(i) && noSpaceBeforeVec[j]) {
-        gap = 0;
+        gap = renderer.getCharacterSpacingAdvance(lastCodepoint(words[j - 1]), firstCodepoint(words[j]),
+                                                  characterSpacing);
       } else if (j > static_cast<size_t>(i) && !continuesVec[j]) {
-        gap =
-            renderer.getSpaceAdvance(fontId, lastCodepoint(words[j - 1]), firstCodepoint(words[j]), wordStyles[j - 1]);
+        gap = wordSpaceAdvance(renderer, fontId, lastCodepoint(words[j - 1]), firstCodepoint(words[j]),
+                               wordStyles[j - 1], wordSpacing);
       } else if (j > static_cast<size_t>(i) && continuesVec[j]) {
         // Cross-boundary kerning for continuation words (e.g. nonbreaking spaces, attached punctuation)
-        gap = renderer.getKerning(fontId, lastCodepoint(words[j - 1]), firstCodepoint(words[j]), wordStyles[j - 1]);
+        gap = renderer.getKerning(fontId, lastCodepoint(words[j - 1]), firstCodepoint(words[j]), wordStyles[j - 1],
+                                       characterSpacing);
       }
       currlen += wordPaddingBefore[j] + wordWidths[j] + gap;
 
@@ -694,14 +704,15 @@ std::vector<size_t> ParsedText::computeHyphenatedLineBreaks(const GfxRenderer& r
       const bool isFirstWord = currentIndex == lineStart;
       int spacing = 0;
       if (!isFirstWord && noSpaceBeforeVec[currentIndex]) {
-        spacing = 0;
+        spacing = renderer.getCharacterSpacingAdvance(lastCodepoint(words[currentIndex - 1]),
+                                                      firstCodepoint(words[currentIndex]), characterSpacing);
       } else if (!isFirstWord && !continuesVec[currentIndex]) {
-        spacing = renderer.getSpaceAdvance(fontId, lastCodepoint(words[currentIndex - 1]),
-                                           firstCodepoint(words[currentIndex]), wordStyles[currentIndex - 1]);
+        spacing = wordSpaceAdvance(renderer, fontId, lastCodepoint(words[currentIndex - 1]),
+                                    firstCodepoint(words[currentIndex]), wordStyles[currentIndex - 1], wordSpacing);
       } else if (!isFirstWord && continuesVec[currentIndex]) {
         // Cross-boundary kerning for continuation words (e.g. nonbreaking spaces, attached punctuation)
         spacing = renderer.getKerning(fontId, lastCodepoint(words[currentIndex - 1]),
-                                      firstCodepoint(words[currentIndex]), wordStyles[currentIndex - 1]);
+                                      firstCodepoint(words[currentIndex]), wordStyles[currentIndex - 1], characterSpacing);
       }
       const int candidateWidth = wordPaddingBefore[currentIndex] + spacing + wordWidths[currentIndex];
 
@@ -776,7 +787,7 @@ bool ParsedText::hyphenateWordAtIndex(const size_t wordIndex, const int availabl
     }
 
     const bool needsHyphen = info.requiresInsertedHyphen;
-    const int prefixWidth = measureWordWidth(renderer, fontId, word.substr(0, offset), style, needsHyphen);
+    const int prefixWidth = measureWordWidth(renderer, fontId, word.substr(0, offset), style, needsHyphen, characterSpacing);
     if (prefixWidth > availableWidth || prefixWidth <= chosenWidth) {
       continue;  // Skip if too wide or not an improvement
     }
@@ -830,7 +841,7 @@ bool ParsedText::hyphenateWordAtIndex(const size_t wordIndex, const int availabl
 
   // Update cached widths to reflect the new prefix/remainder pairing.
   wordWidths[wordIndex] = static_cast<uint16_t>(chosenWidth);
-  const uint16_t remainderWidth = measureWordWidth(renderer, fontId, remainder, style);
+  const uint16_t remainderWidth = measureWordWidth(renderer, fontId, remainder, style, false, characterSpacing);
   wordWidths.insert(wordWidths.begin() + wordIndex + 1, remainderWidth);
   return true;
 }
@@ -877,10 +888,13 @@ void ParsedText::extractLine(const size_t breakIndex, const int pageWidth, const
       // Unicode break opportunity with no inserted Latin-style space. It is still
       // a stretchable gap for justified CJK/Korean text.
       actualGapCount++;
+      totalNaturalGaps += renderer.getCharacterSpacingAdvance(lastCodepoint(lineWords[wordIdx - 1]),
+                                                               firstCodepoint(lineWords[wordIdx]), characterSpacing);
     } else if (wordIdx > 0 && !continuesVec[lastBreakAt + wordIdx]) {
       actualGapCount++;
-      totalNaturalGaps += renderer.getSpaceAdvance(fontId, lastCodepoint(lineWords[wordIdx - 1]),
-                                                   firstCodepoint(lineWords[wordIdx]), lineWordStyles[wordIdx - 1]);
+      totalNaturalGaps += wordSpaceAdvance(renderer, fontId, lastCodepoint(lineWords[wordIdx - 1]),
+                                            firstCodepoint(lineWords[wordIdx]), lineWordStyles[wordIdx - 1],
+                                            wordSpacing);
     } else if (wordIdx > 0 && continuesVec[lastBreakAt + wordIdx]) {
       // Non-breaking space tokens (" " with continues=true) are visible, stretchable spaces —
       // count them as justifiable gaps so justifyExtra is distributed to them too.
@@ -889,7 +903,7 @@ void ParsedText::extractLine(const size_t breakIndex, const int pageWidth, const
       }
       // Cross-boundary kerning for continuation words (e.g. nonbreaking spaces, attached punctuation)
       totalNaturalGaps += renderer.getKerning(fontId, lastCodepoint(lineWords[wordIdx - 1]),
-                                              firstCodepoint(lineWords[wordIdx]), lineWordStyles[wordIdx - 1]);
+                                              firstCodepoint(lineWords[wordIdx]), lineWordStyles[wordIdx - 1], characterSpacing);
     }
   }
 
@@ -974,18 +988,21 @@ void ParsedText::extractLine(const size_t breakIndex, const int pageWidth, const
         // Unicode break opportunity with no inserted Latin-style space. It is still
         // a stretchable gap for justified CJK/Korean text.
         reorderedGapCount++;
+        reorderedNaturalGaps += renderer.getCharacterSpacingAdvance(
+            lastCodepoint(reorderedWordsScratch[wordIdx - 1]), firstCodepoint(reorderedWordsScratch[wordIdx]),
+            characterSpacing);
       } else if (wordIdx > 0 && !reorderedContinuesScratch[wordIdx]) {
         reorderedGapCount++;
-        reorderedNaturalGaps += renderer.getSpaceAdvance(fontId, lastCodepoint(reorderedWordsScratch[wordIdx - 1]),
-                                                         firstCodepoint(reorderedWordsScratch[wordIdx]),
-                                                         reorderedStylesScratch[wordIdx - 1]);
+        reorderedNaturalGaps += wordSpaceAdvance(renderer, fontId, lastCodepoint(reorderedWordsScratch[wordIdx - 1]),
+                                                  firstCodepoint(reorderedWordsScratch[wordIdx]),
+                                                  reorderedStylesScratch[wordIdx - 1], wordSpacing);
       } else if (wordIdx > 0 && reorderedContinuesScratch[wordIdx]) {
         if (reorderedWordsScratch[wordIdx] == " ") {
           reorderedGapCount++;
         }
         reorderedNaturalGaps +=
             renderer.getKerning(fontId, lastCodepoint(reorderedWordsScratch[wordIdx - 1]),
-                                firstCodepoint(reorderedWordsScratch[wordIdx]), reorderedStylesScratch[wordIdx - 1]);
+                                firstCodepoint(reorderedWordsScratch[wordIdx]), reorderedStylesScratch[wordIdx - 1], characterSpacing);
       }
     }
 
@@ -1025,7 +1042,7 @@ void ParsedText::extractLine(const size_t breakIndex, const int pageWidth, const
       if (nextIsContinuation) {
         int advance =
             renderer.getKerning(fontId, lastCodepoint(reorderedWordsScratch[wordIdx]),
-                                firstCodepoint(reorderedWordsScratch[wordIdx + 1]), reorderedStylesScratch[wordIdx]);
+                                firstCodepoint(reorderedWordsScratch[wordIdx + 1]), reorderedStylesScratch[wordIdx], characterSpacing);
         // wordIdx > 0 mirrors the gap accounting above (which skips index 0): a leading
         // no-break space must not receive justifyExtra, or the line over-stretches by one
         // gap and the last word is pushed past the right margin (issue #2185).
@@ -1036,10 +1053,13 @@ void ParsedText::extractLine(const size_t breakIndex, const int pageWidth, const
         xpos += advance;
       } else if (wordIdx + 1 < reorderedWidthsScratch.size()) {
         const bool nextNoSpace = reorderedNoSpaceBeforeScratch[wordIdx + 1];
-        int gap = nextNoSpace ? 0
-                              : renderer.getSpaceAdvance(fontId, lastCodepoint(reorderedWordsScratch[wordIdx]),
-                                                         firstCodepoint(reorderedWordsScratch[wordIdx + 1]),
-                                                         reorderedStylesScratch[wordIdx]);
+        int gap = nextNoSpace
+                      ? renderer.getCharacterSpacingAdvance(lastCodepoint(reorderedWordsScratch[wordIdx]),
+                                                            firstCodepoint(reorderedWordsScratch[wordIdx + 1]),
+                                                            characterSpacing)
+                      : wordSpaceAdvance(renderer, fontId, lastCodepoint(reorderedWordsScratch[wordIdx]),
+                                                 firstCodepoint(reorderedWordsScratch[wordIdx + 1]),
+                                                 reorderedStylesScratch[wordIdx], wordSpacing);
         if (effectiveAlignment == CssTextAlign::Justify && !isLastLine) {
           gap += reorderedJustifyExtra;
         }
@@ -1070,7 +1090,7 @@ void ParsedText::extractLine(const size_t breakIndex, const int pageWidth, const
         if (nextIsContinuation) {
           // Cross-boundary kerning for continuation words
           int advance = renderer.getKerning(fontId, lastCodepoint(lineWords[wordIdx]),
-                                            firstCodepoint(lineWords[wordIdx + 1]), lineWordStyles[wordIdx]);
+                                            firstCodepoint(lineWords[wordIdx + 1]), lineWordStyles[wordIdx], characterSpacing);
           // wordIdx > 0: see the LTR branch — a leading no-break space is not a justifiable gap.
           if (wordIdx > 0 && lineWords[wordIdx] == " " && continuesVec[lastBreakAt + wordIdx] &&
               effectiveAlignment == CssTextAlign::Justify && !isLastLine) {
@@ -1083,9 +1103,10 @@ void ParsedText::extractLine(const size_t breakIndex, const int pageWidth, const
           if (wordIdx + 1 < lineWordCount) {
             nextNoSpace = noSpaceBeforeVec[lastBreakAt + wordIdx + 1];
             gap = nextNoSpace
-                      ? 0
-                      : renderer.getSpaceAdvance(fontId, lastCodepoint(lineWords[wordIdx]),
-                                                 firstCodepoint(lineWords[wordIdx + 1]), lineWordStyles[wordIdx]);
+                      ? renderer.getCharacterSpacingAdvance(lastCodepoint(lineWords[wordIdx]),
+                                                            firstCodepoint(lineWords[wordIdx + 1]), characterSpacing)
+                      : wordSpaceAdvance(renderer, fontId, lastCodepoint(lineWords[wordIdx]),
+                                         firstCodepoint(lineWords[wordIdx + 1]), lineWordStyles[wordIdx], wordSpacing);
           }
           if (wordIdx + 1 < lineWordCount && effectiveAlignment == CssTextAlign::Justify && !isLastLine) {
             gap += justifyExtra;
@@ -1110,7 +1131,8 @@ void ParsedText::extractLine(const size_t breakIndex, const int pageWidth, const
         if (nextIsContinuation) {
           int advance = wordWidths[lastBreakAt + wordIdx];
           advance += renderer.getKerning(fontId, lastCodepoint(lineWords[wordIdx]),
-                                         firstCodepoint(lineWords[wordIdx + 1]), lineWordStyles[wordIdx]);
+                                         firstCodepoint(lineWords[wordIdx + 1]), lineWordStyles[wordIdx],
+                                         characterSpacing);
           // wordIdx > 0 mirrors the gap accounting above (which skips index 0): a leading
           // no-break space must not receive justifyExtra, or the line over-stretches by one
           // gap and the last word is pushed past the right margin (issue #2185).
@@ -1125,9 +1147,10 @@ void ParsedText::extractLine(const size_t breakIndex, const int pageWidth, const
           if (wordIdx + 1 < lineWordCount) {
             nextNoSpace = noSpaceBeforeVec[lastBreakAt + wordIdx + 1];
             gap = nextNoSpace
-                      ? 0
-                      : renderer.getSpaceAdvance(fontId, lastCodepoint(lineWords[wordIdx]),
-                                                 firstCodepoint(lineWords[wordIdx + 1]), lineWordStyles[wordIdx]);
+                      ? renderer.getCharacterSpacingAdvance(lastCodepoint(lineWords[wordIdx]),
+                                                            firstCodepoint(lineWords[wordIdx + 1]), characterSpacing)
+                      : wordSpaceAdvance(renderer, fontId, lastCodepoint(lineWords[wordIdx]),
+                                         firstCodepoint(lineWords[wordIdx + 1]), lineWordStyles[wordIdx], wordSpacing);
           }
           if (wordIdx + 1 < lineWordCount && effectiveAlignment == CssTextAlign::Justify && !isLastLine) {
             gap += justifyExtra;
@@ -1196,7 +1219,8 @@ void ParsedText::extractLine(const size_t breakIndex, const int pageWidth, const
   if (!lineHasFocusSplit) {
     // TextBlock flattens the vectors into its arena; they stay owned here and die at return.
     auto block = makeUniqueNoThrow<TextBlock>(
-        lineWords, lineXPos, lineWordStyles, std::vector<uint8_t>{}, std::vector<uint16_t>{}, lineStyle);
+        lineWords, lineXPos, lineWordStyles, std::vector<uint8_t>{}, std::vector<uint16_t>{}, lineStyle,
+        characterSpacing);
     if (!block) {
       LOG_ERR("PTX", "Dropping line: TextBlock allocation failed");
       return;
@@ -1250,7 +1274,7 @@ void ParsedText::extractLine(const size_t breakIndex, const int pageWidth, const
     }
   }
 
-  auto block = makeUniqueNoThrow<TextBlock>(outWords, outXPos, outStyles, outBoundaries, outSuffixX, lineStyle);
+  auto block = makeUniqueNoThrow<TextBlock>(outWords, outXPos, outStyles, outBoundaries, outSuffixX, lineStyle, characterSpacing);
   if (!block) {
     LOG_ERR("PTX", "Dropping line: TextBlock allocation failed");
     return;

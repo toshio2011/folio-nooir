@@ -15,6 +15,7 @@
 #include <cctype>
 #include <cstdint>
 #include <cstdio>
+#include <cstring>
 #include <iterator>
 #include <limits>
 #include <memory>
@@ -76,6 +77,7 @@ bool isFolioNooirLiteTheme(const uint8_t theme) {
 }
 
 void drawSpineHorizontalRule(const GfxRenderer& renderer, int x1, int x2, int y, bool state, int thickness = 1);
+void drawSpineVerticalRule(const GfxRenderer& renderer, int x, int y1, int y2, bool state, int thickness = 1);
 void drawSpineRectStroke(const GfxRenderer& renderer, int x, int y, int width, int height, int lineWidth, bool state);
 
 bool hasActiveHomeInput(const MappedInputManager& input) {
@@ -158,8 +160,9 @@ void drawLiteSelectedBookDetails(GfxRenderer& renderer, const FolioNooirTheme& f
   }
 
   const BookState* selectedState = BOOK_STATES.find(selected.path);
-  const std::string synopsisPreview = selectedState != nullptr && !selectedState->review.empty()
-                                          ? "My review: " + SynopsisPreview::firstWords(selectedState->review)
+  const std::string& selectedReview = BOOK_STATES.getReview(selected.path);
+  const std::string synopsisPreview = !selectedReview.empty()
+                                          ? "My review: " + SynopsisPreview::firstWords(selectedReview)
                                           : SynopsisPreview::firstWords(selected.synopsis);
   const char* synopsisText = synopsisPreview.empty() ? tr(STR_NO_SYNOPSIS) : synopsisPreview.c_str();
   const int synopsisMaxLines = std::clamp(
@@ -351,6 +354,7 @@ void drawLitePageIndicator(const GfxRenderer& renderer, const CarouselLayout& la
 }
 
 void drawSpinePlant(const GfxRenderer& renderer, const SpineShelfPlanner::Rect& rect, const uint32_t seed) {
+  const bool bookish = SETTINGS.spineDecorationStyle == CrossPointSettings::SPINE_DECORATION_BOOKISH;
   const int centerX = rect.x + rect.width / 2;
   const int potWidth = std::max(8, rect.width - 4 - static_cast<int>(seed % 5u));
   const int potX = rect.x + (rect.width - potWidth) / 2;
@@ -361,7 +365,7 @@ void drawSpinePlant(const GfxRenderer& renderer, const SpineShelfPlanner::Rect& 
   renderer.drawLine(centerX, rect.y + 3, stemX, potY, 1);
   const int availableLeafHeight = std::max(1, potY - rect.y - 5);
   const int maxLeaves = std::max(2, availableLeafHeight / 3);
-  const int leafCount = std::min(3 + static_cast<int>((seed >> 12) % 4u), maxLeaves);
+  const int leafCount = std::min((bookish ? 4 : 3) + static_cast<int>((seed >> 12) % 4u), maxLeaves);
   const int leafStep = leafCount > 1 ? availableLeafHeight / (leafCount - 1) : 0;
   for (int leaf = 0; leaf < leafCount; ++leaf) {
     const int stemY = std::max(rect.y + 2, potY - 3 - leaf * leafStep);
@@ -369,10 +373,27 @@ void drawSpinePlant(const GfxRenderer& renderer, const SpineShelfPlanner::Rect& 
     const int leafLength = std::min(std::max(4, rect.width / 3), 5 + static_cast<int>((seed >> (leaf + 2)) % 5u));
     const int tipX = std::clamp(stemX + (left ? -leafLength : leafLength), rect.x + 2, rect.x + rect.width - 3);
     const int tipY = std::max(rect.y + 1, stemY - 1 - static_cast<int>((seed >> (leaf + 6)) & 1u));
-    renderer.drawLine(stemX, stemY, tipX, tipY, 2);
-    // A fine midrib gives the repeated leaf strokes a more natural, layered
-    // silhouette without introducing bitmap assets or runtime randomness.
-    renderer.drawLine(stemX, stemY, (stemX + tipX) / 2, (stemY + tipY) / 2, 1);
+    if (bookish) {
+      const int midX = (stemX + tipX) / 2;
+      const int midY = (stemY + tipY) / 2;
+      const int side = tipX < stemX ? -1 : 1;
+      const int xPoints[] = {stemX, std::clamp(midX + side * 2, rect.x, rect.x + rect.width - 1), tipX,
+                             std::clamp(midX - side * 2, rect.x, rect.x + rect.width - 1)};
+      const int yPoints[] = {stemY, std::max(rect.y, midY - 1), tipY, std::min(potY - 2, midY + 1)};
+      renderer.fillPolygon(xPoints, yPoints, 4, true);
+      // A fine light midrib breaks the silhouette into individual leaves.
+      renderer.drawLine(stemX, stemY, tipX, tipY, 1, false);
+    } else {
+      renderer.drawLine(stemX, stemY, tipX, tipY, 2);
+      renderer.drawLine(stemX, stemY, (stemX + tipX) / 2, (stemY + tipY) / 2, 1);
+    }
+  }
+  if (bookish && rect.width >= 20 && rect.height >= 20) {
+    const int flowerX = std::clamp(stemX + static_cast<int>((seed >> 19) % 5u) - 2, rect.x + 3, rect.x + rect.width - 4);
+    const int flowerY = rect.y + 3;
+    renderer.drawLine(flowerX - 2, flowerY, flowerX + 2, flowerY, 1, true);
+    renderer.drawLine(flowerX, flowerY - 2, flowerX, flowerY + 2, 1, true);
+    renderer.drawLine(flowerX - 1, flowerY - 1, flowerX + 1, flowerY + 1, 1, true);
   }
   const int potRimY = potY - 2;
   renderer.fillRectDither(potX - 1, potRimY, potWidth + 2, 2, Color::LightGray);
@@ -393,6 +414,20 @@ void drawSpinePlant(const GfxRenderer& renderer, const SpineShelfPlanner::Rect& 
     drawSpineHorizontalRule(renderer, potX + 2, potX + potWidth - 3, potY + potHeight / 2, false);
     drawSpineHorizontalRule(renderer, potX + 2, potX + potWidth - 3, potY + potHeight - 2, true);
   }
+}
+
+void drawSpineBookend(const GfxRenderer& renderer, const SpineShelfPlanner::Bookend& bookend) {
+  if (!bookend.visible || bookend.rect.width < 7 || bookend.rect.height < 12) return;
+  const int right = bookend.rect.x + bookend.rect.width - 1;
+  const int bottom = bookend.rect.y + bookend.rect.height - 1;
+  const int outerX[] = {bookend.rect.x + 1, right - 1, right, bookend.rect.x};
+  const int outerY[] = {bookend.rect.y + 3, bookend.rect.y + 3, bottom, bottom};
+  renderer.fillPolygon(outerX, outerY, 4, true);
+  const int innerX[] = {bookend.rect.x + 3, right - 3, right - 2, bookend.rect.x + 2};
+  const int innerY[] = {bookend.rect.y + 6, bookend.rect.y + 6, bottom - 2, bottom - 2};
+  renderer.fillPolygon(innerX, innerY, 4, false);
+  renderer.drawLine(bookend.rect.x + 2, bookend.rect.y + 3, right - 2, bookend.rect.y + 3, 1, true);
+  renderer.drawLine(bookend.rect.x + 3, bookend.rect.y + 5, bookend.rect.x + 3, bottom - 2, 1, true);
 }
 
 int spineFontIdForText(const GfxRenderer& renderer, const char* text) {
@@ -434,8 +469,246 @@ bool spineTextSupported(const GfxRenderer& renderer, const char* text, const int
   return true;
 }
 
+bool measureSpineRotatedInk(const GfxRenderer& renderer, const int fontId, const char* text,
+                            const EpdFontFamily::Style style, SpineShelfPlanner::RotatedInkBounds& bounds) {
+  bounds = {};
+  if (text == nullptr || *text == '\0') return false;
+  const int resolvedFontId = renderer.resolveTextFontId(fontId, text, style);
+  const auto fontIt = renderer.getFontMap().find(resolvedFontId);
+  if (fontIt == renderer.getFontMap().end()) return false;
+  const auto& font = fontIt->second;
+  const EpdFontData* fontData = font.getData(style);
+  if (fontData == nullptr) return false;
+
+  int baselineY = 0;
+  int32_t previousAdvanceFP = 0;
+  uint32_t previousCodepoint = 0;
+  int previousLeft = 0;
+  int previousWidth = 0;
+  int previousTop = 0;
+  combiningMark::Bounds previousMarks[combiningMark::MAX_STACKED_MARKS]{};
+  uint8_t previousMarkCount = 0;
+  const char* cursor = text;
+  uint32_t codepoint;
+  while ((codepoint = utf8NextCodepoint(reinterpret_cast<const uint8_t**>(&cursor)))) {
+    if (utf8IsNonRenderingFormat(codepoint)) continue;
+    if (utf8IsTextMark(codepoint)) {
+      const EpdGlyph* markGlyph = font.getGlyph(codepoint, style);
+      if (markGlyph == nullptr) {
+        previousMarkCount = 0;
+        continue;
+      }
+      const auto anchor = combiningMark::anchorFor(codepoint);
+      const int raiseBy = combiningMark::raiseAboveBase(anchor, markGlyph->top, markGlyph->height, previousTop);
+      int markX = -raiseBy;
+      int markY = combiningMark::anchorOverRotated90CW(anchor, baselineY, previousLeft, previousWidth,
+                                                       markGlyph->left, markGlyph->width);
+      combiningMark::Bounds markBounds{markX + fontData->ascender - markGlyph->top,
+                                       markY - markGlyph->left - (markGlyph->width - 1),
+                                       markX + fontData->ascender - markGlyph->top + markGlyph->height - 1,
+                                       markY - markGlyph->left};
+      if (utf8IsArabicCodepoint(codepoint) && utf8IsArabicCodepoint(previousCodepoint)) {
+        const int direction = markGlyph->top > markGlyph->height ? -1 : 1;
+        int selectedDelta = 0;
+        for (uint8_t markIndex = 0; markIndex < previousMarkCount; ++markIndex) {
+          const int delta = combiningMark::stackOffsetForOverlap(markBounds, previousMarks[markIndex],
+                                                                 combiningMark::StackAxis::X, direction);
+          if ((direction < 0 && delta < selectedDelta) || (direction > 0 && delta > selectedDelta)) {
+            selectedDelta = delta;
+          }
+        }
+        markX += selectedDelta;
+        markBounds.x0 += selectedDelta;
+        markBounds.x1 += selectedDelta;
+        if (previousMarkCount < combiningMark::MAX_STACKED_MARKS) {
+          previousMarks[previousMarkCount++] = markBounds;
+        } else {
+          previousMarks[combiningMark::MAX_STACKED_MARKS - 1] = markBounds;
+        }
+      } else {
+        previousMarkCount = 0;
+      }
+      SpineShelfPlanner::includeRotatedGlyphInk(bounds, markX, markY, fontData->ascender,
+                                                markGlyph->left, markGlyph->top, markGlyph->width,
+                                                markGlyph->height);
+      continue;
+    }
+    codepoint = font.applyLigatures(codepoint, cursor, style);
+    if (previousCodepoint != 0) {
+      baselineY -= fp4::toPixel(previousAdvanceFP + font.getKerning(previousCodepoint, codepoint, style));
+    }
+    const EpdGlyph* glyph = font.getGlyph(codepoint, style);
+    if (glyph == nullptr) return false;
+    SpineShelfPlanner::includeRotatedGlyphInk(bounds, 0, baselineY, fontData->ascender,
+                                              glyph->left, glyph->top, glyph->width, glyph->height);
+    previousLeft = glyph->left;
+    previousWidth = glyph->width;
+    previousTop = glyph->top;
+    previousAdvanceFP = glyph->advanceX;
+    previousCodepoint = codepoint;
+    previousMarkCount = 0;
+  }
+  return bounds.valid();
+}
+
+bool fitBookishTitleToFace(const GfxRenderer& renderer, char* text, const size_t capacity, const int fontId,
+                           const EpdFontFamily::Style style, const SpineShelfPlanner::Rect& face,
+                           SpineShelfPlanner::RotatedInkBounds& ink) {
+  if (text == nullptr || capacity < 5) return false;
+  const size_t byteLength = std::strlen(text);
+  if (byteLength == 0 || byteLength >= capacity) return false;
+  const bool hasEllipsis = byteLength >= 3 && std::memcmp(text + byteLength - 3, "...", 3) == 0;
+  const size_t contentBytes = hasEllipsis ? byteLength - 3 : byteLength;
+  uint8_t codepointEnds[40]{};
+  uint8_t codepointStarts[40]{};
+  uint32_t codepoints[40]{};
+  size_t codepointCount = 0;
+  size_t offset = 0;
+  const char* cursor = text;
+  while (offset < contentBytes && codepointCount < std::size(codepointEnds)) {
+    const size_t start = offset;
+    const uint32_t codepoint = utf8NextCodepoint(reinterpret_cast<const uint8_t**>(&cursor));
+    if (codepoint == 0 || cursor <= text + start || cursor > text + contentBytes) return false;
+    offset = static_cast<size_t>(cursor - text);
+    codepointStarts[codepointCount] = static_cast<uint8_t>(start);
+    codepointEnds[codepointCount] = static_cast<uint8_t>(offset);
+    codepoints[codepointCount++] = codepoint;
+  }
+  if (offset != contentBytes || codepointCount == 0) return false;
+
+  const auto fits = [&]() {
+    return measureSpineRotatedInk(renderer, fontId, text, style, ink) &&
+           ink.maxX - ink.minX + 1 <= face.width && ink.maxY - ink.minY + 1 <= face.height;
+  };
+  if (fits()) return true;
+
+  const size_t minimumKept = std::min<size_t>(3, codepointCount);
+  for (int pass = 0; pass < 2; ++pass) {
+    for (size_t prefixCount = codepointCount - 1; prefixCount >= minimumKept; --prefixCount) {
+      const uint32_t previous = codepoints[prefixCount - 1];
+      const bool wordBoundary = (prefixCount < codepointCount &&
+                                 (codepoints[prefixCount] == ' ' || codepoints[prefixCount] == '\t')) ||
+                                previous == ' ' || previous == '\t' || previous == '-' || previous == 0x2010u ||
+                                previous == 0x2014u;
+      if (pass == 0 && !wordBoundary) {
+        if (prefixCount == minimumKept) break;
+        continue;
+      }
+      size_t prefixBytes = codepointEnds[prefixCount - 1];
+      size_t visibleCount = prefixCount;
+      while (visibleCount > minimumKept &&
+             (codepoints[visibleCount - 1] == ' ' || codepoints[visibleCount - 1] == '\t')) {
+        prefixBytes = codepointStarts[visibleCount - 1];
+        --visibleCount;
+      }
+      if (visibleCount < minimumKept || prefixBytes + 4 > capacity) {
+        if (prefixCount == minimumKept) break;
+        continue;
+      }
+      std::memcpy(text + prefixBytes, "...", 4);
+      if (fits()) return true;
+      if (prefixCount == minimumKept) break;
+    }
+  }
+  return false;
+}
+
+void drawBookishPaperTop(const GfxRenderer& renderer,
+                         const SpineShelfPlanner::BookishSpineGeometry& geometry) {
+  const auto& pages = geometry.paperTop;
+  if (!geometry.valid()) return;
+  const int left = pages.x;
+  const int right = pages.x + pages.width - 1;
+  const int bottom = pages.y + pages.height - 1;
+  const int skew = std::min<int>(geometry.paperSkew, std::max(1, (pages.width - 1) / 4));
+  const int lean = std::clamp<int>(geometry.leanTopOffset, -2, 2);
+  const int xPoints[] = {left + skew + std::max(0, lean), right + std::min(0, lean),
+                         right - skew - std::max(0, lean), left + std::max(0, -lean)};
+  const int yPoints[] = {pages.y, pages.y + 1, bottom, bottom - 1};
+  renderer.fillPolygon(xPoints, yPoints, 4, false);
+  renderer.drawLine(xPoints[0], yPoints[0], xPoints[1], yPoints[1], 1, true);
+  renderer.drawLine(xPoints[1], yPoints[1], xPoints[2], yPoints[2], 1, true);
+  renderer.drawLine(xPoints[2], yPoints[2], xPoints[3], yPoints[3], 1, true);
+  // A couple of fine angled leaf lines read as cut paper edges without the
+  // old dense, evenly striped block.
+  if (pages.width >= 20 && pages.height >= 8) {
+    renderer.drawLine(left + 3, pages.y + 3, right - 3, pages.y + 4, 1, true);
+    renderer.drawLine(left + 2, pages.y + pages.height - 4, right - 2,
+                      pages.y + pages.height - 5, 1, true);
+  }
+}
+
+void drawBookishSpineDetails(const GfxRenderer& renderer, const SpineShelfPlanner::Rect& rect,
+                             const SpineShelfPlanner::BookishSpineGeometry& geometry,
+                             const bool darkFill) {
+  if (!geometry.valid() || rect.width < 28 || rect.height < 48) return;
+  const int right = rect.x + rect.width - 1;
+  const int bottom = rect.y + rect.height - 1;
+  const bool ink = !darkFill;
+  const int seamTop = geometry.paperTop.y + geometry.paperTop.height + 3;
+  const int seamBottom = bottom - 7;
+  // One light shoulder and one narrow hinge groove suggest a bound cover;
+  // the right edge stays open so it does not become a stack of nested boxes.
+  drawSpineVerticalRule(renderer, rect.x + 2, seamTop, seamBottom, !ink);
+  drawSpineVerticalRule(renderer, rect.x + 4, seamTop + 1, seamBottom - 1, ink);
+
+  const int bandY = geometry.paperTop.y + geometry.paperTop.height + 4;
+  const int bandLeft = geometry.titleFace.x;
+  const int bandRight = std::min(right - 3, bandLeft + geometry.titleFace.width - 1);
+  if (bandRight - bandLeft >= 8) {
+    drawSpineHorizontalRule(renderer, bandLeft, bandRight, bandY, ink);
+    if (geometry.ornamentVariant == 1 && bandRight - bandLeft >= 16) {
+      drawSpineHorizontalRule(renderer, bandLeft + 3, bandRight - 3, bandY + 2, !ink);
+    }
+  }
+
+  const int centerX = rect.x + rect.width / 2;
+  const int ornamentY = bottom - 9;
+  switch (geometry.ornamentVariant) {
+    case 0:
+      renderer.drawLine(centerX, ornamentY - 3, centerX + 3, ornamentY, ink);
+      renderer.drawLine(centerX + 3, ornamentY, centerX, ornamentY + 3, ink);
+      renderer.drawLine(centerX, ornamentY + 3, centerX - 3, ornamentY, ink);
+      renderer.drawLine(centerX - 3, ornamentY, centerX, ornamentY - 3, ink);
+      break;
+    case 1:
+      drawSpineHorizontalRule(renderer, centerX - 5, centerX - 2, ornamentY, ink);
+      drawSpineHorizontalRule(renderer, centerX + 2, centerX + 5, ornamentY, ink);
+      renderer.drawLine(centerX, ornamentY - 2, centerX, ornamentY + 2, ink);
+      break;
+    default:
+      renderer.drawLine(centerX - 3, ornamentY + 2, centerX, ornamentY - 2, ink);
+      renderer.drawLine(centerX, ornamentY - 2, centerX + 3, ornamentY + 2, ink);
+      drawSpineHorizontalRule(renderer, centerX - 4, centerX + 4, ornamentY + 2, ink);
+      break;
+  }
+}
+
+void drawBookishSpineBody(const GfxRenderer& renderer, const SpineShelfPlanner::Rect& rect,
+                          const bool darkFill, const int8_t requestedLean) {
+  const int right = rect.x + rect.width - 1;
+  const int bottom = rect.y + rect.height - 1;
+  const int lean = std::clamp<int>(requestedLean, -3, 3);
+  int xPoints[4] = {rect.x, right, right, rect.x};
+  const int yPoints[4] = {rect.y, rect.y, bottom, bottom};
+  if (lean > 0) {
+    xPoints[0] += lean;
+    xPoints[2] -= lean;
+  } else if (lean < 0) {
+    xPoints[1] += lean;
+    xPoints[3] -= lean;
+  }
+  // A hard black/white silhouette gives Bookish cleaner contrast than a
+  // full-face dither, while the page leaves and shelf shadow retain gray.
+  renderer.fillPolygon(xPoints, yPoints, 4, darkFill);
+  const bool outline = !darkFill;
+  for (size_t edge = 0; edge < 4; ++edge) {
+    const size_t next = (edge + 1) % 4;
+    renderer.drawLine(xPoints[edge], yPoints[edge], xPoints[next], yPoints[next], 1, outline);
+  }
+}
+
 void drawSpineHorizontalRule(const GfxRenderer& renderer, int x1, int x2, int y, bool state, int thickness);
-void drawSpineVerticalRule(const GfxRenderer& renderer, int x, int y1, int y2, bool state, int thickness = 1);
 void drawSpineRectFast(const GfxRenderer& renderer, int x, int y, int width, int height, bool state);
 void drawSpineRectStroke(const GfxRenderer& renderer, int x, int y, int width, int height, int lineWidth, bool state);
 
@@ -522,9 +795,29 @@ void drawSpineVerticalRule(const GfxRenderer& renderer, const int x, const int y
 }
 
 void drawSpinePageEdgeDetail(const GfxRenderer& renderer,
-                             const SpineShelfPlanner::PageEdgeGeometry& geometry) {
+                             const SpineShelfPlanner::PageEdgeGeometry& geometry,
+                             const SpineShelfPlanner::BookishSpineGeometry* bookish = nullptr) {
   const auto& pages = geometry.pageBlock;
   if (pages.width > 0 && pages.height > 0) {
+    if (bookish != nullptr && bookish->valid()) {
+      const auto& edge = bookish->pageEdge;
+      const int skew = std::min<int>(bookish->edgeSkew, std::max(1, (edge.width - 1) / 3));
+      const int right = edge.x + edge.width - 1;
+      const int bottom = edge.y + edge.height - 1;
+      const int xPoints[] = {edge.x + skew, right, right - skew, edge.x};
+      const int yPoints[] = {edge.y, edge.y + 1, bottom, bottom - 1};
+      renderer.fillPolygon(xPoints, yPoints, 4, false);
+      renderer.drawLine(xPoints[0], yPoints[0], xPoints[1], yPoints[1], 1, true);
+      renderer.drawLine(xPoints[1], yPoints[1], xPoints[2], yPoints[2], 1, true);
+      renderer.drawLine(xPoints[2], yPoints[2], xPoints[3], yPoints[3], 1, true);
+      renderer.drawLine(xPoints[3], yPoints[3], xPoints[0], yPoints[0], 1, true);
+      // Two uneven page leaves suggest real paper without turning the edge
+      // into a striped rectangular label.
+      const int oneThirdY = edge.y + edge.height / 3;
+      const int twoThirdsY = edge.y + edge.height * 2 / 3;
+      renderer.drawLine(edge.x + 2, oneThirdY, right - 2, oneThirdY + 1, 1, true);
+      renderer.drawLine(edge.x + 1, twoThirdsY, right - 1, twoThirdsY - 1, 1, true);
+    } else {
     // A narrow light paper block, dark outer edge, and evenly spaced page
     // leaves read as exposed paper while keeping each spine to a fixed number
     // of simple row/column writes.
@@ -540,12 +833,14 @@ void drawSpinePageEdgeDetail(const GfxRenderer& renderer,
     for (int y = firstLine; y < pages.y + pages.height - 2; y += step) {
       drawSpineHorizontalRule(renderer, pages.x + 2, pages.x + pages.width - 2, y, true);
     }
+    }
   }
-  if (geometry.seam.width > 0 && geometry.seam.height > 0) {
+  if ((bookish == nullptr || !bookish->valid()) && geometry.seam.width > 0 && geometry.seam.height > 0) {
     drawSpineVerticalRule(renderer, geometry.seam.x, geometry.seam.y,
                           geometry.seam.y + geometry.seam.height - 1, false);
   }
-  for (uint8_t index = 0; index < geometry.notchCount && index < 4; ++index) {
+  for (uint8_t index = 0; (bookish == nullptr || !bookish->valid()) && index < geometry.notchCount && index < 4;
+       ++index) {
     const auto& notch = geometry.notches[index];
     if (notch.width <= 0 || notch.height <= 0) continue;
     drawSpineHorizontalRule(renderer, notch.x, notch.x + notch.width - 1, notch.y, true, notch.height);
@@ -554,6 +849,11 @@ void drawSpinePageEdgeDetail(const GfxRenderer& renderer,
 
 void drawSpineBookShadow(const GfxRenderer& renderer, const SpineShelfPlanner::Rect& rect) {
   if (rect.width < 8 || rect.height < 16) return;
+  if (SETTINGS.spineDecorationStyle == CrossPointSettings::SPINE_DECORATION_BOOKISH) {
+    renderer.fillRectDither(rect.x + rect.width, rect.y + 3, 2, rect.height - 3, Color::DarkGray);
+    renderer.fillRectDither(rect.x + 2, rect.y + rect.height, std::max(1, rect.width - 2), 2, Color::DarkGray);
+    return;
+  }
   // Both shadows stay in the book's existing two-pixel gutter and shelf top.
   // This avoids changing planner bounds or the focus marker's partial redraw.
   renderer.fillRectDither(rect.x + rect.width, rect.y + 4, 1, rect.height - 4, Color::DarkGray);
@@ -564,7 +864,8 @@ void drawSpineBookShadow(const GfxRenderer& renderer, const SpineShelfPlanner::R
 void drawSpineBookLean(const GfxRenderer& renderer, const SpineShelfPlanner::Rect& rect,
                        const int leanTopOffset) {
   if (leanTopOffset == 0 || rect.width < 20 || rect.height < 30) return;
-  const int offset = std::min(2, leanTopOffset > 0 ? leanTopOffset : -leanTopOffset);
+  const int maxOffset = SETTINGS.spineDecorationStyle == CrossPointSettings::SPINE_DECORATION_BOOKISH ? 3 : 2;
+  const int offset = std::min(maxOffset, leanTopOffset > 0 ? leanTopOffset : -leanTopOffset);
   const int bottom = rect.y + rect.height - 1;
   int xPoints[3];
   int yPoints[3];
@@ -609,6 +910,17 @@ void drawSpineBindingDetails(const GfxRenderer& renderer, const SpineShelfPlanne
   }
 }
 
+void drawBookishCoverDetails(const GfxRenderer& renderer, const SpineShelfPlanner::Rect& rect) {
+  if (rect.width < 18 || rect.height < 24) return;
+  const int right = rect.x + rect.width - 1;
+  const int bottom = rect.y + rect.height - 1;
+  // The cover bitmap carries its own artwork; add only a fore-edge and one
+  // quiet hinge seam instead of drawing a second nested frame over it.
+  drawSpineVerticalRule(renderer, right - 3, rect.y + 3, bottom - 3, true);
+  drawSpineVerticalRule(renderer, rect.x + 2, rect.y + 4, bottom - 4, false);
+  drawSpineHorizontalRule(renderer, rect.x + 4, right - 5, bottom - 3, true);
+}
+
 void drawSpineRectFast(const GfxRenderer& renderer, const int x, const int y, const int width,
                        const int height, const bool state) {
   if (width <= 0 || height <= 0) return;
@@ -643,6 +955,7 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
                    ThreeRowShelfRenderProfile* profile = nullptr) {
   const uint32_t slotStartedUs = profile ? micros() : 0;
   if (profile) ++profile->slots;
+  const bool bookish = SpineShelfPlanner::isBookish(book);
   if (coverFace) {
     // Shelf furniture is drawn before cover faces, and bitmap drawing leaves
     // white source pixels untouched. Clear this face so the shelf cannot show
@@ -702,8 +1015,12 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
       drawSpineHorizontalRule(renderer, labelX + 4, labelX + std::max(4, labelWidth * 2 / 3), labelY + 10, true);
     }
 
+    if (bookish) {
+      drawBookishCoverDetails(renderer, rect);
+      drawSpineBookShadow(renderer, rect);
+    }
     drawSpineRectStroke(renderer, rect.x, rect.y, rect.width, rect.height, selected ? 2 : 1, true);
-    if (selected && rect.width > 10 && rect.height > 10) {
+    if (selected && !bookish && rect.width > 10 && rect.height > 10) {
       drawSpineRectFast(renderer, rect.x + 3, rect.y + 3, rect.width - 6, rect.height - 6, true);
     }
     const uint8_t progressPercent = book.progressPercent;
@@ -715,12 +1032,39 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
     return;
   }
 
+  const SpineShelfPlanner::BookishSpineGeometry bookishGeometry =
+      bookish ? SpineShelfPlanner::bookishSpineGeometryFor(book, rect)
+              : SpineShelfPlanner::BookishSpineGeometry{};
+  const bool detailedBookish = bookishGeometry.valid();
+  SpineShelfPlanner::Rect textRect = detailedBookish ? bookishGeometry.titleFace : rect;
+
   char title[40];
   char author[32];
-  const bool titleReady = SpineShelfPlanner::makeBookTitle(title, sizeof(title), book, rect);
+  bool titleReady = SpineShelfPlanner::makeBookTitle(title, sizeof(title), book, textRect);
   int titleFontId = titleReady ? spineFontIdForText(renderer, title) : SMALL_FONT_ID;
-  int titleLength = titleReady ? renderer.getTextWidth(titleFontId, title, EpdFontFamily::BOLD) : 0;
-  if (titleReady && !utf8ContainsRtlScript(title)) {
+  const EpdFontFamily::Style titleStyle = bookish ? EpdFontFamily::REGULAR : EpdFontFamily::BOLD;
+  int titleLength = titleReady ? renderer.getTextWidth(titleFontId, title, titleStyle) : 0;
+  SpineShelfPlanner::RotatedInkBounds titleInk{};
+  if (detailedBookish && titleReady && !utf8ContainsRtlScript(title)) {
+    const int candidateFontIds[] = {UI_12_FONT_ID, UI_10_FONT_ID, SMALL_FONT_ID};
+    bool fitted = false;
+    for (const int candidateFontId : candidateFontIds) {
+      if (!spineTextSupported(renderer, title, candidateFontId, EpdFontFamily::REGULAR)) continue;
+      char candidateTitle[sizeof(title)]{};
+      const size_t titleBytes = std::strlen(title) + 1;
+      std::memcpy(candidateTitle, title, titleBytes);
+      SpineShelfPlanner::RotatedInkBounds candidateInk{};
+      if (!fitBookishTitleToFace(renderer, candidateTitle, sizeof(candidateTitle), candidateFontId,
+                                 EpdFontFamily::REGULAR, bookishGeometry.titleFace, candidateInk)) continue;
+      std::memcpy(title, candidateTitle, std::strlen(candidateTitle) + 1);
+      titleFontId = candidateFontId;
+      titleLength = renderer.getTextWidth(titleFontId, title, EpdFontFamily::REGULAR);
+      titleInk = candidateInk;
+      fitted = true;
+      break;
+    }
+    titleReady = fitted;
+  } else if (!bookish && titleReady && !utf8ContainsRtlScript(title)) {
     // Prefer a larger, familiar UI face when the complete vertical label fits;
     // compact spines retain the proven small font instead of clipping text.
     if (spineTextSupported(renderer, title, UI_10_FONT_ID, EpdFontFamily::BOLD)) {
@@ -731,8 +1075,8 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
       }
     }
   }
-  const bool titleSupported = titleReady && spineTextSupported(renderer, title, titleFontId, EpdFontFamily::BOLD);
-  const bool authorReady = SpineShelfPlanner::makeAuthor(author, sizeof(author), book.author, rect);
+  const bool titleSupported = titleReady && spineTextSupported(renderer, title, titleFontId, titleStyle);
+  const bool authorReady = SpineShelfPlanner::makeAuthor(author, sizeof(author), book.author, textRect);
   const int authorFontId = authorReady ? spineFontIdForText(renderer, author) : SMALL_FONT_ID;
   const bool authorSupported = authorReady && spineTextSupported(renderer, author, authorFontId,
                                                                   EpdFontFamily::REGULAR);
@@ -756,19 +1100,31 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
   const Color fillColor = darkFill ? Color::DarkGray
                                    : (tone == SpineShelfPlanner::SpineTone::LightGray ? Color::LightGray : Color::White);
   // Existing Nooir UI uses DarkGray with normal black text. Keep that proven
-  // contrast treatment here; do not introduce an inverted-text path.
-  constexpr bool blackDetailsAndText = true;
-  drawSpineBookShadow(renderer, rect);
-  renderer.fillRectDither(rect.x, rect.y, rect.width, rect.height, fillColor);
-  drawSpineRectStroke(renderer, rect.x, rect.y, rect.width, rect.height, selected ? 2 : 1, true);
+  // contrast treatment on Original Spine. Bookish uses its own binary ink.
+  const bool blackDetailsAndText = bookish ? !darkFill : true;
   const auto pageEdgeGeometry = SpineShelfPlanner::pageEdgeGeometryFor(book, rect);
-  drawSpineBookLean(renderer, rect, pageEdgeGeometry.leanTopOffset);
-  drawSpineBindingDetails(renderer, rect);
-  if (selected && rect.width > 10 && rect.height > 10) {
-    drawSpineRectFast(renderer, rect.x + 3, rect.y + 3, rect.width - 6, rect.height - 6, true);
+  if (detailedBookish) {
+    drawSpineBookShadow(renderer, rect);
+    drawBookishSpineBody(renderer, rect, darkFill, bookishGeometry.leanTopOffset);
+    drawBookishPaperTop(renderer, bookishGeometry);
+    drawBookishSpineDetails(renderer, rect, bookishGeometry, darkFill);
+  } else if (bookish) {
+    drawSpineBookShadow(renderer, rect);
+    drawBookishSpineBody(renderer, rect, darkFill, pageEdgeGeometry.leanTopOffset);
+  } else {
+    drawSpineBookShadow(renderer, rect);
+    renderer.fillRectDither(rect.x, rect.y, rect.width, rect.height, fillColor);
+    drawSpineRectStroke(renderer, rect.x, rect.y, rect.width, rect.height, selected ? 2 : 1, true);
+    drawSpineBookLean(renderer, rect, pageEdgeGeometry.leanTopOffset);
+    drawSpineBindingDetails(renderer, rect);
+    if (selected && rect.width > 10 && rect.height > 10) {
+      drawSpineRectFast(renderer, rect.x + 3, rect.y + 3, rect.width - 6, rect.height - 6, true);
+    }
+    drawSpineBookDetails(renderer, rect, SpineShelfPlanner::styleFor(book), blackDetailsAndText);
   }
-  drawSpineBookDetails(renderer, rect, SpineShelfPlanner::styleFor(book), blackDetailsAndText);
-  drawSpinePageEdgeDetail(renderer, pageEdgeGeometry);
+  if (!bookish || detailedBookish) {
+    drawSpinePageEdgeDetail(renderer, pageEdgeGeometry, detailedBookish ? &bookishGeometry : nullptr);
+  }
 
   const uint8_t progressPercent = book.progressPercent;
   if (progressPercent > 0 && progressPercent < 100) {
@@ -780,13 +1136,29 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
   const int authorLength = authorSupported ? renderer.getTextWidth(authorFontId, author) : 0;
   const bool drawTitle = titleRenderReady && titleLength > 0;
   const bool drawAuthor = authorRenderReady && authorLength > 0;
-  constexpr int textInset = 10;
-  constexpr int titleAuthorGap = 14;
-  const int authorBudget = std::min(28, std::max(18, rect.height / 6));
+  if (bookish && detailedBookish) {
+    if (drawTitle && (!titleInk.valid() || titleRenderText != title)) {
+      measureSpineRotatedInk(renderer, titleFontId, titleRenderText, titleStyle, titleInk);
+    }
+    const bool fittedTitle = drawTitle && titleInk.valid() &&
+                             titleInk.maxX - titleInk.minX + 1 <= bookishGeometry.titleFace.width &&
+                             titleInk.maxY - titleInk.minY + 1 <= bookishGeometry.titleFace.height;
+    if (fittedTitle) {
+      renderer.drawTextRotated90CW(titleFontId,
+                                   SpineShelfPlanner::centeredRotatedBaselineX(bookishGeometry.titleFace, titleInk),
+                                   SpineShelfPlanner::centeredRotatedBaselineY(bookishGeometry.titleFace, titleInk),
+                                   titleRenderText, blackDetailsAndText, titleStyle);
+    }
+    if (profile) profile->slotUs += micros() - slotStartedUs;
+    return;
+  }
+  const int textInset = bookish ? 5 : 10;
+  const int titleAuthorGap = bookish ? 8 : 14;
+  const int authorBudget = std::min(bookish ? 24 : 28, std::max(18, rect.height / 6));
   const bool drawBoth = drawTitle && drawAuthor && authorLength <= authorBudget &&
                         titleLength + titleAuthorGap + authorLength <= rect.height - textInset * 2;
   if (drawBoth) {
-    const int textTop = rect.y + (rect.height - titleLength - titleAuthorGap - authorLength) / 2;
+    const int textTop = textRect.y + (textRect.height - titleLength - titleAuthorGap - authorLength) / 2;
     renderer.drawTextRotated90CW(titleFontId, rect.x + rect.width / 2, textTop + titleLength, titleRenderText,
                                  blackDetailsAndText, EpdFontFamily::BOLD);
     drawSpineHorizontalRule(renderer, rect.x + 7, rect.x + rect.width - 8,
@@ -794,8 +1166,8 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
     renderer.drawTextRotated90CW(authorFontId, rect.x + rect.width / 2,
                                  textTop + titleLength + titleAuthorGap + authorLength, authorRenderText,
                                  blackDetailsAndText);
-  } else if (drawTitle && titleLength <= rect.height - textInset * 2) {
-    const int titleY = rect.y + (rect.height + titleLength) / 2;
+  } else if (drawTitle && titleLength <= textRect.height - textInset * 2) {
+    const int titleY = textRect.y + (textRect.height + titleLength) / 2;
     if (rect.width >= 38) {
       const int railTop = std::max(rect.y + 8, titleY - titleLength - 3);
       const int railBottom = std::min(rect.y + rect.height - 9, titleY + 3);
@@ -814,6 +1186,29 @@ void drawSpineShelfFurniture(const GfxRenderer& renderer, const SpineShelfPlanne
                              const SpineShelfPlanner::Rect& bounds, const bool drawSupports) {
   const int shelfRight = shelf.x + shelf.width - 1;
   const int shelfBottom = shelf.y + shelf.height - 1;
+  if (SETTINGS.spineDecorationStyle == CrossPointSettings::SPINE_DECORATION_BOOKISH) {
+    if (shelf.width <= 2 || shelf.height <= 0) return;
+    const int plankHeight = std::min(8, std::max(5, shelf.height / 3));
+    renderer.fillRectDither(shelf.x + 1, shelf.y + 1, shelf.width - 2, plankHeight, Color::LightGray);
+    drawSpineHorizontalRule(renderer, shelf.x, shelfRight, shelf.y, true);
+    drawSpineHorizontalRule(renderer, shelf.x + 1, shelfRight - 1, shelf.y + 1, false);
+    drawSpineHorizontalRule(renderer, shelf.x, shelfRight, shelf.y + plankHeight + 1, true);
+    const int grainLeft = shelf.x + shelf.width / 5;
+    const int grainRight = std::min(shelfRight - 6, grainLeft + std::max(4, shelf.width / 12));
+    if (grainRight > grainLeft) renderer.drawLine(grainLeft, shelf.y + 4, grainRight, shelf.y + 5, true);
+
+    const int supportTop = shelf.y + plankHeight + 2;
+    const int supportBottom = std::min(bounds.y + bounds.height - 1,
+                                       supportTop + SpineShelfPlanner::SHELF_SUPPORT_HEIGHT);
+    if (drawSupports && supportBottom >= supportTop + 8 && shelf.width >= 120) {
+      for (const int supportX : {shelf.x + shelf.width / 5, shelf.x + shelf.width - shelf.width / 5}) {
+        renderer.drawLine(supportX, supportTop, supportX, supportBottom - 2, true);
+        renderer.drawLine(supportX, supportTop + 5,
+                          supportX + (supportX < shelf.x + shelf.width / 2 ? 10 : -10), supportBottom, true);
+      }
+    }
+    return;
+  }
   renderer.fillRectDither(shelf.x, shelf.y, shelf.width, shelf.height, Color::DarkGray);
   const int fasciaY = shelf.y + std::min(4, std::max(1, shelf.height / 2));
   const int fasciaHeight = std::max(1, shelfBottom - fasciaY + 1);
@@ -833,6 +1228,14 @@ void drawSpineShelfFurniture(const GfxRenderer& renderer, const SpineShelfPlanne
     const int grainRight = grainLeft + std::min(34, shelf.width / 9);
     drawSpineHorizontalRule(renderer, grainLeft, grainRight, shelf.y + 11, true);
     drawSpineHorizontalRule(renderer, shelfRight - shelf.width / 4 - 24, shelfRight - shelf.width / 4, shelf.y + 11, true);
+  }
+
+  if (SETTINGS.spineDecorationStyle == CrossPointSettings::SPINE_DECORATION_BOOKISH) {
+    const int shadowY = shelf.y + shelf.height;
+    const int shadowHeight = std::min(2, std::max(0, bounds.y + bounds.height - shadowY));
+    if (shelf.width > 4 && shadowHeight > 0) {
+      renderer.fillRectDither(shelf.x + 2, shadowY, shelf.width - 4, shadowHeight, Color::DarkGray);
+    }
   }
 
   // Two compact braced supports make the plank read as furniture while
@@ -961,6 +1364,7 @@ void drawSpineShelf(const GfxRenderer& renderer, const SpineShelfPlanner::Page& 
   const auto shelf = SpineShelfPlanner::shelfRect(page, bounds);
   drawSpineShelfFurniture(renderer, shelf, bounds, true);
   if (page.plant.visible) drawSpinePlant(renderer, page.plant.rect, page.plant.visualSeed);
+  for (const auto& bookend : page.bookends) drawSpineBookend(renderer, bookend);
 
   for (size_t slotIndex = 0; slotIndex < page.itemCount; ++slotIndex) {
     const auto& slot = page.slots[slotIndex];
@@ -986,6 +1390,7 @@ void drawTwoRowSpineShelf(const GfxRenderer& renderer, const SpineShelfPlanner::
     // books below. The lower shelf has the full braced treatment.
     drawSpineShelfFurniture(renderer, shelf, bounds, row == 1);
     if (page.plants[row].visible) drawSpinePlant(renderer, page.plants[row].rect, page.plants[row].visualSeed);
+    for (const auto& bookend : page.bookends[row]) drawSpineBookend(renderer, bookend);
   }
 
   for (size_t slotIndex = 0; slotIndex < page.itemCount; ++slotIndex) {
@@ -1009,6 +1414,7 @@ void drawThreeRowSpineShelf(const GfxRenderer& renderer, const SpineShelfPlanner
     const uint32_t furnitureStartedUs = profile ? micros() : 0;
     drawSpineShelfFurniture(renderer, shelf, bounds, false);
     if (page.plants[row].visible) drawSpinePlant(renderer, page.plants[row].rect, page.plants[row].visualSeed);
+    for (const auto& bookend : page.bookends[row]) drawSpineBookend(renderer, bookend);
     if (profile) profile->furnitureUs += micros() - furnitureStartedUs;
   }
   for (size_t slotIndex = 0; slotIndex < page.itemCount; ++slotIndex) {
@@ -1734,7 +2140,8 @@ uint64_t RecentBooksActivity::snapshotKey(const bool exactThemeKey, const bool i
       SETTINGS.featuredShowReadingTime,  SETTINGS.featuredShowSessions,
   };
   hashBytes(hash, visualSettings, sizeof(visualSettings));
-  hashBytes(hash, &SETTINGS.language, sizeof(SETTINGS.language));
+  hashBytes(hash, SETTINGS.languageCode, std::strlen(SETTINGS.languageCode));
+  hashBytes(hash, &SETTINGS.languageCacheGeneration, sizeof(SETTINGS.languageCacheGeneration));
   hashBytes(hash, &SETTINGS.hideBatteryPercentage, sizeof(SETTINGS.hideBatteryPercentage));
   const bool spineSnapshot = usesSpineLayout() || usesTwoRowSpineLayout() || usesThreeRowSpineLayout();
   if (spineSnapshot) {
@@ -1910,9 +2317,9 @@ uint64_t RecentBooksActivity::bookDynamicKey(const RecentBook& book) const {
     hashBytes(hash, &state->pagesTurned, sizeof(state->pagesTurned));
     hashBytes(hash, &state->rating, sizeof(state->rating));
     hashBytes(hash, &state->favorite, sizeof(state->favorite));
-    const uint64_t reviewHash = hashText(state->review);
-    hashBytes(hash, &reviewHash, sizeof(reviewHash));
   }
+  const uint64_t reviewHash = hashText(BOOK_STATES.getReview(book.path));
+  hashBytes(hash, &reviewHash, sizeof(reviewHash));
   return hash;
 }
 
@@ -2020,8 +2427,9 @@ uint64_t RecentBooksActivity::featuredVisualKey() const {
   if (SETTINGS.featuredShowSynopsis) {
     const BookMetadataOverride* metadataOverride = BOOK_METADATA_OVERRIDES.find(selected.path);
     const std::string& synopsis = metadataOverride ? metadataOverride->synopsis : selected.synopsis;
-    const std::string preview = state && !state->review.empty()
-                                    ? "My review: " + SynopsisPreview::firstWords(state->review)
+    const std::string& review = BOOK_STATES.getReview(selected.path);
+    const std::string preview = !review.empty()
+                                    ? "My review: " + SynopsisPreview::firstWords(review)
                                     : SynopsisPreview::firstWords(synopsis);
     const uint64_t previewHash = hashText(preview);
     hashBytes(hash, &previewHash, sizeof(previewHash));
@@ -3118,7 +3526,9 @@ void RecentBooksActivity::showBookActions() {
     bookmarksAction = static_cast<int>(actions.size());
     actions.emplace_back(tr(STR_BOOKMARKS));
   }
-  if (FsHelpers::hasEpubExtension(selectedBook.path)) {
+  if (FsHelpers::hasEpubExtension(selectedBook.path) || FsHelpers::hasXtcExtension(selectedBook.path) ||
+      FsHelpers::hasCbzExtension(selectedBook.path) || FsHelpers::hasTxtExtension(selectedBook.path) ||
+      FsHelpers::hasMarkdownExtension(selectedBook.path)) {
     clippingsAction = static_cast<int>(actions.size());
     actions.emplace_back(tr(STR_CLIPPINGS));
   }
@@ -3140,9 +3550,8 @@ void RecentBooksActivity::showBookActions() {
       return;
     }
     if (action == reviewAction) {
-      const BookState* state = BOOK_STATES.find(selected.path);
       auto keyboard = std::make_unique<KeyboardEntryActivity>(
-          renderer, mappedInput, "Personal review", state ? state->review : std::string{},
+          renderer, mappedInput, "Personal review", BOOK_STATES.getReview(selected.path),
           BookStateStore::MAX_PERSONAL_REVIEW_BYTES);
       startActivityForResult(std::move(keyboard), [this, path = selected.path](const ActivityResult& result) {
         if (result.isCancelled) return;
@@ -5457,8 +5866,9 @@ void RecentBooksActivity::render(RenderLock&&) {
         std::max<uint16_t>(selected.readingSessions, selectedState ? selectedState->readingSessions : 0);
     const uint8_t featuredRating = selectedState ? selectedState->rating : 0;
     const bool featuredFavorite = selectedState && selectedState->favorite;
-    const std::string featuredSynopsisPreview = selectedState && !selectedState->review.empty()
-                                                    ? "My review: " + SynopsisPreview::firstWords(selectedState->review)
+    const std::string& featuredReview = BOOK_STATES.getReview(selected.path);
+    const std::string featuredSynopsisPreview = !featuredReview.empty()
+                                                    ? "My review: " + SynopsisPreview::firstWords(featuredReview)
                                                     : SynopsisPreview::firstWords(featuredSynopsis);
     const uint32_t featuredStartedDate = selectedState ? selectedState->startDate : 0;
     const uint32_t featuredFinishedDate = selectedState ? selectedState->finishDate : 0;

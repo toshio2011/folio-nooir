@@ -33,7 +33,7 @@ constexpr StrId kCoverProgressOptions[] = {
     StrId::STR_LIBRARY_LABEL, StrId::STR_READING_STRIP, StrId::STR_CORNER_BADGE,
 };
 constexpr StrId kSpineDecorationOptions[] = {
-    StrId::STR_SPINE_BALANCED, StrId::STR_SPINE_SUBTLE, StrId::STR_SPINE_EXPRESSIVE,
+    StrId::STR_SPINE_BALANCED, StrId::STR_SPINE_SUBTLE, StrId::STR_SPINE_EXPRESSIVE, StrId::STR_SPINE_BOOKISH,
 };
 constexpr StrId kSpineAppearanceOptions[] = {
     StrId::STR_SPINE_ALL_SPINES, StrId::STR_SPINE_SPINES_AND_COVERS, StrId::STR_SPINE_COVERS_ONLY,
@@ -480,7 +480,10 @@ void VisualPreviewActivity::renderSpine(const int x, const int y, const int widt
       const int bookWidth = std::min(plannedWidth, bookLimit - cursor - 2);
       if (bookWidth < 12) break;
       const int bookY = shelfY - bookHeight;
-      const Color tone = (hash & 7u) == 0u ? Color::DarkGray : ((hash & 3u) == 0u ? Color::LightGray : Color::White);
+      const bool bookish = spineDecorationPreview_ == CrossPointSettings::SPINE_DECORATION_BOOKISH;
+      const Color tone = bookish ? ((hash & 3u) < 2u ? Color::DarkGray : Color::White)
+                                 : ((hash & 7u) == 0u ? Color::DarkGray
+                                                      : ((hash & 3u) == 0u ? Color::LightGray : Color::White));
       renderer.fillRectDither(cursor, bookY, bookWidth, bookHeight, tone);
       renderer.drawRect(cursor, bookY, bookWidth, bookHeight, true);
 
@@ -513,10 +516,26 @@ void VisualPreviewActivity::renderSpine(const int x, const int y, const int widt
             break;
         }
       }
+      if (bookish && !coverFace && bookWidth >= 28 && bookHeight >= 60) {
+        const int paperHeight = std::clamp(bookHeight / 11, 9, 14);
+        renderer.fillRectDither(cursor + 5, bookY + 5, bookWidth - 10, paperHeight, Color::LightGray);
+        renderer.drawRect(cursor + 5, bookY + 5, bookWidth - 10, paperHeight, true);
+        for (int x = cursor + 8; x < cursor + bookWidth - 7; x += 4) {
+          renderer.drawLine(x, bookY + 7, x, bookY + paperHeight + 2, true);
+        }
+        renderer.drawLine(cursor + 3, bookY + paperHeight + 10, cursor + bookWidth - 4,
+                          bookY + paperHeight + 10, true);
+        renderer.drawLine(cursor + 4, shelfY - 9, cursor + bookWidth - 4, shelfY - 9, true);
+        renderer.drawLine(cursor + 4, bookY + paperHeight + 13, cursor + 4, shelfY - 11, true);
+        renderer.drawLine(cursor + bookWidth - 5, bookY + paperHeight + 13, cursor + bookWidth - 5,
+                          shelfY - 11, true);
+      }
       const char* sampleTitle = book % 2 == 0 ? "LANTERN" : "FIELD NOTES";
       if (!coverFace && !twoRows && bookWidth >= 22 && bookHeight >= 78) {
-        renderer.drawTextRotated90CW(SMALL_FONT_ID, cursor + bookWidth / 2, bookY + bookHeight / 2 + 23,
-                                     sampleTitle, true);
+        const int titleFont = bookish ? UI_12_FONT_ID : SMALL_FONT_ID;
+        const int titleY = bookY + bookHeight / 2 + (bookish ? 18 : 23);
+        renderer.drawTextRotated90CW(titleFont, cursor + bookWidth / 2, titleY, sampleTitle, true,
+                                     bookish ? EpdFontFamily::BOLD : EpdFontFamily::REGULAR);
       } else if (!coverFace && twoRows && bookWidth >= 32) {
         renderer.drawCenteredText(SMALL_FONT_ID, bookY + bookHeight / 2, book % 2 == 0 ? "LN" : "FN", true);
       }

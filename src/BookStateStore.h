@@ -8,6 +8,11 @@
 #include <string>
 #include <vector>
 
+struct BookReviewFallback {
+  std::string path;
+  std::string review;
+};
+
 enum class BookStatus : uint8_t { New = 0, Reading = 1, OnHold = 2, Finished = 3 };
 
 struct BookState {
@@ -22,12 +27,28 @@ struct BookState {
   uint32_t pagesTurned = 0;
   uint8_t rating = 0;
   bool favorite = false;
-  std::string review;
+};
+
+// Single-pass aggregate used by the Stats API. Keeps totals bounded and avoids
+// building another book-sized collection just to summarize personal data.
+struct BookStateStatistics {
+  uint32_t readingSeconds = 0;
+  uint32_t readingSessions = 0;
+  uint32_t pagesTurned = 0;
+  uint32_t ratingPoints = 0;
+  uint32_t ratedBooks = 0;
+  uint32_t favoriteBooks = 0;
 };
 
 class BookStateStore : public PersistableStore<BookStateStore> {
  private:
   std::vector<BookState> books;
+  // Kept only when a legacy review could not be moved to its sidecar during
+  // load. Normal operation keeps a single selected review in this cache.
+  std::vector<BookReviewFallback> legacyReviewFallback;
+  mutable std::string cachedReviewPath;
+  mutable std::string cachedReview;
+  mutable bool cachedReviewLoaded = false;
   BookStateStore() = default;
   ~BookStateStore() = default;
   friend class PersistableStore<BookStateStore>;
@@ -42,6 +63,8 @@ class BookStateStore : public PersistableStore<BookStateStore> {
   void toJson(JsonDocument& doc) const;
   bool fromJson(JsonVariantConst doc);
   const BookState* find(const std::string& path) const;
+  BookStateStatistics getStatistics() const;
+  const std::string& getReview(const std::string& path) const;
   const std::vector<BookState>& getBooks() const { return books; }
   void recordReading(const std::string& path, uint8_t progress, uint32_t elapsedSeconds, uint32_t pagesTurned = 0);
   // Update fields exposed by the web book editor. Values are normalized but

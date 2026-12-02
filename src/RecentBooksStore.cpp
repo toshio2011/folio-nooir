@@ -15,6 +15,7 @@
 
 #include "HalClock.h"
 #include "BookMetadataOverridesStore.h"
+#include "sync/SyncPending.h"
 
 namespace {
 void applyMetadataOverride(RecentBook& book) {
@@ -449,7 +450,7 @@ void RecentBooksStore::addBook(const std::string& path, const std::string& title
 
 void RecentBooksStore::recordReading(const std::string& path, uint8_t progress, uint32_t elapsedSeconds,
                                      const uint32_t pagesTurned) {
-  std::lock_guard<std::mutex> lock(storeMutex);
+  std::unique_lock<std::mutex> lock(storeMutex);
   if (rejectUnsafeMutation("record_reading")) return;
   auto it = std::find_if(recentBooks.begin(), recentBooks.end(),
                          [&](const RecentBook& book) { return book.path == path; });
@@ -482,7 +483,8 @@ void RecentBooksStore::recordReading(const std::string& path, uint8_t progress, 
     if (it->readingSessions < UINT16_MAX) ++it->readingSessions;
   }
   it->pagesTurned += std::min<uint32_t>(pagesTurned, UINT32_MAX - it->pagesTurned);
-  if (!saveToFileLocked()) {
+  const bool saved = saveToFileLocked();
+  if (!saved) {
     it->progressPercent = oldProgress;
     it->readingSeconds = oldReadingSeconds;
     it->lastSessionSeconds = oldLastSessionSeconds;
@@ -491,6 +493,12 @@ void RecentBooksStore::recordReading(const std::string& path, uint8_t progress, 
     it->readingSessions = oldReadingSessions;
     it->pagesTurned = oldPagesTurned;
     LOG_ERR("RBS", "Failed to persist reading statistics; reverted in-memory update");
+  }
+  // Queue only durable EPUB/XTC progress changes. Keep the extra SD write off
+  // the page-turn path and outside the RecentBooksStore lock.
+  lock.unlock();
+  if (saved && (FsHelpers::hasEpubExtension(path) || FsHelpers::hasXtcExtension(path))) {
+    SyncPending::mark(path, SyncPending::PROGRESS_BIT);
   }
 }
 

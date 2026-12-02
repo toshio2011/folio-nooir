@@ -18,6 +18,8 @@
 
 #include <algorithm>
 #include <climits>
+#include <cstdio>
+#include <iterator>
 
 #include "CrossPointSettings.h"
 #include "CrossPointState.h"
@@ -25,20 +27,25 @@
 #include "MappedInputManager.h"
 #include "SdCardFontSystem.h"
 #include "activities/home/ReadingStatsActivity.h"
-#include "activities/settings/TextSettingsActivity.h"
 #include "ProgressFile.h"
 #include "ReaderUtils.h"
 #include "RecentBooksStore.h"
+#include "ReaderPersonalizationStore.h"
+#include "ReaderAutoPageTurn.h"
 #include "BookStateStore.h"
 #include "ReadingStatsStore.h"
 #include "KOReaderCredentialStore.h"
 #include "KOReaderSyncActivity.h"
 #include "XtcReaderChapterSelectionActivity.h"
+#include "EpubReaderClippingListActivity.h"
+#include "activities/util/KeyboardEntryActivity.h"
+#include "ReaderPresetsActivity.h"
 #include "XtcReaderBookmarksActivity.h"
 #include "EpubReaderPercentSelectionActivity.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 #include "util/BookmarkFile.h"
+#include "util/ClipFile.h"
 #include "util/HeapLifetimeDiagnostics.h"
 #include "util/QuickActions.h"
 #include "util/ScreenshotUtil.h"
@@ -49,6 +56,14 @@
 
 namespace {
 enum class XtchRenderPass { Base, Lsb, Msb };
+using XtcDrawerRow = xtc_reader_settings_drawer::Row;
+constexpr StrId XTC_DRAWER_ROW_LABELS[] = {
+    StrId::STR_DARK,          StrId::STR_PAGE_FIT,          StrId::STR_XTC_STATUS_BAR,
+    StrId::STR_AUTO_TURN_PAGES_PER_MIN, StrId::STR_ORIENTATION, StrId::STR_READING_DIRECTION,
+    StrId::STR_ADD_NOTE, StrId::STR_CLIPPINGS, StrId::STR_READER_PRESETS, StrId::STR_SETTINGS_TITLE};
+constexpr StrId XTC_DRAWER_ORIENTATION_IDS[] = {StrId::STR_PORTRAIT, StrId::STR_LANDSCAPE_CW,
+                                                StrId::STR_INVERTED, StrId::STR_LANDSCAPE_CCW};
+constexpr StrId XTC_DRAWER_DIRECTION_IDS[] = {StrId::STR_DIR_LEFT, StrId::STR_DIR_RIGHT};
 
 // XTCH stores two 2-bit planes in column-major order. Keep the page itself out
 // of heap memory, but use a larger SD chunk and preserve the B/W framebuffer in
@@ -161,6 +176,312 @@ void XtcReaderActivity::requestExitToHome() {
   requestUpdate(true);
 }
 
+void XtcReaderActivity::openReaderSettingsDrawer() {
+  if (readerSettingsDrawerOpen || !xtc || currentPage >= xtc->getPageCount()) return;
+  readerSettingsDrawerOpen = true;
+  readerSettingsDrawerOnlyRedraw = false;
+  readerSettingsDrawerSelected = 0;
+  // A modal overlay must not let an unattended raster page turn behind it.
+  nextAutoTurnMs = 0;
+  requestUpdate();
+}
+
+void XtcReaderActivity::closeReaderSettingsDrawer() {
+  if (!readerSettingsDrawerOpen) return;
+  readerSettingsDrawerOpen = false;
+  readerSettingsDrawerOnlyRedraw = false;
+  updateAutoPageTurn(autoTurnOption);  // Start a fresh interval; do not catch up a paused turn.
+  skipNextButtonCheck = true;
+  requestUpdate();
+}
+
+void XtcReaderActivity::openReaderPresets() {
+  startActivityForResult(std::make_unique<ReaderPresetsActivity>(renderer, mappedInput),
+                         [this](const ActivityResult& result) {
+                           const auto* settings = std::get_if<ReaderSettingsResult>(&result.data);
+                           if (settings && settings->changed) {
+                             ReaderUtils::applyOrientation(renderer, SETTINGS.orientation);
+                             updateAutoPageTurn(SETTINGS.autoPageTurnOption);
+                           }
+                           pagesUntilFullRefresh = 1;
+                           readerSettingsDrawerOnlyRedraw = false;
+                           skipNextButtonCheck = true;
+                           requestUpdate();
+                         });
+}
+
+void XtcReaderActivity::openPageNoteEditor() {
+  if (!xtc || currentPage > UINT16_MAX) return;
+  const uint16_t page = static_cast<uint16_t>(currentPage);
+  std::vector<ClippingEntry> saved;
+  std::vector<std::string> notes;
+  ClipFile::load(xtc->getPath(), saved, notes);
+  std::string initial;
+  for (size_t index = 0; index < saved.size(); ++index) {
+    if (saved[index].isPageAnnotation && saved[index].page == page) {
+      if (index < notes.size()) initial = notes[index];
+      break;
+    }
+  }
+  readerSettingsDrawerOpen = false;
+  readerSettingsDrawerOnlyRedraw = false;
+  nextAutoTurnMs = 0;
+  skipNextButtonCheck = true;
+  startActivityForResult(
+      std::make_unique<KeyboardEntryActivity>(renderer, mappedInput,
+                                               initial.empty() ? tr(STR_ADD_NOTE) : tr(STR_EDIT_NOTE),
+                                               std::move(initial), ClipFile::MAX_NOTE_BYTES),
+      [this, page](const ActivityResult& result) {
+        const auto* keyboard = std::get_if<KeyboardResult>(&result.data);
+        if (!result.isCancelled && keyboard && xtc) {
+          const uint32_t pageCount = xtc->getPageCount();
+          const float progress = pageCount > 1
+                                    ? static_cast<float>(currentPage) / static_cast<float>(pageCount - 1)
+                                    : 0.0f;
+          if (!ClipFile::savePageAnnotation(xtc->getPath(), page, 0, progress, keyboard->text)) {
+            LOG_ERR("CLP", "Could not save raster page note");
+          }
+        }
+        updateAutoPageTurn(autoTurnOption);
+        pagesUntilFullRefresh = 1;
+        skipNextButtonCheck = true;
+        requestUpdate();
+      });
+}
+
+void XtcReaderActivity::openAnnotations() {
+  if (!xtc) return;
+  const std::string path = xtc->getPath();
+  const std::string title = xtc->getTitle();
+  readerSettingsDrawerOpen = false;
+  readerSettingsDrawerOnlyRedraw = false;
+  nextAutoTurnMs = 0;
+  skipNextButtonCheck = true;
+  startActivityForResult(
+      std::make_unique<EpubReaderClippingListActivity>(renderer, mappedInput, path, title),
+      [this](const ActivityResult&) {
+        updateAutoPageTurn(autoTurnOption);
+        pagesUntilFullRefresh = 1;
+        skipNextButtonCheck = true;
+        requestUpdate();
+      });
+}
+
+bool XtcReaderActivity::adjustReaderSettingsDrawerValue(const int direction) {
+  if (direction == 0) return false;
+  const auto row = static_cast<XtcDrawerRow>(
+      xtc_reader_settings_drawer::clampSelection(readerSettingsDrawerSelected));
+  bool changed = false;
+  switch (row) {
+    case XtcDrawerRow::DarkMode:
+      SETTINGS.readerDarkMode = SETTINGS.readerDarkMode ? 0 : 1;
+      changed = true;
+      break;
+    case XtcDrawerRow::PageFit:
+      SETTINGS.xtcPageFitMode = xtc_reader_settings_drawer::stepEnum(
+          SETTINGS.xtcPageFitMode, direction, CrossPointSettings::XTC_PAGE_FIT_MODE_COUNT);
+      changed = true;
+      break;
+    case XtcDrawerRow::StatusBar:
+      SETTINGS.xtcStatusBarMode = xtc_reader_settings_drawer::stepEnum(
+          SETTINGS.xtcStatusBarMode, direction, CrossPointSettings::XTC_STATUS_BAR_MODE_COUNT);
+      changed = true;
+      break;
+    case XtcDrawerRow::AutoPageTurn:
+      updateAutoPageTurn(xtc_reader_settings_drawer::stepEnum(autoTurnOption, direction, 5));
+      readerSettingsDrawerOnlyRedraw = true;
+      requestUpdate();
+      return true;
+    case XtcDrawerRow::Orientation:
+      SETTINGS.orientation = xtc_reader_settings_drawer::stepEnum(
+          SETTINGS.orientation, direction, CrossPointSettings::ORIENTATION_COUNT);
+      ReaderUtils::applyOrientation(renderer, SETTINGS.orientation);
+      changed = true;
+      break;
+    case XtcDrawerRow::ReadingDirection:
+      SETTINGS.xtcReadingDirection = xtc_reader_settings_drawer::stepEnum(
+          SETTINGS.xtcReadingDirection, direction, CrossPointSettings::XTC_READING_DIRECTION_COUNT);
+      changed = true;
+      break;
+    case XtcDrawerRow::PageNote:
+    case XtcDrawerRow::Annotations:
+    case XtcDrawerRow::Presets:
+    case XtcDrawerRow::MoreSettings:
+    case XtcDrawerRow::Count:
+      return false;
+  }
+  if (!changed) return false;
+  ReaderPersonalizationStore::saveCurrent();
+  pagesUntilFullRefresh = 1;
+  readerSettingsDrawerOnlyRedraw = false;
+  requestUpdate();
+  return true;
+}
+
+bool XtcReaderActivity::handleReaderSettingsDrawerInput() {
+  if (!readerSettingsDrawerOpen) return false;
+  const auto rowForSelection = [this] {
+    return static_cast<XtcDrawerRow>(
+        xtc_reader_settings_drawer::clampSelection(readerSettingsDrawerSelected));
+  };
+  const auto openSelectedAction = [this, &rowForSelection] {
+    switch (rowForSelection()) {
+      case XtcDrawerRow::PageNote:
+        openPageNoteEditor();
+        return true;
+      case XtcDrawerRow::Annotations:
+        openAnnotations();
+        return true;
+      case XtcDrawerRow::Presets:
+        openReaderPresets();
+        return true;
+      case XtcDrawerRow::MoreSettings:
+        readerSettingsDrawerOpen = false;
+        readerSettingsDrawerOnlyRedraw = false;
+        updateAutoPageTurn(autoTurnOption);
+        openReaderMenu();
+        return true;
+      default:
+        return false;
+    }
+  };
+  if (mappedInput.wasPressed(MappedInputManager::Button::Back)) {
+    closeReaderSettingsDrawer();
+    return true;
+  }
+  if (mappedInput.wasPressed(MappedInputManager::Button::Confirm)) {
+    if (!openSelectedAction()) closeReaderSettingsDrawer();
+    return true;
+  }
+  int touchX = 0;
+  int touchY = 0;
+  if (mappedInput.wasScreenTapped(touchX, touchY)) {
+    constexpr int panelHeight = 108;
+    const int panelTop = renderer.getScreenHeight() - panelHeight;
+    if (touchY < panelTop) {
+      closeReaderSettingsDrawer();
+      return true;
+    }
+    const int firstRowTop = panelTop + 19;
+    const int visible = std::clamp((touchY - firstRowTop) / 17, 0,
+                                   xtc_reader_settings_drawer::VISIBLE_ROWS - 1);
+    readerSettingsDrawerSelected = xtc_reader_settings_drawer::clampSelection(
+        xtc_reader_settings_drawer::firstVisibleRow(readerSettingsDrawerSelected) + visible);
+    const auto selectedRow = rowForSelection();
+    if (selectedRow == XtcDrawerRow::Presets || selectedRow == XtcDrawerRow::MoreSettings) {
+      openSelectedAction();
+    } else if (touchX < renderer.getScreenWidth() * 2 / 3) {
+      readerSettingsDrawerOnlyRedraw = true;
+      requestUpdate();
+    } else {
+      adjustReaderSettingsDrawerValue(touchX < renderer.getScreenWidth() * 5 / 6 ? -1 : 1);
+    }
+    return true;
+  }
+  if (mappedInput.wasPressed(MappedInputManager::Button::Up)) {
+    readerSettingsDrawerSelected = std::max(0, readerSettingsDrawerSelected - 1);
+    readerSettingsDrawerOnlyRedraw = true;
+    requestUpdate();
+    return true;
+  }
+  if (mappedInput.wasPressed(MappedInputManager::Button::Down)) {
+    readerSettingsDrawerSelected = std::min(xtc_reader_settings_drawer::ROW_COUNT - 1,
+                                             readerSettingsDrawerSelected + 1);
+    readerSettingsDrawerOnlyRedraw = true;
+    requestUpdate();
+    return true;
+  }
+  if (mappedInput.wasScreenTouchDown(touchX, touchY) || mappedInput.isScreenTouchHeld(touchX, touchY)) return true;
+  const int direction = (mappedInput.wasPressed(MappedInputManager::Button::Right) ||
+                         mappedInput.wasPressed(MappedInputManager::Button::PageForward))
+                            ? 1
+                        : (mappedInput.wasPressed(MappedInputManager::Button::Left) ||
+                           mappedInput.wasPressed(MappedInputManager::Button::PageBack))
+                            ? -1
+                            : 0;
+  if (direction != 0) {
+    if (!openSelectedAction() && !adjustReaderSettingsDrawerValue(direction)) {
+      readerSettingsDrawerOnlyRedraw = true;
+      requestUpdate();
+    }
+    return true;
+  }
+  return mappedInput.wasAnyPressed() || mappedInput.wasAnyReleased();
+}
+
+void XtcReaderActivity::renderReaderSettingsDrawer() const {
+  if (!readerSettingsDrawerOpen) return;
+  constexpr int panelHeight = 108;
+  constexpr int headerHeight = 19;
+  constexpr int rowHeight = 17;
+  const int width = renderer.getScreenWidth();
+  const int top = renderer.getScreenHeight() - panelHeight;
+  const bool inverted = SETTINGS.readerDarkMode != 0;
+  const bool black = !inverted;
+  const bool white = inverted;
+  const int selected = xtc_reader_settings_drawer::clampSelection(readerSettingsDrawerSelected);
+  const int firstRow = xtc_reader_settings_drawer::firstVisibleRow(selected);
+  renderer.fillRect(0, top, width, panelHeight, black);
+  renderer.drawRect(0, top, width, panelHeight, white);
+  renderer.drawText(UI_10_FONT_ID, 7, top + 4, I18N.get(StrId::STR_READER_OPTIONS), white);
+  renderer.drawLine(1, top + headerHeight, width - 2, top + headerHeight, white);
+  char valueBuffer[24] = {};
+  for (int visible = 0; visible < xtc_reader_settings_drawer::VISIBLE_ROWS; ++visible) {
+    const int rowIndex = firstRow + visible;
+    if (rowIndex >= xtc_reader_settings_drawer::ROW_COUNT) break;
+    const auto row = static_cast<XtcDrawerRow>(rowIndex);
+    const int rowTop = top + headerHeight + visible * rowHeight;
+    const bool focused = rowIndex == selected;
+    if (focused) renderer.fillRect(1, rowTop, width - 2, rowHeight, white);
+    const bool textBlack = focused ? black : white;
+    const char* value = "";
+    switch (row) {
+      case XtcDrawerRow::DarkMode:
+        value = I18N.get(SETTINGS.readerDarkMode ? StrId::STR_STATE_ON : StrId::STR_STATE_OFF);
+        break;
+      case XtcDrawerRow::PageFit:
+        value = I18N.get(SETTINGS.xtcPageFitMode == CrossPointSettings::XTC_CROP_FILL ? StrId::STR_CROP
+                                                                                       : StrId::STR_FIT);
+        break;
+      case XtcDrawerRow::StatusBar: {
+        constexpr StrId statusLabels[] = {StrId::STR_HIDE, StrId::STR_BOTTOM, StrId::STR_TOP, StrId::STR_BOTH};
+        const auto index = std::min<size_t>(SETTINGS.xtcStatusBarMode, std::size(statusLabels) - 1);
+        value = I18N.get(statusLabels[index]);
+        break;
+      }
+      case XtcDrawerRow::AutoPageTurn:
+        if (autoTurnOption == 0) {
+          value = I18N.get(StrId::STR_STATE_OFF);
+        } else {
+          constexpr uint8_t rates[] = {0, 1, 3, 6, 12};
+          std::snprintf(valueBuffer, sizeof(valueBuffer), "%u/min", static_cast<unsigned>(rates[autoTurnOption]));
+          value = valueBuffer;
+        }
+        break;
+      case XtcDrawerRow::Orientation:
+        value = I18N.get(XTC_DRAWER_ORIENTATION_IDS[
+            std::min<size_t>(SETTINGS.orientation, std::size(XTC_DRAWER_ORIENTATION_IDS) - 1)]);
+        break;
+      case XtcDrawerRow::ReadingDirection:
+        value = I18N.get(XTC_DRAWER_DIRECTION_IDS[
+            std::min<size_t>(SETTINGS.xtcReadingDirection, std::size(XTC_DRAWER_DIRECTION_IDS) - 1)]);
+        break;
+      case XtcDrawerRow::PageNote:
+      case XtcDrawerRow::Annotations:
+      case XtcDrawerRow::Presets:
+      case XtcDrawerRow::MoreSettings:
+        value = I18N.get(StrId::STR_SELECT);
+        break;
+      case XtcDrawerRow::Count:
+        break;
+    }
+    renderer.drawText(UI_10_FONT_ID, 7, rowTop + 3, I18N.get(XTC_DRAWER_ROW_LABELS[rowIndex]), textBlack);
+    renderer.drawText(UI_10_FONT_ID, width * 2 / 3, rowTop + 3, value, textBlack);
+  }
+  renderer.drawText(SMALL_FONT_ID, 7, top + panelHeight - 14,
+                    "Up/Down Select  Left/Right Adjust  OK Open", white);
+}
+
 void XtcReaderActivity::onEnter() {
 #if NOOIR_HEAP_LIFETIME_TRACE
   heap_lifetime_trace::setContext(heap_lifetime_trace::CallerId::XtcReader);
@@ -176,6 +497,11 @@ void XtcReaderActivity::onEnter() {
   if (!xtc) {
     return;
   }
+
+  if (!ReaderPersonalizationStore::enterBook(xtc->getPath())) {
+    LOG_ERR("XTR", "Could not load per-book reader settings; using safe global settings");
+  }
+  updateAutoPageTurn(SETTINGS.autoPageTurnOption);
 
   xtc->setupCacheDir();
   NOOIR_READER_MEMORY_CHECKPOINT("xtc_cache_dir_ready", "Xtc cache paths and directory");
@@ -288,12 +614,15 @@ void XtcReaderActivity::onExit() {
 #if NOOIR_HEAP_LIFETIME_TRACE
   heap_lifetime_trace::checkpoint("xtc_reader_exit_cleanup_complete");
 #endif
+  ReaderPersonalizationStore::leaveBook();
 }
 
 void XtcReaderActivity::openReaderMenu() {
   if (!xtc) return;
   std::vector<BookmarkEntry> bookmarks;
   BookmarkFile::load(xtc->getPath(), bookmarks);
+  size_t clippingCount = 0;
+  const bool hasClippings = ClipFile::count(xtc->getPath(), clippingCount) && clippingCount != 0;
   const uint32_t pageCount = xtc->getPageCount();
   const int menuPageCount = static_cast<int>(std::min<uint32_t>(pageCount, static_cast<uint32_t>(INT_MAX)));
   const int menuCurrentPage = pageCount == 0
@@ -308,7 +637,7 @@ void XtcReaderActivity::openReaderMenu() {
   startActivityForResult(
       std::make_unique<EpubReaderMenuActivity>(renderer, mappedInput, xtc->getTitle(),
                                                menuCurrentPage, menuPageCount, currentProgress, SETTINGS.orientation,
-                                               false, !bookmarks.empty(), false, quickActionContext, true,
+                                               false, !bookmarks.empty(), hasClippings, quickActionContext, true,
                                                xtc->hasChapters() && !xtc->getChapters().empty(),
                                                SETTINGS.xtcReadingDirection, SETTINGS.xtcPageFitMode, autoTurnOption,
                                                KOREADER_STORE.hasCredentials()),
@@ -324,7 +653,7 @@ void XtcReaderActivity::openReaderMenu() {
         SETTINGS.orientation = orientation;
         SETTINGS.xtcReadingDirection = readingDirection;
         SETTINGS.xtcPageFitMode = pageFitMode;
-        if (displaySettingsChanged) SETTINGS.saveToFile();
+        if (displaySettingsChanged) ReaderPersonalizationStore::saveCurrent();
         if (displaySettingsChanged) pagesUntilFullRefresh = 1;
         ReaderUtils::applyOrientation(renderer, SETTINGS.orientation);
         updateAutoPageTurn(menu.pageTurnOption);
@@ -340,10 +669,10 @@ void XtcReaderActivity::openReaderMenu() {
 }
 
 void XtcReaderActivity::updateAutoPageTurn(const uint8_t pageTurnOption) {
-  autoTurnOption = std::min<uint8_t>(pageTurnOption, 4);
-  static constexpr uint8_t pagesPerMinute[] = {0, 1, 3, 6, 12};
-  const uint8_t rate = pagesPerMinute[autoTurnOption];
-  nextAutoTurnMs = rate == 0 ? 0 : millis() + (60000UL / rate);
+  autoTurnOption = reader_auto_page_turn::clampOption(pageTurnOption);
+  SETTINGS.autoPageTurnOption = autoTurnOption;
+  ReaderPersonalizationStore::saveCurrent();
+  nextAutoTurnMs = reader_auto_page_turn::nextDeadline(static_cast<uint32_t>(millis()), autoTurnOption);
 }
 
 void XtcReaderActivity::toggleCurrentBookmark() {
@@ -454,12 +783,31 @@ void XtcReaderActivity::onReaderMenuConfirm(const EpubReaderMenuActivity::MenuAc
     case EpubReaderMenuActivity::MenuAction::BLUETOOTH:
       bleinput::toggleBluetooth();
       break;
+    case EpubReaderMenuActivity::MenuAction::READER_PRESETS:
+      startActivityForResult(std::make_unique<ReaderPresetsActivity>(renderer, mappedInput),
+                             [this](const ActivityResult& result) {
+                               const auto* settings = std::get_if<ReaderSettingsResult>(&result.data);
+                               if (settings && settings->changed) {
+                                 ReaderUtils::applyOrientation(renderer, SETTINGS.orientation);
+                                 pagesUntilFullRefresh = 1;
+                               }
+                               requestUpdate();
+                             });
+      break;
     case EpubReaderMenuActivity::MenuAction::READER_OPTIONS:
+      openReaderSettingsDrawer();
+      break;
     case EpubReaderMenuActivity::MenuAction::FOOTNOTES:
     case EpubReaderMenuActivity::MenuAction::DISPLAY_QR:
     case EpubReaderMenuActivity::MenuAction::DICTIONARY:
     case EpubReaderMenuActivity::MenuAction::CLIP_TEXT:
     case EpubReaderMenuActivity::MenuAction::CLIPPINGS:
+      if (xtc) {
+        startActivityForResult(
+            std::make_unique<EpubReaderClippingListActivity>(renderer, mappedInput, xtc->getPath(), xtc->getTitle()),
+            nullptr);
+      }
+      break;
     case EpubReaderMenuActivity::MenuAction::ROTATE_SCREEN:
       break;
   }
@@ -478,7 +826,7 @@ void XtcReaderActivity::executeQuickAction(const int actionValue) {
       break;
     case QuickActions::ActionId::ToggleDarkMode:
       SETTINGS.readerDarkMode = SETTINGS.readerDarkMode ? 0 : 1;
-      SETTINGS.saveToFile();
+      ReaderPersonalizationStore::saveCurrent();
       pagesUntilFullRefresh = 1;
       requestUpdate();
       break;
@@ -486,18 +834,11 @@ void XtcReaderActivity::executeQuickAction(const int actionValue) {
       toggleCurrentBookmark();
       break;
     case QuickActions::ActionId::ReaderOptions:
-      startActivityForResult(
-          std::make_unique<TextSettingsActivity>(renderer, mappedInput, &sdFontSystem.registry(),
-                                                 TextSettingsActivity::Tab::Size),
-          [this](const ActivityResult&) {
-            SETTINGS.saveToFile();
-            skipNextButtonCheck = true;
-            requestUpdate();
-          });
+      openReaderSettingsDrawer();
       break;
     case QuickActions::ActionId::Orientation:
       SETTINGS.orientation = static_cast<uint8_t>((SETTINGS.orientation + 1) % CrossPointSettings::ORIENTATION_COUNT);
-      SETTINGS.saveToFile();
+      ReaderPersonalizationStore::saveCurrent();
       ReaderUtils::applyOrientation(renderer, SETTINGS.orientation);
       requestUpdate();
       break;
@@ -593,35 +934,39 @@ void XtcReaderActivity::loop() {
     return;
   }
 
-  static constexpr uint8_t pagesPerMinute[] = {0, 1, 3, 6, 12};
-  const uint8_t turnRate = pagesPerMinute[std::min<uint8_t>(autoTurnOption, 4)];
-  if (turnRate > 0 && currentPage < xtc->getPageCount() && nextAutoTurnMs != 0 &&
-      static_cast<int32_t>(millis() - nextAutoTurnMs) >= 0) {
-    setCurrentPage(currentPage + 1);
-    if (sessionPagesTurned < UINT32_MAX) ++sessionPagesTurned;
-    nextAutoTurnMs = millis() + (60000UL / turnRate);
-    requestUpdate();
-    return;
-  }
-
+  bool shortcutReleased = false;
   if (mappedInput.wasReleased(MappedInputManager::Button::Power) && longPowerShortcutFired) {
     longPowerShortcutFired = false;
-    return;
+    shortcutReleased = true;
   }
+  if (mappedInput.wasReleased(MappedInputManager::Button::Confirm) && darkShortcutFired) {
+    darkShortcutFired = false;
+    shortcutReleased = true;
+  }
+  if (shortcutReleased && !readerSettingsDrawerOpen) return;
+
+  if (readerSettingsDrawerOpen && handleReaderSettingsDrawerInput()) return;
+
+  const uint8_t turnRate = reader_auto_page_turn::pagesPerMinute(autoTurnOption);
+  if (turnRate > 0 && currentPage < xtc->getPageCount() &&
+      reader_auto_page_turn::deadlineReached(millis(), nextAutoTurnMs)) {
+    if (mappedInput.wasAnyPressed() || mappedInput.wasAnyReleased()) {
+      nextAutoTurnMs = reader_auto_page_turn::nextDeadline(static_cast<uint32_t>(millis()), autoTurnOption);
+    } else {
+      setCurrentPage(currentPage + 1);
+      if (sessionPagesTurned < UINT32_MAX) ++sessionPagesTurned;
+      nextAutoTurnMs = reader_auto_page_turn::nextDeadline(static_cast<uint32_t>(millis()), autoTurnOption);
+      requestUpdate();
+      return;
+    }
+  }
+
   if (SETTINGS.longPwrBtn != CrossPointSettings::LP_PWR_SLEEP &&
       SETTINGS.longPwrBtn != CrossPointSettings::LP_PWR_IGNORE && gpio.isPressed(HalGPIO::BTN_POWER) &&
       gpio.getPowerButtonHeldTime() >= ReaderUtils::GO_HOME_MS && !longPowerShortcutFired) {
     longPowerShortcutFired = true;
     if (SETTINGS.longPwrBtn == CrossPointSettings::LP_PWR_READER_OPTIONS) {
-      startActivityForResult(std::make_unique<TextSettingsActivity>(renderer, mappedInput, &sdFontSystem.registry(),
-                                                                    TextSettingsActivity::Tab::Size),
-                             [this](const ActivityResult&) {
-                               SETTINGS.saveToFile();
-                               darkShortcutFired = false;
-                               longPowerShortcutFired = false;
-                               skipNextButtonCheck = true;
-                               requestUpdate();
-                             });
+      openReaderSettingsDrawer();
     } else if (SETTINGS.longPwrBtn == CrossPointSettings::LP_PWR_READING_STATS) {
       startActivityForResult(std::make_unique<ReadingStatsActivity>(renderer, mappedInput, xtc->getPath()),
                              [this](const ActivityResult&) { requestUpdate(); });
@@ -630,7 +975,7 @@ void XtcReaderActivity::loop() {
       ScreenshotUtil::takeScreenshot(renderer);
     } else if (SETTINGS.longPwrBtn == CrossPointSettings::LP_PWR_DARK_MODE) {
       SETTINGS.readerDarkMode = SETTINGS.readerDarkMode ? 0 : 1;
-      SETTINGS.saveToFile();
+      ReaderPersonalizationStore::saveCurrent();
       pagesUntilFullRefresh = 1;
       darkShortcutFired = true;
       requestUpdate();
@@ -640,30 +985,18 @@ void XtcReaderActivity::loop() {
     return;
   }
 
-  if (mappedInput.wasReleased(MappedInputManager::Button::Confirm) && darkShortcutFired) {
-    darkShortcutFired = false;
-    return;
-  }
   if (SETTINGS.longPressMenuFunction == CrossPointSettings::LP_MENU_READER_OPTIONS &&
       mappedInput.isPressed(MappedInputManager::Button::Confirm) &&
       mappedInput.getHeldTime() >= ReaderUtils::BOOKMARK_HOLD_MS && !darkShortcutFired) {
     darkShortcutFired = true;
-    startActivityForResult(std::make_unique<TextSettingsActivity>(renderer, mappedInput, &sdFontSystem.registry(),
-                                                                  TextSettingsActivity::Tab::Size),
-                           [this](const ActivityResult&) {
-                             SETTINGS.saveToFile();
-                             darkShortcutFired = false;
-                             longPowerShortcutFired = false;
-                             skipNextButtonCheck = true;
-                             requestUpdate();
-                           });
+    openReaderSettingsDrawer();
     return;
   }
   if (SETTINGS.longPressMenuFunction == CrossPointSettings::LP_MENU_DARK_MODE &&
       mappedInput.isPressed(MappedInputManager::Button::Confirm) &&
       mappedInput.getHeldTime() >= ReaderUtils::BOOKMARK_HOLD_MS && !darkShortcutFired) {
     SETTINGS.readerDarkMode = SETTINGS.readerDarkMode ? 0 : 1;
-    SETTINGS.saveToFile();
+    ReaderPersonalizationStore::saveCurrent();
     pagesUntilFullRefresh = 1;
     darkShortcutFired = true;
     requestUpdate();
@@ -789,7 +1122,7 @@ void XtcReaderActivity::loop() {
                                ? static_cast<uint8_t>((SETTINGS.orientation - 1 + CrossPointSettings::ORIENTATION_COUNT) %
                                                       CrossPointSettings::ORIENTATION_COUNT)
                                : static_cast<uint8_t>((SETTINGS.orientation + 1) % CrossPointSettings::ORIENTATION_COUNT);
-    SETTINGS.saveToFile();
+    ReaderPersonalizationStore::saveCurrent();
     ReaderUtils::applyOrientation(renderer, SETTINGS.orientation);
     requestUpdate();
     return;
@@ -797,7 +1130,7 @@ void XtcReaderActivity::loop() {
   if (!fromTilt && !fromSide && longPressBehavior == CrossPointSettings::CHANGE_FONT_SIZE &&
       heldMs > ReaderUtils::SKIP_HOLD_MS) {
     SETTINGS.fontSize = static_cast<uint8_t>((SETTINGS.fontSize + 1) % CrossPointSettings::FONT_SIZE_COUNT);
-    SETTINGS.saveToFile();
+    ReaderPersonalizationStore::saveCurrent();
     requestUpdate();
     return;
   }
@@ -860,12 +1193,19 @@ void XtcReaderActivity::render(RenderLock&&) {
     return;
   }
 
+  if (readerSettingsDrawerOpen && readerSettingsDrawerOnlyRedraw) {
+    readerSettingsDrawerOnlyRedraw = false;
+    renderReaderSettingsDrawer();
+    renderer.displayBuffer(HalDisplay::FAST_REFRESH);
+    return;
+  }
+
   renderPage();
   saveProgress();
 }
 
-XtcReaderActivity::StatusBarInfo XtcReaderActivity::getStatusBarInfo() const {
-  const auto sb = SETTINGS.statusBarSpec();
+XtcReaderActivity::StatusBarInfo XtcReaderActivity::getStatusBarInfo(const bool topPosition) const {
+  const auto sb = SETTINGS.statusBarSpecForEdge(topPosition);
   const int bookPageCount = static_cast<int>(xtc->getPageCount());
   const int bookPage = static_cast<int>(currentPage) + 1;
   std::string title = sb.titleMode == CrossPointSettings::STATUS_BAR_TITLE::BOOK_TITLE ? xtc->getTitle() : "";
@@ -893,15 +1233,17 @@ XtcReaderActivity::StatusBarInfo XtcReaderActivity::getStatusBarInfo() const {
 
 void XtcReaderActivity::renderStatusBarOverlay(const StatusBarOverlayPosition position) const {
   const auto sb = SETTINGS.statusBarSpec();
-  const bool drawBottom = sb.xtcMode == CrossPointSettings::XTC_STATUS_BAR_MODE::XTC_STATUS_BAR_BOTTOM &&
+  const bool drawBottom = (sb.xtcMode == CrossPointSettings::XTC_STATUS_BAR_MODE::XTC_STATUS_BAR_BOTTOM ||
+                           sb.xtcMode == CrossPointSettings::XTC_STATUS_BAR_MODE::XTC_STATUS_BAR_BOTH) &&
                           position == StatusBarOverlayPosition::Bottom;
-  const bool drawTop = sb.xtcMode == CrossPointSettings::XTC_STATUS_BAR_MODE::XTC_STATUS_BAR_TOP &&
+  const bool drawTop = (sb.xtcMode == CrossPointSettings::XTC_STATUS_BAR_MODE::XTC_STATUS_BAR_TOP ||
+                        sb.xtcMode == CrossPointSettings::XTC_STATUS_BAR_MODE::XTC_STATUS_BAR_BOTH) &&
                        position == StatusBarOverlayPosition::Top;
   if (!drawBottom && !drawTop) {
     return;
   }
 
-  const int statusBarHeight = UITheme::getInstance().getStatusBarHeight();
+  const int statusBarHeight = UITheme::getStatusBarHeightForEdge(position == StatusBarOverlayPosition::Top);
   if (statusBarHeight <= 0) {
     return;
   }
@@ -931,8 +1273,10 @@ void XtcReaderActivity::renderStatusBarOverlay(const StatusBarOverlayPosition po
   const int pageCount = static_cast<int>(xtc->getPageCount());
   const int displayPage = static_cast<int>(currentPage) + 1;
   const float progress = pageCount > 0 ? (static_cast<float>(displayPage) * 100.0f) / pageCount : 0.0f;
-  const auto pageInfo = getStatusBarInfo();
-  GUI.drawStatusBar(renderer, progress, pageInfo.currentPage, pageInfo.pageCount, pageInfo.title, paddingBottom);
+  const bool topPosition = position == StatusBarOverlayPosition::Top;
+  const auto pageInfo = getStatusBarInfo(topPosition);
+  GUI.drawStatusBar(renderer, progress, pageInfo.currentPage, pageInfo.pageCount, pageInfo.title, paddingBottom, 0,
+                    true, false, false, false, topPosition);
 }
 
 void XtcReaderActivity::renderPage() {
@@ -1107,11 +1451,16 @@ void XtcReaderActivity::renderPage() {
     return;
   }
 
-  if (SETTINGS.statusBarSpec().xtcMode == CrossPointSettings::XTC_STATUS_BAR_MODE::XTC_STATUS_BAR_TOP) {
+  const auto statusMode = SETTINGS.statusBarSpec().xtcMode;
+  if (statusMode == CrossPointSettings::XTC_STATUS_BAR_MODE::XTC_STATUS_BAR_TOP ||
+      statusMode == CrossPointSettings::XTC_STATUS_BAR_MODE::XTC_STATUS_BAR_BOTH) {
     renderStatusBarOverlay(StatusBarOverlayPosition::Top);
-  } else {
+  }
+  if (statusMode == CrossPointSettings::XTC_STATUS_BAR_MODE::XTC_STATUS_BAR_BOTTOM ||
+      statusMode == CrossPointSettings::XTC_STATUS_BAR_MODE::XTC_STATUS_BAR_BOTH) {
     renderStatusBarOverlay(StatusBarOverlayPosition::Bottom);
   }
+  renderReaderSettingsDrawer();
   ReaderUtils::displayWithRefreshCycle(renderer, pagesUntilFullRefresh);
   LOG_DBG("XTR", "Rendered page %lu/%lu (%u-bit)", currentPage + 1, xtc->getPageCount(), bitDepth);
 }

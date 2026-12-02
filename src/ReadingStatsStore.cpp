@@ -42,7 +42,9 @@ void ReadingStatsStore::toJson(JsonDocument& doc) const {
 bool ReadingStatsStore::fromJson(JsonVariantConst doc) {
   days.clear();
   JsonArrayConst array = doc["days"].as<JsonArrayConst>();
-  days.reserve(std::min(array.size(), MAX_DAYS));
+  // Keep the undated aggregate alongside the full dated retention window.
+  days.reserve(std::min(array.size(), MAX_DAYS + 1));
+  size_t datedCount = 0;
   for (JsonObjectConst item : array) {
     ReadingDayStat day;
     day.dateKey = item["date"] | 0;
@@ -50,8 +52,40 @@ bool ReadingStatsStore::fromJson(JsonVariantConst doc) {
     day.sessions = item["sessions"] | 0;
     day.pagesTurned = item["pages"] | 0;
     if (day.seconds == 0 && day.sessions == 0 && day.pagesTurned == 0) continue;
+
+    const auto existing = std::find_if(days.begin(), days.end(), [&](const ReadingDayStat& saved) {
+      return saved.dateKey == day.dateKey;
+    });
+    if (existing != days.end()) {
+      existing->seconds += std::min(day.seconds, UINT32_MAX - existing->seconds);
+      existing->sessions = static_cast<uint16_t>(
+          std::min<uint32_t>(UINT16_MAX, static_cast<uint32_t>(existing->sessions) + day.sessions));
+      existing->pagesTurned += std::min(day.pagesTurned, UINT32_MAX - existing->pagesTurned);
+      continue;
+    }
+
+    if (day.dateKey != 0 && datedCount >= MAX_DAYS) {
+      const auto oldest = std::min_element(days.begin(), days.end(), [](const ReadingDayStat& left,
+                                                                       const ReadingDayStat& right) {
+        if ((left.dateKey == 0) != (right.dateKey == 0)) return left.dateKey != 0;
+        return left.dateKey < right.dateKey;
+      });
+      if (oldest != days.end() && oldest->dateKey != 0 && day.dateKey > oldest->dateKey) {
+        *oldest = day;
+      }
+      continue;
+    }
+    if (day.dateKey == 0 && days.size() >= MAX_DAYS + 1) {
+      const auto oldest = std::min_element(days.begin(), days.end(), [](const ReadingDayStat& left,
+                                                                       const ReadingDayStat& right) {
+        if ((left.dateKey == 0) != (right.dateKey == 0)) return left.dateKey != 0;
+        return left.dateKey < right.dateKey;
+      });
+      if (oldest != days.end() && oldest->dateKey != 0) *oldest = day;
+      continue;
+    }
     days.push_back(day);
-    if (days.size() >= MAX_DAYS) break;
+    if (day.dateKey != 0) ++datedCount;
   }
   std::sort(days.begin(), days.end(), [](const ReadingDayStat& a, const ReadingDayStat& b) {
     return a.dateKey < b.dateKey;
@@ -66,7 +100,24 @@ void ReadingStatsStore::recordSession(const uint32_t dateKey, const uint32_t ela
   auto it = std::find_if(days.begin(), days.end(),
                          [&](const ReadingDayStat& day) { return day.dateKey == dateKey; });
   if (it == days.end()) {
-    if (days.size() >= MAX_DAYS) days.erase(days.begin());
+    const size_t datedCount = static_cast<size_t>(std::count_if(days.begin(), days.end(), [](const ReadingDayStat& day) {
+      return day.dateKey != 0;
+    }));
+    if (dateKey != 0 && datedCount >= MAX_DAYS) {
+      const auto oldest = std::min_element(days.begin(), days.end(), [](const ReadingDayStat& left,
+                                                                       const ReadingDayStat& right) {
+        if ((left.dateKey == 0) != (right.dateKey == 0)) return left.dateKey != 0;
+        return left.dateKey < right.dateKey;
+      });
+      if (oldest != days.end() && oldest->dateKey != 0) days.erase(oldest);
+    } else if (dateKey == 0 && days.size() >= MAX_DAYS + 1) {
+      const auto oldest = std::min_element(days.begin(), days.end(), [](const ReadingDayStat& left,
+                                                                       const ReadingDayStat& right) {
+        if ((left.dateKey == 0) != (right.dateKey == 0)) return left.dateKey != 0;
+        return left.dateKey < right.dateKey;
+      });
+      if (oldest != days.end() && oldest->dateKey != 0) days.erase(oldest);
+    }
     days.push_back(ReadingDayStat{dateKey, 0, 0, 0});
     it = std::prev(days.end());
   }

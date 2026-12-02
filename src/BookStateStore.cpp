@@ -1,10 +1,13 @@
 #include "BookStateStore.h"
 
 #include <algorithm>
+#include <limits>
 
 #include "HalClock.h"
 #include "Logging.h"
+#include "BookReviewStore.h"
 #include "util/StatisticsDate.h"
+#include "sync/SyncPending.h"
 
 namespace {
 std::string boundedReview(const std::string& review) {
@@ -31,12 +34,20 @@ void BookStateStore::toJson(JsonDocument& doc) const {
     item["pagesTurned"] = book.pagesTurned;
     item["rating"] = book.rating;
     if (book.favorite) item["favorite"] = true;
-    if (!book.review.empty()) item["review"] = book.review;
+    const auto legacy = std::find_if(legacyReviewFallback.begin(), legacyReviewFallback.end(),
+                                     [&](const BookReviewFallback& entry) { return entry.path == book.path; });
+    if (legacy != legacyReviewFallback.end() && !legacy->review.empty()) item["review"] = legacy->review;
   }
 }
 
 bool BookStateStore::fromJson(JsonVariantConst doc) {
+  std::vector<BookReviewFallback> legacyReviews;
+  std::vector<BookReviewFallback> unconvertedReviews;
   books.clear();
+  legacyReviewFallback.clear();
+  cachedReviewPath.clear();
+  cachedReview.clear();
+  cachedReviewLoaded = false;
   JsonArrayConst array = doc["books"].as<JsonArrayConst>();
   books.reserve(std::min<size_t>(array.size(), 128));
   for (JsonObjectConst item : array) {
@@ -55,9 +66,19 @@ bool BookStateStore::fromJson(JsonVariantConst doc) {
     state.rating = std::min<uint8_t>(item["rating"] | 0, 5);
     state.favorite = item["favorite"] | false;
     const char* review = item["review"] | "";
-    state.review = boundedReview(review);
+    if (review[0] != '\0') legacyReviews.push_back({state.path, boundedReview(review)});
     books.push_back(std::move(state));
   }
+
+  bool migratedAllReviews = true;
+  for (const auto& legacy : legacyReviews) {
+    if (!BookReviewStore::save(legacy.path, legacy.review)) {
+      migratedAllReviews = false;
+      unconvertedReviews.push_back(legacy);
+    }
+  }
+  legacyReviewFallback.swap(unconvertedReviews);
+  if (!legacyReviews.empty() && migratedAllReviews) requestResave();
   return true;
 }
 
@@ -72,6 +93,44 @@ BookState& BookStateStore::ensure(const std::string& path) {
 const BookState* BookStateStore::find(const std::string& path) const {
   const auto it = std::find_if(books.begin(), books.end(), [&](const BookState& state) { return state.path == path; });
   return it == books.end() ? nullptr : &*it;
+}
+
+BookStateStatistics BookStateStore::getStatistics() const {
+  BookStateStatistics totals;
+  constexpr uint32_t maximum = std::numeric_limits<uint32_t>::max();
+  const auto addSaturated = [maximum](uint32_t& total, const uint32_t value) {
+    total = value > maximum - total ? maximum : total + value;
+  };
+  for (const BookState& book : books) {
+    addSaturated(totals.readingSeconds, book.readingSeconds);
+    addSaturated(totals.readingSessions, book.readingSessions);
+    addSaturated(totals.pagesTurned, book.pagesTurned);
+    if (book.rating > 0) {
+      addSaturated(totals.ratingPoints, book.rating);
+      addSaturated(totals.ratedBooks, 1);
+    }
+    if (book.favorite) addSaturated(totals.favoriteBooks, 1);
+  }
+  return totals;
+}
+
+const std::string& BookStateStore::getReview(const std::string& path) const {
+  static const std::string empty;
+  if (path.empty()) return empty;
+  if (cachedReviewLoaded && cachedReviewPath == path) return cachedReview;
+
+  cachedReviewPath = path;
+  cachedReview.clear();
+  const auto legacy = std::find_if(legacyReviewFallback.begin(), legacyReviewFallback.end(),
+                                   [&](const BookReviewFallback& entry) { return entry.path == path; });
+  if (legacy != legacyReviewFallback.end()) {
+    cachedReview = legacy->review;
+  } else if (!BookReviewStore::load(path, cachedReview)) {
+    LOG_ERR("BST", "Failed to load personal book review: %s", path.c_str());
+    cachedReview.clear();
+  }
+  cachedReviewLoaded = true;
+  return cachedReview;
 }
 
 void BookStateStore::recordReading(const std::string& path, const uint8_t progress, const uint32_t elapsedSeconds,
@@ -108,7 +167,14 @@ void BookStateStore::recordReading(const std::string& path, const uint8_t progre
                        oldLastOpenedDate != state.lastOpenedDate || oldReadingSeconds != state.readingSeconds ||
                        oldReadingSessions != state.readingSessions || oldPagesTurned != state.pagesTurned ||
                        oldRating != state.rating;
-  if (changed && !saveToFile()) LOG_ERR("BST", "Failed to save reading state");
+  if (changed) {
+    if (!saveToFile()) {
+      LOG_ERR("BST", "Failed to save reading state");
+    } else {
+      // Stats enter the outbox only after the local book state is durable.
+      SyncPending::mark(path, SyncPending::STATS_BIT);
+    }
+  }
 }
 
 bool BookStateStore::updateEditable(const std::string& path, const BookStatus status, const uint8_t progress,
@@ -191,19 +257,18 @@ bool BookStateStore::updateFavorite(const std::string& path, const bool favorite
 bool BookStateStore::updateReview(const std::string& path, const std::string& review) {
   if (path.empty()) return false;
   const std::string bounded = boundedReview(review);
-  const BookState* existing = find(path);
-  const bool hadState = existing != nullptr;
-  if (!hadState && bounded.empty()) return true;
-  const std::string previousReview = existing ? existing->review : std::string{};
-  BookState& state = ensure(path);
-  if (state.review == bounded) return true;
-  state.review = bounded;
-  if (!saveToFile()) {
-    if (hadState) state.review = previousReview;
-    else books.pop_back();
+  if (getReview(path) == bounded) return true;
+  if (!BookReviewStore::save(path, bounded)) {
     LOG_ERR("BST", "Failed to save personal book review: %s", path.c_str());
     return false;
   }
+  legacyReviewFallback.erase(
+      std::remove_if(legacyReviewFallback.begin(), legacyReviewFallback.end(),
+                     [&](const BookReviewFallback& entry) { return entry.path == path; }),
+      legacyReviewFallback.end());
+  cachedReviewPath = path;
+  cachedReview = bounded;
+  cachedReviewLoaded = true;
   return true;
 }
 
@@ -236,7 +301,6 @@ bool BookStateStore::reset(const std::string& path) {
   state.path = path;
   state.rating = previous.rating;
   state.favorite = previous.favorite;
-  state.review = previous.review;
   if (saveToFile()) return true;
 
   const auto updated = std::find_if(books.begin(), books.end(), [&](const BookState& item) {
@@ -255,21 +319,47 @@ bool BookStateStore::reset(const std::string& path) {
 
 bool BookStateStore::removeByPath(const std::string& path) {
   const auto it = std::find_if(books.begin(), books.end(), [&](const BookState& state) { return state.path == path; });
-  if (it == books.end()) return true;
-  books.erase(it);
-  if (!saveToFile()) {
-    LOG_ERR("BST", "Failed to persist removed book state: %s", path.c_str());
-    return false;
+  if (it != books.end()) {
+    const BookState previous = *it;
+    books.erase(it);
+    if (!saveToFile()) {
+      books.push_back(previous);
+      LOG_ERR("BST", "Failed to persist removed book state: %s", path.c_str());
+      return false;
+    }
   }
+  legacyReviewFallback.erase(
+      std::remove_if(legacyReviewFallback.begin(), legacyReviewFallback.end(),
+                     [&](const BookReviewFallback& entry) { return entry.path == path; }),
+      legacyReviewFallback.end());
+  if (cachedReviewLoaded && cachedReviewPath == path) {
+    cachedReviewPath.clear();
+    cachedReview.clear();
+    cachedReviewLoaded = false;
+  }
+  if (!BookReviewStore::remove(path)) LOG_ERR("BST", "Could not remove personal review: %s", path.c_str());
   return true;
 }
 
 bool BookStateStore::clearAll() {
   if (books.empty()) return true;
+  std::vector<std::string> paths;
+  paths.reserve(books.size());
+  for (const auto& book : books) paths.push_back(book.path);
+  for (const auto& review : legacyReviewFallback) {
+    if (std::find(paths.begin(), paths.end(), review.path) == paths.end()) paths.push_back(review.path);
+  }
   books.clear();
   if (!saveToFile()) {
     LOG_ERR("BST", "Failed to persist cleared book states");
     return false;
+  }
+  legacyReviewFallback.clear();
+  cachedReviewPath.clear();
+  cachedReview.clear();
+  cachedReviewLoaded = false;
+  for (const auto& path : paths) {
+    if (!BookReviewStore::remove(path)) LOG_ERR("BST", "Could not remove personal review: %s", path.c_str());
   }
   return true;
 }
@@ -277,6 +367,19 @@ bool BookStateStore::clearAll() {
 void BookStateStore::updatePath(const std::string& oldPath, const std::string& newPath) {
   auto it = std::find_if(books.begin(), books.end(), [&](const BookState& state) { return state.path == oldPath; });
   if (it == books.end()) return;
+  const BookState previous = *it;
   it->path = newPath;
-  saveToFile();
+  if (!saveToFile()) {
+    it->path = previous.path;
+    return;
+  }
+  if (!BookReviewStore::move(oldPath, newPath)) {
+    LOG_ERR("BST", "Could not move personal review from %s", oldPath.c_str());
+  }
+  for (auto& review : legacyReviewFallback) {
+    if (review.path == oldPath) review.path = newPath;
+  }
+  if (cachedReviewLoaded && cachedReviewPath == oldPath) {
+    cachedReviewPath = newPath;
+  }
 }

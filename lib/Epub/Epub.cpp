@@ -23,6 +23,9 @@ namespace {
 constexpr size_t MAX_CONTAINER_XML_BYTES = 64u * 1024u;
 constexpr size_t MAX_CONTENT_OPF_BYTES = 512u * 1024u;
 constexpr size_t MAX_GUIDE_COVER_PAGE_BYTES = 256u * 1024u;
+constexpr size_t MAX_PACKAGED_THUMBNAIL_BYTES = 256u * 1024u;
+constexpr size_t MAX_COVER_SOURCE_BYTES = 3u * 1024u * 1024u;
+constexpr char PACKAGED_THUMBNAIL_PATH[] = "META-INF/thumbnail.jpg";
 
 bool writeRecoveredNavChunk(void* context, const uint8_t* data, const size_t size) {
   auto* parser = static_cast<TocNavParser*>(context);
@@ -691,20 +694,38 @@ std::string Epub::getCoverBmpPath(bool cropped) const {
 
 size_t Epub::getCoverImageSize() const {
   const auto* metadata = activeMetadata();
-  if (!metadata || metadata->coverItemHref.empty()) return 0;
+  if (!metadata) return 0;
+  // A packaged thumbnail is the preferred shelf source. Its strict size cap
+  // lets the library skip inflation and decoding of a much larger cover.
+  if (probePackagedThumbnail()) return packagedThumbnailSize;
+  if (metadata->coverItemHref.empty()) return 0;
   size_t size = 0;
   return getItemSize(metadata->coverItemHref, &size) ? size : 0;
 }
 
 bool Epub::hasCoverImageReference() const {
   const auto* metadata = activeMetadata();
-  return metadata && !metadata->coverItemHref.empty();
+  return metadata && (!metadata->coverItemHref.empty() || probePackagedThumbnail());
 }
 
 bool Epub::supportsThumbnailSource() const {
   const auto* metadata = activeMetadata();
-  if (!metadata || metadata->coverItemHref.empty()) return false;
-  return FsHelpers::hasJpgExtension(metadata->coverItemHref) || FsHelpers::hasPngExtension(metadata->coverItemHref);
+  if (!metadata) return false;
+  if (!metadata->coverItemHref.empty() &&
+      (FsHelpers::hasJpgExtension(metadata->coverItemHref) || FsHelpers::hasPngExtension(metadata->coverItemHref))) {
+    return true;
+  }
+  return probePackagedThumbnail();
+}
+
+bool Epub::probePackagedThumbnail() const {
+  if (packagedThumbnailChecked) return packagedThumbnailAvailable;
+  packagedThumbnailChecked = true;
+  size_t size = 0;
+  packagedThumbnailAvailable = getItemSize(PACKAGED_THUMBNAIL_PATH, &size) && size > 0 &&
+                               size <= MAX_PACKAGED_THUMBNAIL_BYTES;
+  packagedThumbnailSize = packagedThumbnailAvailable ? size : 0;
+  return packagedThumbnailAvailable;
 }
 
 bool Epub::generateCoverBmp(bool cropped) const {
@@ -822,6 +843,37 @@ bool Epub::generateThumbBmp(int height) const {
   if (!metadata) {
     LOG_ERR("EBP", "Cannot generate thumb BMP, cache not loaded");
     return false;
+  }
+
+  // INX Pro's desktop packer stores a display-sized thumbnail at the EPUB
+  // root. Stream that bounded JPEG straight to the existing 1-bit converter;
+  // do not inflate a full-resolution cover into RAM first.
+  if (probePackagedThumbnail()) {
+    const std::string packagedPath = getCachePath() + "/.packaged-thumbnail.jpg";
+    const std::string destination = getThumbBmpPath(height);
+    HalFile packagedJpeg;
+    bool converted = false;
+    bool closed = false;
+    if (extractItemToFile(PACKAGED_THUMBNAIL_PATH, packagedPath) &&
+        Storage.openFileForRead("EBP", packagedPath, packagedJpeg)) {
+      HalFile thumbBmp;
+      if (Storage.openFileForWrite("EBP", destination, thumbBmp)) {
+        const int targetWidth = height * 0.6;
+        converted = JpegToBmpConverter::jpegFileTo1BitBmpStreamWithSize(
+            packagedJpeg, thumbBmp, targetWidth, height);
+        packagedJpeg.close();
+        closed = thumbBmp.close();
+      } else {
+        packagedJpeg.close();
+      }
+    }
+    Storage.remove(packagedPath.c_str());
+    if (converted && closed && validThumbnail(destination)) {
+      LOG_DBG("EBP", "Generated 1-bit thumb BMP from packaged EPUB thumbnail");
+      return true;
+    }
+    Storage.remove(destination.c_str());
+    LOG_INF("EBP", "Packaged EPUB thumbnail was unusable; trying the embedded cover");
   }
 
   const auto coverImageHref = metadata->coverItemHref;

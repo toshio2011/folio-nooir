@@ -38,6 +38,10 @@ class UITheme {
   static void getCoverThumbPath(const std::string& coverBmpPath, int coverHeight, std::string& destination);
   static UIIcon getFileIcon(const std::string& filename);
   static int getStatusBarHeight();
+  static int getStatusBarHeightForEdge(bool topPosition);
+  static int getTopStatusBarHeight();
+  static int getBottomStatusBarHeight();
+  static int getReaderStatusBarsHeight();
   static int getProgressBarHeight();
 
  private:

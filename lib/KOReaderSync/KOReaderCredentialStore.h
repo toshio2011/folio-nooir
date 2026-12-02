@@ -32,6 +32,9 @@ class KOReaderCredentialStore : public PersistableStore<KOReaderCredentialStore>
   std::string deviceName = "Folio Nooir X4";                      // Name shown to other sync clients
   DocumentMatchMethod matchMethod = DocumentMatchMethod::FILENAME;  // Default to filename for compatibility
   bool sendMetadata = false;                                        // Send document metadata with progress sync
+  // CrossPoint stats and clipping uploads are independent and explicitly opt-in.
+  bool syncStats = false;
+  bool syncClippings = false;
   KOReaderSyncBehavior syncBehavior = KOReaderSyncBehavior::SMART;
 
   // Private constructor for singleton
@@ -86,6 +89,10 @@ class KOReaderCredentialStore : public PersistableStore<KOReaderCredentialStore>
   // Sync behavior
   void setSyncBehavior(KOReaderSyncBehavior behavior);
   KOReaderSyncBehavior getSyncBehavior() const { return syncBehavior; }
+  void setSyncStats(bool enabled);
+  bool getSyncStats() const { return syncStats; }
+  void setSyncClippings(bool enabled);
+  bool getSyncClippings() const { return syncClippings; }
 };
 
 // Helper macro to access credential store

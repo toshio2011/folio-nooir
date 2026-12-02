@@ -1,0 +1,13 @@
+add_executable(reader_settings_drawer_test ReaderSettingsDrawerModelTest.cpp)
+target_link_libraries(reader_settings_drawer_test PRIVATE crosspoint_test_common GTest::gtest_main)
+
+add_executable(txt_reader_settings_drawer_test TxtReaderSettingsDrawerModelTest.cpp)
+target_link_libraries(txt_reader_settings_drawer_test PRIVATE crosspoint_test_common GTest::gtest_main)
+
+add_executable(xtc_reader_settings_drawer_test XtcReaderSettingsDrawerModelTest.cpp)
+target_link_libraries(xtc_reader_settings_drawer_test PRIVATE crosspoint_test_common GTest::gtest_main)
+
+include(GoogleTest)
+gtest_discover_tests(reader_settings_drawer_test)
+gtest_discover_tests(txt_reader_settings_drawer_test)
+gtest_discover_tests(xtc_reader_settings_drawer_test)

@@ -17,8 +17,14 @@
 
 class FolioLibraryActivity final : public Activity {
  private:
-  enum class LibraryFilter : uint8_t { All = 0, Reading, Unread, OnHold, Finished, Favorites };
-  enum class LibrarySort : uint8_t { FileOrder = 0, TitleAscending, TitleDescending };
+  enum class LibraryFilter : uint8_t { All = 0, Reading, Unread, OnHold, Finished, Favorites, Tag, Collection };
+  enum class LibrarySort : uint8_t {
+    FileOrder = 0,
+    TitleAscending,
+    TitleDescending,
+    AuthorAscending,
+    SeriesAscending
+  };
 
   struct Preview {
     size_t fileIndex = SIZE_MAX;
@@ -76,10 +82,19 @@ class FolioLibraryActivity final : public Activity {
   bool recursiveSearchNoResults = false;
   unsigned long recursiveSearchNoResultsUntilMs = 0;
   std::vector<std::string> allFiles;
-  std::vector<std::string> files;
+  // Filtered/sorted rows are indexes into allFiles. Keeping a second copy of
+  // every filename nearly doubled library-list heap use on larger SD cards.
+  std::vector<size_t> files;
+  HalFile libraryScanDirectory;
+  bool libraryScanDirectoryOpen = false;
+  bool libraryScanActive = false;
+  uint32_t libraryScanScannedEntries = 0;
+  std::string pendingLibrarySelection;
   size_t allFilesStringCapacityBytes = 0;
-  size_t filesStringCapacityBytes = 0;
   LibraryFilter libraryFilter = LibraryFilter::All;
+  std::string selectedLibraryFilterValue;
+  std::vector<LibraryFilter> libraryFilterMenuTypes;
+  std::vector<std::string> libraryFilterMenuValues;
   LibrarySort librarySort = LibrarySort::FileOrder;
   std::unique_ptr<char[]> fileNameBuffer;
   std::array<Preview, PAGE_SIZE> previews;
@@ -145,7 +160,9 @@ class FolioLibraryActivity final : public Activity {
   bool swallowBackRelease = false;
 
   void loadFiles();
+  void processLibraryScan();
   void applyLibraryFilter();
+  const std::string& visibleFileAt(size_t index) const;
   void resetPreviews();
   void loadNextPreview();
   static RetrieveCacheStatus inspectRetrieveCache(const std::string& path);
@@ -176,8 +193,8 @@ class FolioLibraryActivity final : public Activity {
   void render(RenderLock&&) override;
   // Retrieval/search is active work, not an idle bookshelf. Keep the C3 at
   // full speed and prevent the global sleep timer from firing while it runs.
-  bool skipLoopDelay() override { return retrievingAllBooks || recursiveSearchActive || retrievingMetadata; }
-  bool preventAutoSleep() override { return retrievingAllBooks || recursiveSearchActive || retrievingMetadata; }
+  bool skipLoopDelay() override { return retrievingAllBooks || recursiveSearchActive || retrievingMetadata || libraryScanActive; }
+  bool preventAutoSleep() override { return retrievingAllBooks || recursiveSearchActive || retrievingMetadata || libraryScanActive; }
   bool bluetoothResourceSensitive() const override {
     return retrievingAllBooks || recursiveSearchActive || retrievingMetadata;
   }

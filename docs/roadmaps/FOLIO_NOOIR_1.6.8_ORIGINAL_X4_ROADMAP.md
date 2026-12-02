@@ -57,3 +57,7 @@ Run C++ and Python contracts, exact original-X4 PlatformIO build, artifact/heade
 ## Current 2026-12-01 checkpoint
 
 The preserved 2026-11-30 1.6.8-dev BIN/ELF pair and 719/719 host regression log remain unchanged. The latest host checks passed: Bookish planner 35/35, status geometry 4/4, Web/clipping contracts 9/9, and BookStateStore/metadata/journal 14/14. The current D:-resident source worktree includes additional Reader, resource, library, and personalization implementation, but the new C3 candidate did not compile in today's attempt. The native build hit a cp1252 UnicodeEncodeError and stopped showing progress; it was interrupted cleanly. No new BIN/ELF or physical test is claimed. The exact feature states, logs, dirty-tree boundaries, and continuation steps are in the [2026-12-01 handoff](../milestones/FOLIO_NOOIR_1.6.8_DEV_HANDOFF_2026-12-01.md) and [C3 build investigation](../investigations/FOLIO_NOOIR_1.6.8_C3_NATIVE_BUILD_2026-12-01.md).
+
+## Cloud continuation checkpoint — 2026-12-02
+
+Continue on codex/folio-nooir-1.6.8-development. Use docs/cloud/FOLIO_NOOIR_1.6.8_CLOUD_BUILD.md for pinned setup and the CrossInk enhancement checklist as feature tracker. The branch workflow runs host regression, then Original-X4 C3 compilation. Local BIN/ELF pairs, historical 719/719 evidence, screenshots, SD-card fixtures, caches, and cleanup manifests remain preserved outside the source commit. Cloud and physical validation are pending. No flashing, stable merge, public release, or cross-workstream edits are part of this handoff.

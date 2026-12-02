@@ -20,6 +20,8 @@ struct PreviewKey {
   bool extraParagraphSpacing = false;
   bool focusReading = false;
   bool hyphenation = false;
+  uint8_t wordSpacing = 4;
+  uint8_t characterSpacing = 5;
   bool operator==(const PreviewKey&) const = default;
 };
 

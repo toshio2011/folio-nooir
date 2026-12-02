@@ -18,6 +18,8 @@
 #include "MappedInputManager.h"
 #include "ReaderUtils.h"
 #include "SilentRestart.h"
+#include "sync/SyncIds.h"
+#include "sync/SyncPending.h"
 #include "activities/ActivityManager.h"
 #include "activities/network/WifiSelectionActivity.h"
 #include "ProgressFile.h"
@@ -101,6 +103,8 @@ void KOReaderSyncActivity::saveProgressAndReturn(int spineIndex, int page) {
       requestUpdate(true);
       return;
     }
+    if (KOREADER_STORE.usesCrossPointSyncServer()) SyncIds::recordHex(documentPath, documentHash);
+    SyncPending::clear(documentPath, SyncPending::PROGRESS_BIT);
     returnToReader();
     return;
   }
@@ -117,6 +121,8 @@ void KOReaderSyncActivity::saveProgressAndReturn(int spineIndex, int page) {
     requestUpdate(true);
     return;
   }
+  if (KOREADER_STORE.usesCrossPointSyncServer()) SyncIds::recordHex(documentPath, documentHash);
+  SyncPending::clear(documentPath, SyncPending::PROGRESS_BIT);
   returnToReader();
 }
 
@@ -129,6 +135,8 @@ bool KOReaderSyncActivity::smartSyncEnabled() const {
 void KOReaderSyncActivity::markAutoReturn() { autoReturnAt = millis() + AUTO_RETURN_DELAY_MS; }
 
 void KOReaderSyncActivity::completeAlreadySynced() {
+  if (KOREADER_STORE.usesCrossPointSyncServer()) SyncIds::recordHex(documentPath, documentHash);
+  SyncPending::clear(documentPath, SyncPending::PROGRESS_BIT);
   {
     RenderLock lock(*this);
     state = SYNC_COMPLETE;
@@ -421,6 +429,9 @@ void KOReaderSyncActivity::performUpload() {
     requestUpdate();
     return;
   }
+
+  if (KOREADER_STORE.usesCrossPointSyncServer()) SyncIds::recordHex(documentPath, documentHash);
+  SyncPending::clear(documentPath, SyncPending::PROGRESS_BIT);
 
   {
     RenderLock lock(*this);

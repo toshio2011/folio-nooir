@@ -35,6 +35,7 @@
 #include "BookStateStore.h"
 #include "BookMetadataOverridesStore.h"
 #include "RecentBooksStore.h"
+#include "ReadingJournalStore.h"
 #include "ReadingStatsStore.h"
 #include "BoundedWebChunkWriter.h"
 #include "HalClock.h"
@@ -43,6 +44,7 @@
 #include "SettingsGroups.h"
 #include "WebSettingsApiPolicy.h"
 #include "WebDAVHandler.h"
+#include "WebClippingsHandler.h"
 #include "WebSettingsMemoryPolicy.h"
 #include "WifiCredentialStore.h"
 #include "WeatherStore.h"
@@ -57,6 +59,7 @@
 #include "html/js/jszip_minJs.generated.h"
 #include "util/BookCacheUtils.h"
 #include "util/BookProgressReset.h"
+#include "util/StatisticsDate.h"
 #include <TaskWatchdog.h>
 
 namespace {
@@ -582,6 +585,8 @@ void CrossPointWebServer::begin() {
   server->on("/stats", HTTP_GET, [this] { handleStatsPage(); });
   server->on("/api/stats", HTTP_GET, [this] { handleStatsData(); });
   server->on("/api/stats/export", HTTP_GET, [this] { handleStatsExport(); });
+  server->on("/api/journal", HTTP_GET, [this] { handleGetReadingJournal(); });
+  server->on("/api/journal", HTTP_POST, [this] { handlePostReadingJournal(); });
   server->on("/api/book", HTTP_GET, [this] { handleGetBookInfo(); });
   server->on("/api/book", HTTP_POST, [this] { handlePostBookUpdate(); });
   server->on("/api/files", HTTP_GET, [this] { handleFileListData(); });
@@ -613,8 +618,7 @@ void CrossPointWebServer::begin() {
   server->on("/todo", HTTP_GET, [this] { handleToDoPage(); });
   server->on("/api/todo", HTTP_GET, [this] { handleGetToDo(); });
   server->on("/api/todo", HTTP_POST, [this] { handlePostToDo(); });
-  // WebClippingsHandler remains unregistered for this RC. Its ClipFile-backed
-  // records, reader notes, and /My Clippings.txt export remain unchanged.
+  WebClippingsHandler::registerRoutes(server.get());
 
   // Font management endpoints
   server->on("/fonts", HTTP_GET, [this] { handleFontsPage(); });
@@ -1138,17 +1142,10 @@ void CrossPointWebServer::handleStatsData() const {
   // Older installations already have cumulative per-book counters but do
   // not have the newer day-bucket file yet. Keep those users' totals visible
   // until the aggregate store catches up through the next completed session.
-  uint32_t bookSeconds = 0;
-  uint32_t bookSessions = 0;
-  uint32_t bookPages = 0;
-  for (const auto& book : BOOK_STATES.getBooks()) {
-    bookSeconds += std::min(book.readingSeconds, UINT32_MAX - bookSeconds);
-    bookSessions += std::min<uint32_t>(book.readingSessions, UINT32_MAX - bookSessions);
-    bookPages += std::min(book.pagesTurned, UINT32_MAX - bookPages);
-  }
-  const uint32_t totalSeconds = std::max(bookSeconds, READING_STATS.totalSeconds());
-  const uint32_t totalSessions = std::max(bookSessions, READING_STATS.totalSessions());
-  const uint32_t totalPages = std::max(bookPages, READING_STATS.totalPagesTurned());
+  const BookStateStatistics bookStats = BOOK_STATES.getStatistics();
+  const uint32_t totalSeconds = std::max(bookStats.readingSeconds, READING_STATS.totalSeconds());
+  const uint32_t totalSessions = std::max(bookStats.readingSessions, READING_STATS.totalSessions());
+  const uint32_t totalPages = std::max(bookStats.pagesTurned, READING_STATS.totalPagesTurned());
 
   // Stream rows through a fixed-size writer. This avoids growing a dynamic
   // ArduinoJson arena and a second String while WebServer is already under
@@ -1166,6 +1163,18 @@ void CrossPointWebServer::handleStatsData() const {
   writer.unsignedNumber(totalPages);
   writer.raw(",\"pagesPerMinute\":");
   writer.unsignedNumber(pagesPerMinute);
+  writer.raw(",\"undatedSeconds\":");
+  writer.unsignedNumber(READING_STATS.secondsForDate(0));
+  writer.raw(",\"undatedSessions\":");
+  writer.unsignedNumber(READING_STATS.sessionsForDate(0));
+  writer.raw(",\"undatedPages\":");
+  writer.unsignedNumber(READING_STATS.pagesForDate(0));
+  writer.raw(",\"ratingPoints\":");
+  writer.unsignedNumber(bookStats.ratingPoints);
+  writer.raw(",\"ratedBooks\":");
+  writer.unsignedNumber(bookStats.ratedBooks);
+  writer.raw(",\"favoriteBooks\":");
+  writer.unsignedNumber(bookStats.favoriteBooks);
   writer.raw(",\"streak\":");
   writer.unsignedNumber(READING_STATS.currentStreakDays());
   writer.raw(",\"bestStreak\":");
@@ -1179,8 +1188,13 @@ void CrossPointWebServer::handleStatsData() const {
   writer.raw(",\"days\":[");
 
   const auto& dayRows = READING_STATS.getDays();
-  const size_t firstDay = dayRows.size() > 90 ? dayRows.size() - 90 : 0;
-  for (size_t i = firstDay; i < dayRows.size(); ++i) {
+  const auto firstDatedDay = std::find_if(dayRows.begin(), dayRows.end(), [](const ReadingDayStat& day) {
+    return day.dateKey != 0;
+  });
+  const size_t datedCount = static_cast<size_t>(std::distance(firstDatedDay, dayRows.end()));
+  const size_t firstDay = datedCount > 90 ? datedCount - 90 : 0;
+  for (size_t offset = firstDay; offset < datedCount; ++offset) {
+    const size_t i = static_cast<size_t>(std::distance(dayRows.begin(), firstDatedDay)) + offset;
     if ((i != firstDay && !writer.raw(",")) || !writer.raw("{\"date\":") ||
         !writer.unsignedNumber(dayRows[i].dateKey) || !writer.raw(",\"seconds\":") ||
         !writer.unsignedNumber(dayRows[i].seconds) || !writer.raw(",\"sessions\":") ||
@@ -1218,6 +1232,8 @@ void CrossPointWebServer::handleStatsData() const {
         !writer.raw(",\"pagesTurned\":") || !writer.unsignedNumber(pages) ||
         !writer.raw(",\"pagesPerMinute\":") ||
         !writer.unsignedNumber(seconds == 0 ? 0 : pages / std::max<uint32_t>(1, (seconds + 30) / 60)) ||
+        !writer.raw(",\"rating\":") || !writer.unsignedNumber(state ? state->rating : 0) ||
+        !writer.raw(",\"favorite\":") || !writer.boolean(state && state->favorite) ||
         !writer.raw(",\"startDate\":") || !writer.unsignedNumber(state ? state->startDate : 0) ||
         !writer.raw(",\"finishDate\":") || !writer.unsignedNumber(state ? state->finishDate : 0) ||
         !writer.raw(",\"lastOpenedDate\":") || !writer.unsignedNumber(state ? state->lastOpenedDate : 0) ||
@@ -1252,6 +1268,72 @@ void CrossPointWebServer::handleStatsData() const {
   LOG_DBG("WEB", "[STATS] streamed response free=%lu min=%lu largest=%lu",
           static_cast<unsigned long>(ESP.getFreeHeap()), static_cast<unsigned long>(ESP.getMinFreeHeap()),
           static_cast<unsigned long>(ESP.getMaxAllocHeap()));
+}
+
+void CrossPointWebServer::handleGetReadingJournal() const {
+  if (!server->hasArg("date")) {
+    server->send(400, "application/json", "{\"error\":\"Missing date\"}");
+    return;
+  }
+  const String rawDate = server->arg("date");
+  if (rawDate.length() != 8) {
+    server->send(400, "application/json", "{\"error\":\"Date must use YYYYMMDD\"}");
+    return;
+  }
+  uint32_t dateKey = 0;
+  for (size_t index = 0; index < 8; ++index) {
+    const char digit = rawDate[index];
+    if (digit < '0' || digit > '9') {
+      server->send(400, "application/json", "{\"error\":\"Date must use YYYYMMDD\"}");
+      return;
+    }
+    dateKey = dateKey * 10 + static_cast<uint32_t>(digit - '0');
+  }
+  if (!StatisticsDate::isValid(dateKey)) {
+    server->send(400, "application/json", "{\"error\":\"Invalid calendar date\"}");
+    return;
+  }
+
+  std::string note;
+  if (!ReadingJournalStore::load(dateKey, note)) {
+    server->send(500, "application/json", "{\"error\":\"Could not read journal entry\"}");
+    return;
+  }
+  JsonDocument response;
+  response["date"] = dateKey;
+  response["note"] = note;
+  String body;
+  serializeJson(response, body);
+  server->send(200, "application/json", body);
+}
+
+void CrossPointWebServer::handlePostReadingJournal() {
+  if (!server->hasArg("plain")) {
+    server->send(400, "application/json", "{\"error\":\"Missing JSON body\"}");
+    return;
+  }
+  JsonDocument request;
+  if (deserializeJson(request, server->arg("plain"))) {
+    server->send(400, "application/json", "{\"error\":\"Invalid JSON\"}");
+    return;
+  }
+  if (!request["date"].is<uint32_t>() || !request["note"].is<const char*>()) {
+    server->send(400, "application/json", "{\"error\":\"Date and note are required\"}");
+    return;
+  }
+  const uint32_t dateKey = request["date"].as<uint32_t>();
+  const JsonString noteValue = request["note"].as<JsonString>();
+  if (!StatisticsDate::isValid(dateKey) || noteValue.isNull() ||
+      noteValue.size() > ReadingJournalStore::MAX_NOTE_BYTES) {
+    server->send(400, "application/json", "{\"error\":\"Invalid date or note is over 512 bytes\"}");
+    return;
+  }
+  const std::string note(noteValue.c_str(), noteValue.size());
+  if (!ReadingJournalStore::save(dateKey, note)) {
+    server->send(500, "application/json", "{\"error\":\"Could not save journal entry\"}");
+    return;
+  }
+  server->send(200, "application/json", "{\"ok\":true}");
 }
 
 void CrossPointWebServer::handleGetBookInfo() const {
@@ -1325,6 +1407,8 @@ void CrossPointWebServer::handleGetBookInfo() const {
   response["title"] = title;
   response["author"] = author;
   response["synopsis"] = synopsis;
+  response["tags"] = overrideData ? overrideData->tags : "";
+  response["collection"] = overrideData ? overrideData->collection : "";
   response["edited"] = overrideData != nullptr;
   response["status"] = status;
   response["progress"] = progress;
@@ -1332,7 +1416,7 @@ void CrossPointWebServer::handleGetBookInfo() const {
   response["finishDate"] = state ? state->finishDate : 0;
   response["rating"] = state ? state->rating : 0;
   response["favorite"] = state && state->favorite;
-  response["personalReview"] = state ? state->review : "";
+  response["personalReview"] = BOOK_STATES.getReview(path);
   String body;
   serializeJson(response, body);
   server->send(200, "application/json", body);
@@ -1356,13 +1440,18 @@ void CrossPointWebServer::handlePostBookUpdate() {
   bool hasRecent = copyRecentBookByPath(path, recentBook);
   knownBook = knownBook || hasRecent;
   const bool metadataRequest = doc["title"].is<const char*>() || doc["author"].is<const char*>() ||
-                               doc["synopsis"].is<const char*>();
+                               doc["synopsis"].is<const char*>() || doc["tags"].is<const char*>() ||
+                               doc["collection"].is<const char*>();
+  const bool tagsRequest = !doc["tags"].isNull();
+  const bool collectionRequest = !doc["collection"].isNull();
   const bool ratingRequest = !doc["rating"].isNull();
   const bool favoriteRequest = !doc["favorite"].isNull();
   const bool reviewRequest = !doc["personalReview"].isNull();
   if ((ratingRequest && (!doc["rating"].is<int>() || doc["rating"].as<int>() < 0 || doc["rating"].as<int>() > 5)) ||
       (favoriteRequest && !doc["favorite"].is<bool>()) ||
-      (reviewRequest && !doc["personalReview"].is<const char*>())) {
+      (reviewRequest && !doc["personalReview"].is<const char*>()) ||
+      (tagsRequest && !doc["tags"].is<const char*>()) ||
+      (collectionRequest && !doc["collection"].is<const char*>())) {
     server->send(400, "application/json", "{\"error\":\"Invalid rating, favorite, or review value\"}");
     return;
   }
@@ -1370,6 +1459,12 @@ void CrossPointWebServer::handlePostBookUpdate() {
                            BookStateStore::MAX_PERSONAL_REVIEW_BYTES) {
     server->send(400, "application/json",
                  "{\"error\":\"Personal review is limited to 512 UTF-8 bytes\"}");
+    return;
+  }
+  if ((tagsRequest && std::strlen(doc["tags"].as<const char*>()) > BookMetadataOverridesStore::MAX_TAGS_BYTES) ||
+      (collectionRequest &&
+       std::strlen(doc["collection"].as<const char*>()) > BookMetadataOverridesStore::MAX_COLLECTION_BYTES)) {
+    server->send(400, "application/json", "{\"error\":\"Tags or collection name exceed their size limit\"}");
     return;
   }
   const bool readingStateRequest = !doc["progress"].isNull() || !doc["status"].isNull() ||
@@ -1411,13 +1506,18 @@ void CrossPointWebServer::handlePostBookUpdate() {
   // before the book has been opened or added to Recent Books.
   bool metadataUpdated = false;
   if (metadataRequest) {
-    std::string title = recent ? recent->title : "";
-    std::string author = recent ? recent->author : "";
-    std::string synopsis = recent ? recent->synopsis : "";
+    const BookMetadataOverride* overrideData = BOOK_METADATA_OVERRIDES.find(path);
+    std::string title = overrideData ? overrideData->title : (recent ? recent->title : "");
+    std::string author = overrideData ? overrideData->author : (recent ? recent->author : "");
+    std::string synopsis = overrideData ? overrideData->synopsis : (recent ? recent->synopsis : "");
     if (doc["title"].is<const char*>()) title = doc["title"].as<const char*>();
     if (doc["author"].is<const char*>()) author = doc["author"].as<const char*>();
     if (doc["synopsis"].is<const char*>()) synopsis = doc["synopsis"].as<const char*>();
-    metadataUpdated = BOOK_METADATA_OVERRIDES.update(path, title, author, synopsis);
+    const std::string tags = tagsRequest ? doc["tags"].as<const char*>() : "";
+    const std::string collection = collectionRequest ? doc["collection"].as<const char*>() : "";
+    metadataUpdated = BOOK_METADATA_OVERRIDES.update(path, title, author, synopsis,
+                                                     tagsRequest ? &tags : nullptr,
+                                                     collectionRequest ? &collection : nullptr);
     if (recent) metadataUpdated = RECENT_BOOKS.updateMetadata(path, title, author, synopsis) && metadataUpdated;
   }
 

@@ -40,7 +40,14 @@ lib/EpdFont/scripts/output/
 /managed_components
 /.dummy
 /CMakeLists.txt
-/dependencies.lock
 /sdkconfig.default
 /sdkconfig.defaults
 sdkconfig.sticky
+
+# Local cloud/WSL build environments and generated Original-X4 sdkconfig files
+/.pio-home-wsl/
+/.tmp/
+/.venv-native-pio312/
+/.venv-wsl/
+/sdkconfig.gh_release_nooir168_dev_x4
+/sdkconfig.gh_release_nooir167_official_x4_20261120

@@ -39,7 +39,9 @@ namespace {
 // v40: always serialize a non-empty trailing page at XHTML EOF, including when
 //      a hidden/page-map element reset the active text block first.
 // v41: store per-line fallback-glyph top compensation and effective line height.
-constexpr uint8_t SECTION_FILE_VERSION = 41;
+// v42: persist word-spacing in section parameters so each setting change reflows the book.
+// v43: persist character spacing so cached pagination matches per-book text geometry.
+constexpr uint8_t SECTION_FILE_VERSION = 43;
 // v2: bidi output now removes non-rendering Unicode format controls after
 // ordering/shaping, changing measured/rendered text where those controls
 // were previously replaced by a visible fallback glyph.
@@ -69,7 +71,7 @@ constexpr uint32_t HEADER_SIZE = sizeof(uint8_t) + sizeof(int) + sizeof(float) +
                                  sizeof(uint8_t) + sizeof(uint8_t) + sizeof(uint8_t) +
                                  sizeof(uint16_t) + sizeof(uint16_t) + sizeof(uint16_t) + sizeof(bool) + sizeof(bool) +
                                  sizeof(uint8_t) + sizeof(bool) + sizeof(bool) + sizeof(uint32_t) + sizeof(uint32_t) +
-                                 sizeof(uint32_t) + sizeof(uint32_t);
+                                 sizeof(uint32_t) + sizeof(uint32_t) + sizeof(uint8_t) + sizeof(int8_t);
 
 void logSectionMemory(const char* stage, const int spine, const uint16_t pages = 0) {
   LOG_INF("SCT", "%s spine=%d pages=%u free=%u largest=%u", stage, spine, static_cast<unsigned>(pages),
@@ -128,7 +130,7 @@ void Section::writeSectionFileHeader(const ReaderRenderSpec& spec) {
                                    sizeof(spec.viewportWidth) + sizeof(spec.viewportHeight) + sizeof(pageCount) +
                                  sizeof(spec.hyphenationEnabled) + sizeof(spec.embeddedStyle) +
                                  sizeof(spec.imageRendering) + sizeof(spec.focusReadingEnabled) +
-                                 sizeof(spec.forceParagraphIndents) + sizeof(uint32_t) +
+                                 sizeof(spec.forceParagraphIndents) + sizeof(spec.wordSpacing) + sizeof(spec.characterSpacing) + sizeof(uint32_t) +
                                    sizeof(uint32_t) + sizeof(uint32_t) + sizeof(uint32_t),
                 "Header size mismatch");
   // Written as the incomplete sentinel; finalizeBuild() patches it to
@@ -148,6 +150,8 @@ void Section::writeSectionFileHeader(const ReaderRenderSpec& spec) {
   serialization::writePod(file, spec.imageRendering);
   serialization::writePod(file, spec.focusReadingEnabled);
   serialization::writePod(file, spec.forceParagraphIndents);
+  serialization::writePod(file, spec.wordSpacing);
+  serialization::writePod(file, spec.characterSpacing);
   serialization::writePod(file, pageCount);  // Placeholder for page count (will be initially 0, patched later)
   serialization::writePod(file, static_cast<uint32_t>(0));  // Placeholder for LUT offset (patched later)
   serialization::writePod(file, static_cast<uint32_t>(0));  // Placeholder for anchor map offset (patched later)
@@ -221,6 +225,8 @@ bool Section::loadSectionFile(const ReaderRenderSpec& spec) {
     uint8_t fileImageRendering = 0;
     bool fileFocusReadingEnabled = false;
     bool fileForceParagraphIndents = false;
+    uint8_t fileWordSpacing = 4;
+    int8_t fileCharacterSpacing = 0;
     const bool headerRead = serialization::readPod(file, fileFontId) &&
                             serialization::readPod(file, fileLineCompression) &&
                             serialization::readPod(file, fileExtraParagraphSpacing) &&
@@ -231,7 +237,9 @@ bool Section::loadSectionFile(const ReaderRenderSpec& spec) {
                             serialization::readPod(file, fileEmbeddedStyle) &&
                             serialization::readPod(file, fileImageRendering) &&
                             serialization::readPod(file, fileFocusReadingEnabled) &&
-                            serialization::readPod(file, fileForceParagraphIndents);
+                            serialization::readPod(file, fileForceParagraphIndents) &&
+                            serialization::readPod(file, fileWordSpacing) &&
+                            serialization::readPod(file, fileCharacterSpacing);
     if (!headerRead) {
       rejectMalformed("truncated section parameters");
       return false;
@@ -249,6 +257,8 @@ bool Section::loadSectionFile(const ReaderRenderSpec& spec) {
     if (spec.imageRendering != fileImageRendering) mismatchMask |= 1U << 8;
     if (spec.focusReadingEnabled != fileFocusReadingEnabled) mismatchMask |= 1U << 9;
     if (spec.forceParagraphIndents != fileForceParagraphIndents) mismatchMask |= 1U << 10;
+    if (spec.wordSpacing != fileWordSpacing) mismatchMask |= 1U << 11;
+    if (spec.characterSpacing != fileCharacterSpacing) mismatchMask |= 1U << 12;
     if (mismatchMask != 0) {
       file.close();
       LOG_ERR("SCT", "Deserialization failed: Parameters do not match mask=0x%03X", mismatchMask);
@@ -502,12 +512,12 @@ bool Section::startBuild(const ReaderRenderSpec& spec, const std::function<void(
   ctx->parser = makeUniqueNoThrow<ChapterHtmlSlimParser>(
       epub, ctxPtr->parsePath, renderer, spec.fontId, spec.lineCompression, spec.extraParagraphSpacing,
       spec.paragraphAlignment, spec.viewportWidth, spec.viewportHeight, spec.hyphenationEnabled,
-      spec.focusReadingEnabled, spec.forceParagraphIndents,
+      spec.focusReadingEnabled, spec.forceParagraphIndents, spec.wordSpacing,
       [this, ctxPtr](std::unique_ptr<Page> page, const uint16_t paragraphIndex, const uint16_t listItemIndex) {
         ctxPtr->lut.push_back({this->onPageComplete(std::move(page)), paragraphIndex, listItemIndex});
       },
       spec.embeddedStyle, ctxPtr->contentBase, ctxPtr->imageBasePath, spec.imageRendering, std::move(tocAnchors),
-      popupFn, ctxPtr->cssParser, recoverBareAmpersands);
+      popupFn, ctxPtr->cssParser, recoverBareAmpersands, spec.characterSpacing);
   if (!ctx->parser) {
     LOG_ERR("SCT", "OOM: ChapterHtmlSlimParser");
     if (ctx->cssParser) ctx->cssParser->clearAndReleaseStorage();

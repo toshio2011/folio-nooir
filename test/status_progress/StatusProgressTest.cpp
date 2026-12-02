@@ -5,6 +5,7 @@
 #include <string>
 
 #include "components/themes/BookProgressFormatter.h"
+#include "components/themes/StatusBarGeometry.h"
 
 namespace {
 
@@ -64,6 +65,12 @@ TEST(StatusProgress, TwoDecimalModeUsesOnlyValidFiniteCompletionFor100) {
   EXPECT_EQ(format(std::numeric_limits<float>::quiet_NaN(), kTwoDecimals), "0.00%");
   EXPECT_EQ(format(std::numeric_limits<float>::infinity(), kTwoDecimals), "0.00%");
   EXPECT_EQ(format(-std::numeric_limits<float>::infinity(), kTwoDecimals), "0.00%");
+}
+
+TEST(StatusProgress, TopTextLaneClearsTheProgressStrip) {
+  EXPECT_EQ(status_bar_geometry::topTextY(12, 0, 1), 16);
+  EXPECT_EQ(status_bar_geometry::topTextY(12, 4, 1), 21);
+  EXPECT_EQ(status_bar_geometry::topTextY(12, 8, 1, 5), 26);
 }
 
 }  // namespace

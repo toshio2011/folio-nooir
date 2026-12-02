@@ -24,6 +24,7 @@ class SdCardFont;
 #include <vector>
 
 #include "Bitmap.h"
+#include "TextDarkness.h"
 
 // Color representation: uint8_t mapped to 4x4 Bayer matrix dithering levels
 // 0 = transparent, 1-16 = gray levels (white to black)
@@ -59,6 +60,7 @@ class GfxRenderer {
   // map source white to black and source black to white. Activities toggle
   // this only for their page render and restore it on exit.
   bool darkMode = false;
+  uint8_t textDarkness_ = 0;
   uint8_t* frameBuffer = nullptr;
   uint16_t panelWidth = HalDisplay::DISPLAY_WIDTH;
   uint16_t panelHeight = HalDisplay::DISPLAY_HEIGHT;
@@ -131,23 +133,20 @@ class GfxRenderer {
   std::map<uint8_t, int> arabicFallbackByPointSize_;
   std::map<int, uint8_t> fontPointSizes_;
 
-  // If `text` contains a CJK codepoint that `fontId` cannot render and `fontId`
-  // has a registered fallback, returns the fallback id; otherwise returns
-  // fontId unchanged. The whole string is routed as a unit so each draw/measure
-  // call stays single-font (consistent bit depth, metrics, wrapping).
-  int resolveTextFontId(int fontId, const char* text, EpdFontFamily::Style style) const;
   void diagnoseUiFontRoute(int requestedFontId, int mappedFontId, EpdFontFamily::Style style) const;
   int resolveArabicFallbackFontId(int fontId, uint32_t cp, EpdFontFamily::Style style) const;
   int resolveArabicGlyphFontId(int primaryFontId, int currentFontId, uint32_t cp,
                                EpdFontFamily::Style style) const;
   bool hasArabicFallbackCandidate(int fontId, const char* text, EpdFontFamily::Style style) const;
-  int getRenderedTextAdvanceX(int fontId, const char* renderedText, EpdFontFamily::Style style) const;
+  int getRenderedTextAdvanceX(int fontId, const char* renderedText, EpdFontFamily::Style style,
+                              int8_t characterSpacing = 0, int8_t wordSpacingExtra = 0) const;
   int scaleUiFontRoleId(int fontId) const;
   int scaleUiFontId(int fontId) const;
   void prepareUiTextIfNeeded(int fontId, const char* text, EpdFontFamily::Style style) const;
-  int getSmallCapsTextAdvanceX(int fontId, const char* text, EpdFontFamily::Style style) const;
+  int getSmallCapsTextAdvanceX(int fontId, const char* text, EpdFontFamily::Style style,
+                               int8_t characterSpacing = 0, int8_t wordSpacingExtra = 0) const;
   void drawSmallCapsText(int fontId, int x, int y, const char* text, bool black,
-                         EpdFontFamily::Style style) const;
+                         EpdFontFamily::Style style, int8_t characterSpacing = 0, int8_t wordSpacingExtra = 0) const;
 
   void renderChar(const EpdFontFamily& fontFamily, uint32_t cp, int* x, int* y, bool pixelState,
                   EpdFontFamily::Style style) const;
@@ -240,6 +239,10 @@ class GfxRenderer {
   // Return the font ID that UI rendering uses for this logical role. Also used
   // by Home's spine glyph preflight so it checks the same face drawText uses.
   int resolveUiFontId(int fontId) const;
+  // Return the actual face used to render a text run, including UI scaling and
+  // registered CJK fallback routing. Geometry-sensitive UI text must measure
+  // the same face that drawText uses.
+  int resolveTextFontId(int fontId, const char* text, EpdFontFamily::Style style) const;
   // Point size alone does not make a Reader font a UI owner. Latin-only
   // families never acquire a CJK fallback mapping, even at 8/10/12 pt.
   bool isUiFontReferenced(int fontId) const {
@@ -307,6 +310,22 @@ class GfxRenderer {
 
   void setDarkMode(const bool enabled) { darkMode = enabled; }
   bool isDarkMode() const { return darkMode; }
+  void setTextDarkness(const uint8_t level) { textDarkness_ = level <= 2 ? level : 0; }
+  uint8_t getTextDarkness() const { return textDarkness_; }
+  class TextDarknessScope {
+   public:
+    TextDarknessScope(GfxRenderer& renderer, const uint8_t level)
+        : renderer_(renderer), previous_(renderer.textDarkness_) {
+      renderer_.setTextDarkness(level);
+    }
+    ~TextDarknessScope() { renderer_.textDarkness_ = previous_; }
+    TextDarknessScope(const TextDarknessScope&) = delete;
+    TextDarknessScope& operator=(const TextDarknessScope&) = delete;
+
+   private:
+    GfxRenderer& renderer_;
+    uint8_t previous_;
+  };
 
   // Screen ops
   int getScreenWidth() const;
@@ -405,21 +424,26 @@ class GfxRenderer {
 
   // Text
   int getTextWidth(int fontId, const char* text, EpdFontFamily::Style style = EpdFontFamily::REGULAR,
-                   BidiUtils::BidiBaseDir baseDir = BidiUtils::BidiBaseDir::AUTO) const;
+                   BidiUtils::BidiBaseDir baseDir = BidiUtils::BidiBaseDir::AUTO,
+                   int8_t characterSpacing = 0, int8_t wordSpacingExtra = 0) const;
   void drawCenteredText(int fontId, int y, const char* text, bool black = true,
                         EpdFontFamily::Style style = EpdFontFamily::REGULAR,
                         BidiUtils::BidiBaseDir baseDir = BidiUtils::BidiBaseDir::AUTO) const;
   void drawText(int fontId, int x, int y, const char* text, bool black = true,
                 EpdFontFamily::Style style = EpdFontFamily::REGULAR,
-                BidiUtils::BidiBaseDir baseDir = BidiUtils::BidiBaseDir::AUTO) const;
+                BidiUtils::BidiBaseDir baseDir = BidiUtils::BidiBaseDir::AUTO,
+                int8_t characterSpacing = 0, int8_t wordSpacingExtra = 0) const;
   int getSpaceWidth(int fontId, EpdFontFamily::Style style = EpdFontFamily::REGULAR) const;
   /// Returns the total inter-word advance: fp4::toPixel(spaceAdvance + kern(leftCp,' ') + kern(' ',rightCp)).
   /// Using a single snap avoids the +/-1 px rounding error that arises when space advance and kern are
   /// snapped separately and then added as integers.
   int getSpaceAdvance(int fontId, uint32_t leftCp, uint32_t rightCp, EpdFontFamily::Style style) const;
   /// Returns the kerning adjustment between two adjacent codepoints.
-  int getKerning(int fontId, uint32_t leftCp, uint32_t rightCp, EpdFontFamily::Style style) const;
-  int getTextAdvanceX(int fontId, const char* text, EpdFontFamily::Style style) const;
+  int getKerning(int fontId, uint32_t leftCp, uint32_t rightCp, EpdFontFamily::Style style,
+                 int8_t characterSpacing = 0) const;
+  int getCharacterSpacingAdvance(uint32_t leftCp, uint32_t rightCp, int8_t characterSpacing) const;
+  int getTextAdvanceX(int fontId, const char* text, EpdFontFamily::Style style,
+                      int8_t characterSpacing = 0, int8_t wordSpacingExtra = 0) const;
   int getFontAscenderSize(int fontId) const;
   int getLineHeight(int fontId) const;
   int getLineHeight(int fontId, float compression) const;

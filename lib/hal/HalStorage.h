@@ -80,6 +80,8 @@ class HalFile : public Print {
   HalFile& operator=(const HalFile&) = delete;
 
   void flush();
+  // Sync file data and directory metadata; false reports storage errors.
+  bool sync();
   size_t getName(char* name, size_t len);
   size_t size();
   size_t fileSize();

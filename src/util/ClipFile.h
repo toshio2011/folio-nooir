@@ -50,4 +50,10 @@ bool replace(const std::string& bookPath, const std::vector<ClippingEntry>& clip
 // /My Clippings.txt. Duplicate text at the same page is ignored.
 bool append(const std::string& bookPath, const std::string& bookTitle, ClippingEntry clipping);
 
+// Add or update the page note for a raster/text page. Page annotations use the
+// existing clipping JSON and note field, remain capped with other records, and
+// are not written to the Kindle-compatible highlight export.
+bool savePageAnnotation(const std::string& bookPath, uint16_t page, uint16_t spineIndex, float percentage,
+                        const std::string& note);
+
 }  // namespace ClipFile

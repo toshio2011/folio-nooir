@@ -1,0 +1,5 @@
+add_executable(reader_auto_page_turn_test ReaderAutoPageTurnTest.cpp)
+target_link_libraries(reader_auto_page_turn_test PRIVATE crosspoint_test_common GTest::gtest_main)
+
+include(GoogleTest)
+gtest_discover_tests(reader_auto_page_turn_test)

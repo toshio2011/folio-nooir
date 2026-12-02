@@ -1,0 +1,123 @@
+name: Folio Nooir 1.6.8 cloud validation
+
+on:
+  push:
+    branches:
+      - codex/folio-nooir-1.6.8-development
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nooir-168-cloud-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  host-regression:
+    name: Host regression
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      PYTHONUTF8: "1"
+      PYTHONIOENCODING: utf-8
+      LC_ALL: C.UTF-8
+    steps:
+      - name: Checkout source and pinned submodules
+        uses: actions/checkout@v6
+        with:
+          submodules: recursive
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12.10"
+      - name: Install host test tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build
+      - name: Configure host tests
+        run: cmake -S test -B build/test -G Ninja -DCMAKE_BUILD_TYPE=Release
+      - name: Build host tests
+        run: cmake --build build/test --parallel 2
+      - name: Run full host regression
+        run: |
+          set -euo pipefail
+          ctest --test-dir build/test --output-on-failure --parallel 2 2>&1 | tee build/test/ctest.log
+      - name: Preserve host test log
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: nooir-1.6.8-host-regression-${{ github.sha }}
+          path: build/test/ctest.log
+          if-no-files-found: warn
+          retention-days: 90
+
+  original-x4-c3-firmware:
+    name: Original X4 C3 firmware
+    needs: host-regression
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      PYTHONUTF8: "1"
+      PYTHONIOENCODING: utf-8
+      LC_ALL: C.UTF-8
+      PLATFORMIO_CORE_DIR: ${{ github.workspace }}/.platformio
+    steps:
+      - name: Checkout source and pinned submodules
+        uses: actions/checkout@v6
+        with:
+          submodules: recursive
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12.10"
+      - name: Install pinned pioarduino PlatformIO Core
+        run: python -m pip install --disable-pip-version-check https://github.com/pioarduino/platformio-core/archive/refs/tags/v6.1.19.zip
+      - name: Record tool and source versions
+        run: |
+          {
+            echo "Source commit: $GITHUB_SHA"
+            python --version
+            pio --version
+            git -C freeink-sdk rev-parse HEAD
+          } | tee cloud-toolchain.log
+      - name: Compile Original X4 C3 profile
+        run: |
+          set -euo pipefail
+          pio run -e gh_release_nooir168_dev_x4 -j 2 2>&1 | tee cloud-firmware.log
+      - name: Create firmware manifest
+        if: success()
+        run: |
+          set -euo pipefail
+          firmware_dir=".pio/build/gh_release_nooir168_dev_x4"
+          {
+            echo "Folio Nooir 1.6.8-dev — Original X4 ESP32-C3"
+            echo "Source commit: $GITHUB_SHA"
+            echo "Profile: gh_release_nooir168_dev_x4"
+            python --version
+            pio --version
+            echo "Platform: pioarduino Espressif32 55.03.37"
+            echo "Arduino: 3.3.7; ESP-IDF: 5.5.2"
+            echo "C3 toolchain: riscv32-esp-elf 14.2.0+20251107"
+            echo "SCons: 4.8.1 (platform package 4.40801.0)"
+            grep -m1 'RAM:' cloud-firmware.log || true
+            grep -m1 'Flash:' cloud-firmware.log || true
+            for image in firmware.bin firmware.elf; do
+              printf '%s bytes: ' "$image"
+              wc -c < "$firmware_dir/$image" | tr -d ' '
+              sha256sum "$firmware_dir/$image"
+            done
+          } | tee cloud-firmware-manifest.txt
+      - name: Preserve firmware, toolchain record, and logs
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: nooir-1.6.8-dev-x4-c3-${{ github.sha }}
+          path: |
+            .pio/build/gh_release_nooir168_dev_x4/firmware.bin
+            .pio/build/gh_release_nooir168_dev_x4/firmware.elf
+            cloud-firmware-manifest.txt
+            cloud-firmware.log
+            cloud-toolchain.log
+          if-no-files-found: warn
+          retention-days: 90

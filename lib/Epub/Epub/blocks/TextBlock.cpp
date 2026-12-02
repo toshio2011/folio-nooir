@@ -38,8 +38,10 @@ void TextBlock::bindArenaPointers() {
 
 TextBlock::TextBlock(const std::vector<std::string>& words, const std::vector<int16_t>& wordXpos,
                      const std::vector<EpdFontFamily::Style>& wordStyles, const std::vector<uint8_t>& focusBoundary,
-                     const std::vector<uint16_t>& focusSuffixX, const BlockStyle& blockStyle)
-    : blockStyle(blockStyle) {
+                     const std::vector<uint16_t>& focusSuffixX, const BlockStyle& blockStyle,
+                     const int8_t characterSpacing)
+    : blockStyle(blockStyle),
+      characterSpacing(characterSpacing < -5 ? -5 : (characterSpacing > 5 ? 5 : characterSpacing)) {
   // Focus annotations are optional: empty vectors mean no word in this block has a split.
   // When present, they must be sized in lockstep with words[].
   const bool hasFocus = !focusBoundary.empty();
@@ -179,7 +181,7 @@ void TextBlock::render(const GfxRenderer& renderer, const int fontId, const int 
       // remains in the cached layout so wrapping stays deterministic, while no
       // unsupported glyph or font allocation is needed to display it.
       if (!scanning) {
-        const int width = std::max(2, renderer.getTextWidth(blockFontId, word, baseStyle));
+        const int width = std::max(2, renderer.getTextWidth(blockFontId, word, baseStyle, baseDir, characterSpacing));
         const int height = std::max(2, ascender - 2);
         renderer.fillRect(wordX, wordY + 1, width, height, true);
       }
@@ -200,11 +202,11 @@ void TextBlock::render(const GfxRenderer& renderer, const int fontId, const int 
           std::min<size_t>({static_cast<size_t>(boundary), static_cast<size_t>(wordTextLen(i)), sizeof(boldBuf) - 1});
       memcpy(boldBuf, word, boldLen);
       boldBuf[boldLen] = '\0';
-      renderer.drawText(blockFontId, wordX, wordY, boldBuf, true, boldStyle, baseDir);
+      renderer.drawText(blockFontId, wordX, wordY, boldBuf, true, boldStyle, baseDir, characterSpacing);
       const int suffixX = wordX + focusSuffixXArr[i];
-      renderer.drawText(blockFontId, suffixX, wordY, word + boldLen, true, currentStyle, baseDir);
+      renderer.drawText(blockFontId, suffixX, wordY, word + boldLen, true, currentStyle, baseDir, characterSpacing);
     } else {
-      renderer.drawText(blockFontId, wordX, wordY, word, true, currentStyle, baseDir);
+      renderer.drawText(blockFontId, wordX, wordY, word, true, currentStyle, baseDir, characterSpacing);
     }
 
     if (scanning) {
@@ -213,7 +215,7 @@ void TextBlock::render(const GfxRenderer& renderer, const int fontId, const int 
 
     if (guideDots && i + 1 < numWords) {
       const char* nextWord = wordText(static_cast<uint16_t>(i + 1));
-      const int currentWidth = renderer.getTextAdvanceX(blockFontId, word, baseStyle);
+      const int currentWidth = renderer.getTextAdvanceX(blockFontId, word, baseStyle, characterSpacing);
       const int nextX = xposArr[i + 1] + x;
       const int gap = nextX - (wordX + currentWidth);
       // A one-pixel dot is enough on e-ink and costs no layout/cache space.
@@ -227,7 +229,7 @@ void TextBlock::render(const GfxRenderer& renderer, const int fontId, const int 
 
     if (EpdFontFamily::hasTextDecoration(currentStyle)) {
       int lineStartX = wordX;
-      int lineWidth = renderer.getTextWidth(blockFontId, word, currentStyle, baseDir);
+      int lineWidth = renderer.getTextWidth(blockFontId, word, currentStyle, baseDir, characterSpacing);
 
       if ((currentStyle & (EpdFontFamily::SUP | EpdFontFamily::SUB)) != 0) {
         lineWidth = (lineWidth + 1) / 2;
@@ -237,8 +239,8 @@ void TextBlock::render(const GfxRenderer& renderer, const int fontId, const int 
       if (wordTextLen(i) >= 3 && static_cast<uint8_t>(word[0]) == 0xE2 && static_cast<uint8_t>(word[1]) == 0x80 &&
           static_cast<uint8_t>(word[2]) == 0x83) {
         const char* visibleText = word + 3;
-        lineStartX += renderer.getTextAdvanceX(blockFontId, "\xe2\x80\x83", currentStyle);
-        lineWidth = renderer.getTextWidth(blockFontId, visibleText, currentStyle, baseDir);
+        lineStartX += renderer.getTextAdvanceX(blockFontId, "\xe2\x80\x83", currentStyle, characterSpacing);
+        lineWidth = renderer.getTextWidth(blockFontId, visibleText, currentStyle, baseDir, characterSpacing);
         if ((currentStyle & (EpdFontFamily::SUP | EpdFontFamily::SUB)) != 0) {
           lineWidth = (lineWidth + 1) / 2;
         }
@@ -305,6 +307,7 @@ bool TextBlock::serialize(HalFile& file) const {
   serialization::writePod(file, blockStyle.fontPointSize);
   serialization::writePod(file, blockStyle.lineHeightPx);
   serialization::writePod(file, blockStyle.lineTopOverhangPx);
+  serialization::writePod(file, characterSpacing);
 
   return true;
 }
@@ -387,9 +390,10 @@ std::unique_ptr<TextBlock> TextBlock::deserialize(HalFile& file) {
                          serialization::readPod(file, blockStyle.directionDefined) &&
                          serialization::readPod(file, blockStyle.fontPointSize) &&
                          serialization::readPod(file, blockStyle.lineHeightPx) &&
-                         serialization::readPod(file, blockStyle.lineTopOverhangPx);
-  if (!styleRead) {
-    LOG_ERR("TXB", "Deserialization failed: truncated block style");
+                         serialization::readPod(file, blockStyle.lineTopOverhangPx) &&
+                         serialization::readPod(file, block->characterSpacing);
+  if (!styleRead || block->characterSpacing < -5 || block->characterSpacing > 5) {
+    LOG_ERR("TXB", "Deserialization failed: truncated block style or invalid character spacing");
     return nullptr;
   }
 

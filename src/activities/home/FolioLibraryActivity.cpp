@@ -38,6 +38,7 @@
 #include "util/BookProgressReset.h"
 #include "util/CbzDiagnostics.h"
 #include "util/LibraryBookPreparationPolicy.h"
+#include "util/LibrarySort.h"
 #include "util/SynopsisPreview.h"
 
 namespace {
@@ -110,6 +111,52 @@ bool containsLibrarySearchTerm(const std::string& name, const std::string& folde
   return false;
 }
 
+bool equalsLibraryCaseInsensitive(const std::string_view left, const std::string_view right) {
+  if (left.size() != right.size()) return false;
+  for (size_t index = 0; index < left.size(); ++index) {
+    if (std::tolower(static_cast<unsigned char>(left[index])) !=
+        std::tolower(static_cast<unsigned char>(right[index]))) return false;
+  }
+  return true;
+}
+
+bool containsLibraryTag(const std::string& tags, const std::string& target) {
+  size_t start = 0;
+  while (start < tags.size()) {
+    const size_t end = tags.find(',', start);
+    size_t first = start;
+    size_t last = end == std::string::npos ? tags.size() : end;
+    while (first < last && std::isspace(static_cast<unsigned char>(tags[first]))) ++first;
+    while (last > first && std::isspace(static_cast<unsigned char>(tags[last - 1]))) --last;
+    if (equalsLibraryCaseInsensitive(std::string_view(tags).substr(first, last - first), target)) return true;
+    if (end == std::string::npos) break;
+    start = end + 1;
+  }
+  return false;
+}
+
+std::string cachedLibraryGroupKey(const std::string& path, const bool series) {
+  if (!series) {
+    const BookMetadataOverride* overrideData = BOOK_METADATA_OVERRIDES.find(path);
+    if (overrideData && !overrideData->author.empty()) return overrideData->author;
+  }
+  {
+    const auto recentBooks = RECENT_BOOKS.getBooks();
+    const auto recent = std::find_if(recentBooks.begin(), recentBooks.end(), [&](const RecentBook& book) {
+      return book.path == path;
+    });
+    if (recent != recentBooks.end()) {
+      const std::string& value = series ? recent->series : recent->author;
+      if (!value.empty()) return value;
+    }
+  }
+  if (!series) {
+    const BookMetadataOverride* overrideData = BOOK_METADATA_OVERRIDES.find(path);
+    if (overrideData) return overrideData->author;
+  }
+  return {};
+}
+
 void removePartialRetrieveThumbnail(const std::string& path) {
   if (FsHelpers::hasEpubExtension(path)) {
     Epub epub(path, "/.crosspoint");
@@ -169,14 +216,51 @@ LibraryBookState getLibraryBookState(const std::string& path) {
 }  // namespace
 
 void FolioLibraryActivity::loadFiles() {
+  if (libraryScanDirectoryOpen) libraryScanDirectory.close();
+  libraryScanDirectoryOpen = false;
+  libraryScanActive = false;
+  pendingLibrarySelection.clear();
   allFiles.clear();
   allFilesStringCapacityBytes = 0;
-  filesStringCapacityBytes = 0;
   allFiles.reserve(64);
-  HalFile root = Storage.open(basepath.c_str());
-  if (!root || !root.isDirectory() || !fileNameBuffer) return;
-  root.rewindDirectory();
-  for (HalFile entry = root.openNextFile(); entry; entry = root.openNextFile()) {
+  files.clear();
+  selectorIndex = 0;
+  resetPreviews();
+  if (!fileNameBuffer) return;
+  libraryScanDirectory = Storage.open(basepath.c_str());
+  if (!libraryScanDirectory || !libraryScanDirectory.isDirectory()) return;
+  libraryScanDirectory.rewindDirectory();
+  libraryScanDirectoryOpen = true;
+  libraryScanActive = true;
+  libraryScanScannedEntries = 0;
+  requestUpdate();
+}
+
+void FolioLibraryActivity::processLibraryScan() {
+  if (!libraryScanActive || !libraryScanDirectoryOpen || !fileNameBuffer) return;
+  constexpr size_t ENTRIES_PER_STEP = 24;
+  size_t processed = 0;
+  while (processed < ENTRIES_PER_STEP) {
+    HalFile entry = libraryScanDirectory.openNextFile();
+    if (!entry) {
+      libraryScanDirectory.close();
+      libraryScanDirectoryOpen = false;
+      libraryScanActive = false;
+      FsHelpers::sortFileList(allFiles);
+      applyLibraryFilter();
+      if (!pendingLibrarySelection.empty()) {
+        const auto it = std::find_if(files.begin(), files.end(), [this](const size_t index) {
+          return allFiles[index] == pendingLibrarySelection;
+        });
+        if (it != files.end()) selectorIndex = static_cast<size_t>(std::distance(files.begin(), it));
+        pendingLibrarySelection.clear();
+      }
+      resetPreviews();
+      requestUpdate(true);
+      return;
+    }
+    ++processed;
+    ++libraryScanScannedEntries;
     entry.getName(fileNameBuffer.get(), NAME_BUFFER_SIZE);
     if ((!SETTINGS.showHiddenFiles && fileNameBuffer[0] == '.') ||
         strcmp(fileNameBuffer.get(), "System Volume Information") == 0) {
@@ -194,17 +278,23 @@ void FolioLibraryActivity::loadFiles() {
       }
     }
   }
-  FsHelpers::sortFileList(allFiles);
-  applyLibraryFilter();
+  if (libraryScanScannedEntries % 96 < ENTRIES_PER_STEP) requestUpdate();
 }
 
 bool FolioLibraryActivity::matchesLibraryFilter(const std::string& name) const {
   if (!searchQueryFolded.empty() && !containsLibrarySearchTerm(name, searchQueryFolded)) return false;
   const bool directory = !name.empty() && name.back() == '/';
-  if (directory) return libraryFilter != LibraryFilter::Favorites;
+  if (directory) return libraryFilter != LibraryFilter::Favorites && libraryFilter != LibraryFilter::Tag &&
+                         libraryFilter != LibraryFilter::Collection;
   if (libraryFilter == LibraryFilter::All) return true;
   const std::string path = joinLibraryPath(basepath, name);
   if (!isLibraryBook(path)) return false;
+  if (libraryFilter == LibraryFilter::Tag || libraryFilter == LibraryFilter::Collection) {
+    const BookMetadataOverride* metadata = BOOK_METADATA_OVERRIDES.find(path);
+    if (!metadata) return false;
+    if (libraryFilter == LibraryFilter::Tag) return containsLibraryTag(metadata->tags, selectedLibraryFilterValue);
+    return equalsLibraryCaseInsensitive(metadata->collection, selectedLibraryFilterValue);
+  }
   const LibraryBookState state = getLibraryBookState(path);
   switch (libraryFilter) {
     case LibraryFilter::Reading:
@@ -221,6 +311,9 @@ bool FolioLibraryActivity::matchesLibraryFilter(const std::string& name) const {
     }
     case LibraryFilter::All:
       return true;
+    case LibraryFilter::Tag:
+    case LibraryFilter::Collection:
+      return false;
   }
   return true;
 }
@@ -228,30 +321,109 @@ bool FolioLibraryActivity::matchesLibraryFilter(const std::string& name) const {
 void FolioLibraryActivity::applyLibraryFilter() {
   files.clear();
   allFilesStringCapacityBytes = 0;
-  filesStringCapacityBytes = 0;
   files.reserve(allFiles.size());
-  for (const auto& name : allFiles) {
+  for (size_t index = 0; index < allFiles.size(); ++index) {
+    const auto& name = allFiles[index];
     allFilesStringCapacityBytes += name.capacity();
     if (matchesLibraryFilter(name)) {
-      files.push_back(name);
-      filesStringCapacityBytes += files.back().capacity();
+      files.push_back(index);
     }
   }
-  if (librarySort != LibrarySort::FileOrder) {
-    const bool ascending = librarySort == LibrarySort::TitleAscending;
-    std::sort(files.begin(), files.end(), [ascending](const std::string& left, const std::string& right) {
-      const bool leftDirectory = !left.empty() && left.back() == '/';
-      const bool rightDirectory = !right.empty() && right.back() == '/';
-      if (leftDirectory != rightDirectory) return leftDirectory;
-      const size_t common = std::min(left.size(), right.size());
-      for (size_t i = 0; i < common; ++i) {
-        const unsigned char l = static_cast<unsigned char>(std::tolower(static_cast<unsigned char>(left[i])));
-        const unsigned char r = static_cast<unsigned char>(std::tolower(static_cast<unsigned char>(right[i])));
-        if (l != r) return ascending ? l < r : l > r;
+  if (librarySort != LibrarySort::FileOrder && !files.empty()) {
+    const bool descending = librarySort == LibrarySort::TitleDescending;
+    const bool authorSort = librarySort == LibrarySort::AuthorAscending;
+    const bool seriesSort = librarySort == LibrarySort::SeriesAscending;
+    if (authorSort || seriesSort) {
+      const size_t freeHeap = heap_caps_get_free_size(MALLOC_CAP_8BIT);
+      const size_t largestBlock = heap_caps_get_largest_free_block(MALLOC_CAP_8BIT);
+      auto recentBooks = RECENT_BOOKS.getBooks();
+      const LibrarySortScratchPlan scratchPlan =
+          planLibrarySortScratch(files.size(), recentBooks.size(), freeHeap, largestBlock);
+      size_t estimatedScratch = scratchPlan.fixedBytes;
+      bool cachedSort = scratchPlan.cacheable;
+      std::vector<const RecentBook*> recentByPath;
+      std::vector<LibrarySortEntry> sortEntries;
+
+      if (cachedSort) {
+        recentByPath.reserve(recentBooks.size());
+        for (const RecentBook& book : recentBooks) recentByPath.push_back(&book);
+        std::sort(recentByPath.begin(), recentByPath.end(), [](const RecentBook* left, const RecentBook* right) {
+          return left->path < right->path;
+        });
+
+        sortEntries.reserve(files.size());
+        for (const size_t fileIndex : files) {
+          const std::string& name = allFiles[fileIndex];
+          const std::string path = joinLibraryPath(basepath, name);
+          const BookMetadataOverride* overrideData = BOOK_METADATA_OVERRIDES.find(path);
+          std::string_view groupKey;
+          if (!seriesSort && overrideData && !overrideData->author.empty()) {
+            groupKey = overrideData->author;
+          } else {
+            const auto recent = std::lower_bound(
+                recentByPath.begin(), recentByPath.end(), std::string_view(path),
+                [](const RecentBook* book, const std::string_view key) {
+                  return std::string_view(book->path) < key;
+                });
+            if (recent != recentByPath.end() && (*recent)->path == path) {
+              groupKey = seriesSort ? std::string_view((*recent)->series) : std::string_view((*recent)->author);
+            }
+            if (groupKey.empty() && !seriesSort && overrideData) groupKey = overrideData->author;
+          }
+          const size_t keyBytes = groupKey.empty() ? 0 : groupKey.size() + (2 * sizeof(void*)) + 8;
+          if (keyBytes > scratchPlan.budget - estimatedScratch) {
+            cachedSort = false;
+            break;
+          }
+          estimatedScratch += keyBytes;
+          sortEntries.push_back({fileIndex, std::string(groupKey)});
+        }
       }
-      if (left.size() != right.size()) return ascending ? left.size() < right.size() : left.size() > right.size();
-      return left < right;
-    });
+
+      if (cachedSort) {
+        recentBooks.reset();
+        std::sort(sortEntries.begin(), sortEntries.end(), [this](const LibrarySortEntry& left,
+                                                                 const LibrarySortEntry& right) {
+          return libraryGroupSortEntryLess(left, right, allFiles);
+        });
+        for (size_t i = 0; i < files.size(); ++i) files[i] = sortEntries[i].fileIndex;
+        LOG_INF("LIBSORT", "mode=cached count=%u scratch=%u largest=%u",
+                static_cast<unsigned>(files.size()), static_cast<unsigned>(estimatedScratch),
+                static_cast<unsigned>(largestBlock));
+      } else {
+        recentBooks.reset();
+        std::vector<const RecentBook*>().swap(recentByPath);
+        std::vector<LibrarySortEntry>().swap(sortEntries);
+        LOG_INF("LIBSORT", "mode=low-memory-fallback count=%u estimate=%u budget=%u",
+                static_cast<unsigned>(files.size()), static_cast<unsigned>(estimatedScratch),
+                static_cast<unsigned>(scratchPlan.budget));
+        std::sort(files.begin(), files.end(), [this, seriesSort](const size_t leftIndex, const size_t rightIndex) {
+          const std::string& left = allFiles[leftIndex];
+          const std::string& right = allFiles[rightIndex];
+          const bool leftDirectory = !left.empty() && left.back() == '/';
+          const bool rightDirectory = !right.empty() && right.back() == '/';
+          if (leftDirectory != rightDirectory) return leftDirectory;
+          const std::string leftKey = cachedLibraryGroupKey(joinLibraryPath(basepath, left), seriesSort);
+          const std::string rightKey = cachedLibraryGroupKey(joinLibraryPath(basepath, right), seriesSort);
+          const int keyOrder = compareLibrarySortText(leftKey, rightKey);
+          if (keyOrder != 0) return keyOrder < 0;
+          const int titleOrder = compareLibrarySortText(left, right);
+          if (titleOrder != 0) return titleOrder < 0;
+          return left < right;
+        });
+      }
+    } else {
+      std::sort(files.begin(), files.end(), [this, descending](const size_t leftIndex, const size_t rightIndex) {
+        const std::string& left = allFiles[leftIndex];
+        const std::string& right = allFiles[rightIndex];
+        const bool leftDirectory = !left.empty() && left.back() == '/';
+        const bool rightDirectory = !right.empty() && right.back() == '/';
+        if (leftDirectory != rightDirectory) return leftDirectory;
+        const int titleOrder = compareLibrarySortText(left, right);
+        if (titleOrder != 0) return descending ? titleOrder > 0 : titleOrder < 0;
+        return left < right;
+      });
+    }
   }
   selectorIndex = 0;
   observedSelectorIndex = SIZE_MAX;
@@ -263,6 +435,11 @@ void FolioLibraryActivity::applyLibraryFilter() {
   forceMetadataRefresh = false;
   forceMetadataRefreshIndex = SIZE_MAX;
   resetPreviews();
+}
+
+const std::string& FolioLibraryActivity::visibleFileAt(const size_t index) const {
+  static const std::string empty;
+  return index < files.size() && files[index] < allFiles.size() ? allFiles[files[index]] : empty;
 }
 
 FolioLibrarySummary FolioLibraryActivity::getLibrarySummary() const {
@@ -299,11 +476,11 @@ void FolioLibraryActivity::resetPreviews() {
 std::string FolioLibraryActivity::fullPath(const size_t index) const {
   if (index >= files.size()) return {};
   if (recursiveSearchMode && !recursiveSearchRoot.empty()) {
-    return joinLibraryPath(recursiveSearchRoot, files[index]);
+    return joinLibraryPath(recursiveSearchRoot, visibleFileAt(index));
   }
   std::string path = basepath;
   if (path.empty() || path.back() != '/') path += '/';
-  path += files[index];
+  path += visibleFileAt(index);
   if (!path.empty() && path.back() == '/') path.pop_back();
   return path;
 }
@@ -315,9 +492,16 @@ void FolioLibraryActivity::loadNextPreview() {
     if (index >= files.size()) return;
     Preview& preview = previews[slot];
     preview.fileIndex = index;
-    preview.directory = !files[index].empty() && files[index].back() == '/';
-    preview.title = files[index];
-    if (preview.directory && !preview.title.empty()) preview.title.pop_back();
+    preview.directory = !visibleFileAt(index).empty() && visibleFileAt(index).back() == '/';
+    preview.title = visibleFileAt(index);
+    if (preview.directory && !preview.title.empty()) {
+      preview.title.pop_back();
+      // Users can add a lightweight custom folder thumbnail through the
+      // existing file transfer page. Keep a single conventional lookup so
+      // normal folder navigation stays bounded and avoids image decoding.
+      const std::string folderThumbnail = fullPath(index) + "/folder.bmp";
+      if (Storage.exists(folderThumbnail.c_str())) preview.coverBmpPath = folderThumbnail;
+    }
     if (!preview.directory) {
       const std::string path = fullPath(index);
       if (FsHelpers::hasCbzExtension(path)) {
@@ -430,7 +614,8 @@ void FolioLibraryActivity::logPreparationMemory(const char* stage, const std::st
                              preview.series.capacity() + preview.coverBmpPath.capacity();
   }
   const size_t vectorBytes =
-      (allFiles.capacity() + files.capacity() + retrieveDirectories.capacity()) * sizeof(std::string);
+      (allFiles.capacity() + retrieveDirectories.capacity()) * sizeof(std::string) +
+      files.capacity() * sizeof(size_t);
   LOG_INF("LIBMEM",
           "stage=%s ms=%lu path=%s free=%lu largest=%lu catalog=%u/%u vector_bytes=%lu path_capacity=%lu "
           "preview_capacity=%lu dirs=%u/%u queues=%d/%d/%d file_name_buffer=%u framebuffer=%d/%u active=%d/%d",
@@ -439,7 +624,7 @@ void FolioLibraryActivity::logPreparationMemory(const char* stage, const std::st
           static_cast<unsigned long>(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT)),
           static_cast<unsigned>(allFiles.size()), static_cast<unsigned>(files.size()),
           static_cast<unsigned long>(vectorBytes),
-          static_cast<unsigned long>(allFilesStringCapacityBytes + filesStringCapacityBytes),
+          static_cast<unsigned long>(allFilesStringCapacityBytes),
           static_cast<unsigned long>(previewStringCapacity), static_cast<unsigned>(retrieveDirectories.size()),
           static_cast<unsigned>(retrieveDirectories.capacity()), retrieveQueueOpen ? 1 : 0,
           retrieveThumbnailQueueWriting || retrieveThumbnailQueueReading ? 1 : 0, retrieveScanDirectoryOpen ? 1 : 0,
@@ -530,6 +715,9 @@ void FolioLibraryActivity::refreshSelectedPreviewFromCache(const std::string& pa
 }
 
 void FolioLibraryActivity::startRetrieveAllBooks() {
+  if (libraryScanDirectoryOpen) libraryScanDirectory.close();
+  libraryScanDirectoryOpen = false;
+  libraryScanActive = false;
   if (retrieveQueueOpen || retrieveQueueReading) retrieveQueueFile.close();
   if (retrieveThumbnailQueueWriting || retrieveThumbnailQueueReading) retrieveThumbnailQueueFile.close();
   if (retrieveScanDirectoryOpen) retrieveScanDirectory.close();
@@ -1138,23 +1326,53 @@ void FolioLibraryActivity::showMenu() {
     } else if (index == 9) {
       launchSearch(true);
     } else if (index == filterActionIndex) {
-      const std::vector<std::string> filters = {"All books", "Reading", "Unread", "On hold", "Finished",
-                                                "Favorites"};
-      bookActionsPopup.show(StrId::STR_MENU, filters, static_cast<int>(libraryFilter), [this](const int filter) {
-        const std::string selected = selectorIndex < files.size() ? files[selectorIndex] : std::string{};
-        libraryFilter = static_cast<LibraryFilter>(std::clamp(filter, 0, 5));
+      std::vector<std::string> filters = {"All books", "Reading", "Unread", "On hold", "Finished", "Favorites"};
+      libraryFilterMenuTypes = {LibraryFilter::All, LibraryFilter::Reading, LibraryFilter::Unread,
+                                LibraryFilter::OnHold, LibraryFilter::Finished, LibraryFilter::Favorites};
+      libraryFilterMenuValues.assign(filters.size(), std::string{});
+      for (const std::string& tag : BOOK_METADATA_OVERRIDES.listTags()) {
+        filters.push_back("Tag: " + tag);
+        libraryFilterMenuTypes.push_back(LibraryFilter::Tag);
+        libraryFilterMenuValues.push_back(tag);
+      }
+      for (const std::string& collection : BOOK_METADATA_OVERRIDES.listCollections()) {
+        filters.push_back("Collection: " + collection);
+        libraryFilterMenuTypes.push_back(LibraryFilter::Collection);
+        libraryFilterMenuValues.push_back(collection);
+      }
+      int currentFilter = 0;
+      for (size_t option = 0; option < libraryFilterMenuTypes.size(); ++option) {
+        if (libraryFilterMenuTypes[option] == libraryFilter &&
+            (libraryFilter != LibraryFilter::Tag && libraryFilter != LibraryFilter::Collection ? true
+                                                                                               : libraryFilterMenuValues[option] == selectedLibraryFilterValue)) {
+          currentFilter = static_cast<int>(option);
+          break;
+        }
+      }
+      bookActionsPopup.show(StrId::STR_MENU, filters, currentFilter, [this](const int filter) {
+        if (filter < 0 || static_cast<size_t>(filter) >= libraryFilterMenuTypes.size()) return;
+        const std::string selected = selectorIndex < files.size() ? visibleFileAt(selectorIndex) : std::string{};
+        libraryFilter = libraryFilterMenuTypes[static_cast<size_t>(filter)];
+        selectedLibraryFilterValue = libraryFilterMenuValues[static_cast<size_t>(filter)];
+        libraryFilterMenuTypes.clear();
+        libraryFilterMenuValues.clear();
         applyLibraryFilter();
-        const auto found = std::find(files.begin(), files.end(), selected);
+        const auto found = std::find_if(files.begin(), files.end(), [this, &selected](const size_t index) {
+          return allFiles[index] == selected;
+        });
         if (found != files.end()) selectorIndex = static_cast<size_t>(found - files.begin());
         requestUpdate(true);
       });
     } else if (index == sortActionIndex) {
-      const std::vector<std::string> sorts = {"File order", "Name A-Z", "Name Z-A"};
+      const std::vector<std::string> sorts = {"File order", "Name A-Z", "Name Z-A", "Author A-Z",
+                                              "Series A-Z"};
       bookActionsPopup.show(StrId::STR_MENU, sorts, static_cast<int>(librarySort), [this](const int sort) {
-        const std::string selected = selectorIndex < files.size() ? files[selectorIndex] : std::string{};
-        librarySort = static_cast<LibrarySort>(std::clamp(sort, 0, 2));
+        const std::string selected = selectorIndex < files.size() ? visibleFileAt(selectorIndex) : std::string{};
+        librarySort = static_cast<LibrarySort>(std::clamp(sort, 0, 4));
         applyLibraryFilter();
-        const auto found = std::find(files.begin(), files.end(), selected);
+        const auto found = std::find_if(files.begin(), files.end(), [this, &selected](const size_t index) {
+          return allFiles[index] == selected;
+        });
         if (found != files.end()) selectorIndex = static_cast<size_t>(found - files.begin());
         resetPreviews();
         requestUpdate(true);
@@ -1190,6 +1408,9 @@ void FolioLibraryActivity::launchSearch(const bool recursive) {
 }
 
 void FolioLibraryActivity::startRecursiveSearch() {
+  if (libraryScanDirectoryOpen) libraryScanDirectory.close();
+  libraryScanDirectoryOpen = false;
+  libraryScanActive = false;
   recursiveSearchMode = true;
   recursiveSearchActive = true;
   // “Search All Folders” covers the whole SD-card library, not only the
@@ -1300,7 +1521,8 @@ void FolioLibraryActivity::clearSearch() {
 }
 
 void FolioLibraryActivity::showBookActions() {
-  if (selectorIndex >= files.size() || (!files[selectorIndex].empty() && files[selectorIndex].back() == '/')) return;
+  if (selectorIndex >= files.size() ||
+      (!visibleFileAt(selectorIndex).empty() && visibleFileAt(selectorIndex).back() == '/')) return;
   const std::string selectedPath = fullPath(selectorIndex);
   const BookState* selectedState = BOOK_STATES.find(selectedPath);
   const bool selectedIsFavorite = selectedState && selectedState->favorite;
@@ -1313,14 +1535,20 @@ void FolioLibraryActivity::showBookActions() {
   if (hasEpubBookmarks || hasXtcBookmarks) {
     actions.emplace_back(tr(STR_BOOKMARKS));
   }
-  if (hasEpubBookmarks) {
+  const bool hasSupportedClippings = hasEpubBookmarks || hasXtcBookmarks || FsHelpers::hasCbzExtension(selectedPath) ||
+                                     FsHelpers::hasTxtExtension(selectedPath) ||
+                                     FsHelpers::hasMarkdownExtension(selectedPath);
+  int clippingsAction = -1;
+  if (hasSupportedClippings) {
+    clippingsAction = static_cast<int>(actions.size());
     actions.emplace_back(tr(STR_CLIPPINGS));
   }
   const int reviewAction = static_cast<int>(actions.size());
   actions.emplace_back("Edit personal review");
   const int favoriteAction = static_cast<int>(actions.size());
   actions.emplace_back(selectedIsFavorite ? "Remove favorite" : "Add to favorites");
-  bookActionsPopup.show(StrId::STR_BOOK_ACTIONS, actions, 0, [this, reviewAction, favoriteAction](const int action) {
+  bookActionsPopup.show(StrId::STR_BOOK_ACTIONS, actions, 0,
+                        [this, reviewAction, favoriteAction, clippingsAction](const int action) {
     const std::string path = fullPath(selectorIndex);
     const size_t slot = selectorIndex - previewPageStart;
     if (slot >= PAGE_SIZE) return;
@@ -1331,9 +1559,8 @@ void FolioLibraryActivity::showBookActions() {
       return;
     }
     if (action == reviewAction) {
-      const BookState* state = BOOK_STATES.find(path);
       auto keyboard = std::make_unique<KeyboardEntryActivity>(
-          renderer, mappedInput, "Personal review", state ? state->review : std::string{},
+          renderer, mappedInput, "Personal review", BOOK_STATES.getReview(path),
           BookStateStore::MAX_PERSONAL_REVIEW_BYTES);
       startActivityForResult(std::move(keyboard), [this, path](const ActivityResult& result) {
         if (result.isCancelled) return;
@@ -1418,7 +1645,7 @@ void FolioLibraryActivity::showBookActions() {
             }
           });
       return;
-    } else if (action == 10 && FsHelpers::hasEpubExtension(path)) {
+    } else if (action == clippingsAction && clippingsAction >= 0) {
       startActivityForResult(
           std::make_unique<EpubReaderClippingListActivity>(renderer, mappedInput, path, preview.title), nullptr);
       return;
@@ -1624,7 +1851,7 @@ void FolioLibraryActivity::loadSelectedMetadata() {
 }
 void FolioLibraryActivity::activateSelected() {
   if (selectorIndex >= files.size()) return;
-  if (!files[selectorIndex].empty() && files[selectorIndex].back() == '/') {
+  if (!visibleFileAt(selectorIndex).empty() && visibleFileAt(selectorIndex).back() == '/') {
     searchQuery.clear();
     searchQueryFolded.clear();
     recursiveSearchMode = false;
@@ -1655,9 +1882,7 @@ void FolioLibraryActivity::onEnter() {
     if (basepath.empty()) basepath = "/";
     loadFiles();
     const size_t slash = original.find_last_of('/');
-    const std::string filename = original.substr(slash == std::string::npos ? 0 : slash + 1);
-    const auto it = std::find(files.begin(), files.end(), filename);
-    if (it != files.end()) selectorIndex = static_cast<size_t>(std::distance(files.begin(), it));
+    pendingLibrarySelection = original.substr(slash == std::string::npos ? 0 : slash + 1);
     resetPreviews();
   } else {
     if (!start) basepath = "/";
@@ -1676,6 +1901,9 @@ void FolioLibraryActivity::onExit() {
   retrieveThumbnailQueueWriting = false;
   retrieveThumbnailQueueReading = false;
   retrieveScanDirectoryOpen = false;
+  if (libraryScanDirectoryOpen) libraryScanDirectory.close();
+  libraryScanDirectoryOpen = false;
+  libraryScanActive = false;
   Storage.remove(RETRIEVE_QUEUE_PATH);
   Storage.remove(RETRIEVE_THUMB_QUEUE_PATH);
   if (recursiveSearchDirectoryOpen) recursiveSearchDirectory.close();
@@ -1720,6 +1948,10 @@ void FolioLibraryActivity::loop() {
     }
     return;
   }
+
+  // Read large directories in short slices so navigation and drawing can
+  // continue while the SD card is indexed.
+  if (libraryScanActive) processLibraryScan();
 
   if (selectorIndex != observedSelectorIndex) {
     observedSelectorIndex = selectorIndex;
@@ -2015,8 +2247,10 @@ void FolioLibraryActivity::render(RenderLock&&) {
   const size_t slot = selectorIndex >= previewPageStart ? selectorIndex - previewPageStart : PAGE_SIZE;
   const Preview* selected = slot < PAGE_SIZE ? &previews[slot] : nullptr;
   bool drewCover = false;
-  if (selected && selected->loaded && !selected->directory && !selected->coverBmpPath.empty()) {
-    const std::string thumb = UITheme::getCoverThumbPath(selected->coverBmpPath, FolioNooirTheme::COVER_HEIGHT);
+  if (selected && selected->loaded && !selected->coverBmpPath.empty()) {
+    const std::string thumb = selected->directory
+                                  ? selected->coverBmpPath
+                                  : UITheme::getCoverThumbPath(selected->coverBmpPath, FolioNooirTheme::COVER_HEIGHT);
     HalFile file;
     if (Storage.openFileForRead("FLIB", thumb, file)) {
       Bitmap bitmap(file);
@@ -2052,7 +2286,7 @@ void FolioLibraryActivity::render(RenderLock&&) {
     } else {
       const char* fallbackTitle = selected && selected->loaded
                                       ? selected->title.c_str()
-                                      : (files.empty() ? "" : files[selectorIndex].c_str());
+                                      : (files.empty() ? "" : visibleFileAt(selectorIndex).c_str());
       const std::string label = renderer.truncatedText(UI_10_FONT_ID, fallbackTitle, coverWidth - 20);
       renderer.drawText(UI_10_FONT_ID, coverX + (coverWidth - renderer.getTextWidth(UI_10_FONT_ID, label.c_str())) / 2,
                         coverY + coverHeight / 2, label.c_str(), true);
@@ -2067,7 +2301,7 @@ void FolioLibraryActivity::render(RenderLock&&) {
   const int badgeGap = badgeWidth > 0 ? 8 : 0;
   const int titleWidthLimit = std::max(1, textWidth - badgeWidth - badgeGap);
   const char* titleText = selected && selected->loaded ? selected->title.c_str()
-                                                        : (files.empty() ? "" : files[selectorIndex].c_str());
+                                                        : (files.empty() ? "" : visibleFileAt(selectorIndex).c_str());
   renderer.drawText(UI_12_FONT_ID, textX, featuredTop + 20,
                     renderer.truncatedText(UI_12_FONT_ID, titleText, titleWidthLimit).c_str(), true);
   if (badgeWidth > 0) {
@@ -2124,11 +2358,18 @@ void FolioLibraryActivity::render(RenderLock&&) {
   renderer.setUiScaleTextEnabled(true);
   GUI.drawList(renderer, Rect{0, listTop, renderer.getScreenWidth(), listHeight}, files.size(), selectorIndex,
                [this](int index) {
-                 std::string name = files[index];
+                 std::string name = visibleFileAt(static_cast<size_t>(index));
                  if (!name.empty() && name.back() == '/') name.pop_back();
                  return name;
                },
-               nullptr, [this](int index) { return UITheme::getFileIcon(files[index]); }, nullptr, false);
+               nullptr, [this](int index) { return UITheme::getFileIcon(visibleFileAt(static_cast<size_t>(index))); },
+               nullptr, false);
+  if (libraryScanActive) {
+    const std::string status = "Indexing this folder... " + std::to_string(libraryScanScannedEntries) +
+                               " entries, " + std::to_string(allFiles.size()) + " books";
+    renderer.drawText(UI_10_FONT_ID, 10, listTop + 18,
+                      renderer.truncatedText(UI_10_FONT_ID, status.c_str(), renderer.getScreenWidth() - 20).c_str());
+  }
 
   if (menuPopup.processRender(renderer, mappedInput)) return;
   if (bookActionsPopup.processRender(renderer, mappedInput)) return;
@@ -2147,7 +2388,7 @@ void FolioLibraryActivity::render(RenderLock&&) {
         if (bookSlot < PAGE_SIZE && !previews[bookSlot].title.empty()) {
           bookName = previews[bookSlot].title;
         } else {
-          bookName = files[retrievingMetadataIndex];
+          bookName = visibleFileAt(retrievingMetadataIndex);
         }
       }
       if (bookName.empty()) bookName = "book";

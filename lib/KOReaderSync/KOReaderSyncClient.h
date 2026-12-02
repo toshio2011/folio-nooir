@@ -1,4 +1,5 @@
 #pragma once
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -41,6 +42,21 @@ struct KOReaderProgress {
   int64_t timestamp;                             // Unix timestamp of last update
   std::optional<KOReaderMetadata> metadata;      // Optional document metadata
   std::optional<KOReaderRichPosition> position;  // Optional rich position (crosspoint-sync servers only)
+};
+
+// One CrossPoint Sync change-feed record. The canonical document may have
+// aliases after server-side matching; keep the remote position parked until a
+// matching local book can be reconciled rather than silently overwriting it.
+struct KOReaderProgressChange {
+  static constexpr size_t MAX_ALIASES = 8;
+  std::string document;
+  std::string aliases[MAX_ALIASES];
+  uint8_t aliasCount = 0;
+  float percentage = 0;
+  std::string progress;
+  std::optional<KOReaderRichPosition> position;
+  std::string device;
+  int64_t timestamp = 0;
 };
 
 /**

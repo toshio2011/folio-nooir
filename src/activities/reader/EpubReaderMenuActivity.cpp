@@ -44,6 +44,7 @@ std::vector<EpubReaderMenuActivity::MenuItem> EpubReaderMenuActivity::buildMenuI
     items.push_back({MenuAction::READING_DIRECTION, StrId::STR_READING_DIRECTION});
     items.push_back({MenuAction::PAGE_FIT, StrId::STR_PAGE_FIT});
     if (hasBookmarks) items.push_back({MenuAction::BOOKMARKS, StrId::STR_BOOKMARKS});
+    if (hasClippings) items.push_back({MenuAction::CLIPPINGS, StrId::STR_CLIPPINGS});
     items.push_back({MenuAction::TOGGLE_BOOKMARK, StrId::STR_TOGGLE_BOOKMARK});
     items.push_back({MenuAction::AUTO_PAGE_TURN, StrId::STR_AUTO_TURN_PAGES_PER_MIN});
     items.push_back({MenuAction::GO_TO_PAGE, StrId::STR_GO_TO_PAGE});
@@ -53,6 +54,7 @@ std::vector<EpubReaderMenuActivity::MenuItem> EpubReaderMenuActivity::buildMenuI
     items.push_back({MenuAction::DELETE_CACHE, StrId::STR_CLEAR_COVER_CACHE});
     if (hasKoReaderCredentials) items.push_back({MenuAction::SYNC, StrId::STR_SYNC_PROGRESS});
     items.push_back({MenuAction::QUICK_ACTIONS, StrId::STR_QUICK_ACTIONS});
+    items.push_back({MenuAction::READER_PRESETS, StrId::STR_READER_PRESETS});
 #if FREEINK_CAP_BLE_HID_HOST
     items.push_back({MenuAction::BLUETOOTH, StrId::STR_BLUETOOTH});
 #endif
@@ -83,6 +85,7 @@ std::vector<EpubReaderMenuActivity::MenuItem> EpubReaderMenuActivity::buildMenuI
   items.push_back({MenuAction::SYNC, StrId::STR_SYNC_PROGRESS});
   items.push_back({MenuAction::DELETE_CACHE, StrId::STR_DELETE_CACHE});
   items.push_back({MenuAction::QUICK_ACTIONS, StrId::STR_QUICK_ACTIONS});
+  items.push_back({MenuAction::READER_PRESETS, StrId::STR_READER_PRESETS});
 #if FREEINK_CAP_BLE_HID_HOST
   items.push_back({MenuAction::BLUETOOTH, StrId::STR_BLUETOOTH});
 #endif

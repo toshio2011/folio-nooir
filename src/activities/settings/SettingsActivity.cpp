@@ -27,6 +27,7 @@
 #include "FontDownloadActivity.h"
 #include "KOReaderSettingsActivity.h"
 #include "LanguageSelectActivity.h"
+#include "HyphenationPackManagerActivity.h"
 #include "MappedInputManager.h"
 #include "OpdsServerListActivity.h"
 #include "OtaUpdateActivity.h"
@@ -402,7 +403,7 @@ void SettingsActivity::rebuildSettingsLists() {
                     (SETTINGS.sleepScreen != CrossPointSettings::SLEEP_SCREEN_MODE::FLEXIBLE_COMPOSITE ? 1U : 0U);
       break;
     case SettingsGroupId::Reading:
-      actionCount = 6;  // Text, dictionary picker/settings/indexes, fonts, status bar
+      actionCount = 7;  // Text, dictionary picker/settings/indexes, fonts, packs, status bar
       break;
     case SettingsGroupId::Controls:
       actionCount = 1U + (BoardConfig::hasTouch() ? 0U : 2U);
@@ -469,6 +470,8 @@ void SettingsActivity::rebuildSettingsLists() {
                                                        SettingAction::DictionaryIndexes));
       currentGroupSettings.insert(
           currentGroupSettings.begin() + 3, SettingInfo::Action(StrId::STR_MANAGE_FONTS, SettingAction::DownloadFonts));
+      currentGroupSettings.push_back(
+          SettingInfo::Action(StrId::STR_HYPHENATION_PACKS, SettingAction::HyphenationPacks));
       currentGroupSettings.push_back(
           SettingInfo::Action(StrId::STR_CUSTOMISE_STATUS_BAR, SettingAction::CustomiseStatusBar));
       break;
@@ -1060,6 +1063,9 @@ void SettingsActivity::toggleCurrentSetting() {
         break;
       case SettingAction::Language:
         startActivityForResult(std::make_unique<LanguageSelectActivity>(renderer, mappedInput), resultHandler);
+        break;
+      case SettingAction::HyphenationPacks:
+        startActivityForResult(std::make_unique<HyphenationPackManagerActivity>(renderer, mappedInput), resultHandler);
         break;
       case SettingAction::QuickActions:
         openQuickActionsPicker();

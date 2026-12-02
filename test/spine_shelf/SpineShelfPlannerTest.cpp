@@ -319,6 +319,83 @@ TEST(SpineShelfPlanner, TitlesAreUtf8SafeAndGracefullyOmittedWhenNarrow) {
   EXPECT_FALSE(SpineShelfPlanner::makeTitle(output, sizeof(output), replacement, Rect{0, 0, 40, 100}));
 }
 
+TEST(SpineShelfPlanner, BookishTitlesUseMoreOfTheAvailableSpineLength) {
+  char originalTitle[40]{};
+  char bookishTitle[40]{};
+  Book original{"/books/long-title.epub", "A long title that should use more of the spine height", 0, ""};
+  Book bookish = original;
+  bookish.decorationStyle = static_cast<uint8_t>(SpineShelfPlanner::DecorationStyle::Bookish);
+  const Rect spine{20, 30, 42, 180};
+
+  ASSERT_TRUE(SpineShelfPlanner::makeBookTitle(originalTitle, sizeof(originalTitle), original, spine));
+  ASSERT_TRUE(SpineShelfPlanner::makeBookTitle(bookishTitle, sizeof(bookishTitle), bookish, spine));
+  EXPECT_GT(std::strlen(bookishTitle), std::strlen(originalTitle));
+  EXPECT_LT(std::strlen(bookishTitle), sizeof(bookishTitle));
+  EXPECT_EQ(SpineShelfPlanner::bookishSpineGeometryFor(original, spine).valid(), false);
+}
+
+TEST(SpineShelfPlanner, BookishGeometryReservesPaperBindingAndPageEdgeSpace) {
+  Book book{"/books/bookish-geometry.epub", "Geometry", 0, ""};
+  book.decorationStyle = static_cast<uint8_t>(SpineShelfPlanner::DecorationStyle::Bookish);
+  const Rect spine{90, 33, 42, 128};
+  const auto first = SpineShelfPlanner::bookishSpineGeometryFor(book, spine);
+  const auto second = SpineShelfPlanner::bookishSpineGeometryFor(book, spine);
+  ASSERT_TRUE(first.valid());
+  EXPECT_EQ(first.paperTop.x, second.paperTop.x);
+  EXPECT_EQ(first.paperTop.y, second.paperTop.y);
+  EXPECT_EQ(first.titleFace.x, second.titleFace.x);
+  EXPECT_EQ(first.titleFace.y, second.titleFace.y);
+  EXPECT_EQ(first.pageEdge.x, second.pageEdge.x);
+  EXPECT_EQ(first.ornamentVariant, second.ornamentVariant);
+  EXPECT_GE(first.paperTop.x, spine.x);
+  EXPECT_LT(first.paperTop.x + first.paperTop.width, first.pageEdge.x);
+  EXPECT_GE(first.titleFace.x, spine.x + 7);
+  EXPECT_LT(first.titleFace.x + first.titleFace.width - 1, first.pageEdge.x);
+  EXPECT_GT(first.titleFace.y, first.paperTop.y + first.paperTop.height);
+  EXPECT_LE(first.titleFace.y + first.titleFace.height, spine.y + spine.height - 17);
+
+  const auto compact = SpineShelfPlanner::bookishSpineGeometryFor(book, Rect{0, 0, 28, 48});
+  EXPECT_TRUE(compact.valid());
+  EXPECT_GT(compact.titleFace.width, 0);
+  EXPECT_GT(compact.titleFace.height, 0);
+  EXPECT_FALSE(SpineShelfPlanner::bookishSpineGeometryFor(book, Rect{0, 0, 27, 128}).valid());
+}
+
+TEST(SpineShelfPlanner, RotatedTitleCenteringUsesVisibleGlyphBounds) {
+  SpineShelfPlanner::RotatedInkBounds ink{};
+  SpineShelfPlanner::includeRotatedGlyphInk(ink, 0, 0, 12, -2, 9, 5, 8);
+  SpineShelfPlanner::includeRotatedGlyphInk(ink, 0, -9, 12, 1, 3, 4, 7);
+  ASSERT_TRUE(ink.valid());
+  const Rect face{10, 20, 36, 120};
+  const int inkWidth = ink.maxX - ink.minX + 1;
+  const int inkHeight = ink.maxY - ink.minY + 1;
+  const int baselineX = SpineShelfPlanner::centeredRotatedBaselineX(face, ink);
+  const int baselineY = SpineShelfPlanner::centeredRotatedBaselineY(face, ink);
+
+  EXPECT_EQ(baselineX + ink.minX, face.x + (face.width - inkWidth) / 2);
+  EXPECT_EQ(baselineY + ink.minY, face.y + (face.height - inkHeight) / 2);
+  EXPECT_EQ(inkWidth, 13);
+  EXPECT_EQ(inkHeight, 16);
+}
+
+TEST(SpineShelfPlanner, BookishBooksUseAVisibleButBoundedSizeRange) {
+  auto input = books();
+  int minimumWidth = 1000;
+  int maximumWidth = 0;
+  int minimumHeight = 1000;
+  int maximumHeight = 0;
+  for (auto& book : input) {
+    book.decorationStyle = static_cast<uint8_t>(SpineShelfPlanner::DecorationStyle::Bookish);
+    book.appearance = SpineShelfPlanner::Appearance::AllSpines;
+    minimumWidth = std::min(minimumWidth, SpineShelfPlanner::bookWidth(book, Rect{0, 0, 480, 280}));
+    maximumWidth = std::max(maximumWidth, SpineShelfPlanner::bookWidth(book, Rect{0, 0, 480, 280}));
+    minimumHeight = std::min(minimumHeight, SpineShelfPlanner::bookHeight(book, Rect{0, 0, 480, 280}));
+    maximumHeight = std::max(maximumHeight, SpineShelfPlanner::bookHeight(book, Rect{0, 0, 480, 280}));
+  }
+  EXPECT_GE(maximumWidth - minimumWidth, 20);
+  EXPECT_GE(maximumHeight - minimumHeight, 24);
+}
+
 TEST(SpineShelfPlanner, ArabicMetadataTitleStaysArabicAndOnlyEmptyMetadataUsesFilename) {
   char output[64]{};
   const char arabicTitle[] =
@@ -409,6 +486,16 @@ TEST(SpineShelfPlanner, PageEdgeDetailIsStableBoundedAndDecorationAware) {
   EXPECT_EQ(expressive.notchCount, 4);
   EXPECT_EQ(expressive.seam.width, 1);
 
+  book.decorationStyle = static_cast<uint8_t>(SpineShelfPlanner::DecorationStyle::Bookish);
+  const auto bookish = SpineShelfPlanner::pageEdgeGeometryFor(book, spine);
+  const auto bookishAgain = SpineShelfPlanner::pageEdgeGeometryFor(book, spine);
+  EXPECT_EQ(bookish.notchCount, 4);
+  EXPECT_EQ(bookish.pageBlock.width, 8);
+  EXPECT_EQ(bookish.textureStep, 5);
+  EXPECT_EQ(bookish.leanTopOffset, bookishAgain.leanTopOffset);
+  EXPECT_LE(std::abs(bookish.leanTopOffset), 3);
+  EXPECT_EQ(bookish.notches[3].y, bookishAgain.notches[3].y);
+
   const auto expectInsideSpine = [&spine](const SpineShelfPlanner::PageEdgeGeometry& geometry) {
     for (uint8_t index = 0; index < geometry.notchCount; ++index) {
       const auto& notch = geometry.notches[index];
@@ -435,8 +522,80 @@ TEST(SpineShelfPlanner, PageEdgeDetailIsStableBoundedAndDecorationAware) {
   expectInsideSpine(balanced);
   expectInsideSpine(expressive);
 
+  // Bookish may lean by three pixels, while all of its page and binding
+  // details still stay inside the original hit rectangle.
+  for (uint8_t index = 0; index < bookish.notchCount; ++index) {
+    EXPECT_GE(bookish.notches[index].x, spine.x + spine.width - 8);
+    EXPECT_LE(bookish.notches[index].x + bookish.notches[index].width, spine.x + spine.width - 4);
+    EXPECT_GE(bookish.notches[index].y, spine.y + 8);
+    EXPECT_LE(bookish.notches[index].y + bookish.notches[index].height, spine.y + spine.height - 8);
+  }
+  EXPECT_GE(bookish.pageBlock.x, spine.x + spine.width - 8);
+  EXPECT_LE(bookish.pageBlock.x + bookish.pageBlock.width, spine.x + spine.width);
+
   EXPECT_EQ(SpineShelfPlanner::pageEdgeGeometryFor(book, Rect{0, 0, 27, 120}).notchCount, 0);
-  EXPECT_EQ(SpineShelfPlanner::pageEdgeGeometryFor(book, Rect{0, 0, 28, 59}).notchCount, 0);
+  EXPECT_EQ(SpineShelfPlanner::pageEdgeGeometryFor(book, Rect{0, 0, 28, 47}).notchCount, 0);
+  EXPECT_EQ(SpineShelfPlanner::pageEdgeGeometryFor(book, Rect{0, 0, 28, 48}).notchCount, 4);
+}
+
+TEST(SpineShelfPlanner, BookishDecorationIsStableAcrossOneTwoAndThreeRowShelves) {
+  auto input = books();
+  for (auto& book : input) {
+    book.decorationStyle = static_cast<uint8_t>(SpineShelfPlanner::DecorationStyle::Bookish);
+    book.appearance = SpineShelfPlanner::Appearance::SpinesAndCovers;
+  }
+
+  const Rect oneRowBounds{0, 0, 788, 280};
+  const auto oneRow = SpineShelfPlanner::pageForSelection(input.data(), input.size(), 0, oneRowBounds);
+  const auto oneRowAgain = SpineShelfPlanner::pageForSelection(input.data(), input.size(), 0, oneRowBounds);
+  ASSERT_GT(oneRow.itemCount, 0);
+  EXPECT_EQ(oneRow.itemCount, oneRowAgain.itemCount);
+  EXPECT_TRUE(SpineShelfPlanner::isBookish(input[0]));
+  EXPECT_EQ(oneRow.plant.visible, oneRowAgain.plant.visible);
+  for (size_t index = 0; index < oneRow.itemCount; ++index) {
+    EXPECT_EQ(oneRow.slots[index].rect.x, oneRowAgain.slots[index].rect.x);
+    EXPECT_EQ(oneRow.slots[index].rect.y, oneRowAgain.slots[index].rect.y);
+    EXPECT_EQ(oneRow.slots[index].cover, oneRowAgain.slots[index].cover);
+  }
+
+  const Rect twoRowBounds{0, 0, 480, 300};
+  const auto twoRow = SpineShelfPlanner::twoRowPageForSelection(input.data(), input.size(), 0, twoRowBounds);
+  const auto twoRowAgain = SpineShelfPlanner::twoRowPageForSelection(input.data(), input.size(), 0, twoRowBounds);
+  ASSERT_GT(twoRow.itemCount, 0);
+  EXPECT_EQ(twoRow.itemCount, twoRowAgain.itemCount);
+  bool sawBookend = false;
+  for (size_t row = 0; row < 2; ++row) {
+    EXPECT_EQ(twoRow.plants[row].visible, twoRowAgain.plants[row].visible);
+    for (size_t side = 0; side < 2; ++side) {
+      EXPECT_EQ(twoRow.bookends[row][side].visible, twoRowAgain.bookends[row][side].visible);
+      sawBookend = sawBookend || twoRow.bookends[row][side].visible;
+    }
+  }
+  EXPECT_TRUE(sawBookend);
+
+  std::array<Book, 30> manyBooks{};
+  for (size_t index = 0; index < manyBooks.size(); ++index) {
+    manyBooks[index] = input[index % input.size()];
+    manyBooks[index].key = index % 2 == 0 ? "bookish-many-a" : "bookish-many-b";
+    manyBooks[index].appearance = SpineShelfPlanner::Appearance::AllSpines;
+  }
+  const Rect threeRowBounds{4, 0, 480, 300};
+  const auto threeRow = SpineShelfPlanner::threeRowPageForSelection(
+      manyBooks.data(), manyBooks.size(), 0, threeRowBounds);
+  const auto threeRowAgain = SpineShelfPlanner::threeRowPageForSelection(
+      manyBooks.data(), manyBooks.size(), 0, threeRowBounds);
+  ASSERT_GT(threeRow.itemCount, 0);
+  EXPECT_EQ(threeRow.itemCount, threeRowAgain.itemCount);
+  for (size_t row = 0; row < 3; ++row) {
+    EXPECT_EQ(threeRow.plants[row].visible, threeRowAgain.plants[row].visible);
+    for (size_t side = 0; side < 2; ++side) {
+      EXPECT_EQ(threeRow.bookends[row][side].visible, threeRowAgain.bookends[row][side].visible);
+      if (!threeRow.bookends[row][side].visible) continue;
+      const auto& rect = threeRow.bookends[row][side].rect;
+      EXPECT_GE(rect.x, threeRowBounds.x);
+      EXPECT_LE(rect.x + rect.width, threeRowBounds.x + threeRowBounds.width);
+    }
+  }
 }
 
 TEST(SpineShelfPlanner, EmptyAndSmallCollectionsRemainBounded) {

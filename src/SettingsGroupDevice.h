@@ -25,6 +25,7 @@ inline SettingsGroupId settingsGroupIdFor(const SettingInfo& setting) {
     case SettingAction::DictionaryIndexes:
     case SettingAction::DownloadFonts:
     case SettingAction::CustomiseStatusBar:
+    case SettingAction::HyphenationPacks:
       return SettingsGroupId::Reading;
     case SettingAction::RemapFrontButtons:
     case SettingAction::RemapReaderFrontButtons:
@@ -75,6 +76,8 @@ inline SettingsGroupId settingsGroupIdFor(const SettingInfo& setting) {
     case StrId::STR_DICTIONARY_FONT:
     case StrId::STR_DICTIONARY_FONT_SIZE:
     case StrId::STR_LINE_SPACING:
+    case StrId::STR_WORD_SPACING:
+    case StrId::STR_CHARACTER_SPACING:
     case StrId::STR_SCREEN_MARGIN:
     case StrId::STR_PARA_ALIGNMENT:
     case StrId::STR_PAGE_NUMBER_MODE:

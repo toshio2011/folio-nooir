@@ -8,12 +8,19 @@ list(GET ARDUINOJSON_INCLUDE_CANDIDATES 0 ARDUINOJSON_INCLUDE_DIR)
 
 add_executable(BookStateStoreTest
   BookStateStoreTest.cpp
+  BookMetadataOverridesTest.cpp
+  ReadingJournalStoreTest.cpp
+  ${REPO_ROOT}/test/sync_pending/SyncPendingTestRecorder.cpp
+  ${REPO_ROOT}/src/BookMetadataOverridesStore.cpp
+  ${REPO_ROOT}/src/ReadingJournalStore.cpp
+  ${REPO_ROOT}/src/BookReviewStore.cpp
   ${REPO_ROOT}/src/BookStateStore.cpp
   ${REPO_ROOT}/src/util/StatisticsDate.cpp
   ${REPO_ROOT}/lib/Serialization/PersistableStore.cpp
 )
 target_include_directories(BookStateStoreTest BEFORE PRIVATE
   ${REPO_ROOT}/test/recent_books_store/stubs
+  ${REPO_ROOT}/test/sync_pending
   ${ARDUINOJSON_INCLUDE_DIR}
   ${REPO_ROOT}/lib/Serialization
 )

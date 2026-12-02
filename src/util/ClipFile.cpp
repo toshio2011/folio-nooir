@@ -16,6 +16,7 @@
 
 #include "BookmarkUtil.h"
 #include "ClippingsJsonStream.h"
+#include "sync/SyncPending.h"
 
 namespace {
 
@@ -138,7 +139,10 @@ bool loadClippingsPageFromFile(const std::string& path, const size_t offset, con
 
           JsonObjectConst item = record.as<JsonObjectConst>();
           const char* text = item["text"] | "";
-          if (!text[0] || parsedCount >= ClipFile::MAX_CLIPPINGS_PER_BOOK) {
+          const bool pageAnnotation = item["annotation"] | false;
+          const char* note = item["note"] | "";
+          if ((!text[0] && (!pageAnnotation || !note[0])) ||
+              parsedCount >= ClipFile::MAX_CLIPPINGS_PER_BOOK) {
             return ClippingsJsonStream::RecordStatus::ignored;
           }
 
@@ -205,12 +209,15 @@ bool save(const std::string& bookPath, const std::vector<ClippingEntry>& clippin
       const std::string note = boundedNote((*notes)[index]);
       if (!note.empty()) item["note"] = note;
     }
+    if (clipping.isPageAnnotation) item["annotation"] = true;
     LOG_DBG("CLP", "save_json style=%u bold=%u highlighted=1", static_cast<unsigned>(clipping.styleMask),
             clipping.bold ? 1u : 0u);
   }
 
   Storage.mkdir(CLIPPINGS_DIR);
-  return PersistableStoreBase::writeDocToFile(clippingPath(bookPath).c_str(), doc);
+  const bool saved = PersistableStoreBase::writeDocToFile(clippingPath(bookPath).c_str(), doc);
+  if (saved) SyncPending::mark(bookPath, SyncPending::CLIPPINGS_BIT);
+  return saved;
 }
 
 void decodeClipping(JsonObjectConst item, ClippingEntry& clipping) {
@@ -230,6 +237,7 @@ void decodeClipping(JsonObjectConst item, ClippingEntry& clipping) {
   // aggregate style mask, while preserving an explicit false for new
   // regular-only clippings.
   clipping.bold = item["bold"].isNull() ? styleMaskHasBold(clipping.styleMask) : (item["bold"] | false);
+  clipping.isPageAnnotation = item["annotation"] | false;
   LOG_DBG("CLP", "load style=%u bold=%u highlighted=1", static_cast<unsigned>(clipping.styleMask),
           clipping.bold ? 1u : 0u);
 }
@@ -259,7 +267,9 @@ bool loadImpl(const std::string& bookPath, std::vector<ClippingEntry>& clippings
   if (notes) notes->reserve(ClipFile::MAX_CLIPPINGS_PER_BOOK);
   for (JsonObjectConst item : array) {
     const char* text = item["text"] | "";
-    if (!text[0]) continue;
+    const bool pageAnnotation = item["annotation"] | false;
+    const char* note = item["note"] | "";
+    if (!text[0] && (!pageAnnotation || !note[0])) continue;
     if (clippings.size() >= ClipFile::MAX_CLIPPINGS_PER_BOOK) break;
     ClippingEntry clipping;
     decodeClipping(item, clipping);
@@ -397,7 +407,8 @@ bool replace(const std::string& bookPath, const std::vector<ClippingEntry>& clip
     const auto& target = clippings[i];
     size_t match = previous.size();
     for (size_t j = 0; j < previous.size(); ++j) {
-      if (matched[j] || previous[j].spineIndex != target.spineIndex || previous[j].page != target.page) continue;
+      if (matched[j] || previous[j].isPageAnnotation != target.isPageAnnotation ||
+          previous[j].spineIndex != target.spineIndex || previous[j].page != target.page) continue;
       if (previous[j].text == target.text) {
         match = j;
         break;
@@ -423,12 +434,13 @@ bool replace(const std::string& bookPath, const std::vector<ClippingEntry>& clip
   boundedNotes.reserve(std::min(clippings.size(), MAX_CLIPPINGS_PER_BOOK));
   for (size_t index = 0; index < clippings.size(); ++index) {
     const auto& clipping = clippings[index];
-    if (clipping.text.empty()) continue;
+    const std::string note = index < notes.size() ? boundedNote(notes[index]) : std::string{};
+    if (clipping.text.empty() && (!clipping.isPageAnnotation || note.empty())) continue;
     ClippingEntry copy = clipping;
     copy.text = normalizeText(copy.text);
     copy.text.resize(std::min(copy.text.size(), MAX_CLIPPING_TEXT_BYTES));
     bounded.push_back(std::move(copy));
-    boundedNotes.push_back(index < notes.size() ? boundedNote(notes[index]) : std::string{});
+    boundedNotes.push_back(note);
     if (bounded.size() >= MAX_CLIPPINGS_PER_BOOK) break;
   }
   return save(bookPath, bounded, &boundedNotes);
@@ -486,6 +498,51 @@ bool append(const std::string& bookPath, const std::string& bookTitle, ClippingE
     LOG_ERR("CLP", "Saved per-book clipping but failed to append master export");
   }
   return true;
+}
+
+bool savePageAnnotation(const std::string& bookPath, const uint16_t page, const uint16_t spineIndex,
+                        const float percentage, const std::string& note) {
+  const std::string safeNote = boundedNote(note);
+  if (safeNote.empty()) return false;
+
+  std::vector<ClippingEntry> clippings;
+  std::vector<std::string> notes;
+  load(bookPath, clippings, notes);
+  if (notes.size() < clippings.size()) notes.resize(clippings.size());
+
+  auto existing = std::find_if(clippings.begin(), clippings.end(), [&](const ClippingEntry& entry) {
+    return entry.isPageAnnotation && entry.page == page && entry.spineIndex == spineIndex;
+  });
+  if (existing != clippings.end()) {
+    const size_t index = static_cast<size_t>(existing - clippings.begin());
+    notes[index] = safeNote;
+    existing->percentage = std::clamp(percentage, 0.0f, 1.0f);
+    existing->dateKey = halClock.getDateKey();
+    return replace(bookPath, clippings, notes);
+  }
+
+  if (clippings.size() >= MAX_CLIPPINGS_PER_BOOK) {
+    const auto oldest = std::find_if(clippings.begin(), clippings.end(), [](const ClippingEntry& entry) {
+      return !entry.isPageAnnotation;
+    });
+    if (oldest == clippings.end()) {
+      LOG_ERR("CLP", "Page note limit reached for %s", bookPath.c_str());
+      return false;
+    }
+    const size_t index = static_cast<size_t>(oldest - clippings.begin());
+    clippings.erase(oldest);
+    notes.erase(notes.begin() + index);
+  }
+
+  ClippingEntry annotation;
+  annotation.page = page;
+  annotation.spineIndex = spineIndex;
+  annotation.percentage = std::clamp(percentage, 0.0f, 1.0f);
+  annotation.dateKey = halClock.getDateKey();
+  annotation.isPageAnnotation = true;
+  clippings.push_back(std::move(annotation));
+  notes.push_back(safeNote);
+  return replace(bookPath, clippings, notes);
 }
 
 }  // namespace ClipFile

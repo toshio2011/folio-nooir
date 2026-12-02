@@ -2,6 +2,7 @@
 
 #include <GfxRenderer.h>
 #include <I18n.h>
+#include <Epub/WordSpacing.h>
 
 #include <algorithm>
 #include <cstring>
@@ -11,6 +12,7 @@
 #include <vector>
 
 #include "CrossPointSettings.h"
+#include "ReaderPersonalizationStore.h"
 #include "BleInput.h"
 #include "FontSelectionCompatibility.h"
 #include "MappedInputManager.h"
@@ -53,6 +55,19 @@ constexpr StrId POWER_LONG_PRESS_OPTIONS[] = {
     StrId::STR_DARK, StrId::STR_KOSYNC, StrId::STR_TOGGLE_BLUETOOTH};
 constexpr StrId HIGHLIGHT_COLOR_IDS[] = {StrId::STR_HIGHLIGHT_BLACK, StrId::STR_HIGHLIGHT_DARK_GRAY,
                                          StrId::STR_HIGHLIGHT_LIGHT_GRAY, StrId::STR_HIGHLIGHT_WHITE};
+constexpr StrId TEXT_DARKNESS_IDS[] = {StrId::STR_TEXT_DARKNESS_NORMAL, StrId::STR_TEXT_DARKNESS_DARK,
+                                       StrId::STR_TEXT_DARKNESS_DARKER};
+constexpr StrId WORD_SPACING_IDS[] = {
+    StrId::STR_WORD_SPACING_TIGHT_4, StrId::STR_WORD_SPACING_TIGHT_3, StrId::STR_WORD_SPACING_TIGHT_2,
+    StrId::STR_WORD_SPACING_TIGHT_1, StrId::STR_WORD_SPACING_NORMAL, StrId::STR_WORD_SPACING_WIDE_1,
+    StrId::STR_WORD_SPACING_WIDE_2, StrId::STR_WORD_SPACING_WIDE_3, StrId::STR_WORD_SPACING_WIDE_4};
+constexpr StrId CHARACTER_SPACING_IDS[] = {
+    StrId::STR_CHARACTER_SPACING_MINUS_2_5, StrId::STR_CHARACTER_SPACING_MINUS_2,
+    StrId::STR_CHARACTER_SPACING_MINUS_1_5, StrId::STR_CHARACTER_SPACING_MINUS_1,
+    StrId::STR_CHARACTER_SPACING_MINUS_0_5, StrId::STR_CHARACTER_SPACING_NORMAL,
+    StrId::STR_CHARACTER_SPACING_PLUS_0_5, StrId::STR_CHARACTER_SPACING_PLUS_1,
+    StrId::STR_CHARACTER_SPACING_PLUS_1_5, StrId::STR_CHARACTER_SPACING_PLUS_2,
+    StrId::STR_CHARACTER_SPACING_PLUS_2_5};
 
 int findCurrentFontIndex(const SdCardFontRegistry* registry, const char* sdFontFamilyName, uint8_t fontFamily) {
   if (sdFontFamilyName[0] != '\0' && registry) {
@@ -312,6 +327,7 @@ void TextSettingsActivity::render(RenderLock&&) {
   } else
 #endif
   {
+    const GfxRenderer::TextDarknessScope textDarkness(renderer, SETTINGS.textDarkness);
     textsettings::renderPreview(renderer, previewLayout_, metrics_.previewPadding, metrics_.verticalSpacing,
                                 geo.previewTop, previewHeight, familyName, sizeName);
   }
@@ -349,7 +365,8 @@ void TextSettingsActivity::render(RenderLock&&) {
       constexpr int LAYOUT_ROWS = static_cast<int>(LayoutRow::Count);
       static constexpr StrId ROW_NAME_IDS[LAYOUT_ROWS] = {StrId::STR_LINE_SPACING, StrId::STR_EXTRA_SPACING,
                                                           StrId::STR_FORCE_PARAGRAPH_INDENTS, StrId::STR_ALIGNMENT,
-                                                          StrId::STR_SCREEN_MARGIN};
+                                                          StrId::STR_SCREEN_MARGIN, StrId::STR_WORD_SPACING,
+                                                          StrId::STR_CHARACTER_SPACING};
       GUI.drawList(
           renderer, listRect, LAYOUT_ROWS, selectedItem,
           [](int index) { return std::string(I18N.get(ROW_NAME_IDS[index])); }, nullptr, nullptr,
@@ -362,7 +379,9 @@ void TextSettingsActivity::render(RenderLock&&) {
           [](const int index) {
             return index == static_cast<int>(LayoutRow::LineSpacing) ||
                    index == static_cast<int>(LayoutRow::Alignment) ||
-                   index == static_cast<int>(LayoutRow::ScreenMargin);
+                   index == static_cast<int>(LayoutRow::ScreenMargin) ||
+                   index == static_cast<int>(LayoutRow::WordSpacing) ||
+                   index == static_cast<int>(LayoutRow::CharacterSpacing);
           });
       if (onTabBar)
         confirmLabel = tr(STR_STYLE);
@@ -378,7 +397,8 @@ void TextSettingsActivity::render(RenderLock&&) {
       constexpr int STYLE_ROWS = static_cast<int>(StyleRow::Count);
       static constexpr StrId ROW_NAME_IDS[STYLE_ROWS] = {StrId::STR_FOCUS_READING, StrId::STR_GUIDE_DOTS,
                                                          StrId::STR_HYPHENATION, StrId::STR_EMBEDDED_STYLE,
-                                                         StrId::STR_TEXT_AA, StrId::STR_HIGHLIGHT_COLOR};
+                                                         StrId::STR_TEXT_AA, StrId::STR_TEXT_DARKNESS,
+                                                         StrId::STR_HIGHLIGHT_COLOR};
       GUI.drawList(
           renderer, listRect, STYLE_ROWS, selectedItem,
           [](int index) { return std::string(I18N.get(ROW_NAME_IDS[index])); }, nullptr, nullptr,
@@ -403,7 +423,10 @@ void TextSettingsActivity::render(RenderLock&&) {
       if (onTabBar) {
         confirmLabel = tr(STR_FONT);
       } else {
-        confirmLabel = selectedItem == static_cast<int>(StyleRow::HighlightColor) ? tr(STR_SELECT) : tr(STR_TOGGLE);
+        confirmLabel = (selectedItem == static_cast<int>(StyleRow::HighlightColor) ||
+                        selectedItem == static_cast<int>(StyleRow::TextDarkness))
+                           ? tr(STR_SELECT)
+                           : tr(STR_TOGGLE);
       }
       break;
     }
@@ -573,6 +596,40 @@ void TextSettingsActivity::confirmLayoutRow(int row) {
                         [](int idx) { SETTINGS.paragraphAlignment = static_cast<uint8_t>(idx); });
       requestUpdate();
       break;
+    case LayoutRow::WordSpacing: {
+      std::vector<std::string> options;
+      options.reserve(std::size(WORD_SPACING_IDS));
+      for (const StrId id : WORD_SPACING_IDS) options.emplace_back(I18N.get(id));
+      optionPopup_.show(StrId::STR_WORD_SPACING, options,
+                        std::min<int>(SETTINGS.wordSpacing, static_cast<int>(options.size()) - 1),
+                        [](const int index) {
+                          SETTINGS.wordSpacing = static_cast<uint8_t>(index);
+                          if (ReaderPersonalizationStore::isActive()) {
+                            ReaderPersonalizationStore::saveCurrent();
+                          } else {
+                            ReaderPersonalizationStore::saveGlobalSettings();
+                          }
+                        });
+      requestUpdate();
+      break;
+    }
+    case LayoutRow::CharacterSpacing: {
+      std::vector<std::string> options;
+      options.reserve(std::size(CHARACTER_SPACING_IDS));
+      for (const StrId id : CHARACTER_SPACING_IDS) options.emplace_back(I18N.get(id));
+      optionPopup_.show(StrId::STR_CHARACTER_SPACING, options,
+                        std::min<int>(SETTINGS.characterSpacing, static_cast<int>(options.size()) - 1),
+                        [](const int index) {
+                          SETTINGS.characterSpacing = static_cast<uint8_t>(index);
+                          if (ReaderPersonalizationStore::isActive()) {
+                            ReaderPersonalizationStore::saveCurrent();
+                          } else {
+                            ReaderPersonalizationStore::saveGlobalSettings();
+                          }
+                        });
+      requestUpdate();
+      break;
+    }
     case LayoutRow::ScreenMargin: {
       std::vector<std::string> options;
       options.reserve((MARGIN_MAX - MARGIN_MIN) / MARGIN_STEP + 1);
@@ -606,6 +663,12 @@ std::string TextSettingsActivity::layoutValueText(int row) const {
     }
     case LayoutRow::ScreenMargin:
       return std::to_string(SETTINGS.screenMargin);
+    case LayoutRow::WordSpacing:
+      return I18N.get(WORD_SPACING_IDS[std::min<int>(SETTINGS.wordSpacing,
+                                                    static_cast<int>(std::size(WORD_SPACING_IDS)) - 1)]);
+    case LayoutRow::CharacterSpacing:
+      return I18N.get(CHARACTER_SPACING_IDS[std::min<int>(SETTINGS.characterSpacing,
+                                                          static_cast<int>(std::size(CHARACTER_SPACING_IDS)) - 1)]);
 
     default:
       return "";
@@ -634,6 +697,18 @@ void TextSettingsActivity::confirmStyleRow(int row) {
                         std::min<int>(SETTINGS.highlightColor, static_cast<int>(std::size(HIGHLIGHT_COLOR_IDS)) - 1),
                         [](const int index) { SETTINGS.highlightColor = static_cast<uint8_t>(index); });
       break;
+    case StyleRow::TextDarkness:
+      optionPopup_.show(StrId::STR_TEXT_DARKNESS, TEXT_DARKNESS_IDS, static_cast<int>(std::size(TEXT_DARKNESS_IDS)),
+                        std::min<int>(SETTINGS.textDarkness, static_cast<int>(std::size(TEXT_DARKNESS_IDS)) - 1),
+                        [](const int index) {
+                          SETTINGS.textDarkness = static_cast<uint8_t>(index);
+                          if (ReaderPersonalizationStore::isActive()) {
+                            ReaderPersonalizationStore::saveCurrent();
+                          } else {
+                            ReaderPersonalizationStore::saveGlobalSettings();
+                          }
+                        });
+      break;
 
     default:
       return;
@@ -653,6 +728,9 @@ std::string TextSettingsActivity::styleValueText(int row) const {
       return SETTINGS.embeddedStyle ? tr(STR_STATE_ON) : tr(STR_STATE_OFF);
     case StyleRow::AntiAliasing:
       return SETTINGS.textAntiAliasing ? tr(STR_STATE_ON) : tr(STR_STATE_OFF);
+    case StyleRow::TextDarkness:
+      return I18N.get(TEXT_DARKNESS_IDS[std::min<int>(SETTINGS.textDarkness,
+                                                     static_cast<int>(std::size(TEXT_DARKNESS_IDS)) - 1)]);
     case StyleRow::HighlightColor:
       return I18N.get(HIGHLIGHT_COLOR_IDS[std::min<int>(SETTINGS.highlightColor,
                                                        static_cast<int>(std::size(HIGHLIGHT_COLOR_IDS)) - 1)]);
@@ -671,7 +749,7 @@ void TextSettingsActivity::activateControlRow(const int row) {
     optionPopup_.show(title, options, std::min<int>(current, static_cast<int>(count) - 1),
                       [setter](const int index) {
                         setter(static_cast<uint8_t>(index));
-                        SETTINGS.saveToFile();
+                        ReaderPersonalizationStore::saveGlobalSettings();
                       });
   };
 

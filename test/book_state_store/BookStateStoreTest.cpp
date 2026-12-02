@@ -3,8 +3,12 @@
 #include <HalStorage.h>
 #include <gtest/gtest.h>
 
+#include "SyncPendingTestRecorder.h"
+#include "sync/SyncPending.h"
+
 TEST(BookStateStore, SkipsUnchangedReadingWriteButPersistsProgressAndSessionChanges) {
   Storage.reset();
+  SyncPendingTestRecorder::reset();
   BookStateStore& store = BOOK_STATES;
   JsonDocument doc;
   JsonArray books = doc["books"].to<JsonArray>();
@@ -21,9 +25,14 @@ TEST(BookStateStore, SkipsUnchangedReadingWriteButPersistsProgressAndSessionChan
 
   store.recordReading("/books/Unchanged.epub", 50, 0, 0);
   EXPECT_EQ(Storage.writeCount, 0U);
+  EXPECT_TRUE(SyncPendingTestRecorder::marks().empty());
 
   store.recordReading("/books/Unchanged.epub", 51, 0, 0);
   EXPECT_GT(Storage.writeCount, 0U);
+  auto marks = SyncPendingTestRecorder::marks();
+  ASSERT_EQ(marks.size(), 1U);
+  EXPECT_EQ(marks[0].path, "/books/Unchanged.epub");
+  EXPECT_EQ(marks[0].bits, SyncPending::STATS_BIT);
   const BookState* changed = store.find("/books/Unchanged.epub");
   ASSERT_NE(changed, nullptr);
   EXPECT_EQ(changed->progressPercent, 51);
@@ -31,6 +40,8 @@ TEST(BookStateStore, SkipsUnchangedReadingWriteButPersistsProgressAndSessionChan
   Storage.writeCount = 0;
   store.recordReading("/books/Unchanged.epub", 51, 10, 2);
   EXPECT_GT(Storage.writeCount, 0U);
+  marks = SyncPendingTestRecorder::marks();
+  EXPECT_EQ(marks.size(), 2U);
   const BookState* sessionUpdated = store.find("/books/Unchanged.epub");
   ASSERT_NE(sessionUpdated, nullptr);
   EXPECT_EQ(sessionUpdated->readingSeconds, 130U);
@@ -81,7 +92,7 @@ TEST(BookStateStore, ResetClearsReadingStateButKeepsPersonalBookDataAndRereading
   EXPECT_EQ(reset->pagesTurned, 0U);
   EXPECT_EQ(reset->rating, 5);
   EXPECT_TRUE(reset->favorite);
-  EXPECT_EQ(reset->review, "A thoughtful reread.");
+  EXPECT_EQ(store.getReview("/books/Reset.epub"), "A thoughtful reread.");
   EXPECT_GT(Storage.writeCount, 0U);
 
   store.recordReading("/books/Reset.epub", 10, 0, 0);
@@ -89,7 +100,7 @@ TEST(BookStateStore, ResetClearsReadingStateButKeepsPersonalBookDataAndRereading
   ASSERT_NE(reread, nullptr);
   EXPECT_EQ(reread->rating, 5);
   EXPECT_TRUE(reread->favorite);
-  EXPECT_EQ(reread->review, "A thoughtful reread.");
+  EXPECT_EQ(store.getReview("/books/Reset.epub"), "A thoughtful reread.");
 }
 
 TEST(BookStateStore, PersonalDataRoundTripsAndReviewTruncationKeepsUtf8Boundaries) {
@@ -104,8 +115,8 @@ TEST(BookStateStore, PersonalDataRoundTripsAndReviewTruncationKeepsUtf8Boundarie
 
   const BookState* state = store.find("/books/Personal.epub");
   ASSERT_NE(state, nullptr);
-  EXPECT_EQ(state->review.size(), 510U);
-  EXPECT_EQ(state->review.substr(state->review.size() - 3), "€");
+  EXPECT_EQ(store.getReview("/books/Personal.epub").size(), 510U);
+  EXPECT_EQ(store.getReview("/books/Personal.epub").substr(507), "€");
 
   JsonDocument saved;
   store.toJson(saved);
@@ -114,7 +125,39 @@ TEST(BookStateStore, PersonalDataRoundTripsAndReviewTruncationKeepsUtf8Boundarie
   ASSERT_NE(state, nullptr);
   EXPECT_EQ(state->rating, 4);
   EXPECT_TRUE(state->favorite);
-  EXPECT_EQ(state->review, longReview.substr(0, 510));
+  EXPECT_EQ(store.getReview("/books/Personal.epub"), longReview.substr(0, 510));
+}
+
+TEST(BookStateStore, StatisticsAggregateRatingsFavoritesAndReadingTotals) {
+  Storage.reset();
+  BookStateStore& store = BOOK_STATES;
+  JsonDocument doc;
+  JsonArray books = doc["books"].to<JsonArray>();
+  JsonObject ratedFavorite = books.add<JsonObject>();
+  ratedFavorite["path"] = "/books/One.epub";
+  ratedFavorite["rating"] = uint8_t{5};
+  ratedFavorite["favorite"] = true;
+  ratedFavorite["readingSeconds"] = uint32_t{120};
+  ratedFavorite["sessions"] = uint16_t{2};
+  ratedFavorite["pagesTurned"] = uint32_t{24};
+  JsonObject rated = books.add<JsonObject>();
+  rated["path"] = "/books/Two.epub";
+  rated["rating"] = uint8_t{3};
+  rated["readingSeconds"] = uint32_t{60};
+  rated["sessions"] = uint16_t{1};
+  rated["pagesTurned"] = uint32_t{8};
+  JsonObject unratedFavorite = books.add<JsonObject>();
+  unratedFavorite["path"] = "/books/Three.epub";
+  unratedFavorite["favorite"] = true;
+  ASSERT_TRUE(store.fromJson(doc.as<JsonVariantConst>()));
+
+  const BookStateStatistics totals = store.getStatistics();
+  EXPECT_EQ(totals.ratingPoints, 8U);
+  EXPECT_EQ(totals.ratedBooks, 2U);
+  EXPECT_EQ(totals.favoriteBooks, 2U);
+  EXPECT_EQ(totals.readingSeconds, 180U);
+  EXPECT_EQ(totals.readingSessions, 3U);
+  EXPECT_EQ(totals.pagesTurned, 32U);
 }
 
 TEST(BookStateStore, FailedPersonalDataWritesRollBackInMemory) {
@@ -132,7 +175,7 @@ TEST(BookStateStore, FailedPersonalDataWritesRollBackInMemory) {
   ASSERT_NE(state, nullptr);
   EXPECT_EQ(state->rating, 3);
   EXPECT_TRUE(state->favorite);
-  EXPECT_EQ(state->review, "Saved review");
+  EXPECT_EQ(store.getReview("/books/Stable.epub"), "Saved review");
 }
 
 TEST(BookStateStore, FailedResetRestoresPreviousMemoryState) {
@@ -163,5 +206,55 @@ TEST(BookStateStore, FailedResetRestoresPreviousMemoryState) {
   EXPECT_EQ(restored->pagesTurned, 31U);
   EXPECT_EQ(restored->rating, 4);
   EXPECT_TRUE(restored->favorite);
-  EXPECT_EQ(restored->review, "Keep this on disk.");
+  EXPECT_EQ(store.getReview("/books/Failed.epub"), "Keep this on disk.");
+}
+
+TEST(BookStateStore, MigratesLegacyReviewsOutOfLibraryRowsAndRetainsThemOnFailure) {
+  Storage.reset();
+  BookStateStore& store = BOOK_STATES;
+  JsonDocument doc;
+  JsonArray books = doc["books"].to<JsonArray>();
+  JsonObject book = books.add<JsonObject>();
+  book["path"] = "/books/Legacy.epub";
+  book["progress"] = uint8_t{27};
+  book["review"] = "Migrated safely.";
+  ASSERT_TRUE(store.fromJson(doc.as<JsonVariantConst>()));
+  EXPECT_EQ(store.getReview("/books/Legacy.epub"), "Migrated safely.");
+
+  JsonDocument compact;
+  store.toJson(compact);
+  EXPECT_FALSE(compact["books"][0].containsKey("review"));
+
+  Storage.reset();
+  Storage.failWrite = true;
+  ASSERT_TRUE(store.fromJson(doc.as<JsonVariantConst>()));
+  EXPECT_EQ(store.getReview("/books/Legacy.epub"), "Migrated safely.");
+  JsonDocument retained;
+  store.toJson(retained);
+  EXPECT_EQ(retained["books"][0]["review"].as<std::string>(), "Migrated safely.");
+}
+
+TEST(BookStateStore, ReviewSidecarsRecoverFromBackupAndRejectOversizedDocuments) {
+  Storage.reset();
+  BookStateStore& store = BOOK_STATES;
+  ASSERT_TRUE(store.updateReview("/books/Bounded.epub", "Bounded review."));
+
+  auto reviewFile = std::find_if(Storage.files.begin(), Storage.files.end(), [](const auto& entry) {
+    return entry.first.rfind("/.crosspoint/book-reviews/", 0) == 0 && entry.first.size() > 5 &&
+           entry.first.substr(entry.first.size() - 5) == ".json";
+  });
+  ASSERT_NE(reviewFile, Storage.files.end());
+  const std::string path = reviewFile->first;
+  const std::string validDocument = reviewFile->second;
+  Storage.files[path + ".bak"] = validDocument;
+  Storage.files[path] = "{";
+
+  JsonDocument empty;
+  ASSERT_TRUE(store.fromJson(empty.as<JsonVariantConst>()));
+  EXPECT_EQ(store.getReview("/books/Bounded.epub"), "Bounded review.");
+
+  Storage.files.erase(path + ".bak");
+  Storage.files[path] = std::string(5000, 'x');
+  ASSERT_TRUE(store.fromJson(empty.as<JsonVariantConst>()));
+  EXPECT_TRUE(store.getReview("/books/Bounded.epub").empty());
 }

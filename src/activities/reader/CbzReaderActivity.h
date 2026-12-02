@@ -114,6 +114,8 @@ class CbzReaderActivity final : public Activity {
   unsigned long lastRenderCompleteMs = 0UL;
   OptionPopup viewModePopup;
   OptionPopup directionPopup;
+  OptionPopup autoPageTurnPopup;
+  uint32_t nextAutoTurnMs = 0;
   bool pagePickerActive = false;
   size_t pagePickerSelection = 0;
   bool bookmarksActive = false;
@@ -123,8 +125,8 @@ class CbzReaderActivity final : public Activity {
   std::vector<BookmarkEntry> bookmarks;
   LongOperationIndicator longOperationIndicator;
   // Navigation direction changes page order only; image content and geometry
-  // remain exactly the same. It is intentionally session-scoped until a
-  // per-book settings format is established for CBZ.
+  // remain exactly the same. The reader personalization snapshot stores it
+  // with the selected view and zoom level per book and in reusable presets.
   bool readingRtl = false;
   size_t lastPersistedPage = SIZE_MAX;
   bool progressDirty = false;
@@ -161,6 +163,12 @@ class CbzReaderActivity final : public Activity {
   void toggleBookmark();
   bool isCurrentPageBookmarked() const;
   void openDirectionPopup();
+  void openAutoPageTurnPopup();
+  void scheduleAutoPageTurn();
+  void updateAutoPageTurn(uint8_t option);
+  bool hasLogicalNextPage() const;
+  void openPageNoteEditor();
+  void openAnnotations();
   void resetView();
   void applyViewMode(int index);
   void toggleBwDiagnosticMode();

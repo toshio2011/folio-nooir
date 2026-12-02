@@ -173,20 +173,37 @@ UIIcon UITheme::getFileIcon(const std::string& filename) {
   return File;
 }
 
-int UITheme::getStatusBarHeight() {
+int UITheme::getStatusBarHeightForEdge(const bool topPosition) {
   const ThemeMetrics metrics = UITheme::getInstance().getMetrics();
-  const auto sb = SETTINGS.statusBarSpec();
-
-  // Layout reservation is hardware-agnostic: pass clockAvailable=true so the
-  // reserved height does not depend on whether an RTC is present.
-  return (sb.textLaneVisible(true) ? (metrics.statusBarVerticalMargin) : 0) +
+  const auto sb = SETTINGS.statusBarSpecForEdge(topPosition);
+  // Layout reservation is hardware-agnostic: reserve clock space even on X4.
+  return (sb.textLaneVisible(true) ? metrics.statusBarVerticalMargin : 0) +
          (sb.showsProgressBar() ? (sb.progressBarHeightPx + metrics.progressBarMarginTop) : 0);
+}
+
+int UITheme::getStatusBarHeight() {
+  return std::max(getStatusBarHeightForEdge(true), getStatusBarHeightForEdge(false));
+}
+
+int UITheme::getTopStatusBarHeight() {
+  return SETTINGS.statusBarSpec().showTop ? getStatusBarHeightForEdge(true) : 0;
+}
+
+int UITheme::getBottomStatusBarHeight() {
+  return SETTINGS.statusBarSpec().showBottom ? getStatusBarHeightForEdge(false) : 0;
+}
+
+int UITheme::getReaderStatusBarsHeight() {
+  return getTopStatusBarHeight() + getBottomStatusBarHeight();
 }
 
 int UITheme::getProgressBarHeight() {
   const ThemeMetrics metrics = UITheme::getInstance().getMetrics();
-  const auto sb = SETTINGS.statusBarSpec();
-  return sb.showsProgressBar() ? (sb.progressBarHeightPx + metrics.progressBarMarginTop) : 0;
+  const auto top = SETTINGS.statusBarSpecForEdge(true);
+  const auto bottom = SETTINGS.statusBarSpecForEdge(false);
+  const int topHeight = top.showsProgressBar() ? top.progressBarHeightPx + metrics.progressBarMarginTop : 0;
+  const int bottomHeight = bottom.showsProgressBar() ? bottom.progressBarHeightPx + metrics.progressBarMarginTop : 0;
+  return std::max(topHeight, bottomHeight);
 }
 
 // Centered text implementation that takes the safe area into account
