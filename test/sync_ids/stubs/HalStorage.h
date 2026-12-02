@@ -60,8 +60,6 @@ class HalFile : public Print {
   size_t cursor_ = 0;
 };
 
-using FsFile = HalFile;
-
 class HalStorage {
  public:
   void reset() {

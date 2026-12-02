@@ -85,3 +85,11 @@ GitHub Actions run 46830088071 stopped at CMake configuration because four host 
 ### Cloud build finding — 2026-12-02
 
 Run 46830534578 configured successfully and compiled 118 of 261 host build steps before the web-stability test failed on missing generated I18nKeys.h. No CTest cases ran; the firmware job was skipped. Root CMake now invokes the repository translation generator into the build tree and shares that include directory with host targets. The next branch push will verify this clean-checkout path. Existing firmware candidates are unaffected. Run: https://github.com/toshio2011/folio-nooir/actions/runs/46830534578
+
+## Cloud validation follow-up — 2026-12-02
+
+The first clean cloud firmware attempt is recorded at workflow run 46831484189, source 8324db9aaad7766a98be9f5ea05bd553b05facf5. Host CMake configure/build and CTest passed 858/858. The Original X4 C3 compile did not produce a BIN/ELF: compilation failed in src/sync/SyncFiles.h, SyncIds.cpp, and SyncParked.cpp because the code referred to FsFile, which is not declared by the production lib/hal/HalStorage.h; the production handle class is HalFile. Test stubs aliased FsFile to HalFile, masking the mismatch.
+
+The current checkpoint changes the production references to HalFile and removes the test aliases so host compilation checks the same API name. No local firmware build was started. The branch workflow must verify this correction with consolidated host regression and C3 compilation. Do not retire local environments until that run succeeds.
+
+The host log and failed firmware log/tool record remain in GitHub artifacts 15579852381 and 15580999908 respectively (90-day retention); prior local BIN/ELF candidates and cleanup reports/manifests are unchanged.

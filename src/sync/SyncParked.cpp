@@ -94,7 +94,7 @@ bool decode(const uint8_t (&slot)[SLOT_SIZE], Entry& entry) {
 // Reads every slot once; `visit(index, valid, entry)` returns false to stop.
 template <typename Visit>
 void forEachSlot(Visit visit) {
-  FsFile file;
+  HalFile file;
   if (!Storage.exists(PATH) || !Storage.openFileForRead("SYNC", PATH, file)) return;
   uint8_t slot[SLOT_SIZE];  // 384 bytes: one slot at a time keeps reads bounded
   Entry entry;
@@ -107,7 +107,7 @@ void forEachSlot(Visit visit) {
 
 bool writeSlot(const uint32_t index, const uint8_t (&slot)[SLOT_SIZE]) {
   // The slot file is created on first use; an in-place write never moves the others.
-  FsFile file = Storage.open(PATH, O_RDWR | O_CREAT);
+  HalFile file = Storage.open(PATH, O_RDWR | O_CREAT);
   if (!file) {
     LOG_ERR("SYNC", "Cannot open parked positions");
     return false;

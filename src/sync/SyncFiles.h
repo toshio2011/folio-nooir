@@ -36,7 +36,7 @@ class Writer {
  private:
   std::string path;
   std::string tmpPath;
-  FsFile file;
+  HalFile file;
   uint32_t running = 0;
   bool ok = true;
 };
@@ -69,7 +69,7 @@ class Reader {
  private:
   bool openOne(const std::string& candidate, bool validate = true);
   std::string path;
-  FsFile file;
+  HalFile file;
   uint32_t position = 0;
   uint32_t payloadEnd = 0;
 };

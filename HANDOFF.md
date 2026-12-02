@@ -1,3 +1,20 @@
+## CURRENT — 2026-12-02: cloud continuation and storage cleanup closeout
+
+Emergency D: cleanup is concluded. The storage report and four phase manifests remain at D:\fatiha\storage-cleanup\; no development environments or worktrees were deleted in this continuation. Original firmware candidates, BIN/ELF pairs, logs, dependencies, virtual SD cards, simulator data, and other workstreams remain protected.
+
+Branch: codex/folio-nooir-1.6.8-development; source checkpoint 8324db9aaad7766a98be9f5ea05bd553b05facf5 is pushed. Earlier implementation and clean-CMake fixes are also in its history.
+
+Cloud run 46831484189: Ubuntu 24.04 clean configure/build and full CTest passed 858/858. The Original X4 C3 firmware compile failed because FsFile was used by SyncFiles, SyncIds, and SyncParked, while lib/hal/HalStorage.h provides HalFile; the sync host-test stubs masked this with using FsFile = HalFile. This checkpoint includes the focused source/test correction: use HalFile and remove those aliases. The run produced no cloud BIN/ELF. Its logs and host-test log are preserved in the GitHub Actions artifacts linked in the cloud continuation plan.
+
+Next:
+1. Confirm the focused HalFile fix and updated roadmap/investigation/handoff are in the pushed checkpoint.
+2. Let the branch-push workflow run; confirm host CTest and the Original X4 C3 build both succeed before calling cloud continuation verified.
+3. Preserve the newly generated remote firmware BIN/ELF as a separate candidate; never flash it automatically. Keep previous local candidates and cleanup manifests unchanged.
+4. Continue the remaining roadmap from docs/roadmaps/FOLIO_NOOIR_1.6.8_CROSSINK_ENHANCEMENT_CHECKLIST.md. No environment retirement until cloud continuation and compilation have been verified.
+
+Local-only preservation inventory and the Codex Cloud continuation prompt remain in docs/cloud/FOLIO_NOOIR_1.6.8_CLOUD_CONTINUATION_PLAN_2026-12-02.md. Do not change S3, Web Emulator, Status Bar, MihonNooir, stable, or release workstreams.
+
+---
 # Folio Nooir Handoff
 
 ## CURRENT — 2026-11-26: 1.6.8 original-X4 development

@@ -5,18 +5,22 @@ Checkpoint: 2026-12-02. Branch: codex/folio-nooir-1.6.8-development.
 ## Resume
 - Read AGENTS.md, cloud build guide, CrossInk checklist, Original-X4 roadmap, handoff, and relevant investigations.
 - Preserve all current/prior local candidates; cloud artifacts are separate.
-- Check Actions for the pushed revision. This is the first full current-source cloud regression and clean C3 build; the old 719/719 result is historical.
+- Review workflow run 46831484189 at commit 8324db9aaad7766a98be9f5ea05bd553b05facf5: full clean-host regression passed 858/858; C3 firmware compilation failed on a real FsFile/HalFile API mismatch. The focused correction is included in this checkpoint; review its branch-push run before retiring any environment. The old 719/719 result is historical evidence only.
 - Fix concrete cloud failures with focused changes. Otherwise continue the existing roadmap without restarting completed work.
 - Never flash, publish, merge to stable, or modify other workstreams.
 
 ## Roadmap state
-- Batch 1 ratings/reviews/favorites and reset preservation, clipping extension/page-only annotations, and auto-turn foundations: implemented with focused host checks listed in the checklist; current full regression awaits cloud.
+- Batch 1 ratings/reviews/favorites and reset preservation, clipping extension/page-only annotations, and auto-turn foundations: implemented with focused host checks listed in the checklist; the full clean-host regression passed 858/858 at 8324db9, and must rerun after the C3 fix.
 - Reader drawers, presets/per-book settings, darkness/spacing/fonts, status bars, resource managers, Bookish, and library optimization: implemented in source and present in Dec 2 local C3 candidate; physical behavior unverified.
 - Remote resource catalogs: blocked only on trusted compatible host and catalog/key contract; continue unrelated work.
 - Sync/Nearby, plugin runtime/Hub, browser plugin boundary, supported event catalog: pending.
 - C3 TTF/OTF: feasibility gate; measure code size and peak heap before integration.
 - Also pending: broader Dark Mode consistency, cross-format highlights/annotations, journal/heatmap integration, library stress/performance, and safe review of Status Bar experiment. Do not import its BLE/input lifecycle changes.
 
+## Latest cloud validation
+- Run 46831484189 passed configure, host build, and CTest: 858/858, zero failures. Host log artifact: https://github.com/toshio2011/folio-nooir/actions/runs/46831484189/artifacts/15579852381 +
+- The same run failed Original X4 C3 compilation: FsFile is not a production type; lib/hal/HalStorage.h exposes HalFile. Failures were in SyncFiles.h, SyncIds.cpp, and SyncParked.cpp; test-only using FsFile = HalFile aliases had masked this mismatch.
+- A bounded correction updates those production references to HalFile and removes the aliases from the sync test stubs. The C3 failure log/tool record is retained in artifact 15580999908: https://github.com/toshio2011/folio-nooir/actions/runs/46831484189/artifacts/15580999908 + No cloud BIN/ELF was produced. Do not describe the run as a firmware compile pass.
 ## Local-only preservation before retiring any environment
 Keep until cloud continuation and C3 compilation/regression are verified and an intentional archive is made:
 - Active worktree/Git metadata: D:\fatiha\side_worktrees\folio-nooir-1.6.8-development-20261126.

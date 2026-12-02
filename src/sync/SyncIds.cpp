@@ -37,7 +37,7 @@ uint32_t headerCrc(const uint8_t method, const uint32_t generation) {
 
 // The header must be intact and for the configured match method; ids under
 // another method are a different set of documents.
-bool readHeader(FsFile& file, Header& header) {
+bool readHeader(HalFile& file, Header& header) {
   uint8_t version = 0;
   uint32_t crc = 0;
   if (file.read(&version, 1) != 1 || version != VERSION || file.read(&header.method, 1) != 1 ||
@@ -57,7 +57,7 @@ enum class Step : uint8_t { Entry, Corrupt, End, Torn };
 
 // One entry. End: clean end of file. Torn: a partial entry at the end (an
 // interrupted append). Corrupt: a complete entry that fails its CRC.
-Step readEntry(FsFile& file, uint8_t (&id)[16], std::string& path) {
+Step readEntry(HalFile& file, uint8_t (&id)[16], std::string& path) {
   const int first = file.read(id, sizeof(id));
   if (first == 0) return Step::End;
   uint8_t length = 0;
@@ -83,7 +83,7 @@ bool writeEntry(SyncFiles::Writer& writer, const uint8_t (&id)[16], const std::s
 // The previous file's generation whatever its match method, so a new map
 // never reuses it (books would wrongly think they are already recorded).
 uint32_t previousGeneration() {
-  FsFile file;
+  HalFile file;
   if (!Storage.exists(PATH) || !Storage.openFileForRead("SYNC", PATH, file)) return 0;
   uint8_t prefix[2];
   uint32_t value = 0;
@@ -102,7 +102,7 @@ uint32_t freshGeneration(const uint32_t avoid = 0) {
 }
 
 bool headerValidAt(const std::string& path) {
-  FsFile file;
+  HalFile file;
   Header header;
   if (!Storage.openFileForRead("SYNC", path, file)) return false;
   const bool ok = readHeader(file, header);
@@ -122,7 +122,7 @@ void recoverMissingMain() {
   if (Storage.exists(backupPath.c_str())) Storage.rename(backupPath.c_str(), PATH);
 }
 
-bool openValid(FsFile& file, Header& header) {
+bool openValid(HalFile& file, Header& header) {
   recoverMissingMain();
   if (!Storage.exists(PATH) || !Storage.openFileForRead("SYNC", PATH, file)) return false;
   if (readHeader(file, header)) return true;
@@ -137,7 +137,7 @@ bool openValid(FsFile& file, Header& header) {
 // that drops books the app did not touch (they must record themselves again).
 template <typename Keep>
 bool rewrite(Keep keep, uint32_t* outGeneration = nullptr, const bool newGeneration = false) {
-  FsFile source;
+  HalFile source;
   Header header;
   const bool readable = openValid(source, header);
   const uint32_t generation = !readable       ? freshGeneration()
@@ -171,7 +171,7 @@ bool rewrite(Keep keep, uint32_t* outGeneration = nullptr, const bool newGenerat
 }  // namespace
 
 uint32_t generation() {
-  FsFile file;
+  HalFile file;
   Header header;
   if (!openValid(file, header)) return 0;
   file.close();
@@ -180,7 +180,7 @@ uint32_t generation() {
 
 uint32_t record(const std::string& path, const uint8_t (&id)[16]) {
   if (path.empty() || path.size() > MAX_PATH_LENGTH) return 0;
-  FsFile file;
+  HalFile file;
   Header header;
   bool sameId = false;
   bool otherId = false;
@@ -221,7 +221,7 @@ uint32_t record(const std::string& path, const uint8_t (&id)[16]) {
     }
     header.generation = created;
   }
-  FsFile out = Storage.open(PATH, O_WRONLY | O_APPEND);
+  HalFile out = Storage.open(PATH, O_WRONLY | O_APPEND);
   if (!out) {
     LOG_ERR("SYNC", "Cannot append to sync id map");
     return 0;
@@ -264,7 +264,7 @@ namespace {
 // every XTC/TXT book) write nothing.
 template <typename Match>
 bool anyEntry(Match match) {
-  FsFile file;
+  HalFile file;
   Header header;
   if (!openValid(file, header)) return false;
   uint8_t id[16];
@@ -307,7 +307,7 @@ void reset() { SyncFiles::removeAll(PATH); }
 bool forEach(const Visit visit, void* context, uint32_t* entries, uint32_t* stale) {
   if (entries) *entries = 0;
   if (stale) *stale = 0;
-  FsFile file;
+  HalFile file;
   Header header;
   if (!openValid(file, header)) return false;
   uint8_t id[16];
