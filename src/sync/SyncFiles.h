@@ -12,7 +12,7 @@
 // CRC32 of everything before it, so a torn or corrupted file is detected and
 // the backup is used instead (docs/file-formats.md, "Sync files").
 namespace SyncFiles {
-// Running CRC32 over a file's bytes, matching uzlib_crc32 chaining.
+// Running CRC32 over a file's bytes, sharing the resource-pack CRC contract.
 uint32_t crc(const void* data, size_t length, uint32_t running);
 
 // Writer for "<path>.tmp". Every byte written is folded into the trailing CRC.

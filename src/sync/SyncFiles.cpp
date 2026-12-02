@@ -1,13 +1,13 @@
 #include "SyncFiles.h"
 
+#include <HyphenationPack.h>
 #include <Logging.h>
-#include <uzlib.h>
 
 #include <cstring>
 
 namespace SyncFiles {
 uint32_t crc(const void* data, const size_t length, const uint32_t running) {
-  return uzlib_crc32(data, static_cast<unsigned int>(length), running);
+  return hyphenation_pack::crc32(data, length, running);
 }
 
 Writer::Writer(const char* path) : path(path), tmpPath(std::string(path) + ".tmp") {}

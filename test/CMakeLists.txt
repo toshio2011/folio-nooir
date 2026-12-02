@@ -151,6 +151,7 @@ add_subdirectory(asset_cache_storage)
 
 add_executable(HyphenationPackCoreTest
   hyphenation_pack/HyphenationPackTest.cpp
+  ${REPO_ROOT}/lib/HyphenationPack/Crc32.cpp
   ${REPO_ROOT}/lib/HyphenationPack/HyphenationPack.cpp)
 target_include_directories(HyphenationPackCoreTest PRIVATE
   ${REPO_ROOT}/lib/HyphenationPack
