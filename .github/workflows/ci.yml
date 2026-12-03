@@ -2,7 +2,7 @@ name: CI (build)
 
 on:
   push:
-    branches: [master]
+    branches: [master, codex/nooir-picco-foundation-20261203]
   pull_request:
 
 permissions:

@@ -17,8 +17,7 @@ void HalFrontlight::begin(const uint8_t brightness, const uint8_t warmth, const 
   lit = on;
   manager.setBrightness(lit ? lastBrightness : 0);
   manager.setColorTemperature(warmth > 100 ? 100 : warmth);
-  LOG_INF("LIGHT", "Frontlight: %u%% warm=%u%% %s", lastBrightness, manager.colorTemperature(),
-          lit ? "on" : "off");
+  LOG_INF("LIGHT", "Frontlight: %u%% warm=%u%% %s", lastBrightness, manager.colorTemperature(), lit ? "on" : "off");
 }
 
 void HalFrontlight::prepareForDeepSleep() {

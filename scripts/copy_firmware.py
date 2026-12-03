@@ -1,14 +1,19 @@
 """Copy the finished PlatformIO firmware to the project's artifacts folder."""
 
 from pathlib import Path
+import importlib.util
 import os
 import shutil
-import sys
 
 
 Import("env")  # noqa: F821  -- provided by PlatformIO at script load
-sys.path.insert(0, str(Path(env.subst("$PROJECT_DIR")) / "scripts"))  # noqa: F821
-from firmware_output import firmware_destination
+helper_path = Path(env.subst("$PROJECT_DIR")) / "scripts" / "firmware_output.py"  # noqa: F821
+helper_spec = importlib.util.spec_from_file_location("nooir_firmware_output", helper_path)
+if helper_spec is None or helper_spec.loader is None:
+    raise ImportError(f"Could not load firmware output helper: {helper_path}")
+helper_module = importlib.util.module_from_spec(helper_spec)
+helper_spec.loader.exec_module(helper_module)
+firmware_destination = helper_module.firmware_destination
 
 
 def copy_firmware(source, target, env):  # noqa: F811, ARG001

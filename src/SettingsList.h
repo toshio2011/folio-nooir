@@ -570,12 +570,12 @@ inline const std::vector<SettingInfo>& getBaseSettingsList() {
     };
 #if (NOOIR_S3_SDK_COMPAT || NOOIR_SIM_FRONTLIGHT) && FREEINK_CAP_FRONTLIGHT
     if (BoardConfig::hasPwmFrontlight() || BoardConfig::hasI2cFrontlight()) {
-      v.insert(v.begin(), {SettingInfo::Toggle(StrId::STR_FRONTLIGHT, &CrossPointSettings::frontlightOn,
-                                               "frontlightOn", StrId::STR_CAT_DISPLAY),
+      v.insert(v.begin(), {SettingInfo::Toggle(StrId::STR_FRONTLIGHT, &CrossPointSettings::frontlightOn, "frontlightOn",
+                                               StrId::STR_CAT_DISPLAY),
                            SettingInfo::Value(StrId::STR_BRIGHTNESS, &CrossPointSettings::frontlightBrightness,
                                               {0, 100, 5}, "frontlightBrightness", StrId::STR_CAT_DISPLAY),
-                           SettingInfo::Value(StrId::STR_WARMTH, &CrossPointSettings::frontlightWarmth,
-                                              {0, 100, 5}, "frontlightWarmth", StrId::STR_CAT_DISPLAY)});
+                           SettingInfo::Value(StrId::STR_WARMTH, &CrossPointSettings::frontlightWarmth, {0, 100, 5},
+                                              "frontlightWarmth", StrId::STR_CAT_DISPLAY)});
     }
 #endif
     return v;

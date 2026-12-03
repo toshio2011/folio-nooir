@@ -4,8 +4,10 @@ import hashlib
 import importlib.util
 import json
 from pathlib import Path
+import runpy
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -46,6 +48,61 @@ class FirmwareArtifactTests(unittest.TestCase):
         for profile in ("../default", "..", ""):
             with self.subTest(profile=profile), self.assertRaisesRegex(ValueError, "Unsafe PlatformIO"):
                 firmware_output.firmware_destination(ROOT, profile, output_dir=output_dir)
+
+    def test_copy_hook_isolates_c3_s3_and_picco_profiles_and_refuses_overwrite(self):
+        profiles = {
+            "C3": "default",
+            "Pro": "nooir167_x4pro",
+            "Classic": "nooir167_x4classic",
+            "Picco": "nooir167_picco_exp",
+        }
+        with tempfile.TemporaryDirectory() as temporary:
+            build_root = Path(temporary)
+            output_root = build_root / "profile-artifacts"
+
+            class SConsEnv:
+                def __init__(self, profile):
+                    self.profile = profile
+                    self.copy_hook = None
+
+                def subst(self, value):
+                    if value == "$PROJECT_DIR":
+                        return str(ROOT)
+                    if value == "$PIOENV":
+                        return self.profile
+                    if value == "$BUILD_DIR/firmware.bin":
+                        return str(build_root / ".pio" / "build" / self.profile / "firmware.bin")
+                    raise AssertionError(f"Unexpected SCons substitution: {value}")
+
+                def AddPostAction(self, _target, callback):
+                    self.copy_hook = callback
+
+            destinations = set()
+            with patch.dict("os.environ", {"NOOIR_FIRMWARE_OUTPUT_DIR": str(output_root)}, clear=False):
+                with patch.dict("os.environ", {"NOOIR_FIRMWARE_OUTPUT": ""}):
+                    for device, profile in profiles.items():
+                        with self.subTest(device=device):
+                            env = SConsEnv(profile)
+                            runpy.run_path(
+                                str(ROOT / "scripts" / "copy_firmware.py"),
+                                init_globals={"Import": lambda _name: None, "env": env},
+                            )
+                            self.assertIsNotNone(env.copy_hook)
+                            source = Path(env.subst("$BUILD_DIR/firmware.bin"))
+                            source.parent.mkdir(parents=True, exist_ok=True)
+                            source.write_bytes(f"{device} firmware".encode())
+
+                            env.copy_hook([], [], env)
+
+                            destination = output_root / profile / "firmware.bin"
+                            self.assertEqual(destination.read_bytes(), source.read_bytes())
+                            self.assertNotIn(destination, destinations)
+                            destinations.add(destination)
+                            with self.assertRaisesRegex(RuntimeError, "Refusing to overwrite"):
+                                env.copy_hook([], [], env)
+                            self.assertEqual(destination.read_bytes(), source.read_bytes())
+
+            self.assertEqual(len(destinations), len(profiles))
 
     def test_both_targets_use_original_unchanged_app_slot_bound(self):
         before = (ROOT / "partitions.csv").read_bytes()
