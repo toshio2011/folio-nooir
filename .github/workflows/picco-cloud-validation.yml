@@ -1,0 +1,76 @@
+name: Folio Nooir Picco cloud validation
+
+on:
+  push:
+    branches: [codex/nooir-picco-foundation-20261203]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - profile: nooir167_picco_exp
+            kind: firmware
+          - profile: simulator_nooir167_picco
+            kind: simulator
+    env:
+      PROFILE: ${{ matrix.profile }}
+      PLATFORMIO_SETTING_ENABLE_PROXY_STRICT_SSL: 'true'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12.14'
+      - name: Install host build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config libsdl2-dev libssl-dev xvfb xauth
+      - name: Install pinned S3 build tools
+        run: |
+          python -m pip install --disable-pip-version-check pioarduino==6.2.0.post1 semantic-version==2.10.0
+          python -m pip check
+          git submodule status
+      - name: Build profile
+        run: |
+          set -o pipefail
+          python -m platformio run --environment "$PROFILE" --jobs 2 2>&1 | tee picco-build.log
+      - name: Verify candidate and record binary identities
+        if: matrix.kind == 'firmware'
+        run: |
+          set -euo pipefail
+          build=".pio/build/$PROFILE"
+          shopt -s nullglob
+          manifests=(artifacts/*Picco*.bin.manifest.json)
+          test "${#manifests[@]}" -eq 1
+          exported="${manifests[0]%.manifest.json}"
+          cmp "$exported" "$build/firmware.bin"
+          sha256sum "$exported" "${manifests[0]}" "$build/firmware.elf" "$build/firmware.map" > picco-SHA256SUMS
+          python -m platformio pkg list --environment "$PROFILE" > picco-toolchain.log
+      - name: Run SDL2 startup smoke
+        if: matrix.kind == 'simulator'
+        run: |
+          set -euo pipefail
+          export CROSSPOINT_SIM_INPUT_SCRIPT='5000:QUIT'
+          export CROSSPOINT_SIM_SCREENSHOTS='4200:picco-home.bmp'
+          timeout 20s xvfb-run -a ".pio/build/$PROFILE/program" 2>&1 | tee picco-sdl2.log
+          test -s picco-home.bmp
+      - name: Preserve validation logs
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: picco-${{ matrix.kind }}-${{ github.sha }}
+          path: |
+            picco-build.log
+            picco-toolchain.log
+            picco-SHA256SUMS
+            picco-sdl2.log
+            picco-home.bmp
+          if-no-files-found: warn

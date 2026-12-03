@@ -1,4 +1,4 @@
-"""Export experimental Pro/Classic app images as non-flashing review artifacts."""
+"""Export experimental S3 app images as non-flashing review artifacts."""
 
 from __future__ import annotations
 
@@ -9,21 +9,23 @@ from pathlib import Path
 import shutil
 import subprocess
 
-SUPPORTED_DEVICES = {"X4PRO", "X4CLASSIC"}
+SUPPORTED_DEVICES = {"X4PRO", "X4CLASSIC", "PICCO"}
 APP_ONLY = "ESP32-S3 application image only"
 NOT_FOR_FLASHING = "EXPERIMENTAL-NOT-FOR-FLASHING"
 RELEASE_VERSION = "1.6.7"
 
 
 def partition_metadata(project_root: Path, device: str) -> dict:
-    """Read the unchanged v1.6.6 partition table and expose its OTA app bound."""
+    """Read the target partition table and expose its application size limit."""
     device_id = device.upper()
     if device_id not in SUPPORTED_DEVICES:
         raise ValueError(f"unsupported experimental device: {device}")
-    table = Path(project_root) / "partitions.csv"
+    table_name = "partitions_picco.csv" if device_id == "PICCO" else "partitions.csv"
+    table = Path(project_root) / table_name
     if not table.is_file():
-        raise ValueError("the original partitions.csv is missing")
+        raise ValueError("partition table is missing")
     app_sizes = []
+    picco_slots = []
     for raw_line in table.read_text(encoding="utf-8").splitlines():
         line = raw_line.split("#", 1)[0].strip()
         if not line:
@@ -31,6 +33,17 @@ def partition_metadata(project_root: Path, device: str) -> dict:
         columns = [part.strip() for part in line.split(",")]
         if len(columns) >= 5 and columns[1] == "app":
             app_sizes.append(int(columns[4], 0))
+            if columns[2] == "ota_0":
+                picco_slots.append((columns[0], int(columns[3], 0), int(columns[4], 0)))
+    if device_id == "PICCO":
+        if picco_slots != [("app", 0xE0000, 0xE70000)]:
+            raise ValueError("expected the stock Picco app slot")
+        return {
+            "build_partition_table": table_name,
+            "build_app_slot_offset_bytes": picco_slots[0][1],
+            "build_app_slot_size_bytes": picco_slots[0][2],
+            "partition_table_sha256": hashlib.sha256(table.read_bytes()).hexdigest(),
+        }
     if len(app_sizes) != 2 or app_sizes[0] != app_sizes[1]:
         raise ValueError("expected the original two equal v1.6.6 OTA app slots")
     return {
@@ -52,7 +65,7 @@ def export_experimental_firmware(source: Path, requested_destination: Path, meta
     requested_destination = Path(requested_destination)
     device = str(metadata.get("device", "")).upper()
     if device not in SUPPORTED_DEVICES or not metadata.get("experimental"):
-        raise ValueError("Refusing to export: target must be an experimental Pro or Classic build")
+        raise ValueError("Refusing to export: target must be an experimental S3 build")
     if metadata.get("flash_performed") is not False:
         raise ValueError("Refusing to export: artifact metadata must state flash_performed=false")
     app_size = metadata.get("build_app_slot_size_bytes")
@@ -65,6 +78,8 @@ def export_experimental_firmware(source: Path, requested_destination: Path, meta
         raise ValueError(f"Refusing to export: image exceeds app-slot size ({source_size} > {app_size})")
     marker = f"NOOIR_FIRMWARE_TARGET={device}".encode("ascii")
     image_bytes = source.read_bytes()
+    if device == "PICCO":
+        marker += b"\0"
     if marker not in image_bytes:
         raise ValueError(f"Refusing to export: app image lacks target marker for {device}")
     digest = hashlib.sha256(image_bytes).hexdigest()
@@ -126,14 +141,14 @@ try:
         "flash_frequency_hz": 80_000_000,
         "psram_size_bytes": 8 * 1024 * 1024,
         "psram_type": "OPI",
-        "touch_enabled": _device == "X4PRO",
+        "touch_enabled": _device in {"X4PRO", "PICCO"},
         "ble_enabled": _ble_enabled,
         "build_feature_profile": "s3_ble_hid_host" if _ble_enabled else "s3_baseline",
         **partition_metadata(_project_dir, _device),
     }
     _output_setting = os.environ.get("NOOIR_S3_OUTPUT_DIR")
     _output_root = Path(_output_setting).expanduser() if _output_setting else _project_dir / "artifacts"
-    _target_label = {"X4PRO": "X4Pro", "X4CLASSIC": "X4Classic"}[_device]
+    _target_label = {"X4PRO": "X4Pro", "X4CLASSIC": "X4Classic", "PICCO": "Picco"}[_device]
     _feature_suffix = "-BLE" if _ble_enabled else ""
     _requested = _output_root / f"FolioNooir_{RELEASE_VERSION}-{_target_label}{_feature_suffix}-Experimental.bin"
     _git_head = subprocess.run(
