@@ -103,3 +103,11 @@ jobs:
           path: ${{ runner.temp }}/nooir-recovery-payload/elf-chunks/elf-05.part
           if-no-files-found: ignore
           retention-days: 30
+
+      - name: Record retained-artifact recovery scope
+        if: success()
+        run: |
+          set -euo pipefail
+          echo "Source: run 46844624822, artifact 15587382938, commit 45a9f2cb44059e44e075a058a75ed2241d22b3bc." >> "$GITHUB_STEP_SUMMARY"
+          echo "The existing firmware artifact was revalidated; no firmware rebuild or candidate overwrite occurred." >> "$GITHUB_STEP_SUMMARY"
+          echo "The metadata artifact includes verified BIN/ELF hashes, corrected final memory rows, sanitized build logs, pins, and numeric-order ELF recovery chunks." >> "$GITHUB_STEP_SUMMARY"
