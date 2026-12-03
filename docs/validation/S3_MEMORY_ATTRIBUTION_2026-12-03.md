@@ -27,6 +27,20 @@ The run recorded cold layout samples of 5,413 and 3,643 ms, page-render totals o
 
 Physical PSRAM training, font-arena allocation margin, runtime allocation under BLE/USB/Wi-Fi/SDMMC load, broad cold/warm render distributions, device page-turn latency and actual device largest-block behavior remain unverified. Do not infer physical behavior or a safe universal heap margin from this single emulator run or the static linker values.
 
+## Repeated Pro Reader settings sessions (2026-12-03)
+
+To extend the single accepted Pro settings run, the same preserved 30fd firmware BIN/ELF was exercised in three separate eink-qemu 0.9.2 sessions, each with a newly created disposable FAT32 card. All three passed the 14→16 pt UI change, page reflow, Reader exit, firmware guest cold restart, page-position restoration, and selected-size restoration. The post-reflow page and size-selection pixel hashes matched their post-restart values in all three sessions.
+
+| QEMU sample | Cold first page total | Cached turn total | Reflowed page total | Reader minimum free internal heap | Stable largest internal block | Lowest build transient | Reader exit free heap after activity destroy |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 5,150 ms | 2,112 ms | 2,106 ms | 166,512 B | 139,252 B | 131,060 B | 198,476 B |
+| 2 | 5,170 ms | 2,112 ms | 2,106 ms | 166,532 B | 139,252 B | 131,060 B | 198,476 B |
+| 3 | 5,172 ms | 2,113 ms | 2,107 ms | 166,532 B | 139,252 B | 131,060 B | 198,476 B |
+
+All runs reported a 2,204-byte PSRAM EPUB pixel-cache allocation from 7,680,460 bytes free; the 7,602,164-byte largest PSRAM block was unchanged by that single allocation. During page builds, internal largest block briefly reached 131,060 B and returned to 139,252 B after build transients were released. The three independent cold-start sessions show no drift between runs; they do not test multiple Reader entry/exit cycles within one long-lived firmware process, allocator fragmentation after prolonged use, or concurrent peripherals. The 5.15–5.17 s first-page totals include modeled panel refresh; cached turn/reflow totals were about 2.11 s.
+
+This built-in Nooir font run does not measure the native FreeInkFont glyph cache. The OTF/CFF cache sample above remains separate evidence: it records bounded 64-slot/64-KiB behavior for one OpenDyslexic OTF fixture and did not saturate the cache. Publisher-font diversity, cache saturation/eviction, actual PSRAM fragmentation, and BLE/USB/Wi-Fi/SDMMC pressure remain open. This is firmware-QEMU evidence only. The sanitized logs, event reports, screenshots and per-run metrics are preserved at private archive commit `b78398f810e1bec3da71fa78919fb876e34cabc5`, payload `folio-nooir/s3/validation/2026-12-03-pro-qemu-repeated-reader/evidence.zip` (1,004,233 bytes, SHA-256/LFS OID `dd5a980b0c3c2d9d7fddb78bf7187b23317aab6fba039b3cdde19df1a02f42c1`). A clean clone verified the outer checksum, ZIP integrity and all embedded hashes.
+
 ## Reproduction
 
 Use the matching ELF/map for each candidate and the pinned Xtensa 14.2.0 toolchain. `xtensa-esp32s3-elf-size -A firmware.elf` summarizes sections; `xtensa-esp32s3-elf-nm -S -C --size-sort firmware.elf` attributes symbols; `esp_idf_size`'s `Memory Type Usage Summary` explains the dedicated IRAM/DIRAM split. Keep full maps in the local Cloud build cache; preserve their SHA-256, compact summary and symbol attribution with each durable artifact checkpoint. Compare same-target builds using the same compiler and configuration except the single measured feature flag.

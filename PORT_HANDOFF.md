@@ -4,13 +4,19 @@ Source commit `8b4d218603f4a09bdf76560d3a2af0b7f3aace0c` passed Actions run `470
 
 Private archive commit `566dfc089bbbe25c99719d462f83b69db4d85e93` stores `folio-nooir/s3/validation/2026-12-03-actions-47059049283/evidence.zip` (429,458 bytes, SHA-256/LFS OID `22c323aa3707f5a931349c3301a77e5be2d06d2d6aa8b99e60466e9fac527354`). A fresh clone retrieved the LFS object, verified the outer sidecar, passed `unzip -t` and checked all 33 embedded hashes.
 
-## CURRENT — 2026-12-03 — Classic Reader settings parity runner
+## 2026-12-03 — Classic Reader settings parity runner
 
 From source `42ed80172d5d736803dea9d18a1f416665b57bcd`, Actions run `47070072678` passed both jobs: CTest 732/732 and Classic SDL2 build, button smoke and EPUB/TXT/XTC/XTCH/CBZ Reader lifecycle. The new runner also passed button navigation through Reader Menu and Text Settings, 14→16 pt change, different post-reflow page screenshot, persisted settings JSON `fontSize: 2`, Reader exit, and simulator process restart against the same folder-backed SD. It restored EPUB spine 1/page 0, and the selected-size UI screenshot hash matched across restart. The first attempt `47068797220` exposed a missing Down/Confirm pair after reopening; the corrected exact-head run passed. This remains host simulator validation, not firmware QEMU or physical validation. No production behavior was changed.
 
 The result is durably archived at private archive commit `1ddd16c28bb98fc9a32c928be0c79dd2f80668a0`, payload `folio-nooir/s3/validation/2026-12-03-actions-47070072678/evidence.zip` (397,856 bytes, SHA-256/LFS OID `e456d5bbd81f1b9cf1dd36a17c502e758425d73fc7f1fd7d918e697fdcfaf4e6`). The mandatory LFS staged-pointer gate passed before commit. A separate clean clone pulled the object, verified the outer sidecar, passed ZIP integrity and checked all embedded hashes. This archive update raced with a Picco Actions archive commit; changes were reconciled by a normal merge and push, without rewriting history. See `docs/investigations/S3_CLASSIC_READER_SETTINGS_UI.md` and `docs/S3_ARTIFACT_ARCHIVE.md`.
 
 The stale Pro Reader settings row in the private archive index was corrected after re-reading from a fresh clone at `3e5439ccfc632abc33d84a1c318cb3f4c4788945`: the 277,079-byte LFS object had the recorded outer SHA-256 and all 39 embedded hashes passed. The central archive update is commit `4ca52e32200b0948670a885249a170c90eca7651`; the mandatory staged LFS verifier ran and reported no staged artifact payloads. Classic settings and simulator restart validation is now complete at the host-simulation level as recorded above.
+
+## CURRENT — 2026-12-03 — Repeated Pro Reader performance baseline
+
+Three independent firmware-QEMU runs used the preserved Pro BIN/ELF from source `30fd6f7b34f2aa8b58824ede5247d751c3b668dc`; no firmware was rebuilt. Each run passed the existing UI font-size/reflow/cold-restart regression. Cold first-page rendering measured 5,150–5,172 ms, cached page turns 2,112–2,113 ms, and reflow 2,106–2,107 ms. Minimum internal free heap was 166,512–166,532 B; the stable largest block was 139,252 B and the temporary page-build low was 131,060 B, returning after cleanup. Each run recovered to 198,476 B free after Reader activity destruction. One 2,204-byte PSRAM pixel-cache allocation was observed; no native font glyph-cache statistics were produced. These are separate QEMU processes and do not check repeated Reader entry/exit in one long-lived session, physical PSRAM, or peripheral coexistence. Details are in [`docs/validation/S3_MEMORY_ATTRIBUTION_2026-12-03.md`](docs/validation/S3_MEMORY_ATTRIBUTION_2026-12-03.md).
+
+The three-run evidence bundle is at private archive commit `b78398f810e1bec3da71fa78919fb876e34cabc5`, path `folio-nooir/s3/validation/2026-12-03-pro-qemu-repeated-reader/evidence.zip`, 1,004,233 bytes, SHA-256/LFS OID `dd5a980b0c3c2d9d7fddb78bf7187b23317aab6fba039b3cdde19df1a02f42c1`. The mandatory LFS pointer check passed, and a clean clone verified its outer checksum, ZIP integrity and all inner hashes.
 
 ## 2026-12-03 — Pro five-format firmware-QEMU lifecycle
 
