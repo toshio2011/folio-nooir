@@ -140,8 +140,8 @@ assert_reader_text() {
     exit 1
   fi
   if [[ "$format" == "XTC" ]]; then
-    if ! grep -Eq 'Header: magic=0x00435458 \\(XTC\\), ver=1\\.0, pages=2, bitDepth=1' \\
-      "$OUTPUT_DIR/simulator.log" || ! grep -Eq 'Rendered page .*[(]1-bit[)]' "$OUTPUT_DIR/simulator.log"; then
+    if ! grep -Fq 'Header: magic=0x00435458 (XTC), ver=1.0, pages=2, bitDepth=1' "$OUTPUT_DIR/simulator.log" ||
+       ! grep -Fq 'Rendered page 1/2 (1-bit)' "$OUTPUT_DIR/simulator.log"; then
       echo "XTC reader trace did not confirm the 1-bit fixture and page render." >&2
       cat "$text_file" >&2
       tail -n 80 "$OUTPUT_DIR/simulator.log" >&2
@@ -152,8 +152,10 @@ assert_reader_text() {
     # the generic XTC page-summary log. Verify the parsed 2-bit header here;
     # visible fixture text and subsequent page-difference/navigation checks
     # below prove the rendered output without depending on that generic log.
-    if ! grep -Eq 'Header: magic=0x48435458 \\(XTCH\\), ver=1\\.0, pages=2, bitDepth=2' \\
-      "$OUTPUT_DIR/simulator.log" || grep -Fq 'Failed to stream XTCH page' "$OUTPUT_DIR/simulator.log"; then
+    if ! grep -Fq 'Header: magic=0x48435458 (XTCH), ver=1.0, pages=2, bitDepth=2' "$OUTPUT_DIR/simulator.log" ||
+       ! grep -Fq 'stage=workspace_allocated kind=xtch bytes=' "$OUTPUT_DIR/simulator.log" ||
+       ! grep -Fq 'stage=workspace_released kind=xtch bytes=' "$OUTPUT_DIR/simulator.log" ||
+       grep -Fq 'Failed to stream XTCH page' "$OUTPUT_DIR/simulator.log"; then
       echo "XTCH reader trace did not confirm a valid 2-bit fixture render." >&2
       cat "$text_file" >&2
       tail -n 80 "$OUTPUT_DIR/simulator.log" >&2
@@ -393,7 +395,7 @@ assert_changed settings settings_reader_tab
 press Return settings_expand_reader_section
 capture settings_reader_section
 assert_changed settings_reader_tab settings_reader_section
-assert_ocr_text settings_reader_section 'TEXT SETTINGS'
+assert_ocr_text settings_reader_section TEXTSETTINGS
 printf 'PASS Home -> Library -> all reader formats -> Bookish shelf -> Reader settings\n' >> "$ASSERTIONS"
 
 sample_rss
