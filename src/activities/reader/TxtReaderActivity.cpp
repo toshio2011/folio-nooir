@@ -95,6 +95,7 @@ void TxtReaderActivity::onEnter() {
 }
 
 void TxtReaderActivity::onExit() {
+  flushReaderSettingsSave();
   Activity::onExit();
   mappedInput.setReaderMappingMode(false);
   renderer.setDarkMode(false);
@@ -166,6 +167,7 @@ void TxtReaderActivity::loop() {
     }
   }
   if (handleReaderSettingsDrawerInput()) return;
+  serviceReaderSettingsDebounces();
   if (SETTINGS.longPressMenuFunction == CrossPointSettings::LP_MENU_READER_OPTIONS &&
       mappedInput.isPressed(MappedInputManager::Button::Confirm) &&
       mappedInput.getHeldTime() >= ReaderUtils::BOOKMARK_HOLD_MS && !darkShortcutFired) {
@@ -332,6 +334,33 @@ void TxtReaderActivity::setAutoPageTurn(const uint8_t option, const bool persist
   scheduleAutoPageTurn();
 }
 
+void TxtReaderActivity::persistReaderSettings() {
+  if (ReaderPersonalizationStore::isActive()) {
+    ReaderPersonalizationStore::saveCurrent();
+  } else {
+    ReaderPersonalizationStore::saveGlobalSettings();
+  }
+}
+
+void TxtReaderActivity::flushReaderSettingsSave() {
+  if (readerSettingsSaveDebounce.takePending()) persistReaderSettings();
+}
+
+void TxtReaderActivity::applyReaderSettingsRelayout() {
+  readerSettingsDrawerOnlyRedraw = false;
+  invalidateTextLayout();
+}
+
+void TxtReaderActivity::flushReaderSettingsRelayout() {
+  if (readerSettingsRelayoutDebounce.takePending()) applyReaderSettingsRelayout();
+}
+
+void TxtReaderActivity::serviceReaderSettingsDebounces() {
+  const uint32_t now = millis();
+  if (readerSettingsSaveDebounce.takeIfDue(now)) persistReaderSettings();
+  if (readerSettingsRelayoutDebounce.takeIfDue(now)) applyReaderSettingsRelayout();
+}
+
 void TxtReaderActivity::invalidateTextLayout() {
   saveProgress();
   nextAutoTurnMs = 0;
@@ -343,6 +372,9 @@ void TxtReaderActivity::invalidateTextLayout() {
 }
 
 void TxtReaderActivity::openFullReaderSettings() {
+  readerSettingsRelayoutDebounce.takePending();
+  readerSettingsDrawerOnlyRedraw = false;
+  flushReaderSettingsSave();
   readerSettingsDrawerOpen = false;
   nextAutoTurnMs = 0;
   startActivityForResult(
@@ -361,15 +393,20 @@ void TxtReaderActivity::openFullReaderSettings() {
       });
 }
 
+
 void TxtReaderActivity::openReaderPresets() {
+  flushReaderSettingsSave();
   nextAutoTurnMs = 0;
   startActivityForResult(std::make_unique<ReaderPresetsActivity>(renderer, mappedInput),
                          [this](const ActivityResult& result) {
                            const auto* settings = std::get_if<ReaderSettingsResult>(&result.data);
                            if (settings && settings->changed) {
+                             readerSettingsRelayoutDebounce.takePending();
                              initialized = false;
                              pageOffsets.clear();
                              currentPageLines.clear();
+                           } else {
+                             flushReaderSettingsRelayout();
                            }
                            skipNextButtonCheck = true;
                            scheduleAutoPageTurn();
@@ -379,6 +416,8 @@ void TxtReaderActivity::openReaderPresets() {
 
 void TxtReaderActivity::openPageNoteEditor() {
   if (!txt) return;
+  flushReaderSettingsRelayout();
+  flushReaderSettingsSave();
   const uint16_t page = static_cast<uint16_t>(std::clamp(currentPage, 0, static_cast<int>(UINT16_MAX)));
   std::vector<ClippingEntry> saved;
   std::vector<std::string> notes;
@@ -415,6 +454,8 @@ void TxtReaderActivity::openPageNoteEditor() {
 
 void TxtReaderActivity::openAnnotations() {
   if (!txt) return;
+  flushReaderSettingsRelayout();
+  flushReaderSettingsSave();
   const std::string path = txt->getPath();
   const size_t slash = path.find_last_of('/');
   const std::string title = slash == std::string::npos ? path : path.substr(slash + 1);
@@ -463,10 +504,6 @@ bool TxtReaderActivity::adjustReaderSettingsDrawerValue(const int direction) {
         std::strncpy(SETTINGS.sdFontFamilyName, familyName.c_str(), sizeof(SETTINGS.sdFontFamilyName) - 1);
         SETTINGS.sdFontFamilyName[sizeof(SETTINGS.sdFontFamilyName) - 1] = '\0';
       }
-      {
-        RenderLock lock(*this);
-        sdFontSystem.ensureLoaded(renderer);
-      }
       changed = relayout = true;
       break;
     }
@@ -475,10 +512,6 @@ bool TxtReaderActivity::adjustReaderSettingsDrawerValue(const int direction) {
                                                              CrossPointSettings::FONT_SIZE_COUNT);
       if (next == SETTINGS.fontSize) return false;
       SETTINGS.fontSize = next;
-      {
-        RenderLock lock(*this);
-        sdFontSystem.ensureLoaded(renderer);
-      }
       changed = relayout = true;
       break;
     }
@@ -546,13 +579,11 @@ bool TxtReaderActivity::adjustReaderSettingsDrawerValue(const int direction) {
       return false;
   }
   if (!changed) return false;
-  if (ReaderPersonalizationStore::isActive()) {
-    ReaderPersonalizationStore::saveCurrent();
-  } else {
-    ReaderPersonalizationStore::saveGlobalSettings();
-  }
+  readerSettingsSaveDebounce.schedule(millis());
   if (relayout) {
-    invalidateTextLayout();
+    readerSettingsRelayoutDebounce.schedule(millis());
+    readerSettingsDrawerOnlyRedraw = true;
+    requestUpdate();
   } else {
     pagesUntilFullRefresh = 1;
     requestUpdate();
@@ -563,6 +594,8 @@ bool TxtReaderActivity::adjustReaderSettingsDrawerValue(const int direction) {
 bool TxtReaderActivity::handleReaderSettingsDrawerInput() {
   if (!readerSettingsDrawerOpen) return false;
   const auto close = [this] {
+    flushReaderSettingsRelayout();
+    flushReaderSettingsSave();
     readerSettingsDrawerOpen = false;
     readerSettingsDrawerOnlyRedraw = false;
     scheduleAutoPageTurn();
@@ -764,6 +797,9 @@ void TxtReaderActivity::initializeReader() {
   if (initialized) {
     return;
   }
+
+  // Load a selected SD font only when a coalesced relayout is actually rendered.
+  sdFontSystem.ensureLoaded(renderer);
 
   // Store current settings for cache validation
   cachedFontId = SETTINGS.getReaderFontId();

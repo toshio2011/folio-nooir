@@ -49,4 +49,36 @@ inline int scaledLineHeight(const int baseLineHeight, const uint8_t percent) {
   return std::max(1, baseLineHeight * static_cast<int>(percent) / 100);
 }
 
+constexpr uint32_t SETTINGS_RELAYOUT_DEBOUNCE_MS = 180;
+constexpr uint32_t SETTINGS_SAVE_DEBOUNCE_MS = 300;
+
+// Fixed-size quiet-period timer for coalescing repeated reader-setting work.
+// Millisecond comparisons remain valid across uint32_t wraparound.
+class DebouncedAction final {
+ public:
+  constexpr explicit DebouncedAction(const uint32_t delayMs) : delayMs_(delayMs) {}
+
+  void schedule(const uint32_t nowMs) {
+    deadlineMs_ = nowMs + delayMs_;
+    pending_ = true;
+  }
+
+  bool takeIfDue(const uint32_t nowMs) {
+    if (!pending_ || static_cast<uint32_t>(nowMs - deadlineMs_) > 0x7FFFFFFFUL) return false;
+    pending_ = false;
+    return true;
+  }
+
+  bool takePending() {
+    const bool wasPending = pending_;
+    pending_ = false;
+    return wasPending;
+  }
+
+ private:
+  uint32_t delayMs_ = 0;
+  uint32_t deadlineMs_ = 0;
+  bool pending_ = false;
+};
+
 }  // namespace reader_settings_drawer

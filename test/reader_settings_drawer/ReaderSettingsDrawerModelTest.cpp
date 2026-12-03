@@ -1,5 +1,7 @@
 #include <gtest/gtest.h>
 
+#include <limits>
+
 #include "activities/reader/ReaderSettingsDrawerModel.h"
 
 TEST(ReaderSettingsDrawerModel, KeepsSelectionWithinTheRows) {
@@ -46,4 +48,28 @@ TEST(ReaderSettingsDrawerModel, ScalesTxtLineHeightWithASafeMinimum) {
   EXPECT_EQ(12, scaledLineHeight(16, 80));
   EXPECT_EQ(24, scaledLineHeight(16, 150));
   EXPECT_EQ(1, scaledLineHeight(0, 100));
+}
+
+TEST(ReaderSettingsDebounce, ReschedulesUntilTheQuietPeriodExpires) {
+  reader_settings_drawer::DebouncedAction action(reader_settings_drawer::SETTINGS_RELAYOUT_DEBOUNCE_MS);
+  action.schedule(100);
+  EXPECT_FALSE(action.takeIfDue(279));
+  action.schedule(200);
+  EXPECT_FALSE(action.takeIfDue(379));
+  EXPECT_TRUE(action.takeIfDue(380));
+  EXPECT_FALSE(action.takeIfDue(381));
+}
+
+TEST(ReaderSettingsDebounce, FlushConsumesOnePendingAction) {
+  reader_settings_drawer::DebouncedAction action(reader_settings_drawer::SETTINGS_SAVE_DEBOUNCE_MS);
+  action.schedule(10);
+  EXPECT_TRUE(action.takePending());
+  EXPECT_FALSE(action.takePending());
+}
+
+TEST(ReaderSettingsDebounce, HandlesMillisCounterWraparound) {
+  reader_settings_drawer::DebouncedAction action(20);
+  action.schedule(std::numeric_limits<uint32_t>::max() - 10u);
+  EXPECT_FALSE(action.takeIfDue(8));
+  EXPECT_TRUE(action.takeIfDue(9));
 }

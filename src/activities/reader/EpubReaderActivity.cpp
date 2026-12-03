@@ -737,6 +737,7 @@ void EpubReaderActivity::onExit() {
   logExitHeap("before_section_release");
 #endif
   Activity::onExit();
+  flushReaderSettingsSave();
   firstStableRenderComplete.store(false, std::memory_order_release);
 #if FREEINK_CAP_BLE_HID_HOST && NOOIR_BLE_READER_COEXISTENCE
   readerRenderWaitingForBleStop = false;
@@ -1572,7 +1573,38 @@ void EpubReaderActivity::requestReaderSettingsDrawerUpdate() {
   requestUpdate();
 }
 
+void EpubReaderActivity::persistReaderSettings() {
+  if (ReaderPersonalizationStore::isActive()) {
+    ReaderPersonalizationStore::saveCurrent();
+  } else {
+    ReaderPersonalizationStore::saveGlobalSettings();
+  }
+}
+
+void EpubReaderActivity::flushReaderSettingsSave() {
+  if (readerSettingsSaveDebounce.takePending()) persistReaderSettings();
+}
+
+void EpubReaderActivity::applyReaderSettingsRelayout() {
+  readerSettingsDrawerOnlyRedraw = false;
+  refreshAfterReaderSettings();
+  requestPageRender();
+}
+
+void EpubReaderActivity::flushReaderSettingsRelayout() {
+  if (readerSettingsRelayoutDebounce.takePending()) applyReaderSettingsRelayout();
+}
+
+void EpubReaderActivity::serviceReaderSettingsDebounces() {
+  const uint32_t now = millis();
+  if (readerSettingsSaveDebounce.takeIfDue(now)) persistReaderSettings();
+  if (readerSettingsRelayoutDebounce.takeIfDue(now)) applyReaderSettingsRelayout();
+}
+
 void EpubReaderActivity::openFullReaderSettings() {
+  readerSettingsRelayoutDebounce.takePending();
+  readerSettingsDrawerOnlyRedraw = false;
+  flushReaderSettingsSave();
   readerSettingsDrawerOpen = false;
   pendingPageTurns.clear();
   startActivityForResult(
@@ -1626,7 +1658,6 @@ bool EpubReaderActivity::adjustReaderSettingsDrawerValue(const int direction) {
         std::strncpy(SETTINGS.sdFontFamilyName, familyName.c_str(), sizeof(SETTINGS.sdFontFamilyName) - 1);
         SETTINGS.sdFontFamilyName[sizeof(SETTINGS.sdFontFamilyName) - 1] = '\0';
       }
-      sdFontSystem.ensureLoaded(renderer);
       changed = needsRelayout = true;
       break;
     }
@@ -1635,10 +1666,6 @@ bool EpubReaderActivity::adjustReaderSettingsDrawerValue(const int direction) {
                                                              CrossPointSettings::FONT_SIZE_COUNT);
       if (next == SETTINGS.fontSize) return false;
       SETTINGS.fontSize = next;
-      {
-        RenderLock lock(*this);
-        sdFontSystem.ensureLoaded(renderer);
-      }
       changed = needsRelayout = true;
       break;
     }
@@ -1701,15 +1728,12 @@ bool EpubReaderActivity::adjustReaderSettingsDrawerValue(const int direction) {
       return false;
   }
   if (!changed) return false;
-  if (ReaderPersonalizationStore::isActive()) {
-    ReaderPersonalizationStore::saveCurrent();
-  } else {
-    ReaderPersonalizationStore::saveGlobalSettings();
-  }
+  readerSettingsSaveDebounce.schedule(millis());
   pagesUntilFullRefresh = 1;
   if (needsRelayout) {
-    refreshAfterReaderSettings();
-    requestPageRender();
+    readerSettingsRelayoutDebounce.schedule(millis());
+    readerSettingsDrawerOnlyRedraw = true;
+    requestUpdate();
   } else {
     requestUpdate();
   }
@@ -1721,6 +1745,8 @@ bool EpubReaderActivity::handleReaderSettingsDrawerInput() {
   if (!readerSettingsDrawerOpen) return false;
 
   const auto close = [this] {
+    flushReaderSettingsRelayout();
+    flushReaderSettingsSave();
     readerSettingsDrawerOpen = false;
     readerSettingsDrawerOnlyRedraw = false;
     automaticPageTurnActive = readerSettingsDrawerRestoreAutoPageTurn;
@@ -1902,7 +1928,9 @@ void EpubReaderActivity::renderReaderSettingsDrawer() const {
                     "Up/Down Select  Left/Right Adjust  OK Open", white);
 }
 
+
 void EpubReaderActivity::openReaderPresets() {
+  flushReaderSettingsSave();
   pendingPageTurns.clear();
   startActivityForResult(std::make_unique<ReaderPresetsActivity>(renderer, mappedInput),
                          [this](const ActivityResult& result) {
@@ -1913,18 +1941,22 @@ void EpubReaderActivity::openReaderPresets() {
                              readerOptionsReturnGuard = true;
                              requestPageRender();
                            } else {
+                             flushReaderSettingsRelayout();
                              requestUpdate();
                            }
                          });
 }
 
 void EpubReaderActivity::refreshAfterReaderSettings() {
+  readerSettingsRelayoutDebounce.takePending();
+  readerSettingsDrawerOnlyRedraw = false;
   pendingPageTurns.clear();
   // Typography, margins, line spacing, alignment, and embedded-style options
   // are part of ReaderRenderSpec. Drop the live section so render() reloads or
   // rebuilds it with the new spec. Preserve an approximate page position and
   // let applyDeferredReposition() correct it once the new page count is known.
   RenderLock lock(*this);
+  sdFontSystem.ensureLoaded(renderer);
   cachedSpineIndex = currentSpineIndex;
   if (section) {
     cachedChapterTotalPageCount = section->estimatedTotalPages();
@@ -2352,6 +2384,7 @@ void EpubReaderActivity::loop() {
   }
 
   if (handleReaderSettingsDrawerInput()) return;
+  serviceReaderSettingsDebounces();
 
   if (readerOptionsReturnGuard) {
     const auto closingButton = [this](MappedInputManager::Button button) {

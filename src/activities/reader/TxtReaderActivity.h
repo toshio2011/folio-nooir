@@ -23,6 +23,10 @@ class TxtReaderActivity final : public Activity {
   bool readerSettingsDrawerOpen = false;
   bool readerSettingsDrawerOnlyRedraw = false;
   int readerSettingsDrawerSelected = 0;
+  reader_settings_drawer::DebouncedAction readerSettingsRelayoutDebounce{
+      reader_settings_drawer::SETTINGS_RELAYOUT_DEBOUNCE_MS};
+  reader_settings_drawer::DebouncedAction readerSettingsSaveDebounce{
+      reader_settings_drawer::SETTINGS_SAVE_DEBOUNCE_MS};
 
   // Streaming text reader - stores file offsets for each page
   std::vector<size_t> pageOffsets;  // File offset for start of each page
@@ -55,6 +59,11 @@ class TxtReaderActivity final : public Activity {
   bool adjustReaderSettingsDrawerValue(int direction);
   void renderReaderSettingsDrawer() const;
   void invalidateTextLayout();
+  void persistReaderSettings();
+  void flushReaderSettingsSave();
+  void flushReaderSettingsRelayout();
+  void applyReaderSettingsRelayout();
+  void serviceReaderSettingsDebounces();
   void scheduleAutoPageTurn();
   void setAutoPageTurn(uint8_t option, bool persist);
 

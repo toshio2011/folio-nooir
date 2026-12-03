@@ -79,6 +79,10 @@ class EpubReaderActivity final : public Activity {
   bool readerSettingsDrawerOnlyRedraw = false;
   bool readerSettingsDrawerRestoreAutoPageTurn = false;
   int readerSettingsDrawerSelected = 0;
+  reader_settings_drawer::DebouncedAction readerSettingsRelayoutDebounce{
+      reader_settings_drawer::SETTINGS_RELAYOUT_DEBOUNCE_MS};
+  reader_settings_drawer::DebouncedAction readerSettingsSaveDebounce{
+      reader_settings_drawer::SETTINGS_SAVE_DEBOUNCE_MS};
   bool automaticPageTurnActive = false;
   bool showBookmarkMessage = false;
   // "No dictionary set" popup, shown when a lookup is triggered without a configured dictionary.
@@ -328,6 +332,11 @@ class EpubReaderActivity final : public Activity {
   bool handleReaderSettingsDrawerInput();
   bool adjustReaderSettingsDrawerValue(int direction);
   void requestReaderSettingsDrawerUpdate();
+  void persistReaderSettings();
+  void flushReaderSettingsSave();
+  void flushReaderSettingsRelayout();
+  void applyReaderSettingsRelayout();
+  void serviceReaderSettingsDebounces();
   void renderReaderSettingsDrawer() const;
   void openReaderPresets();
   void refreshAfterReaderSettings();
