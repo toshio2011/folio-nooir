@@ -63,13 +63,19 @@ jobs:
           set -euo pipefail
           mkdir -p .cloud/picco-smoke-card
           export CROSSPOINT_SIM_SD="$PWD/.cloud/picco-smoke-card"
-          export CROSSPOINT_SIM_INPUT_SCRIPT='2100:SWITCH_ON;5000:QUIT'
-          export CROSSPOINT_SIM_SCREENSHOTS='4200:picco-home.bmp'
+          export CROSSPOINT_SIM_INPUT_SCRIPT='8000:SWITCH_ON;11000:QUIT'
+          export CROSSPOINT_SIM_SCREENSHOTS='10000:picco-home.bmp'
           printf '%s\n' "$CROSSPOINT_SIM_INPUT_SCRIPT" > picco-sdl2-input.txt
           timeout 20s xvfb-run -a ".pio/build/$PROFILE/program" 2>&1 | tee picco-sdl2.log
           test -s picco-home.bmp
           grep -E 'Entering activity: (Home|RecentBooks)$' picco-sdl2.log
           python -c 'import json, pathlib; assert json.loads(pathlib.Path(".cloud/picco-smoke-card/.crosspoint/settings.json").read_text())["frontlightOn"] == 1'
+      - name: Check Picco reading lifecycles
+        if: matrix.kind == 'simulator'
+        run: |
+          set -o pipefail
+          xvfb-run -a python scripts/run_classic_sdl2_reader_smoke.py --picco \
+            --output "$PWD/.cloud/picco-reader" 2>&1 | tee picco-reader.log
       - name: Preserve validation logs
         if: always()
         uses: actions/upload-artifact@v6
@@ -82,4 +88,8 @@ jobs:
             picco-sdl2.log
             picco-sdl2-input.txt
             picco-home.bmp
+            picco-reader.log
+            .cloud/picco-reader/report.json
+            .cloud/picco-reader/logs/*.log
+            .cloud/picco-reader/screenshots/*.bmp
           if-no-files-found: warn
