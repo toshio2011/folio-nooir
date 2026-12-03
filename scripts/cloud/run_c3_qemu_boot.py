@@ -62,14 +62,9 @@ def main() -> int:
     debug_log = output / "qemu-debug.log"
     command = [
         str(qemu),
-        # Avoid combining -nographic's implicit mon:stdio serial mux with a
-        # second explicit stdio serial backend. Keep UART0 capture unambiguous.
-        "-display",
-        "none",
-        "-monitor",
-        "none",
-        "-serial",
-        "stdio",
+        # Follow Espressif's supported headless invocation. QEMU's nographic
+        # serial/monitor mux routes UART0 to stdout, which this runner records.
+        "-nographic",
         "-icount",
         "3",
         "-d",

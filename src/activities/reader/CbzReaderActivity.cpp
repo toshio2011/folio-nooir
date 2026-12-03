@@ -2969,9 +2969,6 @@ void CbzReaderActivity::renderPage() {
         currentImagePath = candidateImagePath;
       }
     }
-    if (candidateImageActive || (usingPrefetchedPage && cacheOnlyCurrentPage) || persistentCacheHit) {
-      renderedImagePage = currentPage;
-    }
     if (usingPrefetchedPage) {
       if (!candidateImageActive && !prefetchImagePath.empty() && prefetchImagePath != currentImagePath &&
           Storage.exists(prefetchImagePath.c_str())) {
@@ -3035,6 +3032,11 @@ void CbzReaderActivity::renderPage() {
     renderer.drawCenteredText(UI_12_FONT_ID, renderer.getScreenHeight() / 2, tr(STR_PAGE_LOAD_ERROR), true,
                               EpdFontFamily::BOLD);
   }
+  // A persistent page-cache hit bypasses the candidate/source promotion block
+  // above. Record it after the framebuffer replay succeeds so the next turn
+  // compares against the page actually presented, not the old source page.
+  if (rendered) renderedImagePage = currentPage;
+
   // Keep the landscape UI orientation for the status bar and refresh policy;
   // only the image writer temporarily switches to Portrait for its physical
   // 90-degree mapping. The activity restores the caller's orientation below.
