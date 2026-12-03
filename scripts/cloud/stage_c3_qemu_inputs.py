@@ -9,11 +9,14 @@ import re
 import shlex
 import shutil
 import sys
+import configparser
+import csv
 from pathlib import Path
 
 
 FLASH_OPTIONS = {"--flash_mode", "--flash_freq", "--flash_size"}
 ADDRESS = re.compile(r"0[xX][0-9a-fA-F]+\Z")
+PARTITION_TABLE_OFFSET = re.compile(r"^\s*#define\s+CONFIG_PARTITION_TABLE_OFFSET\s+(0[xX][0-9a-fA-F]+)\s*$", re.MULTILINE)
 
 
 def resolve_input(build_dir: Path, name: str) -> Path:
@@ -28,29 +31,96 @@ def resolve_input(build_dir: Path, name: str) -> Path:
     raise FileNotFoundError(f"Could not resolve one flash input for {name!r}")
 
 
+def configured_value(config: configparser.ConfigParser, section: str, key: str) -> str:
+    pending = [section]
+    visited: set[str] = set()
+    while pending:
+        candidate = pending.pop(0)
+        if candidate in visited or not config.has_section(candidate):
+            continue
+        visited.add(candidate)
+        if config.has_option(candidate, key):
+            return config.get(candidate, key).strip().strip('"')
+        if config.has_option(candidate, "extends"):
+            parents = [part.strip() for part in config.get(candidate, "extends").split(",") if part.strip()]
+            pending[0:0] = parents
+    raise ValueError(f"Could not find {key} in PlatformIO [{section}] or [base]")
+
+
+def derive_flash_inputs(build_dir: Path) -> tuple[list[str], list[tuple[str, Path]]]:
+    """Derive boot flash inputs when recent PlatformIO no longer emits flash_args."""
+    repository = Path(__file__).resolve().parents[2]
+    pio_config = configparser.ConfigParser(interpolation=None)
+    pio_config.read(repository / "platformio.ini", encoding="utf-8")
+    section = "env:gh_release_nooir168_dev_x4"
+
+    partition_table_config = build_dir / "config" / "sdkconfig.h"
+    if not partition_table_config.is_file():
+        raise FileNotFoundError("Generated sdkconfig.h is missing; cannot verify the partition-table address")
+    config_text = partition_table_config.read_text(encoding="utf-8")
+    match = PARTITION_TABLE_OFFSET.search(config_text)
+    if not match:
+        raise ValueError("Generated sdkconfig.h does not define CONFIG_PARTITION_TABLE_OFFSET")
+    partition_table_address = int(match.group(1), 16)
+
+    partition_csv_name = configured_value(pio_config, section, "board_build.partitions")
+    partition_csv = (repository / partition_csv_name).resolve()
+    app_address_text = configured_value(pio_config, section, "board_upload.offset_address")
+    app_address = int(app_address_text, 0)
+    app_partition_address: int | None = None
+    with partition_csv.open("r", encoding="utf-8", newline="") as source:
+        for row in csv.reader(line for line in source if not line.lstrip().startswith("#")):
+            fields = [field.strip() for field in row]
+            if len(fields) < 5 or fields[0] != "app0":
+                continue
+            if fields[1] != "app" or fields[2] != "ota_0":
+                raise ValueError("Configured app0 partition is not the OTA_0 application partition")
+            app_partition_address = int(fields[3], 0)
+            break
+    if app_partition_address is None or app_partition_address != app_address:
+        raise ValueError("PlatformIO upload offset does not match the configured app0 partition offset")
+
+    flash_size = configured_value(pio_config, section, "board_build.flash_size")
+    flash_mode = configured_value(pio_config, section, "board_build.flash_mode")
+    bootloader = build_dir / "bootloader.bin"
+    partitions = build_dir / "partitions.bin"
+    firmware = build_dir / "firmware.bin"
+    for image in (bootloader, partitions, firmware):
+        if not image.is_file():
+            raise FileNotFoundError(f"Required generated flash image is missing: {image.name}")
+    return ["--flash_mode", flash_mode, "--flash_size", flash_size], [
+        ("0x0", bootloader),
+        (hex(partition_table_address), partitions),
+        (hex(app_partition_address), firmware),
+    ]
+
+
 def stage(build_dir: Path, destination: Path) -> list[tuple[str, int, str]]:
     args_file = build_dir / "flash_args"
-    if not args_file.is_file():
-        raise FileNotFoundError(f"PlatformIO did not generate {args_file.name}")
-    tokens = shlex.split(args_file.read_text(encoding="utf-8"))
-    options: list[str] = []
-    images: list[tuple[str, Path]] = []
-    index = 0
-    while index < len(tokens):
-        token = tokens[index]
-        if token in FLASH_OPTIONS:
-            if index + 1 >= len(tokens):
-                raise ValueError(f"Flash option {token} has no value")
-            options.extend((token, tokens[index + 1]))
-            index += 2
-            continue
-        if ADDRESS.fullmatch(token):
-            if index + 1 >= len(tokens):
-                raise ValueError(f"Flash address {token} has no input file")
-            images.append((token, resolve_input(build_dir, tokens[index + 1])))
-            index += 2
-            continue
-        raise ValueError(f"Unrecognized PlatformIO flash argument: {token!r}")
+    if args_file.is_file():
+        tokens = shlex.split(args_file.read_text(encoding="utf-8"))
+        options: list[str] = []
+        images: list[tuple[str, Path]] = []
+        index = 0
+        while index < len(tokens):
+            token = tokens[index]
+            if token in FLASH_OPTIONS:
+                if index + 1 >= len(tokens):
+                    raise ValueError(f"Flash option {token} has no value")
+                options.extend((token, tokens[index + 1]))
+                index += 2
+                continue
+            if ADDRESS.fullmatch(token):
+                if index + 1 >= len(tokens):
+                    raise ValueError(f"Flash address {token} has no input file")
+                images.append((token, resolve_input(build_dir, tokens[index + 1])))
+                index += 2
+                continue
+            raise ValueError(f"Unrecognized PlatformIO flash argument: {token!r}")
+        flash_argument_source = "PlatformIO flash_args"
+    else:
+        options, images = derive_flash_inputs(build_dir)
+        flash_argument_source = "verified PlatformIO profile, sdkconfig, and partition table"
 
     if not images or not any(path.name == "firmware.bin" for _, path in images):
         raise ValueError("PlatformIO flash arguments do not include firmware.bin")
@@ -70,6 +140,8 @@ def stage(build_dir: Path, destination: Path) -> list[tuple[str, int, str]]:
         normalized.extend((address, relative.as_posix()))
     (destination / "flash_args").write_text(" ".join(shlex.quote(value) for value in normalized) + "\n",
                                            encoding="utf-8")
+    (destination / "flash-arguments-source.txt").write_text(f"source={flash_argument_source}\n",
+                                                             encoding="utf-8")
     return manifest
 
 
