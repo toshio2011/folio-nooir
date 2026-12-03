@@ -20,6 +20,10 @@ for tool in xdotool xwd convert identify compare tesseract; do
 done
 
 PROGRAM="${NOOIR_SIMULATOR_PROGRAM:-$ROOT/.pio/build/$PROFILE/program}"
+WINDOW_TITLE="Simulator - XTEINK X4"
+if [[ "$PROFILE" == simulator_x3 ]]; then
+  WINDOW_TITLE="Simulator - XTEINK X3"
+fi
 if [[ ! -x "$PROGRAM" ]]; then
   echo "Simulator binary not found: $PROGRAM" >&2
   exit 2
@@ -63,6 +67,9 @@ for attempt in $(seq 1 100); do
     exit 1
   fi
   WINDOW_LIST="$(xdotool search --onlyvisible --pid "$SIM_PID" 2>/dev/null || true)"
+  if [[ -z "$WINDOW_LIST" ]]; then
+    WINDOW_LIST="$(xdotool search --onlyvisible --name "^\${WINDOW_TITLE}$" 2>/dev/null || true)"
+  fi
   if [[ -n "$WINDOW_LIST" ]]; then
     WINDOW="${WINDOW_LIST%%$'\n'*}"
     break
@@ -70,7 +77,9 @@ for attempt in $(seq 1 100); do
   sleep 0.25
 done
 if [[ -z "$WINDOW" ]]; then
-  echo "Timed out waiting for the SDL window." >&2
+  echo "Timed out waiting for the SDL window: $WINDOW_TITLE" >&2
+  xwininfo -root -tree >&2 || true
+  ps -o pid=,stat=,comm= -p "$SIM_PID" >&2 || true
   cat "$OUTPUT_DIR/simulator.log" >&2
   exit 1
 fi
