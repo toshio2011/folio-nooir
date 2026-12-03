@@ -5,14 +5,18 @@ on:
     branches:
       - codex/folio-nooir-1.6.8-development
       - codex/folio-nooir-1.6.8-cloud-continuation-2026-12-02
-    paths-ignore:
-      - '**/*.md'
-      - 'docs/**'
-      - 'HANDOFF.md'
-      - '.github/workflows/folio-nooir-1.6.8-cloud-simulator.yml'
-      - 'scripts/cloud/**'
-      - 'scripts/simulator_*.py'
-      - 'simulator_compat/**'
+    paths:
+      # Changes to the actual firmware QEMU boot runner must revalidate the
+      # firmware profile; simulator-only helpers stay in the SDL2 workflow.
+      - '**'
+      - '!**/*.md'
+      - '!docs/**'
+      - '!HANDOFF.md'
+      - '!.github/workflows/folio-nooir-1.6.8-cloud-simulator.yml'
+      - '!scripts/cloud/**'
+      - 'scripts/cloud/run_c3_qemu_boot.py'
+      - '!scripts/simulator_*.py'
+      - '!simulator_compat/**'
   workflow_dispatch:
 
 permissions:
