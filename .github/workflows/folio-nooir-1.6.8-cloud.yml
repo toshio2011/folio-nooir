@@ -198,7 +198,7 @@ jobs:
       - name: Install QEMU runtime libraries
         run: |
           sudo apt-get update
-          sudo apt-get install -y libgcrypt20 libslirp0 libglib2.0-0t64 libpixman-1-0 libfdt1 libcapstone4
+          sudo apt-get install -y libgcrypt20 libslirp0 libglib2.0-0t64 libpixman-1-0 libfdt1 libcapstone4 libsdl2-2.0-0
       - name: Download and verify pinned Espressif QEMU
         run: |
           set -euo pipefail
