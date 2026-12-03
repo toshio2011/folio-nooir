@@ -1,6 +1,12 @@
 # Folio Nooir X4 Pro / X4 Classic — Codex Cloud continuation
 
-This document is the Linux build and restart guide for the isolated S3 workstream. The Windows/WSL development environment and all previous firmware artifacts remain on D:. No local build was started for this Cloud handoff.
+## Current reproducible checkpoint
+
+The active S3 source branch is `codex/nooir-crosspoint-hardware-foundation-feasibility-20261127`. Exact firmware baseline: `2756113f2ebd9e8c05cf33e817655f1883fa338f`; current reviewed documentation/profile checkpoint: `e0f24c22fdf4ce9199f43bb400f16065dac80909`. The baseline artifact pairs and the separate CFF candidates are inventoried in [`S3_ARTIFACT_ARCHIVE.md`](S3_ARTIFACT_ARCHIVE.md). Their 176 MiB sanitized archive currently exists only in the Cloud workspace because the GitHub connection could not create the required private LFS archive repository. Do not upload firmware to the public source repository or treat workspace presence as durable storage.
+
+Python 3.12.14, pioarduino 6.2.0.post1, semantic-version 2.10.0, SDK gitlinks `958720659ea289ae325e83db20049d0ea844800d` and `4d01f71ec5f322987cad4a309684ae2f6f6dc047` are the inputs for the recorded S3 pairs. The current task's published network policy is unrestricted and enforced; a saved config draft pins the latest S3 documentation checkpoint but still requires review/publication. TLS verification is enabled using the system CA trust store. Do not describe a draft as active configuration.
+
+This document is the Linux build and restart guide for the isolated S3 workstream. The Windows/WSL environment is a separate historical workflow; preserved artifacts and current Cloud build evidence are indexed in `PORT_HANDOFF.md` and `docs/S3_ARTIFACT_ARCHIVE.md`.
 
 ## Repository and immutable inputs
 
@@ -15,7 +21,7 @@ This document is the Linux build and restart guide for the isolated S3 workstrea
 
 ## Linux environment
 
-Use a Linux-native checkout and filesystem in Codex Cloud. Do not build through a Windows-mounted D: path or use the local WSL/ext4 simulator helper.
+Use a Linux-native checkout and filesystem in Codex Cloud. Do not build through a Windows-mounted local path or use the local WSL/ext4 simulator helper.
 
 The tested Windows environment reported Python 3.12.10, pioarduino Core 6.2.0.post1, and semantic-version 2.10.0. Install the same pinned Python packages in an isolated virtual environment. pioarduino is the independent Core fork used for the successful local build; installing the unrelated PyPI platformio 6.2.0 package does not reproduce that Core identity. The pioarduino 6.2.0.post1 package metadata requires Python 3.10 or later:
 - https://pypi.org/project/pioarduino/6.2.0.post1/
@@ -55,7 +61,7 @@ Expected Core output is 6.2.0.post1. The build profiles fetch pioarduino Espress
 
 The profiles retain FREEINK_CAP_NATIVE_FONTS=1 and enable `FREEINK_FONT_ENABLE_CFF=1` in the shared S3-only profile; C3 profiles do not inherit this flag. Device-specific X4PRO/X4CLASSIC identity and both firmware-write safeguards remain: NOOIR_DISABLE_FIRMWARE_FLASHING=1 and NOOIR_EXPERIMENTAL_DEVICE_BUILD=1. The BLE experimental profiles use nooir167_x4pro_ble_exp and nooir167_x4classic_ble_exp. Run plain build commands only; do not add upload, program, erase, or uploadfs targets. Build outputs are experimental app images and are not physical-flash candidates.
 
-The Cloud build has not yet been run. Candidate-06 is a local Pro artifact built from a dirty tree at the previous root commit; its sidecar records the source-delta manifest SHA used at build time. Build both profiles in Cloud for a fresh paired result, and record the resulting source commit, source state, package versions, logs, memory report, file sizes, and hashes. Do not overwrite or rename any preserved D: candidate.
+The successful Cloud build evidence is recorded in `PORT_HANDOFF.md`. The exact `2756113f` Pro/Classic BIN/ELF pairs remain distinct from CFF candidates. CFF-enabled Classic compiled from the S3-only profile; its Pro counterpart passed static OTF Pro QEMU. Rebuild into a new dated candidate directory for any source/config change, and record source commit/tree state, packages, SDK pins, logs, memory map, file sizes, checksums and test level. Do not overwrite preserved candidates.
 
 ## Current implementation and known gaps
 

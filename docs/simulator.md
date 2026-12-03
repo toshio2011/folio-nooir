@@ -12,13 +12,12 @@ comes from the top-level `crosspoint.version` value, so simulator and physical
 builds identify the same Nooir release. The simulator profile, host shims, and
 dependency revision are infrastructure details, not firmware release versions.
 
-The current validated WSL mirror is `/home/fatiha/side-wsl` on branch
-`safety/wsl-cbz-before-carousel-merge-20260824`; both `simulator_x4` and
-`simulator_x3` build and reach RecentBooks with the current Spine source. The
-authoritative Windows checkout remains the source of truth. There is no X4 Pro
-simulator target. In the current Windows environment, simulator validation is
-blocked before compilation when `sdl2-config` is unavailable; use WSL/Linux for
-the supported simulator workflow.
+An earlier Linux/WSL mirror built `simulator_x4` and `simulator_x3` and reached
+RecentBooks with the then-current Spine source. That result is historical and
+does not establish current S3 profile coverage. There is no X4 Pro simulator
+target. When `sdl2-config` is unavailable, install the SDL2 development
+packages in the Linux environment before compiling; do not treat the SDL2
+runtime library alone as sufficient.
 
 The simulator replaces `lib/hal` with its host HAL. Nooir-specific clock, PNG,
 String, and X3 input compatibility is applied by the small project-side

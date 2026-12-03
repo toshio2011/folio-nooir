@@ -3,8 +3,8 @@
 **Status: ACTIVE; Cloud handoff prepared.** The exact remote Nooir branch and S3 SDK gitlink are recorded in PORT_HANDOFF.md and docs/S3_CLOUD_BUILD.md. No local builds were resumed.
 
 1. Start Cloud from the exact published checkpoint commit; initialize both SDK submodules and verify the base SDK and S3 SDK gitlink hashes before building.
-2. In Linux, install pioarduino 6.2.0.post1 and semantic-version 2.10.0 into an isolated Python 3.12 environment. Build the Pro and Classic BLE experimental profiles separately. Keep both firmware-write safeguard flags. Preserve every prior D: candidate.
-3. Record new BIN/ELF hashes, build logs, app/IRAM/DIRAM/internal heap/PSRAM metrics and build source identity. A new Classic pair is still needed; its last local attempt failed from D: disk exhaustion before firmware output.
+2. In Linux, install pioarduino 6.2.0.post1 and semantic-version 2.10.0 into an isolated Python 3.12 environment. Build the Pro and Classic BLE experimental profiles separately. Keep both firmware-write safeguard flags. Preserve every prior local candidate.
+3. Record new BIN/ELF hashes, build logs, app/IRAM/DIRAM/internal heap/PSRAM metrics and build source identity. A new Classic pair is still needed; its last local attempt failed from local disk exhaustion before firmware output.
 4. Do not repeat Pro QEMU Reader tests without a source change. Candidate-06 already passed first/next-page TTF rendering and Reader exit. Reconcile its settings-fixture and missing-TOC serial messages before using those paths as clean persistence evidence.
 5. Continue static OTF validation, EPUB publisher fonts, UI fallback and shared settings integration. Keep Pro touch components compatible with the common 1.6.8 ReaderSettingsDrawerModel; do not build a parallel settings system. Classic remains button-only.
 6. Continue bounded PSRAM and BLE/USB/Wi-Fi/SDMMC/sleep coexistence work. Keep physical hardware, recovery, deep sleep/wake, frontlight/touch/buttons, Classic firmware execution and performance on actual hardware explicitly open.
@@ -500,7 +500,7 @@ required; this is not release-ready.
 
 ## 2026-12-01 continuation checkpoint — native font and touch
 
-The pinned D: PlatformIO Core 6.2.0.post1 wrapper is restored and verified; semantic_version is available in its Python environment. Use `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\tooling\platformio\run-pio-core-6.2.ps1` and its pinned D: package home. Do not use the separate D:\npio Core 6.1.19 identity for reproducible builds.
+The pinned local PlatformIO Core 6.2.0.post1 wrapper is restored and verified; semantic_version is available in its Python environment. Use `<prior-local-archive>` and its pinned local package home. Do not use the separate <separate-legacy-platformio-installation> Core 6.1.19 identity for reproducible builds.
 
 Native font work now bridges FreeInk RasterFont glyph rasterization, metrics, coverage, kerning and ligatures into EpdFont/GfxRenderer using caller-owned bounded scratch. Focused host tests passed 3/3; no ESP32-S3 build yet. Continue with font discovery/opening and reader/UI selection, then actual Pro/Classic firmware builds when integration is complete. Preserve cpfont and fallback.
 
@@ -521,3 +521,22 @@ The cross-device evidence matrix is in [`docs/S3_C3_FEATURE_PARITY.md`](docs/S3_
 7. Narrow network egress only after observing package/SDK/simulator hosts and passing a fresh restricted-policy build with TLS verification enabled.
 
 No stable merge, public release or physical flashing is part of this checkpoint.
+
+## 2026-12-03 — durable artifacts and cross-device continuation
+
+**Current S3 source checkpoint:** `e0f24c22fdf4ce9199f43bb400f16065dac80909`, based on firmware baseline `2756113f2ebd9e8c05cf33e817655f1883fa338f`. The baseline pairs and separate CFF candidates are indexed in [`docs/S3_ARTIFACT_ARCHIVE.md`](docs/S3_ARTIFACT_ARCHIVE.md), with a sanitized 176 MiB bundle SHA-256 and recovery procedure. The source repository is public. The intended private Git LFS repository could not be created because the GitHub integration lacks `createRepository`; no firmware was uploaded publicly. Until a fresh private-repository retrieval verifies the outer ZIP and embedded SHA256SUMS, the binary archive remains workspace-local and **durable preservation is incomplete**. Every future meaningful firmware checkpoint follows the private LFS archive policy in that document.
+
+The C3 shared-application continuation was inspected read-only at `4e76082cbdbca26632fbb0d2fa1902c85a220633`; its inherited successful 859/859 regression and C3 compilation are evidence from source `45a9f2cb44059e44e075a058a75ed2241d22b3bc`. The newer ref adds reproducible C3 cloud and SDL2 smoke workflows. Its shared Reader, settings, persistence, library and action systems remain C3-owned. The cross-device matrix is refreshed in `docs/S3_C3_FEATURE_PARITY.md`; C3 implementation or host coverage does not prove S3 firmware/emulator/physical behavior.
+
+### Active independent S3 work
+
+1. **Native typography:** exact-checkpoint Pro TTF and malformed-font fallback pass QEMU; the separate static CFF Pro candidate passes OTF render/page-turn/exit/reopen; CFF-enabled Classic firmware compiles, but Classic SDL2 CFF, publisher EPUB fonts, UI fallback, scalable sizes and full Dark Mode/Text Darkness checks remain open. `.cpfont` and built-in fallback stay available. Add cold/warm timing, bounded-cache stress, visual comparisons and PSRAM attribution before claiming complete font support.
+2. **Flash/memory:** CFF Classic reports 94.6% app flash with 355,485 bytes remaining. CFF adds 64,352 bytes on Classic and 64,520 bytes on Pro while linker static RAM, DIRAM and dedicated IRAM are unchanged. Attribution resolved the 100% line: 15,356 bytes `.text` plus 1,028 vector bytes fill the dedicated 16 KiB IRAM region, while another 84,787 bytes `.text` is charged to the 341,760-byte DIRAM region. The largest dedicated-IRAM symbols are ESP-IDF flash/heap/sleep/backtrace/GPIO/IPC/clock routines; no code was moved. See `docs/validation/S3_MEMORY_ATTRIBUTION_2026-12-03.md`. Keep optimizing only with call-context review and same-target measurements; preserve partitions and existing functionality.
+3. **Settings durability:** migration remains unresolved. Current QEMU fixtures are incomplete, and failure occurs during temp readback/validation before atomic replacement; neither a production defect nor fixture-only cause is established. Generate a complete current-schema fixture and validate write/readback, parse/validation, backup fallback, atomic replace and cold restart without changing shared persistence ownership.
+4. **Simulators:** expand Pro QEMU across supported formats and restart persistence. Establish cloud Classic SDL2 coverage with physical-button semantics; keep host simulator results distinct from ESP firmware QEMU and physical device results.
+5. **Hardware:** continue Pro touch/gestures/sliders/lighting and Reader adapter work, Classic button/tilt capability, BLE/USB/Wi-Fi/Nearby/SDMMC coexistence, PSRAM and power. Retain firmware-write guards and never flash as part of cloud validation.
+6. **Cloud configuration:** the active published policy is unrestricted/enforced with TLS verification enabled. Review the saved setup draft before publication; its repository pin and start instructions must agree at `e0f24c22`. Restrict egress only after a fresh restricted-policy build validates all required hosts.
+
+The 2026-12-03 targeted regressions passed: FreeInk font/CFF 42/42 plus two 7/7 option suites, raster adapter 3/3, artifact contract 5/5, and firmware-write safeguard 1/1. Full CTest and Classic SDL2 were not runnable in the current image because CMake and SDL2 development headers/tooling are absent. The environment draft now includes the SDL2 development package/build prerequisites for review and publication; it is not active until published.
+
+No physical device was flashed. No stable merge or public firmware release was performed. Continue using Nooir as the unified X3/Original X4/X4 Pro/X4 Classic foundation, with shared 1.6.8 application ownership on C3 and S3-specific adapters on this branch.

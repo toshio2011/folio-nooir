@@ -1,3 +1,5 @@
+The historic host paths are represented with `${SIMULATOR_SOURCE_ROOT}`, `${SIMULATOR_BUILD_ROOT}`, and `${SIMULATOR_DATA_ROOT}` placeholders to avoid recording private machine locations.
+
 # Folio Nooir local simulator launchers
 
 These launchers reuse the isolated 1.6.7 S3 source, the pinned CrossPoint SDL2 simulator, the existing WSL/WSLg install, the bundled eink-qemu 0.9.2 install, the verified Pro QEMU image and the existing local test fixtures. The launchers do not build anything. Build the two native UI executables once with `Build-Simulators-Once.bat`; normal starts directly run the resulting binaries.
@@ -10,16 +12,16 @@ Double-click `Start-FolioNooir-Simulator.bat` for the menu, or one of the indivi
 - `Start-X4Pro-SDL2.bat` — X4 Pro, Folio Nooir 1.6.7 source build, native SDL2 UI simulator in WSLg. This does not execute the ESP32-S3 BIN.
 - `Start-X4Classic-SDL2.bat` — X4 Classic, Folio Nooir 1.6.7 source build, native SDL2 UI simulator in WSLg. This does not execute the ESP32-S3 BIN.
 
-First-time setup, or a source change, requires a deliberate click on `Build-Simulators-Once.bat`. Builds and logs stay on D:. Nothing is rebuilt at simulator startup.
+First-time setup, or a source change, requires a deliberate click on `Build-Simulators-Once.bat`. Builds and logs stay under the configured simulator data root. Nothing is rebuilt at simulator startup.
 
 ## Your virtual cards and books
 
-All simulator data is local to D:, and separate by backend:
+All simulator data is local to the configured simulator data root, and separate by backend:
 
-- Pro SDL2 folder-backed SD: `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\local-simulator\virtual-sd\X4Pro-SDL2`
-- Classic SDL2 folder-backed SD: `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\local-simulator\virtual-sd\X4Classic-SDL2`
-- Pro QEMU persistent FAT32 image (2050 MiB): `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\local-simulator\virtual-sd\X4Pro-QEMU-SD.img`
-- QEMU personal-book inbox (copied into the virtual card at each start): `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\local-simulator\qemu-personal-books`
+- Pro SDL2 folder-backed SD: `${SIMULATOR_DATA_ROOT}\virtual-sd\X4Pro-SDL2`
+- Classic SDL2 folder-backed SD: `${SIMULATOR_DATA_ROOT}\virtual-sd\X4Classic-SDL2`
+- Pro QEMU persistent FAT32 image (2050 MiB): `${SIMULATOR_DATA_ROOT}\virtual-sd\X4Pro-QEMU-SD.img`
+- QEMU personal-book inbox (copied into the virtual card at each start): `${SIMULATOR_DATA_ROOT}\qemu-personal-books`
 
 For SDL2, drop your own book files directly into that model's folder-backed SD folder. For QEMU, drop files into `qemu-personal-books`; the launcher syncs them to the root of the virtual FAT32 card before boot. These paths are not your physical SD card.
 
@@ -32,7 +34,7 @@ Use menu item 4 or `Install-Large-Library.bat` to add the existing 400-book EPUB
 ### Pro QEMU control window
 
 - Use Up/Down, `Home`/`H`, and `P` in the control window, or click its Up/Down/Home/Power buttons. Tap the displayed screen to select/open controls and drag to swipe. There is no physical Confirm/Back button on the Pro profile; use the UI touch targets.
-- `Save screenshot to D:` captures the currently settled screen under `tools\simulator-launchers\captures`. Session frames and serial logs remain under `local-simulator\qemu-runs`.
+- `Save screenshot to the configured captures directory` captures the currently settled screen under `tools\simulator-launchers\captures`. Session frames and serial logs remain under `local-simulator\qemu-runs`.
 - The virtual power hold is 50,000 ms because the validated Pro runs require it. It is an emulator input workaround, not a physical power setting.
 
 ### SDL2 UI simulators
@@ -45,9 +47,9 @@ Use menu item 4 or `Install-Large-Library.bat` to add the existing 400-book EPUB
 
 ## Logs and evidence
 
-- One-time native build logs and SHA-256 of the resulting SDL programs: `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\local-simulator\logs`
+- One-time native build logs and SHA-256 of the resulting SDL programs: `${SIMULATOR_DATA_ROOT}\logs`
 - SDL launch logs: the same `logs` folder, timestamped per session.
-- QEMU session files/screenshots: `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\local-simulator\qemu-runs`
+- QEMU session files/screenshots: `${SIMULATOR_DATA_ROOT}\qemu-runs`
 - Manual captures: `tools\simulator-launchers\captures`
 
 ## Limits and safety
