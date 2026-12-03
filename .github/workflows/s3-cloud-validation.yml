@@ -147,6 +147,7 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: s3-classic-sdl2-${{ github.sha }}
+          include-hidden-files: true
           path: |
             classic-sdl2-build.log
             classic-sdl2-smoke.log

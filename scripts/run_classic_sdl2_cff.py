@@ -48,8 +48,16 @@ def execute(simulator: Path, card: Path, output: Path, label: str) -> tuple[str,
     for image in (first, turned, reopened):
         if not image.is_file() or image.stat().st_size < 1024:
             raise RuntimeError(f"{label}: missing screenshot {image.name}")
-    if result.stdout.count("Entering activity: EpubReader") < 2 or result.stdout.count("Exiting activity: EpubReader") < 2:
-        raise RuntimeError(f"{label}: Reader exit/reopen sequence did not complete twice")
+    reader_entries = result.stdout.count("Entering activity: EpubReader")
+    reader_exits = result.stdout.count("Exiting activity: EpubReader")
+    if reader_entries < 2 or reader_exits < 2:
+        events = [line for line in result.stdout.splitlines()
+                  if "activity:" in line or "Progress saved:" in line]
+        raise RuntimeError(
+            f"{label}: Reader exit/reopen sequence did not complete twice "
+            f"(entries={reader_entries}, exits={reader_exits}); events:\n"
+            + "\n".join(events[-60:])
+        )
     hashes = {p.name: sha256(p) for p in (first, turned, reopened)}
     if hashes[first.name] == hashes[turned.name]:
         raise RuntimeError(f"{label}: page turn did not change rendered pixels")
