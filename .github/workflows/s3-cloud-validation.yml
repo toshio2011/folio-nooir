@@ -104,6 +104,13 @@ jobs:
           test -s .cloud/evidence/classic-sdl2/home.bmp
           sha256sum .pio/build/simulator_nooir167_x4classic/program .cloud/evidence/classic-sdl2/*.bmp | tee classic-sdl2-evidence.sha256
 
+      - name: Run Classic reading-format lifecycle coverage
+        run: |
+          set -o pipefail
+          python scripts/run_classic_sdl2_reader_smoke.py \
+            --output "$PWD/.cloud/evidence/classic-reader-${GITHUB_RUN_ID}" \
+            2>&1 | tee classic-sdl2-reader-smoke.log
+
       - name: Preserve SDL2 logs and screenshots
         if: always()
         uses: actions/upload-artifact@v6
@@ -114,5 +121,9 @@ jobs:
             classic-sdl2-smoke.log
             classic-sdl2-evidence.sha256
             .cloud/evidence/classic-sdl2/*.bmp
+            classic-sdl2-reader-smoke.log
+            .cloud/evidence/classic-reader-*/report.json
+            .cloud/evidence/classic-reader-*/logs/*.log
+            .cloud/evidence/classic-reader-*/screenshots/*.bmp
           if-no-files-found: warn
           retention-days: 30
