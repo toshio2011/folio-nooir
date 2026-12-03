@@ -393,7 +393,7 @@ assert_changed settings settings_reader_tab
 press Return settings_expand_reader_section
 capture settings_reader_section
 assert_changed settings_reader_tab settings_reader_section
-assert_ocr_text settings_reader_section READING
+assert_ocr_text settings_reader_section 'TEXT SETTINGS'
 printf 'PASS Home -> Library -> all reader formats -> Bookish shelf -> Reader settings\n' >> "$ASSERTIONS"
 
 sample_rss
