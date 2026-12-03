@@ -274,6 +274,17 @@ void HalGPIO::begin() {
 
 void HalGPIO::update() {
   inputMgr.update();
+#if NOOIR_CAP_CHARGER_USB_DETECT
+  const auto now = millis();
+  if (!chargerPolled || now - chargerPollMs >= 250) {
+    chargerPolled = true;
+    chargerPollMs = now;
+    static const BatteryMonitor battery;
+    bool known = false;
+    const bool present = battery.isExternalPowerPresent(&known);
+    if (known) chargerUsbConnected.store(present, std::memory_order_relaxed);
+  }
+#endif
   const bool connected = isUsbConnected();
   usbStateChanged = (connected != lastUsbConnected);
   lastUsbConnected = connected;
@@ -401,10 +412,7 @@ bool HalGPIO::isUsbConnected() const {
   }
   if (BoardConfig::ACTIVE.usbDetect < 0) {
 #if NOOIR_CAP_CHARGER_USB_DETECT
-    static const BatteryMonitor battery;
-    bool known = false;
-    const bool present = battery.isExternalPowerPresent(&known);
-    return known ? present : lastUsbConnected;
+    return chargerUsbConnected.load(std::memory_order_relaxed);
 #else
     return false;
 #endif
@@ -422,6 +430,12 @@ HalGPIO::WakeupReason HalGPIO::getWakeupReason() const {
       (wakeupCause == ESP_SLEEP_WAKEUP_GPIO || wakeupCause == ESP_SLEEP_WAKEUP_EXT1)) {
     return WakeupReason::PowerButton;
   }
+#if NOOIR_CAP_CHARGER_USB_DETECT
+  // A cold boot from USB or reset may proceed on a latched board.
+  if (wakeupCause == ESP_SLEEP_WAKEUP_UNDEFINED && resetReason == ESP_RST_POWERON) {
+    return WakeupReason::Other;
+  }
+#endif
   if (wakeupCause == ESP_SLEEP_WAKEUP_UNDEFINED && resetReason == ESP_RST_POWERON && !usbConnected) {
     return WakeupReason::PowerButton;
   }

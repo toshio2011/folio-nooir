@@ -95,6 +95,11 @@ void HalPowerManager::startDeepSleep(HalGPIO& gpio) const {
   // deep-sleep command while its rail is still up (enterDeepSleep() in main.cpp
   // guarantees that ordering).
   gpio.prepareInputForDeepSleep();
+#if NOOIR_CAP_SHARED_PERIPHERAL_RAIL
+  // Freeze the asserted power latch before the SDK isolates the pads.
+  const auto latch = BoardConfig::ACTIVE.power.latch0;
+  if (latch >= 0) gpio_hold_en(static_cast<gpio_num_t>(latch));
+#endif
   freeink::PowerManager::powerDownRailsForSleep();
 
   // Waits for the power button to be physically released (so holding it doesn't
