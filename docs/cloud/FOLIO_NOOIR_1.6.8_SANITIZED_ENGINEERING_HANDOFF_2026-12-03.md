@@ -186,7 +186,7 @@ The cloud workflow is `.github/workflows/folio-nooir-1.6.8-cloud-simulator.yml`.
 
 Coverage includes Home → Library → Reader → Settings navigation; page turns and return-to-reader; all five synthetic formats; font-size change; Dark Mode; independent top/bottom status bars; Bookish; and X3 tilt events. The current screenshot comparisons assert within-run screen changes; they are not approved cross-run golden baselines or pixel-perfect quality acceptance. Host RSS is not C3 heap evidence.
 
-Latest simulator evidence is run `47086844035` at simulator harness commit `89d9ecb` and product code `17bc01b`; the artifact report was re-read and the downloaded screenshot hash lists verified. The 47066853137 metrics above are historical. See the current report and acceptance boundaries in `docs/cloud/FOLIO_NOOIR_1.6.8_CLOUD_SIMULATOR_MIGRATION.md`.
+Latest source/harness simulator evidence is run `47086844035` at simulator harness commit `89d9ecb` and product code `17bc01b`; the artifact report was re-read and the downloaded screenshot hash lists verified. The simulator-document update at commit `7e4a0c4` triggered follow-up run `47089338987` on identical source and harness; that run also passed. The 47066853137 metrics above are historical. See the current report and acceptance boundaries in `docs/cloud/FOLIO_NOOIR_1.6.8_CLOUD_SIMULATOR_MIGRATION.md`.
 
 Remaining simulator acceptance:
 
