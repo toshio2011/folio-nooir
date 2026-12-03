@@ -135,6 +135,8 @@ assert_reader_text() {
   if [[ "$normalized" != *"CLOUDSMOKE"* ]]; then
     echo "OCR did not find the synthetic $format reader marker in $stage." >&2
     cat "$text_file" >&2
+    echo "--- Simulator trace at the failed reader assertion ---" >&2
+    cat "$OUTPUT_DIR/simulator.log" >&2
     exit 1
   fi
   if [[ "$format" == "XTC" || "$format" == "XTCH" ]]; then
