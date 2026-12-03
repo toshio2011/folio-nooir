@@ -16,6 +16,7 @@ import shutil
 import subprocess
 import sys
 import json
+import zipfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,6 +37,10 @@ def sha256(path: Path) -> str:
         for chunk in iter(lambda: source.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def sha256_bytes(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
 
 
 def synthetic_text() -> bytes:
@@ -71,7 +76,28 @@ def check_fixture(name: str, filename: str, activity: str, output: Path, program
     log_path.parent.mkdir(parents=True, exist_ok=True)
 
     touch_page = screenshots / f"{name}-after-touch-turn.bmp"
-    if picco:
+    cbz_page_hashes: set[str] | None = None
+    cbz_page_count: int | None = None
+    if name == "cbz":
+        with zipfile.ZipFile(book) as archive:
+            page_names = [
+                path for path in archive.namelist()
+                if path.lower().endswith((".jpg", ".jpeg", ".png", ".webp"))
+            ]
+            cbz_page_count = len(page_names)
+            cbz_page_hashes = {sha256_bytes(archive.read(path)) for path in page_names}
+        if cbz_page_count < 2 or len(cbz_page_hashes) < 2:
+            raise RuntimeError(f"{name}: fixture must contain at least two distinct page images")
+
+    if picco and name == "cbz":
+        input_script = (
+            "6500:TAP:0.16,0.04,150;7900:ENTER;15000:DOWN;"
+            "20000:TAP:0.80,0.50,150;"
+            "39000:SWIPE:0.50,0.98,0.50,0.55;45000:ENTER;"
+            "57000:SWIPE:0.50,0.98,0.50,0.55;62000:QUIT"
+        )
+        screenshot_script = f"14000:{first_page};18000:{next_page};22000:{touch_page};55000:{reopened}"
+    elif picco:
         input_script = (
             "6500:TAP:0.16,0.04,150;7900:ENTER;15000:DOWN;"
             "20000:TAP:0.80,0.50,150;31000:TAP:0.80,0.50,150;"
@@ -133,11 +159,34 @@ def check_fixture(name: str, filename: str, activity: str, output: Path, program
     next_hash = sha256(next_page)
     if first_hash == next_hash:
         raise RuntimeError(f"{name}: page-turn screenshots are byte-identical; see {log_path}")
+    touch_hash = sha256(touch_page) if picco else None
+    if picco and name == "cbz":
+        required_diagnostics = (
+            "input_accepted button=Next",
+            "input_accepted source=touch button=Next",
+            "page_ready page=2",
+            "page_ready page=3",
+        )
+        missing = [marker for marker in required_diagnostics if marker not in result.stdout]
+        if missing:
+            raise RuntimeError(f"{name}: missing input/page-ready diagnostics {missing}; see {log_path}")
+        if touch_hash == next_hash:
+            raise RuntimeError(f"{name}: touch turn did not change the distinct next-page capture; see {log_path}")
+        physical_ready = result.stdout.find("page_ready page=2")
+        physical_capture = result.stdout.find(f"Saved screenshot: {next_page}")
+        touch_ready = result.stdout.find("page_ready page=3")
+        touch_capture = result.stdout.find(f"Saved screenshot: {touch_page}")
+        if min(physical_ready, physical_capture, touch_ready, touch_capture) < 0 or not (
+            physical_ready < physical_capture and touch_ready < touch_capture
+        ):
+            raise RuntimeError(f"{name}: captures did not follow matching CBZ page-ready signals; see {log_path}")
 
     return {
         "format": name,
         "fixture": filename,
         "fixture_sha256": sha256(book),
+        "fixture_page_image_count": cbz_page_count,
+        "fixture_unique_page_image_count": len(cbz_page_hashes) if cbz_page_hashes is not None else None,
         "reader_activity": activity,
         "reader_entries": enters,
         "reader_exits": exits,
@@ -145,7 +194,12 @@ def check_fixture(name: str, filename: str, activity: str, output: Path, program
         "input_script": input_script,
         "touch_event_injected": picco,
         "touch_page_visual_change": (
-            sha256(touch_page) != next_hash if picco else None
+            touch_hash != next_hash if picco else None
+        ),
+        "touch_input_diagnostic": "CBZUI input_accepted source=touch button=Next" if picco and name == "cbz" else None,
+        "page_ready_signals": (
+            ["CBZUI page_ready page=1", "CBZUI page_ready page=2", "CBZUI page_ready page=3"]
+            if picco and name == "cbz" else None
         ),
         "screenshots": {screenshot.name: sha256(screenshot) for screenshot in traces},
         "log": log_path.name,
@@ -156,6 +210,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--picco", action="store_true")
+    parser.add_argument("--only-format", choices=[item[0] for item in FORMATS])
     arguments = parser.parse_args()
 
     output = arguments.output.resolve()
@@ -167,7 +222,8 @@ def main() -> int:
     output.mkdir(parents=True, exist_ok=False)
 
     results = []
-    for name, filename, activity in FORMATS:
+    formats = [item for item in FORMATS if arguments.only_format is None or item[0] == arguments.only_format]
+    for name, filename, activity in formats:
         print(f"[{label}] testing {name}", flush=True)
         results.append(check_fixture(name, filename, activity, output, program, arguments.picco))
         print(f"[{label}] {name}: Reader exit/reopen and page turn passed", flush=True)
