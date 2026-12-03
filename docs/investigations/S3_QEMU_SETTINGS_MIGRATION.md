@@ -20,13 +20,20 @@ All three cases passed:
 
 This is Pro firmware QEMU evidence; it is not physical storage validation. The reported 2 log error lines per boot are the expected unsupported virtual IMU / peripheral diagnostics and did not fail the run. Full logs and screenshots are retained in the evidence bundle referenced by `docs/S3_ARTIFACT_ARCHIVE.md`.
 
+## Completed Pro guest fault-recovery and format gates
+
+`python3 scripts/run_s3_pro_qemu_settings_faults.py` passed on the matching Pro firmware guest. The interrupted-file case stages a truncated `settings.json.tmp`, then proves boot rejected the temp while preserving the valid main JSON byte-for-byte. A second card contains malformed main plus a valid backup; firmware rejects main, selects backup, restores canonical main, and enters RecentBooks. This verifies boot recovery from the resulting interrupted/corrupt filesystem state; it does not inject power loss at every point during an active write.
+
+`python3 scripts/run_s3_pro_qemu_reader_formats.py` passed EPUB, TXT, XTC, XTCH and CBZ page 1 rendering, page turn, Reader exit, guest cold restart on the same disposable SD image, RecentBooks reopen and page 2 restoration. EPUB/TXT/XTC/XTCH full-screen pixels match; CBZ's stable reader-body crop matches while logs confirm page 2 restoration. The evidence is indexed in the private archive and recovered from a fresh clone.
+
+The persistence runner now creates its disposable legacy fixture under `.cloud/qemu` if missing. Both the runner and GitHub Actions create disposable XDG data, config and cache directories. Reproduction commands are in `docs/S3_CLOUD_BUILD.md`.
+
 ## Remaining investigation gates
 
-1. Add complete-current-schema, malformed and interrupted-write guest cases and prove the original primary remains intact on pre-replacement failure.
-2. Add Reader/font selection persistence and exit/reopen coverage after migration.
-3. Extend the same disposable-card workflow to the five supported formats. Keep `flash_performed=false`.
+1. Drive a Reader menu setting/font-size change through the Pro touch UI, then verify settings bytes and rendering survive guest cold restart. A script attempt using the top-edge swipe did not enter `EpubReaderMenu`; no firmware behavior was changed.
+2. Keep host CTest interruption and atomic-replace evidence distinct from emulator guest recovery. Physical card fault/power-loss behavior remains unvalidated.
 
-QEMU observations are not physical storage validation.
+QEMU observations are not physical storage validation; `flash_performed=false`.
 
 ## 2026-12-03 original diagnosis
 

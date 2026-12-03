@@ -17,6 +17,8 @@ import subprocess
 import sys
 from datetime import datetime, timezone
 
+from qemu_xdg import configure as configure_qemu_xdg
+
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_QEMU = ROOT / ".cloud/tools/eink-qemu-0.9.2/qemu/bin/eink-qemu"
@@ -46,10 +48,7 @@ class Runner:
         self.qemu = qemu
         self.output = output
         self.env = os.environ.copy()
-        for name, subdir in (("XDG_DATA_HOME", "xdg-data"), ("XDG_CONFIG_HOME", "xdg-config"), ("XDG_CACHE_HOME", "xdg-cache")):
-            target = ROOT / ".cloud/qemu" / subdir
-            target.mkdir(parents=True, exist_ok=True)
-            self.env[name] = str(target)
+        self.env.update(configure_qemu_xdg(ROOT))
         self.commands: list[dict[str, object]] = []
 
     def call(self, label: str, args: list[str]) -> str:
@@ -110,6 +109,20 @@ def main() -> int:
     build = args.build_dir.resolve()
     qemu = args.qemu.resolve()
     fixture = args.fixture.resolve()
+    if not fixture.exists() and fixture == DEFAULT_FIXTURE:
+        fixture.parent.mkdir(parents=True, exist_ok=True)
+        fixture.write_text(
+            json.dumps({
+                "fontFamily": 0,
+                "fontSize": 2,
+                "sleepScreen": 3,
+                "sleepTimeout": 2,
+                "orientation": 0,
+                "fadingFix": 1,
+                "sdFontFamilyName": "DejaVuSans",
+            }, separators=(",", ":")) + "\n",
+            encoding="utf-8",
+        )
     if not (build / "firmware.bin").is_file() or not (build / "firmware.elf").is_file():
         parser.error(f"matching firmware.bin and firmware.elf are required in {build}")
     if not qemu.is_file() or not fixture.is_file():

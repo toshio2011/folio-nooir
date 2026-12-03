@@ -43,7 +43,7 @@ test "$(git -C freeink-sdk-s3 rev-parse HEAD)" = "4d01f71ec5f322987cad4a309684ae
 
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install "pioarduino==6.2.0.post1" "semantic-version==2.10.0"
+python -m pip install "pioarduino==6.2.0.post1" "semantic-version==2.10.0" "Pillow==13.0.0"
 
 mkdir -p .cloud/platformio-home .cloud/tmp
 export PLATFORMIO_CORE_DIR="$PWD/.cloud/platformio-home"
@@ -63,18 +63,43 @@ Expected Core output is 6.2.0.post1. The build profiles fetch pioarduino Espress
 
 The profiles retain FREEINK_CAP_NATIVE_FONTS=1 and enable `FREEINK_FONT_ENABLE_CFF=1` in the shared S3-only profile; C3 profiles do not inherit this flag. Device-specific X4PRO/X4CLASSIC identity and both firmware-write safeguards remain: NOOIR_DISABLE_FIRMWARE_FLASHING=1 and NOOIR_EXPERIMENTAL_DEVICE_BUILD=1. The BLE experimental profiles use nooir167_x4pro_ble_exp and nooir167_x4classic_ble_exp. Run plain build commands only; do not add upload, program, erase, or uploadfs targets. Build outputs are experimental app images and are not physical-flash candidates.
 
+## Pro firmware QEMU setup
+
+Install the official x86_64 `eink-qemu` 0.9.2 release under ignored `.cloud/tools`. These commands use normal TLS certificate verification and check both pinned archive hashes before extraction:
+
+~~~bash
+mkdir -p .cloud/tools/eink-qemu-0.9.2
+cd .cloud/tools/eink-qemu-0.9.2
+curl --fail --location --retry 3 --output eink-qemu-cli-0.9.2-x86_64-unknown-linux-gnu.tar.xz \
+  https://github.com/serialx/eink-qemu/releases/download/0.9.2/eink-qemu-cli-0.9.2-x86_64-unknown-linux-gnu.tar.xz
+curl --fail --location --retry 3 --output eink-qemu-xtensa-softmmu-0.9.2-x86_64-linux-gnu.tar.xz \
+  https://github.com/serialx/eink-qemu/releases/download/0.9.2/eink-qemu-xtensa-softmmu-0.9.2-x86_64-linux-gnu.tar.xz
+printf '%s  %s\n' \
+  ad2dd43245bfa731e477d1ad47972b8dc95be9d5a03730f2cdd2549ec0c6b815 \
+  eink-qemu-cli-0.9.2-x86_64-unknown-linux-gnu.tar.xz \
+  c2efb1cfb8adba1e99a64acdba4d5f1f678ee399e65970faeeb351d101c58378 \
+  eink-qemu-xtensa-softmmu-0.9.2-x86_64-linux-gnu.tar.xz | sha256sum --check
+tar -xJf eink-qemu-cli-0.9.2-x86_64-unknown-linux-gnu.tar.xz
+tar -xJf eink-qemu-xtensa-softmmu-0.9.2-x86_64-linux-gnu.tar.xz
+cd ../../../..
+~~~
+
+In restricted network policy, the release download reaches `github.com` and redirects to `release-assets.githubusercontent.com`. Permit those hosts only if the selected environment blocks these verified downloads. The current Cloud session followed the redirect successfully. The Pro format runner uses Pillow 13.0.0 to compare CBZ page pixels while excluding its transient prefetch banner and changing footer.
+
 The successful Cloud build evidence is recorded in `PORT_HANDOFF.md`. The exact `2756113f` Pro/Classic BIN/ELF pairs remain distinct from CFF candidates. CFF-enabled Classic compiled from the S3-only profile; its Pro counterpart passed static OTF Pro QEMU. Rebuild into a new dated candidate directory for any source/config change, and record source commit/tree state, packages, SDK pins, logs, memory map, file sizes, checksums and test level. Do not overwrite preserved candidates.
 
 ## Host regression and Classic simulator in GitHub Actions
 
-`.github/workflows/s3-cloud-validation.yml` runs the `test/` CTest suite and builds/runs the S3 Classic SDL2 host profile on an Ubuntu runner with SDL2 development dependencies. It resolves pinned S3 PlatformIO dependencies and generates ignored localization headers before CTest. Actions run `47035220774` passed 732/732 checks and Classic host Reader lifecycle for EPUB/TXT/XTC/XTCH/CBZ, including page turns, exit and reopen twice. This is host simulation, not Classic firmware execution. Run `47029144961` is the earlier 725/725 plus menu-smoke checkpoint. Actions artifacts have 30-day retention; the private archive copy is independent. Pro guest settings migration, backup recovery and cold restart also passed via `scripts/run_s3_pro_qemu_settings_persistence.py`; remaining simulator gaps are five-format Pro guest coverage, malformed/interrupted guest writes, visual and runtime memory/performance checks, and physical validation. Durable evidence and recovery checks are in `S3_ARTIFACT_ARCHIVE.md`.
+`.github/workflows/s3-cloud-validation.yml` runs the `test/` CTest suite and builds/runs the S3 Classic SDL2 host profile on an Ubuntu runner with SDL2 development dependencies. It resolves pinned S3 PlatformIO dependencies and generates ignored localization headers before CTest. Actions run `47035220774` passed 732/732 checks and Classic host Reader lifecycle for EPUB/TXT/XTC/XTCH/CBZ, including page turns, exit and reopen twice. This is host simulation, not Classic firmware execution. Run `47029144961` is the earlier 725/725 plus menu-smoke checkpoint. Actions artifacts have 30-day retention; the private archive copy is independent. Pro guest settings migration, backup recovery and cold restart passed through `scripts/run_s3_pro_qemu_settings_persistence.py`. Pro firmware QEMU now also passes EPUB/TXT/XTC/XTCH/CBZ open, page turn, exit, guest cold restart and reading-position restoration. Malformed/interrupted guest writes, Reader menu setting changes, visual and runtime memory/performance checks, and physical validation remain open. Durable evidence and recovery checks are in `S3_ARTIFACT_ARCHIVE.md`.
 
 ## Current implementation and known gaps
 
 The S3 path now discovers a native .ttf or .otf in an SD font-family directory and streams the selected face through FreeInk FtFont/FontChain into Nooir's existing EpdFont/GfxRenderer path. Existing .cpfont loading remains available. Layout uses FreeType metrics without rasterizing every measured character. A bounded 64 KiB PSRAM glyph LRU is optional; workspace fallback continues to render when the cache is unavailable or a glyph is too large. Reader sizes map to 12, 14, 16, and 18 points.
 
-The exact checkpoint Pro BIN passed a 24-step Pro QEMU TTF render/exit/reopen run and a 14-step malformed-font fallback run. A separate CFF-enabled Pro candidate passed 24-step static OTF render/exit/reopen coverage. The integrated settings fix now passes Pro firmware-QEMU legacy migration/temp verification/promotion, backup recovery, and cold restart; run `python3 scripts/run_s3_pro_qemu_settings_persistence.py` to reproduce. It creates disposable images and outputs under `.cloud/qemu`, setting the three XDG state paths there because this Cloud image's home directory is read-only. This is firmware-emulator evidence only. Classic has no firmware-execution QEMU machine; use the cloud SDL2 simulator. Shared Reader settings/drawers belong to the 1.6.8 application owner; S3 supplies input/rendering/storage adapters only.
+The exact checkpoint Pro BIN passed a 24-step Pro QEMU TTF render/exit/reopen run and a 14-step malformed-font fallback run. A separate CFF-enabled Pro candidate passed 24-step static OTF render/exit/reopen coverage. The integrated settings fix passes Pro firmware-QEMU legacy migration/temp verification/promotion, backup recovery, and cold restart; run `python3 scripts/run_s3_pro_qemu_settings_persistence.py` to reproduce. Run `python3 scripts/run_s3_pro_qemu_settings_faults.py` to exercise interrupted temporary-file rejection and malformed-primary/valid-backup recovery. Run `python3 scripts/run_s3_pro_qemu_reader_formats.py` to exercise EPUB/TXT/XTC/XTCH/CBZ in the Pro firmware guest, including page turns, Reader exit, same-card cold restart, and position restoration. All three regression runners create disposable images under `.cloud/qemu` and configure XDG state there automatically. The format runner requires Pillow 13.0.0. This is firmware-emulator evidence only. Classic has no firmware-execution QEMU machine; use the cloud SDL2 simulator. Shared Reader settings/drawers belong to the 1.6.8 application owner; S3 supplies input/rendering/storage adapters only.
+
+For interactive Cloud commands, initialize the same paths with `eval "$(python3 scripts/qemu_xdg.py --print-shell)"`. The Pro regression runner calls the helper automatically. The Actions workflow exports the workspace-local `XDG_DATA_HOME`, `XDG_CONFIG_HOME` and `XDG_CACHE_HOME` for every job and runs `scripts/qemu_xdg.py` after checkout to create them. This keeps QEMU state disposable and avoids its default read-only home path.
 
 ## Cloud continuation prompt
 
-For a fresh task, verify the current S3 branch/HEAD and the two exact SDK gitlinks before touching build outputs. Read `PORT_HANDOFF.md`, `PORT_SOURCE_DELTA.json`, `ROADMAP.md`, `docs/S3_CLOUD_BUILD.md`, `docs/S3_C3_FEATURE_PARITY.md`, and the settings-migration investigation. Use Python 3.12, pioarduino 6.2.0.post1 and semantic-version 2.10.0; keep PlatformIO core, caches, generated firmware, QEMU fixtures/runs, and artifacts under `.cloud`/`.pio`. Use the system CA bundle with TLS verification enabled. Preserve the firmware-write macros. Build `nooir167_x4pro_ble_exp` and `nooir167_x4classic_ble_exp`; CFF is an intentional S3-only profile flag. Run CTest and Classic host simulation through `.github/workflows/s3-cloud-validation.yml` when the selected Cloud image lacks SDL2/CMake system dependencies. Run the Pro QEMU settings regression script after building the matching Pro pair. Use `scripts/verify_git_lfs_staging.py` to validate staged large payload pointers against their local payloads before every private archive commit. Read `ROADMAP.md` for gates and ownership. Do not flash hardware, merge stable, publish firmware, or weaken safeguards.
+For a fresh task, verify the current S3 branch/HEAD and the two exact SDK gitlinks before touching build outputs. Read `PORT_HANDOFF.md`, `PORT_SOURCE_DELTA.json`, `ROADMAP.md`, `docs/S3_CLOUD_BUILD.md`, `docs/S3_C3_FEATURE_PARITY.md`, and the settings-migration investigation. Use Python 3.12, pioarduino 6.2.0.post1, semantic-version 2.10.0 and Pillow 13.0.0; keep PlatformIO core, caches, generated firmware, QEMU tools, fixtures/runs, and artifacts under `.cloud`/`.pio`. Use the system CA bundle with TLS verification enabled. Preserve the firmware-write macros. Build `nooir167_x4pro_ble_exp` and `nooir167_x4classic_ble_exp`; CFF is an intentional S3-only profile flag. Run CTest and Classic host simulation through `.github/workflows/s3-cloud-validation.yml` when the selected Cloud image lacks SDL2/CMake system dependencies. With the checksum-verified eink-qemu 0.9.2 tool installed under `.cloud/tools`, run both Pro settings and five-format Reader regression scripts. Use `scripts/verify_git_lfs_staging.py` to validate staged large payload pointers against their local payloads before every private archive commit. Read `ROADMAP.md` for gates and ownership. Do not flash hardware, merge stable, publish firmware, or weaken safeguards.

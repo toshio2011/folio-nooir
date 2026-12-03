@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+env:
+  XDG_DATA_HOME: ${{ github.workspace }}/.cloud/qemu/xdg-data
+  XDG_CONFIG_HOME: ${{ github.workspace }}/.cloud/qemu/xdg-config
+  XDG_CACHE_HOME: ${{ github.workspace }}/.cloud/qemu/xdg-cache
+
 jobs:
   ctest:
     name: S3 applicable host CTest suite
@@ -16,6 +21,9 @@ jobs:
       - uses: actions/checkout@v6
         with:
           submodules: recursive
+
+      - name: Create disposable QEMU XDG state directories
+        run: python scripts/qemu_xdg.py --github-env "$GITHUB_ENV"
 
       - uses: actions/setup-python@v6
         with:
@@ -71,6 +79,9 @@ jobs:
       - uses: actions/checkout@v6
         with:
           submodules: recursive
+
+      - name: Create disposable QEMU XDG state directories
+        run: python scripts/qemu_xdg.py --github-env "$GITHUB_ENV"
 
       - uses: actions/setup-python@v6
         with:
