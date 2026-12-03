@@ -62,7 +62,10 @@ def main() -> int:
     debug_log = output / "qemu-debug.log"
     command = [
         str(qemu),
-        "-nographic",
+        # Avoid combining -nographic's implicit mon:stdio serial mux with a
+        # second explicit stdio serial backend. Keep UART0 capture unambiguous.
+        "-display",
+        "none",
         "-monitor",
         "none",
         "-serial",

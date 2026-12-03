@@ -139,12 +139,24 @@ assert_reader_text() {
     cat "$OUTPUT_DIR/simulator.log" >&2
     exit 1
   fi
-  if [[ "$format" == "XTC" || "$format" == "XTCH" ]]; then
-    local depth=1
-    [[ "$format" == "XTCH" ]] && depth=2
-    if ! grep -Eq "Rendered page .*\\(${depth}-bit\\)" "$OUTPUT_DIR/simulator.log"; then
-      echo "XTC reader log did not confirm ${depth}-bit page rendering." >&2
-      cat "$OUTPUT_DIR/simulator.log" >&2
+  if [[ "$format" == "XTC" ]]; then
+    if ! grep -Eq 'Header: magic=0x00435458 \\(XTC\\), ver=1\\.0, pages=2, bitDepth=1' \\
+      "$OUTPUT_DIR/simulator.log" || ! grep -Eq 'Rendered page .*[(]1-bit[)]' "$OUTPUT_DIR/simulator.log"; then
+      echo "XTC reader trace did not confirm the 1-bit fixture and page render." >&2
+      cat "$text_file" >&2
+      tail -n 80 "$OUTPUT_DIR/simulator.log" >&2
+      exit 1
+    fi
+  elif [[ "$format" == "XTCH" ]]; then
+    # XTCH's grayscale streaming path returns after its multi-pass render, before
+    # the generic XTC page-summary log. Verify the parsed 2-bit header here;
+    # visible fixture text and subsequent page-difference/navigation checks
+    # below prove the rendered output without depending on that generic log.
+    if ! grep -Eq 'Header: magic=0x48435458 \\(XTCH\\), ver=1\\.0, pages=2, bitDepth=2' \\
+      "$OUTPUT_DIR/simulator.log" || grep -Fq 'Failed to stream XTCH page' "$OUTPUT_DIR/simulator.log"; then
+      echo "XTCH reader trace did not confirm a valid 2-bit fixture render." >&2
+      cat "$text_file" >&2
+      tail -n 80 "$OUTPUT_DIR/simulator.log" >&2
       exit 1
     fi
   elif [[ "$normalized" != *"$format"* ]]; then
