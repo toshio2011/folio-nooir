@@ -8,7 +8,7 @@
 
 **Verified starting source:** `45a9f2cb44059e44e075a058a75ed2241d22b3bc`
 
-**Published cloud checkpoint before this handoff:** `4e76082cbdbca26632fbb0d2fa1902c85a220633`
+**Published cloud checkpoint before this handoff update:** `ef5277c7f73aa8cb2509b283b616ac49b852a9b7`
 
 This handoff is the safe continuation entry point for a fresh Codex Cloud session. It summarizes the technical state of the 1.6.8 workstream, preserves the evidence boundaries, and links only to repository-relative paths. It does not replace or rewrite `HANDOFF.md`, the earlier local handoff, or the unpublished roadmap edits. Private paths, personal information, credentials, private reference images, and personal simulator content are intentionally absent.
 
@@ -43,6 +43,7 @@ Key commits in the published source lineage:
 | `45a9f2cb44059e44e075a058a75ed2241d22b3bc` | Make repeat firmware-copy callbacks idempotent only when the existing output bytes match; preserve the no-overwrite safeguard. This is the source tested by the successful 2026-12-02 cloud run. |
 | `4e76082cbdbca26632fbb0d2fa1902c85a220633` | Create the isolated cloud continuation branch, fix final memory-summary selection, add pinned cloud setup guidance, and add the initial Linux SDL2 workflow. |
 | `435787a8f2a4e5bdad8c532a71ecb29bc21ab2b5` | Decouple settings persistence from device-specific control visibility; add touch/tilt policy and regression coverage. Exact source commit for S3 integration. |
+| `66319727c7c215d737c169fe68b790d23cda20ad` | Fix CBZ page identity after persistent-cache replay; use the supported headless QEMU invocation. Host, C3 build, and QEMU boot validation passed at this checkpoint. |
 
 Other clean-build corrections in the `45a9f2cb` source include host tests retrieving pinned ArduinoJson independently of PlatformIO libraries; generated English i18n headers being produced during host CMake configuration; production storage using `HalFile`; and removal of masking host-test aliases. The successful run is evidence for the integrated source at `45a9f2cb`, not for later changes unless a later workflow says so.
 
@@ -52,7 +53,7 @@ The shared correction is `435787a8f2a4e5bdad8c532a71ecb29bc21ab2b5`, parent `4e7
 
 The audit found four capability-filtered controls in the shared settings catalog: touch-reader controls, front-button orientation follow, sunlight fading fix, and tilt page turn. The tilt descriptor is now unconditional in the model catalog and filtered by IMU capability only for UI/web access. No other hardware-conditional settings-list serializer exclusions were found. The web API also rejects POSTs for unsupported controls.
 
-The full task Cloud host regression passed **866/866** against this source worktree using the clean CMake/Ninja build. Added coverage checks current and legacy documents across touch/non-touch shapes, rejects missing `fadingFix`, confirms malformed documents remain incompatible rather than recoverable corruption, tests capability policy for X3/X4-style devices, and carries hidden fields through restart and existing interrupted-write/backup-recovery paths. The exact-source GitHub Actions host run and C3 firmware compile were still pending when this handoff was prepared; do not claim those until run completion. Integration details for S3 are in `docs/integration/C3_S3_SETTINGS_PERSISTENCE_FIX_2026-12-03.md`. Cherry-pick only `435787a8f2a4e5bdad8c532a71ecb29bc21ab2b5` after S3 review; the S3 branch was not modified here.
+The clean task Cloud host regression passed **866/866** using CMake/Ninja. Coverage checks current and legacy settings across touch/non-touch shapes, missing `fadingFix`, malformed documents, capability policy, restart persistence, and existing interrupted-write/backup-recovery paths. GitHub Actions run `47061502034` then passed the same 866-test suite, Original X4 C3 compile, and C3 QEMU boot at descendant commit `66319727c7c215d737c169fe68b790d23cda20ad`. GitHub's compare confirms the settings source files were unchanged between `435787a8` and that tested descendant. This validates the shared correction in the tested C3 descendant, not the separate S3 migration QEMU scenario or a physical device. Integration details are in `docs/integration/C3_S3_SETTINGS_PERSISTENCE_FIX_2026-12-03.md`. Cherry-pick only `435787a8f2a4e5bdad8c532a71ecb29bc21ab2b5` after S3 review; the S3 branch was not modified here.
 
 ## Validation evidence
 
@@ -61,12 +62,20 @@ The full task Cloud host regression passed **866/866** against this source workt
 - GitHub Actions: [run 46844624822](https://github.com/toshio2011/folio-nooir/actions/runs/46844624822), source `45a9f2cb44059e44e075a058a75ed2241d22b3bc`.
 - Full clean Linux host regression: **859/859 passed**, job `143338631026`, host log artifact `15587372335`.
 - Original X4 ESP32-C3 firmware compile: **passed**, profile `gh_release_nooir168_dev_x4`, job `143339976636`, firmware artifact `15587382938`.
-- GitHub-reported artifact ZIP SHA-256: `ec7c472bd81a2c6b32468fc098acd9a3c0f981623dd2eec717d96acc37dd60e1`.
-- Build manifest/log report `firmware.bin`: 6,082,816 bytes; SHA-256 `461a93cb183bf25f290c5b8c71bc6c66796fa56d500ace2a99a9b9e56ce29b3a`.
-- Build manifest/log report `firmware.elf`: 94,153,328 bytes; SHA-256 `97b8dc90a874c6e20dbff98e58cc17848fc19983886f8dc8739b3c597cb59cc0`.
-- The continuation task has not yet independently rehashed the firmware ZIP or BIN/ELF bytes; the private archive workflow will compare recovered image bytes to the manifest before marking the checkpoint recovered.
-- Final linker values from the build log: flash 6,068,661 / 6,553,600 bytes (92.6%); static RAM 69,252 / 327,680 bytes (21.1%). The older uploaded manifest selected intermediate values. The branch correction selects the last ANSI-stripped RAM and linker Flash summaries and fails if absent. It does not rebuild or overwrite the successful candidate.
-- This was a clean host regression and firmware compile only. No BIN was flashed. It establishes neither physical-device acceptance nor QEMU execution.
+- GitHub-reported source artifact ZIP SHA-256: `ec7c472bd81a2c6b32468fc098acd9a3c0f981623dd2eec717d96acc37dd60e1`.
+- Recovered `firmware.bin`: 6,082,816 bytes; SHA-256 `461a93cb183bf25f290c5b8c71bc6c66796fa56d500ace2a99a9b9e56ce29b3a`.
+- Recovered `firmware.elf`: 94,153,328 bytes; SHA-256 `97b8dc90a874c6e20dbff98e58cc17848fc19983886f8dc8739b3c597cb59cc0`.
+- Original final build log: 700,344 bytes; SHA-256 `d3f6223e9986df67f80820dc7bd85440bb643b9cf8d85e8550fd54b596063d0f`.
+- Final linker values from the build log: flash 6,068,661 / 6,553,600 bytes (92.6%); static RAM 69,252 / 327,680 bytes (21.1%). The original manifest selected intermediate PlatformIO values; recovery generated a corrected report from the final ANSI-stripped RAM and linker Flash rows. It did not rebuild or overwrite the successful candidate.
+- Recovery was performed without rebuilding by run `47067404103` from source `1195050a488e93a4df1d3d6ce959146d01b858b2`. Metadata artifact `15698854439` (outer ZIP SHA-256 `ba0932d671d9c848d24ecebb313f2c064c57685d4cc2fd9335e22ef211e2312f`) included the original log, manifest, corrected report, and BIN. The 94,153,328-byte ELF was reassembled from chunk artifacts `15701475123`, `15698669560`, `15700625075`, `15698894451`, `15699119389`, and `15701480152`; each downloaded archive digest, chunk size, and final ELF hash were checked. This independently verifies the image payload against the recovery manifest; the original 45 MB Actions ZIP itself was not directly downloaded into this task.
+- The 2026-12-02 run proves host regression and firmware compilation for `45a9f2cb`. Later source checkpoints have separate evidence below. Nothing was flashed.
+
+### Continuation validation after the starting candidate
+
+- GitHub Actions run `47061502034` tested `66319727c7c215d737c169fe68b790d23cda20ad`, a descendant of the S3 settings fix. Host regression passed **866/866**; Original X4 C3 firmware compilation passed; actual C3 QEMU boot reached `Hardware detect: X4`.
+- Candidate artifact `15698276492` (outer ZIP SHA-256 `d38882505020e5ea1601da573b7d0ef2dc3112456c5c654f7c29931fd2e15dae`) contains BIN/ELF. BIN: 6,080,272 bytes, SHA-256 `ab2645cb609c512a96e5e523ff7bdab9938c6fc8b5c89e26002c56596c8421df`. ELF: 93,995,204 bytes, SHA-256 `804c31c84d9fe342bdf249d41ce7ddcadbff505b5610d673a6d2a23d686d7ae7`. Final linker values: flash 6,066,115 / 6,553,600 bytes (92.6%); static RAM 69,244 / 327,680 bytes (21.1%).
+- QEMU input artifact `15698331478` is 8,317,347 bytes, SHA-256 `b35dc7ea7998f3c84e09e7be83f109f2981de03a1f618812868bee2da047dac2`. QEMU report artifact `15699260844` is 3,418 bytes, SHA-256 `f0949039652f089d2acf522d3c2c9d9b28ca5f7c1fc462fa5e2744b0496274b1`. The QEMU input is the staged pre-boot flash image; QEMU may modify flash while running.
+- The artifact-recovery workflow edit also matched the broad C3 workflow path filter and triggered redundant run `47067404039` at `1195050a488e93a4df1d3d6ce959146d01b858b2`. Its host, Original X4 C3 firmware, and QEMU jobs all completed successfully. It was a recovery/documentation checkpoint and did not replace the `45a9f2cb` candidate.
 
 ### Focused feature evidence
 
@@ -105,14 +114,15 @@ Canonical build instructions: `docs/cloud/FOLIO_NOOIR_1.6.8_CLOUD_BUILD.md`.
 - **Font feasibility:** the successful cloud candidate leaves `484,939` bytes of application flash within the configured 6,553,600-byte app partition and Original X4 C3 has no PSRAM. Treat TTF/OTF as an isolated feasibility experiment; profile flash delta, peak heap/largest block, glyph cache and latency before considering integration.
 - **C3 build staging:** the earlier local build interruption came from host output encoding and a slow SDK extraction path. The successful Linux Actions build with UTF-8 output and pinned dependencies supersedes that attempt for cloud evidence. It does not justify deleting or replacing any local toolchain or candidate.
 
-### Reported offline candidate checksums
+### Metalio upstream investigation and selective adoption
 
-The earlier roadmap records two local-only matching pairs. They were not available for independent rehashing in this Cloud task and are not tied here to an exact published source commit. Keep these as reconciliation references only; they are not the GitHub Actions artifact above and establish no physical validation.
+The detailed, source-cited review is maintained in `docs/roadmaps/FOLIO_NOOIR_1.6.8_UPSTREAM_ADOPTION_MATRIX.md` (published at commit `ef5277c7f73aa8cb2509b283b616ac49b852a9b7`). It covers Metalio E-Ink4-Plus commit `2742932aa324ee3b08280068e1be2b961400969e` and sibling E-Ink4 commit `d12f481f4a42420634bb56a928f3959a977367d4`, both MIT at the reviewed root.
 
-| Candidate description | BIN | ELF | Reported linker usage |
-| --- | --- | --- | --- |
-| Reader annotations/auto-turn | 6,058,400 bytes; SHA-256 `d69a2c7cb5bb4b64d64ae0e37ab04b777388fbecff1c780caa64a47e88b5baf6` | 93,123,224 bytes; SHA-256 `a5df7ce3478f7822f3eb61eb366763e7da151126937e7dcff5eb906a99eafb2d` | Flash 92.2%; RAM 21.0% |
-| Independent status-bar content | 6,066,000 bytes; SHA-256 `4ace170d9608d28755aa7a30ac04108c5ae18429dfb5cc62596dfef0c73681ba` | 93,536,396 bytes; SHA-256 `48f50a1101de55563e13a67c1f2060406845e1dc2832f6baebaba3fb951e1` | Flash 92.3%; RAM 21.0% |
+The hardware and display stacks differ from Nooir's C3/S3 devices: Plus is ESP32-S31 with a 1216×684 EPDiy parallel panel; sibling E-Ink4 is ESP32-S3 with SSD1677 at 800×480. Do not transfer their panel drivers, LUTs, pins, or refresh assumptions. No code or assets were copied.
+
+Useful concepts to validate selectively: explicit BLE HID Report Reference/CCCD discovery; debounced and cancellable reader-layout work that preserves the reading anchor; a richer status-bar editor preview; measured dithering for Bookish/card rendering; and immutable, hash-checked, resumable resource downloads with atomic manifest recovery. No verified BLE decoder gap exists against Nooir's current generic HID parser, learning, profiles, lifecycle generations, and bounded queues; add a decoder only from a reproducible raw report. Keep native TTF/OTF on C3 as an isolated memory/flash/latency feasibility study. Do not port PSRAM-heavy worker assumptions or Metalio's proprietary backend/native ELF execution.
+
+Product follow-up from this review: coalesce repeated EPUB/TXT live-layout and preference-save work with bounded memory while preserving the page anchor; then evaluate independent status-bar editor improvements and Bookish dither against stable simulator screenshots and device evidence. Full file-by-file findings and acceptance notes are in the matrix.
 
 Do not refresh pins casually. A pin update must update setup/build documentation and provenance in the same reviewed checkpoint. Keep TLS verification enabled.
 
@@ -154,32 +164,39 @@ These work items remain open even when source code exists. Use the persistent tr
 
 ## Simulator migration
 
-The pinned CrossPoint native simulator (`2b5806df5fbf07389c182540faa7efcf0b2c5b44`) provides host SDL2 profiles: `simulator_x4` at 480×800 and `simulator_x3` at 528×792. It executes shared Nooir application/activity code via a host HAL. Inputs are Up/Down/Left/Right/Return/Escape/P/S, plus A/D tilt events on X3. It is not C3 firmware emulation.
+The pinned CrossPoint native simulator (`2b5806df5fbf07389c182540faa7efcf0b2c5b44`) provides host SDL2 profiles: `simulator_x4` at 480×800 and `simulator_x3` at 528×792. It runs shared Nooir application/activity code via a host HAL, not the ESP32-C3 firmware image.
 
-The continuation branch's initial workflow is `.github/workflows/folio-nooir-1.6.8-cloud-simulator.yml`. This checkpoint adds deterministic synthetic EPUB, TXT, CBZ, XTC and XTCH fixtures; XTC/XTCH structural validation; actual SDL/X11 keyboard input under Xvfb; OCR/title checks; screenshot pixel-difference assertions; Home → Library → Reader pages/back → Settings navigation; screenshot hashes, events, logs, startup time and sampled process RSS. Both X3 and X4 profiles run in separate simulator output directories. The X3 profile also injects A/D gyro impulses through the host tilt HAL and asserts that the rendered page changes in both directions. **This expanded harness is newly prepared and not yet validated by an Actions run at handoff preparation time.** Update this section with exact run and artifact IDs after Actions completes; do not describe it as passing in advance.
+The cloud workflow is `.github/workflows/folio-nooir-1.6.8-cloud-simulator.yml`. Run `47066853137` passed X3 and Original X4 at source `5bd38ccc8dfe6572f2595c4003e49e8efc4b808d`. Artifact `15701331210` is 1,237,893 bytes; GitHub SHA-256 `b4d54e7afa458f1febc69a0e2abfbbebdec671780a91252ac779d6024dcaf575`. It includes synthetic EPUB, TXT, CBZ, XTC, and XTCH fixtures, screenshots, event traces, assertions, comparisons, and reports.
+
+| Profile | Assertions | Screenshots | Navigation events | Screen-change comparisons | Startup | Sampled RSS |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| X3 | 71 | 59 | 64 | 41 | 531 ms | 130,588 KiB |
+| Original X4 | 68 | 57 | 62 | 39 | 1,599 ms | 136,460 KiB |
+
+Coverage includes Home → Library → Reader → Settings navigation; page turns and return-to-reader; all five synthetic formats; font-size change; Dark Mode; independent top/bottom status bars; Bookish; and X3 tilt events. The current screenshot comparisons assert within-run screen changes; they are not approved cross-run golden baselines or pixel-perfect quality acceptance. Host RSS is not C3 heap evidence.
 
 Remaining simulator acceptance:
 
-- Inspect Actions artifact assertions/screenshots/logs and repair any fixture, navigation or OCR issues from evidence. Add stable reviewed screenshot baselines with region/tolerance comparisons (current pixel-difference checks prove screen change only, not visual equality).
-- Exercise fonts, Dark Mode, both independent status bars, Bookish and X3 A/D tilt; include explicit setting toggles and return-to-reader checks.
-- Add repeatable Reader startup/page-turn/exit timing, cold/warm cache comparison, larger fixture batches, scan cancellation, peak RSS sampling and cache-size reports. Host RSS is not C3 heap evidence.
-- Keep synthetic SD fixtures isolated and disposable; store only generic generated content and upload screenshots, logs, trace, hashes and reports as finite-retention Actions artifacts.
-- Investigate phone access using a separately reviewed Cloud preview/route. The native SDL2 window on Xvfb has no interactive browser control as currently configured. Espressif's browser ESP32-C3 emulator can load a merged flash image and expose serial/GPIO, but does not display Nooir's e-ink UI; GP SPI/display components are not emulated by Espressif QEMU. Any custom board/peripheral bridge or Web Emulator change requires its own approved design and must not expose a public unauthenticated control surface.
-- MihonNooir's remote Android emulator pattern is evidence-handling inspiration only; do not edit that project.
+- Inspect and curate stable reviewed screenshot baselines with region/tolerance comparisons; retain assertions for blank-screen, focus, navigation, and setting state.
+- Extend repeatable reader startup/page-turn/exit timing, cold/warm cache comparison, larger fixture batches, scan cancellation, peak RSS sampling, and cache-size reports.
+- Keep generated virtual SD fixtures isolated; archive only generated content and finite-retention evidence.
+- Investigate interactive mobile access through an authenticated Cloud desktop or reviewable preview. The Xvfb SDL2 run has no interactive browser control as configured. Espressif's browser C3 emulator exposes serial/GPIO but not Nooir's e-ink UI, and QEMU does not emulate the display/peripherals. Any custom bridge or Web Emulator change needs separate design approval; do not modify MihonNooir or the Web Emulator project.
 
 ## Actual firmware QEMU migration
 
-The current prepared cloud workflow merges bootloader, partition table and firmware into an exact 16 MiB input from the pinned PlatformIO build's `flash_args`, stages and hashes each component, downloads the pinned Espressif QEMU archive with HTTPS verification, verifies the archive SHA-256, runs actual ESP32-C3 firmware, and expects serial marker `Hardware detect: X4`. It keeps the C3 BIN/ELF candidate artifact separate from the QEMU input/log artifacts. This work is not validated until a workflow run completes. A successful marker means firmware reached app hardware discovery; it does not mean the display/UI, Wi-Fi/Bluetooth, physical board, or any device interaction was emulated.
+The cloud workflow stages bootloader, partition table, and firmware into the exact 16 MiB input using PlatformIO `flash_args`; it hashes components, downloads pinned Espressif QEMU with HTTPS verification, validates the archive SHA-256, then runs actual ESP32-C3 firmware and requires `Hardware detect: X4`.
+
+Run `47061502034` passed at source `66319727c7c215d737c169fe68b790d23cda20ad`; run `47067404039` also passed as a duplicate at `1195050a488e93a4df1d3d6ce959146d01b858b2`. The QEMU result demonstrates boot through hardware discovery only. It does not emulate the Nooir display/UI, GP SPI, Bluetooth, Wi-Fi, physical board, or full device interaction. Keep QEMU input/log artifacts separate from firmware BIN/ELF candidates.
 
 ## Artifact archive migration
 
-The central private archive `toshio2011/nooir-artifact-archive` (repository ID `1481560591`) now has a shared S3/C3 structure, LFS policy, and index. Archive main checkpoint `e26ba7ef15bf9f219e1ebe8162c2752de9610692` adds the C3 archive workflow and aligns `ARCHIVE_POLICY.md` to the S3-established `folio-nooir/<workstream>/checkpoints/YYYY-MM-DD-<source-short-sha>/` convention. The archive index still has the C3 row awaiting its first recovered bundle. The preceding S3 checkpoint records fresh checkout, actual LFS retrieval and checksum validation for its 183,887,976-byte bundle. Keep profile metadata under each checkpoint's `profiles/` directory; do not create a competing index or directory scheme.
+The central private repository `toshio2011/nooir-artifact-archive` (repository ID `1481560591`) has a shared S3/C3 structure, LFS policy, and index. Archive checkpoint `e26ba7ef15bf9f219e1ebe8162c2752de9610692` adds the C3 archive workflow and aligns `ARCHIVE_POLICY.md` to `folio-nooir/<workstream>/checkpoints/YYYY-MM-DD-<source-short-sha>/`. Its index still awaits the C3 row and first bundle. The preceding S3 checkpoint records fresh checkout, actual LFS retrieval, and checksum validation for its 183,887,976-byte bundle. Keep one canonical payload location per SHA-256 and metadata under each checkpoint's `profiles/` directory.
 
-For the existing C3 candidate, run `46844624822` produced firmware artifact `15587382938` (45,991,886 bytes, GitHub-reported archive SHA-256 `ec7c472bd81a2c6b32468fc098acd9a3c0f981623dd2eec717d96acc37dd60e1`, expires 2027-03-02) and host-log artifact `15587372335` (28,782 bytes, GitHub-reported archive SHA-256 `f3a078dfe0853f272c39a35d126f661d16def402cde843f833a34466e60bd501`). I downloaded the host ZIP and verified that digest. Its `ctest.log` is 185,514 bytes. The firmware ZIP is above the direct download limit, so its manifest, BIN/ELF file hashes and final build log are still awaiting independent retrieval. Do not treat the previously reported candidate checksums as re-verified and do not mark C3 recovery complete.
+The original C3 candidate from run `46844624822` has been recovered and verified through the no-rebuild recovery workflow `47067404103`. The original firmware artifact was `15587382938` (45,991,886 bytes, GitHub SHA-256 `ec7c472bd81a2c6b32468fc098acd9a3c0f981623dd2eec717d96acc37dd60e1`, expires 2027-03-02). Recovery artifacts include metadata `15698854439` plus six ELF chunks `15701475123`, `15698669560`, `15700625075`, `15698894451`, `15699119389`, and `15701480152`. Their ZIP digests, payload byte counts, BIN/ELF manifest hashes, and reconstructed ELF hash were verified. The corrected final memory report and final build log are included. This confirms recovery from retained Actions artifacts, but the candidate is not yet durable in the private archive.
 
-The continuation branch has a recovery workflow that retrieves the retained Actions artifact without rebuilding it, validates the embedded BIN/ELF manifest and byte-identical copy, and splits the ELF into bounded recovery artifacts. The archive now has `.github/workflows/archive-folio-nooir-c3-candidate.yml`, which downloads the original run artifacts, validates the image hashes, preserves the original manifest, corrects its memory report from the final rows in the original build log, uploads one LFS bundle, and verifies it from a fresh checkout. It needs the secret `FOLIO_NOOIR_ARTIFACT_READ_TOKEN` scoped to `toshio2011/folio-nooir` with Contents:Read and Actions:Read. Add it only in the private archive's Actions secrets. Then run the workflow manually. Keep the source Actions artifact until the fresh-checkout LFS gate passes.
+The archive's `.github/workflows/archive-folio-nooir-c3-candidate.yml` downloads retained source artifacts, validates the image hashes, preserves the original manifest, corrects its memory report from final log rows, uploads one Git LFS bundle, then verifies it from a fresh checkout. It requires archive Actions secret `FOLIO_NOOIR_ARTIFACT_READ_TOKEN`, a fine-grained token scoped to `toshio2011/folio-nooir` with Contents:Read and Actions:Read. Add that value directly in the private archive under **Settings → Secrets and variables → Actions → New repository secret**; do not send it in chat. Then run the archive workflow manually. Keep all source Actions artifacts until the fresh-checkout LFS retrieval and complete `sha256sum -c` gate succeeds.
 
-Use this shared layout for all Nooir projects, with an index entry per immutable milestone and one canonical payload location per SHA-256:
+Use the shared layout for all Nooir projects:
 
 ```text
 ARTIFACT_INDEX.md
@@ -194,32 +211,34 @@ nooir-web-emulator/checkpoints/YYYY-MM-DD-<source-short-sha>/
 experiments/<project>/checkpoints/YYYY-MM-DD-<source-short-sha>/
 ```
 
-Use Git LFS for BIN/ELF pairs, large merged firmware images, QEMU inputs, simulator fixture archives, and screenshot bundles. Keep manifests, index metadata, source revisions and pins as ordinary Git files. Before adding a payload, compare its SHA-256 against the index and reuse an existing canonical path if identical. Never store credentials, private reference material, personal books, signing keys or personal simulator data. The archive remains private.
+Use Git LFS for BIN/ELF pairs, merged firmware images, QEMU inputs, simulator fixture archives, and screenshot bundles. Keep manifests, index metadata, source revisions, and pins as regular Git files. Before upload, compare the SHA-256 against the index and reuse any identical payload. Do not archive credentials, private reference material, personal books, signing keys, or personal simulator content.
 
-Recovery must use a fresh clone, `git lfs install`, `git lfs pull`, `git lfs ls-files --long`, and `sha256sum -c` against the archived manifest. A Git LFS pointer alone is not recovery evidence. Until the C3 BIN/ELF hashes, matching manifest and LFS objects are recovered, do not mark it archived or expire its Actions artifact. See `docs/archive/NOOIR_ARTIFACT_ARCHIVE_POLICY.md` for the agreed directory, index and recovery gate.
+Recovery acceptance requires a fresh clone, `git lfs install`, `git lfs pull`, `git lfs ls-files --long`, and `sha256sum -c` against the archived manifest. A Git LFS pointer alone is not recovery evidence. See `docs/archive/NOOIR_ARTIFACT_ARCHIVE_POLICY.md`.
 
 ## Environment setup and secure network
 
-Exact reusable environment settings and manual publication steps are in `docs/cloud/FOLIO_NOOIR_1.6.8_REUSABLE_ENVIRONMENT_SPEC_2026-12-03.md`. Environment name: `Folio-Nooir-C3`; repository ID `1323697471`; continuation branch ref; required OS packages; package-manager preset; restricted trusted host list; no secrets. Setup uses:
+Exact reusable environment settings and manual publication steps are in `docs/cloud/FOLIO_NOOIR_1.6.8_REUSABLE_ENVIRONMENT_SPEC_2026-12-03.md`. Requested name: `Folio-Nooir-C3`; repository `toshio2011/folio-nooir`, ID `1323697471`; continuation branch; Original X4/X3 ESP32-C3; Python `3.12.10`; pioarduino PlatformIO Core `6.1.19`; profile `gh_release_nooir168_dev_x4`; Espressif32 `55.03.37`. Setup and activation are:
 
 ```bash
 bash scripts/cloud/setup_folio_nooir_cloud.sh
 source scripts/cloud/activate_folio_nooir_cloud.sh
 ```
 
-The setup verifies the SDK gitlink and patch hash. Keep normal TLS certificate/host verification. During preparation, the inherited shell proxy failed, while separate direct HTTPS checks with normal TLS validation returned HTTP `200` for GitHub, the PlatformIO Registry API and the pinned pioarduino Core archive. The host regression then fetched its pinned test dependencies and passed. This task instance still has an enforced unrestricted policy, is not the named reusable environment, and does not prove that the requested restricted allowlist is published. Confirm from a task created from `Folio-Nooir-C3`; use diagnostics and narrow host additions if needed. Do not use TLS bypass flags or an unrestricted policy for the reusable environment.
+The scripts verify the FreeInk SDK gitlink `958720659ea289ae325e83db20049d0ea844800d` and Nooir patch SHA-256 `3d2e37ac22cf8727bd1e6aff6431617a3f60b071e972a2d01e7857ec048b191f`. Pinned platform, library and ESP-IDF dependencies are listed above and in `docs/cloud/FOLIO_NOOIR_1.6.8_CLOUD_BUILD.md`.
+
+The current task runtime status reports an enforced **unrestricted** network policy, no secret bindings or variables, and an SSH portal. It is not the requested named reusable environment. The current task shell's inherited proxy returned HTTP `000`; that does not verify the requested host allowlist. GitHub Actions builds successfully fetched pinned dependencies using normal TLS validation, but that does not prove access from a future `Folio-Nooir-C3` environment. Do not loosen TLS verification.
+
+Manual completion is required in the Cloud environment editor: create/edit `Folio-Nooir-C3`; attach the repository at mount `folio-nooir` and ref `refs/heads/codex/folio-nooir-1.6.8-cloud-continuation-2026-12-02`; add the Linux packages, `package_managers` preset, and exact trusted hostname allowlist listed in the environment spec; leave secret/environment bindings empty; set the setup/activation instructions; review and publish. Start a fresh task from it, run both scripts, verify the SDK/patch, and check HTTPS to GitHub and PlatformIO Registry with certificate and hostname validation enabled. If a needed domain fails, add only that specific trusted hostname through review. No reusable environment has been published or independently network-verified yet.
 
 ## Known limitations and acceptance criteria
 
-- The successful `45a9f2cb` source result has no physical-device validation. No claim of checksum or test result may be extrapolated to a later source commit.
-- The firmware manifest fix changes reporting selection only; the existing candidate must not be overwritten just to fix the report.
-- Simulator screen changes and OCR are host assertions, not device image-quality comparisons. Reviewed baselines and format/settings matrix remain to be established.
-- QEMU only covers actual C3 boot to `Hardware detect: X4`; no e-ink panel or UI emulation is available in this setup.
-- X3 native simulator profile exists; production X3 firmware compile and physical hardware checks are not proven by Original X4 compile.
-- Existing no-device Interrupt-WDT and partial NimBLE initialization rollback findings from the prior X4 BLE work remain open until explicitly resolved. Do not claim a watchdog or BLE stability resolution from host tests.
-- Trusted language and hyphenation remote catalogs are blocked by endpoint/keyset incompatibility. Keep them disabled and require HTTPS/TLS, pinned origin, hash/size checks, staged atomic writes and rollback.
-- TTF/OTF is a feasibility investigation, not an accepted feature. Current free app flash is about 7.4% and memory budgets are constrained.
-- Sync, Nearby and plugins must be opt-in, bounded, identity/version checked, conflict-visible, atomic where persistent, and independent of BLE hardware lifecycle.
+- The recovered `45a9f2cb` candidate and later `66319727` candidate have verified cloud build evidence, but no physical-device validation. Evidence applies only to its named source commit and workflow.
+- The original candidate was recovered from retained Actions artifacts; durable private archive recovery is pending the archive workflow and fresh-clone LFS verification.
+- Simulator assertions and screenshot diffs cover host SDL2 application behavior. They do not establish firmware behavior, e-ink appearance, physical refresh correctness, or device memory use. Cross-run golden baselines and tolerant region comparisons remain open.
+- C3 QEMU validates firmware boot through X4 hardware discovery, not e-ink display/peripherals, BLE, Wi-Fi, or reader UI.
+- Nooir cloud environment is specified, but the named reusable environment still needs editor publication and fresh-task verification. The selected task runtime is not that environment and has unrestricted outbound policy.
+- The original candidate uses 92.6% of the app partition; about 7.4% remains. Memory and bounded resource budgets remain tight.
+- Sync, Nearby, and plugins must be opt-in, bounded, identity/version checked, conflict-visible, atomic where persistent, and independent of BLE hardware lifecycle.
 
 ## Source control and publication boundaries
 
