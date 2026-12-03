@@ -11,6 +11,7 @@ SIMULATOR_ENVS = {
     "simulator_x4classic",
     "simulator_nooir167_x4pro",
     "simulator_nooir167_x4classic",
+    "simulator_nooir167_picco",
 }
 
 if str(env.get("PIOENV") or "") in SIMULATOR_ENVS:
@@ -51,6 +52,7 @@ if str(env.get("PIOENV") or "") in SIMULATOR_ENVS:
     if str(env.get("PIOENV") or "") in {
         "simulator_nooir167_x4pro",
         "simulator_nooir167_x4classic",
+        "simulator_nooir167_picco",
     }:
         stub_path = header_path.parent / "firmware_link_stubs.cpp"
         if stub_path.is_file():

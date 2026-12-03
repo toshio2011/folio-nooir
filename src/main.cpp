@@ -9,7 +9,7 @@
 #include <HalDisplay.h>
 #include <HalGPIO.h>
 #include <HalPowerManager.h>
-#if defined(NOOIR_S3_SDK_COMPAT) && NOOIR_S3_SDK_COMPAT && defined(FREEINK_CAP_FRONTLIGHT) && FREEINK_CAP_FRONTLIGHT
+#if (NOOIR_S3_SDK_COMPAT || NOOIR_SIM_FRONTLIGHT) && FREEINK_CAP_FRONTLIGHT
 #include <HalFrontlight.h>
 #endif
 #include <HalStorage.h>
@@ -524,7 +524,7 @@ void setup() {
       break;
   }
 
-#if defined(NOOIR_S3_SDK_COMPAT) && NOOIR_S3_SDK_COMPAT && defined(FREEINK_CAP_FRONTLIGHT) && FREEINK_CAP_FRONTLIGHT
+#if (NOOIR_S3_SDK_COMPAT || NOOIR_SIM_FRONTLIGHT) && FREEINK_CAP_FRONTLIGHT
   Frontlight.begin(SETTINGS.frontlightBrightness, SETTINGS.frontlightWarmth, SETTINGS.frontlightOn != 0);
 #endif
 
@@ -963,6 +963,20 @@ void loop() {
     delay(10);
     return;
   }
+#if NOOIR_CAP_FRONTLIGHT_SWITCH && FREEINK_CAP_FRONTLIGHT
+  if (gpio.hasToggleSwitch()) {
+    const bool switchOn = gpio.isToggleSwitchOn();
+    static bool previousSwitchOn = switchOn;
+    if (switchOn != previousSwitchOn) {
+      previousSwitchOn = switchOn;
+      if (Frontlight.present()) {
+        SETTINGS.frontlightOn = !SETTINGS.frontlightOn;
+        Frontlight.setOn(SETTINGS.frontlightOn != 0);
+        SETTINGS.saveToFile();
+      }
+    }
+  }
+#endif
   ClockWeatherSyncService::processPendingWifiConnection();
 #if FREEINK_CAP_BLE_HID_HOST && NOOIR_EPUB_BLE_IDLE_ADMISSION_DIAGNOSTIC
   if (BleHid.isRunning() && !bleInputDrainedBeforeLifecycle) BleHid.poll();

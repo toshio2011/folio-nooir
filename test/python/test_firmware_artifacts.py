@@ -31,6 +31,32 @@ class FirmwareArtifactTests(unittest.TestCase):
             self.assertEqual(metadata["partition_table_sha256"], hashlib.sha256(before).hexdigest())
         self.assertEqual((ROOT / "partitions.csv").read_bytes(), before)
 
+    def test_picco_export_requires_exact_identity_and_stock_slot(self):
+        metadata = exporter.partition_metadata(ROOT, "PICCO")
+        self.assertEqual(metadata["build_app_slot_offset_bytes"], 0xE0000)
+        self.assertEqual(metadata["build_app_slot_size_bytes"], 0xE70000)
+        metadata.update(device="PICCO", experimental=True, flash_performed=False)
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "firmware.bin"
+            destination = root / "export.bin"
+            for identity in (b"X4PRO", b"PICCO_OTHER"):
+                with self.subTest(identity=identity):
+                    source.write_bytes(b"image NOOIR_FIRMWARE_TARGET=" + identity + b"\0")
+                    with self.assertRaisesRegex(ValueError, "target marker"):
+                        exporter.export_experimental_firmware(source, destination, metadata)
+            self.assertFalse(destination.exists())
+            source.write_bytes(b"image NOOIR_FIRMWARE_TARGET=PICCO\0")
+            with self.assertRaisesRegex(ValueError, "standalone ESP32-S3"):
+                exporter.export_experimental_firmware(source, destination, metadata)
+            app_header = bytearray(36)
+            app_header[0] = 0xE9
+            app_header[12:14] = b"\x09\x00"
+            app_header[32:36] = b"\x32\x54\xcd\xab"
+            source.write_bytes(app_header + b"NOOIR_FIRMWARE_TARGET=PICCO\0")
+            output, _ = exporter.export_experimental_firmware(source, destination, metadata)
+            self.assertEqual(output.read_bytes(), source.read_bytes())
+
     def test_export_is_target_marked_app_only_and_never_overwrites(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -82,7 +108,7 @@ class FirmwareArtifactTests(unittest.TestCase):
             self.assertFalse(destination.exists())
 
     def test_upload_guard_blocks_hardware_writes_for_experimental_targets(self):
-        for device in ("X4PRO", "X4CLASSIC"):
+        for device in ("X4PRO", "X4CLASSIC", "PICCO"):
             for target in ("upload", "uploadfs", "uploadbootloader", "uploadota", "erase", "erase_flash"):
                 with self.subTest(device=device, target=target):
                     with self.assertRaises(RuntimeError):

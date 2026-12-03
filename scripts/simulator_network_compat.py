@@ -12,6 +12,7 @@ SIMULATOR_ENVS = {
     "simulator_x4classic",
     "simulator_nooir167_x4pro",
     "simulator_nooir167_x4classic",
+    "simulator_nooir167_picco",
 }
 
 if str(env.get("PIOENV") or "") in SIMULATOR_ENVS:

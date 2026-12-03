@@ -17,12 +17,15 @@ void HalFrontlight::begin(const uint8_t brightness, const uint8_t warmth, const 
   lit = on;
   manager.setBrightness(lit ? lastBrightness : 0);
   manager.setColorTemperature(warmth > 100 ? 100 : warmth);
-  LOG_INF("LIGHT", "X4 Pro frontlight: %u%% warm=%u%% %s", lastBrightness, manager.colorTemperature(),
+  LOG_INF("LIGHT", "Frontlight: %u%% warm=%u%% %s", lastBrightness, manager.colorTemperature(),
           lit ? "on" : "off");
 }
 
 void HalFrontlight::prepareForDeepSleep() {
   if (!manager.present()) return;
+#if NOOIR_CAP_SHARED_PERIPHERAL_RAIL
+  manager.setBrightness(0);
+#endif
   manager.prepareForDeepSleep();
   lit = false;
 }

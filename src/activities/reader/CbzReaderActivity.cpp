@@ -2100,6 +2100,20 @@ void CbzReaderActivity::loop() {
     return;
   }
 
+  // CBZ has view-mode handling above, then shares the same logical thirds
+  // page-turn zones as the EPUB, TXT, and XTC readers. Keep this after modal,
+  // Back, and Zoom handling so only an unconsumed tap in the reading view
+  // reaches page navigation.
+  const auto touchPageTurn = ReaderUtils::detectTouchPageTurn(renderer, mappedInput);
+  if (touchPageTurn.prev || touchPageTurn.next) {
+    const bool next = touchPageTurn.next;
+    LOG_DBG("CBZUI", "input_accepted source=touch button=%s held_ms=%lu", next ? "Next" : "Previous",
+            touchPageTurn.heldMs);
+    logPageIntent(next);
+    handlePageTurn(!next, false);
+    return;
+  }
+
   switch (mappedInput.wasSwipe()) {
     case MappedInputManager::SwipeDir::Up:
       if (viewMode == ViewMode::Landscape)

@@ -20,6 +20,8 @@
 #define NOOIR_PROJECT_NAME "Folio Nooir X4 Pro"
 #elif defined(FREEINK_DEVICE_X4CLASSIC) && FREEINK_DEVICE_X4CLASSIC
 #define NOOIR_PROJECT_NAME "Folio Nooir X4 Classic"
+#elif defined(FREEINK_DEVICE_PICCO) && FREEINK_DEVICE_PICCO
+#define NOOIR_PROJECT_NAME "Folio Nooir Picco"
 #else
 #define NOOIR_PROJECT_NAME "Folio Nooir"
 #endif

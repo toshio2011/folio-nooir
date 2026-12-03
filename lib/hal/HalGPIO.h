@@ -1,5 +1,9 @@
 #pragma once
 
+#if NOOIR_CAP_CHARGER_USB_DETECT
+#include <atomic>
+#endif
+
 #include <Arduino.h>
 #include <InputManager.h>
 
@@ -45,6 +49,11 @@ class HalGPIO {
 
   bool lastUsbConnected = false;
   bool usbStateChanged = false;
+#if NOOIR_CAP_CHARGER_USB_DETECT
+  std::atomic<bool> chargerUsbConnected{false};
+  unsigned long chargerPollMs = 0;
+  bool chargerPolled = false;
+#endif
 
  public:
   enum class DeviceType : uint8_t { X4, X3 };
@@ -65,6 +74,9 @@ class HalGPIO {
 
   // Button input methods
   void update();
+  bool hasToggleSwitch() const;
+  bool isToggleSwitchOn() const;
+  void prepareInputForDeepSleep();
   bool isPressed(uint8_t buttonIndex) const;
   bool wasPressed(uint8_t buttonIndex) const;
   bool wasAnyPressed() const;

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise Classic SDL2 reader entry, page turning, exit, and reopen per format.
+"""Exercise S3 SDL2 reader entry, page turning, exit, and reopen per format.
 
 This uses only the repository's generated simulator fixtures plus one synthetic
 plain-text book. It launches the native host simulator; it does not execute or
@@ -16,6 +16,7 @@ import shutil
 import subprocess
 import sys
 import json
+import zipfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -38,6 +39,10 @@ def sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def sha256_bytes(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
 def synthetic_text() -> bytes:
     paragraphs = [
         f"Synthetic TXT reading fixture, paragraph {index:03d}. "
@@ -48,7 +53,7 @@ def synthetic_text() -> bytes:
     return ("\n\n".join(paragraphs) + "\n").encode("utf-8")
 
 
-def check_fixture(name: str, filename: str, activity: str, output: Path) -> dict[str, object]:
+def check_fixture(name: str, filename: str, activity: str, output: Path, program: Path, picco: bool) -> dict[str, object]:
     source = SEEDS / filename
     if name == "txt":
         source = output / "synthetic-text-source" / filename
@@ -70,29 +75,65 @@ def check_fixture(name: str, filename: str, activity: str, output: Path) -> dict
     log_path = output / "logs" / f"{name}.log"
     log_path.parent.mkdir(parents=True, exist_ok=True)
 
+    touch_page = screenshots / f"{name}-after-touch-turn.bmp"
+    cbz_page_hashes: set[str] | None = None
+    cbz_page_count: int | None = None
+    if name == "cbz":
+        with zipfile.ZipFile(book) as archive:
+            page_names = [
+                path for path in archive.namelist()
+                if path.lower().endswith((".jpg", ".jpeg", ".png", ".webp"))
+            ]
+            cbz_page_count = len(page_names)
+            cbz_page_hashes = {sha256_bytes(archive.read(path)) for path in page_names}
+        if cbz_page_count < 2 or len(cbz_page_hashes) < 2:
+            raise RuntimeError(f"{name}: fixture must contain at least two distinct page images")
+
+    if picco and name == "cbz":
+        input_script = (
+            # The first tab touch can arrive during the simulator's idle-wake
+            # transition. Repeat this idempotent Library-tab tap before the
+            # Confirm so a missed first touch does not strand the case on Home.
+            "6500:TAP:0.16,0.04,150;8500:TAP:0.16,0.04,150;10000:ENTER;15000:DOWN;"
+            "20000:TAP:0.80,0.50,150;"
+            "39000:SWIPE:0.50,0.98,0.50,0.55;45000:ENTER;"
+            "57000:SWIPE:0.50,0.98,0.50,0.55;62000:QUIT"
+        )
+        screenshot_script = f"14000:{first_page};18000:{next_page};22000:{touch_page};55000:{reopened}"
+    elif picco:
+        input_script = (
+            # The first tab touch can arrive during the simulator's idle-wake
+            # transition. Repeat this idempotent Library-tab tap before the
+            # Confirm so a missed first touch does not strand the case on Home.
+            "6500:TAP:0.16,0.04,150;8500:TAP:0.16,0.04,150;10000:ENTER;15000:DOWN;"
+            "20000:TAP:0.80,0.50,150;31000:TAP:0.80,0.50,150;"
+            "39000:SWIPE:0.50,0.98,0.50,0.55;45000:ENTER;"
+            "57000:SWIPE:0.50,0.98,0.50,0.55;62000:QUIT"
+        )
+        screenshot_script = f"14000:{first_page};18000:{next_page};22000:{touch_page};55000:{reopened}"
+    else:
+        input_script = "3000:LEFT;4200:ENTER;11500:DOWN;17500:BACK;20500:ENTER;25500:BACK;28500:QUIT"
+        screenshot_script = f"9500:{first_page};15000:{next_page};24000:{reopened}"
+
     environment = os.environ.copy()
     environment.update(
         {
             "CROSSPOINT_SIM_SD": str(card),
-            "CROSSPOINT_SIM_INPUT_SCRIPT": (
-                "3000:LEFT;4200:ENTER;11500:DOWN;17500:BACK;"
-                "20500:ENTER;25500:BACK;28500:QUIT"
-            ),
-            "CROSSPOINT_SIM_SCREENSHOTS": (
-                f"9500:{first_page};15000:{next_page};24000:{reopened}"
-            ),
+            "CROSSPOINT_SIM_INPUT_SCRIPT": input_script,
+            "CROSSPOINT_SIM_SCREENSHOTS": screenshot_script,
         }
     )
 
+    timeout = 78 if picco else 36
     try:
         result = subprocess.run(
-            [str(SIMULATOR)],
+            [str(program)],
             cwd=ROOT,
             env=environment,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             text=True,
-            timeout=36,
+            timeout=timeout,
             check=False,
         )
     except subprocess.TimeoutExpired as error:
@@ -100,7 +141,7 @@ def check_fixture(name: str, filename: str, activity: str, output: Path) -> dict
         if isinstance(output_text, bytes):
             output_text = output_text.decode("utf-8", errors="replace")
         log_path.write_text(output_text, encoding="utf-8")
-        raise RuntimeError(f"{name}: simulator exceeded 36 seconds; see {log_path}") from error
+        raise RuntimeError(f"{name}: simulator exceeded {timeout} seconds; see {log_path}") from error
 
     log_path.write_text(result.stdout, encoding="utf-8")
     if result.returncode != 0:
@@ -116,27 +157,57 @@ def check_fixture(name: str, filename: str, activity: str, output: Path) -> dict
             f"see {log_path}"
         )
 
-    for screenshot in (first_page, next_page, reopened):
+    traces = (first_page, next_page, touch_page, reopened) if picco else (first_page, next_page, reopened)
+    for screenshot in traces:
         if not screenshot.is_file() or screenshot.stat().st_size < 1024:
             raise RuntimeError(f"{name}: missing or empty screenshot {screenshot.name}; see {log_path}")
     first_hash = sha256(first_page)
     next_hash = sha256(next_page)
     if first_hash == next_hash:
         raise RuntimeError(f"{name}: page-turn screenshots are byte-identical; see {log_path}")
+    touch_hash = sha256(touch_page) if picco else None
+    if picco and name == "cbz":
+        required_diagnostics = (
+            "input_accepted button=Next",
+            "input_accepted source=touch button=Next",
+            "page_ready page=2",
+            "page_ready page=3",
+        )
+        missing = [marker for marker in required_diagnostics if marker not in result.stdout]
+        if missing:
+            raise RuntimeError(f"{name}: missing input/page-ready diagnostics {missing}; see {log_path}")
+        if touch_hash == next_hash:
+            raise RuntimeError(f"{name}: touch turn did not change the distinct next-page capture; see {log_path}")
+        physical_ready = result.stdout.find("page_ready page=2")
+        physical_capture = result.stdout.find(f"Saved screenshot: {next_page}")
+        touch_ready = result.stdout.find("page_ready page=3")
+        touch_capture = result.stdout.find(f"Saved screenshot: {touch_page}")
+        if min(physical_ready, physical_capture, touch_ready, touch_capture) < 0 or not (
+            physical_ready < physical_capture and touch_ready < touch_capture
+        ):
+            raise RuntimeError(f"{name}: captures did not follow matching CBZ page-ready signals; see {log_path}")
 
     return {
         "format": name,
         "fixture": filename,
         "fixture_sha256": sha256(book),
+        "fixture_page_image_count": cbz_page_count,
+        "fixture_unique_page_image_count": len(cbz_page_hashes) if cbz_page_hashes is not None else None,
         "reader_activity": activity,
         "reader_entries": enters,
         "reader_exits": exits,
         "page_turn_screenshots_differ": True,
-        "screenshots": {
-            first_page.name: first_hash,
-            next_page.name: next_hash,
-            reopened.name: sha256(reopened),
-        },
+        "input_script": input_script,
+        "touch_event_injected": picco,
+        "touch_page_visual_change": (
+            touch_hash != next_hash if picco else None
+        ),
+        "touch_input_diagnostic": "CBZUI input_accepted source=touch button=Next" if picco and name == "cbz" else None,
+        "page_ready_signals": (
+            ["CBZUI page_ready page=1", "CBZUI page_ready page=2", "CBZUI page_ready page=3"]
+            if picco and name == "cbz" else None
+        ),
+        "screenshots": {screenshot.name: sha256(screenshot) for screenshot in traces},
         "log": log_path.name,
     }
 
@@ -144,28 +215,37 @@ def check_fixture(name: str, filename: str, activity: str, output: Path) -> dict
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--picco", action="store_true")
+    parser.add_argument("--only-format", choices=[item[0] for item in FORMATS])
     arguments = parser.parse_args()
 
     output = arguments.output.resolve()
-    if not SIMULATOR.is_file() or not os.access(SIMULATOR, os.X_OK):
-        parser.error(f"Classic SDL2 simulator executable is missing: {SIMULATOR}")
+    program = ROOT / ".pio/build/simulator_nooir167_picco/program" if arguments.picco else SIMULATOR
+    device = "Picco" if arguments.picco else "Classic"
+    label = device.lower() + "-sdl2"
+    if not program.is_file() or not os.access(program, os.X_OK):
+        parser.error(f"{device} SDL2 simulator executable is missing: {program}")
     output.mkdir(parents=True, exist_ok=False)
 
     results = []
-    for name, filename, activity in FORMATS:
-        print(f"[classic-sdl2] testing {name}", flush=True)
-        results.append(check_fixture(name, filename, activity, output))
-        print(f"[classic-sdl2] {name}: Reader exit/reopen and page turn passed", flush=True)
+    formats = [item for item in FORMATS if arguments.only_format is None or item[0] == arguments.only_format]
+    for name, filename, activity in formats:
+        print(f"[{label}] testing {name}", flush=True)
+        results.append(check_fixture(name, filename, activity, output, program, arguments.picco))
+        print(f"[{label}] {name}: Reader exit/reopen and page turn passed", flush=True)
 
     report = {
-        "validation_level": "Classic SDL2 host simulator; not firmware emulation or physical validation",
-        "simulator_source_pin": "4c78f3ff51b5b1e5d2f69f595dba79bc159c4c1f",
+        "validation_level": f"{device} SDL2 host simulator; not firmware emulation or physical validation",
+        "simulator_source_pin": (
+            "20ded4de6e6573f03b53f60b88e08b4c1059ce4d" if arguments.picco
+            else "4c78f3ff51b5b1e5d2f69f595dba79bc159c4c1f"
+        ),
         "results": results,
     }
     report_path = output / "report.json"
     report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-    print(f"[classic-sdl2] all {len(results)} reading-format lifecycle checks passed", flush=True)
-    print(f"[classic-sdl2] report: {report_path}", flush=True)
+    print(f"[{label}] all {len(results)} reading-format lifecycle checks passed", flush=True)
+    print(f"[{label}] report: {report_path}", flush=True)
     return 0
 
 
@@ -173,5 +253,5 @@ if __name__ == "__main__":
     try:
         raise SystemExit(main())
     except RuntimeError as error:
-        print(f"[classic-sdl2] ERROR: {error}", file=sys.stderr, flush=True)
+        print(f"[s3-sdl2] ERROR: {error}", file=sys.stderr, flush=True)
         raise SystemExit(1)
