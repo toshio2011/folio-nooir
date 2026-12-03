@@ -167,6 +167,31 @@ assert_ocr_text() {
   printf 'PASS %s screen contains %s\n' "$stage" "$needle" >> "$ASSERTIONS"
 }
 
+select_library_fixture() {
+  local format="$1" expected_id="$2" attempt stage text_file selected
+  # The Recent shelf reorders itself after a book is opened, and the Library
+  # preserves selection across returns. Read the selected book's detail title
+  # from the top card and walk until the requested synthetic fixture is active;
+  # fixed row offsets and repeated Up presses are not stable across re-sorts.
+  for ((attempt = 0; attempt < 6; ++attempt)); do
+    stage="library_selection_${format}_${attempt}"
+    capture "$stage"
+    text_file="$OUTPUT_DIR/$PROFILE-$stage.txt"
+    selected="$(sed -n '3s/^[[:space:]]*\([0-9][0-9]\).*/\1/p' "$text_file")"
+    if [[ "$selected" == "$expected_id" ]]; then
+      printf 'PASS Library selected fixture %s (%s) after %s Down events\n' \
+        "$format" "$expected_id" "$attempt" >> "$ASSERTIONS"
+      return 0
+    fi
+    if (( attempt < 5 )); then
+      press Down "library_find_${format}_$((attempt + 1))"
+    fi
+  done
+  echo "Could not select synthetic $format fixture (expected detail title id $expected_id)." >&2
+  tail -n 12 "$text_file" >&2
+  exit 1
+}
+
 exercise_epub_reader_controls() {
   # The virtual settings profile maps a held Confirm to the real shared Reader
   # drawer, then checks font size, polarity, and each status edge independently.
@@ -223,6 +248,7 @@ capture library_previous
 assert_changed library_next library_previous
 
 formats=(EPUB TXT CBZ XTC XTCH)
+fixture_ids=(01 02 03 04 05)
 for index in "${!formats[@]}"; do
   format="${formats[$index]}"
   if (( index > 0 )); then
@@ -232,15 +258,7 @@ for index in "${!formats[@]}"; do
     sleep 0.7
     capture "library_before_$format"
   fi
-  # The Library preserves its previous item when reopened. Normalize to the
-  # first sorted fixture before selecting a format by index so earlier Reader
-  # navigation cannot shift the next open onto a different fixture.
-  for ((step = 0; step < 8; ++step)); do
-    press Up "library_reset_to_first_${format}_$((step + 1))"
-  done
-  for ((step = 0; step < index; ++step)); do
-    press Down "library_select_${format}_$((step + 1))"
-  done
+  select_library_fixture "$format" "${fixture_ids[$index]}"
   press Return "open_$format"
   sleep 1.4
   capture "reader_${format}_page1"

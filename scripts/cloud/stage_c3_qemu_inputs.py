@@ -71,7 +71,7 @@ def derive_flash_inputs(build_dir: Path) -> tuple[list[str], list[tuple[str, Pat
     repository = Path(__file__).resolve().parents[2]
     pio_config = configparser.ConfigParser(interpolation=None)
     pio_config.read(repository / "platformio.ini", encoding="utf-8")
-    section = "env:gh_release_nooir168_dev_x4"
+    section = f"env:{build_dir.name}"
 
     partition_csv_name = configured_value(pio_config, section, "board_build.partitions")
     partition_csv = (repository / partition_csv_name).resolve()

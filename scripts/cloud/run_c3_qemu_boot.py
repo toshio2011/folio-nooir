@@ -37,6 +37,7 @@ def main() -> int:
     parser.add_argument("flash_image", type=Path)
     parser.add_argument("output_directory", type=Path)
     parser.add_argument("--max-seconds", type=float, default=45.0)
+    parser.add_argument("--firmware-profile", default="gh_release_nooir168_qemu_x4")
     args = parser.parse_args()
 
     qemu = args.qemu_binary.resolve()
@@ -53,6 +54,7 @@ def main() -> int:
         return 2
     output.mkdir(parents=True)
 
+    debug_log = output / "qemu-debug.log"
     command = [
         str(qemu),
         "-nographic",
@@ -62,6 +64,10 @@ def main() -> int:
         "stdio",
         "-icount",
         "3",
+        "-d",
+        "guest_errors,unimp,cpu_reset",
+        "-D",
+        str(debug_log),
         "-machine",
         "esp32c3",
         "-drive",
@@ -112,11 +118,15 @@ def main() -> int:
         "emulator=Espressif QEMU for ESP32-C3\n"
         "target=Original X4 application firmware / ESP32-C3\n"
         "mode=actual firmware boot through app hardware discovery; no e-ink UI emulation\n"
+        f"firmware_profile={args.firmware_profile}\n"
+        "console=UART0; USB CDC disabled in the QEMU-only build profile\n"
         f"flash_bytes={flash.stat().st_size}\n"
         f"flash_sha256={image_sha}\n"
         f"app_hardware_marker={'reached' if matched else 'not reached'}\n"
         f"stopped_by={'marker' if matched else 'timeout' if timed_out else 'process_exit'}\n"
         f"elapsed_seconds={duration:.3f}\n"
+        f"serial_log_bytes={serial_log.stat().st_size}\n"
+        f"qemu_debug_log_bytes={debug_log.stat().st_size if debug_log.exists() else 0}\n"
         f"qemu_exit_code={process.returncode}\n",
         encoding="utf-8",
     )

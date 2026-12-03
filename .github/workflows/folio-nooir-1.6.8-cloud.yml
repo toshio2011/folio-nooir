@@ -97,14 +97,23 @@ jobs:
           pio run -e gh_release_nooir168_dev_x4 -j 2 2>&1 | tee cloud-firmware.log
         env:
           NOOIR_FIRMWARE_OUTPUT: ${{ github.workspace }}/cloud-output/firmware-${{ github.sha }}.bin
-      - name: Stage and merge the exact C3 QEMU flash image from verified profile inputs
+      - name: Compile QEMU-visible Original X4 C3 profile
+        if: success()
+        run: |
+          set -euo pipefail
+          pio run -e gh_release_nooir168_qemu_x4 -j 2 2>&1 | tee cloud-qemu-firmware.log
+        env:
+          NOOIR_FIRMWARE_OUTPUT: ${{ runner.temp }}/nooir-c3-qemu-profile/firmware.bin
+      - name: Stage and merge the QEMU-only profile flash image
         if: success()
         run: |
           set -euo pipefail
           qemu_input="$RUNNER_TEMP/nooir-c3-qemu-input"
-          firmware_dir=".pio/build/gh_release_nooir168_dev_x4"
+          firmware_dir=".pio/build/gh_release_nooir168_qemu_x4"
           python scripts/cloud/stage_c3_qemu_inputs.py "$firmware_dir" "$qemu_input"
-          cat "$qemu_input/flash-arguments-source.txt"
+          printf 'firmware_profile=gh_release_nooir168_qemu_x4\nconsole=UART0; USB CDC disabled for QEMU capture\n' \
+            >> "$qemu_input/input-manifest.txt"
+          cp cloud-qemu-firmware.log "$qemu_input/"
           esptool_path="$(find "$PLATFORMIO_CORE_DIR/packages/tool-esptoolpy" -maxdepth 2 -type f \
             \( -name 'esptool.py' -o -name 'esptool' \) -print -quit)"
           if [[ -z "$esptool_path" ]]; then
@@ -224,6 +233,7 @@ jobs:
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/nooir-c3-qemu-input"
+          grep -Fqx 'firmware_profile=gh_release_nooir168_qemu_x4' input-manifest.txt
           expected="$(awk '$2 == "flash_image.bin" { print $1; exit }' input-manifest.txt)"
           actual="$(sha256sum flash_image.bin | awk '{print $1}')"
           test -n "$expected"
