@@ -32,6 +32,9 @@ jobs:
           python -m pip check
           python -m platformio pkg install --environment nooir167_x4pro_ble_exp
 
+      - name: Generate ignored localization headers required by host tests
+        run: python scripts/gen_i18n.py lib/I18n/translations lib/I18n/
+
       - name: Configure CTest
         run: |
           set -o pipefail
