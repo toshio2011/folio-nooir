@@ -163,7 +163,6 @@ jobs:
             classic-sdl2-cff-build.log
             classic-sdl2-cff.log
             .cloud/evidence/classic-cff-*/report.json
-            .cloud/evidence/classic-cff-*/*.log
-            .cloud/evidence/classic-cff-*/screenshots/*.bmp
+            .cloud/evidence/classic-cff-*/**
           if-no-files-found: warn
           retention-days: 30

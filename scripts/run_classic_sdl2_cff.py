@@ -80,15 +80,17 @@ def main() -> int:
                     "sdFontFamilyName": family}
         (settings_dir / "settings.json").write_text(json.dumps(settings) + "\n")
         if label == "cff":
-            font_dir = card / ".fonts/OpenDyslexic"
-            font_dir.mkdir(parents=True)
-            shutil.copy2(FONT, font_dir / FONT.name)
+            for root in (".fonts", "fonts"):
+                font_dir = card / root / "OpenDyslexic"
+                font_dir.mkdir(parents=True)
+                shutil.copy2(FONT, font_dir / FONT.name)
         log, hashes = execute(simulator, card, output / label, label)
         logs[label] = log
         runs[label] = {"screenshots_sha256": hashes, "reader_entries": log.count("Entering activity: EpubReader"),
                        "reader_exits": log.count("Exiting activity: EpubReader")}
-    if "Loaded scalable family=OpenDyslexic" not in logs["cff"]:
-        raise RuntimeError("Classic Reader did not load the selected static OTF/CFF family")
+    if "Found family: OpenDyslexic" not in logs["cff"] or "Loaded scalable family=OpenDyslexic" not in logs["cff"]:
+        excerpt = "\n".join(logs["cff"].splitlines()[-80:])
+        raise RuntimeError("Classic Reader did not discover and load the selected static OTF/CFF family.\n" + excerpt)
     builtin_hash = runs["builtin"]["screenshots_sha256"]["builtin-first.bmp"]
     cff_hash = runs["cff"]["screenshots_sha256"]["cff-first.bmp"]
     if builtin_hash == cff_hash:
