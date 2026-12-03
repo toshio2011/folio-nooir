@@ -12,7 +12,7 @@ Date: 2026-12-02. Scope: experimental S3 source only. No physical device was fla
 - Build: SUCCESS in 116.36 seconds. Static report: RAM 99,164/327,680 (30.3%); app flash 6,145,402/6,553,600 (93.8%); DIRAM 184,426/341,760 (53.96%); IRAM 16,384/16,384 (100%). IRAM remains fully allocated.
 - Build log SHA-256: 1ff2215afbe1ad976a2dc560cb32c8c423dc34c5ba9e64f23b9c4ea46e368600.
 - Build sidecar: candidate06-pro-build.manifest.json; SHA-256 87e9dca7ab48ca54feb66aa6a488846055fd8cae6cc264da7ea896ac9d5839eb. It records source commit a813188726288d2efb28e78e099cd5c49eae55aa, dirty source state, source-delta manifest SHA-256 d6340f27a7ce52882404dbb2364c50c9d8687bace54ba2e66f1f173232a5fcc1, and flash_performed=false / is_for_flashing=false.
-- Local BIN and ELF paths: D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\milestones\s3-font-psram-20261202\candidate-06\.
+- Local BIN and ELF paths: <redacted-local-path>
 
 ## Pro firmware-in-QEMU Reader run
 
@@ -34,12 +34,12 @@ The screenshot below is a Pro QEMU capture. Its title text comes from a shared s
 
 ## Published evidence files and local originals
 
-This folder includes the matching application sidecar, the first-page screenshot, the QEMU script, and a sanitized copy of the serial log. The serial copy replaces the local D:\fatiha\side prefix with $NOOIR_D_ROOT; the full original remains in the D: run folder.
+This folder includes the matching application sidecar, the first-page screenshot, the QEMU script, and a sanitized copy of the serial log. The serial copy replaces the local <redacted-local-path> prefix with $NOOIR_D_ROOT; the full original remains in the D: run folder.
 
-- Original Pro build log: D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\logs\native-font-20261202\x4pro-ble-native-glyphcache-build-01.log; SHA-256 1ff2215afbe1ad976a2dc560cb32c8c423dc34c5ba9e64f23b9c4ea46e368600.
-- Original host cache test log: D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\logs\native-font-20261202\font-glyph-cache-host-02.log; 7/7 passed; SHA-256 a1d310bca4184576937b5b8199954de42d4990cf0baec43611b1fb6cbb666c8f.
-- Original QEMU serial log: D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\milestones\s3-font-psram-20261202\candidate-06\qemu-only\pro-native-font-reader-glyphcache-run01\log.txt; SHA-256 f9b148f26fa1e766c6c21c0cc774ebb01a64cee423eafc9bed66595eb44b1c57.
-- Original QEMU report: D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\milestones\s3-font-psram-20261202\candidate-06\qemu-only\pro-native-font-reader-glyphcache-run01\report.html; SHA-256 5787c7e804bceeefb6d94608fccb700399b0ec835bf654d8d1d18343d71e0db.
+- Original Pro build log: <redacted-local-path>; SHA-256 1ff2215afbe1ad976a2dc560cb32c8c423dc34c5ba9e64f23b9c4ea46e368600.
+- Original host cache test log: <redacted-local-path>; 7/7 passed; SHA-256 a1d310bca4184576937b5b8199954de42d4990cf0baec43611b1fb6cbb666c8f.
+- Original QEMU serial log: <redacted-local-path>; SHA-256 f9b148f26fa1e766c6c21c0cc774ebb01a64cee423eafc9bed66595eb44b1c57.
+- Original QEMU report: <redacted-local-path>; SHA-256 5787c7e804bceeefb6d94608fccb700399b0ec835bf654d8d1d18343d71e0db.
 - The Classic candidate-06 build stopped at a temporary assembly write with “No space left on device” before producing a firmware pair. Its local failed-build log SHA-256 is 1374520749c2b5c8dd1a4514c38fb484ce1f4b9930c10ee029d9d45b57a094d5. D: later recovered about 5.42 GB; no local rebuild followed.
 
 ## Next validation

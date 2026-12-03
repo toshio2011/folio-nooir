@@ -256,16 +256,16 @@ line.
 
 The C: -> D: migration is complete. Use these locations for all future work:
 
-- **Primary/authoritative Windows workspace:** `D:\fatiha\side`
-- **Native WSL build/simulator mirror:** `/home/fatiha/side-wsl`
-- Windows source is visible in WSL as `/mnt/d/fatiha/side`; the native WSL mirror must mirror **D:**, not C:.
-- Windows production `gh_release` builds must run from `D:\fatiha\side`.
-- Linux `simulator_x4` / `simulator_x3` validation must run from the fresh native mirror `/home/fatiha/side-wsl`.
+- **Primary/authoritative Windows workspace:** `<redacted-local-path>`
+- **Native WSL build/simulator mirror:** `<redacted-local-path>`
+- Windows source is visible in WSL as `<redacted-local-path>`; the native WSL mirror must mirror **D:**, not C:.
+- Windows production `gh_release` builds must run from `<redacted-local-path>`.
+- Linux `simulator_x4` / `simulator_x3` validation must run from the fresh native mirror `<redacted-local-path>`.
 
 Preserved references/safety copies — **not active workspaces**:
 
-- Old Windows location: `C:\Users\fatiha\Documents\side`. This is the pre-migration safety checkout and is retained only for recovery/reference.
-- Archived pre-migration dirty WSL mirror: `/home/fatiha/side-wsl-pre-d-migration-20260918`, preserved at original HEAD `90c42ce35ad3cc594a8f70ebac6d7e05bc283ada` with its dirty tracked/untracked work intact.
+- Old Windows location: `<redacted-local-path>`. This is the pre-migration safety checkout and is retained only for recovery/reference.
+- Archived pre-migration dirty WSL mirror: `<redacted-local-path>`, preserved at original HEAD `90c42ce35ad3cc594a8f70ebac6d7e05bc283ada` with its dirty tracked/untracked work intact.
 - Do **not** develop, build, sync into, reset, clean, or delete either safety copy. Read-only inspection is allowed when reconciling historical work.
 
 Migration validation was performed while firmware version source remained **1.6.2**, `SECTION_FILE_VERSION = 41`, and FreeInk remained pinned to `958720659ea289ae325e83db20049d0ea844800d`. At migration validation HEAD `124581ff14db309ffca52c4d334fd08409b43d96`, D: and the fresh WSL mirror were clean and matched the remote. Windows used Python 3.12.10 / PlatformIO 6.1.19; WSL used Python 3.12.3 / PlatformIO 6.1.19 / SDL2 2.30.0.
@@ -614,9 +614,9 @@ Recommended order: **flash map/recovery -> EPUB/font/image/memory upstream delta
 - 1.6.2 firmware/source milestone: `85dda52a102163b40fd4a2ddfde65e6cdc23af36`
 - Previous 1.6.0 safety checkpoint: `safety/1.6.0-carousel-layouts-hq` at
   `9c8e9751`
-- WSL simulator mirror: `/home/fatiha/side-wsl`
+- WSL simulator mirror: `<redacted-local-path>`
 - WSL simulator branch: `safety/wsl-cbz-before-carousel-merge-20260824`
-- WSL synchronization backups: `/home/fatiha/nooir-sim-sync-backup-20260917`
+- WSL synchronization backups: `<redacted-local-path>`
 - Simulator instructions: `docs/simulator.md`
 - Cache/format reference: `docs/file-formats.md`
 - Nested SDK: `freeink-sdk/`
@@ -1100,7 +1100,7 @@ prefix `259744c6d` matches the old `.pio/build/gh_release/firmware.elf` SHA256
 The bundled Windows `addr2line` fails to launch (`Illegal System DLL
 Relocation`), but pyelftools parsed the exact ELF DWARF rows: MEPC
 `0x40389af6` -> `esp_cpu_wait_for_intr`,
-`C:/Users/fatiha/.platformio/packages/framework-espidf/components/esp_hw_support/cpu.c:64`;
+`<redacted-local-path>`;
 RA `0x40389ae6` -> the same function, `cpu.c:57`; MTVAL `0x4038e3b0` ->
 `prvIdleTask`, `FreeRTOS-Kernel/tasks.c:4576`; saved PC `0x4038c1e0` ->
 `esp_restart_noos`, `system_internal.c:115` (`ESP_INFINITE_LOOP`). The idle-task

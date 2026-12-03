@@ -6,7 +6,7 @@ documentation only. It does not authorize firmware or source changes.
 The record combines the referenced **CrossPoint Sync URL** research thread with
 a read-only audit of the Nooir source at the documentation starting tip
 `90b5af34` on `codex/folio-nooir`. The authoritative checkout is
-`D:\fatiha\side`; the archived C: and pre-migration WSL checkouts are outside
+`<redacted-local-path>`; the archived C: and pre-migration WSL checkouts are outside
 this work and must remain untouched.
 
 ## Decision in one paragraph

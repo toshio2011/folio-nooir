@@ -14,7 +14,7 @@ The original November source/revision analysis below is preserved as historical 
 
 ## Provenance and approach decision
 
-- D: worktree: `D:\fatiha\side\_worktrees\nooir-hardware-foundation-feasibility-20261127`
+- D: worktree: `<redacted-local-path>`
 - Branch: `codex/nooir-crosspoint-hardware-foundation-feasibility-20261127`
 - Parent HEAD: `02d8080d7e6c66dc687071438df5994df9c8f8dc`
 - The only pre-document source delta is the `freeink-sdk-s3` gitlink, from `995d9bd523b9c45b18710bca17a3158ce724a7f4` to `de19f154ef0963879592f3baf6da68606122797c` (27 commits ahead, 0 behind; 61 files changed, +1,828/-236 in the submodule diff). No Nooir application file changed.
@@ -23,7 +23,7 @@ The original November source/revision analysis below is preserved as historical 
 - **Approach C** (move the whole Nooir app to CrossPoint) was not selected: it is a much larger application/UI change with no evidence of better Nooir feature parity or equivalent regression safety.
 - The candidate SDK checkpoint is associated with CrossPoint 2.1.0rc, a pre-release, not the stable reference. The stable comparison build used CrossPoint Reader 2.0.0 at commit `42d58daaabcf469a2e5e1ba871714fb9dcf51d29`, SDK `5e94fe7480f019c89fbf691aef87523eb1b46704`. See the [official CrossPoint releases](https://github.com/crosspoint-reader/crosspoint-reader/releases) and [FreeInk SDK repository](https://github.com/Free-Ink/freeink-sdk).
 
-The stable CrossPoint 2.0.0 reference binaries are also preserved under `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\reference-artifacts`: Pro `firmware.bin` 5,376,544 bytes SHA-256 `f51232b77fddc1759f0cede37e929bf410d6ba13ac500563a3cd3f320b14b444`, `firmware.elf` 99,979,176 bytes SHA-256 `4cbb4fc52a14a1f2e6d8bb2f4d9458d6daa7e6e08cebd996d71c5b26df049a45`; Classic `firmware.bin` 5,364,080 bytes SHA-256 `f5c9a6c4dcbb43727d23087eb4d3894c5e87b6efba105fdaaf6a993444c8e58c`, `firmware.elf` 99,674,592 bytes SHA-256 `9d8c7fa04b980a8da8db118286a5a17f8c0aad6ca58b5ce0939a4c3420892838`.
+The stable CrossPoint 2.0.0 reference binaries are also preserved under `<redacted-local-path>`: Pro `firmware.bin` 5,376,544 bytes SHA-256 `f51232b77fddc1759f0cede37e929bf410d6ba13ac500563a3cd3f320b14b444`, `firmware.elf` 99,979,176 bytes SHA-256 `4cbb4fc52a14a1f2e6d8bb2f4d9458d6daa7e6e08cebd996d71c5b26df049a45`; Classic `firmware.bin` 5,364,080 bytes SHA-256 `f5c9a6c4dcbb43727d23087eb4d3894c5e87b6efba105fdaaf6a993444c8e58c`, `firmware.elf` 99,674,592 bytes SHA-256 `9d8c7fa04b980a8da8db118286a5a17f8c0aad6ca58b5ce0939a4c3420892838`.
 - For these two Nooir builds only, `scripts/patch_nooir_usb_msc_watchdog.py` applied a temporary vendor-source watchdog adjustment. The script SHA-256 is `DDED2AF75D035421A638950FB631F117B9D601810DD0019417E1F45E83FBA5DA`; it changed the SDK file from SHA `cff2d3036ab3e1e1296b87a084b9d972b04b89d7b8a6f0d6781f8c77caefa82a` to `392689071D5C5B797F91C7A4CAF584F4279153476D983808DD09DC58C023C293` during compilation. The tracked SDK file was restored to the clean candidate revision afterwards. The builds therefore prove this local build recipe, not an unmodified upstream build.
 
 ## Preserved firmware and build evidence
@@ -39,14 +39,14 @@ The original run3 artifacts and the new candidate artifacts were read and SHA-25
 
 All four images target ESP32-S3, board `esp32-s3-devkitc1-n16r8`, 16 MiB DIO flash at 80 MHz, 8 MiB OPI PSRAM, 1-bit SDMMC, and the existing 6.25 MiB app slot. Pro enables touch and frontlight and disables physical navigation buttons; Classic disables touch/frontlight and enables physical buttons. BLE is disabled and `NOOIR_DISABLE_FIRMWARE_FLASHING=1` remains set. Candidate app identities are `1.6.7-x4p-exp-no-flash` and `1.6.7-x4c-exp-no-flash`.
 
-- Successful logs: `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\logs\nooir-de19-x4pro-build-attempt02-20261127.log` and `...\nooir-de19-x4classic-build-20261127.log`.
-- Per-build manifests and files: `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\reference-artifacts\nooir-de19-x4pro\build-provenance.json` and `...\nooir-de19-x4classic\build-provenance.json`.
+- Successful logs: `<redacted-local-path>` and `...\nooir-de19-x4classic-build-20261127.log`.
+- Per-build manifests and files: `<redacted-local-path>` and `...\nooir-de19-x4classic\build-provenance.json`.
 - Build warnings were inherited/non-fatal: wolfSSL and `FILE_READ/WRITE` macro redefinitions, deprecated `NetworkClient::flush()`, explicit `Rect` constructor warnings, an unrelated legacy PlatformIO `nooir_version` option, and Windows Long Path support disabled. No global Windows or PlatformIO settings were changed.
 - Matching bootloader and partition files are also preserved with the build records. The Pro QEMU-only full flash has SHA-256 `a3ee6293c3cbd524fd0f462aa71413628c59aaec687e5b0cca25bc9e48239725`. It is **NOT FOR PHYSICAL FLASHING**.
 
 ## Actual visual review
 
-The reviewed evidence root is `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\evidence`. The requested run3/run4/run5 directories contain build logs, QEMU frames/screenshots, JSONL/serial logs and metrics. No video recording was present; run5 contains USB host-harness logs, not a device recording.
+The reviewed evidence root is `<redacted-local-path>`. The requested run3/run4/run5 directories contain build logs, QEMU frames/screenshots, JSONL/serial logs and metrics. No video recording was present; run5 contains USB host-harness logs, not a device recording.
 
 ### Nooir X4 Pro screens that are present
 
@@ -77,10 +77,10 @@ All times below come from preserved raw serial/QEMU logs, JSONL events and metri
 
 Raw evidence used for these measurements:
 
-- Existing Nooir run4: `D:\p\run4\qemu\pro-run3-reader-reopen-fast\log.txt`, `metrics.json`, `run.jsonl`, and heap snapshots.
-- Candidate Nooir: `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\evidence\qemu\nooir-de19-x4pro-boot-20261127\log.txt`, `metrics.json`, `run.jsonl`, `report.html`, and `heaps\`.
-- Stable CrossPoint: `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\evidence\qemu\crosspoint-2.0.0-pro-reader-session-20261127\log.txt`, `metrics.json`, `run.jsonl`, and `heaps\`.
-- Run5 USB host harness: `D:\p\run5\logs\usb-drive-activity-host-20261126-final.log`, SHA-256 `4e065e8ea0eb08c44c8b9e571a2e8ca201a51bde095cfc93881fbbb8e41effd0`.
+- Existing Nooir run4: `<redacted-local-path>`, `metrics.json`, `run.jsonl`, and heap snapshots.
+- Candidate Nooir: `<redacted-local-path>`, `metrics.json`, `run.jsonl`, `report.html`, and `heaps\`.
+- Stable CrossPoint: `<redacted-local-path>`, `metrics.json`, `run.jsonl`, and `heaps\`.
+- Run5 USB host harness: `<redacted-local-path>`, SHA-256 `4e065e8ea0eb08c44c8b9e571a2e8ca201a51bde095cfc93881fbbb8e41effd0`.
 
 Both applications ran on eink-qemu 0.9.2 `x4pro,panel=uc8279-68`, with the same copied synthetic SD-card image and scripted input/settle pacing. The Nooir run used the 50,000 ms virtual Power-hold workaround; CrossPoint did not need it. The fixture pagination differs (Nooir reports 10 pages; CrossPoint 9), and app drawing differs, so the comparison is useful but not a controlled identical-page benchmark. CrossPoint's release build does not emit Nooir's internal `Page render` spans. **The data does not show Nooir faster than CrossPoint.** It does show the candidate SDK pin retained approximately the old Nooir render time while changing the hardware library.
 
@@ -113,9 +113,9 @@ This addendum supersedes earlier-in-this-document statements that XTC, XTCH, CBZ
 
 ### Preserved fixtures and identities
 
-- New evidence is under `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\evidence\full-ux-validation-20261127`. The self-authored fixture set has 400 bulk EPUBs, seven special EPUBs, one XTC, one XTCH, one CBZ, 410 total book files and 22,174,577 bytes. No personal books or third-party artwork were included. `fixtures\fixture-manifest.json` SHA-256: `3c3ba5339f80c6ad5058cd570659cf8cef4fdd1af1ebd32b89a0513304be9f44`; the validator report `fixture-validation.json` SHA-256: `541278268bdb939604041d4fc340c627a038ca219cb507e59589446c97d710c5`. The report records 406 valid EPUBs, one deliberately malformed EPUB, and valid XTC/XTCH/CBZ headers and containers.
-- Candidate Pro application BIN: `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\reference-artifacts\nooir-de19-x4pro\folio-nooir-v1.6.7-x4pro-sdk-de19-EXPERIMENTAL.bin`, 5,781,792 bytes, SHA-256 `2e5d13ee5347db71325ace83c8171047af54b02095344a65056a04e3266b2d43`; matching ELF SHA-256 `683a6e62105158b60ae8011d04c1ea11329845a24ae8cd655d5e9d40080bfddc`.
-- Candidate Classic application BIN: `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\reference-artifacts\nooir-de19-x4classic\folio-nooir-v1.6.7-x4classic-sdk-de19-EXPERIMENTAL.bin`, 5,772,336 bytes, SHA-256 `479816c14b1a1d8654972e1b0c809011e2d6dd69fd134e8a03739367a9d55d33`; matching ELF SHA-256 `890e7f32ae8378db538122e3e7cb8c22b8333a7966aeb8047ad73ca76ca2ebae`.
+- New evidence is under `<redacted-local-path>`. The self-authored fixture set has 400 bulk EPUBs, seven special EPUBs, one XTC, one XTCH, one CBZ, 410 total book files and 22,174,577 bytes. No personal books or third-party artwork were included. `fixtures\fixture-manifest.json` SHA-256: `3c3ba5339f80c6ad5058cd570659cf8cef4fdd1af1ebd32b89a0513304be9f44`; the validator report `fixture-validation.json` SHA-256: `541278268bdb939604041d4fc340c627a038ca219cb507e59589446c97d710c5`. The report records 406 valid EPUBs, one deliberately malformed EPUB, and valid XTC/XTCH/CBZ headers and containers.
+- Candidate Pro application BIN: `<redacted-local-path>`, 5,781,792 bytes, SHA-256 `2e5d13ee5347db71325ace83c8171047af54b02095344a65056a04e3266b2d43`; matching ELF SHA-256 `683a6e62105158b60ae8011d04c1ea11329845a24ae8cd655d5e9d40080bfddc`.
+- Candidate Classic application BIN: `<redacted-local-path>`, 5,772,336 bytes, SHA-256 `479816c14b1a1d8654972e1b0c809011e2d6dd69fd134e8a03739367a9d55d33`; matching ELF SHA-256 `890e7f32ae8378db538122e3e7cb8c22b8333a7966aeb8047ad73ca76ca2ebae`.
 - The candidate Pro merged QEMU flash is 16,777,216 bytes, SHA-256 `a3ee6293c3cbd524fd0f462aa71413628c59aaec687e5b0cca25bc9e48239725`. Do not flash it. The preserved original run3 BIN/ELF pairs and run4 QEMU image were rechecked; they remain unchanged. Exact checksum records are in `evidence-index.json`.
 
 ### Pro firmware-in-QEMU results
@@ -134,7 +134,7 @@ Each successful format run logged two `[ERR]` entries for the emulator’s absen
 
 ### What the images show
 
-- The actual run4 Pro captures at `D:\p\run4\qemu\pro-run3-reader-reopen-fast\shots` show the Recent shelf, Library folder, selected book, EPUB Reader, forward/back page, Reader exit and return to Library. The separate `pro-run3-progress-reopen-after-cold-boot\shots` shows Home and Reader after a new emulator process. The run3 directory itself has BIN/ELF and manifests, but no screenshots. Run5 contains four short USB host-harness logs and no device video.
+- The actual run4 Pro captures at `<redacted-local-path>` show the Recent shelf, Library folder, selected book, EPUB Reader, forward/back page, Reader exit and return to Library. The separate `pro-run3-progress-reopen-after-cold-boot\shots` shows Home and Reader after a new emulator process. The run3 directory itself has BIN/ELF and manifests, but no screenshots. Run5 contains four short USB host-harness logs and no device video.
 - The new generated cover is visible in `candidate-realistic-epub-confirmed-attempt02\shots\recent-after-reader.png`; title/author/progress blocks align and remain readable, while fine cover art is heavily dithered at thumbnail size. The Reader’s large serif text is readable, but the repeated, intentionally justified fixture has conspicuously wide word gaps. A separate existing-image comparison shows the old and candidate Pro Reader pixels identical for the same saved page; that typography is inherited Nooir behavior, not a regression from the SDK trial.
 - XTC and XTCH screenshots prove full-screen page output but use the simple line-art fixture. CBZ’s first-page capture retains the prefetch status strip while look-ahead is active; the second-page image shows cached content without that strip.
 - The existing Classic SDL2 captures `classic-simulator-multipage-home.bmp`, `...library.bmp`, `...reader-page0.bmp`, `...reader-page1.bmp`, `...finished.bmp`, and `...after-exit.bmp` show the bottom Menu/Open/Library/Finished button row and EPUB page movement without any touch event. They are host-rendered simulator output; they do not execute the Classic S3 BIN or exercise GPIO.
@@ -156,10 +156,10 @@ A single Reader memory sample after the matched warm sequence showed 7,928,936 b
 
 ### Classic current-toolchain attempt
 
-The previously successful Classic SDL2 Home/Library/EPUB/page-turn/exit/progress replay and screenshots remain valid as host-app evidence. A fresh compile attempt against this isolated source used Ubuntu WSL, SDL2 2.30.0, g++ 13.3.0 and a D:-only PlatformIO/cache/temp setup. It ran 18m42s and failed at `src/activities/network/NetworkModeSelectionActivity.cpp:12:33`: the simulator target does not define `FREEINK_CAP_USB_MSC`. The build also warned about possible `snprintf` truncation in ClockWeatherActivity and a possibly null `AP_PASSWORD` passed to `strlen`. No application/config change was made to mask these diagnostics; the complete failed log is `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\evidence\full-ux-validation-20261127\logs\classic-simulator-build-attempt02.log`. No current-source Classic simulator executable was produced and no Classic S3 BIN was run.
+The previously successful Classic SDL2 Home/Library/EPUB/page-turn/exit/progress replay and screenshots remain valid as host-app evidence. A fresh compile attempt against this isolated source used Ubuntu WSL, SDL2 2.30.0, g++ 13.3.0 and a D:-only PlatformIO/cache/temp setup. It ran 18m42s and failed at `src/activities/network/NetworkModeSelectionActivity.cpp:12:33`: the simulator target does not define `FREEINK_CAP_USB_MSC`. The build also warned about possible `snprintf` truncation in ClockWeatherActivity and a possibly null `AP_PASSWORD` passed to `strlen`. No application/config change was made to mask these diagnostics; the complete failed log is `<redacted-local-path>`. No current-source Classic simulator executable was produced and no Classic S3 BIN was run.
 
 ### Storage, limitations and next decision
 
-Persistent outputs, run logs, screenshots, generated fixtures, WSL simulator cache and temporary storage used for this continuation are under D:. One earlier initial QEMU run recorded an automatically generated flash file under `C:\Users\fatiha\AppData\Local\Temp`; it was not used as a project workspace, and later runs explicitly redirected QEMU temp to D:. Do not recreate or rely on the old C: workspace. The initial XTCH/CBZ path errors are preserved and clearly marked setup-only.
+Persistent outputs, run logs, screenshots, generated fixtures, WSL simulator cache and temporary storage used for this continuation are under D:. One earlier initial QEMU run recorded an automatically generated flash file under `<redacted-local-path>`; it was not used as a project workspace, and later runs explicitly redirected QEMU temp to D:. Do not recreate or rely on the old C: workspace. The initial XTCH/CBZ path errors are preserved and clearly marked setup-only.
 
 No source optimization or firmware rebuild is justified by the matched results: the app’s page output is pixel-identical and its timing tracks the previous Nooir build. The concrete polish issue to revisit is the persistent CBZ prefetch-progress strip; typography and cover judgements need a representative, rights-cleared commercial-quality fixture before UI changes. To resume, prioritize (1) a reproducible Classic simulator capability definition in the host-only build config, without changing the Classic hardware profile; (2) capture Nooir Lite/Spine/Settings/USB/Pro light screens with a reachable control route; (3) instrument 400-book selection/pagination/thumbnails and separate storage/decode/display costs; and (4) physical Pro and Classic validation only after a board-matched backup and independently tested recovery route. No physical firmware was flashed, no release was made, and no S3 app source or BIN was changed in this continuation.

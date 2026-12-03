@@ -1,0 +1,96 @@
+name: Folio Nooir S3 cloud validation
+
+on:
+  push:
+    branches: [codex/nooir-crosspoint-hardware-foundation-feasibility-20261127]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ctest:
+    name: S3 applicable host CTest suite
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+
+      - name: Install host build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build build-essential pkg-config libsdl2-dev libssl-dev
+
+      - name: Configure CTest
+        run: cmake -S test -B build/test -G Ninja -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build CTest targets
+        run: cmake --build build/test --parallel 2
+
+      - name: Run CTest
+        run: ctest --test-dir build/test --output-on-failure --parallel 2
+
+      - name: Preserve CTest evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: s3-ctest-${{ github.sha }}
+          path: |
+            build/test/Testing/Temporary/LastTest.log
+            build/test/Testing/Temporary/CTestCostData.txt
+          if-no-files-found: warn
+          retention-days: 30
+
+  classic-sdl2:
+    name: X4 Classic SDL2 host simulator
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12.14'
+
+      - name: Install SDL2 host dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config libsdl2-dev libssl-dev xvfb xauth
+
+      - name: Install pinned Python build tools
+        run: |
+          python -m pip install --disable-pip-version-check pioarduino==6.2.0.post1 semantic-version==2.10.0
+          python -m pip check
+          python -c 'import platformio, semantic_version; assert platformio.__version__ == "6.2.0.post1"; assert semantic_version.__version__ == "2.10.0"'
+
+      - name: Build Classic SDL2 simulator
+        run: |
+          set -o pipefail
+          python -m platformio run --environment simulator_nooir167_x4classic --jobs 2 2>&1 | tee classic-sdl2-build.log
+          test -x .pio/build/simulator_nooir167_x4classic/program
+
+      - name: Run scripted Classic button smoke and capture screens
+        run: |
+          set -euo pipefail
+          mkdir -p .cloud/evidence/classic-sdl2
+          CROSSPOINT_SIM_INPUT_SCRIPT='900:DOWN;1300:ENTER;3000:DOWN;3600:ESCAPE;5000:QUIT' \
+          CROSSPOINT_SIM_SCREENSHOTS='2600:.cloud/evidence/classic-sdl2/navigation.bmp;4400:.cloud/evidence/classic-sdl2/home.bmp' \
+            timeout 20s xvfb-run -a .pio/build/simulator_nooir167_x4classic/program 2>&1 | tee classic-sdl2-smoke.log
+          test -s .cloud/evidence/classic-sdl2/navigation.bmp
+          test -s .cloud/evidence/classic-sdl2/home.bmp
+          sha256sum .pio/build/simulator_nooir167_x4classic/program .cloud/evidence/classic-sdl2/*.bmp | tee classic-sdl2-evidence.sha256
+
+      - name: Preserve SDL2 logs and screenshots
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: s3-classic-sdl2-${{ github.sha }}
+          path: |
+            classic-sdl2-build.log
+            classic-sdl2-smoke.log
+            classic-sdl2-evidence.sha256
+            .cloud/evidence/classic-sdl2/*.bmp
+          if-no-files-found: warn
+          retention-days: 30

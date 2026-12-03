@@ -2,7 +2,7 @@
 
 ## Current checkpoint — candidate-03 native font integration (2026-12-02)
 
-**State: ACTIVE.** Authoritative source checkout: `D:\fatiha\side\_worktrees\nooir-hardware-foundation-feasibility-20261127`, branch `codex/nooir-crosspoint-hardware-foundation-feasibility-20261127`, base `a813188726288d2efb28e78e099cd5c49eae55aa`. The pinned D: PlatformIO Core 6.2.0.post1 wrapper was verified and both BLE-enabled profiles built successfully. Exact BIN/ELF/log hashes and resource usage are at the top of `PORT_HANDOFF.md`; all candidate-01/02 BIN/ELF pairs remain unchanged.
+**State: ACTIVE.** Authoritative source checkout: `<redacted-local-path>`, branch `codex/nooir-crosspoint-hardware-foundation-feasibility-20261127`, base `a813188726288d2efb28e78e099cd5c49eae55aa`. The pinned D: PlatformIO Core 6.2.0.post1 wrapper was verified and both BLE-enabled profiles built successfully. Exact BIN/ELF/log hashes and resource usage are at the top of `PORT_HANDOFF.md`; all candidate-01/02 BIN/ELF pairs remain unchanged.
 
 Native TTF/static OTF support is now wired through S3-gated SD family discovery, lazy Reader font loading, streamed `HalFile` access, FreeInk `FtFont`/`FontChain`, the existing runtime `EpdFontFamily` registration, and the existing font-owner release path. `.cpfont` still takes precedence when both forms share a family; built-in fallback remains available. The file limit is 24 MiB, the shared glyph workspace is 16 KiB, and GSUB/GPOS budgets are 64/128 KiB. PSRAM allocation now retries internal memory only after rechecking the 24 KiB internal reserve and largest block. Focused adapter/policy validation passed 9/9.
 
@@ -14,11 +14,11 @@ The shared 1.6.8 `ReaderSettingsDrawerModel` is currently only in its separate d
 
 ## Earlier checkpoint — candidate-01 renderer adapter (2026-12-02)
 
-**State: ACTIVE.** Authoritative source checkout: `D:\fatiha\side\_worktrees\nooir-hardware-foundation-feasibility-20261127`, branch `codex/nooir-crosspoint-hardware-foundation-feasibility-20261127`, base source revision before this implementation `a813188726288d2efb28e78e099cd5c49eae55aa`. The D: PlatformIO Core 6.2.0.post1 wrapper and `semantic_version` are available; retain its pinned package home and do not switch to the separate Core 6.1.19 installation.
+**State: ACTIVE.** Authoritative source checkout: `<redacted-local-path>`, branch `codex/nooir-crosspoint-hardware-foundation-feasibility-20261127`, base source revision before this implementation `a813188726288d2efb28e78e099cd5c49eae55aa`. The D: PlatformIO Core 6.2.0.post1 wrapper and `semantic_version` are available; retain its pinned package home and do not switch to the separate Core 6.1.19 installation.
 
 The FreeInk renderer adapter supports a `FontChain` and passed the focused EpdFont/allocator policy group 8/8. `FreeInkFontMemory` configures a reserve-aware FreeType allocator before `FtFont` initialization in both device profiles. This is partial native-font integration: current Nooir registry/reader selection still loads `.cpfont`; no `FtFont` is instantiated in the application. Discovery, file/EPUB loaders, glyph caching, UI fallback and native-font visual/performance behavior remain unimplemented or unverified.
 
-Fresh BLE-enabled candidate pairs are preserved under `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\milestones\s3-font-psram-20261202\candidate-01\`. The top of `PORT_HANDOFF.md` contains their exact BIN/ELF hashes and memory reports; build logs are in `...\logs\s3-font-psram-20261202\`. The prior Dec 1 pairs were re-hashed and remain unchanged. Both current builds are app-only, marked `NOT FOR FLASHING`, and have not been run in eink-qemu or SDL2. No physical device was flashed.
+Fresh BLE-enabled candidate pairs are preserved under `<redacted-local-path>`. The top of `PORT_HANDOFF.md` contains their exact BIN/ELF hashes and memory reports; build logs are in `...\logs\s3-font-psram-20261202\`. The prior Dec 1 pairs were re-hashed and remain unchanged. Both current builds are app-only, marked `NOT FOR FLASHING`, and have not been run in eink-qemu or SDL2. No physical device was flashed.
 
 Continue with bounded native-font loading through existing SD font family and renderer ownership paths, retaining cpfont and built-in fallback. Do not create a parallel font settings model. Pro touch drawer integration remains dependent on the shared original-X4 1.6.8 `ReaderSettingsDrawerModel`; Classic remains button-only. Firmware update/recovery safeguards remain enabled, and physical backup/recovery is still a prerequisite to any separately approved device write.
 
@@ -28,26 +28,26 @@ Earlier notes below are historical and remain intact.
 
 ## Authoritative project state
 
-- Workspace: `D:\fatiha\side\_worktrees\nooir-s3-167-upgrade-20261124`
+- Workspace: `<redacted-local-path>`
 - Branch: `codex/nooir-x4pro-x4classic-s3-port-v1.6.7-20261124`
 - Base HEAD for this docs-only continuation: `315840fdb4b22ef3709a317f75f98703f2ae407d`
-- D: output/evidence roots remain `D:\p\run3`, `D:\p\run4`, and `D:\p\run5`; all preserved. The generated build cache at `D:\fatiha\side\_builds\nooir-s3-v1.6.7-20261124\build-cache` is untracked and must be preserved/excluded.
+- D: output/evidence roots remain `<redacted-local-path>`, `<redacted-local-path>`, and `<redacted-local-path>`; all preserved. The generated build cache at `<redacted-local-path>` is untracked and must be preserved/excluded.
 - Current worktree before this continuation had no tracked source diff. The only untracked item was the cache. Keep any unrelated workspace/release, Web Emulator, Status Bar, and MihonNooir files out of this branch.
 
 ## Certified run3 artifact checkpoint (preserve unchanged)
 
 | Device | BIN SHA-256 | ELF SHA-256 | Output |
 |---|---|---|---|
-| X4 Pro | `03dfc9e157df4d18adb864d87e2bc5a05df34c76e5e77a2304e166f156ba6002` | `3364471f3d65a2a745221a7a31dcae865f1751ed7f166c0c3af849434ce7bb8d` | `D:\p\run3\artifacts\FolioNooir_1.6.7-X4Pro-Experimental.{bin,elf}` |
-| X4 Classic | `9fdee5dbd9c5fe9d3bd355627cd74773e71f3ab564d56b2aa39894e7df86ff6b` | `3bc85fdf23f04f9df6d047a42b1509b477f3ec5b4a46aea94b74ddcde12354a7` | `D:\p\run3\artifacts\FolioNooir_1.6.7-X4Classic-Experimental.{bin,elf}` |
+| X4 Pro | `03dfc9e157df4d18adb864d87e2bc5a05df34c76e5e77a2304e166f156ba6002` | `3364471f3d65a2a745221a7a31dcae865f1751ed7f166c0c3af849434ce7bb8d` | `<redacted-local-path>,elf}` |
+| X4 Classic | `9fdee5dbd9c5fe9d3bd355627cd74773e71f3ab564d56b2aa39894e7df86ff6b` | `3bc85fdf23f04f9df6d047a42b1509b477f3ec5b4a46aea94b74ddcde12354a7` | `<redacted-local-path>,elf}` |
 
 Both builds previously succeeded with PlatformIO 6.1.19, Espressif32 55.03.37, Arduino-ESP32 3.3.7 / ESP-IDF 5.5.2, Xtensa 14.2.0+20251107, 16 MiB DIO flash, 8 MiB OPI PSRAM and the v1.6.6 partition CSV. This continuation re-hashed all four files; hashes matched. No rebuild or overwrite occurred. These are app-only experimental images, not cleared for physical flashing.
 
 ## Verified software evidence — do not repeat without a reason
 
-- Exact Pro run3 BIN in eink-qemu 0.9.2, machine `x4pro`, panel `uc8279-68`, known 50,000 ms virtual Power-hold workaround: Reader flow passed 30/30; separate cold QEMU process reopened saved progress and passed 14/14. Exact logs, metrics, screenshots and hashes are in `D:\p\run4\qemu\pro-run3-reader-reopen-fast` and `...\pro-run3-progress-reopen-after-cold-boot`. The older 27/27 is historical and refers to an earlier BIN.
+- Exact Pro run3 BIN in eink-qemu 0.9.2, machine `x4pro`, panel `uc8279-68`, known 50,000 ms virtual Power-hold workaround: Reader flow passed 30/30; separate cold QEMU process reopened saved progress and passed 14/14. Exact logs, metrics, screenshots and hashes are in `<redacted-local-path>` and `...\pro-run3-progress-reopen-after-cold-boot`. The older 27/27 is historical and refers to an earlier BIN.
 - Run3 QEMU measured Reader page-render median 1,323 ms (samples 2,132/1,310/1,323), BW median 44 ms, 23 panel refreshes in 12,257 ms; QEMU showed about 7.69 MiB allocatable SPIRAM and zero corrupt blocks. These are QEMU baselines, not physical throughput or PSRAM training. Internal heap minima and stack high-water marks were not recorded as comparable baseline metrics.
-- USB Drive host harness passed against the activity control flow on 2026-11-26; preserved at `D:\p\run5\logs\usb-drive-activity-host-20261126-final.log`, SHA-256 `4e065e8ea0eb08c44c8b9e571a2e8ca201a51bde095cfc93881fbbb8e41effd0`. It uses stubs and does not test S3 execution, TinyUSB, host transfers, or real SDMMC ownership.
+- USB Drive host harness passed against the activity control flow on 2026-11-26; preserved at `<redacted-local-path>`, SHA-256 `4e065e8ea0eb08c44c8b9e571a2e8ca201a51bde095cfc93881fbbb8e41effd0`. It uses stubs and does not test S3 execution, TinyUSB, host transfers, or real SDMMC ownership.
 - Classic SDL2 host simulator earlier passed Home/Library, EPUB open, page navigation, Reader exit, and progress-write flow. It is not the Classic S3 BIN; there is no Classic QEMU. No Classic retest was run.
 - No physical testing, firmware writes, QEMU reruns, Classic simulator reruns, or firmware builds were performed in this continuation.
 
@@ -86,7 +86,7 @@ No merge, public release, deployment, physical write, or unrelated project work 
 
 ## 2026-11-27 continuation — hardware-foundation feasibility
 
-Current isolated D: branch: `codex/nooir-crosspoint-hardware-foundation-feasibility-20261127`, base `02d8080d7e6c66dc687071438df5994df9c8f8dc`; candidate SDK pin `de19f154ef0963879592f3baf6da68606122797c`. No app source changed. Two candidate S3 builds and the Pro QEMU Reader/persistence session are preserved. The full review is in `docs/HARDWARE_FOUNDATION_FEASIBILITY_2026-11-27.md`; raw outputs stay under `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127`.
+Current isolated D: branch: `codex/nooir-crosspoint-hardware-foundation-feasibility-20261127`, base `02d8080d7e6c66dc687071438df5994df9c8f8dc`; candidate SDK pin `de19f154ef0963879592f3baf6da68606122797c`. No app source changed. Two candidate S3 builds and the Pro QEMU Reader/persistence session are preserved. The full review is in `docs/HARDWARE_FOUNDATION_FEASIBILITY_2026-11-27.md`; raw outputs stay under `<redacted-local-path>`.
 
 ### Next work, in priority order
 
@@ -103,15 +103,15 @@ The latest test does not justify claiming performance parity or a finished/polis
 
 The Pro QEMU review is extended with a generated EPUB, a 400-file EPUB folder listing, and two-page XTC, XTCH and CBZ smoke tests on the exact preserved candidate Pro image. See `docs/HARDWARE_FOUNDATION_FEASIBILITY_2026-11-27.md` and the D:-only `evidence-index.json` for raw serial logs, screenshots, heaps and hashes. These are emulator results only; CBZ shows a visible next-page cache progress strip.
 
-The prior Classic SDL2 button-navigation pass and screenshots remain host-only. A current-source WSL simulator build was attempted using D:-hosted caches but failed after 18m42s because `FREEINK_CAP_USB_MSC` is undefined for the simulator target. The failed build log is preserved at `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\evidence\full-ux-validation-20261127\logs\classic-simulator-build-attempt02.log`. No source workaround, app build, device flash, or physical test occurred.
+The prior Classic SDL2 button-navigation pass and screenshots remain host-only. A current-source WSL simulator build was attempted using D:-hosted caches but failed after 18m42s because `FREEINK_CAP_USB_MSC` is undefined for the simulator target. The failed build log is preserved at `<redacted-local-path>`. No source workaround, app build, device flash, or physical test occurred.
 
 The matched QEMU 20-turn comparison shows candidate Nooir at the original Nooir timing level, with no meaningful speedup. The outstanding work is the missing screen-mode review, book-selection/pagination/thumbnail timing, storage/decode/display attribution, current host simulator configuration, and all physical bring-up/recovery checks. Keep the 16 MiB QEMU image emulator-only.
 
 ## 2026-12-01 active continuation — priority order
 
-Authoritative workspace remains `D:\fatiha\side\_worktrees\nooir-hardware-foundation-feasibility-20261127` (`D:\ns3`), branch `codex/nooir-crosspoint-hardware-foundation-feasibility-20261127`, source base `04bda759eb0fa67fd05e41bd59752c9c4c87aafc`, SDK base `de19f154ef0963879592f3baf6da68606122797c`. The worktree is intentionally dirty; preserve uncommitted SDK USB/Nearby changes and simulator launchers, and do not clean it.
+Authoritative workspace remains `<redacted-local-path>` (`D:\ns3`), branch `codex/nooir-crosspoint-hardware-foundation-feasibility-20261127`, source base `04bda759eb0fa67fd05e41bd59752c9c4c87aafc`, SDK base `de19f154ef0963879592f3baf6da68606122797c`. The worktree is intentionally dirty; preserve uncommitted SDK USB/Nearby changes and simulator launchers, and do not clean it.
 
-The BLE-enabled Pro/Classic BIN/ELF pair paths and hashes are recorded in `PORT_HANDOFF.md`. They predate the new S3 transient-memory policy. The latest focused host checks are preserved under `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\milestones\s3-capability-20261201\logs\priority1-20261201`.
+The BLE-enabled Pro/Classic BIN/ELF pair paths and hashes are recorded in `PORT_HANDOFF.md`. They predate the new S3 transient-memory policy. The latest focused host checks are preserved under `<redacted-local-path>`.
 
 ### Continuation order
 
@@ -158,19 +158,19 @@ Added a pure, allocation-free edge-swipe classifier in `src/activities/reader/Re
 
 ### 2026-12-01 reserve-gate correction and validation
 
-The cpfont PSRAM path now requires both external-memory headroom and the 24 KiB internal Reader reserve. It also calls the existing Reader allocation-admission hook with no internal contiguous allocation request before using PSRAM, so the memory-policy tier does not bypass render safety gates. A combined focused CMake run passed **7/7** policy and drawer tests. The log is `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\logs\priority1-20261201\s3-memory-and-drawer-focused-test-02.log`, SHA-256 `3e416b9c2a0c60131f5c193c0eac48fa543a0a4c65bfdab63e2d146a76588316`. This validates pure policy and gesture logic only; the `BOARD_HAS_PSRAM` firmware allocator branch remains uncompiled because the only local PlatformIO Core is 6.1.19 and missing `semantic_version`.
+The cpfont PSRAM path now requires both external-memory headroom and the 24 KiB internal Reader reserve. It also calls the existing Reader allocation-admission hook with no internal contiguous allocation request before using PSRAM, so the memory-policy tier does not bypass render safety gates. A combined focused CMake run passed **7/7** policy and drawer tests. The log is `<redacted-local-path>`, SHA-256 `3e416b9c2a0c60131f5c193c0eac48fa543a0a4c65bfdab63e2d146a76588316`. This validates pure policy and gesture logic only; the `BOARD_HAS_PSRAM` firmware allocator branch remains uncompiled because the only local PlatformIO Core is 6.1.19 and missing `semantic_version`.
 
 ### Drawer adapter portability re-run
 
-After switching the new header to standard fixed-width integer names and adding final newlines, the focused `ReaderDrawerGesture` target rebuilt and passed 4/4 again. Log: `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\logs\priority1-20261201\s3-pro-drawer-gesture-final-test-03.log`; SHA-256 `b9495f7902d63f4fa2c37246c9ecc82673234c79209b3f618703af5764b1429d`. No gesture behavior changed in this cleanup.
+After switching the new header to standard fixed-width integer names and adding final newlines, the focused `ReaderDrawerGesture` target rebuilt and passed 4/4 again. Log: `<redacted-local-path>`; SHA-256 `b9495f7902d63f4fa2c37246c9ecc82673234c79209b3f618703af5764b1429d`. No gesture behavior changed in this cleanup.
 
 ### Native font raster bridge groundwork
 
-`src/util/S3RasterGlyphAdapter.h` adds an allocation-free conversion from FreeInkFont-style 8-bit glyph coverage to the existing packed 2-bit `EpdFont` bitmap order. It bounds dimensions to `EpdGlyph` limits, validates caller-owned capacity before writing, and leaves the current `.cpfont` renderer untouched. Combined focused tests passed **10/10** (three memory-policy, four drawer-policy, three raster packing tests). Log: `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\logs\priority1-20261201\s3-font-gesture-memory-tests-04.log`; SHA-256 `f7087444caebf788c12aa60c983637654fccaab559b4493137558d286fecd7cd`. This helper is not yet called by `GfxRenderer` and does not implement TTF/OTF discovery, embedded-font decoding, layout metrics, fallback, or a glyph cache. No firmware build or font timing measurement was made.
+`src/util/S3RasterGlyphAdapter.h` adds an allocation-free conversion from FreeInkFont-style 8-bit glyph coverage to the existing packed 2-bit `EpdFont` bitmap order. It bounds dimensions to `EpdGlyph` limits, validates caller-owned capacity before writing, and leaves the current `.cpfont` renderer untouched. Combined focused tests passed **10/10** (three memory-policy, four drawer-policy, three raster packing tests). Log: `<redacted-local-path>`; SHA-256 `f7087444caebf788c12aa60c983637654fccaab559b4493137558d286fecd7cd`. This helper is not yet called by `GfxRenderer` and does not implement TTF/OTF discovery, embedded-font decoding, layout metrics, fallback, or a glyph cache. No firmware build or font timing measurement was made.
 
 
 ## 2026-12-01 handoff — FreeInk render-path bridge
 
-D: Core 6.2.0.post1 PlatformIO environment has been restored with semantic_version in the pinned Python/home; wrapper: `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\tooling\platformio\run-pio-core-6.2.ps1`. No firmware build was attempted. A native font adapter is connected to EpdFont/GfxRenderer callbacks and passed its 3 focused host tests. Next: add a lifetime-safe FreeInk font owner/loader and family discovery/selection, embedded EPUB font handling and UI fallback; keep cpfont as fallback. Then compile both profiles with the pinned wrapper and collect flash/IRAM/DIRAM/internal heap/largest-block/PSRAM data.
+D: Core 6.2.0.post1 PlatformIO environment has been restored with semantic_version in the pinned Python/home; wrapper: `<redacted-local-path>`. No firmware build was attempted. A native font adapter is connected to EpdFont/GfxRenderer callbacks and passed its 3 focused host tests. Next: add a lifetime-safe FreeInk font owner/loader and family discovery/selection, embedded EPUB font handling and UI fallback; keep cpfont as fallback. Then compile both profiles with the pinned wrapper and collect flash/IRAM/DIRAM/internal heap/largest-block/PSRAM data.
 
 For Pro touch, wait for the shared 1.6.8 ReaderSettingsDrawerModel before wiring edge gestures to the Reader. The current classifier alone does not implement a drawer. Preserve Classic touchless. Uncommitted USB MSC/exporter/launcher changes are separate local work and were not in the font commit.

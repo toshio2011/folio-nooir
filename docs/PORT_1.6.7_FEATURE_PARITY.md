@@ -13,7 +13,7 @@ Do not infer simulator or device success from compilation. Candidate-03 has not 
 
 ---
 
-**Status: PAUSED — end-of-day checkpoint 2026-11-25.** Both corrected v1.6.7 X4 Pro and X4 Classic ESP32-S3 builds succeeded from base commit 91e1fac80375bf568558b5684f8245e2ab46caa5 plus the local source diff affecting three tracked files recorded in the handoff. The source files are present in remote checkpoint commit 375173cfd4e6d721a8406562ae3bdcc0dc641b77. Their fresh app-only BIN/ELF pairs are preserved under D:\p\run3\artifacts. No QEMU or SDL2 runtime test was repeated against the new pairs. Earlier Pro QEMU 27/27 and 30/30, Classic SDL2, and USB host-harness results remain tied to older source/artifacts. Physical validation remains open. Reference revisions: CrossPoint Reader 92e8714a332c2c1903ea93290cf0b9b4f6f6697c with FreeInk SDK 995d9bd523b9c45b18710bca17a3158ce724a7f4; CrossInk 9914146eeae7b46b300f475a16c32426fc02ec1f with FreeInk SDK 699370183fa3a0e33c9cb83a36f701bbb6022095.
+**Status: PAUSED — end-of-day checkpoint 2026-11-25.** Both corrected v1.6.7 X4 Pro and X4 Classic ESP32-S3 builds succeeded from base commit 91e1fac80375bf568558b5684f8245e2ab46caa5 plus the local source diff affecting three tracked files recorded in the handoff. The source files are present in remote checkpoint commit 375173cfd4e6d721a8406562ae3bdcc0dc641b77. Their fresh app-only BIN/ELF pairs are preserved under <redacted-local-path> No QEMU or SDL2 runtime test was repeated against the new pairs. Earlier Pro QEMU 27/27 and 30/30, Classic SDL2, and USB host-harness results remain tied to older source/artifacts. Physical validation remains open. Reference revisions: CrossPoint Reader 92e8714a332c2c1903ea93290cf0b9b4f6f6697c with FreeInk SDK 995d9bd523b9c45b18710bca17a3158ce724a7f4; CrossInk 9914146eeae7b46b300f475a16c32426fc02ec1f with FreeInk SDK 699370183fa3a0e33c9cb83a36f701bbb6022095.
 
 | Model / capability | CrossPoint reference | CrossInk reference | Folio Nooir 1.6.7 S3 status / evidence |
 |---|---|---|---|
@@ -98,9 +98,9 @@ The current feature-parity source is committed at source baseline 325f3ac8dc0bfc
 
 ## 2026-11-25 final end-of-day checkpoint — PAUSED
 
-This checkpoint supersedes earlier wording that treated the prior clean source commit as the current working tree. At checkpoint start, source HEAD was 82a669ba69475709dc21621c447620ca8e801055 and matched origin. The local tree contains an unfinished, uncompiled font-release helper in src/SdCardFontSystem.cpp and src/SdCardFontSystem.h; the MappedInputManager::consumePowerGesture call remains unresolved. The source diff is preserved locally and at D:\p\run2\handover\pending-usb-font-storage-fix-20261125.patch (SHA-256 52305c0025bed8cd20d3a74c3b555ce1dbdf54e54f3a42389223cd9cba107030), excluded from the docs checkpoint commit. A generated build cache is also untracked and excluded.
+This checkpoint supersedes earlier wording that treated the prior clean source commit as the current working tree. At checkpoint start, source HEAD was 82a669ba69475709dc21621c447620ca8e801055 and matched origin. The local tree contains an unfinished, uncompiled font-release helper in src/SdCardFontSystem.cpp and src/SdCardFontSystem.h; the MappedInputManager::consumePowerGesture call remains unresolved. The source diff is preserved locally and at <redacted-local-path> (SHA-256 52305c0025bed8cd20d3a74c3b555ce1dbdf54e54f3a42389223cd9cba107030), excluded from the docs checkpoint commit. A generated build cache is also untracked and excluded.
 
-No build/test process was active. No tests, builds, simulators or emulator runs were started for this closeout. The last Pro and Classic builds failed on those two API calls and produced no BIN/ELF. Their logs and partial outputs remain under D:\p\run2. The 2026-11-24 Pro and Classic experimental BIN/ELF pairs remain unchanged and are the last successful firmware builds; they predate current feature-parity source.
+No build/test process was active. No tests, builds, simulators or emulator runs were started for this closeout. The last Pro and Classic builds failed on those two API calls and produced no BIN/ELF. Their logs and partial outputs remain under <redacted-local-path> The 2026-11-24 Pro and Classic experimental BIN/ELF pairs remain unchanged and are the last successful firmware builds; they predate current feature-parity source.
 
 | Area | Status at pause |
 |---|---|
@@ -168,7 +168,7 @@ This dated checkpoint supersedes earlier statements that the run3 Pro BIN had no
 
 | Feature | Implementation and verified evidence | Open work |
 |---|---|---|
-| USB Drive / MSC, Pro and Classic | Shared activity compiled in both S3 builds. New host harness passed for activity transition order, font-release request ordering, preparation-render wait, Power/Back/Home exit, timeouts, eject/disconnect and idempotent teardown. Log: D:\p\run5\logs\usb-drive-activity-host-20261126-final.log. | Harness stubs hardware/font manager internals; no S3 BIN, TinyUSB enumeration, host transfer, real cache release, SDMMC ownership or recovery was tested. |
+| USB Drive / MSC, Pro and Classic | Shared activity compiled in both S3 builds. New host harness passed for activity transition order, font-release request ordering, preparation-render wait, Power/Back/Home exit, timeouts, eject/disconnect and idempotent teardown. Log: <redacted-local-path> | Harness stubs hardware/font manager internals; no S3 BIN, TinyUSB enumeration, host transfer, real cache release, SDMMC ownership or recovery was tested. |
 | X4 Pro touch and gestures | Pro routes exist. Native QEMU run3 covers app/library/Reader behavior with scripted emulator input. | No GT911 or capacitive button execution, physical touch/swipe, gesture-zone tuning or rotation. |
 | X4 Pro frontlight and warmth | Pro-specific controls and sleep/wake hooks compile. | LED channels, warmth, persistence through real power loss, sleep/USB/Wi-Fi transitions and current draw need hardware. |
 | X4 Classic buttons and shortcuts | Separate touch-disabled profile and shortcuts compile. | Earlier SDL2 used host keyboard events; physical buttons/GPIO/polarity/long press/panel behavior are untested. |
@@ -180,7 +180,7 @@ This dated checkpoint supersedes earlier statements that the run3 Pro BIN had no
 
 ### Latest software evidence
 
-- Pro run3 BIN, matching ELF, X4 Pro QEMU machine, 30/30 steps: startup, Pro profile, display, virtual SD, Home/Library, EPUB open, page navigation, exit and progress save. Evidence: D:\p\run4\qemu\pro-run3-reader-reopen-fast.
+- Pro run3 BIN, matching ELF, X4 Pro QEMU machine, 30/30 steps: startup, Pro profile, display, virtual SD, Home/Library, EPUB open, page navigation, exit and progress save. Evidence: <redacted-local-path>
 - A second separate Pro QEMU process reopened the saved page from a copy of the first virtual SD and passed 14/14 steps. Reader screenshot SHA-256 matches the first run exactly. This verifies persistence across emulator processes for this BIN.
 - Classic SDL2 checkpoint remains host-simulator-only and was not rerun. Earlier it passed Home/Library, EPUB open, forward/back, Reader exit and persistence writes; it does not execute the Classic BIN. No Classic QEMU exists.
 - No physical X4 Pro or X4 Classic validation occurred. Builds, Pro QEMU, Classic SDL2 and host USB harness are separate evidence classes.
@@ -254,7 +254,7 @@ The evidence review distinguishes original BINs, new app-only candidate BINs, ca
 
 ## 2026-11-27 full UX validation addendum
 
-The Pro candidate QEMU evidence now includes a 400-EPUB file-list screen and two-page smoke tests for XTC 1-bit, XTCH 2-bit and CBZ, in addition to EPUB Reader/exit/progress. The list display does not verify scroll/pagination or 400-cover loading. The CBZ first-page screenshot shows a prefetch progress strip; its look-ahead cache takes roughly two seconds per page in the generated fixture. Full logs, screenshots, heap captures and artifact hashes are indexed in `docs/HARDWARE_FOUNDATION_FEASIBILITY_2026-11-27.md` and `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\evidence\full-ux-validation-20261127\evidence-index.json`.
+The Pro candidate QEMU evidence now includes a 400-EPUB file-list screen and two-page smoke tests for XTC 1-bit, XTCH 2-bit and CBZ, in addition to EPUB Reader/exit/progress. The list display does not verify scroll/pagination or 400-cover loading. The CBZ first-page screenshot shows a prefetch progress strip; its look-ahead cache takes roughly two seconds per page in the generated fixture. Full logs, screenshots, heap captures and artifact hashes are indexed in `docs/HARDWARE_FOUNDATION_FEASIBILITY_2026-11-27.md` and `<redacted-local-path>`.
 
 A current-source Classic SDL2 compile attempt on the isolated WSL toolchain failed because the simulator target omits `FREEINK_CAP_USB_MSC`. This is a host-simulator configuration blocker; no app code was changed. The earlier button-driven SDL2 EPUB replay remains a host-only pass, not execution of the Classic S3 BIN. No physical hardware or real USB/SDMMC/panel behavior is verified.
 
@@ -307,7 +307,7 @@ The cpfont bitmap PSRAM admission now checks the 24 KiB internal Reader reserve 
 
 ### Native font raster bridge groundwork
 
-`src/util/S3RasterGlyphAdapter.h` adds an allocation-free conversion from FreeInkFont-style 8-bit glyph coverage to the existing packed 2-bit `EpdFont` bitmap order. It bounds dimensions to `EpdGlyph` limits, validates caller-owned capacity before writing, and leaves the current `.cpfont` renderer untouched. Combined focused tests passed **10/10** (three memory-policy, four drawer-policy, three raster packing tests). Log: `D:\fatiha\side\_builds\nooir-hardware-foundation-20261127\logs\priority1-20261201\s3-font-gesture-memory-tests-04.log`; SHA-256 `f7087444caebf788c12aa60c983637654fccaab559b4493137558d286fecd7cd`. This helper is not yet called by `GfxRenderer` and does not implement TTF/OTF discovery, embedded-font decoding, layout metrics, fallback, or a glyph cache. No firmware build or font timing measurement was made.
+`src/util/S3RasterGlyphAdapter.h` adds an allocation-free conversion from FreeInkFont-style 8-bit glyph coverage to the existing packed 2-bit `EpdFont` bitmap order. It bounds dimensions to `EpdGlyph` limits, validates caller-owned capacity before writing, and leaves the current `.cpfont` renderer untouched. Combined focused tests passed **10/10** (three memory-policy, four drawer-policy, three raster packing tests). Log: `<redacted-local-path>`; SHA-256 `f7087444caebf788c12aa60c983637654fccaab559b4493137558d286fecd7cd`. This helper is not yet called by `GfxRenderer` and does not implement TTF/OTF discovery, embedded-font decoding, layout metrics, fallback, or a glyph cache. No firmware build or font timing measurement was made.
 
 
 ## 2026-12-01 feature status update

@@ -238,7 +238,7 @@
       "environment": "simulator_nooir167_x4classic",
       "duration_seconds": 1122.73,
       "error": "NetworkModeSelectionActivity.cpp:12:33: FREEINK_CAP_USB_MSC undefined for simulator target",
-      "log": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\evidence\\full-ux-validation-20261127\\logs\\classic-simulator-build-attempt02.log",
+      "log": "<redacted-local-path>",
       "source_modified": false
     }
   },
@@ -1205,7 +1205,7 @@
       "status": "FAILED",
       "duration_seconds": 1122.73,
       "first_error": "NetworkModeSelectionActivity.cpp:12:33: FREEINK_CAP_USB_MSC undefined for simulator target",
-      "log": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\evidence\\full-ux-validation-20261127\\logs\\classic-simulator-build-attempt02.log",
+      "log": "<redacted-local-path>",
       "runtime_replay_performed": false,
       "application_source_modified": false
     }
@@ -1646,7 +1646,7 @@
     }
   },
   "checkpoint_2026_11_24": {
-    "workspace": "D:\\fatiha\\side\\_worktrees\\nooir-s3-167-upgrade-20261124",
+    "workspace": "<redacted-local-path>",
     "branch": "codex/nooir-x4pro-x4classic-s3-port-v1.6.7-20261124",
     "source_checkpoint_commit": "be3f218988ca3e874d68f6d777165be3c521fac4",
     "status": "PAUSED — end-of-day checkpoint; source changes not build-certified",
@@ -1703,7 +1703,7 @@
   },
   "checkpoint_2026_11_25": {
     "date": "2026-11-25",
-    "workspace": "D:\\fatiha\\side\\_worktrees\\nooir-s3-167-upgrade-20261124",
+    "workspace": "<redacted-local-path>",
     "branch": "codex/nooir-x4pro-x4classic-s3-port-v1.6.7-20261124",
     "source_head_at_checkpoint_start": "dc123febde5ab7393d64a83aa3fdf500d5f89316",
     "status": "PAUSED — end-of-day checkpoint; resume tomorrow. Current feature-parity source is not firmware-build-certified.",
@@ -1733,29 +1733,29 @@
       "pro_elf_sha256": "8a123c4a2c636585214af964bcb03abc90f60db1db28e87b12a1e1475200adcb",
       "classic_bin_sha256": "c4bf429556c15d1eccc92343352395f3dc36e90634569a17258f48fa4fc9cb10",
       "classic_elf_sha256": "564b1e53a916f7d1aceba1faae6a0b1697f06b21b5b05eb2467b8541ad5480c7",
-      "artifact_root": "D:\\fatiha\\side\\_builds\\nooir-s3-v1.6.7-20261124\\artifacts",
+      "artifact_root": "<redacted-local-path>",
       "no_new_artifacts": true,
       "pro_bin_sha256": "3e47ba8ce10901e5a037ecfcd75443615707882e7d2c32856949ba341868d7d5",
       "unchanged": true
     },
     "latest_build_attempt": {
-      "core": "D:\\p\\core",
+      "core": "<redacted-local-path>",
       "prior_attempts": [
-        "Stale .pio-link dependencies resolved migration-archive libraries and failed with USBMSC/USB undeclared; logs remain in D:\\fatiha\\side\\_builds\\nooir-s3-v1.6.7-20261125-prebuilt-msc\\logs.",
-        "Fresh libdeps reused an isolated core missing generated sdkconfig.h; logs remain in D:\\fatiha\\side\\_builds\\nooir-s3-v1.6.7-20261125-prebuilt-msc-freshlibdeps\\logs.",
+        "Stale .pio-link dependencies resolved migration-archive libraries and failed with USBMSC/USB undeclared; logs remain in <redacted-local-path>",
+        "Fresh libdeps reused an isolated core missing generated sdkconfig.h; logs remain in <redacted-local-path>",
         "Clean core at a long path failed with Windows WinError 206; partial output remains in the clean-core attempt directory.",
         "Fresh short-path core built the prebuilt TinyUSB configuration and reached application code before the StorageLock error."
       ],
       "target": "X4 Pro / nooir167_x4pro",
-      "log": "D:\\p\\run\\logs\\build-x4pro-v1.6.7-clean-55.03.37-short-core-20261125.log",
+      "log": "<redacted-local-path>",
       "result": "FAILED; 12m20s; no BIN/ELF exported",
-      "build_root": "D:\\p\\run",
+      "build_root": "<redacted-local-path>",
       "warnings": [
         "wolfSSL macro redefinitions",
         "FILE_READ/FILE_WRITE macro redefinitions"
       ],
       "first_failure": "lib/hal/HalStorage.cpp lines 120, 152, 161, 170, 192: HalStorage::StorageLock is incomplete at variable instantiation.",
-      "output_directory": "D:\\p\\run\\artifacts; no new artifact exported",
+      "output_directory": "<redacted-local-path>; no new artifact exported",
       "toolchain": "PlatformIO Core 6.1.19; Espressif32 55.03.37; Arduino-ESP32 3.3.7 / ESP-IDF 5.5.2; Xtensa 14.2.0+20251107"
     },
     "last_successful_evidence": {
@@ -1764,13 +1764,13 @@
       "python_artifact_tests": "5/5 passed in the prior source checkpoint.",
       "usb_msc_host": "2026-11-24 lifecycle harness passed, SHA-256 433b2a68f1b1c94e39ab477bd04687a8366037cbac8739df694917778fbf0dc4.",
       "tests_run_today": [],
-      "firmware_pair_builds": "Successful Pro/Classic builds and hashes listed above; logs remain under D:\\fatiha\\side\\_builds\\nooir-s3-v1.6.7-20261124\\logs; these pairs predate later feature-parity source."
+      "firmware_pair_builds": "Successful Pro/Classic builds and hashes listed above; logs remain under <redacted-local-path>; these pairs predate later feature-parity source."
     },
     "closeout_paths": {
-      "caches": "D:\\p\\core and D:\\p\\run build/cache/libdeps directories",
-      "certified_artifacts": "D:\\fatiha\\side\\_builds\\nooir-s3-v1.6.7-20261124\\artifacts",
-      "workspace": "D:\\fatiha\\side\\_worktrees\\nooir-s3-167-upgrade-20261124",
-      "build_logs": "D:\\p\\run\\logs and D:\\fatiha\\side\\_builds\\nooir-s3-v1.6.7-20261125-*"
+      "caches": "<redacted-local-path> and <redacted-local-path> build/cache/libdeps directories",
+      "certified_artifacts": "<redacted-local-path>",
+      "workspace": "<redacted-local-path>",
+      "build_logs": "<redacted-local-path> and <redacted-local-path>"
     },
     "next_steps": [
       "Verify the dedicated branch push and final working-tree status.",
@@ -1812,21 +1812,21 @@
   },
   "resume_2026_11_25_storage_lock_fix": {
     "date": "2026-11-25",
-    "workspace": "D:\\fatiha\\side\\_worktrees\\nooir-s3-167-upgrade-20261124",
+    "workspace": "<redacted-local-path>",
     "branch": "codex/nooir-x4pro-x4classic-s3-port-v1.6.7-20261124",
     "base_head": "bd98d922c9eafc54ce6838b75f019645cfac369f",
     "source_change": "Moved the five USB method definitions after the complete nested StorageLock definition; no method body or lock semantics changed.",
     "source_sha256": "efcf8be15cab43a0e9570d2b372019572e16c049bdb720d120bfcb66a85f1f1b",
     "validation": "The StorageLock fix allowed compilation to proceed; both builds then failed on two absent UsbDriveActivity APIs. No BIN/ELF exported.",
     "status": "Superseded by the PAUSED end-of-day checkpoint 2026-11-25.",
-    "build_outputs": "Completed failed Pro/Classic builds; logs in D:\\p\\run2\\logs; no BIN/ELF exported.",
+    "build_outputs": "Completed failed Pro/Classic builds; logs in <redacted-local-path>; no BIN/ELF exported.",
     "no_new_artifacts": true,
     "physical_flash": false
   },
   "end_of_day_checkpoint_2026_11_25": {
     "date": "2026-11-25",
     "status": "PAUSED — end-of-day checkpoint; both latest S3 firmware builds failed; no operation remains running.",
-    "workspace": "D:\\fatiha\\side\\_worktrees\\nooir-s3-167-upgrade-20261124",
+    "workspace": "<redacted-local-path>",
     "branch": "codex/nooir-x4pro-x4classic-s3-port-v1.6.7-20261124",
     "source_head_before_documentation_closeout": "325f3ac8dc0bfcb1d5e81910052932a258567308",
     "remote_head_before_documentation_closeout": "325f3ac8dc0bfcb1d5e81910052932a258567308",
@@ -1845,23 +1845,23 @@
     "latest_builds": {
       "toolchain": {
         "platformio_core": "6.1.19",
-        "core_path": "D:\\p\\core",
+        "core_path": "<redacted-local-path>",
         "espressif32": "55.03.37",
         "arduino_esp32": "3.3.7",
         "esp_idf": "5.5.2",
         "xtensa": "14.2.0+20251107",
-        "output_root": "D:\\p\\run2"
+        "output_root": "<redacted-local-path>"
       },
       "result": "Both builds failed compiling src/activities/network/UsbDriveActivity.cpp: missing SdCardFontSystem::releaseForStorage at line 27 and MappedInputManager::consumePowerGesture at line 110. No BIN/ELF exported.",
       "pro": {
         "duration_seconds": 232.13,
-        "log": "D:\\p\\run2\\logs\\build-nooir167_x4pro-v1.6.7-325f3ac8-20261125.log",
+        "log": "<redacted-local-path>",
         "log_bytes": 227581,
         "log_sha256": "b1f72c8712d31015d83540d6a5ba07d8484c828834dd9eaff7a9dbee77c88234"
       },
       "classic": {
         "duration_seconds": 240.66,
-        "log": "D:\\p\\run2\\logs\\build-nooir167_x4classic-v1.6.7-325f3ac8-20261125.log",
+        "log": "<redacted-local-path>",
         "log_bytes": 237509,
         "log_sha256": "2c9da36698820ec7686723bc00059d5d3384bbd2bb540498e25b0242ef5ce1b0"
       },
@@ -1873,7 +1873,7 @@
       "exported_artifacts": []
     },
     "preserved_artifact_pairs": {
-      "root": "D:\\fatiha\\side\\_builds\\nooir-s3-v1.6.7-20261124\\artifacts",
+      "root": "<redacted-local-path>",
       "x4pro": {
         "bin_bytes": 5694720,
         "bin_sha256": "3e47ba8ce10901e5a037ecfcd75443615707882e7d2c32856949ba341868d7d5",
@@ -1893,7 +1893,7 @@
       "classic_sdl2": "run04 passed keyboard Home/Library/EPUB open, next/previous page, Reader exit, and persistence writes; host-only, no BIN execution or process-restart reopen.",
       "usb_msc_host": {
         "result": "passed 2026-11-24; host lifecycle harness only",
-        "log": "D:\\fatiha\\side\\_builds\\nooir-s3-v1.6.7-20261124\\logs\\host-usb-msc-20261124.log",
+        "log": "<redacted-local-path>",
         "sha256": "433b2a68f1b1c94e39ab477bd04687a8366037cbac8739df694917778fbf0dc4"
       },
       "python_artifact_tests": "Recorded 5/5 pass on an earlier source checkpoint; not rerun at closeout."
@@ -1931,7 +1931,7 @@
   "end_of_day_checkpoint_2026_11_25_final": {
     "date": "2026-11-25",
     "status": "PAUSED — stopped before 5:28 PM MYT; no operation active.",
-    "workspace": "D:\\fatiha\\side\\_worktrees\\nooir-s3-167-upgrade-20261124",
+    "workspace": "<redacted-local-path>",
     "branch": "codex/nooir-x4pro-x4classic-s3-port-v1.6.7-20261124",
     "source_head_at_checkpoint": "82a669ba69475709dc21621c447620ca8e801055",
     "remote_head_before_docs_checkpoint": "82a669ba69475709dc21621c447620ca8e801055",
@@ -1942,7 +1942,7 @@
     "partial_source_change": {
       "description": "Adds SdCardFontSystem::releaseForStorage to release interface font caches and reader SD fonts before external raw-sector ownership.",
       "validation": "Uncompiled and not runtime tested. The MappedInputManager::consumePowerGesture call in UsbDriveActivity remains unresolved; current-source build status is unconfirmed.",
-      "local_patch": "D:\\p\\run2\\handover\\pending-usb-font-storage-fix-20261125.patch",
+      "local_patch": "<redacted-local-path>",
       "patch_sha256": "52305c0025bed8cd20d3a74c3b555ce1dbdf54e54f3a42389223cd9cba107030",
       "git_diff_check": "Two trailing whitespace lines in new comments; fix during source review.",
       "committed": false
@@ -1967,19 +1967,19 @@
       "logs": [
         {
           "device": "X4 Pro",
-          "path": "D:\\p\\run2\\logs\\build-nooir167_x4pro-v1.6.7-325f3ac8-20261125.log",
+          "path": "<redacted-local-path>",
           "sha256": "b1f72c8712d31015d83540d6a5ba07d8484c828834dd9eaff7a9dbee77c88234"
         },
         {
           "device": "X4 Classic",
-          "path": "D:\\p\\run2\\logs\\build-nooir167_x4classic-v1.6.7-325f3ac8-20261125.log",
+          "path": "<redacted-local-path>",
           "sha256": "2c9da36698820ec7686723bc00059d5d3384bbd2bb540498e25b0242ef5ce1b0"
         }
       ],
-      "output": "D:\\p\\run2\\artifacts; no exported BIN or ELF."
+      "output": "<redacted-local-path>; no exported BIN or ELF."
     },
     "preserved_pairs": {
-      "root": "D:\\fatiha\\side\\_builds\\nooir-s3-v1.6.7-20261124\\artifacts",
+      "root": "<redacted-local-path>",
       "x4pro_bin_sha256": "3e47ba8ce10901e5a037ecfcd75443615707882e7d2c32856949ba341868d7d5",
       "x4pro_elf_sha256": "8a123c4a2c636585214af964bcb03abc90f60db1db28e87b12a1e1475200adcb",
       "x4classic_bin_sha256": "c4bf429556c15d1eccc92343352395f3dc36e90634569a17258f48fa4fc9cb10",
@@ -2017,7 +2017,7 @@
   "end_of_day_checkpoint_2026_11_25_feature_parity": {
     "date": "2026-11-25",
     "status": "PAUSED — checkpoint completed before 5:28 PM MYT; no build/test process active.",
-    "workspace": "D:\\fatiha\\side\\_worktrees\\nooir-s3-167-upgrade-20261124",
+    "workspace": "<redacted-local-path>",
     "branch": "codex/nooir-x4pro-x4classic-s3-port-v1.6.7-20261124",
     "remote_backup_location": "https://github.com/toshio2011/folio-nooir/tree/codex/nooir-x4pro-x4classic-s3-port-v1.6.7-20261124",
     "source_head_before_checkpoint": "91e1fac80375bf568558b5684f8245e2ab46caa5",
@@ -2029,33 +2029,33 @@
       "src/activities/network/UsbDriveActivity.cpp: remove call to nonexistent consumePowerGesture; exclusive-storage Power edge already triggers controlled teardown/restart."
     ],
     "source_diff_validation": "Both Pro and Classic compilation/linking succeeded with these local source changes. No runtime or host MSC lifecycle test rerun after the changes.",
-    "build_toolchain": "PlatformIO Core 6.1.19 at D:\\p\\core; Espressif32 55.03.37; Arduino-ESP32 3.3.7 / ESP-IDF 5.5.2; Xtensa 14.2.0+20251107.",
+    "build_toolchain": "PlatformIO Core 6.1.19 at <redacted-local-path>; Espressif32 55.03.37; Arduino-ESP32 3.3.7 / ESP-IDF 5.5.2; Xtensa 14.2.0+20251107.",
     "hardware_profile": "Both ESP32-S3 DevKitC-1 N16R8 profiles: 16 MiB DIO flash, 8 MiB OPI PSRAM, existing 6,553,600-byte application slot; app-only experimental output; no flashing.",
     "fresh_builds": {
       "x4pro": {
         "result": "SUCCESS; compile/link only; 436.31 s.",
-        "bin": "D:\\p\\run3\\artifacts\\FolioNooir_1.6.7-X4Pro-Experimental.bin",
+        "bin": "<redacted-local-path>",
         "bin_size_bytes": 5765536,
         "bin_sha256": "03dfc9e157df4d18adb864d87e2bc5a05df34c76e5e77a2304e166f156ba6002",
-        "elf": "D:\\p\\run3\\artifacts\\FolioNooir_1.6.7-X4Pro-Experimental.elf",
+        "elf": "<redacted-local-path>",
         "elf_size_bytes": 93834740,
         "elf_sha256": "3364471f3d65a2a745221a7a31dcae865f1751ed7f166c0c3af849434ce7bb8d",
-        "log": "D:\\p\\run3\\logs\\build-x4pro-v1.6.7-usb-fix-20261125.log",
+        "log": "<redacted-local-path>",
         "log_sha256": "f5f77a212bea99c56cff4bc5181a46f44d6d622e0e0c0746af4e8f3afaf93cd0",
-        "manifest": "D:\\p\\run3\\artifacts\\FolioNooir_1.6.7-X4Pro-Experimental.bin.manifest.json",
+        "manifest": "<redacted-local-path>",
         "qemu_on_this_pair": false
       },
       "x4classic": {
         "result": "SUCCESS; compile/link only; 537.17 s.",
-        "bin": "D:\\p\\run3\\artifacts\\FolioNooir_1.6.7-X4Classic-Experimental.bin",
+        "bin": "<redacted-local-path>",
         "bin_size_bytes": 5755696,
         "bin_sha256": "9fdee5dbd9c5fe9d3bd355627cd74773e71f3ab564d56b2aa39894e7df86ff6b",
-        "elf": "D:\\p\\run3\\artifacts\\FolioNooir_1.6.7-X4Classic-Experimental.elf",
+        "elf": "<redacted-local-path>",
         "elf_size_bytes": 93490396,
         "elf_sha256": "3bc85fdf23f04f9df6d047a42b1509b477f3ec5b4a46aea94b74ddcde12354a7",
-        "log": "D:\\p\\run3\\logs\\build-x4classic-v1.6.7-usb-fix-20261125.log",
+        "log": "<redacted-local-path>",
         "log_sha256": "662a2a39d6002a5c5fc69b7c73cc5e20ca021e15c116ebdb450e92adf285d6b6",
-        "manifest": "D:\\p\\run3\\artifacts\\FolioNooir_1.6.7-X4Classic-Experimental.bin.manifest.json",
+        "manifest": "<redacted-local-path>",
         "classic_simulator_on_this_pair": false
       }
     },
@@ -2067,11 +2067,11 @@
       "Windows Long Path Support disabled warning."
     ],
     "earlier_compile_failures_superseded": [
-      "D:\\p\\run2\\logs\\build-nooir167_x4pro-v1.6.7-325f3ac8-20261125.log",
-      "D:\\p\\run2\\logs\\build-nooir167_x4classic-v1.6.7-325f3ac8-20261125.log"
+      "<redacted-local-path>",
+      "<redacted-local-path>"
     ],
     "preserved_2026_11_24_pairs": {
-      "root": "D:\\fatiha\\side\\_builds\\nooir-s3-v1.6.7-20261124\\artifacts",
+      "root": "<redacted-local-path>",
       "x4pro_bin_sha256": "3e47ba8ce10901e5a037ecfcd75443615707882e7d2c32856949ba341868d7d5",
       "x4pro_elf_sha256": "8a123c4a2c636585214af964bcb03abc90f60db1db28e87b12a1e1475200adcb",
       "x4classic_bin_sha256": "c4bf429556c15d1eccc92343352395f3dc36e90634569a17258f48fa4fc9cb10",
@@ -2107,8 +2107,8 @@
       "no_merge_release_deploy": true,
       "original_x4_web_emulator_status_bar_mihonnooir_and_migration_archive_untouched": true,
       "build_artifacts_and_logs_committed": false,
-      "root_state_restore": "All 21 recorded files restored and matched the D:\\p\\run3\\root-state manifest; PlatformIO config original SHA verified.",
-      "only_untracked_repo_path": "Generated cache at D:\\fatiha\\side\\_builds\\nooir-s3-v1.6.7-20261124\\build-cache; preserve and exclude."
+      "root_state_restore": "All 21 recorded files restored and matched the <redacted-local-path> manifest; PlatformIO config original SHA verified.",
+      "only_untracked_repo_path": "Generated cache at <redacted-local-path>; preserve and exclude."
     },
     "restart_order": [
       "Resume only in the authoritative D: branch and confirm checkpoint status.",
@@ -2127,30 +2127,30 @@
   "eod_checkpoint_2026_11_25": {
     "local_time": "2026-11-25 13:56 MYT",
     "state": "PAUSED",
-    "authoritative_workspace": "D:\\fatiha\\side\\_worktrees\\nooir-s3-167-upgrade-20261124",
+    "authoritative_workspace": "<redacted-local-path>",
     "branch": "codex/nooir-x4pro-x4classic-s3-port-v1.6.7-20261124",
     "branch_head_before_documentation": "5ddd4794d519b61907dbd197abcd66af6a1209a1",
     "source_fix_commit": "375173cfd4e6d721a8406562ae3bdcc0dc641b77",
     "tracked_worktree_before_documentation": "clean",
-    "preserved_untracked": "D:\\fatiha\\side\\_builds\\nooir-s3-v1.6.7-20261124\\build-cache",
+    "preserved_untracked": "<redacted-local-path>",
     "active_build_test_simulator_qemu_processes": [],
     "preserved_run3_artifacts": [
       {
         "target": "X4 Pro",
-        "bin": "D:\\p\\run3\\artifacts\\FolioNooir_1.6.7-X4Pro-Experimental.bin",
+        "bin": "<redacted-local-path>",
         "bin_bytes": 5765536,
         "bin_sha256": "03dfc9e157df4d18adb864d87e2bc5a05df34c76e5e77a2304e166f156ba6002",
-        "elf": "D:\\p\\run3\\artifacts\\FolioNooir_1.6.7-X4Pro-Experimental.elf",
+        "elf": "<redacted-local-path>",
         "elf_bytes": 93834740,
         "elf_sha256": "3364471f3d65a2a745221a7a31dcae865f1751ed7f166c0c3af849434ce7bb8d",
         "build": "successful compile/link; not run in QEMU or on hardware"
       },
       {
         "target": "X4 Classic",
-        "bin": "D:\\p\\run3\\artifacts\\FolioNooir_1.6.7-X4Classic-Experimental.bin",
+        "bin": "<redacted-local-path>",
         "bin_bytes": 5755696,
         "bin_sha256": "9fdee5dbd9c5fe9d3bd355627cd74773e71f3ab564d56b2aa39894e7df86ff6b",
-        "elf": "D:\\p\\run3\\artifacts\\FolioNooir_1.6.7-X4Classic-Experimental.elf",
+        "elf": "<redacted-local-path>",
         "elf_bytes": 93490396,
         "elf_sha256": "3bc85fdf23f04f9df6d047a42b1509b477f3ec5b4a46aea94b74ddcde12354a7",
         "build": "successful compile/link; not run in QEMU or on hardware"
@@ -2158,14 +2158,14 @@
     ],
     "preserved_2026_11_24_bin_elf_pairs": "Re-hashed; all four BIN/ELF hashes match the prior handoff and artifacts remain unchanged.",
     "usb_host_harness": {
-      "command": "WSL: sh /mnt/d/fatiha/side/_worktrees/nooir-s3-167-upgrade-20261124/test/host/usb_mass_storage/run.sh with TMPDIR=/mnt/d/p/run4/tmp",
+      "command": "WSL: sh <redacted-local-path> with TMPDIR=/mnt/d/p/run4/tmp",
       "result": "passed",
       "coverage": "USB MSC SDK callback, sector bounds, eject/disconnect, startup-failure, watchdog-yield",
-      "log": "D:\\p\\run4\\logs\\usb-msc-host-checkpoint-20261125.log",
+      "log": "<redacted-local-path>",
       "log_sha256": "9fe4760bd3285417e8c388a0b0c81dc0d48f8bfb8abd233679646eafe89f36d6",
       "preserved_temp_outputs": [
-        "D:\\p\\run4\\tmp\\nooir-usb-msc-host\\test_usb_mass_storage",
-        "D:\\p\\run4\\tmp\\nooir-usb-msc-host\\UsbMassStorage.cpp"
+        "<redacted-local-path>",
+        "<redacted-local-path>"
       ],
       "does_not_verify": "Nooir font-release/Power-edge integration, S3 BIN execution, TinyUSB enumeration, host transfer, or physical SDMMC handoff"
     },
@@ -2191,29 +2191,29 @@
   "checkpoint_2026_11_26": {
     "local_date": "2026-11-26",
     "status": "PAUSED",
-    "authoritative_workspace": "D:\\fatiha\\side\\_worktrees\\nooir-s3-167-upgrade-20261124",
+    "authoritative_workspace": "<redacted-local-path>",
     "branch": "codex/nooir-x4pro-x4classic-s3-port-v1.6.7-20261124",
     "parent_head_before_closeout": "ee6e120ca89944a553bb5aae349f36f8c36beffb",
     "source_fix_commit": "375173cfd4e6d721a8406562ae3bdcc0dc641b77",
     "worktree_before_closeout": "No production source changes; completed test/host/usb_drive_activity host harness was untracked; generated build-cache preserved and excluded.",
-    "outputs_policy": "D:\\p only for artifacts/logs/cache; no generated BIN/ELF, QEMU flash, virtual SD card, private logs or caches are committed.",
+    "outputs_policy": "<redacted-local-path> only for artifacts/logs/cache; no generated BIN/ELF, QEMU flash, virtual SD card, private logs or caches are committed.",
     "firmware": [
       {
         "target": "X4 Pro",
-        "bin": "D:\\p\\run3\\artifacts\\FolioNooir_1.6.7-X4Pro-Experimental.bin",
+        "bin": "<redacted-local-path>",
         "bin_bytes": 5765536,
         "bin_sha256": "03dfc9e157df4d18adb864d87e2bc5a05df34c76e5e77a2304e166f156ba6002",
-        "elf": "D:\\p\\run3\\artifacts\\FolioNooir_1.6.7-X4Pro-Experimental.elf",
+        "elf": "<redacted-local-path>",
         "elf_bytes": 93834740,
         "elf_sha256": "3364471f3d65a2a745221a7a31dcae865f1751ed7f166c0c3af849434ce7bb8d",
         "build_status": "previously successful; not rebuilt in this checkpoint"
       },
       {
         "target": "X4 Classic",
-        "bin": "D:\\p\\run3\\artifacts\\FolioNooir_1.6.7-X4Classic-Experimental.bin",
+        "bin": "<redacted-local-path>",
         "bin_bytes": 5755696,
         "bin_sha256": "9fdee5dbd9c5fe9d3bd355627cd74773e71f3ab564d56b2aa39894e7df86ff6b",
-        "elf": "D:\\p\\run3\\artifacts\\FolioNooir_1.6.7-X4Classic-Experimental.elf",
+        "elf": "<redacted-local-path>",
         "elf_bytes": 93490396,
         "elf_sha256": "3bc85fdf23f04f9df6d047a42b1509b477f3ec5b4a46aea94b74ddcde12354a7",
         "build_status": "previously successful; not rebuilt in this checkpoint"
@@ -2224,11 +2224,11 @@
       "machine": "x4pro",
       "panel": "uc8279-68",
       "boot_power_hold_ms": 50000,
-      "qemu_only_full_flash": "D:\\p\\run4\\qemu\\FolioNooir_1.6.7-X4Pro-QEMU-ONLY-NOT-FOR-PHYSICAL-FLASH-16MiB.bin",
+      "qemu_only_full_flash": "<redacted-local-path>",
       "qemu_only_flash_bytes": 16777216,
       "qemu_only_flash_sha256": "57d6a8e3f0eb40da0a85c2dd6d08e060c0028aab58185f8bd9c8b761ccbbdd68",
       "flash_composition": {
-        "source_build_directory": "D:\\p\\run3\\pio-build-pro\\nooir167_x4pro",
+        "source_build_directory": "<redacted-local-path>",
         "bootloader_offset": "0x0",
         "partition_table_offset": "0x8000",
         "application_offset": "0x10000",
@@ -2236,7 +2236,7 @@
         "physical_use": "prohibited; emulator-only"
       },
       "first_run": {
-        "directory": "D:\\p\\run4\\qemu\\pro-run3-reader-reopen-fast",
+        "directory": "<redacted-local-path>",
         "result": "passed 30/30 steps; exit code 0",
         "log_sha256": "c95e4f0b8bb0fc4f86b4148f9f49e0d515d7e291501e134d3dd21c77e63db74d",
         "run_jsonl_sha256": "b2ba2cd57858bbbdad0d8817140a13b58598c16f3aa550c6befa96cc67c7e92d",
@@ -2269,7 +2269,7 @@
         "panic_or_assert": false
       },
       "cold_reopen": {
-        "directory": "D:\\p\\run4\\qemu\\pro-run3-progress-reopen-after-cold-boot",
+        "directory": "<redacted-local-path>",
         "result": "passed 14/14 steps in a separate QEMU process",
         "log_sha256": "33676b59250fb286a91766d71509f96560958ae13d72aed898f41a63d8acf71d",
         "run_jsonl_sha256": "234f6b29ce6b1882d4eaf205e03c7c2b494fa763943511df418f5a1a62f07cfb",
@@ -2292,7 +2292,7 @@
         "font-release request before render wait before Storage.begin",
         "Power/Back/Home, timeout, eject/disconnect and idempotent teardown branches"
       ],
-      "log": "D:\\p\\run5\\logs\\usb-drive-activity-host-20261126-final.log",
+      "log": "<redacted-local-path>",
       "log_sha256": "4e065e8ea0eb08c44c8b9e571a2e8ca201a51bde095cfc93881fbbb8e41effd0",
       "does_not_test": [
         "real font cache release",
@@ -2323,7 +2323,7 @@
   "checkpoint_2026_11_27": {
     "local_date": "2026-11-27",
     "status": "hardware-readiness documentation and read-only source/evidence review; no device access or firmware source changes",
-    "authoritative_workspace": "D:\\fatiha\\side\\_worktrees\\nooir-s3-167-upgrade-20261124",
+    "authoritative_workspace": "<redacted-local-path>",
     "branch": "codex/nooir-x4pro-x4classic-s3-port-v1.6.7-20261124",
     "base_head": "315840fdb4b22ef3709a317f75f98703f2ae407d",
     "starting_worktree": "Tracked source clean; only generated build-cache was untracked and remains preserved/excluded.",
@@ -2339,19 +2339,19 @@
     "preserved_run3_artifacts": [
       {
         "target": "X4 Pro",
-        "bin": "D:/p/run3/artifacts/FolioNooir_1.6.7-X4Pro-Experimental.bin",
+        "bin": "<redacted-local-path>",
         "bytes": 5765536,
         "sha256": "03dfc9e157df4d18adb864d87e2bc5a05df34c76e5e77a2304e166f156ba6002",
-        "elf": "D:/p/run3/artifacts/FolioNooir_1.6.7-X4Pro-Experimental.elf",
+        "elf": "<redacted-local-path>",
         "elf_bytes": 93834740,
         "elf_sha256": "3364471f3d65a2a745221a7a31dcae865f1751ed7f166c0c3af849434ce7bb8d"
       },
       {
         "target": "X4 Classic",
-        "bin": "D:/p/run3/artifacts/FolioNooir_1.6.7-X4Classic-Experimental.bin",
+        "bin": "<redacted-local-path>",
         "bytes": 5755696,
         "sha256": "9fdee5dbd9c5fe9d3bd355627cd74773e71f3ab564d56b2aa39894e7df86ff6b",
-        "elf": "D:/p/run3/artifacts/FolioNooir_1.6.7-X4Classic-Experimental.elf",
+        "elf": "<redacted-local-path>",
         "elf_bytes": 93490396,
         "elf_sha256": "3bc85fdf23f04f9df6d047a42b1509b477f3ec5b4a46aea94b74ddcde12354a7"
       }
@@ -2360,19 +2360,19 @@
       "pro_exact_run3_qemu": {
         "result": "30/30 passed; exact run3 Pro BIN, eink-qemu 0.9.2 x4pro / uc8279-68",
         "repeated": false,
-        "evidence": "D:/p/run4/qemu/pro-run3-reader-reopen-fast"
+        "evidence": "<redacted-local-path>"
       },
       "pro_cold_progress_reopen": {
         "result": "14/14 passed in separate QEMU process",
         "repeated": false,
-        "evidence": "D:/p/run4/qemu/pro-run3-progress-reopen-after-cold-boot"
+        "evidence": "<redacted-local-path>"
       },
       "pro_27_of_27": "historical older Pro image; not the run3 binary",
       "classic_sdl2": "prior host simulator pass; not Classic firmware execution; not repeated",
       "usb_activity_host_harness": {
         "result": "passed with stubs on 2026-11-26",
         "repeated": false,
-        "log": "D:/p/run5/logs/usb-drive-activity-host-20261126-final.log",
+        "log": "<redacted-local-path>",
         "sha256": "4e065e8ea0eb08c44c8b9e571a2e8ca201a51bde095cfc93881fbbb8e41effd0"
       },
       "new_tests": "None; existing logs and artifact hashes only were inspected."
@@ -2495,7 +2495,7 @@
   },
   "hardware_foundation_feasibility_2026_11_27": {
     "recorded_at": "2026-11-27",
-    "worktree": "D:\\fatiha\\side\\_worktrees\\nooir-hardware-foundation-feasibility-20261127",
+    "worktree": "<redacted-local-path>",
     "branch": "codex/nooir-crosspoint-hardware-foundation-feasibility-20261127",
     "parent_head": "02d8080d7e6c66dc687071438df5994df9c8f8dc",
     "source_delta_before_handoff_docs": [
@@ -2538,19 +2538,19 @@
     "crosspoint_reference_builds": [
       {
         "device": "X4 Pro",
-        "bin": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\reference-artifacts\\crosspoint-2.0.0-x4pro\\firmware.bin",
+        "bin": "<redacted-local-path>",
         "bin_bytes": 5376544,
         "bin_sha256": "f51232b77fddc1759f0cede37e929bf410d6ba13ac500563a3cd3f320b14b444",
-        "elf": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\reference-artifacts\\crosspoint-2.0.0-x4pro\\firmware.elf",
+        "elf": "<redacted-local-path>",
         "elf_bytes": 99979176,
         "elf_sha256": "4cbb4fc52a14a1f2e6d8bb2f4d9458d6daa7e6e08cebd996d71c5b26df049a45"
       },
       {
         "device": "X4 Classic",
-        "bin": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\reference-artifacts\\crosspoint-2.0.0-x4classic\\firmware.bin",
+        "bin": "<redacted-local-path>",
         "bin_bytes": 5364080,
         "bin_sha256": "f5c9a6c4dcbb43727d23087eb4d3894c5e87b6efba105fdaaf6a993444c8e58c",
-        "elf": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\reference-artifacts\\crosspoint-2.0.0-x4classic\\firmware.elf",
+        "elf": "<redacted-local-path>",
         "elf_bytes": 99674592,
         "elf_sha256": "9d8c7fa04b980a8da8db118286a5a17f8c0aad6ca58b5ce0939a4c3420892838"
       }
@@ -2560,26 +2560,26 @@
         "device": "X4 Pro",
         "environment": "nooir167_x4pro",
         "identity": "1.6.7-x4p-exp-no-flash",
-        "bin": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\reference-artifacts\\nooir-de19-x4pro\\folio-nooir-v1.6.7-x4pro-sdk-de19-EXPERIMENTAL.bin",
+        "bin": "<redacted-local-path>",
         "bin_bytes": 5781792,
         "bin_sha256": "2E5D13EE5347DB71325ACE83C8171047AF54B02095344A65056A04E3266B2D43",
-        "elf": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\reference-artifacts\\nooir-de19-x4pro\\folio-nooir-v1.6.7-x4pro-sdk-de19-EXPERIMENTAL.elf",
+        "elf": "<redacted-local-path>",
         "elf_bytes": 93943240,
         "elf_sha256": "683A6E62105158B60AE8011D04C1EA11329845A24AE8CD655D5E9D40080BFDDC",
-        "build_log": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\logs\\nooir-de19-x4pro-build-attempt02-20261127.log",
+        "build_log": "<redacted-local-path>",
         "status": "successful; app-only experimental; not for physical flashing"
       },
       {
         "device": "X4 Classic",
         "environment": "nooir167_x4classic",
         "identity": "1.6.7-x4c-exp-no-flash",
-        "bin": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\reference-artifacts\\nooir-de19-x4classic\\folio-nooir-v1.6.7-x4classic-sdk-de19-EXPERIMENTAL.bin",
+        "bin": "<redacted-local-path>",
         "bin_bytes": 5772336,
         "bin_sha256": "479816C14B1A1D8654972E1B0C809011E2D6DD69FD134E8A03739367A9D55D33",
-        "elf": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\reference-artifacts\\nooir-de19-x4classic\\folio-nooir-v1.6.7-x4classic-sdk-de19-EXPERIMENTAL.elf",
+        "elf": "<redacted-local-path>",
         "elf_bytes": 93599836,
         "elf_sha256": "890E7F32AE8378DB538122E3E7CB8C22B8333A7966AEB8047AD73CA76CA2EBAE",
-        "build_log": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\logs\\nooir-de19-x4classic-build-20261127.log",
+        "build_log": "<redacted-local-path>",
         "status": "successful build; Classic BIN not executed in firmware emulator"
       }
     ],
@@ -2593,7 +2593,7 @@
     "pro_qemu": {
       "emulator": "eink-qemu 0.9.2",
       "machine": "x4pro,panel=uc8279-68",
-      "qemu_full_flash_path": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\reference-artifacts\\nooir-de19-x4pro\\FolioNooir_1.6.7-X4Pro-SDK-de19-QEMU-ONLY-NOT-FOR-PHYSICAL-FLASH-16MiB.bin",
+      "qemu_full_flash_path": "<redacted-local-path>",
       "qemu_full_flash_sha256": "a3ee6293c3cbd524fd0f462aa71413628c59aaec687e5b0cca25bc9e48239725",
       "stages": [
         "X4 Pro profile",
@@ -2617,9 +2617,9 @@
     "visual_review": {
       "report": "docs/HARDWARE_FOUNDATION_FEASIBILITY_2026-11-27.md",
       "report_sha256": "936479c6ae12c84b4e54695c27010a528b6e159fd29f30254a18aa43025ae16c",
-      "generated_comparison": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\evidence\\visual-comparison-20261127\\nooir-pro-home-before-after.png",
+      "generated_comparison": "<redacted-local-path>",
       "generated_comparison_sha256": "BD07B0661269EC0B5E6D441423E05DD9BFA4849DACCBC6F710E38085843A84C9",
-      "reader_comparison": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\evidence\\visual-comparison-20261127\\nooir-pro-reader-page3-before-after.png",
+      "reader_comparison": "<redacted-local-path>",
       "reader_comparison_sha256": "72a4270d5137ee14676511ec63c631db2671b86def3bc25bdc081c6b10d63b08",
       "finding": "No meaningful UI change in same-surface Nooir Pro Recent captures; synthetic fixture has title-only cover placeholders, title truncation and no-synopsis text.",
       "unconfirmed": [
@@ -2735,16 +2735,16 @@
     ],
     "evidence_roots": {
       "requested_originals": [
-        "D:\\p\\run3\\artifacts",
-        "D:\\p\\run4\\qemu",
-        "D:\\p\\run5\\logs"
+        "<redacted-local-path>",
+        "<redacted-local-path>",
+        "<redacted-local-path>"
       ],
-      "new_evidence": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\evidence",
-      "build_outputs": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\reference-artifacts"
+      "new_evidence": "<redacted-local-path>",
+      "build_outputs": "<redacted-local-path>"
     },
     "full_ux_validation_supersedes_prior_open_items": true,
-    "latest_evidence_index": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\evidence\\full-ux-validation-20261127\\evidence-index.json",
-    "latest_performance_summary": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\evidence\\full-ux-validation-20261127\\matched-performance-summary.json",
+    "latest_evidence_index": "<redacted-local-path>",
+    "latest_performance_summary": "<redacted-local-path>",
     "latest_visual_review": {
       "confirmed": [
         "Nooir Pro Recent/Library/Finished surface from run4; actual EPUB Reader and page turns/reopen",
@@ -2843,7 +2843,7 @@
       "prior_host_replay": "PASS; button navigation and EPUB open/page/exit/progress writes; host-only",
       "current_source_build": "FAILED after 18m42s",
       "first_error": "NetworkModeSelectionActivity.cpp:12:33: FREEINK_CAP_USB_MSC undefined for simulator target",
-      "log": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\evidence\\full-ux-validation-20261127\\logs\\classic-simulator-build-attempt02.log",
+      "log": "<redacted-local-path>",
       "source_workaround_applied": false,
       "classic_s3_bin_executed": false,
       "classic_qemu_machine": "none"
@@ -2851,15 +2851,15 @@
   },
   "full_ux_validation_2026_11_27": {
     "date": "2026-11-27",
-    "worktree": "D:\\fatiha\\side\\_worktrees\\nooir-hardware-foundation-feasibility-20261127",
+    "worktree": "<redacted-local-path>",
     "branch": "codex/nooir-crosspoint-hardware-foundation-feasibility-20261127",
     "starting_head": "02d8080d7e6c66dc687071438df5994df9c8f8dc",
     "firmware_rebuilt_this_continuation": false,
     "nooir_application_source_changed": false,
     "physical_flash_performed": false,
     "release_or_deployment": false,
-    "evidence_index": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\evidence\\full-ux-validation-20261127\\evidence-index.json",
-    "performance_summary": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\evidence\\full-ux-validation-20261127\\matched-performance-summary.json",
+    "evidence_index": "<redacted-local-path>",
+    "performance_summary": "<redacted-local-path>",
     "fixtures": {
       "provenance": "self-authored; no personal or third-party books/assets",
       "bulk_epubs": 400,
@@ -2876,7 +2876,7 @@
     },
     "candidate_artifacts": {
       "x4pro": {
-        "app_path": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\reference-artifacts\\nooir-de19-x4pro\\folio-nooir-v1.6.7-x4pro-sdk-de19-EXPERIMENTAL.bin",
+        "app_path": "<redacted-local-path>",
         "app_bytes": 5781792,
         "app_sha256": "2e5d13ee5347db71325ace83c8171047af54b02095344a65056a04e3266b2d43",
         "elf_sha256": "683a6e62105158b60ae8011d04c1ea11329845a24ae8cd655d5e9d40080bfddc",
@@ -2884,7 +2884,7 @@
         "qemu_full_flash_use": "emulator only; never physical"
       },
       "x4classic": {
-        "app_path": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\reference-artifacts\\nooir-de19-x4classic\\folio-nooir-v1.6.7-x4classic-sdk-de19-EXPERIMENTAL.bin",
+        "app_path": "<redacted-local-path>",
         "app_bytes": 5772336,
         "app_sha256": "479816c14b1a1d8654972e1b0c809011e2d6dd69fd134e8a03739367a9d55d33",
         "elf_sha256": "890e7f32ae8378db538122e3e7cb8c22b8333a7966aeb8047ad73ca76ca2ebae"
@@ -3011,7 +3011,7 @@
       "prior_host_replay": "PASS; button navigation and EPUB open/page/exit/progress writes; host-only",
       "current_source_build": "FAILED after 18m42s",
       "first_error": "NetworkModeSelectionActivity.cpp:12:33: FREEINK_CAP_USB_MSC undefined for simulator target",
-      "log": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\evidence\\full-ux-validation-20261127\\logs\\classic-simulator-build-attempt02.log",
+      "log": "<redacted-local-path>",
       "source_workaround_applied": false,
       "classic_s3_bin_executed": false,
       "classic_qemu_machine": "none",
@@ -3019,7 +3019,7 @@
     },
     "d_drive_policy": {
       "new_persistent_outputs_and_caches": "D:",
-      "one_early_ephemeral_temp_exception": "QEMU initial large-library attempt auto-created temp flash under C:\\Users\\fatiha\\AppData\\Local\\Temp; later runs used D:",
+      "one_early_ephemeral_temp_exception": "QEMU initial large-library attempt auto-created temp flash under <redacted-local-path>; later runs used D:",
       "old_c_workspace_recreated": false
     },
     "safety": {
@@ -3050,7 +3050,7 @@
   "handoff_git_blob_sha256_method": "SHA-256 over Git blob object payload: b\"blob <size>\\0\" plus the exact UTF-8 handoff bytes; repository Git object format is SHA-1.",
   "local_simulator_launchers_2026_11_30": {
     "date": "2026-11-30",
-    "worktree": "D:\\fatiha\\side\\_worktrees\\nooir-hardware-foundation-feasibility-20261127",
+    "worktree": "<redacted-local-path>",
     "branch": "codex/nooir-crosspoint-hardware-foundation-feasibility-20261127",
     "base_commit": "c9a925defeee0a840c9e4517da5ec87d7d821442",
     "files": [
@@ -3083,7 +3083,7 @@
     "qemu": {
       "version": "eink-qemu 0.9.2",
       "machine": "x4pro",
-      "run": "D:/fatiha/side/_builds/nooir-hardware-foundation-20261127/local-simulator/qemu-runs/interactive-20261130-123210",
+      "run": "<redacted-local-path>",
       "state": "saved ready state; live status unconfirmed because local socket access is restricted; new start refused because persistent QEMU SD image is marked open",
       "steps": [
         "wait:51 succeeded (guest_ms 51092)",
@@ -3096,11 +3096,11 @@
       "clock_override": "-icount sleep=off; virtual timing is not hardware performance"
     },
     "virtual_sd": {
-      "qemu_personal_books": "D:/fatiha/side/_builds/nooir-hardware-foundation-20261127/local-simulator/qemu-personal-books",
-      "optional_library400": "D:/fatiha/side/_builds/nooir-hardware-foundation-20261127/evidence/full-ux-validation-20261127/fixtures/Library400",
-      "pro_sdl": "D:/fatiha/side/_builds/nooir-hardware-foundation-20261127/local-simulator/virtual-sd/X4Pro-SDL2",
-      "classic_sdl": "D:/fatiha/side/_builds/nooir-hardware-foundation-20261127/local-simulator/virtual-sd/X4Classic-SDL2",
-      "pro_qemu": "D:/fatiha/side/_builds/nooir-hardware-foundation-20261127/local-simulator/virtual-sd/X4Pro-QEMU-SD.img"
+      "qemu_personal_books": "<redacted-local-path>",
+      "optional_library400": "<redacted-local-path>",
+      "pro_sdl": "<redacted-local-path>",
+      "classic_sdl": "<redacted-local-path>",
+      "pro_qemu": "<redacted-local-path>"
     },
     "checks": [
       "PowerShell 5.1 parser passed for launcher/reset/large-library scripts",
@@ -3129,7 +3129,7 @@
   },
   "hardware_feature_parity_2026_11_30": {
     "recorded_at": "2026-11-30",
-    "worktree": "D:\\fatiha\\side\\_worktrees\\nooir-hardware-foundation-feasibility-20261127",
+    "worktree": "<redacted-local-path>",
     "branch": "codex/nooir-crosspoint-hardware-foundation-feasibility-20261127",
     "source_commit": "b318ec39346aa68ad373e6de879c2cc1e7609b5c",
     "launcher_and_host_compatibility_commit": "de97549e9bf663bc59c26650e91173370029a4c2",
@@ -3156,7 +3156,7 @@
       "name": "XtcThumbnailStreamTest",
       "result": "PASS 12/12",
       "duration_ms": 8,
-      "log": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-psram-xtc-20261130\\xtc-thumbnail-test-rerun-02.log",
+      "log": "<redacted-local-path>",
       "log_sha256": "bdaea071551da81aa7d8b8ed84642516535a0afc9edbd06118496ee7e8812927",
       "evidence": "Allocation policy and bounds only; runtime PSRAM pool selection and thumbnail speed not observed."
     },
@@ -3167,9 +3167,9 @@
         "state": "Interrupted before source compilation after 25m13s at SCons dependency scan",
         "blocking_detail": "SCons process remained in D state at p9_client_rpc while reading the D: WSL mount; 15-second sample added about 190 KiB of reads and no .pio build files appeared.",
         "packages": "PlatformIO platform 55.3.37; Arduino-ESP32 3.3.7; ESP-IDF libs 5.5.0+sha.87912cd291; esptool 5.1.2; Xtensa 14.2.0+20251107",
-        "log": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-psram-xtc-20261130\\pro\\attempt03\\logs\\build.log",
+        "log": "<redacted-local-path>",
         "log_sha256": "b9d19174646415fa6ae472c3c97d06559e813227c7138e31aad23c1aeae21925",
-        "output_folder": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-psram-xtc-20261130\\pro\\attempt03\\artifacts",
+        "output_folder": "<redacted-local-path>",
         "output_folder_empty": true,
         "compile_started": false,
         "failure_class": "D:-mount/WSL dependency scan stall, not source compile error"
@@ -3182,18 +3182,18 @@
     },
     "preserved_candidate_pairs": {
       "pro": {
-        "bin": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\reference-artifacts\\nooir-de19-x4pro\\folio-nooir-v1.6.7-x4pro-sdk-de19-EXPERIMENTAL.bin",
+        "bin": "<redacted-local-path>",
         "bin_bytes": 5781792,
         "bin_sha256": "2e5d13ee5347db71325ace83c8171047af54b02095344a65056a04e3266b2d43",
-        "elf": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\reference-artifacts\\nooir-de19-x4pro\\folio-nooir-v1.6.7-x4pro-sdk-de19-EXPERIMENTAL.elf",
+        "elf": "<redacted-local-path>",
         "elf_bytes": 93943240,
         "elf_sha256": "683a6e62105158b60ae8011d04c1ea11329845a24ae8cd655d5e9d40080bfddc"
       },
       "classic": {
-        "bin": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\reference-artifacts\\nooir-de19-x4classic\\folio-nooir-v1.6.7-x4classic-sdk-de19-EXPERIMENTAL.bin",
+        "bin": "<redacted-local-path>",
         "bin_bytes": 5772336,
         "bin_sha256": "479816c14b1a1d8654972e1b0c809011e2d6dd69fd134e8a03739367a9d55d33",
-        "elf": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\reference-artifacts\\nooir-de19-x4classic\\folio-nooir-v1.6.7-x4classic-sdk-de19-EXPERIMENTAL.elf",
+        "elf": "<redacted-local-path>",
         "elf_bytes": 93599836,
         "elf_sha256": "890e7f32ae8378db538122e3e7cb8c22b8333a7966aeb8047ad73ca76ca2ebae"
       }
@@ -3324,7 +3324,7 @@
       "implementation": "ESP-NOW may share an already-connected STA/APSTA only on the current same channel; it does not alter shared Wi-Fi settings and powers Wi-Fi off only if it started the radio; all other active modes or channel mismatches fail closed.",
       "linked_by_current_nooir_platformio_profiles": false,
       "host_suite": "passed: policy and production NearbyTransfer lifecycle compiled against radio stubs",
-      "log": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-capability-20261201\\logs\\transport-coexistence-20261201\\nearby-wifi-radio-lifecycle-host-03.log",
+      "log": "<redacted-local-path>",
       "log_sha256": "218ad9da0b6b19a8b7c18dbe1064434865813a0a5bca9700b864cf42431972dd",
       "physical_wifi_validation": "pending"
     },
@@ -3332,7 +3332,7 @@
       "status": "passed",
       "checks": 739,
       "failed": 0,
-      "log": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-capability-20261201\\logs\\transport-coexistence-20261201\\ble-keyboard-host-attempt02.log",
+      "log": "<redacted-local-path>",
       "log_sha256": "0a10720209786704401b9b5a15552e17647bcd93a73c40379a5de2db94ea708d",
       "hardware_validation": "pending"
     },
@@ -3341,22 +3341,22 @@
       "physical_flash": false,
       "partition_table_sha256": "98e02c50532c388d85cc3b7c96d004142dc713b23368d293c881ecdcb419e44e",
       "pro": {
-        "bin": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-baseline-psram-usb-20261201\\artifacts-native-pro-baseline-02\\FolioNooir_1.6.7-X4Pro-Experimental.bin",
+        "bin": "<redacted-local-path>",
         "bin_bytes": 5785824,
         "bin_sha256": "ada6c520cc5e5e2ed0bd58b8b6284e7d386e1a94ddf93af37b73685d1b76fe01",
-        "elf": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-baseline-psram-usb-20261201\\artifacts-native-pro-baseline-02\\FolioNooir_1.6.7-X4Pro-Experimental.elf",
+        "elf": "<redacted-local-path>",
         "elf_bytes": 94349544,
         "elf_sha256": "551eb9fbb1b8b80107f48de18c5ed13c68235831aa0ed7922386b5db54d3ca54",
-        "build_log": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-baseline-psram-usb-20261201\\logs\\native-windows-pro-baseline-02.log"
+        "build_log": "<redacted-local-path>"
       },
       "classic": {
-        "bin": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-baseline-psram-usb-20261201\\artifacts-native-classic-baseline-02\\FolioNooir_1.6.7-X4Classic-Experimental.bin",
+        "bin": "<redacted-local-path>",
         "bin_bytes": 5776448,
         "bin_sha256": "3e6f981ff3d2b48e40bee6fc1ec39baaf38abe92a902297a37c7f7bda59c6859",
-        "elf": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-baseline-psram-usb-20261201\\artifacts-native-classic-baseline-02\\FolioNooir_1.6.7-X4Classic-Experimental.elf",
+        "elf": "<redacted-local-path>",
         "elf_bytes": 94006000,
         "elf_sha256": "f85abec9b124fb2b04a58efbf0ac8053ee6a08dff3696ee869be0657d5bfd7d1",
-        "build_log": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-baseline-psram-usb-20261201\\logs\\native-windows-classic-baseline-02.log"
+        "build_log": "<redacted-local-path>"
       }
     },
     "shared_application_ownership": [
@@ -3410,7 +3410,7 @@
       "esp_idf_libraries": "5.5.0+sha.87912cd291",
       "xtensa": "14.2.0+20251107",
       "esptool": "5.1.2",
-      "build_storage": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127",
+      "build_storage": "<redacted-local-path>",
       "platformio_cache": "D:\\npio"
     },
     "flash_profile": {
@@ -3433,12 +3433,12 @@
       "ble_enabled": true,
       "touch_enabled": true,
       "bin": {
-        "path": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-ble-usb-coexistence-20261201\\artifacts-x4pro-ble-usb-exclusive-01\\FolioNooir_1.6.7-X4Pro-BLE-Experimental.bin",
+        "path": "<redacted-local-path>",
         "size_bytes": 6063296,
         "sha256": "83150d07b2d8f78362959564ecfbfcd1bbafb2c0dea1b8342499ddae56397205"
       },
       "elf": {
-        "path": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-ble-usb-coexistence-20261201\\artifacts-x4pro-ble-usb-exclusive-01\\FolioNooir_1.6.7-X4Pro-BLE-Experimental.elf",
+        "path": "<redacted-local-path>",
         "size_bytes": 99935852,
         "sha256": "9289cf5916a1e837d5805a30708965acdd5e365832f283c9a5528d0d3096e8ec"
       },
@@ -3460,11 +3460,11 @@
         "diram_text_bytes": 85263
       },
       "build_log": {
-        "path": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-ble-usb-coexistence-20261201\\logs\\pro-ble-usb-exclusive-build-01.log",
+        "path": "<redacted-local-path>",
         "sha256": "1418747558e468a391f6bb35f2f5e94c0f0da6f5467b81db2e5182581d76bfc1"
       },
       "image_info_log": {
-        "path": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-ble-usb-coexistence-20261201\\logs\\pro-ble-usb-exclusive-image-info-pio-5.1.2.log",
+        "path": "<redacted-local-path>",
         "sha256": "9390a1ae885674b051fd5d9354954100f4c50c4a70aaf1355f29b46248792bd3"
       }
     },
@@ -3474,12 +3474,12 @@
       "ble_enabled": true,
       "touch_enabled": false,
       "bin": {
-        "path": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-ble-usb-coexistence-20261201\\artifacts-x4classic-ble-usb-exclusive-01\\FolioNooir_1.6.7-X4Classic-BLE-Experimental.bin",
+        "path": "<redacted-local-path>",
         "size_bytes": 6053936,
         "sha256": "10719a315a977788b8a6cd23bf593d4dff8011757ad7d6123bf1e3e1e5247b7c"
       },
       "elf": {
-        "path": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-ble-usb-coexistence-20261201\\artifacts-x4classic-ble-usb-exclusive-01\\FolioNooir_1.6.7-X4Classic-BLE-Experimental.elf",
+        "path": "<redacted-local-path>",
         "size_bytes": 99547652,
         "sha256": "97a207a535b0f17345f253470c29361bd6280ea01c41875d4d4a630aa5ad629d"
       },
@@ -3501,11 +3501,11 @@
         "diram_text_bytes": 84787
       },
       "build_log": {
-        "path": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-ble-usb-coexistence-20261201\\logs\\classic-ble-usb-exclusive-build-01.log",
+        "path": "<redacted-local-path>",
         "sha256": "d7a908d0831e5013eb9de98db3a5124ae7c77e28739f40d048d24c9d058b6f73"
       },
       "image_info_log": {
-        "path": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-ble-usb-coexistence-20261201\\logs\\classic-ble-usb-exclusive-image-info-01.log",
+        "path": "<redacted-local-path>",
         "sha256": "08ec71cc0131427003f6835a067fd7571672f1834c5bccfd308c0f54d99f8f00"
       }
     },
@@ -3514,7 +3514,7 @@
         "status": "passed",
         "checks": 765,
         "failed": 0,
-        "log": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-ble-profiles-20261201\\logs\\ble-sdk-host-api-align-03.log",
+        "log": "<redacted-local-path>",
         "log_sha256": "d62d45f41e78bcd6bc2f2dae2fb3402026b05f548ea296770bf6c94693fca37c",
         "hardware_validation": "pending"
       },
@@ -3597,19 +3597,19 @@
     ],
     "artifacts": {
       "pro": {
-        "bin": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-ble-usb-coexistence-20261201\\artifacts-x4pro-ble-usb-exclusive-01\\FolioNooir_1.6.7-X4Pro-BLE-Experimental.bin",
+        "bin": "<redacted-local-path>",
         "bytes": 6063296,
         "sha256": "83150d07b2d8f78362959564ecfbfcd1bbafb2c0dea1b8342499ddae56397205",
-        "elf": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-ble-usb-coexistence-20261201\\artifacts-x4pro-ble-usb-exclusive-01\\FolioNooir_1.6.7-X4Pro-BLE-Experimental.elf",
+        "elf": "<redacted-local-path>",
         "elf_bytes": 99935852,
         "elf_sha256": "9289cf5916a1e837d5805a30708965acdd5e365832f283c9a5528d0d3096e8ec",
         "firmware": "1.6.7 BLE experimental app-only; X4 Pro; BLE/touch enabled"
       },
       "classic": {
-        "bin": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-ble-usb-coexistence-20261201\\artifacts-x4classic-ble-usb-exclusive-01\\FolioNooir_1.6.7-X4Classic-BLE-Experimental.bin",
+        "bin": "<redacted-local-path>",
         "bytes": 6053936,
         "sha256": "10719a315a977788b8a6cd23bf593d4dff8011757ad7d6123bf1e3e1e5247b7c",
-        "elf": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-ble-usb-coexistence-20261201\\artifacts-x4classic-ble-usb-exclusive-01\\FolioNooir_1.6.7-X4Classic-BLE-Experimental.elf",
+        "elf": "<redacted-local-path>",
         "elf_bytes": 99547652,
         "elf_sha256": "97a207a535b0f17345f253470c29361bd6280ea01c41875d4d4a630aa5ad629d",
         "firmware": "1.6.7 BLE experimental app-only; X4 Classic; BLE enabled/touch disabled"
@@ -3621,56 +3621,56 @@
       {
         "name": "S3 memory policy and XTC PSRAM guard",
         "result": "2 passed",
-        "log": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-capability-20261201\\logs\\priority1-20261201\\s3-memory-policy-focused-tests.log",
+        "log": "<redacted-local-path>",
         "log_sha256": "35de5c6324f09e191e4154c914b0d3db7abf96f13a32051403e65c949d7c1a7c",
         "scope": "host policy only; no target heap measurement"
       },
       {
         "name": "USB BLE stop and post-exit readmission contracts",
         "result": "4 passed",
-        "log": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-capability-20261201\\logs\\priority1-20261201\\usb-ble-resource-contract-02.log",
+        "log": "<redacted-local-path>",
         "log_sha256": "ef7222b223847648a4d744b5871ef01d6740e7e4d6ad450e401eac7d0de92c5b",
         "scope": "source-level lifecycle contract; no NimBLE target runtime"
       },
       {
         "name": "USB Drive app host lifecycle",
         "result": "passed",
-        "log": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-capability-20261201\\logs\\priority1-20261201\\usb-drive-ble-resource-test-02.log",
+        "log": "<redacted-local-path>",
         "log_sha256": "4e065e8ea0eb08c44c8b9e571a2e8ca201a51bde095cfc93881fbbb8e41effd0",
         "scope": "host stubs"
       },
       {
         "name": "FreeInk USB MSC host suite",
         "result": "passed",
-        "log": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-capability-20261201\\logs\\priority1-20261201\\usb-storage-host-functional-final.log",
+        "log": "<redacted-local-path>",
         "log_sha256": "29bcf64a6336392bdfa566f67490644d8d62646deff452b1dd159fd375f539d4",
         "scope": "checked sync, latched errors, eject ownership, I/O drain"
       },
       {
         "name": "FreeInk USB MSC 40-sector watchdog test",
         "result": "passed; three 16-sector-bounded operations and watchdog/yield per chunk for aligned read and write",
-        "log": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-capability-20261201\\logs\\priority1-20261201\\usb-storage-watchdog-chunking-final.log",
+        "log": "<redacted-local-path>",
         "log_sha256": "aeeabf943b7610ee9bcb75b555d83355c9ca01fc416f4f168ec4f95d455598bf",
         "scope": "host stubs"
       },
       {
         "name": "BLE SDK API/decoder suite",
         "result": "765 checks, 0 failures",
-        "log": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-ble-profiles-20261201\\logs\\ble-sdk-host-api-align-03.log",
+        "log": "<redacted-local-path>",
         "log_sha256": "d62d45f41e78bcd6bc2f2dae2fb3402026b05f548ea296770bf6c94693fca37c",
         "scope": "SDK host only"
       },
       {
         "name": "BLE keyboard host suite",
         "result": "739 checks, 0 failures",
-        "log": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-capability-20261201\\logs\\transport-coexistence-20261201\\ble-keyboard-host-attempt02.log",
+        "log": "<redacted-local-path>",
         "log_sha256": "0a10720209786704401b9b5a15552e17647bcd93a73c40379a5de2db94ea708d",
         "scope": "SDK host only"
       },
       {
         "name": "Nearby Wi-Fi policy and ESP-NOW lifecycle",
         "result": "passed",
-        "log": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-capability-20261201\\logs\\transport-coexistence-20261201\\nearby-wifi-radio-lifecycle-host-03.log",
+        "log": "<redacted-local-path>",
         "log_sha256": "218ad9da0b6b19a8b7c18dbe1064434865813a0a5bca9700b864cf42431972dd",
         "scope": "SDK host only; Nearby not linked to Nooir"
       }
@@ -3679,7 +3679,7 @@
       "pair_platformio_core": "6.2.0.post1",
       "current_direct_launch": "ModuleNotFoundError: semantic_version",
       "process_local_cached_core": "6.1.19",
-      "log": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-capability-20261201\\logs\\priority1-20261201\\platformio-core-health-final.log",
+      "log": "<redacted-local-path>",
       "log_sha256": "a2de3eb645d1bcb52a1592b7a3a8054decfc40232710b17da4fe92459add53ec",
       "firmware_build_attempted": false,
       "reason": "exact certified Core unavailable; no dependency installation or Core substitution"
@@ -3719,7 +3719,7 @@
       "branch": "codex/nooir-crosspoint-hardware-foundation-feasibility-20261127",
       "pre_checkpoint_local_commit": "db97af73b687883ce8b5cdba6e868af0980b622e",
       "remote_base": "04bda759eb0fa67fd05e41bd59752c9c4c87aafc",
-      "authoritative_workspace": "D:\\fatiha\\side\\_worktrees\\nooir-hardware-foundation-feasibility-20261127",
+      "authoritative_workspace": "<redacted-local-path>",
       "user_authorized_destination": "toshio2011/folio-nooir",
       "remote_branch": "codex/nooir-crosspoint-hardware-foundation-feasibility-20261127"
     },
@@ -3758,7 +3758,7 @@
     },
     "validation": {
       "focused_policy_tests": "2 passed",
-      "log": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\logs\\priority1-20261201\\s3-font-psram-policy-test-run-02.log",
+      "log": "<redacted-local-path>",
       "log_sha256": "5c6c9e08a1e037b27518a16f7e980a6791542eb47195813c9a5641d7aa1c202e",
       "malformed_filter_log_sha256": "04f02c0a59242627a3d4a2877654408852e0c0f74b50aae63862454d78ffa722",
       "malformed_filter_note": "command-quoting mistake, not a product test failure",
@@ -3806,7 +3806,7 @@
     "validation": {
       "test": "ReaderDrawerGesture",
       "result": "4/4 passed",
-      "log": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\logs\\priority1-20261201\\s3-pro-drawer-gesture-focused-test-01.log",
+      "log": "<redacted-local-path>",
       "log_sha256": "a813f95b1f6877efc2d7d1435523b8a2888ca6df1bd4716cb3597ef57602a56b",
       "build": "reused existing D:-hosted WSL CMake build",
       "simulator_rerun": false,
@@ -3856,7 +3856,7 @@
     "validation": {
       "test_group": "S3MemoryPolicy and ReaderDrawerGesture",
       "result": "7/7 passed",
-      "log": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\logs\\priority1-20261201\\s3-memory-and-drawer-focused-test-02.log",
+      "log": "<redacted-local-path>",
       "log_sha256": "3e416b9c2a0c60131f5c193c0eac48fa543a0a4c65bfdab63e2d146a76588316",
       "firmware_rebuilt": false,
       "simulator_rerun": false,
@@ -3905,7 +3905,7 @@
     ],
     "validation": {
       "result": "7/7 focused host tests passed",
-      "log": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\logs\\priority1-20261201\\s3-memory-and-drawer-focused-test-02.log",
+      "log": "<redacted-local-path>",
       "log_sha256": "3e416b9c2a0c60131f5c193c0eac48fa543a0a4c65bfdab63e2d146a76588316",
       "firmware_build": false,
       "simulator_test": false,
@@ -3938,7 +3938,7 @@
     "component": "ReaderDrawerGesture",
     "result": "4/4 passed after standard fixed-width integer names and newline normalization",
     "behavior_changed": false,
-    "log": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\logs\\priority1-20261201\\s3-pro-drawer-gesture-final-test-03.log",
+    "log": "<redacted-local-path>",
     "log_sha256": "b9495f7902d63f4fa2c37246c9ecc82673234c79209b3f618703af5764b1429d",
     "firmware_rebuild": false,
     "simulator_rerun": false,
@@ -3962,7 +3962,7 @@
     "validation": {
       "test_group": "S3MemoryPolicy + ReaderDrawerGesture + S3RasterGlyphAdapter",
       "result": "10/10 passed",
-      "log": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\logs\\priority1-20261201\\s3-font-gesture-memory-tests-04.log",
+      "log": "<redacted-local-path>",
       "log_sha256": "f7087444caebf788c12aa60c983637654fccaab559b4493137558d286fecd7cd",
       "firmware_build": false,
       "simulator": false,
@@ -4010,17 +4010,17 @@
     "storage": "caller-owned bounded packed 2-bit glyph workspace; no adapter allocation or file I/O",
     "validation": {
       "result": "3/3 focused host tests passed",
-      "log": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\logs\\native-font-20261201\\freeink-epd-render-path-host-02.log",
+      "log": "<redacted-local-path>",
       "log_sha256": "0122e350880b7bf1ebd06d0b5b9d0b77719be870cf78bb5a4bfa477fcaa31b7c",
       "firmware_build": false,
       "simulator": false,
       "physical_test": false
     },
     "toolchain": {
-      "wrapper": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\tooling\\platformio\\run-pio-core-6.2.ps1",
+      "wrapper": "<redacted-local-path>",
       "core": "6.2.0.post1",
       "semantic_version": "available",
-      "pinned_home": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\platformio-home-native-pinned-20261130",
+      "pinned_home": "<redacted-local-path>",
       "build_started": false
     },
     "preserved_firmware_sha256": {
@@ -4079,7 +4079,7 @@
     "host_validation": {
       "tests": "FreeInk EPD adapter + S3MemoryPolicy",
       "result": "8/8 passed",
-      "log": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\logs\\native-font-20261202\\fontchain-and-allocator-policy-test-01.log",
+      "log": "<redacted-local-path>",
       "log_sha256": "645e85c00880fd905a73da936428069821e9200ce30edb5a9a299676985c18f6"
     },
     "toolchain": {
@@ -4090,12 +4090,12 @@
       "esp_idf": "5.5.2",
       "esptool": "5.1.2",
       "xtensa": "14.2.0+20251107",
-      "platformio_wrapper": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\tooling\\platformio\\run-pio-core-6.2.ps1",
-      "pio_home": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\platformio-home-native-pinned-20261130",
+      "platformio_wrapper": "<redacted-local-path>",
+      "pio_home": "<redacted-local-path>",
       "other_installation_untouched": "D:\\npio Core 6.1.19"
     },
     "artifacts": {
-      "directory": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-font-psram-20261202\\candidate-01",
+      "directory": "<redacted-local-path>",
       "pro": {
         "environment": "nooir167_x4pro_ble_exp",
         "target": "ESP32-S3 X4PRO",
@@ -4112,7 +4112,7 @@
         "elf_bytes": 101676592,
         "elf_sha256": "698f73fb61d77290137d0a9cd6b10a90683e316fb105a6d377431c1a2c8cd311",
         "build": "SUCCESS; 8m57s; RAM 99132/327680 (30.3%); Flash 6069230/6553600 (92.6%); DIRAM 184394/341760 (53.95%); IRAM 16384/16384 (100%)",
-        "log": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\logs\\s3-font-psram-20261202\\x4pro-ble-font-psram-build-01.log",
+        "log": "<redacted-local-path>",
         "log_sha256": "223d6aa4ad0a181feb7f2c5e41114a8d5aee417fcf5fbf1ab8e01777052ae0a2",
         "flash_performed": false,
         "is_for_flashing": false,
@@ -4134,7 +4134,7 @@
         "elf_bytes": 101329096,
         "elf_sha256": "0dcd57f08a3621727cf1a08678c896aa2b65a1800d1a3c6b5e5e8baac5384015",
         "build": "SUCCESS; 7m58s; RAM 98988/327680 (30.2%); Flash 6059611/6553600 (92.5%); DIRAM 183775/341760 (53.77%); IRAM 16384/16384 (100%)",
-        "log": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\logs\\s3-font-psram-20261202\\x4classic-ble-font-psram-build-01.log",
+        "log": "<redacted-local-path>",
         "log_sha256": "462633a90ebda1ad90fa33804cd37ddb31e54a95ceb8d076a36f55eb1811caba",
         "flash_performed": false,
         "is_for_flashing": false,
@@ -4179,7 +4179,7 @@
     "date": "2026-12-02",
     "status": "S3-native-TTF-static-OTF-reader-loader-integrated; Pro-and-Classic-candidate-03-builds-successful; runtime-font-validation-pending",
     "root": {
-      "authoritative_workspace": "D:\\fatiha\\side\\_worktrees\\nooir-hardware-foundation-feasibility-20261127",
+      "authoritative_workspace": "<redacted-local-path>",
       "branch": "codex/nooir-crosspoint-hardware-foundation-feasibility-20261127",
       "base_commit": "a813188726288d2efb28e78e099cd5c49eae55aa",
       "sdk_fork_published_commit": "4d01f71ec5f322987cad4a309684ae2f6f6dc047"
@@ -4224,16 +4224,16 @@
     },
     "validation": {
       "platformio_core": "6.2.0.post1",
-      "platformio_wrapper": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\tooling\\platformio\\run-pio-core-6.2.ps1",
-      "platformio_home": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\platformio-home-native-pinned-20261130",
-      "core_verify_log": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\logs\\native-font-20261202\\platformio-core-6.2-verify-03.log",
+      "platformio_wrapper": "<redacted-local-path>",
+      "platformio_home": "<redacted-local-path>",
+      "core_verify_log": "<redacted-local-path>",
       "core_verify_log_sha256": "334619178c993fcdfa5aed6cfab2ff25170bb945655fd293055938fcf7d9db3b",
       "host_tests": {
         "scope": "S3MemoryPolicy plus FreeInkRasterEpdAdapter",
         "result": "9/9 passed",
-        "build_log": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\logs\\native-font-20261202\\font-workspace-fallback-build-02.log",
+        "build_log": "<redacted-local-path>",
         "build_log_sha256": "48296025871afa997b367e10a8343d018a7417617e5dccc73f1e3683be0f259c",
-        "test_log": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\logs\\native-font-20261202\\font-workspace-fallback-test-02.log",
+        "test_log": "<redacted-local-path>",
         "test_log_sha256": "7dd9ecdb48a291c6b3fd7ad05dd8bb10c075a2aad1ed77379fc9fa84d8ff85d5",
         "loader_runtime_exercised": false
       },
@@ -4255,7 +4255,7 @@
       "other_core_6_1_19_installation_untouched": true
     },
     "artifacts": {
-      "directory": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-font-psram-20261202\\candidate-03",
+      "directory": "<redacted-local-path>",
       "partition_table_sha256": "98e02c50532c388d85cc3b7c96d004142dc713b23368d293c881ecdcb419e44e",
       "app_slot_bytes": 6553600,
       "pro": {
@@ -4284,7 +4284,7 @@
           "iram_used_bytes": 16384,
           "iram_total_bytes": 16384
         },
-        "build_log": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\logs\\native-font-20261202\\x4pro-ble-font-psram-build-04.log",
+        "build_log": "<redacted-local-path>",
         "build_log_sha256": "e8159b7f454b7f4a34cb5c1f680372c0489a85895240b50d112b4cdf4614291d",
         "flash_performed": false,
         "is_for_flashing": false,
@@ -4316,7 +4316,7 @@
           "iram_used_bytes": 16384,
           "iram_total_bytes": 16384
         },
-        "build_log": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\logs\\native-font-20261202\\x4classic-ble-font-psram-build-04.log",
+        "build_log": "<redacted-local-path>",
         "build_log_sha256": "8ee7379ee1d67bdb36538ecf4fd1cfd646e17106d58ab83c12ba2237377b8277",
         "flash_performed": false,
         "is_for_flashing": false,
@@ -4425,7 +4425,7 @@
       "device": "X4PRO",
       "target": "ESP32-S3",
       "board": "esp32-s3-devkitc1-n16r8",
-      "bin": "D:\\fatiha\\side\\_builds\\nooir-hardware-foundation-20261127\\milestones\\s3-font-psram-20261202\\candidate-06\\FolioNooir_1.6.7-X4Pro-BLE-NativeFontGlyphCache-Experimental.bin",
+      "bin": "<redacted-local-path>",
       "bin_bytes": 6145936,
       "bin_sha256": "22e69b1230a8cffcf00c3f44e2ff3943ba07d3de0b76d22ca6b172c9630227f3",
       "elf": "FolioNooir_1.6.7-X4Pro-BLE-NativeFontGlyphCache-Experimental.elf",

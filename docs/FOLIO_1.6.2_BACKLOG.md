@@ -70,7 +70,7 @@ behavior, the FreeInk SDK pin, partitions/SPIFFS, and user SD data.
 - Ubuntu built-in font headers total `1,727,246` source bytes. Generated
   hyphenation trie headers total `2,215,571` source bytes. These source totals
   are signals for investigation, not direct estimates of linked flash use.
-- The WSL mirror is `/home/fatiha/side-wsl` on
+- The WSL mirror is `<redacted-local-path>` on
   `safety/wsl-cbz-before-carousel-merge-20260824`; backups from synchronization
   are outside repository content and must never be committed.
 

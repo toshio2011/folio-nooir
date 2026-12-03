@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
-PROJECT=/mnt/d/fatiha/side/_worktrees/nooir-hardware-foundation-feasibility-20261127
-DATA=/mnt/d/fatiha/side/_builds/nooir-hardware-foundation-20261127/local-simulator
+PROJECT="${SIMULATOR_SOURCE_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
+DATA="${SIMULATOR_DATA_ROOT:-$PROJECT/.cloud/simulator}"
 mkdir -p "$DATA/logs" "$DATA/tmp" "$DATA/wsl-home" "$DATA/platformio-home-wsl" "$DATA/platformio-cache-wsl" "$DATA/xdg-cache-wsl" "$DATA/pycache-wsl"
 export HOME="$DATA/wsl-home"
 export PLATFORMIO_CORE_DIR="$DATA/platformio-home-wsl"
@@ -11,9 +11,12 @@ export PYTHONPYCACHEPREFIX="$DATA/pycache-wsl"
 export TMPDIR="$DATA/tmp"
 export TMP="$DATA/tmp"
 export TEMP="$DATA/tmp"
-PIO=/home/fatiha/.platformio/penv/bin/pio
+PIO="${PLATFORMIO_EXECUTABLE:-$PROJECT/.cloud/venv/bin/pio}"
 if [[ ! -x "$PIO" ]]; then
-  echo "Existing WSL PlatformIO executable was not found at $PIO" >&2
+  PIO="$(command -v pio || true)"
+fi
+if [[ -z "$PIO" || ! -x "$PIO" ]]; then
+  echo "PlatformIO executable was not found; set PLATFORMIO_EXECUTABLE or activate the pinned environment." >&2
   exit 3
 fi
 cd "$PROJECT"
