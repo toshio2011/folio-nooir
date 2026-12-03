@@ -15,8 +15,8 @@
 - Image inspection confirms valid ESP32-S3 image/checksum/hash and PICCO project metadata. The Nooir upload, erase, OTA and SD update paths are guarded/disabled for this profile.
 - FreeInk SDK host tests passed for input, touch, battery/charger model and frontlight behavior. Test-only GPIO stubbing was confined to a scratch clone of the pinned SDK.
 - QEMU 0.9.3's Picco machine booted the Nooir application through Home and Library. QEMU memory, logs and captures are useful guest-startup evidence, not physical-board or full reader validation.
-- SDL2 exercises the application and logical input; it is not execution of the ESP32 firmware. The five-format Reader lifecycle runner is being rechecked after adjusting its reopen action. CBZ Reader entry/exit and physical-button page movement were observed, but touch screenshot equality for CBZ is inconclusive because identical capture pixels do not prove whether an injected tap was accepted.
-- Hosted GitHub Actions should be treated as the authoritative clean-runner validation. The command-line `gh` client in this managed Cloud session returned HTTP 401, so retrieve the workflow result using the connected GitHub integration before recording it as passed.
+- SDL2 exercises the application and logical input; it is not execution of the ESP32 firmware. Local checks passed Reader entry, physical page movement, exit and reopen for EPUB, TXT, XTC, XTCH and CBZ. Touch screenshot deltas appeared in four formats; the CBZ touch capture remained unchanged and is inconclusive.
+- GitHub Actions run [47055861189](https://github.com/toshio2011/folio-nooir/actions/runs/47055861189) passed both clean Ubuntu 24.04 jobs: firmware identity/write-guard checks, Picco firmware build and binary verification; plus simulator build, frontlight startup persistence and five-format Reader lifecycle.
 
 ## Remaining owner and device gates
 
@@ -25,6 +25,6 @@
 3. Confirm firmware export and upload guards in owner review. Keep OTA, SD-card update, and recovery-image paths off.
 4. Verify stock restoration and the documented app-only installation flow with BOOX-specific evidence before any physical install. The stock partition map alone does not establish recovery.
 5. Perform board-by-board checks for panel and touch orientation, frontlight retention, USB/SD arbitration, charger behavior, wake/sleep, memory and thermal/power behavior only under a separately authorized physical-validation session.
-6. Archive a sanitized checkpoint to the existing private LFS archive. Do not expose firmware through public Actions artifacts or a public release.
+6. A sanitized checkpoint is stored in the existing private LFS archive at `folio-nooir/s3/checkpoints/2026-12-03-0935d94c/`. Fresh-clone retrieval, outer checksum, ZIP integrity and all 52 inner hashes passed. Do not expose firmware through public Actions artifacts or a public release.
 
 This handoff does not authorize flashing, a stable merge or a public firmware release.
