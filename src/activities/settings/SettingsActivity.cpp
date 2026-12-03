@@ -375,13 +375,7 @@ void SettingsActivity::rebuildSettingsLists() {
     return settingsGroupIdFor(setting) == selectedGroup;
   };
   const auto supportedOnThisBoard = [](const SettingInfo& setting) {
-    if (!BoardConfig::hasTouch() && setting.nameId == StrId::STR_TOUCH_READER_CONTROLS) return false;
-    if (BoardConfig::hasTouch() &&
-        (setting.nameId == StrId::STR_FRONT_BTN_FOLLOW_ORIENTATION ||
-         setting.nameId == StrId::STR_SUNLIGHT_FADING_FIX)) {
-      return false;
-    }
-    return true;
+    return isSettingControlAvailableOnDevice(setting);
   };
 
   const auto& baseSettings = getBaseSettingsList();

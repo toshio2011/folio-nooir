@@ -2724,12 +2724,7 @@ void CrossPointWebServer::handleGetSettings() const {
 
     const auto& baseSettings = getBaseSettingsList();
     for (const auto& setting : baseSettings) {
-      if (!BoardConfig::hasTouch() && setting.nameId == StrId::STR_TOUCH_READER_CONTROLS) continue;
-      if (BoardConfig::hasTouch() &&
-          (setting.nameId == StrId::STR_FRONT_BTN_FOLLOW_ORIENTATION ||
-           setting.nameId == StrId::STR_SUNLIGHT_FADING_FIX)) {
-        continue;
-      }
+      if (!isSettingControlAvailableOnDevice(setting)) continue;
       if (setting.nameId == StrId::STR_SLEEP_SCREEN) {
         emitSleepScreen();
       } else if (isSleepComposerSetting(setting)) {
@@ -2887,7 +2882,8 @@ void CrossPointWebServer::handlePostSettings() {
       bool found = special;
       if (!found) {
         for (const auto& setting : getBaseSettingsList()) {
-          if (setting.key && std::strcmp(setting.key, key) == 0 && setting.type != SettingType::ACTION) {
+          if (setting.key && std::strcmp(setting.key, key) == 0 && setting.type != SettingType::ACTION &&
+              isSettingControlAvailableOnDevice(setting)) {
             found = true;
             break;
           }
@@ -3002,7 +2998,8 @@ void CrossPointWebServer::handlePostSettings() {
   // builder deep-copies SD-font names into vectors and std::function captures;
   // the Web API needs only the selected indexes, not those UI objects.
   for (const auto& setting : getBaseSettingsList()) {
-    if (!setting.key || !WebSettingsApiPolicy::isWebWritableKey(setting.key, selectedGroup)) continue;
+    if (!setting.key || !isSettingControlAvailableOnDevice(setting) ||
+        !WebSettingsApiPolicy::isWebWritableKey(setting.key, selectedGroup)) continue;
     if (setting.nameId == StrId::STR_SLEEP_SCREEN || setting.nameId == StrId::STR_FONT_FAMILY ||
         setting.nameId == StrId::STR_INTERFACE_FONT || setting.nameId == StrId::STR_DICTIONARY_FONT) {
       continue;

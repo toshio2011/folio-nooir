@@ -20,3 +20,17 @@ target_link_libraries(SettingsPersistenceTest PRIVATE
 )
 
 gtest_discover_tests(SettingsPersistenceTest)
+
+add_executable(SettingsControlAvailabilityTest
+  SettingsControlAvailabilityTest.cpp
+)
+target_link_libraries(SettingsControlAvailabilityTest PRIVATE
+  crosspoint_test_common
+  GTest::gtest_main
+)
+gtest_discover_tests(SettingsControlAvailabilityTest)
+
+add_test(
+  NAME SettingsPersistenceSchemaContract
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test_settings_persistence_schema.py
+)
