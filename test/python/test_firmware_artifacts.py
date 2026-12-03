@@ -98,11 +98,57 @@ class FirmwareArtifactTests(unittest.TestCase):
                             self.assertEqual(destination.read_bytes(), source.read_bytes())
                             self.assertNotIn(destination, destinations)
                             destinations.add(destination)
+                            # PlatformIO may invoke this profile's post-action
+                            # twice. A byte-identical retry is a no-op, not an
+                            # overwrite.
+                            env.copy_hook([], [], env)
+                            self.assertEqual(destination.read_bytes(), source.read_bytes())
+                            source.write_bytes(f"changed {device} firmware".encode())
                             with self.assertRaisesRegex(RuntimeError, "Refusing to overwrite"):
                                 env.copy_hook([], [], env)
-                            self.assertEqual(destination.read_bytes(), source.read_bytes())
+                            self.assertEqual(destination.read_bytes(), f"{device} firmware".encode())
 
             self.assertEqual(len(destinations), len(profiles))
+
+    def test_copy_hook_keeps_exact_override_overwrite_guard_strict(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            profile = "nooir167_picco_exp"
+            source = root / ".pio" / "build" / profile / "firmware.bin"
+            destination = root / "exact.bin"
+            source.parent.mkdir(parents=True)
+            source.write_bytes(b"same Picco image")
+            destination.write_bytes(source.read_bytes())
+
+            class SConsEnv:
+                def __init__(self):
+                    self.copy_hook = None
+
+                def subst(self, value):
+                    if value == "$PROJECT_DIR":
+                        return str(ROOT)
+                    if value == "$PIOENV":
+                        return profile
+                    if value == "$BUILD_DIR/firmware.bin":
+                        return str(source)
+                    raise AssertionError(f"Unexpected SCons substitution: {value}")
+
+                def AddPostAction(self, _target, callback):
+                    self.copy_hook = callback
+
+            env = SConsEnv()
+            with patch.dict(
+                "os.environ",
+                {"NOOIR_FIRMWARE_OUTPUT": str(destination), "NOOIR_FIRMWARE_OUTPUT_DIR": str(root / "profiles")},
+            ):
+                runpy.run_path(
+                    str(ROOT / "scripts" / "copy_firmware.py"),
+                    init_globals={"Import": lambda _name: None, "env": env},
+                )
+                with self.assertRaisesRegex(RuntimeError, "Refusing to overwrite"):
+                    env.copy_hook([], [], env)
+
+            self.assertEqual(destination.read_bytes(), b"same Picco image")
 
     def test_both_targets_use_original_unchanged_app_slot_bound(self):
         before = (ROOT / "partitions.csv").read_bytes()
