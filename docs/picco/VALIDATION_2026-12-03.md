@@ -20,6 +20,8 @@ Restored reading position and a changed-setting cold-restart check are also not 
 
 On current branch head `1ab8958624ad66411a522a39316b9253f0f76c0a`, Picco Actions run [47066245910](https://github.com/toshio2011/folio-nooir/actions/runs/47066245910) passed both the pinned firmware build/identity/write-guard job and simulator job. The simulator exercised Reader entry, page turns, touch turns and exit/reopen for EPUB, TXT, XTC, XTCH and CBZ; its CBZ report confirms eight unique page-image hashes and accepted-touch/page-ready logs. These are SDL2 host-simulator results, not QEMU firmware results. The retained Actions artifacts include the JSON report, screenshots and per-format logs.
 
+The sanitized evidence bundle is retained in the private archive at `folio-nooir/s3/validation/2026-12-03-picco-actions-47066245910/evidence.zip`, archive commit `5cc2e9d`. Its size is 339,015 bytes and SHA-256/LFS OID is `fc4520d0201965dc561fc59fd5b0648651179834e8ba74616fc58c988e9e4ea9`. A fresh clone retrieved the LFS object and passed the outer checksum, ZIP integrity check, and all 39 embedded checksums.
+
 ## Emulator scope versus hardware checks
 
 QEMU Picco 0.9.3 models the SSD1677 panel, touch, up/down/power, RTC, IMU, SDMMC and a simplified SGM41562 charger. Its display waveforms and charging behavior are simplified. Frontlight brightness and multitouch are not modeled; neither is the GPIO6 function switch. It cannot establish the physical switch debounce, dual-channel frontlight retention, USB MSC/SD arbitration, actual charging, panel ghosting/refresh performance, standby current, deep-sleep wake reliability, or rotated touch calibration. Run these checks on hardware only in an authorized physical-validation session.
