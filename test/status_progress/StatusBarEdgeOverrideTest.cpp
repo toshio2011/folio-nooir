@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 
 #include "util/StatusBarEdgeOverride.h"
+#include "util/StatusBarSettingsModel.h"
 
 namespace {
 
@@ -24,6 +25,17 @@ TEST(StatusBarEdgeOverrides, ShowRetainsConfiguredModeOrUsesSafeVisibleFallback)
 TEST(StatusBarEdgeOverrides, InvalidStoredValuesFallBackToSharedSettings) {
   EXPECT_TRUE(status_bar_edge_override::resolveVisibility(255, true));
   EXPECT_EQ(status_bar_edge_override::resolveMode(255, 2, 0, 1), 2);
+}
+
+TEST(StatusBarSettingsModel, PreservesValidOptions) {
+  EXPECT_EQ(0, status_bar_settings_model::normalizeOption(0, 3, 2));
+  EXPECT_EQ(1, status_bar_settings_model::normalizeOption(1, 3, 2));
+  EXPECT_EQ(2, status_bar_settings_model::normalizeOption(2, 3, 2));
+}
+
+TEST(StatusBarSettingsModel, InvalidStoredOptionUsesTheFieldFallback) {
+  EXPECT_EQ(1, status_bar_settings_model::normalizeOption(255, 3, 1));
+  EXPECT_EQ(2, status_bar_settings_model::normalizeOption(255, 3, 2));
 }
 
 }  // namespace

@@ -14,6 +14,7 @@
 #include "MappedInputManager.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
+#include "util/StatusBarSettingsModel.h"
 
 namespace {
 // Menu items in their natural order. Clock entries are appended only when the
@@ -100,18 +101,15 @@ void StatusBarSettingsActivity::onEnter() {
   selectedIndex = 0;
   visibleItemCount = halClock.isAvailable() ? FULL_MENU_ITEMS : BASE_MENU_ITEMS;
 
-  // Clamp statusBarProgressBar and statusBarTitle in case of corrupt/migrated data
-  if (SETTINGS.statusBarProgressBar >= PROGRESS_BAR_ITEMS) {
-    SETTINGS.statusBarProgressBar = CrossPointSettings::STATUS_BAR_PROGRESS_BAR::HIDE_PROGRESS;
-  }
-
-  if (SETTINGS.statusBarTitle >= PROGRESS_BAR_THICKNESS_ITEMS) {
-    SETTINGS.statusBarTitle = CrossPointSettings::STATUS_BAR_PROGRESS_BAR_THICKNESS::PROGRESS_BAR_NORMAL;
-  }
-
-  if (SETTINGS.statusBarTitle >= TITLE_ITEMS) {
-    SETTINGS.statusBarTitle = CrossPointSettings::STATUS_BAR_TITLE::HIDE_TITLE;
-  }
+  // Normalize persisted options before using them as UI list indexes.
+  SETTINGS.statusBarProgressBar = status_bar_settings_model::normalizeOption(
+      SETTINGS.statusBarProgressBar, PROGRESS_BAR_ITEMS,
+      CrossPointSettings::STATUS_BAR_PROGRESS_BAR::HIDE_PROGRESS);
+  SETTINGS.statusBarProgressBarThickness = status_bar_settings_model::normalizeOption(
+      SETTINGS.statusBarProgressBarThickness, PROGRESS_BAR_THICKNESS_ITEMS,
+      CrossPointSettings::STATUS_BAR_PROGRESS_BAR_THICKNESS::PROGRESS_BAR_NORMAL);
+  SETTINGS.statusBarTitle = status_bar_settings_model::normalizeOption(
+      SETTINGS.statusBarTitle, TITLE_ITEMS, CrossPointSettings::STATUS_BAR_TITLE::HIDE_TITLE);
 
   if (SETTINGS.xtcStatusBarMode >= XTC_STATUS_BAR_ITEMS) {
     SETTINGS.xtcStatusBarMode = CrossPointSettings::XTC_STATUS_BAR_MODE::XTC_STATUS_BAR_HIDE;
