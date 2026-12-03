@@ -5,7 +5,7 @@
 #include <HalTiltSensor.h>
 #include <I18n.h>
 #include <SdCardFontRegistry.h>
-#if defined(NOOIR_S3_SDK_COMPAT) && NOOIR_S3_SDK_COMPAT && defined(FREEINK_CAP_FRONTLIGHT) && FREEINK_CAP_FRONTLIGHT
+#if (NOOIR_S3_SDK_COMPAT || NOOIR_SIM_FRONTLIGHT) && FREEINK_CAP_FRONTLIGHT
 #include <HalFrontlight.h>
 #endif
 
@@ -568,8 +568,8 @@ inline const std::vector<SettingInfo>& getBaseSettingsList() {
         SettingInfo::Toggle(StrId::STR_CLOCK_SYNCED, &CrossPointSettings::clockHasBeenSynced, "clockHasBeenSynced",
                             StrId::STR_CUSTOMISE_STATUS_BAR),
     };
-#if defined(NOOIR_S3_SDK_COMPAT) && NOOIR_S3_SDK_COMPAT && defined(FREEINK_CAP_FRONTLIGHT) && FREEINK_CAP_FRONTLIGHT
-    if (BoardConfig::isX4Pro()) {
+#if (NOOIR_S3_SDK_COMPAT || NOOIR_SIM_FRONTLIGHT) && FREEINK_CAP_FRONTLIGHT
+    if (BoardConfig::hasPwmFrontlight() || BoardConfig::hasI2cFrontlight()) {
       v.insert(v.begin(), {SettingInfo::Toggle(StrId::STR_FRONTLIGHT, &CrossPointSettings::frontlightOn,
                                                "frontlightOn", StrId::STR_CAT_DISPLAY),
                            SettingInfo::Value(StrId::STR_BRIGHTNESS, &CrossPointSettings::frontlightBrightness,

@@ -61,11 +61,15 @@ jobs:
         if: matrix.kind == 'simulator'
         run: |
           set -euo pipefail
-          export CROSSPOINT_SIM_INPUT_SCRIPT='5000:QUIT'
+          mkdir -p .cloud/picco-smoke-card
+          export CROSSPOINT_SIM_SD="$PWD/.cloud/picco-smoke-card"
+          export CROSSPOINT_SIM_INPUT_SCRIPT='2100:SWITCH_ON;5000:QUIT'
           export CROSSPOINT_SIM_SCREENSHOTS='4200:picco-home.bmp'
+          printf '%s\n' "$CROSSPOINT_SIM_INPUT_SCRIPT" > picco-sdl2-input.txt
           timeout 20s xvfb-run -a ".pio/build/$PROFILE/program" 2>&1 | tee picco-sdl2.log
           test -s picco-home.bmp
           grep -F 'Entering activity: Home' picco-sdl2.log
+          python -c 'import json, pathlib; assert json.loads(pathlib.Path(".cloud/picco-smoke-card/.crosspoint/settings.json").read_text())["frontlightOn"] == 1'
       - name: Preserve validation logs
         if: always()
         uses: actions/upload-artifact@v6
@@ -76,5 +80,6 @@ jobs:
             picco-toolchain.log
             picco-SHA256SUMS
             picco-sdl2.log
+            picco-sdl2-input.txt
             picco-home.bmp
           if-no-files-found: warn

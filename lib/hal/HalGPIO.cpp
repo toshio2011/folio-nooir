@@ -290,13 +290,11 @@ void HalGPIO::update() {
   lastUsbConnected = connected;
 }
 
-bool HalGPIO::wasToggleSwitchChanged() const {
 #if NOOIR_CAP_FRONTLIGHT_SWITCH
-  return inputMgr.hasToggleSwitch() && inputMgr.wasToggleSwitchChanged();
-#else
-  return false;
+bool HalGPIO::hasToggleSwitch() const { return inputMgr.hasToggleSwitch(); }
+
+bool HalGPIO::isToggleSwitchOn() const { return inputMgr.isToggleSwitchOn(); }
 #endif
-}
 
 void HalGPIO::prepareInputForDeepSleep() {
 #if NOOIR_CAP_SHARED_PERIPHERAL_RAIL

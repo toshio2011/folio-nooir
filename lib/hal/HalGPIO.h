@@ -74,7 +74,8 @@ class HalGPIO {
 
   // Button input methods
   void update();
-  bool wasToggleSwitchChanged() const;
+  bool hasToggleSwitch() const;
+  bool isToggleSwitchOn() const;
   void prepareInputForDeepSleep();
   bool isPressed(uint8_t buttonIndex) const;
   bool wasPressed(uint8_t buttonIndex) const;
