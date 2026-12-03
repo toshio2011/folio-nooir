@@ -245,7 +245,8 @@ jobs:
           qemu_binary="$(find "$RUNNER_TEMP/nooir-qemu-tool" -type f -name qemu-system-riscv32 -print -quit)"
           python scripts/cloud/run_c3_qemu_boot.py "$qemu_binary" \
             "$RUNNER_TEMP/nooir-c3-qemu-input/flash_image.bin" \
-            "$RUNNER_TEMP/nooir-c3-qemu-run" --max-seconds 45
+            "$RUNNER_TEMP/nooir-c3-qemu-run" --max-seconds 45 \
+            --disable-emulated-timer-group-watchdogs
           cat "$RUNNER_TEMP/nooir-c3-qemu-run/qemu-report.txt" >> "$GITHUB_STEP_SUMMARY"
       - name: Preserve actual firmware QEMU boot evidence
         if: always()

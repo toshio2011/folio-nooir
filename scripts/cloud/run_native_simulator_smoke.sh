@@ -167,6 +167,23 @@ assert_ocr_text() {
   printf 'PASS %s screen contains %s\n' "$stage" "$needle" >> "$ASSERTIONS"
 }
 
+wait_for_cbz_page_ready() {
+  local page="$1" previous_count="$2" count attempt
+  for attempt in $(seq 1 100); do
+    count="$(grep -F -c "CBZUI] page_ready page=$page " "$OUTPUT_DIR/simulator.log" || true)"
+    if (( count > previous_count )); then
+      # Let the activity leave its input gate after the completed foreground
+      # render before sending the next navigation action.
+      sleep 0.12
+      return 0
+    fi
+    sleep 0.05
+  done
+  echo "Timed out waiting for CBZ page $page to finish rendering." >&2
+  tail -n 40 "$OUTPUT_DIR/simulator.log" >&2
+  exit 1
+}
+
 select_library_fixture() {
   local format="$1" expected_row="$2" attempt stage screenshot selected
   # The Library preserves its selected row across Reader returns, while detail
@@ -255,6 +272,7 @@ for index in "${!formats[@]}"; do
     press Left "home_open_library_for_$format"
     sleep 0.7
     capture "library_before_$format"
+    assert_changed "home_after_${formats[$((index - 1))]}" "library_before_$format"
   fi
   select_library_fixture "$format" "$((index + 1))"
   press Return "open_$format"
@@ -278,11 +296,21 @@ for index in "${!formats[@]}"; do
   press Down "reader_${format}_next_page"
   capture "reader_${format}_page2"
   assert_changed "reader_${format}_page1" "reader_${format}_page2"
-  press Up "reader_${format}_previous_page"
+  if [[ "$format" == "CBZ" ]]; then
+    # CBZ page rendering is asynchronous. Wait for its completion before
+    # testing Back so the input is evaluated by the idle reader state.
+    previous_page_ready_count="$(grep -F -c 'CBZUI] page_ready page=1 ' "$OUTPUT_DIR/simulator.log" || true)"
+    press Up "reader_${format}_previous_page"
+    wait_for_cbz_page_ready 1 "$previous_page_ready_count"
+  else
+    press Up "reader_${format}_previous_page"
+  fi
   capture "reader_${format}_page_back"
   assert_changed "reader_${format}_page2" "reader_${format}_page_back"
   press Escape "reader_${format}_return_home"
   sleep 0.45
+  capture "home_after_${format}"
+  assert_changed "reader_${format}_page_back" "home_after_${format}"
   if [[ "$format" == "EPUB" ]]; then
     capture home_bookish_shelf
     assert_changed home home_bookish_shelf

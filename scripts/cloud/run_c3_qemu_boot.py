@@ -38,6 +38,11 @@ def main() -> int:
     parser.add_argument("output_directory", type=Path)
     parser.add_argument("--max-seconds", type=float, default=45.0)
     parser.add_argument("--firmware-profile", default="gh_release_nooir168_qemu_x4")
+    parser.add_argument(
+        "--disable-emulated-timer-group-watchdogs",
+        action="store_true",
+        help="disable QEMU's Timer Group watchdog model for a boot-only diagnostic",
+    )
     args = parser.parse_args()
 
     qemu = args.qemu_binary.resolve()
@@ -68,11 +73,15 @@ def main() -> int:
         "guest_errors,unimp,cpu_reset",
         "-D",
         str(debug_log),
-        "-machine",
-        "esp32c3",
-        "-drive",
-        f"file={flash},if=mtd,format=raw",
     ]
+    if args.disable_emulated_timer_group_watchdogs:
+        command.extend(
+            [
+                "-global",
+                "driver=timer.esp32c3.timg,property=wdt_disable,value=true",
+            ]
+        )
+    command.extend(["-machine", "esp32c3", "-drive", f"file={flash},if=mtd,format=raw"])
     start = time.monotonic()
     process = subprocess.Popen(
         command,
@@ -120,6 +129,7 @@ def main() -> int:
         "mode=actual firmware boot through app hardware discovery; no e-ink UI emulation\n"
         f"firmware_profile={args.firmware_profile}\n"
         "console=UART0; USB CDC disabled in the QEMU-only build profile\n"
+        f"qemu_timer_group_watchdogs={'disabled for boot-only diagnostic; firmware watchdog behavior not validated' if args.disable_emulated_timer_group_watchdogs else 'enabled'}\n"
         f"flash_bytes={flash.stat().st_size}\n"
         f"flash_sha256={image_sha}\n"
         f"app_hardware_marker={'reached' if matched else 'not reached'}\n"
