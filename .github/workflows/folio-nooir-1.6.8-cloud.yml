@@ -97,7 +97,7 @@ jobs:
           pio run -e gh_release_nooir168_dev_x4 -j 2 2>&1 | tee cloud-firmware.log
         env:
           NOOIR_FIRMWARE_OUTPUT: ${{ github.workspace }}/cloud-output/firmware-${{ github.sha }}.bin
-      - name: Stage and merge the exact C3 QEMU flash image
+      - name: Stage and merge the exact C3 QEMU flash image from verified profile inputs
         if: success()
         run: |
           set -euo pipefail
