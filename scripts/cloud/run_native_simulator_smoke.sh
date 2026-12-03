@@ -41,7 +41,7 @@ tilt_setting=""
 if [[ "$PROFILE" == simulator_x3 ]]; then
   tilt_setting=',"tiltPageTurn":1'
 fi
-printf '{"fontFamily":0,"fontSize":1,"sleepScreen":0,"sleepTimeoutMinutes":10,"orientation":0,"fadingFix":0,"longPressMenuFunction":5,"uiTheme":4,"recentBookLayout":4,"finishedBookLayout":4,"spineDecorationStyle":3,"readerDarkMode":0,"readerStatusBarTop":0,"readerStatusBarBottom":1%s}\n' \
+printf '{"fontFamily":0,"fontSize":1,"sleepScreen":0,"sleepTimeoutMinutes":10,"orientation":0,"fadingFix":0,"sideButtonLayout":0,"longPressMenuFunction":5,"uiTheme":4,"recentBookLayout":4,"finishedBookLayout":4,"spineDecorationStyle":3,"readerDarkMode":0,"readerStatusBarTop":0,"readerStatusBarBottom":1%s}\n' \
   "$tilt_setting" > "$SD_ROOT/books/.crosspoint/settings.json"
 
 START_NS="$(date +%s%N)"
@@ -103,7 +103,7 @@ capture() {
 }
 press() {
   local key="$1" label="$2"
-  xdotool key --clearmodifiers --delay 70 "$key"
+  xdotool key --clearmodifiers --delay 8 "$key"
   printf '%s,%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$label" >> "$OUTPUT_DIR/input-events.csv"
   sleep 0.35
   sample_rss
@@ -178,6 +178,44 @@ assert_ocr_text() {
   fi
   printf 'PASS %s screen contains %s\n' "$stage" "$needle" >> "$ASSERTIONS"
 }
+assert_reader_page_marker() {
+  local format="$1" stage="$2" page="$3" marker
+  case "$format:$page" in
+    EPUB:1|EPUB:back) marker=PAGE1 ;;
+    EPUB:2) marker=PAGE5 ;;
+    TXT:1|TXT:back) marker=SECTION1 ;;
+    TXT:2) marker=SECTION5 ;;
+    CBZ:1|CBZ:back|XTC:1|XTC:back|XTCH:1|XTCH:back) marker=CLOUDSMOKE ;;
+    CBZ:2|XTC:2|XTCH:2) marker=PAGE ;;
+    *) echo "Unknown page marker: $format/$page" >&2; exit 2 ;;
+  esac
+  assert_ocr_text "$stage" "$marker"
+}
+
+assert_reader_page_restored() {
+  local format="$1" reference="$OUTPUT_DIR/$PROFILE-reader_${1}_page1.png"
+  local actual="$OUTPUT_DIR/$PROFILE-reader_${1}_page_back.png" dimensions width height body_height area max_pixels metric tmp_dir
+  dimensions="$(identify -format '%w %h' "$reference")"
+  read -r width height <<< "$dimensions"
+  body_height="$((height - 128))"
+  area="$((width * body_height))"
+  max_pixels="$(((area + 199) / 200))" # 0.5% pixel tolerance for partial-refresh residue.
+  tmp_dir="$(mktemp -d)"
+  convert "$reference" -crop "${width}x${body_height}+0+64" +repage "$tmp_dir/reference.png"
+  convert "$actual" -crop "${width}x${body_height}+0+64" +repage "$tmp_dir/actual.png"
+  metric="$(compare -metric AE "$tmp_dir/reference.png" "$tmp_dir/actual.png" null: 2>&1 || true)"
+  metric="${metric%% *}"
+  rm -rf "$tmp_dir"
+  if [[ ! "$metric" =~ ^[0-9]+$ ]] || (( metric > max_pixels )); then
+    echo "Reader Back did not restore $format page 1 within the ${max_pixels}-pixel body tolerance ($metric)." >&2
+    exit 1
+  fi
+  printf '%s,%s,%s\n' "reader_${format}_page1" "reader_${format}_page_back_body" "$metric" \
+    >> "$OUTPUT_DIR/screenshot-comparisons.csv"
+  printf 'PASS %s Back restored page 1 (%s/%s body pixels differ)\n' \
+    "$format" "$metric" "$max_pixels" >> "$ASSERTIONS"
+}
+
 
 wait_for_cbz_page_ready() {
   local page="$1" previous_count="$2" count attempt
@@ -291,6 +329,7 @@ for index in "${!formats[@]}"; do
   sleep 1.4
   capture "reader_${format}_page1"
   assert_reader_text "reader_${format}_page1" "$format"
+  assert_reader_page_marker "$format" "reader_${format}_page1" 1
   if [[ "$format" == "EPUB" ]]; then
     exercise_epub_reader_controls
     if [[ "$PROFILE" == simulator_x3 ]]; then
@@ -305,9 +344,16 @@ for index in "${!formats[@]}"; do
       printf 'PASS X3 synthetic tilt inputs navigate through the simulator HAL\n' >> "$ASSERTIONS"
     fi
   fi
-  press Down "reader_${format}_next_page"
+  if [[ "$format" == "CBZ" ]]; then
+    previous_page_ready_count="$(grep -F -c 'CBZUI] page_ready page=2 ' "$OUTPUT_DIR/simulator.log" || true)"
+    press Down "reader_${format}_next_page"
+    wait_for_cbz_page_ready 2 "$previous_page_ready_count"
+  else
+    press Down "reader_${format}_next_page"
+  fi
   capture "reader_${format}_page2"
   assert_changed "reader_${format}_page1" "reader_${format}_page2"
+  assert_reader_page_marker "$format" "reader_${format}_page2" 2
   if [[ "$format" == "CBZ" ]]; then
     # CBZ page rendering is asynchronous. Wait for its completion before
     # testing Back so the input is evaluated by the idle reader state.
@@ -319,6 +365,8 @@ for index in "${!formats[@]}"; do
   fi
   capture "reader_${format}_page_back"
   assert_changed "reader_${format}_page2" "reader_${format}_page_back"
+  assert_reader_page_marker "$format" "reader_${format}_page_back" back
+  assert_reader_page_restored "$format"
   press Escape "reader_${format}_return_home"
   sleep 0.45
   capture "home_after_${format}"
