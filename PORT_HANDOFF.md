@@ -18,7 +18,7 @@ Pro QEMU evidence remains emulator-only: TTF render/exit/reopen passed 24/24 ste
 
 The latest C3 continuation ref was fetched and inspected read-only at `4e76082cbdbca26632fbb0d2fa1902c85a220633`. Its inherited 859/859 host regression and successful C3 build are tied to source `45a9f2cb44059e44e075a058a75ed2241d22b3bc`; the newer continuation adds cloud regression/build and SDL2 smoke workflows. The updated cross-device matrix is `docs/S3_C3_FEATURE_PARITY.md`. Keep shared 1.6.8 settings, persistence, menus, sync protocols and plugin systems C3-owned; S3 supplies device-specific rendering, input, storage, memory and connectivity adapters.
 
-The active Cloud network policy is unrestricted and enforced. TLS verification remains enabled through the system CA trust store. The saved onboarding draft is not active until reviewed and published; it is pinned to source/docs commit `cfa5c55a4ce1b271200f9ab3717602b32c9963a4` and includes SDL2 development dependencies. Egress narrowing remains unvalidated. No public firmware release, stable merge or physical flash occurred.
+The active Cloud network policy is unrestricted and enforced. TLS verification remains enabled through the system CA trust store. The saved onboarding draft is not active until reviewed and published; it is pinned to source/docs commit `6b825dc03262b5d057cd67b81e21dcd7d4201ae5` and includes SDL2 development dependencies. Egress narrowing remains unvalidated. No public firmware release, stable merge or physical flash occurred.
 
 ### Settings migration root cause — 2026-12-03
 
