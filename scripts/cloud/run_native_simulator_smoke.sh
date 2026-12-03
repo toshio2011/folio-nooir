@@ -68,7 +68,7 @@ for attempt in $(seq 1 100); do
   fi
   WINDOW_LIST="$(xdotool search --onlyvisible --pid "$SIM_PID" 2>/dev/null || true)"
   if [[ -z "$WINDOW_LIST" ]]; then
-    WINDOW_LIST="$(xdotool search --onlyvisible --name "^\${WINDOW_TITLE}$" 2>/dev/null || true)"
+    WINDOW_LIST="$(xdotool search --onlyvisible --name "^${WINDOW_TITLE}$" 2>/dev/null || true)"
   fi
   if [[ -n "$WINDOW_LIST" ]]; then
     WINDOW="${WINDOW_LIST%%$'\n'*}"
