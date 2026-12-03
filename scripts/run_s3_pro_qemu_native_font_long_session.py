@@ -62,8 +62,8 @@ def main() -> int:
             parser.error(f"required input is missing: {required}")
     if sha256(build / "firmware.bin") != FIRMWARE_BIN_SHA256:
         parser.error("the build BIN does not match the preserved CFF candidate")
-    if not 1 <= args.cycles <= 8:
-        parser.error("cycles must be between 1 and 8")
+    if not 1 <= args.cycles <= 16:
+        parser.error("cycles must be between 1 and 16")
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     out = (args.output or ROOT / ".cloud/qemu/runs" / f"pro-native-font-long-session-{stamp}").resolve()
     if out.exists():

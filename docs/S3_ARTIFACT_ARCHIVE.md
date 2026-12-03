@@ -12,6 +12,13 @@ Use one **private** GitHub repository with Git LFS for large, generated Nooir ar
 
 See [`S3_PRO_QEMU_NATIVE_FONT_CACHE_STRESS_2026-12-03.md`](validation/S3_PRO_QEMU_NATIVE_FONT_CACHE_STRESS_2026-12-03.md) for measurements and future test scope.
 
+## Pro native CFF 33-entry session — 2026-12-03 (archive upload pending)
+
+- Documentation checkout `357a4dc065d8e0d01238bd9ebe5d9d1f7f47612c`; firmware remains the preserved Pro CFF candidate from `2756113f2ebd9e8c05cf33e817655f1883fa338f`.
+- One eink-qemu 0.9.2 Pro guest ran 16 cycles (33 Reader entries/teardowns, 34 page turns) across two EPUBs. Exit heap remained within 197,736–198,304 B with a fixed 147,444 B largest block. The older candidate still rejects the Text Settings temp and rebuilds one stale section-cache entry; no persistence claim is made.
+- Prepared evidence bundle: 417,627 bytes, SHA-256 `07e6a9815b037a2ebc5b4c64bdd805dbe611f2020c23f6dff89451f50ff372fe`; intended LFS path `folio-nooir/s3/validation/2026-12-03-pro-native-font-33-entry-long-session/evidence.zip`. Local archive commit `bec3d6d059c0b295d02327d0f4e50fdad2b90d7e` is not pushed. The staging verifier passed the canonical LFS pointer check. However, GitHub HTTPS write authentication for `toshio2011/nooir-artifact-archive` is unavailable in this Cloud session, so upload, remote indexing and fresh-clone recovery are pending. The workspace copy is under ignored `.cloud/` and is not durable after workspace expiry.
+- The bundle excludes the disposable SD image and firmware BIN/ELF retained in earlier checkpoint archives. Do not mark this milestone archived until remote upload and independent retrieval verification are complete.
+
 ## Pro native CFF 17-entry session, Classic QEMU probe and TTF selection diagnostic — 2026-12-03
 
 - Source/documentation checkout `f6526398ded1a61504f444e6be38075dd563e331`; preserved Pro and Classic CFF firmware candidates originate from `2756113f2ebd9e8c05cf33e817655f1883fa338f`. Exact BIN/ELF pairs remain in their earlier checkpoint bundles; this archive payload does not duplicate them.
