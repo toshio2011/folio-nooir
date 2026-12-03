@@ -65,7 +65,7 @@ The successful Cloud build evidence is recorded in `PORT_HANDOFF.md`. The exact 
 
 ## Host regression and Classic simulator in GitHub Actions
 
-`.github/workflows/s3-cloud-validation.yml` runs the `test/` CTest suite and builds/runs the S3 Classic SDL2 host profile on an Ubuntu runner with SDL2 development dependencies. Classic screenshots, simulator logs, executable hash and CTest log are exposed as run artifacts for 30 days; these are host-simulation and regression evidence, not firmware images or physical-device evidence. The initial SDL2 smoke exercises scripted Classic button actions and captures navigation/home frames. Expanded book-format, persistence/restart, visual-diff and QEMU firmware execution scenarios remain roadmap work; do not claim them from this smoke workflow.
+`.github/workflows/s3-cloud-validation.yml` runs the `test/` CTest suite and builds/runs the S3 Classic SDL2 host profile on an Ubuntu runner with SDL2 development dependencies. It first resolves the pinned S3 PlatformIO dependencies because the existing CTest targets consume ArduinoJson from `.pio/libdeps`. Classic screenshots, simulator logs, executable hash and CTest logs are exposed as run artifacts for 30 days; these are host-simulation and regression evidence, not firmware images or physical-device evidence. The initial SDL2 smoke exercises scripted Classic button actions and captures navigation/home frames. Expanded book-format, persistence/restart, visual-diff and QEMU firmware execution scenarios remain roadmap work; do not claim them from this smoke workflow.
 
 ## Current implementation and known gaps
 

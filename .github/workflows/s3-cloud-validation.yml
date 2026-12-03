@@ -17,19 +17,35 @@ jobs:
         with:
           submodules: recursive
 
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12.14'
+
       - name: Install host build dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y cmake ninja-build build-essential pkg-config libsdl2-dev libssl-dev
 
+      - name: Install pinned PlatformIO dependencies used by host contracts
+        run: |
+          python -m pip install --disable-pip-version-check pioarduino==6.2.0.post1 semantic-version==2.10.0
+          python -m pip check
+          python -m platformio pkg install --environment nooir167_x4pro_ble_exp
+
       - name: Configure CTest
-        run: cmake -S test -B build/test -G Ninja -DCMAKE_BUILD_TYPE=Release
+        run: |
+          set -o pipefail
+          cmake -S test -B build/test -G Ninja -DCMAKE_BUILD_TYPE=Release 2>&1 | tee s3-ctest-configure.log
 
       - name: Build CTest targets
-        run: cmake --build build/test --parallel 2
+        run: |
+          set -o pipefail
+          cmake --build build/test --parallel 2 2>&1 | tee s3-ctest-build.log
 
       - name: Run CTest
-        run: ctest --test-dir build/test --output-on-failure --parallel 2
+        run: |
+          set -o pipefail
+          ctest --test-dir build/test --output-on-failure --parallel 2 2>&1 | tee s3-ctest-run.log
 
       - name: Preserve CTest evidence
         if: always()
@@ -37,6 +53,9 @@ jobs:
         with:
           name: s3-ctest-${{ github.sha }}
           path: |
+            s3-ctest-configure.log
+            s3-ctest-build.log
+            s3-ctest-run.log
             build/test/Testing/Temporary/LastTest.log
             build/test/Testing/Temporary/CTestCostData.txt
           if-no-files-found: warn
