@@ -73,8 +73,8 @@ def check_fixture(name: str, filename: str, activity: str, output: Path, program
     touch_page = screenshots / f"{name}-after-touch-turn.bmp"
     if picco:
         input_script = (
-            "6500:TAP:0.16,0.04;7900:ENTER;15000:DOWN;20000:TAP:0.80,0.50;"
-            "24000:SWIPE:0.50,0.98,0.50,0.55;27000:TAP:0.16,0.04;28500:ENTER;"
+            "6500:TAP:0.16,0.04,150;7900:ENTER;15000:DOWN;20000:TAP:0.80,0.50;"
+            "24000:SWIPE:0.50,0.98,0.50,0.55;27000:TAP:0.16,0.04,150;28500:ENTER;"
             "36000:SWIPE:0.50,0.98,0.50,0.55;38500:QUIT"
         )
         screenshot_script = f"13000:{first_page};18500:{next_page};22500:{touch_page};34500:{reopened}"
