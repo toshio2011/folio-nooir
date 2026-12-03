@@ -12,11 +12,15 @@ The result is durably archived at private archive commit `1ddd16c28bb98fc9a32c92
 
 The stale Pro Reader settings row in the private archive index was corrected after re-reading from a fresh clone at `3e5439ccfc632abc33d84a1c318cb3f4c4788945`: the 277,079-byte LFS object had the recorded outer SHA-256 and all 39 embedded hashes passed. The central archive update is commit `4ca52e32200b0948670a885249a170c90eca7651`; the mandatory staged LFS verifier ran and reported no staged artifact payloads. Classic settings and simulator restart validation is now complete at the host-simulation level as recorded above.
 
-## CURRENT — 2026-12-03 — Repeated Pro Reader performance baseline
+## 2026-12-03 — Repeated Pro Reader performance baseline
 
 Three independent firmware-QEMU runs used the preserved Pro BIN/ELF from source `30fd6f7b34f2aa8b58824ede5247d751c3b668dc`; no firmware was rebuilt. Each run passed the existing UI font-size/reflow/cold-restart regression. Cold first-page rendering measured 5,150–5,172 ms, cached page turns 2,112–2,113 ms, and reflow 2,106–2,107 ms. Minimum internal free heap was 166,512–166,532 B; the stable largest block was 139,252 B and the temporary page-build low was 131,060 B, returning after cleanup. Each run recovered to 198,476 B free after Reader activity destruction. One 2,204-byte PSRAM pixel-cache allocation was observed; no native font glyph-cache statistics were produced. These are separate QEMU processes and do not check repeated Reader entry/exit in one long-lived session, physical PSRAM, or peripheral coexistence. Details are in [`docs/validation/S3_MEMORY_ATTRIBUTION_2026-12-03.md`](docs/validation/S3_MEMORY_ATTRIBUTION_2026-12-03.md).
 
 The three-run evidence bundle is at private archive commit `b78398f810e1bec3da71fa78919fb876e34cabc5`, path `folio-nooir/s3/validation/2026-12-03-pro-qemu-repeated-reader/evidence.zip`, 1,004,233 bytes, SHA-256/LFS OID `dd5a980b0c3c2d9d7fddb78bf7187b23317aab6fba039b3cdde19df1a02f42c1`. The mandatory LFS pointer check passed, and a clean clone verified its outer checksum, ZIP integrity and all inner hashes.
+
+## CURRENT — 2026-12-03 — FreeInkFont host TTF/CFF baseline
+
+The pinned `freeink-sdk-s3` `FreeInkFont/test/host/run.sh` suite passed with ASan/UBSan and the repository's existing OpenDyslexic OTF fixtures: 42/42 render/options checks, 7/7 minimal-profile checks, 7/7 explicit-off checks, four CFF faces inspected and rasterized through memory and stream inputs, and compiler stack-frame checks passed. Default raster output parity hash remained `7656bad41d252034`. This is SDK host-component evidence only; it does not establish Nooir Reader discovery/settings/fallback, C3 `.cpfont` compatibility within an integrated app, malformed-font fallback, Classic SDL2 CFF rendering, publisher fonts or firmware-QEMU behavior. No firmware write occurred. Evidence is in `docs/investigations/S3_FREEINKFONT_HOST_CFF_2026-12-03.md` and private archive commit `ae04ee40bece73d4d4b01ed80c17f659b76b656b`.
 
 ## 2026-12-03 — Pro five-format firmware-QEMU lifecycle
 
