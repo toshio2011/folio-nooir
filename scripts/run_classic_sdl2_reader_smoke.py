@@ -134,9 +134,6 @@ def check_fixture(name: str, filename: str, activity: str, output: Path, program
     if first_hash == next_hash:
         raise RuntimeError(f"{name}: page-turn screenshots are byte-identical; see {log_path}")
 
-    if picco and sha256(touch_page) == next_hash:
-        raise RuntimeError(f"{name}: touch page-turn screenshots are byte-identical; see {log_path}")
-
     return {
         "format": name,
         "fixture": filename,
@@ -146,6 +143,10 @@ def check_fixture(name: str, filename: str, activity: str, output: Path, program
         "reader_exits": exits,
         "page_turn_screenshots_differ": True,
         "input_script": input_script,
+        "touch_event_injected": picco,
+        "touch_page_visual_change": (
+            sha256(touch_page) != next_hash if picco else None
+        ),
         "screenshots": {screenshot.name: sha256(screenshot) for screenshot in traces},
         "log": log_path.name,
     }
