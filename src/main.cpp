@@ -963,6 +963,13 @@ void loop() {
     delay(10);
     return;
   }
+#if NOOIR_CAP_FRONTLIGHT_SWITCH && FREEINK_CAP_FRONTLIGHT
+  if (gpio.wasToggleSwitchChanged() && Frontlight.present()) {
+    SETTINGS.frontlightOn = !SETTINGS.frontlightOn;
+    Frontlight.setOn(SETTINGS.frontlightOn != 0);
+    SETTINGS.saveToFile();
+  }
+#endif
   ClockWeatherSyncService::processPendingWifiConnection();
 #if FREEINK_CAP_BLE_HID_HOST && NOOIR_EPUB_BLE_IDLE_ADMISSION_DIAGNOSTIC
   if (BleHid.isRunning() && !bleInputDrainedBeforeLifecycle) BleHid.poll();

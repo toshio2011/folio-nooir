@@ -48,21 +48,16 @@ if str(env.get("PIOENV") or "") in SIMULATOR_ENVS:
             print("Simulator system compatibility: reset reason already exists")
 
         if "esp_random(" not in header:
-            anchor = "inline int esp_reset_reason() { return 1; }\n"
-            if anchor not in header:
-                raise RuntimeError("Simulator esp_system.h changed: reset-reason stub missing")
-            header = header.replace(
-                anchor,
-                anchor
-                + "// Deterministic host-only random source; no security use.\n"
-                + "inline uint32_t esp_random() {\n"
-                + "  static uint32_t state = 0x6D2B79F5U;\n"
-                + "  state ^= state << 13;\n"
-                + "  state ^= state >> 17;\n"
-                + "  state ^= state << 5;\n"
-                + "  return state;\n"
-                + "}\n",
-                1,
+            header += (
+                "\n#include <cstdint>\n"
+                "// Deterministic host-only random source; no security use.\n"
+                "inline uint32_t esp_random() {\n"
+                "  static uint32_t state = 0x6D2B79F5U;\n"
+                "  state ^= state << 13;\n"
+                "  state ^= state >> 17;\n"
+                "  state ^= state << 5;\n"
+                "  return state;\n"
+                "}\n"
             )
             simulator_header.write_text(header, encoding="utf-8", newline="")
             print("Patched simulator with deterministic esp_random()")

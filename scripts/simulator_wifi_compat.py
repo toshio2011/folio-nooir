@@ -59,7 +59,7 @@ if str(env.get("PIOENV") or "") in SIMULATOR_ENVS:
     return true;
   }
 """
-        if "bool mode(int mode)" not in header:
+        if "bool mode(int mode)" not in header and "bool mode(wifi_mode_t mode)" not in header:
             if old_method not in header:
                 raise RuntimeError("Simulator WiFi.h changed: mode() stub not found")
             header = header.replace(old_method, new_method, 1)

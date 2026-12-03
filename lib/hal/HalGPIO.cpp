@@ -1,3 +1,4 @@
+#include <BatteryMonitor.h>
 #include <HalGPIO.h>
 #include <Logging.h>
 #include <PowerManager.h>
@@ -278,6 +279,20 @@ void HalGPIO::update() {
   lastUsbConnected = connected;
 }
 
+bool HalGPIO::wasToggleSwitchChanged() const {
+#if NOOIR_CAP_FRONTLIGHT_SWITCH
+  return inputMgr.hasToggleSwitch() && inputMgr.wasToggleSwitchChanged();
+#else
+  return false;
+#endif
+}
+
+void HalGPIO::prepareInputForDeepSleep() {
+#if NOOIR_CAP_SHARED_PERIPHERAL_RAIL
+  inputMgr.prepareForDeepSleep();
+#endif
+}
+
 bool HalGPIO::wasUsbStateChanged() const { return usbStateChanged; }
 
 bool HalGPIO::isPressed(uint8_t buttonIndex) const { return inputMgr.isPressed(buttonIndex); }
@@ -385,7 +400,14 @@ bool HalGPIO::isUsbConnected() const {
     return false;
   }
   if (BoardConfig::ACTIVE.usbDetect < 0) {
+#if NOOIR_CAP_CHARGER_USB_DETECT
+    static const BatteryMonitor battery;
+    bool known = false;
+    const bool present = battery.isExternalPowerPresent(&known);
+    return known ? present : lastUsbConnected;
+#else
     return false;
+#endif
   }
   return digitalRead(BoardConfig::ACTIVE.usbDetect) == HIGH;
 }
