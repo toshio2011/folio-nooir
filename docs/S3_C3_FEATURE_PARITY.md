@@ -1,6 +1,6 @@
 # Folio Nooir cross-device feature and evidence matrix
 
-**Reference:** latest published C3 cloud-continuation commit `4e76082cbdbca26632fbb0d2fa1902c85a220633`, inspected read-only on 2026-12-03. Its inherited clean C3 regression/build evidence is from source commit `45a9f2cb44059e44e075a058a75ed2241d22b3bc` (859/859 host checks and a successful C3 compile); the later continuation adds reproducible cloud build and SDL2 smoke workflows. **S3 documentation checkpoint:** `595c807ef39fd29f2db50ef889de0c62672466e7`; S3 CFF profile change `e0f24c22fdf4ce9199f43bb400f16065dac80909` is based on exact firmware baseline `2756113f2ebd9e8c05cf33e817655f1883fa338f`. A C3 result never proves S3 behavior.
+**Reference:** latest published C3 cloud-continuation commit `4e76082cbdbca26632fbb0d2fa1902c85a220633`, inspected read-only on 2026-12-03. Its inherited clean C3 regression/build evidence is from source commit `45a9f2cb44059e44e075a058a75ed2241d22b3bc` (859/859 host checks and a successful C3 compile); the later continuation adds reproducible cloud build and SDL2 smoke workflows. **S3 profile change:** `e0f24c22fdf4ce9199f43bb400f16065dac80909`, based on exact firmware baseline `2756113f2ebd9e8c05cf33e817655f1883fa338f`. A C3 result never proves S3 behavior.
 
 ## Ownership
 

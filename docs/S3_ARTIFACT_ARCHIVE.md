@@ -8,7 +8,6 @@
 - S3 branch: `codex/nooir-crosspoint-hardware-foundation-feasibility-20261127`.
 - Exact firmware baseline: `2756113f2ebd9e8c05cf33e817655f1883fa338f`.
 - S3-only CFF profile change: `e0f24c22fdf4ce9199f43bb400f16065dac80909`.
-- Latest persistent documentation checkpoint: `595c807ef39fd29f2db50ef889de0c62672466e7`.
 - SDK gitlinks: `freeink-sdk` `958720659ea289ae325e83db20049d0ea844800d`; `freeink-sdk-s3` `4d01f71ec5f322987cad4a309684ae2f6f6dc047`.
 - Toolchain: Python 3.12.14, pioarduino 6.2.0.post1, semantic-version 2.10.0, Espressif32 55.03.37, Arduino-ESP32 3.3.7 / ESP-IDF 5.5.2, esptool 5.1.2, Xtensa 14.2.0+20251107. TLS verification used the system CA store.
 - Sanitized bundle: `FolioNooir_S3_checkpoint-2756113-sanitized.zip`, 176 MiB, SHA-256 `cfffa836bd8bc831a99c0070640716a7c0d3233216b7595d5d84b9a912cfbb5a`.

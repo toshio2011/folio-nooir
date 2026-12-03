@@ -1,6 +1,6 @@
 ## 2026-12-03 — continuation, artifact archive and cross-device state
 
-**Source branch:** `codex/nooir-crosspoint-hardware-foundation-feasibility-20261127`. **Latest documentation checkpoint:** `595c807ef39fd29f2db50ef889de0c62672466e7`; S3-only CFF profile change: `e0f24c22fdf4ce9199f43bb400f16065dac80909`; exact firmware baseline: `2756113f2ebd9e8c05cf33e817655f1883fa338f`. Base SDK: `958720659ea289ae325e83db20049d0ea844800d`; S3 SDK: `4d01f71ec5f322987cad4a309684ae2f6f6dc047`. Both S3 profiles compile with the pinned Python 3.12 / pioarduino / semantic-version toolchain. CFF is enabled only in the S3 experimental profile.
+**Source branch:** `codex/nooir-crosspoint-hardware-foundation-feasibility-20261127`. **S3-only CFF profile change:** `e0f24c22fdf4ce9199f43bb400f16065dac80909`; exact firmware baseline: `2756113f2ebd9e8c05cf33e817655f1883fa338f`. Base SDK: `958720659ea289ae325e83db20049d0ea844800d`; S3 SDK: `4d01f71ec5f322987cad4a309684ae2f6f6dc047`. Both S3 profiles compile with the pinned Python 3.12 / pioarduino / semantic-version toolchain. CFF is enabled only in the S3 experimental profile. The current reviewed handoff is on the S3 branch tip.
 
 ### Artifact preservation
 
