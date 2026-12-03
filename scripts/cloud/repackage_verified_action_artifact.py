@@ -15,6 +15,11 @@ from pathlib import Path
 CHUNK_BYTES = 16 * 1024 * 1024
 MAX_ELF_CHUNKS = 6
 MAX_METADATA_ZIP_BYTES = 24 * 1024 * 1024
+RUNNER_PATH = re.compile(r"/home/runner(?:/[A-Za-z0-9_.-]+)*")
+WINDOWS_USER_PATH = re.compile(r"[A-Za-z]:\\(?:Users|home)\\[^\s\"']+")
+PRIVATE_TOKEN = re.compile(r"(?:gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,})")
+PRIVATE_KEY = re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----")
+ANSI = re.compile(r"\x1b\[[0-9;]*m")
 
 
 def sha256(path: Path) -> str:
@@ -51,6 +56,36 @@ def manifest_image_records(manifest: str) -> dict[str, tuple[int, str]]:
     if set(records) != {"firmware.bin", "firmware.elf"}:
         raise ValueError("Manifest must contain firmware.bin and firmware.elf sizes and hashes")
     return records
+
+
+def sanitize_log(data: bytes, name: str) -> str:
+    text = data.decode("utf-8", errors="replace")
+    text = RUNNER_PATH.sub("<BUILD_PATH_REDACTED>", text)
+    text = WINDOWS_USER_PATH.sub("<BUILD_PATH_REDACTED>", text)
+    if PRIVATE_TOKEN.search(text) or PRIVATE_KEY.search(text):
+        raise ValueError(f"Refusing to retain credential or key material in {name}")
+    if re.search(r"/(?:home|Users)/(?!(?:runner|runner-admin)(?:/|\b))[A-Za-z0-9._-]+", text):
+        raise ValueError(f"Refusing to retain an unredacted personal home path in {name}")
+    return text
+
+
+def final_memory_rows(log: str) -> list[str]:
+    ram_rows: list[str] = []
+    flash_rows: list[str] = []
+    for raw_line in log.splitlines():
+        line = ANSI.sub("", raw_line).strip()
+        if re.match(r"^RAM:", line):
+            ram_rows.append(line)
+        if re.match(r"^Flash:\s*\[", line):
+            flash_rows.append(line)
+    if not ram_rows or not flash_rows:
+        raise ValueError("Original build log is missing PlatformIO RAM or linker Flash measurements")
+    rows = [ram_rows[-1], flash_rows[-1]]
+    if not re.search(r"used\s+69252\s+bytes from 327680 bytes", rows[0]):
+        raise ValueError("Final RAM measurement does not match the recorded candidate")
+    if not re.search(r"used\s+6068661\s+bytes from 6553600 bytes", rows[1]):
+        raise ValueError("Final linker Flash measurement does not match the recorded candidate")
+    return rows
 
 
 def write_checksums(directory: Path, paths: list[Path]) -> None:
@@ -108,21 +143,22 @@ def main() -> int:
         production_bin = unique_file(args.source, ".pio/build/gh_release_nooir168_dev_x4/firmware.bin")
         elf = unique_file(args.source, ".pio/build/gh_release_nooir168_dev_x4/firmware.elf")
 
-        manifest = manifest_path.read_text(encoding="utf-8")
-        if f"Source commit: {args.source_commit}" not in manifest:
+        original_manifest = manifest_path.read_text(encoding="utf-8")
+        firmware_log_text = sanitize_log(firmware_log.read_bytes(), firmware_log.name)
+        toolchain_log_text = sanitize_log(toolchain_log.read_bytes(), toolchain_log.name)
+        if f"Source commit: {args.source_commit}" not in original_manifest:
             raise ValueError("Firmware manifest source commit does not match the requested candidate")
-        if "Profile: gh_release_nooir168_dev_x4" not in manifest:
+        if "Profile: gh_release_nooir168_dev_x4" not in original_manifest:
             raise ValueError("Unexpected firmware profile")
         for pin in (
             "Platform: pioarduino Espressif32 55.03.37",
             "Arduino: 3.3.7; ESP-IDF: 5.5.2",
             "C3 toolchain: riscv32-esp-elf 14.2.0+20251107",
             "SCons: 4.8.1 (platform package 4.40801.0)",
-            "Final PlatformIO memory summary:",
         ):
-            if pin not in manifest:
+            if pin not in original_manifest:
                 raise ValueError(f"Firmware manifest is missing expected provenance: {pin}")
-        records = manifest_image_records(manifest)
+        records = manifest_image_records(original_manifest)
         for name, path in (("firmware.bin", production_bin), ("firmware.elf", elf)):
             expected_bytes, expected_hash = records[name]
             if path.stat().st_size != expected_bytes or sha256(path) != expected_hash:
@@ -134,10 +170,23 @@ def main() -> int:
         if sha256(copied_bin) != sha256(production_bin):
             raise ValueError("Commit-specific firmware copy differs from the production BIN")
 
+        memory_rows = final_memory_rows(firmware_log_text)
+        retained_lines = [
+            line for line in original_manifest.splitlines()
+            if not re.match(r"^\s*(?:RAM:|Flash:)", line)
+        ]
+        corrected_manifest = "\n".join(retained_lines).rstrip()
+        corrected_manifest += "\n\nFinal PlatformIO memory summary:\n"
+        corrected_manifest += "\n".join(memory_rows)
+        corrected_manifest += "\nMeasurement source: final matching rows from the original cloud-firmware.log; no rebuild performed.\n"
+
         metadata_dir = args.output / "metadata"
         metadata_dir.mkdir()
-        for source_path in (production_bin, manifest_path, firmware_log, toolchain_log):
-            (metadata_dir / source_path.name).write_bytes(source_path.read_bytes())
+        (metadata_dir / production_bin.name).write_bytes(production_bin.read_bytes())
+        (metadata_dir / "cloud-firmware-manifest-original.txt").write_text(original_manifest, encoding="utf-8")
+        (metadata_dir / "cloud-firmware-manifest.txt").write_text(corrected_manifest, encoding="utf-8")
+        (metadata_dir / firmware_log.name).write_text(firmware_log_text, encoding="utf-8")
+        (metadata_dir / toolchain_log.name).write_text(toolchain_log_text, encoding="utf-8")
 
         chunks_dir = args.output / "elf-chunks"
         chunks_dir.mkdir()
@@ -154,11 +203,13 @@ def main() -> int:
             "files": {
                 "firmware.bin": {"bytes": production_bin.stat().st_size, "sha256": sha256(production_bin)},
                 "firmware.elf": {"bytes": elf.stat().st_size, "sha256": sha256(elf), "chunks": chunks},
-                "cloud-firmware-manifest.txt": {"bytes": manifest_path.stat().st_size, "sha256": sha256(manifest_path)},
-                "cloud-firmware.log": {"bytes": firmware_log.stat().st_size, "sha256": sha256(firmware_log)},
-                "cloud-toolchain.log": {"bytes": toolchain_log.stat().st_size, "sha256": sha256(toolchain_log)},
+                "cloud-firmware-manifest-original.txt": {"bytes": len(original_manifest.encode("utf-8")), "sha256": hashlib.sha256(original_manifest.encode("utf-8")).hexdigest()},
+                "cloud-firmware-manifest.txt": {"bytes": len(corrected_manifest.encode("utf-8")), "sha256": hashlib.sha256(corrected_manifest.encode("utf-8")).hexdigest()},
+                "cloud-firmware.log": {"bytes": len(firmware_log_text.encode("utf-8")), "sha256": hashlib.sha256(firmware_log_text.encode("utf-8")).hexdigest()},
+                "cloud-toolchain.log": {"bytes": len(toolchain_log_text.encode("utf-8")), "sha256": hashlib.sha256(toolchain_log_text.encode("utf-8")).hexdigest()},
             },
             "duplicateCloudOutputBin": "verified byte-identical to firmware.bin; not duplicated in recovery payload",
+            "memoryReportCorrection": "final RAM/linker Flash rows extracted from the original cloud-firmware.log; original and corrected manifests both retained; no rebuild",
         }
         split_manifest_path = metadata_dir / "recovery-split-manifest.json"
         split_manifest_path.write_text(json.dumps(chunk_manifest, indent=2) + "\n", encoding="utf-8")
