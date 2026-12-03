@@ -160,6 +160,7 @@ std::string DeviceInfoActivity::rowValue(const Row row) const {
         case nooir::device_identity::Model::X4: return tr(STR_DEVICE_MODEL_X4);
         case nooir::device_identity::Model::X4Pro: return "XTEINK X4 Pro";
         case nooir::device_identity::Model::X4Classic: return "XTEINK X4 Classic";
+        case nooir::device_identity::Model::Picco: return "BOOX Picco";
       }
       return tr(STR_DEVICE_MODEL_X4);
     }

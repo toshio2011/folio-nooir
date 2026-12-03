@@ -1,6 +1,6 @@
 # Picco feature parity and validation roadmap
 
-The comparison baselines are C3 1.6.8 at `eb60edac` and S3 at `b3abc55c`. “Shared source” means the Picco branch inherits the S3 implementation. Picco runtime coverage is pending unless evidence identifies the exact build and test layer. Consult the [C3/S3 parity record](../S3_C3_FEATURE_PARITY.md) for baseline-specific maturity.
+The comparison baselines are C3 1.6.8 at `eb60edac` and S3 at `b3abc55c`. “Shared source” means the Picco branch inherits the S3 implementation. A result counts only with its exact candidate and test layer recorded. Consult the [C3/S3 parity record](../S3_C3_FEATURE_PARITY.md) for baseline-specific maturity.
 
 | Feature | C3 and S3 reference | Picco acceptance |
 | --- | --- | --- |
@@ -15,13 +15,13 @@ The comparison baselines are C3 1.6.8 at `eb60edac` and S3 at `b3abc55c`. “Sha
 | Nearby transfer, Web UI and device file transfer | Shared source and S3 resource guards | Verify Wi-Fi concurrency, MSC/SD exclusivity and unplug/restart. |
 | Plugin Hub and resource management | Shared source | Exercise install/rollback with test bundles and bounds. |
 | Independent status bars, Dark Mode and Text Darkness | Shared source | Check portrait/landscape crop and full/partial transition output. |
-| EPUB, TXT, XTC, XTCH, CBZ | Classic SDL2 covered all five formats on S3 | Repeat open, forward/back, exit, reopen and persistence for Picco with buttons and touch. |
-| Picco-only switch, brightness and warmth | Upstream reference behavior | Verify edge handling and startup/wake, brightness/warmth settings and physical standby separately. |
+| EPUB, TXT, XTC, XTCH, CBZ | Shared reader code | Picco firmware QEMU candidate passed Reader entry, button/touch page changes and reopen for all five. EPUB position and Reader settings survived cold QEMU reset; a 15-session switch stress run had no crash. CBZ tap correction is available on this branch and should be consumed by the shared application owner. Physical fixtures and panel behavior remain pending. |
+| Picco-only switch, brightness and warmth | FreeInk SDK Picco adapters | Host-mocked switch and dual-channel frontlight policy tests pass. QEMU does not model GPIO6 or frontlight channels. Debounce, electrical behavior, brightness/warmth retention and standby remain physical acceptance gates. |
 
 ## Order of work
 
 1. Establish exact-source firmware and SDL2 startup. Record build logs, binary sizes, app identity, input scripts and screenshots.
 2. Validate Nooir reading formats, navigation, rotation, theme matrix, settings and font lifecycle with synthetic fixtures. Keep screenshots, traces, timings and report checksums.
-3. Review hardware-specific SDK changes with the S3 owner. Measure internal free and largest heap, PSRAM usage, SD and renderer latency, BLE admission and Wi-Fi transitions against Pro/Classic reference runs.
-4. Confirm whether a Picco firmware machine model exists. If available, label and archive firmware-emulation results separately from host results.
-5. Confirm the official recovery path and batch differences. Physical calibration, recovery, power and charging require separate authorization. Keep stable merge and release decisions outside this experiment.
+3. Reuse validated shared C3 1.6.8 application and S3 typography, publisher-font, UI fallback, PSRAM-cache and hardware improvements. Coordinate those changes with owners; do not duplicate BLE, UI or Metalio investigations. Preserve Picco switch/frontlight adapters.
+4. QEMU firmware emulation exists and is recorded separately from SDL2 and FreeInk SDK host-mock evidence. QEMU heap, refresh, rotation and charger models do not establish physical behavior. Continue isolated mock tests only where they leave production hardware behavior unchanged.
+5. Confirm BOOX-specific recovery and app-only installation evidence. Physical calibration, recovery, power and charging are deferred to one integrated acceptance session. Keep stable merge and release decisions outside this experiment.

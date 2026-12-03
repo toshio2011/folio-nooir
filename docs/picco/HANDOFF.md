@@ -1,31 +1,28 @@
 # Picco foundation handoff
 
-## Source and build candidate
+## Source and candidate
 
 - Branch: `codex/nooir-picco-foundation-20261203`.
-- Latest fully validated implementation head: `65d9904ee0ee8fe3cbdee73bad521100f425e896`.
-- The firmware image was built from clean source commit `0935d94c6447a32aa133dd08049b65c7d5cddc89`; later commits changed the validation workflow and SDL2 smoke runner only.
-- Firmware profile: `nooir167_picco_exp`; host profile: `simulator_nooir167_picco`.
-- Both S3 SDK gitlinks match the established Cloud build pins.
+- Draft PR: [#4](https://github.com/toshio2011/folio-nooir/pull/4); keep it draft.
+- Common pinned S3 firmware profile: `nooir167_picco_exp`; simulator profile: `simulator_nooir167_picco`.
+- The Picco runtime identity correction is in progress: `NooirDeviceIdentity` now reports Picco and Device Info names BOOX Picco. The tested BIN was built from source head `d42b6ebc6a92d1dae8c15c2dbbac358d38d00526` plus this recorded working-tree change; see its manifest and source diff before treating the binary as a clean-commit artifact.
+- Final identity-corrected app image is 5,939,104 bytes, SHA-256 `0da5102608fa9ef0c9d41085af5d6165dbeddc92812687589511c7323fafb834`; paired ELF is 97,027,344 bytes, SHA-256 `23dbfe3f992a397ccf4411c27a5fe03a4d71f5037b639a7199c768f362f4568d`. This is experimental, app-only, marked not for flashing. It uses the Picco partition table and leaves OTA/SD firmware update guards active. No flash was performed.
+- The preceding CBZ-corrected candidate at `0fd524b0` is 5,939,168 bytes (SHA-256 `7d1c3d865e57b0d7cdfab015b2c93c0eac64b740814b6d4ebf6716497955d7cc`); the earlier 5,938,992-byte image at `0935d94c` (SHA-256 `a700f8d452c85cedf96138aa50ae2cb4844fd8a6291590c4609105b88bb4b6dc`) is a distinct older build. The validation report reconciles both and the exact ELF hashes.
 
 ## Validation status
 
-- Exact local Cloud build succeeded for the ESP32-S3 Picco firmware and SDL2 host executable. Firmware package pins: pioarduino 6.2.0.post1, platform 55.03.37, Arduino-ESP32 3.3.7, ESP-IDF package 5.5.0+sha.87912cd291, esptool 5.1.2 and Xtensa 14.2.0+20251107.
-- The app-only candidate is 5,938,992 bytes, SHA-256 `a700f8d452c85cedf96138aa50ae2cb4844fd8a6291590c4609105b88bb4b6dc`. The manifest confirms ESP32-S3, PICCO marker, source commit, `is_for_flashing=false`, `flash_performed=false` and physical validation pending.
-- Image inspection confirms valid ESP32-S3 image/checksum/hash and PICCO project metadata. The Nooir upload, erase, OTA and SD update paths are guarded/disabled for this profile.
-- FreeInk SDK host tests passed for input, touch, battery/charger model and frontlight behavior. Test-only GPIO stubbing was confined to a scratch clone of the pinned SDK.
-- QEMU 0.9.3's Picco machine booted the Nooir application through Home and Library. QEMU memory, logs and captures are useful guest-startup evidence, not physical-board or full reader validation.
-- SDL2 exercises the application and logical input; it is not execution of the ESP32 firmware. Local checks passed Reader entry, physical page movement, exit and reopen for EPUB, TXT, XTC, XTCH and CBZ. Touch screenshot deltas appeared in four formats; the CBZ touch capture remained unchanged and is inconclusive.
-- GitHub Actions run [47055861189](https://github.com/toshio2011/folio-nooir/actions/runs/47055861189) passed both clean Ubuntu 24.04 jobs: firmware identity/write-guard checks, Picco firmware build and binary verification; plus simulator build, frontlight startup persistence and five-format Reader lifecycle.
-- The current source head updates this handoff only; its clean-runner validation is recorded separately in the branch Actions status.
+- Picco build: 93,216 bytes static RAM; the app slot is 15,138,816 bytes. Build and guest outputs remain isolated from Pro and Classic.
+- Corrected final image plus matching ELF passed QEMU boot with `Hardware detect: Picco`, five-format Reader entry, button and touch page turns with distinct captures, EPUB position restore across reset, settings save/reload across cold boot, modeled power sleep/wake, rotation persistence, and 15 Reader sessions (three passes through five formats) without crash or abort.
+- QEMU memory, timing, refresh, charge and power data are modeled observations, not hardware measurements. See `VALIDATION_2026-12-03.md` for exact traces, render/heap figures, limitations and archive reconciliation.
+- FreeInk SDK host-mocked tests previously passed for Picco switch, TMA525C touch initialization, dual-channel frontlight policy, battery/charger model, USB MSC and SD handoff/recovery, and RTC/PMIC fallback. They do not validate electrical or physical device behavior.
+- Dedicated Picco Actions run [47082712861](https://github.com/toshio2011/folio-nooir/actions/runs/47082712861) passed. Generic PR run [47082724110](https://github.com/toshio2011/folio-nooir/actions/runs/47082724110) remains blocked by four shared checks (firmware artifact collision, strict cppcheck, clang-format and missing host-test dependency). Owner coordination is in PR comment 7383025865; do not bypass or weaken checks.
 
-## Remaining owner and device gates
+## Integration and acceptance gates
 
-1. Review the proposed common Cloud environment package spec in `CLOUD_ENVIRONMENT.md`; no shared environment configuration was changed.
-2. Review the isolated Picco branch and draft PR before any merge into the S3 development line.
-3. Confirm firmware export and upload guards in owner review. Keep OTA, SD-card update, and recovery-image paths off.
-4. Verify stock restoration and the documented app-only installation flow with BOOX-specific evidence before any physical install. The stock partition map alone does not establish recovery.
-5. Perform board-by-board checks for panel and touch orientation, frontlight retention, USB/SD arbitration, charger behavior, wake/sleep, memory and thermal/power behavior only under a separately authorized physical-validation session.
-6. A sanitized checkpoint is stored in the existing private LFS archive at `folio-nooir/s3/checkpoints/2026-12-03-0935d94c/`. Fresh-clone retrieval, outer checksum, ZIP integrity and all 52 inner hashes passed. Do not expose firmware through public Actions artifacts or a public release.
+1. Coordinate shared S3 workflow/source CI corrections with the S3 owner. Consume shared C3 1.6.8 improvements and S3 typography, publisher-font, UI fallback and PSRAM-cache work only after their owner validates them. Keep Picco-specific switch/frontlight adapters. BLE HID stays disabled until shared BLE resource/coexistence validation is complete.
+2. Have the shared application owner consume the CBZ normal-view touch correction when appropriate; retain the Picco regression tests and accepted-input/page-ready signals.
+3. Treat OTA requirements in `OTA_RECOVERY_ACCEPTANCE.md` as a non-writing design checklist. C3 owns the shared updater and manifest contract. Wrong-device selection must fail closed; never choose the generic `firmware.bin` fallback for Picco.
+4. Confirm BOOX-specific stock recovery and a verified app-only install path before any physical install. Preserve every protected stock partition. No update path is enabled.
+5. Arrange one consolidated physical acceptance session from `PHYSICAL_ACCEPTANCE_CHECKLIST.md` only after the integrated Folio Nooir candidate is ready and physical testing is explicitly authorized.
 
-This handoff does not authorize flashing, a stable merge or a public firmware release.
+No shared Cloud configuration changed. This handoff authorizes no physical flash, protected-partition write, OTA/SD firmware update, stable merge or public release.
