@@ -29,14 +29,15 @@ TEST(BleMemoryPolicy, RuntimeStateDistinguishesOffFromAStoppedHost) {
 
 TEST(BleMemoryPolicy, EpubRuntimeFloorFaultClearsOnlyAfterCompletedRenderAndConfirmedTeardown) {
   using bleinput::readerBleEpubRuntimeFloorFaultCanClear;
-  EXPECT_TRUE(readerBleEpubRuntimeFloorFaultCanClear(true, true, true, true, false, false, true));
-  EXPECT_FALSE(readerBleEpubRuntimeFloorFaultCanClear(false, true, true, true, false, false, true));
-  EXPECT_FALSE(readerBleEpubRuntimeFloorFaultCanClear(true, false, true, true, false, false, true));
-  EXPECT_FALSE(readerBleEpubRuntimeFloorFaultCanClear(true, true, false, true, false, false, true));
-  EXPECT_FALSE(readerBleEpubRuntimeFloorFaultCanClear(true, true, true, false, false, false, true));
-  EXPECT_FALSE(readerBleEpubRuntimeFloorFaultCanClear(true, true, true, true, true, false, true));
-  EXPECT_FALSE(readerBleEpubRuntimeFloorFaultCanClear(true, true, true, true, false, true, true));
-  EXPECT_FALSE(readerBleEpubRuntimeFloorFaultCanClear(true, true, true, true, false, false, false));
+  EXPECT_TRUE(readerBleEpubRuntimeFloorFaultCanClear(true, true, true, true, true, false, false, true));
+  EXPECT_FALSE(readerBleEpubRuntimeFloorFaultCanClear(false, true, true, true, true, false, false, true));
+  EXPECT_FALSE(readerBleEpubRuntimeFloorFaultCanClear(true, false, true, true, true, false, false, true));
+  EXPECT_FALSE(readerBleEpubRuntimeFloorFaultCanClear(true, true, false, true, true, false, false, true));
+  EXPECT_FALSE(readerBleEpubRuntimeFloorFaultCanClear(true, true, true, false, true, false, false, true));
+  EXPECT_FALSE(readerBleEpubRuntimeFloorFaultCanClear(true, true, true, true, false, false, false, true));
+  EXPECT_FALSE(readerBleEpubRuntimeFloorFaultCanClear(true, true, true, true, true, true, false, true));
+  EXPECT_FALSE(readerBleEpubRuntimeFloorFaultCanClear(true, true, true, true, true, false, true, true));
+  EXPECT_FALSE(readerBleEpubRuntimeFloorFaultCanClear(true, true, true, true, true, false, false, false));
 }
 
 TEST(BleMemoryPolicy, LifecycleRetryRequiresPreferenceAndNoExclusiveOrTimeoutGate) {
