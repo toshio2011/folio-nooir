@@ -36,7 +36,7 @@ def execute(simulator: Path, card: Path, output: Path, label: str) -> tuple[str,
     env = os.environ.copy()
     env.update({
         "CROSSPOINT_SIM_SD": str(card),
-        "CROSSPOINT_SIM_INPUT_SCRIPT": "3000:LEFT;4200:ENTER;11500:DOWN;17500:BACK;20500:ENTER;25500:BACK;28500:QUIT",
+        "CROSSPOINT_SIM_INPUT_SCRIPT": "3000:ENTER;11500:DOWN;17500:BACK;20500:ENTER;25500:BACK;28500:QUIT",
         "CROSSPOINT_SIM_SCREENSHOTS": f"9500:{first};15000:{turned};24000:{reopened}",
     })
     result = subprocess.run([str(simulator)], cwd=ROOT, env=env, text=True,
@@ -85,8 +85,11 @@ def main() -> int:
         settings_dir = card / ".crosspoint"
         settings_dir.mkdir()
         settings = {"fontFamily": 0, "fontSize": 2, "orientation": 0, "fadingFix": 1,
-                    "sdFontFamilyName": family}
+                    "sleepScreen": 3, "sleepTimeout": 10, "sdFontFamilyName": family}
         (settings_dir / "settings.json").write_text(json.dumps(settings) + "\n")
+        (settings_dir / "recent.json").write_text(
+            json.dumps({"books": [{"path": f"/{BOOK.name}"}]}) + "\n"
+        )
         if label == "cff":
             for root in (".fonts", "fonts"):
                 font_dir = card / root / "OpenDyslexic"
