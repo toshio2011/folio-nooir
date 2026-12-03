@@ -78,6 +78,30 @@ if str(env.get("PIOENV") or "") in ("simulator_x4", "simulator_x3"):
 """
             source = source.replace(method_anchor, method_anchor + method, 1)
 
+        # Nooir's incremental EPUB section builder reads completed pages back
+        # from the same live file handle before committing the finished cache.
+        # The pinned simulator's openFileForWrite() used O_WRONLY, unlike the
+        # production SdCardManager's O_RDWR handle, so its read-after-write
+        # path failed with EBADF and surfaced as a truncated page record.
+        write_open_anchor = (
+            "bool HalStorage::openFileForWrite(const char *moduleName, const char *path,\n"
+            "                                  HalFile &file) {\n"
+            "  file = open(path, O_WRONLY | O_CREAT | O_TRUNC);\n"
+            "  return file.isOpen();\n"
+            "}"
+        )
+        write_open_compatible = (
+            "bool HalStorage::openFileForWrite(const char *moduleName, const char *path,\n"
+            "                                  HalFile &file) {\n"
+            "  file = open(path, O_RDWR | O_CREAT | O_TRUNC);\n"
+            "  return file.isOpen();\n"
+            "}"
+        )
+        if write_open_anchor in source:
+            source = source.replace(write_open_anchor, write_open_compatible, 1)
+        elif write_open_compatible not in source:
+            raise RuntimeError("Simulator HalStorage.cpp changed: write mode anchor missing")
+
         if "HalStorage::readFileChecked(" not in source:
             anchor = "bool HalStorage::readFileToStream(const char *path, Print &out,\n"
             if anchor not in source:
@@ -166,4 +190,4 @@ if str(env.get("PIOENV") or "") in ("simulator_x4", "simulator_x3"):
 
         header_path.write_text(header, encoding="utf-8", newline="")
         source_path.write_text(source, encoding="utf-8", newline="")
-        print("Patched simulator HalStorage with bounded-read, capacity, and timestamp helpers")
+        print("Patched simulator HalStorage read/write and checked-read, capacity, and timestamp compatibility")
