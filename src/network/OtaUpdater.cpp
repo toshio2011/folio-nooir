@@ -5,10 +5,12 @@
 // ip4_addr.h unless seen first. Pin this order; clang-format would otherwise sort
 // the local header last and break the build.
 #include "HttpDownloader.h"
+#include <HalGPIO.h>
 #include <Logging.h>
 #include <ReleaseJsonParser.h>
 #include <esp_ota_ops.h>
 #include <esp_wifi.h>
+#include <mbedtls/sha256.h>
 // clang-format on
 
 #include <string>
@@ -20,6 +22,9 @@ constexpr char latestReleaseUrl[] = "https://api.github.com/repos/toshio2011/fol
 }  // namespace
 
 OtaUpdater::OtaUpdaterError OtaUpdater::checkForUpdate() {
+  updateAvailable = false;
+  verifyFirmwareSha256 = false;
+  expectedFirmwareSha256[0] = '\0';
   LOG_DBG("OTA", "Checking for update (current: %s)", CROSSPOINT_VERSION);
 
   // Stream the ~32KB release JSON straight into the parser as it arrives.
@@ -27,7 +32,8 @@ OtaUpdater::OtaUpdaterError OtaUpdater::checkForUpdate() {
   // on top of the TLS session's heap during the fetch; with -fno-exceptions an
   // OOM there aborts. fetchUrl handles the verified-https GET, redirects, and
   // User-Agent (see HttpDownloader).
-  ReleaseJsonParser releaseParser;
+  const auto target = gpio.deviceIsX3() ? release_asset_policy::Target::X3 : release_asset_policy::Target::OriginalX4;
+  ReleaseJsonParser releaseParser(target);
   const bool ok = HttpDownloader::fetchUrl(latestReleaseUrl, [&releaseParser](const uint8_t* data, size_t len) {
     releaseParser.feed(reinterpret_cast<const char*>(data), len);
     return true;
@@ -46,8 +52,26 @@ OtaUpdater::OtaUpdaterError OtaUpdater::checkForUpdate() {
   }
 
   if (!releaseParser.foundFirmware()) {
-    LOG_ERR("OTA", "No firmware.bin asset found");
+    LOG_ERR("OTA", "No compatible firmware asset found for this device");
     return NO_UPDATE;
+  }
+
+  if (!release_asset_policy::isTrustedAssetUrl(releaseParser.getTagName(), releaseParser.getFirmwareAssetName(),
+                                               releaseParser.getFirmwareUrl())) {
+    LOG_ERR("OTA", "Firmware asset is not from the trusted Folio Nooir release path");
+    return JSON_PARSE_ERROR;
+  }
+
+  const char* assetDigest = releaseParser.getFirmwareDigest();
+  if (assetDigest[0] != '\0') {
+    if (!release_asset_policy::parseSha256Digest(assetDigest, expectedFirmwareSha256)) {
+      LOG_ERR("OTA", "Firmware release has an invalid SHA-256 digest");
+      return JSON_PARSE_ERROR;
+    }
+    verifyFirmwareSha256 = true;
+  } else if (!releaseParser.isLegacyC3Asset()) {
+    LOG_ERR("OTA", "Versioned firmware release is missing its SHA-256 digest");
+    return JSON_PARSE_ERROR;
   }
 
   latestVersion = releaseParser.getTagName();
@@ -62,46 +86,8 @@ OtaUpdater::OtaUpdaterError OtaUpdater::checkForUpdate() {
 }
 
 bool OtaUpdater::isUpdateNewer() const {
-  if (!updateAvailable || latestVersion.empty() || latestVersion == CROSSPOINT_VERSION) {
-    return false;
-  }
-
-  int currentMajor, currentMinor, currentPatch;
-  int latestMajor, latestMinor, latestPatch;
-
-  const auto currentVersion = CROSSPOINT_VERSION;
-
-  // semantic version check (only match on 3 segments)
-  sscanf(latestVersion.c_str(), "%d.%d.%d", &latestMajor, &latestMinor, &latestPatch);
-  sscanf(currentVersion, "%d.%d.%d", &currentMajor, &currentMinor, &currentPatch);
-
-  /*
-   * Compare major versions.
-   * If they differ, return true if latest major version greater than current major version
-   * otherwise return false.
-   */
-  if (latestMajor != currentMajor) return latestMajor > currentMajor;
-
-  /*
-   * Compare minor versions.
-   * If they differ, return true if latest minor version greater than current minor version
-   * otherwise return false.
-   */
-  if (latestMinor != currentMinor) return latestMinor > currentMinor;
-
-  /*
-   * Check patch versions.
-   */
-  if (latestPatch != currentPatch) return latestPatch > currentPatch;
-
-  // If we reach here, it means all segments are equal.
-  // One final check, if we're on an RC build (contains "-rc"), we should consider the latest version as newer even if
-  // the segments are equal, since RC builds are pre-release versions.
-  if (strstr(currentVersion, "-rc") != nullptr) {
-    return true;
-  }
-
-  return false;
+  return updateAvailable && !latestVersion.empty() &&
+         release_asset_policy::isNewerVersion(CROSSPOINT_VERSION, latestVersion.c_str());
 }
 
 const std::string& OtaUpdater::getLatestVersion() const { return latestVersion; }
@@ -135,10 +121,28 @@ OtaUpdater::OtaUpdaterError OtaUpdater::installUpdate(ProgressCallback onProgres
   processedSize = 0;
   int lastReportedPct = -1;
   bool flashOk = true;
+  bool lengthOk = true;
+  mbedtls_sha256_context shaCtx;
+  if (verifyFirmwareSha256) {
+    mbedtls_sha256_init(&shaCtx);
+    if (mbedtls_sha256_starts(&shaCtx, 0) != 0) {
+      mbedtls_sha256_free(&shaCtx);
+      esp_ota_abort(otaHandle);
+      return INTERNAL_UPDATE_ERROR;
+    }
+  }
   const bool fetchOk = HttpDownloader::fetchUrl(otaUrl, [&](const uint8_t* data, size_t len) {
+    if (processedSize > totalSize || len > totalSize - processedSize) {
+      lengthOk = false;
+      return false;
+    }
     if (esp_ota_write(otaHandle, data, len) != ESP_OK) {
       flashOk = false;
       return false;  // abort the transfer
+    }
+    if (verifyFirmwareSha256 && mbedtls_sha256_update(&shaCtx, data, len) != 0) {
+      flashOk = false;
+      return false;
     }
     processedSize += len;
     // Fire the callback only on whole-percent change. Per-chunk updates wake the
@@ -158,9 +162,40 @@ OtaUpdater::OtaUpdaterError OtaUpdater::installUpdate(ProgressCallback onProgres
   esp_wifi_set_ps(WIFI_PS_MIN_MODEM);
 
   if (!fetchOk || !flashOk) {
-    LOG_ERR("OTA", "Firmware install failed (%s)", flashOk ? "download" : "flash write");
+    LOG_ERR("OTA", "Firmware install failed (%s)", !lengthOk ? "asset size mismatch" : (flashOk ? "download" : "flash write"));
+    if (verifyFirmwareSha256) mbedtls_sha256_free(&shaCtx);
     esp_ota_abort(otaHandle);
+    if (!lengthOk) return INTEGRITY_ERROR;
     return flashOk ? HTTP_ERROR : INTERNAL_UPDATE_ERROR;
+  }
+
+  if (processedSize != totalSize) {
+    LOG_ERR("OTA", "Firmware asset size does not match the release record");
+    if (verifyFirmwareSha256) mbedtls_sha256_free(&shaCtx);
+    esp_ota_abort(otaHandle);
+    return INTEGRITY_ERROR;
+  }
+
+  if (verifyFirmwareSha256) {
+    uint8_t actualDigest[32];
+    char actualHex[65];
+    static constexpr char kHex[] = "0123456789abcdef";
+    const bool digestReady = mbedtls_sha256_finish(&shaCtx, actualDigest) == 0;
+    mbedtls_sha256_free(&shaCtx);
+    if (!digestReady) {
+      esp_ota_abort(otaHandle);
+      return INTERNAL_UPDATE_ERROR;
+    }
+    for (size_t i = 0; i < sizeof(actualDigest); ++i) {
+      actualHex[i * 2] = kHex[actualDigest[i] >> 4];
+      actualHex[i * 2 + 1] = kHex[actualDigest[i] & 0x0f];
+    }
+    actualHex[64] = '\0';
+    if (strcmp(actualHex, expectedFirmwareSha256) != 0) {
+      LOG_ERR("OTA", "Downloaded firmware SHA-256 does not match the release record");
+      esp_ota_abort(otaHandle);
+      return INTEGRITY_ERROR;
+    }
   }
 
   esp_err = esp_ota_end(otaHandle);  // verifies the written image

@@ -129,6 +129,18 @@ A reproducible cloud guide and branch-scoped Actions workflow run full host CTes
 
 Next: inspect Actions for this revision, fix concrete failures, and continue pending work. Do not restart completed features or overwrite candidates.
 
+### Continuation update — 2026-12-03
+
+The current published continuation head is `d4588f0aa6c1be23fbb9eef573eb89232ed59a31`; Actions branch metadata confirms that no newer published commit exists. Run `47084609396` at `17bc01b2855987d81bf96f304e2faef5424afd50` passed 871/871 host tests, Original X4 C3 production compile, and QEMU boot through hardware discovery. Separate simulator run `47086844035` at harness commit `89d9ecb51a6153ac459c35161467117b1646dd27` passed both native X3/X4 profiles and five synthetic formats. These outcomes do not validate uncommitted source changes or complete the product roadmap.
+
+Current remaining implementation/evidence includes remote trusted catalogs, Sync/Nearby, Plugin Hub/runtime, broader Dark Mode consistency, cross-format text highlights and journal/heatmap integration, six-slot status-bar editor, large-library performance/memory measurements, and native TTF/OTF C3 feasibility. Reader/UI items with source and host evidence still need a clean integrated C3 build and physical acceptance. Do not repeat the 871-test baseline as if it closed those gates.
+
+Current uncommitted follow-up adds device-specific OTA asset selection and streaming integrity checks, a shared cross-device manifest contract, QEMU input immutability/hash reporting, and parameterized C3 archival tooling/template. Available host checks are only the named standalone C++ policy/parser smoke programs, Python compilation, and structural verification of the downloaded QEMU/SDL2 artifact ZIPs and all 116 SDL2 screenshot hashes. No whole CTest suite, firmware compile, or GitHub Actions run has validated these local edits. The new manifest signature path is not production-enabled; it awaits a cross-device verifier algorithm and release public key/rotation contract.
+
+The reusable Cloud spec records this task's missing packages and proxy failure. The spec's exact package list, `package_managers` preset, and hostname allowlist remain the environment-owner review requirements. The current instance has no secret bindings; the proxy could not open TCP and the TLS-verified registry request ended before handshake. Preserve all pinned SDK/patch values and do not install through this task instance.
+
+The private archive still needs a scoped `FOLIO_NOOIR_ARTIFACT_READ_TOKEN` Actions secret. The parameterized archival workflow template and exact artifact IDs/hashes are in the sanitized Cloud handoff; no C3 payload has been written to the private archive yet. Do not claim LFS durability until a fresh-clone retrieval and all checksum gates pass.
+
 
 ### Cloud configure finding — 2026-12-02
 

@@ -1,6 +1,8 @@
 add_executable(ReleaseJsonParserTest
   ReleaseJsonParserTest.cpp
+  ReleaseAssetPolicyTest.cpp
   ${REPO_ROOT}/lib/JsonParser/ReleaseJsonParser.cpp
+  ${REPO_ROOT}/lib/JsonParser/ReleaseAssetPolicy.cpp
   ${REPO_ROOT}/lib/JsonParser/StreamingJsonParser.cpp
 )
 

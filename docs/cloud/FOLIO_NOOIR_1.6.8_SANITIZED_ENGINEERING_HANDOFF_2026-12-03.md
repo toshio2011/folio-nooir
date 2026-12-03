@@ -255,6 +255,42 @@ Manual completion is required in the Cloud environment editor: create/edit `Foli
 - The original candidate uses 92.6% of the app partition; about 7.4% remains. Memory and bounded resource budgets remain tight.
 - Sync, Nearby, and plugins must be opt-in, bounded, identity/version checked, conflict-visible, atomic where persistent, and independent of BLE hardware lifecycle.
 
+## Continuation addendum — 2026-12-03, after published checkpoint `d4588f0`
+
+### Current source and verification boundary
+
+- Published branch head is still `d4588f0aa6c1be23fbb9eef573eb89232ed59a31` on `codex/folio-nooir-1.6.8-cloud-continuation-2026-12-02`. The C3 worktree is intentionally dirty and contains in-progress OTA policy/updater, archival-tool, QEMU-runner and documentation changes. Preserve those edits; no new source result is published or Actions-validated.
+- Existing evidence remains: Actions `47084609396` passed 871/871 host regression, Original X4 C3 production compile, and QEMU boot to X4 hardware discovery at `17bc01b2855987d81bf96f304e2faef5424afd50`. Actions `47086844035` passed both native SDL2 X3/X4 profiles and the five-format smoke using harness commit `89d9ecb51a6153ac459c35161467117b1646dd27`. These runs precede the current uncommitted edits; SDL2 host evidence is not C3 firmware evidence.
+- Local checks for the dirty tree are limited to standalone C++ policy/parser smoke programs, Python `py_compile`, the archival contract suite (4/4), and reading retained Actions artifacts. The QEMU input artifact `15710055275` passed its source-commit/merged-image checksum validation; the boot-report artifact `15708059430` passed ZIP/report checks; simulator artifact `15710196317` passed ZIP integrity plus both profiles' screenshot manifests (116 file hashes). The C3 host workflow now runs the archival contract suite before CTest, but that workflow edit has not been pushed or Actions-validated. No full CTest, production firmware compile, or Actions result is claimed for current changes.
+
+### OTA and QEMU follow-up
+
+`docs/integration/FOLIO_NOOIR_DEVICE_AWARE_OTA_CONTRACT_2026-12-03.md` records the shared X3/Original X4, X4 Pro, X4 Classic and Picco asset names, C3-only legacy `firmware.bin` boundary, digest/size/model/version checks, and the signed-manifest requirements. C3 source work handles target-specific selection, canonical GitHub release identity, SHA-256 and exact streamed size before boot selection. Cryptographic manifest verification is not production-enabled: signer algorithm, public trust key, rotation/revocation policy and cross-device test vectors still need release/S3/Picco owner review. No S3 or Picco source was changed.
+
+Review of the retained QEMU report showed that the old `flash_sha256=e3d223...` was computed after QEMU had been given the writable image, while the input artifact's pre-boot image hash was `204f749...`. The C3 QEMU runner now copies the input to a unique temporary image and reports distinct pre-boot and post-boot hashes. A fake-QEMU host smoke confirmed the original 16 MiB input stayed unchanged and the output report captured both hashes. This harness edit still needs Actions validation.
+
+### Reusable artifact archive preparation
+
+`docs/cloud/templates/archive-folio-nooir-c3-candidate.workflow.yml` is a copy-ready, owner-review workflow template for the private archive; it is not enabled or published. It accepts full source/tooling commits plus run and artifact IDs, sizes and GitHub ZIP digests; checks workflow/run/branch/commit identity, validates exact source and tooling checkouts separately, verifies the SDK/patch and artifact contents, stages firmware/host/QEMU/SDL2 evidence, writes an outer LFS bundle with inner hashes, and checks a fresh-clone retrieval. It fetches/rebases the archive main branch and retries non-fast-forward races without force-pushing; a same-file conflict stops for owner reconciliation. `scripts/cloud/archive_folio_c3_candidate.py` consumes those parameters and refuses checkpoint overwrite. The simulator run remains separately identified from the firmware/QEMU run.
+
+The exact retained inputs are:
+
+| Evidence | Run / source | Artifact | Bytes | GitHub ZIP SHA-256 |
+| --- | --- | ---: | ---: | --- |
+| C3 firmware + host + QEMU | `47084609396` / `17bc01b2855987d81bf96f304e2faef5424afd50` | firmware `15708444852` | 45,938,868 | `5f77581e170c852f613ce46f44405c2a42a4d3767403d3f64e6d0ae5eccd0060` |
+| Host regression log | same run | `15707328631` | 29,200 | `ffbc172b5312a1f0e18e85cf08bb49ea0343caaf4cdb123b0f0d94a8a78433e5` |
+| QEMU merged inputs | same run | `15710055275` | 8,318,387 | `14b446d85eefc5128754715defd785204aea5f0667770f7a60b0e05787c32809` |
+| QEMU boot report | same run | `15708059430` | 3,418 | `599114f938fdf5623466ff02150d7fd84b06f0fc3ce43ce3eb8e5ed48b4d8520` |
+| Native SDL2 X3/X4 simulator | `47086844035` / `89d9ecb51a6153ac459c35161467117b1646dd27` | `15710196317` | 1,286,510 | `a2ea474d8a4224b7105e7c845b863ddd5729e23b276c61e2f7fbb2ec9337314b` |
+
+The selected task runs source configuration `cecfgver_6b11e493f6a08193b3c6109a6f278c37`; environment status reports the newer published configuration `cecfgver_34586318853081938cd4d11f4ff255a8` but the running instance has no secret bindings, runtime variables or outbound identity. `NOOIR_ARCHIVE_WRITE_TOKEN` is therefore not available to the running task. A read-only `git ls-remote` probe against `toshio2011/nooir-artifact-archive` failed before authentication because the configured proxy refused the TCP connection. Git write and Git LFS write access remain unverified; no archive mutation or upload occurred. Start a task from the newer published configuration to verify the configured write secret. The separate `FOLIO_NOOIR_ARTIFACT_READ_TOKEN` is required as a private archive repository Actions secret with source repo Contents:Read and Actions:Read; the available GitHub connector does not expose secret values or secret-presence administration checks. The parameterized workflow uses its `github.token` with archive-repository Contents:Write for archive commits.
+
+### Cloud environment requirements and remaining roadmap
+
+The latest package comparison and proxy diagnosis are appended to `docs/cloud/FOLIO_NOOIR_1.6.8_REUSABLE_ENVIRONMENT_SPEC_2026-12-03.md`. Required pins remain Python 3.12.10, pioarduino PlatformIO Core 6.1.19, FreeInk SDK `958720659ea289ae325e83db20049d0ea844800d`, and patch SHA-256 `3d2e37ac22cf8727bd1e6aff6431617a3f60b071e972a2d01e7857ec048b191f`. This task has Python 3.12.14, no PlatformIO, and is missing CMake, Ninja, pkg-config, SDL2 development files, Xvfb and xdotool. The proxy connection is unavailable; no installation was attempted.
+
+The complete outstanding roadmap remains in the CrossInk checklist and Original-X4 roadmap. In particular: trusted language/resource catalogs, complete sync/Nearby, Plugin Hub/runtime, broader Dark Mode consistency, cross-format highlights and journal/heatmap integration, richer status-bar editing, large-library performance/memory measurements, TTF/OTF C3 feasibility, and physical acceptance remain open. The 871/871 regression is evidence for its exact prior source commit, not a completion marker for these items.
+
 ## Source control and publication boundaries
 
 - Build and validation workflows are `.github/workflows/folio-nooir-1.6.8-cloud.yml` and `.github/workflows/folio-nooir-1.6.8-cloud-simulator.yml`.

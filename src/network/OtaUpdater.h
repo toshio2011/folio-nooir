@@ -9,6 +9,8 @@ class OtaUpdater {
   size_t otaSize = 0;
   size_t processedSize = 0;
   size_t totalSize = 0;
+  char expectedFirmwareSha256[65] = {};
+  bool verifyFirmwareSha256 = false;
 
  public:
   using ProgressCallback = void (*)(void* ctx);
@@ -20,6 +22,7 @@ class OtaUpdater {
     JSON_PARSE_ERROR,
     UPDATE_OLDER_ERROR,
     INTERNAL_UPDATE_ERROR,
+    INTEGRITY_ERROR,
     OOM_ERROR,
   };
 

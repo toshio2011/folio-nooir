@@ -11,7 +11,7 @@ const char* kRealisticPretty = R"({
   "url": "https://api.github.com/repos/crosspoint-reader/crosspoint-reader/releases/12345",
   "assets_url": "https://api.github.com/repos/crosspoint-reader/crosspoint-reader/releases/12345/assets",
   "upload_url": "https://uploads.github.com/repos/crosspoint-reader/crosspoint-reader/releases/12345/assets{?name,label}",
-  "html_url": "https://github.com/crosspoint-reader/crosspoint-reader/releases/tag/v2.4.1",
+  "html_url": "https://github.com/crosspoint-reader/crosspoint-reader/releases/tag/v1.6.7",
   "id": 12345,
   "author": {
     "login": "releasebot",
@@ -23,9 +23,9 @@ const char* kRealisticPretty = R"({
     "site_admin": false
   },
   "node_id": "RE_kwDOAbCdEf4AADBN",
-  "tag_name": "v2.4.1",
+  "tag_name": "v1.6.7",
   "target_commitish": "main",
-  "name": "CrossPoint Reader v2.4.1",
+  "name": "CrossPoint Reader v1.6.7",
   "draft": false,
   "prerelease": false,
   "created_at": "2026-04-28T10:00:00Z",
@@ -35,7 +35,7 @@ const char* kRealisticPretty = R"({
       "url": "https://api.github.com/repos/crosspoint-reader/crosspoint-reader/releases/assets/100001",
       "id": 100001,
       "node_id": "RA_kwDOAbCdEf4AAGHR",
-      "name": "crosspoint-reader-v2.4.1-source.zip",
+      "name": "crosspoint-reader-v1.6.7-source.zip",
       "label": null,
       "uploader": {
         "login": "releasebot",
@@ -49,7 +49,7 @@ const char* kRealisticPretty = R"({
       "download_count": 42,
       "created_at": "2026-04-28T10:15:00Z",
       "updated_at": "2026-04-28T10:15:30Z",
-      "browser_download_url": "https://github.com/crosspoint-reader/crosspoint-reader/releases/download/v2.4.1/crosspoint-reader-v2.4.1-source.zip"
+      "browser_download_url": "https://github.com/crosspoint-reader/crosspoint-reader/releases/download/v1.6.7/crosspoint-reader-v1.6.7-source.zip"
     },
     {
       "url": "https://api.github.com/repos/crosspoint-reader/crosspoint-reader/releases/assets/100002",
@@ -69,7 +69,7 @@ const char* kRealisticPretty = R"({
       "download_count": 187,
       "created_at": "2026-04-28T10:16:00Z",
       "updated_at": "2026-04-28T10:16:45Z",
-      "browser_download_url": "https://github.com/crosspoint-reader/crosspoint-reader/releases/download/v2.4.1/firmware.bin"
+      "browser_download_url": "https://github.com/crosspoint-reader/crosspoint-reader/releases/download/v1.6.7/firmware.bin"
     },
     {
       "url": "https://api.github.com/repos/crosspoint-reader/crosspoint-reader/releases/assets/100003",
@@ -89,12 +89,12 @@ const char* kRealisticPretty = R"({
       "download_count": 15,
       "created_at": "2026-04-28T10:17:00Z",
       "updated_at": "2026-04-28T10:17:10Z",
-      "browser_download_url": "https://github.com/crosspoint-reader/crosspoint-reader/releases/download/v2.4.1/checksums.sha256"
+      "browser_download_url": "https://github.com/crosspoint-reader/crosspoint-reader/releases/download/v1.6.7/checksums.sha256"
     }
   ],
-  "tarball_url": "https://api.github.com/repos/crosspoint-reader/crosspoint-reader/tarball/v2.4.1",
-  "zipball_url": "https://api.github.com/repos/crosspoint-reader/crosspoint-reader/zipball/v2.4.1",
-  "body": "## What's Changed\n\n* Fixed orientation crash (#123)\n* Improved EPUB rendering performance\n* Added Serbian translation\n\n**Full Changelog**: https://github.com/crosspoint-reader/crosspoint-reader/compare/v2.4.0...v2.4.1",
+  "tarball_url": "https://api.github.com/repos/crosspoint-reader/crosspoint-reader/tarball/v1.6.7",
+  "zipball_url": "https://api.github.com/repos/crosspoint-reader/crosspoint-reader/zipball/v1.6.7",
+  "body": "## What's Changed\n\n* Fixed orientation crash (#123)\n* Improved EPUB rendering performance\n* Added Serbian translation\n\n**Full Changelog**: https://github.com/crosspoint-reader/crosspoint-reader/compare/v2.4.0...v1.6.7",
   "reactions": {
     "url": "https://api.github.com/repos/crosspoint-reader/crosspoint-reader/releases/12345/reactions",
     "total_count": 5,
@@ -110,7 +110,7 @@ const char* kRealisticPretty = R"({
 })";
 
 const char* kRealisticMinified =
-    R"({"url":"https://api.github.com/repos/crosspoint-reader/crosspoint-reader/releases/12345","assets_url":"https://api.github.com/repos/crosspoint-reader/crosspoint-reader/releases/12345/assets","id":12345,"author":{"login":"releasebot","id":99887766,"node_id":"MDQ6VXNlcjk5ODg3NzY2","type":"User","site_admin":false},"tag_name":"v2.4.1","target_commitish":"main","name":"CrossPoint Reader v2.4.1","draft":false,"prerelease":false,"assets":[{"url":"https://api.github.com/repos/crosspoint-reader/crosspoint-reader/releases/assets/100001","id":100001,"name":"crosspoint-reader-v2.4.1-source.zip","uploader":{"login":"releasebot","id":99887766},"content_type":"application/zip","state":"uploaded","size":2048576,"download_count":42,"browser_download_url":"https://github.com/crosspoint-reader/crosspoint-reader/releases/download/v2.4.1/crosspoint-reader-v2.4.1-source.zip"},{"url":"https://api.github.com/repos/crosspoint-reader/crosspoint-reader/releases/assets/100002","id":100002,"name":"firmware.bin","uploader":{"login":"releasebot","id":99887766},"content_type":"application/octet-stream","state":"uploaded","size":1572864,"download_count":187,"browser_download_url":"https://github.com/crosspoint-reader/crosspoint-reader/releases/download/v2.4.1/firmware.bin"},{"url":"https://api.github.com/repos/crosspoint-reader/crosspoint-reader/releases/assets/100003","id":100003,"name":"checksums.sha256","uploader":{"login":"releasebot","id":99887766},"content_type":"text/plain","state":"uploaded","size":192,"download_count":15,"browser_download_url":"https://github.com/crosspoint-reader/crosspoint-reader/releases/download/v2.4.1/checksums.sha256"}],"body":"## What's Changed\n\n* Fixed orientation crash","reactions":{"url":"https://api.github.com/repos/crosspoint-reader/crosspoint-reader/releases/12345/reactions","total_count":5,"+1":3}})";
+    R"({"url":"https://api.github.com/repos/crosspoint-reader/crosspoint-reader/releases/12345","assets_url":"https://api.github.com/repos/crosspoint-reader/crosspoint-reader/releases/12345/assets","id":12345,"author":{"login":"releasebot","id":99887766,"node_id":"MDQ6VXNlcjk5ODg3NzY2","type":"User","site_admin":false},"tag_name":"v1.6.7","target_commitish":"main","name":"CrossPoint Reader v1.6.7","draft":false,"prerelease":false,"assets":[{"url":"https://api.github.com/repos/crosspoint-reader/crosspoint-reader/releases/assets/100001","id":100001,"name":"crosspoint-reader-v1.6.7-source.zip","uploader":{"login":"releasebot","id":99887766},"content_type":"application/zip","state":"uploaded","size":2048576,"download_count":42,"browser_download_url":"https://github.com/crosspoint-reader/crosspoint-reader/releases/download/v1.6.7/crosspoint-reader-v1.6.7-source.zip"},{"url":"https://api.github.com/repos/crosspoint-reader/crosspoint-reader/releases/assets/100002","id":100002,"name":"firmware.bin","uploader":{"login":"releasebot","id":99887766},"content_type":"application/octet-stream","state":"uploaded","size":1572864,"download_count":187,"browser_download_url":"https://github.com/crosspoint-reader/crosspoint-reader/releases/download/v1.6.7/firmware.bin"},{"url":"https://api.github.com/repos/crosspoint-reader/crosspoint-reader/releases/assets/100003","id":100003,"name":"checksums.sha256","uploader":{"login":"releasebot","id":99887766},"content_type":"text/plain","state":"uploaded","size":192,"download_count":15,"browser_download_url":"https://github.com/crosspoint-reader/crosspoint-reader/releases/download/v1.6.7/checksums.sha256"}],"body":"## What's Changed\n\n* Fixed orientation crash","reactions":{"url":"https://api.github.com/repos/crosspoint-reader/crosspoint-reader/releases/12345/reactions","total_count":5,"+1":3}})";
 
 void feedChunked(ReleaseJsonParser& p, const char* json, size_t chunkSize) {
   size_t len = strlen(json);
@@ -128,9 +128,9 @@ TEST(ReleaseJsonParser, RealisticPrettyPrinted) {
 
   EXPECT_TRUE(p.foundTag());
   EXPECT_TRUE(p.foundFirmware());
-  EXPECT_STREQ(p.getTagName(), "v2.4.1");
+  EXPECT_STREQ(p.getTagName(), "v1.6.7");
   EXPECT_STREQ(p.getFirmwareUrl(),
-               "https://github.com/crosspoint-reader/crosspoint-reader/releases/download/v2.4.1/firmware.bin");
+               "https://github.com/crosspoint-reader/crosspoint-reader/releases/download/v1.6.7/firmware.bin");
   EXPECT_EQ(p.getFirmwareSize(), 1572864u);
 }
 
@@ -140,9 +140,9 @@ TEST(ReleaseJsonParser, RealisticMinified) {
 
   EXPECT_TRUE(p.foundTag());
   EXPECT_TRUE(p.foundFirmware());
-  EXPECT_STREQ(p.getTagName(), "v2.4.1");
+  EXPECT_STREQ(p.getTagName(), "v1.6.7");
   EXPECT_STREQ(p.getFirmwareUrl(),
-               "https://github.com/crosspoint-reader/crosspoint-reader/releases/download/v2.4.1/firmware.bin");
+               "https://github.com/crosspoint-reader/crosspoint-reader/releases/download/v1.6.7/firmware.bin");
   EXPECT_EQ(p.getFirmwareSize(), 1572864u);
 }
 
@@ -165,7 +165,7 @@ TEST(ReleaseJsonParser, PrettyAndMinifiedAgree) {
 
 TEST(ReleaseJsonParser, FirmwareNotFirstAsset) {
   const char* json = R"({
-      "tag_name": "v1.0.0",
+      "tag_name": "v1.6.7",
       "assets": [
         {"name": "source.tar.gz", "browser_download_url": "https://example.com/src.tar.gz", "size": 500000},
         {"name": "docs.pdf", "browser_download_url": "https://example.com/docs.pdf", "size": 120000},
@@ -179,14 +179,14 @@ TEST(ReleaseJsonParser, FirmwareNotFirstAsset) {
 
   EXPECT_TRUE(p.foundTag());
   EXPECT_TRUE(p.foundFirmware());
-  EXPECT_STREQ(p.getTagName(), "v1.0.0");
+  EXPECT_STREQ(p.getTagName(), "v1.6.7");
   EXPECT_STREQ(p.getFirmwareUrl(), "https://example.com/firmware.bin");
   EXPECT_EQ(p.getFirmwareSize(), 987654u);
 }
 
 TEST(ReleaseJsonParser, FieldOrderUrlBeforeName) {
   const char* json = R"({
-      "tag_name": "v3.0",
+      "tag_name": "v1.6.6",
       "assets": [{
         "browser_download_url": "https://example.com/fw.bin",
         "name": "firmware.bin",
@@ -204,7 +204,7 @@ TEST(ReleaseJsonParser, FieldOrderUrlBeforeName) {
 
 TEST(ReleaseJsonParser, FieldOrderSizeBeforeUrl) {
   const char* json = R"({
-      "tag_name": "v3.1",
+      "tag_name": "v1.6.6",
       "assets": [{
         "size": 3333,
         "browser_download_url": "https://example.com/fw2.bin",
@@ -222,7 +222,7 @@ TEST(ReleaseJsonParser, FieldOrderSizeBeforeUrl) {
 
 TEST(ReleaseJsonParser, FieldOrderNameFirst) {
   const char* json = R"({
-      "tag_name": "v3.2",
+      "tag_name": "v1.6.6",
       "assets": [{
         "name": "firmware.bin",
         "size": 4444,
@@ -247,7 +247,7 @@ TEST(ReleaseJsonParser, AssetsBeforeTagName) {
         "browser_download_url": "https://example.com/fw.bin",
         "size": 5555
       }],
-      "tag_name": "v4.0"
+      "tag_name": "v1.6.6"
     })";
 
   ReleaseJsonParser p;
@@ -255,7 +255,7 @@ TEST(ReleaseJsonParser, AssetsBeforeTagName) {
 
   EXPECT_TRUE(p.foundTag());
   EXPECT_TRUE(p.foundFirmware());
-  EXPECT_STREQ(p.getTagName(), "v4.0");
+  EXPECT_STREQ(p.getTagName(), "v1.6.6");
   EXPECT_STREQ(p.getFirmwareUrl(), "https://example.com/fw.bin");
   EXPECT_EQ(p.getFirmwareSize(), 5555u);
 }
@@ -266,9 +266,9 @@ TEST(ReleaseJsonParser, ChunkedFeedingSmallChunks) {
 
   EXPECT_TRUE(p.foundTag());
   EXPECT_TRUE(p.foundFirmware());
-  EXPECT_STREQ(p.getTagName(), "v2.4.1");
+  EXPECT_STREQ(p.getTagName(), "v1.6.7");
   EXPECT_STREQ(p.getFirmwareUrl(),
-               "https://github.com/crosspoint-reader/crosspoint-reader/releases/download/v2.4.1/firmware.bin");
+               "https://github.com/crosspoint-reader/crosspoint-reader/releases/download/v1.6.7/firmware.bin");
   EXPECT_EQ(p.getFirmwareSize(), 1572864u);
 }
 
@@ -278,7 +278,7 @@ TEST(ReleaseJsonParser, ChunkedFeedingByteByByte) {
 
   EXPECT_TRUE(p.foundTag());
   EXPECT_TRUE(p.foundFirmware());
-  EXPECT_STREQ(p.getTagName(), "v2.4.1");
+  EXPECT_STREQ(p.getTagName(), "v1.6.7");
   EXPECT_EQ(p.getFirmwareSize(), 1572864u);
 }
 
@@ -289,9 +289,9 @@ TEST(ReleaseJsonParser, ChunkedFeedingVariousChunkSizes) {
 
     EXPECT_TRUE(p.foundTag()) << "chunkSize=" << chunkSize;
     EXPECT_TRUE(p.foundFirmware()) << "chunkSize=" << chunkSize;
-    EXPECT_STREQ(p.getTagName(), "v2.4.1") << "chunkSize=" << chunkSize;
+    EXPECT_STREQ(p.getTagName(), "v1.6.7") << "chunkSize=" << chunkSize;
     EXPECT_STREQ(p.getFirmwareUrl(),
-                 "https://github.com/crosspoint-reader/crosspoint-reader/releases/download/v2.4.1/firmware.bin")
+                 "https://github.com/crosspoint-reader/crosspoint-reader/releases/download/v1.6.7/firmware.bin")
         << "chunkSize=" << chunkSize;
     EXPECT_EQ(p.getFirmwareSize(), 1572864u) << "chunkSize=" << chunkSize;
   }
@@ -312,13 +312,76 @@ TEST(ReleaseJsonParser, MissingTagName) {
   p.feed(json, strlen(json));
 
   EXPECT_FALSE(p.foundTag());
-  EXPECT_TRUE(p.foundFirmware());
+  EXPECT_FALSE(p.foundFirmware());
   EXPECT_STREQ(p.getTagName(), "");
+}
+
+TEST(ReleaseJsonParser, C3PrefersVersionedAliasOverLegacyAsset) {
+  const char* json = R"({
+      "tag_name":"v1.6.8",
+      "assets":[
+        {"name":"firmware.bin","browser_download_url":"https://github.com/toshio2011/folio-nooir/releases/download/v1.6.8/firmware.bin","size":100},
+        {"name":"folio-nooir-1.6.8-x3-x4.bin","browser_download_url":"https://github.com/toshio2011/folio-nooir/releases/download/v1.6.8/folio-nooir-1.6.8-x3-x4.bin","size":200},
+        {"name":"folio-nooir-1.6.8-x4pro.bin","browser_download_url":"https://github.com/toshio2011/folio-nooir/releases/download/v1.6.8/folio-nooir-1.6.8-x4pro.bin","size":300}
+      ]})";
+
+  ReleaseJsonParser p(release_asset_policy::Target::OriginalX4);
+  p.feed(json, strlen(json));
+  ASSERT_TRUE(p.foundFirmware());
+  EXPECT_STREQ(p.getFirmwareAssetName(), "folio-nooir-1.6.8-x3-x4.bin");
+  EXPECT_EQ(p.getFirmwareSize(), 200u);
+}
+
+TEST(ReleaseJsonParser, NewS3ReleaseNeverFallsBackToGenericC3Image) {
+  const char* json = R"({"tag_name":"v1.6.8","assets":[{"name":"firmware.bin","browser_download_url":"https://github.com/toshio2011/folio-nooir/releases/download/v1.6.8/firmware.bin","size":100}]})";
+  for (const auto target : {release_asset_policy::Target::X4Pro, release_asset_policy::Target::X4Classic,
+                            release_asset_policy::Target::Picco}) {
+    ReleaseJsonParser p(target);
+    p.feed(json, strlen(json));
+    EXPECT_FALSE(p.foundFirmware());
+    EXPECT_STREQ(p.getFirmwareAssetName(), "");
+  }
+}
+
+TEST(ReleaseJsonParser, DuplicateCandidateAssetsFailClosedInsteadOfFallingBack) {
+  const char* json = R"({"tag_name":"v1.6.7","assets":[
+    {"name":"folio-nooir-1.6.7-x3-x4.bin","browser_download_url":"https://github.com/toshio2011/folio-nooir/releases/download/v1.6.7/folio-nooir-1.6.7-x3-x4.bin","size":100},
+    {"name":"folio-nooir-1.6.7-x3-x4.bin","browser_download_url":"https://github.com/toshio2011/folio-nooir/releases/download/v1.6.7/folio-nooir-1.6.7-x3-x4.bin","size":200},
+    {"name":"firmware.bin","browser_download_url":"https://github.com/toshio2011/folio-nooir/releases/download/v1.6.7/firmware.bin","size":300}
+  ]})";
+  ReleaseJsonParser p(release_asset_policy::Target::OriginalX4);
+  p.feed(json, strlen(json));
+  EXPECT_FALSE(p.foundFirmware());
+  EXPECT_STREQ(p.getFirmwareAssetName(), "");
+}
+
+TEST(ReleaseJsonParser, X4ProSelectsOnlyItsVersionedAsset) {
+  const char* json = R"({"tag_name":"v1.6.8","assets":[
+    {"name":"folio-nooir-1.6.8-x3-x4.bin","browser_download_url":"https://github.com/toshio2011/folio-nooir/releases/download/v1.6.8/folio-nooir-1.6.8-x3-x4.bin","size":100},
+    {"name":"folio-nooir-1.6.8-x4pro.bin","browser_download_url":"https://github.com/toshio2011/folio-nooir/releases/download/v1.6.8/folio-nooir-1.6.8-x4pro.bin","size":200},
+    {"name":"folio-nooir-1.6.8-x4c.bin","browser_download_url":"https://github.com/toshio2011/folio-nooir/releases/download/v1.6.8/folio-nooir-1.6.8-x4c.bin","size":300}
+  ]})";
+  ReleaseJsonParser p(release_asset_policy::Target::X4Pro);
+  p.feed(json, strlen(json));
+  ASSERT_TRUE(p.foundFirmware());
+  EXPECT_STREQ(p.getFirmwareAssetName(), "folio-nooir-1.6.8-x4pro.bin");
+  EXPECT_EQ(p.getFirmwareSize(), 200u);
+}
+
+TEST(ReleaseJsonParser, CapturesGitHubAssetDigest) {
+  const char* json = R"({"tag_name":"v1.6.8","assets":[
+    {"name":"folio-nooir-1.6.8-x3-x4.bin","browser_download_url":"https://github.com/toshio2011/folio-nooir/releases/download/v1.6.8/folio-nooir-1.6.8-x3-x4.bin","size":200,"digest":"sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}
+  ]})";
+  ReleaseJsonParser p(release_asset_policy::Target::X3);
+  p.feed(json, strlen(json));
+  ASSERT_TRUE(p.foundFirmware());
+  EXPECT_STREQ(p.getFirmwareDigest(), "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef");
+  EXPECT_FALSE(p.isLegacyC3Asset());
 }
 
 TEST(ReleaseJsonParser, MissingFirmwareBinAsset) {
   const char* json = R"({
-      "tag_name": "v1.0.0",
+      "tag_name": "v1.6.7",
       "assets": [
         {"name": "source.zip", "browser_download_url": "https://example.com/src.zip", "size": 1000},
         {"name": "docs.tar.gz", "browser_download_url": "https://example.com/docs.tar.gz", "size": 2000}
@@ -330,13 +393,13 @@ TEST(ReleaseJsonParser, MissingFirmwareBinAsset) {
 
   EXPECT_TRUE(p.foundTag());
   EXPECT_FALSE(p.foundFirmware());
-  EXPECT_STREQ(p.getTagName(), "v1.0.0");
+  EXPECT_STREQ(p.getTagName(), "v1.6.7");
   EXPECT_STREQ(p.getFirmwareUrl(), "");
   EXPECT_EQ(p.getFirmwareSize(), 0u);
 }
 
 TEST(ReleaseJsonParser, EmptyAssetsArray) {
-  const char* json = R"({"tag_name": "v1.0.0", "assets": []})";
+  const char* json = R"({"tag_name": "v1.6.7", "assets": []})";
 
   ReleaseJsonParser p;
   p.feed(json, strlen(json));
@@ -346,7 +409,7 @@ TEST(ReleaseJsonParser, EmptyAssetsArray) {
 }
 
 TEST(ReleaseJsonParser, NoAssetsKey) {
-  const char* json = R"({"tag_name": "v1.0.0", "name": "Release"})";
+  const char* json = R"({"tag_name": "v1.6.7", "name": "Release"})";
 
   ReleaseJsonParser p;
   p.feed(json, strlen(json));
@@ -375,19 +438,19 @@ TEST(ReleaseJsonParser, TruncatedInsideTagValue) {
 }
 
 TEST(ReleaseJsonParser, TruncatedInsideAssetsArray) {
-  const char* json = R"({"tag_name": "v2.4.1", "assets": [{"name": "firm)";
+  const char* json = R"({"tag_name": "v1.6.7", "assets": [{"name": "firm)";
 
   ReleaseJsonParser p;
   p.feed(json, strlen(json));
 
   EXPECT_TRUE(p.foundTag());
-  EXPECT_STREQ(p.getTagName(), "v2.4.1");
+  EXPECT_STREQ(p.getTagName(), "v1.6.7");
   EXPECT_FALSE(p.foundFirmware());
 }
 
 TEST(ReleaseJsonParser, TruncatedAfterFirmwareName) {
   // Found the name but connection dropped before URL/size
-  const char* json = R"({"tag_name":"v1.0","assets":[{"name":"firmware.bin","browser_dow)";
+  const char* json = R"({"tag_name":"v1.6.6","assets":[{"name":"firmware.bin","browser_dow)";
 
   ReleaseJsonParser p;
   p.feed(json, strlen(json));
@@ -412,7 +475,7 @@ TEST(ReleaseJsonParser, TruncatedRealisticJson) {
 TEST(ReleaseJsonParser, NestedObjectsInAsset) {
   // Asset with deeply nested "uploader" object -- should not confuse depth tracking
   const char* json = R"({
-      "tag_name": "v5.0",
+      "tag_name": "v1.6.6",
       "assets": [{
         "name": "firmware.bin",
         "uploader": {
@@ -437,7 +500,7 @@ TEST(ReleaseJsonParser, NestedObjectsAtTopLevel) {
   // Multiple nested objects at the top level before/after tag_name and assets
   const char* json = R"({
       "author": {"login": "dev", "id": 1, "nested": {"deep": true}},
-      "tag_name": "v6.0",
+      "tag_name": "v1.6.6",
       "reactions": {"url": "https://reactions", "total_count": 0, "+1": 0},
       "assets": [{"name": "firmware.bin", "browser_download_url": "https://fw6", "size": 1111}],
       "mentions_count": 3
@@ -448,14 +511,14 @@ TEST(ReleaseJsonParser, NestedObjectsAtTopLevel) {
 
   EXPECT_TRUE(p.foundTag());
   EXPECT_TRUE(p.foundFirmware());
-  EXPECT_STREQ(p.getTagName(), "v6.0");
+  EXPECT_STREQ(p.getTagName(), "v1.6.6");
   EXPECT_EQ(p.getFirmwareSize(), 1111u);
 }
 
 TEST(ReleaseJsonParser, ArraysAtTopLevel) {
   // A non-assets array at the top level should not interfere
   const char* json = R"({
-      "tag_name": "v7.0",
+      "tag_name": "v1.6.6",
       "labels": ["release", "stable"],
       "assets": [{"name": "firmware.bin", "browser_download_url": "https://fw7", "size": 7070}]
     })";
@@ -465,7 +528,7 @@ TEST(ReleaseJsonParser, ArraysAtTopLevel) {
 
   EXPECT_TRUE(p.foundTag());
   EXPECT_TRUE(p.foundFirmware());
-  EXPECT_STREQ(p.getTagName(), "v7.0");
+  EXPECT_STREQ(p.getTagName(), "v1.6.6");
   EXPECT_EQ(p.getFirmwareSize(), 7070u);
 }
 
@@ -473,20 +536,20 @@ TEST(ReleaseJsonParser, ResetAndReuse) {
   ReleaseJsonParser p;
 
   const char* json1 =
-      R"({"tag_name":"v1.0","assets":[{"name":"firmware.bin","browser_download_url":"https://a","size":1}]})";
+      R"({"tag_name":"v1.6.6","assets":[{"name":"firmware.bin","browser_download_url":"https://a","size":1}]})";
   p.feed(json1, strlen(json1));
   EXPECT_TRUE(p.foundTag());
-  EXPECT_STREQ(p.getTagName(), "v1.0");
+  EXPECT_STREQ(p.getTagName(), "v1.6.6");
   EXPECT_STREQ(p.getFirmwareUrl(), "https://a");
   EXPECT_EQ(p.getFirmwareSize(), 1u);
 
   p.reset();
 
   const char* json2 =
-      R"({"tag_name":"v2.0","assets":[{"name":"firmware.bin","browser_download_url":"https://b","size":2}]})";
+      R"({"tag_name":"v1.6.7","assets":[{"name":"firmware.bin","browser_download_url":"https://b","size":2}]})";
   p.feed(json2, strlen(json2));
   EXPECT_TRUE(p.foundTag());
-  EXPECT_STREQ(p.getTagName(), "v2.0");
+  EXPECT_STREQ(p.getTagName(), "v1.6.7");
   EXPECT_STREQ(p.getFirmwareUrl(), "https://b");
   EXPECT_EQ(p.getFirmwareSize(), 2u);
 }
@@ -495,7 +558,7 @@ TEST(ReleaseJsonParser, ResetClearsState) {
   ReleaseJsonParser p;
 
   const char* json =
-      R"({"tag_name":"v1.0","assets":[{"name":"firmware.bin","browser_download_url":"https://a","size":100}]})";
+      R"({"tag_name":"v1.6.6","assets":[{"name":"firmware.bin","browser_download_url":"https://a","size":100}]})";
   p.feed(json, strlen(json));
   EXPECT_TRUE(p.foundTag());
   EXPECT_TRUE(p.foundFirmware());
@@ -512,7 +575,7 @@ TEST(ReleaseJsonParser, ResetClearsState) {
 TEST(ReleaseJsonParser, PartialAssetNameMatch) {
   // "firmware.bin.bak" should NOT match "firmware.bin"
   const char* json = R"({
-      "tag_name": "v1.0",
+      "tag_name": "v1.6.6",
       "assets": [
         {"name": "firmware.bin.bak", "browser_download_url": "https://bak", "size": 100},
         {"name": "firmware.bin.old", "browser_download_url": "https://old", "size": 200}
@@ -529,7 +592,7 @@ TEST(ReleaseJsonParser, PartialAssetNameMatch) {
 TEST(ReleaseJsonParser, FirmwareBinExactMatch) {
   // Only exact "firmware.bin" matches, not similar names
   const char* json = R"({
-      "tag_name": "v1.0",
+      "tag_name": "v1.6.6",
       "assets": [
         {"name": "FIRMWARE.BIN", "browser_download_url": "https://upper", "size": 100},
         {"name": "firmware.bin", "browser_download_url": "https://exact", "size": 200},
@@ -548,7 +611,7 @@ TEST(ReleaseJsonParser, FirmwareBinExactMatch) {
 TEST(ReleaseJsonParser, LargeSize) {
   // 16MB firmware (maximum flash size)
   const char* json =
-      R"({"tag_name":"v1.0","assets":[{"name":"firmware.bin","browser_download_url":"https://fw","size":16777216}]})";
+      R"({"tag_name":"v1.6.6","assets":[{"name":"firmware.bin","browser_download_url":"https://fw","size":16777216}]})";
 
   ReleaseJsonParser p;
   p.feed(json, strlen(json));
@@ -558,7 +621,7 @@ TEST(ReleaseJsonParser, LargeSize) {
 
 TEST(ReleaseJsonParser, SizeZero) {
   const char* json =
-      R"({"tag_name":"v1.0","assets":[{"name":"firmware.bin","browser_download_url":"https://fw","size":0}]})";
+      R"({"tag_name":"v1.6.6","assets":[{"name":"firmware.bin","browser_download_url":"https://fw","size":0}]})";
 
   ReleaseJsonParser p;
   p.feed(json, strlen(json));
@@ -583,7 +646,7 @@ TEST(ReleaseJsonParser, MinimalValidJson) {
 TEST(ReleaseJsonParser, ChunkedRealisticEveryBoundary) {
   // Two-chunk split at every byte boundary on a compact JSON
   const char* json =
-      R"({"tag_name":"v2.0","assets":[{"name":"firmware.bin","browser_download_url":"https://example.com/fw","size":9999}]})";
+      R"({"tag_name":"v1.6.7","assets":[{"name":"firmware.bin","browser_download_url":"https://example.com/fw","size":9999}]})";
   size_t len = strlen(json);
 
   for (size_t split = 0; split <= len; ++split) {
@@ -593,7 +656,7 @@ TEST(ReleaseJsonParser, ChunkedRealisticEveryBoundary) {
 
     EXPECT_TRUE(p.foundTag()) << "split=" << split;
     EXPECT_TRUE(p.foundFirmware()) << "split=" << split;
-    EXPECT_STREQ(p.getTagName(), "v2.0") << "split=" << split;
+    EXPECT_STREQ(p.getTagName(), "v1.6.7") << "split=" << split;
     EXPECT_STREQ(p.getFirmwareUrl(), "https://example.com/fw") << "split=" << split;
     EXPECT_EQ(p.getFirmwareSize(), 9999u) << "split=" << split;
   }

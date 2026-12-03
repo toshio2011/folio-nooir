@@ -1,0 +1,400 @@
+# Copy into the private nooir-artifact-archive repository only after owner review.
+# This is a workflow template, not an enabled source-repository workflow.
+name: Archive exact Folio Nooir C3 checkpoint
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_branch:
+        description: Exact Folio Nooir continuation branch
+        type: string
+        required: true
+      source_commit:
+        description: Full source commit used by the successful C3/QEMU run
+        type: string
+        required: true
+      source_run_id:
+        description: Successful C3, host regression, and QEMU Actions run ID
+        type: string
+        required: true
+      tooling_commit:
+        description: Separately reviewed full commit containing archive_folio_c3_candidate.py
+        type: string
+        required: true
+      firmware_artifact_id:
+        description: Firmware Actions artifact ID
+        type: string
+        required: true
+      firmware_artifact_bytes:
+        description: Firmware Actions artifact ZIP bytes from GitHub metadata
+        type: string
+        required: true
+      firmware_artifact_sha256:
+        description: Firmware Actions artifact ZIP SHA-256 from GitHub metadata
+        type: string
+        required: true
+      host_artifact_id:
+        description: Host regression Actions artifact ID
+        type: string
+        required: true
+      host_artifact_bytes:
+        description: Host regression Actions artifact ZIP bytes from GitHub metadata
+        type: string
+        required: true
+      host_artifact_sha256:
+        description: Host regression Actions artifact ZIP SHA-256 from GitHub metadata
+        type: string
+        required: true
+      host_test_count:
+        description: Exact CTest case count in the successful run
+        type: string
+        required: true
+      qemu_input_artifact_id:
+        description: QEMU merged-input Actions artifact ID
+        type: string
+        required: true
+      qemu_input_artifact_bytes:
+        description: QEMU input artifact ZIP bytes from GitHub metadata
+        type: string
+        required: true
+      qemu_input_artifact_sha256:
+        description: QEMU input artifact ZIP SHA-256 from GitHub metadata
+        type: string
+        required: true
+      qemu_boot_artifact_id:
+        description: QEMU boot report Actions artifact ID
+        type: string
+        required: true
+      qemu_boot_artifact_bytes:
+        description: QEMU boot artifact ZIP bytes from GitHub metadata
+        type: string
+        required: true
+      qemu_boot_artifact_sha256:
+        description: QEMU boot artifact ZIP SHA-256 from GitHub metadata
+        type: string
+        required: true
+      simulator_run_id:
+        description: Separate successful X3/X4 SDL2 simulator workflow run ID
+        type: string
+        required: true
+      simulator_source_commit:
+        description: Full harness/source commit used by the SDL2 run
+        type: string
+        required: true
+      simulator_artifact_id:
+        description: SDL2 simulator Actions artifact ID
+        type: string
+        required: true
+      simulator_artifact_bytes:
+        description: SDL2 artifact ZIP bytes from GitHub metadata
+        type: string
+        required: true
+      simulator_artifact_sha256:
+        description: SDL2 artifact ZIP SHA-256 from GitHub metadata
+        type: string
+        required: true
+      checkpoint:
+        description: New path below folio-nooir/c3/checkpoints/
+        type: string
+        required: true
+      checkpoint_date:
+        description: UTC date in YYYY-MM-DD form
+        type: string
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nooir-c3-candidate-archive
+  cancel-in-progress: false
+
+jobs:
+  archive-and-recover:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out the private archive without downloading unrelated LFS objects
+        uses: actions/checkout@v6
+        with:
+          repository: toshio2011/nooir-artifact-archive
+          ref: main
+          path: archive
+          lfs: false
+
+      - name: Require the scoped source read token
+        env:
+          SOURCE_READ_TOKEN: ${{ secrets.FOLIO_NOOIR_ARTIFACT_READ_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$SOURCE_READ_TOKEN" || { echo 'Add FOLIO_NOOIR_ARTIFACT_READ_TOKEN with folio-nooir Contents:Read and Actions:Read only.' >&2; exit 1; }
+
+      - name: Validate dispatch values, successful runs, and artifact metadata
+        env:
+          GH_TOKEN: ${{ secrets.FOLIO_NOOIR_ARTIFACT_READ_TOKEN }}
+          SOURCE_BRANCH: ${{ inputs.source_branch }}
+          SOURCE_COMMIT: ${{ inputs.source_commit }}
+          SOURCE_RUN_ID: ${{ inputs.source_run_id }}
+          TOOLING_COMMIT: ${{ inputs.tooling_commit }}
+          FIRMWARE_ID: ${{ inputs.firmware_artifact_id }}
+          FIRMWARE_BYTES: ${{ inputs.firmware_artifact_bytes }}
+          FIRMWARE_SHA256: ${{ inputs.firmware_artifact_sha256 }}
+          HOST_ID: ${{ inputs.host_artifact_id }}
+          HOST_BYTES: ${{ inputs.host_artifact_bytes }}
+          HOST_SHA256: ${{ inputs.host_artifact_sha256 }}
+          HOST_TEST_COUNT: ${{ inputs.host_test_count }}
+          QEMU_INPUT_ID: ${{ inputs.qemu_input_artifact_id }}
+          QEMU_INPUT_BYTES: ${{ inputs.qemu_input_artifact_bytes }}
+          QEMU_INPUT_SHA256: ${{ inputs.qemu_input_artifact_sha256 }}
+          QEMU_BOOT_ID: ${{ inputs.qemu_boot_artifact_id }}
+          QEMU_BOOT_BYTES: ${{ inputs.qemu_boot_artifact_bytes }}
+          QEMU_BOOT_SHA256: ${{ inputs.qemu_boot_artifact_sha256 }}
+          SIMULATOR_RUN_ID: ${{ inputs.simulator_run_id }}
+          SIMULATOR_COMMIT: ${{ inputs.simulator_source_commit }}
+          SIMULATOR_ID: ${{ inputs.simulator_artifact_id }}
+          SIMULATOR_BYTES: ${{ inputs.simulator_artifact_bytes }}
+          SIMULATOR_SHA256: ${{ inputs.simulator_artifact_sha256 }}
+          CHECKPOINT: ${{ inputs.checkpoint }}
+          CHECKPOINT_DATE: ${{ inputs.checkpoint_date }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, re, urllib.request
+          repo = 'toshio2011/folio-nooir'
+          env = os.environ
+          def need(condition, message):
+              if not condition: raise SystemExit(message)
+          for name in ('SOURCE_COMMIT','TOOLING_COMMIT','SIMULATOR_COMMIT'):
+              need(re.fullmatch(r'[0-9a-f]{40}', env[name]) is not None, f'{name} must be a full lowercase commit SHA')
+          need(re.fullmatch(r'[0-9]+', env['SOURCE_RUN_ID']) is not None, 'source run ID must be numeric')
+          need(re.fullmatch(r'[0-9]+', env['SIMULATOR_RUN_ID']) is not None, 'simulator run ID must be numeric')
+          need(re.fullmatch(r'\d{4}-\d{2}-\d{2}', env['CHECKPOINT_DATE']) is not None, 'checkpoint date must be YYYY-MM-DD')
+          rel = env['CHECKPOINT'].split('/')
+          need(len(rel) >= 4 and rel[:3] == ['folio-nooir','c3','checkpoints'] and all(p not in ('','.','..') and re.fullmatch(r'[A-Za-z0-9._-]+',p) for p in rel), 'checkpoint must be a safe new path under folio-nooir/c3/checkpoints/')
+          def api(path):
+              req = urllib.request.Request('https://api.github.com/repos/' + repo + path, headers={'Authorization':'Bearer '+env['GH_TOKEN'],'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'})
+              with urllib.request.urlopen(req, timeout=30) as response: return json.load(response)
+          def run(run_id, branch, sha, workflow):
+              data=api('/actions/runs/'+run_id)
+              need(data.get('conclusion')=='success', f'run {run_id} did not succeed')
+              need(data.get('head_branch')==branch and data.get('head_sha')==sha, f'run {run_id} source identity mismatch')
+              need(data.get('path','').endswith(workflow), f'run {run_id} used an unexpected workflow')
+              return data
+          source_run=run(env['SOURCE_RUN_ID'],env['SOURCE_BRANCH'],env['SOURCE_COMMIT'],'folio-nooir-1.6.8-cloud.yml')
+          simulator_run=run(env['SIMULATOR_RUN_ID'],env['SOURCE_BRANCH'],env['SIMULATOR_COMMIT'],'folio-nooir-1.6.8-cloud-simulator.yml')
+          artifact_specs=(
+            ('FIRMWARE_ID','FIRMWARE_BYTES','FIRMWARE_SHA256','SOURCE_RUN_ID','SOURCE_COMMIT'),
+            ('HOST_ID','HOST_BYTES','HOST_SHA256','SOURCE_RUN_ID','SOURCE_COMMIT'),
+            ('QEMU_INPUT_ID','QEMU_INPUT_BYTES','QEMU_INPUT_SHA256','SOURCE_RUN_ID','SOURCE_COMMIT'),
+            ('QEMU_BOOT_ID','QEMU_BOOT_BYTES','QEMU_BOOT_SHA256','SOURCE_RUN_ID','SOURCE_COMMIT'),
+            ('SIMULATOR_ID','SIMULATOR_BYTES','SIMULATOR_SHA256','SIMULATOR_RUN_ID','SIMULATOR_COMMIT'),
+          )
+          for ident,size,digest,run_key,commit_key in artifact_specs:
+              need(re.fullmatch(r'[0-9]+',env[ident]) and int(env[size])>0, f'{ident} or its size is invalid')
+              need(re.fullmatch(r'[0-9a-f]{64}',env[digest]) is not None, f'{digest} must be lowercase SHA-256')
+              artifact=api('/actions/artifacts/'+env[ident])
+              need(not artifact.get('expired'), f"artifact {env[ident]} is expired")
+              need(artifact.get('size_in_bytes')==int(env[size]) and artifact.get('digest')=='sha256:'+env[digest], f"artifact {env[ident]} size/digest mismatch")
+              need(str(artifact.get('workflow_run',{}).get('id'))==env[run_key], f"artifact {env[ident]} belongs to a different run")
+              need(artifact.get('workflow_run',{}).get('head_sha')==env[commit_key], f"artifact {env[ident]} has a different source commit")
+          need(re.fullmatch(r'[0-9]+',env['HOST_TEST_COUNT']) is not None and int(env['HOST_TEST_COUNT'])>0, 'host test count must be positive')
+          PY
+
+      - name: Check out source and archival tools at independent exact commits
+        uses: actions/checkout@v6
+        with:
+          repository: toshio2011/folio-nooir
+          ref: ${{ inputs.source_commit }}
+          path: source
+          token: ${{ secrets.FOLIO_NOOIR_ARTIFACT_READ_TOKEN }}
+          persist-credentials: false
+          submodules: true
+          lfs: false
+      - uses: actions/checkout@v6
+        with:
+          repository: toshio2011/folio-nooir
+          ref: ${{ inputs.tooling_commit }}
+          path: tooling
+          token: ${{ secrets.FOLIO_NOOIR_ARTIFACT_READ_TOKEN }}
+          persist-credentials: false
+          lfs: false
+      - name: Verify checkouts and set up pinned Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12.10'
+      - name: Verify exact Git checkouts and source pins
+        run: |
+          set -euo pipefail
+          test "$(git -C source rev-parse HEAD)" = '${{ inputs.source_commit }}'
+          test "$(git -C tooling rev-parse HEAD)" = '${{ inputs.tooling_commit }}'
+          test "$(git -C source rev-parse HEAD:freeink-sdk)" = '958720659ea289ae325e83db20049d0ea844800d'
+          echo 'Archive tooling and candidate source are checked out independently at their requested full commits.'
+
+      - name: Download exact workflow artifact ZIPs with verified TLS
+        env:
+          SOURCE_READ_TOKEN: ${{ secrets.FOLIO_NOOIR_ARTIFACT_READ_TOKEN }}
+          SOURCE_RUN_ID: ${{ inputs.source_run_id }}
+          FIRMWARE_ID: ${{ inputs.firmware_artifact_id }}
+          FIRMWARE_BYTES: ${{ inputs.firmware_artifact_bytes }}
+          FIRMWARE_SHA256: ${{ inputs.firmware_artifact_sha256 }}
+          HOST_ID: ${{ inputs.host_artifact_id }}
+          HOST_BYTES: ${{ inputs.host_artifact_bytes }}
+          HOST_SHA256: ${{ inputs.host_artifact_sha256 }}
+          QEMU_INPUT_ID: ${{ inputs.qemu_input_artifact_id }}
+          QEMU_INPUT_BYTES: ${{ inputs.qemu_input_artifact_bytes }}
+          QEMU_INPUT_SHA256: ${{ inputs.qemu_input_artifact_sha256 }}
+          QEMU_BOOT_ID: ${{ inputs.qemu_boot_artifact_id }}
+          QEMU_BOOT_BYTES: ${{ inputs.qemu_boot_artifact_bytes }}
+          QEMU_BOOT_SHA256: ${{ inputs.qemu_boot_artifact_sha256 }}
+          SIMULATOR_RUN_ID: ${{ inputs.simulator_run_id }}
+          SIMULATOR_ID: ${{ inputs.simulator_artifact_id }}
+          SIMULATOR_BYTES: ${{ inputs.simulator_artifact_bytes }}
+          SIMULATOR_SHA256: ${{ inputs.simulator_artifact_sha256 }}
+          CHECKPOINT_DATE: ${{ inputs.checkpoint_date }}
+        run: |
+          set -euo pipefail
+          umask 077
+          printf 'header = "Authorization: Bearer %s"\n' "$SOURCE_READ_TOKEN" > "$RUNNER_TEMP/source-auth.curl"
+          trap 'rm -f "$RUNNER_TEMP/source-auth.curl" "$RUNNER_TEMP/"*.headers' EXIT
+          root="$RUNNER_TEMP/nooir-c3-archive-inputs"
+          mkdir -p "$root/firmware" "$root/host"
+          fetch() {
+            id="$1" name="$2" bytes="$3" digest="$4"
+            url="https://api.github.com/repos/toshio2011/folio-nooir/actions/artifacts/$id/zip"
+            headers="$RUNNER_TEMP/$name.headers"
+            # Authenticate only to api.github.com, then follow its HTTPS redirect without forwarding the token.
+            code="$(curl --config "$RUNNER_TEMP/source-auth.curl" --silent --show-error --dump-header "$headers" --output /dev/null \
+              --proto '=https' --tlsv1.2 --connect-timeout 15 --max-time 60 --write-out '%{http_code}' "$url")"
+            test "$code" = 302
+            location="$(awk 'tolower($1)=="location:" {sub(/\r$/, "", $2); value=$2} END {print value}' "$headers")"
+            [[ "$location" == https://* ]]
+            curl --fail --show-error --location --proto '=https' --proto-redir '=https' --tlsv1.2 --connect-timeout 15 --max-time 240 \
+              "$location" -o "$root/$name.zip"
+            test "$(stat -c %s "$root/$name.zip")" = "$bytes"
+            printf '%s  %s\n' "$digest" "$root/$name.zip" | sha256sum --check --status
+            if [[ "$name" == firmware ]]; then unzip -q "$root/$name.zip" -d "$root/firmware"; fi
+            if [[ "$name" == host ]]; then unzip -q "$root/$name.zip" -d "$root/host"; fi
+          }
+          fetch "$FIRMWARE_ID" firmware "$FIRMWARE_BYTES" "$FIRMWARE_SHA256"
+          fetch "$HOST_ID" host "$HOST_BYTES" "$HOST_SHA256"
+          fetch "$QEMU_INPUT_ID" qemu-input "$QEMU_INPUT_BYTES" "$QEMU_INPUT_SHA256"
+          fetch "$QEMU_BOOT_ID" qemu-boot "$QEMU_BOOT_BYTES" "$QEMU_BOOT_SHA256"
+          fetch "$SIMULATOR_ID" simulator "$SIMULATOR_BYTES" "$SIMULATOR_SHA256"
+          rm -f "$RUNNER_TEMP/source-auth.curl"
+
+      - name: Install Git LFS and stage the exact checkpoint
+        env:
+          SOURCE_BRANCH: ${{ inputs.source_branch }}
+          SOURCE_COMMIT: ${{ inputs.source_commit }}
+          SOURCE_RUN_ID: ${{ inputs.source_run_id }}
+          TOOLING_COMMIT: ${{ inputs.tooling_commit }}
+          FIRMWARE_ID: ${{ inputs.firmware_artifact_id }}
+          FIRMWARE_BYTES: ${{ inputs.firmware_artifact_bytes }}
+          FIRMWARE_SHA256: ${{ inputs.firmware_artifact_sha256 }}
+          HOST_ID: ${{ inputs.host_artifact_id }}
+          HOST_BYTES: ${{ inputs.host_artifact_bytes }}
+          HOST_SHA256: ${{ inputs.host_artifact_sha256 }}
+          HOST_TEST_COUNT: ${{ inputs.host_test_count }}
+          QEMU_INPUT_ID: ${{ inputs.qemu_input_artifact_id }}
+          QEMU_INPUT_BYTES: ${{ inputs.qemu_input_artifact_bytes }}
+          QEMU_INPUT_SHA256: ${{ inputs.qemu_input_artifact_sha256 }}
+          QEMU_BOOT_ID: ${{ inputs.qemu_boot_artifact_id }}
+          QEMU_BOOT_BYTES: ${{ inputs.qemu_boot_artifact_bytes }}
+          QEMU_BOOT_SHA256: ${{ inputs.qemu_boot_artifact_sha256 }}
+          SIMULATOR_RUN_ID: ${{ inputs.simulator_run_id }}
+          SIMULATOR_COMMIT: ${{ inputs.simulator_source_commit }}
+          SIMULATOR_ID: ${{ inputs.simulator_artifact_id }}
+          SIMULATOR_BYTES: ${{ inputs.simulator_artifact_bytes }}
+          SIMULATOR_SHA256: ${{ inputs.simulator_artifact_sha256 }}
+          CHECKPOINT: ${{ inputs.checkpoint }}
+          CHECKPOINT_DATE: ${{ inputs.checkpoint_date }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y git-lfs
+          git -C archive lfs install --local
+          args=(stage --source-root source --tooling-root tooling \
+            --firmware-artifact "$RUNNER_TEMP/nooir-c3-archive-inputs/firmware" \
+            --host-artifact "$RUNNER_TEMP/nooir-c3-archive-inputs/host" \
+            --qemu-input-artifact "$RUNNER_TEMP/nooir-c3-archive-inputs/qemu-input.zip" \
+            --qemu-input-artifact-id "$QEMU_INPUT_ID" --qemu-input-artifact-bytes "$QEMU_INPUT_BYTES" --qemu-input-artifact-sha256 "$QEMU_INPUT_SHA256" \
+            --qemu-boot-artifact "$RUNNER_TEMP/nooir-c3-archive-inputs/qemu-boot.zip" \
+            --qemu-boot-artifact-id "$QEMU_BOOT_ID" --qemu-boot-artifact-bytes "$QEMU_BOOT_BYTES" --qemu-boot-artifact-sha256 "$QEMU_BOOT_SHA256" \
+            --simulator-artifact "$RUNNER_TEMP/nooir-c3-archive-inputs/simulator.zip" \
+            --simulator-run-id "$SIMULATOR_RUN_ID" --simulator-source-commit "$SIMULATOR_COMMIT" \
+            --simulator-artifact-id "$SIMULATOR_ID" --simulator-artifact-bytes "$SIMULATOR_BYTES" --simulator-artifact-sha256 "$SIMULATOR_SHA256" \
+            --archive-root archive --work-dir "$RUNNER_TEMP/nooir-c3-archive-work" \
+            --source-branch "$SOURCE_BRANCH" --source-commit "$SOURCE_COMMIT" --tooling-commit "$TOOLING_COMMIT" \
+            --workflow-run-id "$SOURCE_RUN_ID" \
+            --firmware-artifact-id "$FIRMWARE_ID" --firmware-artifact-bytes "$FIRMWARE_BYTES" --firmware-artifact-sha256 "$FIRMWARE_SHA256" \
+            --host-artifact-id "$HOST_ID" --host-artifact-bytes "$HOST_BYTES" --host-artifact-sha256 "$HOST_SHA256" \
+            --host-test-count "$HOST_TEST_COUNT" --checkpoint "$CHECKPOINT" --checkpoint-date "$CHECKPOINT_DATE")
+          python tooling/scripts/cloud/archive_folio_c3_candidate.py "${args[@]}"
+          checkpoint_path="archive/$CHECKPOINT"
+          python tooling/scripts/cloud/archive_folio_c3_candidate.py verify --checkpoint "$checkpoint_path"
+
+      - name: Commit the private LFS bundle
+        id: payload
+        run: |
+          set -euo pipefail
+          push_rebased() {
+            for attempt in 1 2 3; do
+              git -C archive fetch origin main
+              if ! git -C archive rebase origin/main; then
+                git -C archive rebase --abort || true
+                echo 'Archive changed the same checkpoint/index rows; stopping for owner reconciliation.' >&2
+                return 1
+              fi
+              if git -C archive push origin HEAD:refs/heads/main; then return 0; fi
+              echo "Archive moved during push attempt ${attempt}; fetched/rebased without force-push." >&2
+            done
+            return 1
+          }
+          git -C archive add ARTIFACT_INDEX.md '${{ inputs.checkpoint }}'
+          git -C archive check-attr filter -- '${{ inputs.checkpoint }}/bundle.zip' | grep -F 'filter: lfs'
+          git -C archive lfs ls-files --long | grep -F '${{ inputs.checkpoint }}/bundle.zip'
+          git -C archive config user.name 'github-actions[bot]'
+          git -C archive config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C archive commit -m 'Archive Folio Nooir C3 exact-source checkpoint'
+          push_rebased
+          echo "commit=$(git -C archive rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Retrieve the bundle from a fresh checkout
+        uses: actions/checkout@v6
+        with:
+          repository: toshio2011/nooir-artifact-archive
+          ref: ${{ steps.payload.outputs.commit }}
+          path: recovery
+          lfs: false
+      - name: Verify LFS retrieval, outer/inner hashes, and all nested ZIPs
+        run: |
+          set -euo pipefail
+          git -C recovery lfs install --local
+          git -C recovery lfs pull --include='${{ inputs.checkpoint }}/bundle.zip' --exclude=''
+          python tooling/scripts/cloud/archive_folio_c3_candidate.py verify --checkpoint 'recovery/${{ inputs.checkpoint }}'
+          unzip -t 'recovery/${{ inputs.checkpoint }}/bundle.zip'
+          git -C recovery lfs ls-files --long | grep -F '${{ inputs.checkpoint }}/bundle.zip'
+
+      - name: Record fresh-checkout recovery
+        run: |
+          set -euo pipefail
+          python tooling/scripts/cloud/archive_folio_c3_candidate.py mark-verified \
+            --checkpoint 'archive/${{ inputs.checkpoint }}' --archive-root archive \
+            --payload-commit '${{ steps.payload.outputs.commit }}' --verified-date '${{ inputs.checkpoint_date }}' \
+            --source-commit '${{ inputs.source_commit }}' --checkpoint-date '${{ inputs.checkpoint_date }}' \
+            --checkpoint-relative '${{ inputs.checkpoint }}'
+          git -C archive add ARTIFACT_INDEX.md '${{ inputs.checkpoint }}/README.md' '${{ inputs.checkpoint }}/RECOVERY_VERIFICATION.md'
+          git -C archive config user.name 'github-actions[bot]'
+          git -C archive config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C archive commit -m 'Verify Folio Nooir C3 fresh-checkout recovery'
+          for attempt in 1 2 3; do
+            git -C archive fetch origin main
+            if ! git -C archive rebase origin/main; then
+              git -C archive rebase --abort || true
+              echo 'Archive changed the same checkpoint/index rows; stopping for owner reconciliation.' >&2
+              exit 1
+            fi
+            if git -C archive push origin HEAD:refs/heads/main; then exit 0; fi
+            echo "Archive moved during recovery-record push attempt ${attempt}; retrying without force-push." >&2
+          done
+          exit 1

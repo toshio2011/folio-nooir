@@ -8,8 +8,10 @@ import hashlib
 import os
 import selectors
 import signal
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -59,6 +61,12 @@ def main() -> int:
         return 2
     output.mkdir(parents=True)
 
+    input_flash_sha = hashlib.sha256(flash.read_bytes()).hexdigest()
+    working_flash_fd, working_flash_name = tempfile.mkstemp(prefix="nooir-qemu-flash-", suffix=".bin")
+    os.close(working_flash_fd)
+    working_flash = Path(working_flash_name)
+    shutil.copyfile(flash, working_flash)
+
     debug_log = output / "qemu-debug.log"
     command = [
         str(qemu),
@@ -79,7 +87,7 @@ def main() -> int:
                 "driver=timer.esp32c3.timg,property=wdt_disable,value=true",
             ]
         )
-    command.extend(["-machine", "esp32c3", "-drive", f"file={flash},if=mtd,format=raw"])
+    command.extend(["-machine", "esp32c3", "-drive", f"file={working_flash},if=mtd,format=raw"])
     start = time.monotonic()
     process = subprocess.Popen(
         command,
@@ -119,7 +127,8 @@ def main() -> int:
             timed_out = True
     terminate(process)
     duration = time.monotonic() - start
-    image_sha = hashlib.sha256(flash.read_bytes()).hexdigest()
+    image_sha = hashlib.sha256(working_flash.read_bytes()).hexdigest()
+    working_flash.unlink(missing_ok=True)
     report = output / "qemu-report.txt"
     report.write_text(
         "emulator=Espressif QEMU for ESP32-C3\n"
@@ -129,7 +138,8 @@ def main() -> int:
         "console=UART0; USB CDC disabled in the QEMU-only build profile\n"
         f"qemu_timer_group_watchdogs={'disabled for boot-only diagnostic; firmware watchdog behavior not validated' if args.disable_emulated_timer_group_watchdogs else 'enabled'}\n"
         f"flash_bytes={flash.stat().st_size}\n"
-        f"flash_sha256={image_sha}\n"
+        f"input_flash_sha256={input_flash_sha}\n"
+        f"post_boot_flash_sha256={image_sha}\n"
         f"app_hardware_marker={'reached' if matched else 'not reached'}\n"
         f"stopped_by={'marker' if matched else 'timeout' if timed_out else 'process_exit'}\n"
         f"elapsed_seconds={duration:.3f}\n"

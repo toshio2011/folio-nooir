@@ -105,3 +105,27 @@ If a domain is blocked, inspect the environment network diagnostics and add only
 5. Review the resulting configuration, publish it as a reusable environment, and verify network access and the SDK/patch checks from a new task using that environment.
 
 The environment settings editor or a new task provisioned from the published environment is required to complete and verify publication; current task controls cannot do that. No personal or local-only data is needed for the environment.
+
+## Follow-up observation from the continuation task — 2026-12-03
+
+The selected task instance reports environment ID `ccarenv_b64_Y2NhcmVudl9jZDU4OGIxYzQ5Mjg4MTkxOGEzZDY1ODYyZWQ2ZWRlNQ`, source configuration version `cecfgver_6b11e493f6a08193b3c6109a6f278c37`, and enforced **unrestricted** networking. Its latest published configuration is `cecfgver_34586318853081938cd4d11f4ff255a8`, which is newer than the configuration snapshot running this task. The running instance has no secret bindings, runtime variables or outbound identities; `NOOIR_ARCHIVE_WRITE_TOKEN` is therefore not available to this task even though the user reports configuring it in the newer environment configuration. No environment settings were changed.
+
+Observed package state against the package list above:
+
+| Package | Observed |
+| --- | --- |
+| `build-essential` | installed |
+| `cmake` | missing |
+| `ninja-build` | missing |
+| `pkg-config` | missing |
+| `libsdl2-dev` | missing |
+| `libssl-dev` | installed |
+| `xvfb` | missing |
+| `xdotool` | missing |
+| `x11-utils` | installed |
+| `imagemagick` | installed |
+| `tesseract-ocr` | installed |
+
+`uv` is present. The shell reports Python 3.12.14, and PlatformIO is absent; the required Python 3.12.10 and pioarduino PlatformIO Core 6.1.19 are therefore not provisioned in this task instance. The source still pins FreeInk SDK `958720659ea289ae325e83db20049d0ea844800d` and Nooir patch SHA-256 `3d2e37ac22cf8727bd1e6aff6431617a3f60b071e972a2d01e7857ec048b191f`.
+
+The configured `HTTP_PROXY`/`HTTPS_PROXY` host is `proxy:8080` (no credential values were read). Its hostname resolved to `172.31.0.109`, but the TLS-verified request to `https://api.registry.platformio.org/` could not open a TCP connection to that proxy (`curl` exit 7, HTTP `000`). A read-only Git probe to the private archive also failed at proxy TCP connection before authentication. TLS certificate verification remained enabled; no TLS handshake occurred. Direct registry or archive routing is not an authorized workaround under this configuration. No dependency installation was attempted after this failure. An environment owner needs to start a task from the newer published configuration, review/publish the exact package-manager preset and hostname allowlist in this document, then verify from that task.
