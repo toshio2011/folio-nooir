@@ -107,8 +107,9 @@ def main() -> int:
     size_restarted = screenshots / "font-size-after-simulator-restart.bmp"
     second_log = run_simulator(
         card, output,
-        "9000:ENTER;9600:DOWN;10200:ENTER;14500:QUIT",
-        {6500: restarted, 12500: size_restarted},
+        "9000:ENTER;9600:DOWN;10200:ENTER;10800:DOWN;11400:ENTER;"
+        "15500:QUIT",
+        {9500: restarted, 12500: size_restarted},
         "simulator-restart", 20,
     )
     loads = re.findall(r"Loaded cache: (\d+), (\d+)", second_log)
@@ -124,6 +125,8 @@ def main() -> int:
         raise RuntimeError("button navigation after restart did not reopen Reader Options")
     if "Entering activity: EpubReader" not in second_log:
         raise RuntimeError("new simulator process did not reopen the last EPUB")
+    if sha256(size_changed) != sha256(size_restarted):
+        raise RuntimeError("Reader Size tab did not restore the selected 16 pt row after restart")
 
     hashes = {p.name: sha256(p) for p in screenshots.glob("*.bmp")}
     report = {
