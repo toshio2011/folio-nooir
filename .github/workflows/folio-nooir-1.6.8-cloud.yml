@@ -104,6 +104,7 @@ jobs:
           qemu_input="$RUNNER_TEMP/nooir-c3-qemu-input"
           firmware_dir=".pio/build/gh_release_nooir168_dev_x4"
           python scripts/cloud/stage_c3_qemu_inputs.py "$firmware_dir" "$qemu_input"
+          cat "$qemu_input/flash-arguments-source.txt"
           esptool_path="$(find "$PLATFORMIO_CORE_DIR/packages/tool-esptoolpy" -maxdepth 2 -type f \
             \( -name 'esptool.py' -o -name 'esptool' \) -print -quit)"
           if [[ -z "$esptool_path" ]]; then
