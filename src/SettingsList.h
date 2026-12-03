@@ -21,6 +21,7 @@
 #include "activities/settings/SettingsActivity.h"
 #include "util/DictionaryNameResolver.h"
 #include "util/DictionaryRegistry.h"
+#include "util/SettingsControlAvailability.h"
 
 // Build the font family setting dynamically. When registry is non-null, SD card fonts
 // are appended after the built-in fonts. Otherwise only built-in fonts are listed.
@@ -436,6 +437,9 @@ inline const std::vector<SettingInfo>& getBaseSettingsList() {
             {StrId::STR_IGNORE, StrId::STR_SLEEP, StrId::STR_PAGE_TURN, StrId::STR_FORCE_REFRESH, StrId::STR_FOOTNOTES,
              StrId::STR_BOOKMARK_OPTION, StrId::STR_DARK, StrId::STR_TOGGLE_BLUETOOTH},
             "shortPwrBtn", StrId::STR_CAT_CONTROLS),
+        SettingInfo::Enum(StrId::STR_TILT_PAGE_TURN, &CrossPointSettings::tiltPageTurn,
+                          {StrId::STR_STATE_OFF, StrId::STR_NORMAL, StrId::STR_INVERTED}, "tiltPageTurn",
+                          StrId::STR_CAT_CONTROLS),
         SettingInfo::Enum(StrId::STR_LONG_PWR_BTN, &CrossPointSettings::longPwrBtn,
                           {StrId::STR_LONG_PWR_SLEEP, StrId::STR_LONG_PWR_READER_OPTIONS,
                            StrId::STR_LONG_PWR_READING_STATS, StrId::STR_LONG_PWR_SCREENSHOT, StrId::STR_LONG_PWR_IGNORE,
@@ -564,18 +568,6 @@ inline const std::vector<SettingInfo>& getBaseSettingsList() {
         SettingInfo::Toggle(StrId::STR_CLOCK_SYNCED, &CrossPointSettings::clockHasBeenSynced, "clockHasBeenSynced",
                             StrId::STR_CUSTOMISE_STATUS_BAR),
     };
-    // Only show tilt page turn setting when the QMI8658 IMU is present (X3)
-    if (halTiltSensor.isAvailable()) {
-      // Insert after the short power button setting (end of Controls section)
-      for (auto it = v.begin(); it != v.end(); ++it) {
-        if (it->nameId == StrId::STR_SHORT_PWR_BTN) {
-          v.insert(it + 1, SettingInfo::Enum(StrId::STR_TILT_PAGE_TURN, &CrossPointSettings::tiltPageTurn,
-                                             {StrId::STR_STATE_OFF, StrId::STR_NORMAL, StrId::STR_INVERTED},
-                                             "tiltPageTurn", StrId::STR_CAT_CONTROLS));
-          break;
-        }
-      }
-    }
 #if defined(NOOIR_S3_SDK_COMPAT) && NOOIR_S3_SDK_COMPAT && defined(FREEINK_CAP_FRONTLIGHT) && FREEINK_CAP_FRONTLIGHT
     if (BoardConfig::isX4Pro()) {
       v.insert(v.begin(), {SettingInfo::Toggle(StrId::STR_FRONTLIGHT, &CrossPointSettings::frontlightOn,
@@ -654,6 +646,24 @@ inline bool isSleepComposerSetting(const SettingInfo& setting) {
          strcmp(setting.key, "sleepOverlayBElement") == 0;
 }
 
+inline bool isSettingControlAvailableOnDevice(const SettingInfo& setting) {
+  using SettingsControlAvailability::Control;
+  Control control = Control::Common;
+  switch (setting.nameId) {
+    case StrId::STR_TOUCH_READER_CONTROLS: control = Control::TouchReaderControls; break;
+    case StrId::STR_FRONT_BTN_FOLLOW_ORIENTATION: control = Control::FrontButtonFollowOrientation; break;
+    case StrId::STR_SUNLIGHT_FADING_FIX: control = Control::SunlightFadingFix; break;
+    case StrId::STR_TILT_PAGE_TURN: control = Control::TiltPageTurn; break;
+    default: break;
+  }
+  return SettingsControlAvailability::isAvailable(control, {BoardConfig::hasTouch(), halTiltSensor.isAvailable()});
+}
+
+// The base catalog is the persisted static model schema. Device UI and web
+// views may filter this list, but serializers must not use those filtered
+// views or capability-specific model fields disappear from settings.json.
+inline const std::vector<SettingInfo>& getPersistedSettingsList() { return getBaseSettingsList(); }
+
 template <typename Callback>
 inline void forEachEffectiveSetting(const SdCardFontRegistry* registry, const std::vector<DictionaryEntry>* dictionaries,
                                     Callback&& callback, const bool includeInterfaceFontFamilies = true) {
@@ -661,11 +671,7 @@ inline void forEachEffectiveSetting(const SdCardFontRegistry* registry, const st
   bool dictionaryInserted = false;
 
   for (const auto& base : baseList) {
-    if (!BoardConfig::hasTouch() && base.nameId == StrId::STR_TOUCH_READER_CONTROLS) continue;
-    if (BoardConfig::hasTouch() &&
-        (base.nameId == StrId::STR_FRONT_BTN_FOLLOW_ORIENTATION || base.nameId == StrId::STR_SUNLIGHT_FADING_FIX)) {
-      continue;
-    }
+    if (!isSettingControlAvailableOnDevice(base)) continue;
     if (dictionaries && !dictionaries->empty() && !dictionaryInserted && base.category == StrId::STR_CAT_CONTROLS) {
       callback(buildDictionarySetting(*dictionaries));
       dictionaryInserted = true;

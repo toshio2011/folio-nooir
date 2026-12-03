@@ -23,6 +23,11 @@ JsonDocument settingsDocument(const uint8_t theme) {
   doc["sleepTimeout"] = 1;
   doc["orientation"] = 0;
   doc["fadingFix"] = 1;
+  // A settings document keeps capability-specific model fields even when a
+  // particular device omits them from its controls screen.
+  doc["touchReaderControls"] = 1;
+  doc["frontButtonFollowOrientation"] = 1;
+  doc["tiltPageTurn"] = 2;
   doc["uiTheme"] = theme;
   return doc;
 }
@@ -167,6 +172,85 @@ TEST_F(SettingsPersistenceTest, CompatibleLegacyShapeIsAcceptedForMigration) {
   EXPECT_FALSE(report.confirmedCorruptionOnly());
 }
 
+TEST_F(SettingsPersistenceTest, LegacySettingsRemainReadableOnTouchAndNonTouchProfiles) {
+  for (const bool touchProfile : {false, true}) {
+    JsonDocument legacy;
+    legacy["fontFamily"] = 1;
+    legacy["fontSize"] = 2;
+    legacy["sleepScreen"] = 3;
+    legacy["sleepTimeout"] = 2;
+    legacy["orientation"] = touchProfile ? 1 : 0;
+    legacy["fadingFix"] = 1;
+    legacy["touchReaderControls"] = touchProfile ? 1 : 0;
+    legacy["frontButtonFollowOrientation"] = touchProfile ? 0 : 1;
+    legacy["tiltPageTurn"] = touchProfile ? 1 : 0;
+    String json;
+    serializeJson(legacy, json);
+    Storage.files[kSettingsPath] = json.c_str();
+
+    JsonDocument loaded;
+    persistable::SettingsLoadReport report;
+    ASSERT_TRUE(PersistableStoreBase::readDocFromFile(kSettingsPath, loaded, &report));
+    EXPECT_EQ(report.selected, 0u);
+    EXPECT_EQ(loaded["fadingFix"].as<uint8_t>(), 1);
+    EXPECT_EQ(loaded["touchReaderControls"].as<uint8_t>(), touchProfile ? 1 : 0);
+    EXPECT_EQ(loaded["frontButtonFollowOrientation"].as<uint8_t>(), touchProfile ? 0 : 1);
+    EXPECT_EQ(loaded["tiltPageTurn"].as<uint8_t>(), touchProfile ? 1 : 0);
+  }
+}
+
+TEST_F(SettingsPersistenceTest, CurrentSettingsShapeWithCapabilityFieldsLoadsForTouchAndNonTouchProfiles) {
+  for (const bool touchProfile : {false, true}) {
+    JsonDocument current = settingsDocument(touchProfile ? 4 : 3);
+    current["sleepTimeoutMinutes"] = 10;
+    current["sleepModeLayoutVersion"] = 1;
+    current["touchReaderControls"] = touchProfile ? 1 : 0;
+    current["frontButtonFollowOrientation"] = touchProfile ? 0 : 1;
+    current["tiltPageTurn"] = touchProfile ? 1 : 0;
+    String json;
+    serializeJson(current, json);
+    Storage.files[kSettingsPath] = json.c_str();
+
+    JsonDocument loaded;
+    persistable::SettingsLoadReport report;
+    ASSERT_TRUE(PersistableStoreBase::readDocFromFile(kSettingsPath, loaded, &report));
+    EXPECT_EQ(report.selected, 0u);
+    EXPECT_EQ(loaded["fadingFix"].as<uint8_t>(), 1);
+    EXPECT_EQ(loaded["touchReaderControls"].as<uint8_t>(), touchProfile ? 1 : 0);
+    EXPECT_EQ(loaded["frontButtonFollowOrientation"].as<uint8_t>(), touchProfile ? 0 : 1);
+    EXPECT_EQ(loaded["tiltPageTurn"].as<uint8_t>(), touchProfile ? 1 : 0);
+  }
+}
+
+TEST_F(SettingsPersistenceTest, LegacySettingsStillRequireTheLongLivedFadingFixIdentity) {
+  Storage.files[kSettingsPath] =
+      "{\"fontFamily\":1,\"fontSize\":2,\"sleepScreen\":3,\"sleepTimeout\":2,\"orientation\":0}";
+
+  JsonDocument loaded;
+  persistable::SettingsLoadReport report;
+  EXPECT_FALSE(PersistableStoreBase::readDocFromFile(kSettingsPath, loaded, &report));
+  EXPECT_EQ(report.candidates[0], persistable::SettingsCandidateResult::Incompatible);
+  EXPECT_FALSE(report.confirmedCorruptionOnly());
+  EXPECT_EQ(Storage.files[kSettingsPath],
+            "{\"fontFamily\":1,\"fontSize\":2,\"sleepScreen\":3,\"sleepTimeout\":2,\"orientation\":0}");
+}
+
+TEST_F(SettingsPersistenceTest, CurrentSettingsStillRequireFadingFixEvenWhenUiHidesIt) {
+  JsonDocument current = settingsDocument(5);
+  current["sleepTimeoutMinutes"] = 10;
+  current["sleepModeLayoutVersion"] = 1;
+  current.remove("fadingFix");
+  String json;
+  serializeJson(current, json);
+  Storage.files[kSettingsPath] = json.c_str();
+
+  JsonDocument loaded;
+  persistable::SettingsLoadReport report;
+  EXPECT_FALSE(PersistableStoreBase::readDocFromFile(kSettingsPath, loaded, &report));
+  EXPECT_EQ(report.candidates[0], persistable::SettingsCandidateResult::Incompatible);
+  EXPECT_FALSE(report.confirmedCorruptionOnly());
+}
+
 TEST_F(SettingsPersistenceTest, RejectsIncompatibleProfileAndRecoversValidPendingWrite) {
   JsonDocument profile = settingsDocument(2);
   profile["_profileSchema"] = 1;
@@ -253,6 +337,10 @@ TEST_F(SettingsPersistenceTest, SettingsRemainReadableAcrossRepeatedBootAndWakeL
     persistable::SettingsLoadReport report;
     ASSERT_TRUE(PersistableStoreBase::readDocFromFile(kSettingsPath, loaded, &report));
     EXPECT_EQ(loaded["uiTheme"].as<uint8_t>(), 9);
+    EXPECT_EQ(loaded["fadingFix"].as<uint8_t>(), 1);
+    EXPECT_EQ(loaded["touchReaderControls"].as<uint8_t>(), 1);
+    EXPECT_EQ(loaded["frontButtonFollowOrientation"].as<uint8_t>(), 1);
+    EXPECT_EQ(loaded["tiltPageTurn"].as<uint8_t>(), 2);
     EXPECT_EQ(report.selected, 0u);
   }
 }
@@ -266,6 +354,10 @@ TEST_F(SettingsPersistenceTest, InterruptedTemporaryWriteLeavesValidMainUntouche
   EXPECT_THROW(PersistableStoreBase::writeDocToFile(kSettingsPath, replacement), SimulatedPowerLoss);
   EXPECT_EQ(Storage.files[kSettingsPath], original.c_str());
   EXPECT_EQ(loadedTheme(), 1);
+  JsonDocument loaded;
+  ASSERT_TRUE(PersistableStoreBase::readDocFromFile(kSettingsPath, loaded));
+  EXPECT_EQ(loaded["fadingFix"].as<uint8_t>(), 1);
+  EXPECT_EQ(loaded["tiltPageTurn"].as<uint8_t>(), 2);
 }
 
 TEST_F(SettingsPersistenceTest, InterruptedMainToBackupRenameRecoversOriginalSettings) {

@@ -199,13 +199,16 @@ void CrossPointSettings::acknowledgeSettingsRecovery() {
 void CrossPointSettings::toJson(JsonDocument& doc) const {
   const CrossPointSettings& s = *this;
 
-  for (const auto& info : getSettingsList()) {
+  for (const auto& info : getPersistedSettingsList()) {
     if (!info.key) continue;
     // These two compatibility-aware enum fields are serialized explicitly
     // below so their raw legacy values never pass through visible-option
     // clamping.
     if (strcmp(info.key, "fontFamily") == 0 || strcmp(info.key, "dictionaryFontFamily") == 0 ||
         strcmp(info.key, "randomSleepOrder") == 0) continue;
+    // Sleep screen is serialized below using a compatibility-preserving raw
+    // mode value, independent of its compact UI index mapping.
+    if (info.nameId == StrId::STR_SLEEP_SCREEN) continue;
     // Dynamic entries (KOReader etc.) are stored in their own files — skip.
     if (!info.valuePtr && !info.stringOffset) continue;
 
@@ -302,11 +305,14 @@ bool CrossPointSettings::fromJsonForProfile(JsonVariantConst doc, const bool pre
 
   auto clamp = [](uint8_t val, uint8_t maxVal, uint8_t def) -> uint8_t { return val < maxVal ? val : def; };
 
-  for (const auto& info : getSettingsList()) {
+  for (const auto& info : getPersistedSettingsList()) {
     if (!info.key) continue;
     // Load these compatibility-aware enum fields explicitly below, preserving
     // legacy reader=1 and dictionary=2 values without visible-index clamping.
     if (strcmp(info.key, "fontFamily") == 0 || strcmp(info.key, "dictionaryFontFamily") == 0) continue;
+    // This field has legacy mode migration and validation handled explicitly
+    // below; the device UI descriptor is not its persistence schema.
+    if (info.nameId == StrId::STR_SLEEP_SCREEN) continue;
     // Dynamic entries (KOReader etc.) are stored in their own files — skip.
     if (!info.valuePtr && !info.stringOffset) continue;
 
