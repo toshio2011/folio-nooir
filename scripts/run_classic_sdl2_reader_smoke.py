@@ -73,11 +73,12 @@ def check_fixture(name: str, filename: str, activity: str, output: Path, program
     touch_page = screenshots / f"{name}-after-touch-turn.bmp"
     if picco:
         input_script = (
-            "6500:TAP:0.16,0.04,150;7900:ENTER;15000:DOWN;20000:TAP:0.80,0.50;"
-            "24000:SWIPE:0.50,0.98,0.50,0.55;27000:TAP:0.16,0.04,150;28500:ENTER;"
-            "36000:SWIPE:0.50,0.98,0.50,0.55;38500:QUIT"
+            "6500:TAP:0.16,0.04,150;7900:ENTER;15000:DOWN;"
+            "20000:TAP:0.80,0.50,150;31000:TAP:0.80,0.50,150;"
+            "39000:SWIPE:0.50,0.98,0.50,0.55;45000:TAP:0.80,0.50,150;"
+            "57000:SWIPE:0.50,0.98,0.50,0.55;62000:QUIT"
         )
-        screenshot_script = f"13000:{first_page};18500:{next_page};22500:{touch_page};34500:{reopened}"
+        screenshot_script = f"32500:{first_page};35000:{next_page};37500:{touch_page};55000:{reopened}"
     else:
         input_script = "3000:LEFT;4200:ENTER;11500:DOWN;17500:BACK;20500:ENTER;25500:BACK;28500:QUIT"
         screenshot_script = f"9500:{first_page};15000:{next_page};24000:{reopened}"
@@ -91,7 +92,7 @@ def check_fixture(name: str, filename: str, activity: str, output: Path, program
         }
     )
 
-    timeout = 48 if picco else 36
+    timeout = 78 if picco else 36
     try:
         result = subprocess.run(
             [str(program)],
