@@ -17,6 +17,7 @@ SIMULATOR_ENVS = (
     "simulator_x3",
     "simulator_nooir167_x4pro",
     "simulator_nooir167_x4classic",
+    "simulator_nooir167_x4classic_cff",
 )
 
 simulator_env = str(env.get("PIOENV") or "")
