@@ -12,7 +12,7 @@ Legend: **C3 1.6.8** = state in the cited published source/handoff; **S3** = exa
 
 | Feature area | C3 1.6.8 state | S3 state / evidence | Ownership and remaining gate |
 |---|---|---|---|
-| Nooir 1.6.7 baseline formats, reader, persistence, Main/Lite, Web UI | Retained in shared source; current C3 clean suite reported 859/859 by user | Both S3 targets compiled at checkpoint; Pro QEMU exercised EPUB Reader only | Shared app; validate every format on S3/Classic SDL2 |
+| Nooir 1.6.7 baseline formats, reader, persistence, Main/Lite, Web UI | Retained in shared source; current C3 clean suite reported 859/859 by user | Both S3 targets compiled at checkpoint; Pro QEMU exercised EPUB Reader only; Pro touch settings save fails because serializer omits validator-required `fadingFix` | Shared app; C3 owns serializer fix; then validate every format and cold-restart persistence on S3/Classic SDL2 |
 | Main, Lite, Original Spine, Bookish themes | Main/Lite and Original Spine are shared; Bookish is optional source feature | S3 build inherits baseline rendering; no full S3 visual validation | Shared theme/planner; S3-specific display adapter |
 | Reader drawers, live preview, presets, per-book settings | Present in C3 1.6.8 source/handoff; host tests listed there | Not integrated into S3; Pro adapter remains input/render boundary | Shared model/action/persistence stays C3 owner; S3 waits on stable public contract |
 | Font family/size, language and hyphenation management | Existing font selection plus local language/hyphenation packs implemented in C3 source | `.cpfont` retained; native TTF QEMU pass; static OTF passes only with separate CFF probe; UI fallback and publisher fonts pending | Shared selection/settings; S3 renderer/streaming/memory adapter |

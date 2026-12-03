@@ -1,3 +1,18 @@
+## Folio Nooir S3 — active continuation, 2026-12-03
+
+**Status: ACTIVE.** Continue from the current branch tip with firmware baseline `2756113f2ebd9e8c05cf33e817655f1883fa338f`, SDK pins and evidence recorded in `PORT_HANDOFF.md`. The 2026-12-03 compiler/map/regression checkpoint is preserved in GitHub documentation; large binaries still need private Git LFS archival and fresh-download verification.
+
+1. **Shared persistence integration:** Pro QEMU proves a production serializer/validator mismatch: touch-profile `toJson()` uses the UI-filtered settings list, omits `fadingFix`, then fails the shared validator's required display identity. Request the fix from the C3/1.6.8 shared-settings owner. S3 must not fork common persistence; rerun disposable-card migration, replacement, backup recovery and cold-restart checks after the upstream fix arrives.
+2. **Typography:** keep `.cpfont` and built-in fallbacks; advance TTF/static OTF-CFF, publisher EPUB fonts, UI fallback, scalable sizes, bounded glyph caching, Dark Mode/Text Darkness and cold/warm/memory measurements. Pro QEMU evidence does not establish physical rendering. Classic CFF SDL2 is pending.
+3. **Flash and runtime memory:** the CFF Classic image has 355,485 bytes of app-slot headroom. Preserve partition layouts and existing features. Use link maps and call-context review before any optimization; measure internal heap/largest block, PSRAM and page-turn costs before taking additional footprint.
+4. **Simulation:** extend Pro QEMU across supported formats, settings persistence and restart; establish Classic SDL2 coverage with button input. Label host SDL2, ESP32 firmware QEMU and physical device evidence separately.
+5. **Hardware adapters:** continue Pro touch/gestures/sliders/context actions/live preview/lighting, Classic physical buttons/tilt, BLE/USB/Wi-Fi/Nearby/SDMMC coexistence, PSRAM use, power and device-specific recovery. Shared settings, menus, persistence, sync and plugins remain C3-owned.
+6. **Cloud and archives:** retain Python 3.12, pioarduino 6.2.0.post1, semantic-version 2.10.0, SDK pins and verified TLS. Current unrestricted egress is enforced; evaluate restriction only with observed dependency hosts and a successful restricted fresh-session build. Follow `docs/S3_ARTIFACT_ARCHIVE.md` for private LFS preservation and full retrieval checks.
+
+No physical flashing, stable merge, public firmware release or firmware-write safeguard changes are part of this roadmap.
+
+---
+
 ## Folio Nooir S3 — Codex Cloud continuation, 2026-12-02
 
 **Status: ACTIVE; Cloud handoff prepared.** The exact remote Nooir branch and S3 SDK gitlink are recorded in PORT_HANDOFF.md and docs/S3_CLOUD_BUILD.md. No local builds were resumed.
