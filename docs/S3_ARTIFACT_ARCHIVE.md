@@ -87,3 +87,10 @@ The XDG read-only state blocker is resolved. The reusable runner sets all three 
 - `scripts/run_s3_pro_qemu_settings_faults.py` passed guest rejection of a truncated settings temp while preserving the primary and fallback from malformed primary to valid backup. `scripts/run_s3_pro_qemu_settings_persistence.py` passed migration/temp verification/promotion, backup-only restore and cold restart.
 - Private archive payload `folio-nooir/s3/validation/2026-12-03-pro-qemu-settings-fault-recovery/evidence.zip`, 148,281 bytes, SHA-256/LFS OID `4c3dae945d08b763971c26bfb3eb91f09fd79f624d7bcc9b9700c0f93ce2840c`, payload commit `1fc1db4` (latest archive index/recovery record `92da273`). Fresh-clone retrieval, outer checksum, `unzip -t` and all 117 inner checksums passed. Card images were excluded.
 - Guest reboot recovery is tested from malformed/interrupted filesystem states; this does not inject power loss at every active-write boundary. Reader UI font-size changes remain open.
+
+
+## Actions 47059049283 host regression — 2026-12-03
+
+- Source branch `codex/nooir-crosspoint-hardware-foundation-feasibility-20261127`, commit `8b4d218603f4a09bdf76560d3a2af0b7f3aace0c`; run `47059049283` succeeded. CTest passed 732/732. Classic SDL2 build/button smoke and EPUB/TXT/XTC/XTCH/CBZ page turn plus Reader exit/reopen passed. The workflow's disposable XDG setup passed in both jobs.
+- Private archive commit `566dfc089bbbe25c99719d462f83b69db4d85e93`; payload `folio-nooir/s3/validation/2026-12-03-actions-47059049283/evidence.zip`, 429,458 bytes, SHA-256/LFS OID `22c323aa3707f5a931349c3301a77e5be2d06d2d6aa8b99e60466e9fac527354`.
+- The mandatory LFS pointer gate passed. A fresh clone retrieved the object, verified the outer checksum, passed `unzip -t` and all 33 embedded SHA-256 entries. This is host simulation evidence, not firmware-QEMU or physical validation.
