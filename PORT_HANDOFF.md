@@ -1,4 +1,4 @@
-## CURRENT — 2026-12-03 — XDG-backed Actions regression
+## 2026-12-03 — XDG-backed Actions regression
 
 Source commit `8b4d218603f4a09bdf76560d3a2af0b7f3aace0c` passed Actions run `47059049283`. Both jobs automatically created disposable `.cloud/qemu` XDG data/config/cache directories. CTest passed 732/732. Classic SDL2 build, button/menu smoke and EPUB/TXT/XTC/XTCH/CBZ page-turn and Reader exit/reopen coverage all passed. This remains host simulation; firmware QEMU and physical validation are recorded separately.
 
@@ -10,9 +10,9 @@ From source `42ed80172d5d736803dea9d18a1f416665b57bcd`, Actions run `47070072678
 
 The result is durably archived at private archive commit `1ddd16c28bb98fc9a32c928be0c79dd2f80668a0`, payload `folio-nooir/s3/validation/2026-12-03-actions-47070072678/evidence.zip` (397,856 bytes, SHA-256/LFS OID `e456d5bbd81f1b9cf1dd36a17c502e758425d73fc7f1fd7d918e697fdcfaf4e6`). The mandatory LFS staged-pointer gate passed before commit. A separate clean clone pulled the object, verified the outer sidecar, passed ZIP integrity and checked all embedded hashes. This archive update raced with a Picco Actions archive commit; changes were reconciled by a normal merge and push, without rewriting history. See `docs/investigations/S3_CLASSIC_READER_SETTINGS_UI.md` and `docs/S3_ARTIFACT_ARCHIVE.md`.
 
-The stale Pro Reader settings row in the private archive index was corrected after re-reading from a fresh clone at `3e5439ccfc632abc33d84a1c318cb3f4c4788945`: the 277,079-byte LFS object had the recorded outer SHA-256 and all 39 embedded hashes passed. The central archive update is commit `4ca52e32200b0948670a885249a170c90eca7651`; the mandatory staged LFS verifier ran and reported no staged artifact payloads. Keep Classic UI settings/restart as pending until the new Actions workflow passes.
+The stale Pro Reader settings row in the private archive index was corrected after re-reading from a fresh clone at `3e5439ccfc632abc33d84a1c318cb3f4c4788945`: the 277,079-byte LFS object had the recorded outer SHA-256 and all 39 embedded hashes passed. The central archive update is commit `4ca52e32200b0948670a885249a170c90eca7651`; the mandatory staged LFS verifier ran and reported no staged artifact payloads. Classic settings and simulator restart validation is now complete at the host-simulation level as recorded above.
 
-## CURRENT — 2026-12-03 — Pro five-format firmware-QEMU lifecycle
+## 2026-12-03 — Pro five-format firmware-QEMU lifecycle
 
 **Source/docs:** branch `codex/nooir-crosspoint-hardware-foundation-feasibility-20261127`, five-format run source `b3abc55c796ed64bd7efa778b4e445eb3aa4b869`. **Firmware:** matching `nooir167_x4pro_ble_exp` BIN/ELF from `30fd6f7b34f2aa8b58824ede5247d751c3b668dc`; BIN SHA-256 `19372ec04c272b4ccfebcb3c8326c454147bb57a48d247e5772ae9586d7cb5ea`, ELF SHA-256 `93ff1ef883431aaef05189528c40637596277f32faea40ae7517a71cf1d60c32`. SDK and toolchain pins are unchanged from the sections below.
 
@@ -20,7 +20,7 @@ The stale Pro Reader settings row in the private archive index was corrected aft
 
 The private Git LFS archive index is current at `566dfc089bbbe25c99719d462f83b69db4d85e93`; it contains `folio-nooir/s3/validation/2026-12-03-pro-qemu-reader-formats-b3abc55/evidence.zip`, 451,236 bytes, SHA-256/LFS OID `1246b86ca1d06c7877a1c500d3929735eae89c441e8095c1d23bb980fa2f37ad`, indexed at archive commit `318e1e85e88b50b33b4ac1d7dd0b7e5b59f51b2b`. The staged-pointer verifier passed; a fresh private clone retrieved the LFS payload, verified the outer checksum, passed `unzip -t`, and checked all 119 embedded file hashes. The bundle omits disposable virtual card images and sanitizes Cloud/temp paths. This is firmware QEMU evidence, not physical validation.
 
-**Completed in this continuation:** Pro writable QEMU SD and disposable XDG setup; legacy settings migration, validated temp promotion, backup-only recovery and cold-restart persistence; malformed/interrupted-state guest checks; five-format Reader page turn/exit/cold restart/position restore; Pro touch-driven 14→16 pt change, EPUB reflow, position preservation and font preference restoration after cold restart. **Remaining:** Classic SDL2 UI font preference/restart coverage, publisher fonts, native UI fallback, full scalable TTF/CFF behavior and resource lifecycle, measured repeated-session performance, and device integration. Preserve all prior exact/CFF candidates. Do not flash, merge stable, publish firmware, or weaken firmware-write safeguards.
+**Completed in this continuation:** Pro writable QEMU SD and disposable XDG setup; legacy settings migration, validated temp promotion, backup-only recovery and cold-restart persistence; malformed/interrupted-state guest checks; five-format Reader page turn/exit/cold restart/position restore; Pro touch-driven 14→16 pt change, EPUB reflow, position preservation and font preference restoration after cold restart; Classic SDL2 button-driven 14→16 pt change/reflow, saved setting, exit, simulator restart and EPUB position restoration. **Remaining:** publisher-embedded fonts, native UI fallback, full scalable TTF/CFF behavior, Classic CFF rendering, font lifecycle, repeated-session memory/performance measurements and hardware integration. Preserve prior exact/CFF candidates. Do not flash, merge stable, publish firmware or weaken firmware-write safeguards.
 
 ## 2026-12-03 — Pro Reader touch and font-size UI validation
 
@@ -79,7 +79,7 @@ Actions run `47035220774` passed both 732/732 CTest checks and the Xvfb-backed C
 
 ### Next gates
 
-1. Pro firmware QEMU EPUB, TXT, XTC, XTCH and CBZ page turn, exit, cold-restart and reading-position restoration are complete. Pro UI-driven font-size change, EPUB reflow, reading-position preservation and cold-restart preference restoration are also complete. Add Classic SDL2 UI settings/restart coverage and test Pro native family/font preferences when available.
+1. Pro firmware QEMU EPUB, TXT, XTC, XTCH and CBZ page turn, exit, cold-restart and reading-position restoration are complete. Pro UI-driven font-size change, EPUB reflow, reading-position preservation and cold-restart preference restoration are complete. Classic SDL2 button-driven settings, reflow and process-restart persistence are complete; continue Pro native family/font preferences and Classic CFF rendering coverage.
 2. Guest boot recovery from a truncated/interrupted temporary file, malformed primary with valid backup, backup-only restoration, migration, validated promotion and cold restart are complete. The interrupted-file test validates recovery from the resulting filesystem state, not power loss at every write boundary.
 3. Continue typography, linker/IRAM, internal heap/largest block/PSRAM, touch/frontlight, Classic buttons/tilt, BLE/USB/Wi-Fi/Nearby/storage and power work without changing partition tables or sacrificing features.
 4. Preserve shared application ownership and coordinate against C3/1.6.8 and the forthcoming Picco workstream when its branch/contracts are published; do not implement Picco independently.
