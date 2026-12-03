@@ -419,6 +419,10 @@ navigation_events=$(($(wc -l < "$OUTPUT_DIR/input-events.csv") - 1))
 screenshots=$(find "$OUTPUT_DIR" -maxdepth 1 -type f -name '*.png' | wc -l)
 assertions=$(grep -c '^PASS ' "$ASSERTIONS")
 EOF
-sha256sum "$OUTPUT_DIR"/*.png > "$OUTPUT_DIR/screenshots.sha256"
+(
+  cd "$OUTPUT_DIR"
+  sha256sum -- ./*.png > screenshots.sha256
+  sha256sum --check screenshots.sha256 >/dev/null
+)
 cleanup
 trap - EXIT INT TERM
