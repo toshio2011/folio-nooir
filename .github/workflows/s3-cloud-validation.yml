@@ -122,6 +122,13 @@ jobs:
             --output "$PWD/.cloud/evidence/classic-reader-${GITHUB_RUN_ID}" \
             2>&1 | tee classic-sdl2-reader-smoke.log
 
+      - name: Run Classic Reader settings and restart coverage
+        run: |
+          set -o pipefail
+          xvfb-run -a python scripts/run_classic_sdl2_reader_settings.py \
+            --output "$PWD/.cloud/evidence/classic-settings-${GITHUB_RUN_ID}" \
+            2>&1 | tee classic-sdl2-reader-settings.log
+
       - name: Preserve SDL2 logs and screenshots
         if: always()
         uses: actions/upload-artifact@v6
@@ -136,5 +143,9 @@ jobs:
             .cloud/evidence/classic-reader-*/report.json
             .cloud/evidence/classic-reader-*/logs/*.log
             .cloud/evidence/classic-reader-*/screenshots/*.bmp
+            classic-sdl2-reader-settings.log
+            .cloud/evidence/classic-settings-*/report.json
+            .cloud/evidence/classic-settings-*/logs/*.log
+            .cloud/evidence/classic-settings-*/screenshots/*.bmp
           if-no-files-found: warn
           retention-days: 30

@@ -4,6 +4,12 @@ Source commit `8b4d218603f4a09bdf76560d3a2af0b7f3aace0c` passed Actions run `470
 
 Private archive commit `566dfc089bbbe25c99719d462f83b69db4d85e93` stores `folio-nooir/s3/validation/2026-12-03-actions-47059049283/evidence.zip` (429,458 bytes, SHA-256/LFS OID `22c323aa3707f5a931349c3301a77e5be2d06d2d6aa8b99e60466e9fac527354`). A fresh clone retrieved the LFS object, verified the outer sidecar, passed `unzip -t` and checked all 33 embedded hashes.
 
+## CURRENT — 2026-12-03 — Classic Reader settings parity runner
+
+From source checkpoint `94b6720e9d63852365335f59cfd172c0ca52a28f`, added `scripts/run_classic_sdl2_reader_settings.py` and wired it into `.github/workflows/s3-cloud-validation.yml`. It drives the Classic SDL2 host simulator through the button-based Reader menu and Text Settings, changes the default 14 pt size to 16 pt, checks that the reader image reflows, verifies saved `fontSize: 2`, exits, then launches a second simulator process against the same folder-backed SD and compares the saved EPUB spine/page with the restored position. This is a planned host-only test; CI has not yet run it, so no pass is claimed. No production gestures or application behavior were changed. The firmware QEMU and physical-device evidence remain separate.
+
+The stale Pro Reader settings row in the private archive index was corrected after re-reading from a fresh clone at `3e5439ccfc632abc33d84a1c318cb3f4c4788945`: the 277,079-byte LFS object had the recorded outer SHA-256 and all 39 embedded hashes passed. The central archive update is commit `4ca52e32200b0948670a885249a170c90eca7651`; the mandatory staged LFS verifier ran and reported no staged artifact payloads. Keep Classic UI settings/restart as pending until the new Actions workflow passes.
+
 ## CURRENT — 2026-12-03 — Pro five-format firmware-QEMU lifecycle
 
 **Source/docs:** branch `codex/nooir-crosspoint-hardware-foundation-feasibility-20261127`, five-format run source `b3abc55c796ed64bd7efa778b4e445eb3aa4b869`. **Firmware:** matching `nooir167_x4pro_ble_exp` BIN/ELF from `30fd6f7b34f2aa8b58824ede5247d751c3b668dc`; BIN SHA-256 `19372ec04c272b4ccfebcb3c8326c454147bb57a48d247e5772ae9586d7cb5ea`, ELF SHA-256 `93ff1ef883431aaef05189528c40637596277f32faea40ae7517a71cf1d60c32`. SDK and toolchain pins are unchanged from the sections below.
