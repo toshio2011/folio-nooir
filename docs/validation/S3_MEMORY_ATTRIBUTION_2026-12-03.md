@@ -17,9 +17,15 @@ The Classic CFF linker map reports `iram0_0_seg` at `0x40374000`, length `0x5770
 
 The largest dedicated-IRAM symbols in the Classic map are platform/system routines, not reader/font code: `bootloader_flash_execute_command_common` (614 B), `esp_sleep_isolate_digital_gpio` (424 B), `heap_caps_aligned_alloc_base` (324 B), `heap_caps_realloc_base` (299 B), `esp_backtrace_print_from_frame` (262 B), `ipc_task` (219 B), CPU clock/sleep routines, GPIO ISR handling, and SPI-flash cache/interrupt control. This identifies the current main occupants but does not establish which routines can safely move; flash/cache-off, ISR, sleep and allocator call constraints must be preserved. No code was moved as part of this analysis.
 
-## Runtime heap and PSRAM limits
+## Runtime heap and PSRAM observations (Pro QEMU)
 
-The OTF Pro QEMU run records free/largest-block heap snapshots before/after first render, page turn, Reader exit and reopen, plus three rendered pages and timing samples. Those are emulator measurements. Physical PSRAM training, runtime allocation under radio/storage load, cold/warm render distribution, page-turn latency and actual device largest-block behavior remain unverified. No safe single heap/PSRAM result can be inferred from the static linker values.
+Run `native-font-otf-cff-run01` exercised a static OpenDyslexic OTF in an EPUB on the X4 Pro QEMU machine with the CFF profile. The native font cache uses a bounded 65,536-byte PSRAM arena with 64 slots. The first Reader session ended with 52 occupied slots, 2,924 hits, 52 misses/inserts and zero evictions; the second reached 3,411 hits with the same 52 inserts and zero evictions. The cache was released on Reader exit and recreated on reopen. This verifies bounded cache behavior for this fixture/run, not cache saturation or worst-case glyph diversity.
+
+Firmware heap telemetry reported internal free heap 190,808 bytes at the first Reader snapshot (`total=277,580`, `minFree=176,844`, largest block 139,252). After rendering, a later snapshot reported free 169,228, minimum free 169,164 and largest block 126,964. After Reader teardown, the run reported 198,312 free and largest block 147,444. These values are from the QEMU machine. The separate 2,204-byte EPUB pixel-cache allocation reduced reported PSRAM free from 7,302,900 to 7,300,656 bytes; this is not the font arena measurement.
+
+The run recorded cold layout samples of 5,413 and 3,643 ms, page-render totals of 5,172, 2,565 and 2,789 ms (median 2,789 ms), and median BW-render work of 180 ms. These totals include emulator scheduling and virtual display work; they are not comparable to device latency. Screenshots preserve first page, next page and Reader reopen states in the run evidence bundle.
+
+Physical PSRAM training, font-arena allocation margin, runtime allocation under BLE/USB/Wi-Fi/SDMMC load, broad cold/warm render distributions, device page-turn latency and actual device largest-block behavior remain unverified. Do not infer physical behavior or a safe universal heap margin from this single emulator run or the static linker values.
 
 ## Reproduction
 
