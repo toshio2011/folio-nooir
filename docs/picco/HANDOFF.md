@@ -3,7 +3,7 @@
 ## Source and build candidate
 
 - Branch: `codex/nooir-picco-foundation-20261203`.
-- Current source head: `321242837d464c76caa7833513fb2344306995e1`.
+- Latest fully validated implementation head: `65d9904ee0ee8fe3cbdee73bad521100f425e896`.
 - The firmware image was built from clean source commit `0935d94c6447a32aa133dd08049b65c7d5cddc89`; later commits changed the validation workflow and SDL2 smoke runner only.
 - Firmware profile: `nooir167_picco_exp`; host profile: `simulator_nooir167_picco`.
 - Both S3 SDK gitlinks match the established Cloud build pins.
@@ -17,6 +17,7 @@
 - QEMU 0.9.3's Picco machine booted the Nooir application through Home and Library. QEMU memory, logs and captures are useful guest-startup evidence, not physical-board or full reader validation.
 - SDL2 exercises the application and logical input; it is not execution of the ESP32 firmware. Local checks passed Reader entry, physical page movement, exit and reopen for EPUB, TXT, XTC, XTCH and CBZ. Touch screenshot deltas appeared in four formats; the CBZ touch capture remained unchanged and is inconclusive.
 - GitHub Actions run [47055861189](https://github.com/toshio2011/folio-nooir/actions/runs/47055861189) passed both clean Ubuntu 24.04 jobs: firmware identity/write-guard checks, Picco firmware build and binary verification; plus simulator build, frontlight startup persistence and five-format Reader lifecycle.
+- The current source head updates this handoff only; its clean-runner validation is recorded separately in the branch Actions status.
 
 ## Remaining owner and device gates
 
