@@ -91,7 +91,10 @@ def check_fixture(name: str, filename: str, activity: str, output: Path, program
 
     if picco and name == "cbz":
         input_script = (
-            "6500:TAP:0.16,0.04,150;7900:ENTER;15000:DOWN;"
+            # The first tab touch can arrive during the simulator's idle-wake
+            # transition. Repeat this idempotent Library-tab tap before the
+            # Confirm so a missed first touch does not strand the case on Home.
+            "6500:TAP:0.16,0.04,150;8500:TAP:0.16,0.04,150;10000:ENTER;15000:DOWN;"
             "20000:TAP:0.80,0.50,150;"
             "39000:SWIPE:0.50,0.98,0.50,0.55;45000:ENTER;"
             "57000:SWIPE:0.50,0.98,0.50,0.55;62000:QUIT"
@@ -99,7 +102,10 @@ def check_fixture(name: str, filename: str, activity: str, output: Path, program
         screenshot_script = f"14000:{first_page};18000:{next_page};22000:{touch_page};55000:{reopened}"
     elif picco:
         input_script = (
-            "6500:TAP:0.16,0.04,150;7900:ENTER;15000:DOWN;"
+            # The first tab touch can arrive during the simulator's idle-wake
+            # transition. Repeat this idempotent Library-tab tap before the
+            # Confirm so a missed first touch does not strand the case on Home.
+            "6500:TAP:0.16,0.04,150;8500:TAP:0.16,0.04,150;10000:ENTER;15000:DOWN;"
             "20000:TAP:0.80,0.50,150;31000:TAP:0.80,0.50,150;"
             "39000:SWIPE:0.50,0.98,0.50,0.55;45000:ENTER;"
             "57000:SWIPE:0.50,0.98,0.50,0.55;62000:QUIT"
