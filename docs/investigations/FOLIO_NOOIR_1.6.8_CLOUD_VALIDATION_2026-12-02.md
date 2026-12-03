@@ -51,3 +51,12 @@ QEMU input artifact `15698331478` SHA-256 `b35dc7ea7998f3c84e09e7be83f109f2981de
 | Original X4 | 68 | 57 | 62 | 39 | 1,599 ms | 136,460 KiB |
 
 Coverage included Home, Library, Reader, Settings, all five formats, page turns/back navigation, font size, Dark Mode, separate top/bottom status bars, Bookish, and X3 tilt events. Screen comparisons check changes within a run; they are not stable cross-run golden baselines. Host RSS is not C3 heap evidence. Neither simulator nor QEMU result is physical-device validation.
+
+## 2026-12-03 integrated Reader settings milestone
+
+- Source commit: `cb3a9d359a28e0a9a227e105de6e5dac5e9bd7ce` (EPUB/TXT reader setting coalescer).
+- Host regression Actions `47075546583`: **869/869 passed**. Three added timer tests cover quiet-period rescheduling, consuming a pending save once, and uint32 millisecond wraparound.
+- Original X4 C3 compile and QEMU boot smoke passed in the same run. QEMU reached the app's X4 hardware-discovery marker; this is not display/Reader UI or physical validation.
+- Final PlatformIO values for the dev X4 profile: flash `6,066,633 / 6,553,600` (92.6%); static RAM `69,244 / 327,680` (21.1%). Firmware BIN: `6,080,784` bytes, SHA-256 `9ba080cbee1c32ba6c25170eda57d93e1017ed08945c8ef585de28a037c8a493`. ELF: `94,008,032` bytes, SHA-256 `35740dbec3e8f41e6484a7eb51f430cbb9768362b3f2153d677b021c91b60bfe`. Dev-only artifact `15704812866`, ZIP digest `a21c32032b8d0c6c5cf4d4f0f38c91aa1fb827251086399a71f13f975fab607a`.
+- SDL2 Actions `47075545797` on the same source passed both X3/Original X4 native simulator builds and headless smoke; artifact `15703034568`, ZIP digest `06537b46d2b8cd6c5cf4d4f0f38c91aa1fb827251086399a71f13f975fab607a`. Existing detailed five-format screenshot/assertion counts are from run `47066853137`, not this newer artifact.
+- The change adds fixed-size EPUB/TXT relayout coalescing at 180 ms and save coalescing at 300 ms, defers selected SD font loading until relayout, and flushes pending work at relevant close/child/activity transitions. Actual page-anchor screenshots, target page-turn latency, and physical refresh remain acceptance work.
