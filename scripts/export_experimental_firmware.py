@@ -82,6 +82,13 @@ def export_experimental_firmware(source: Path, requested_destination: Path, meta
         marker += b"\0"
     if marker not in image_bytes:
         raise ValueError(f"Refusing to export: app image lacks target marker for {device}")
+    if device == "PICCO":
+        # ESP image header, ESP32-S3 chip ID, then the application descriptor
+        # at the start of the first segment. A merged flash or bootloader fails.
+        if (image_bytes[:1] != b"\xe9"
+                or image_bytes[12:14] != b"\x09\x00"
+                or image_bytes[32:36] != b"\x32\x54\xcd\xab"):
+            raise ValueError("Refusing to export: expected a standalone ESP32-S3 application image")
     digest = hashlib.sha256(image_bytes).hexdigest()
 
     requested_destination.parent.mkdir(parents=True, exist_ok=True)

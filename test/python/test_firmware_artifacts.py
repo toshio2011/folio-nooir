@@ -47,6 +47,13 @@ class FirmwareArtifactTests(unittest.TestCase):
                         exporter.export_experimental_firmware(source, destination, metadata)
             self.assertFalse(destination.exists())
             source.write_bytes(b"image NOOIR_FIRMWARE_TARGET=PICCO\0")
+            with self.assertRaisesRegex(ValueError, "standalone ESP32-S3"):
+                exporter.export_experimental_firmware(source, destination, metadata)
+            app_header = bytearray(36)
+            app_header[0] = 0xE9
+            app_header[12:14] = b"\x09\x00"
+            app_header[32:36] = b"\x32\x54\xcd\xab"
+            source.write_bytes(app_header + b"NOOIR_FIRMWARE_TARGET=PICCO\0")
             output, _ = exporter.export_experimental_firmware(source, destination, metadata)
             self.assertEqual(output.read_bytes(), source.read_bytes())
 
