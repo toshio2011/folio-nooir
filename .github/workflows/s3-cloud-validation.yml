@@ -107,7 +107,7 @@ jobs:
       - name: Run Classic reading-format lifecycle coverage
         run: |
           set -o pipefail
-          python scripts/run_classic_sdl2_reader_smoke.py \
+          xvfb-run -a python scripts/run_classic_sdl2_reader_smoke.py \
             --output "$PWD/.cloud/evidence/classic-reader-${GITHUB_RUN_ID}" \
             2>&1 | tee classic-sdl2-reader-smoke.log
 
