@@ -232,6 +232,12 @@ for index in "${!formats[@]}"; do
     sleep 0.7
     capture "library_before_$format"
   fi
+  # The Library preserves its previous item when reopened. Normalize to the
+  # first sorted fixture before selecting a format by index so earlier Reader
+  # navigation cannot shift the next open onto a different fixture.
+  for ((step = 0; step < 8; ++step)); do
+    press Up "library_reset_to_first_${format}_$((step + 1))"
+  done
   for ((step = 0; step < index; ++step)); do
     press Down "library_select_${format}_$((step + 1))"
   done
