@@ -12,7 +12,7 @@ if [[ -z "$OUTPUT_DIR" ]]; then
   echo "An isolated output directory is required." >&2
   exit 2
 fi
-for tool in xdotool xwd convert identify timeout; do
+for tool in xdotool xwd convert identify compare tesseract; do
   if ! command -v "$tool" >/dev/null 2>&1; then
     echo "Missing simulator smoke tool: $tool" >&2
     exit 2
@@ -33,9 +33,19 @@ SD_ROOT="$OUTPUT_DIR/virtual-sd"
 mkdir -p "$SD_ROOT"
 "${PYTHON:-python}" "$ROOT/scripts/cloud/create_simulator_fixtures.py" "$SD_ROOT" \
   >"$OUTPUT_DIR/fixture.log" 2>&1
+# Use a fully valid minimal settings document so each run opens the shared
+# Recent/Finished bookshelf, Bookish spine layout, and format Reader options.
+# Keep it inside this run's disposable virtual SD fixture.
+mkdir -p "$SD_ROOT/books/.crosspoint"
+tilt_setting=""
+if [[ "$PROFILE" == simulator_x3 ]]; then
+  tilt_setting=',"tiltPageTurn":1'
+fi
+printf '{"fontFamily":0,"fontSize":1,"sleepScreen":0,"sleepTimeoutMinutes":10,"orientation":0,"fadingFix":0,"longPressMenuFunction":5,"uiTheme":4,"recentBookLayout":4,"finishedBookLayout":4,"spineDecorationStyle":3,"readerDarkMode":0,"readerStatusBarTop":0,"readerStatusBarBottom":1%s}\n' \
+  "$tilt_setting" > "$SD_ROOT/books/.crosspoint/settings.json"
 
 START_NS="$(date +%s%N)"
-CROSSPOINT_SIM_SD="$SD_ROOT" "$PROGRAM" >"$OUTPUT_DIR/simulator.log" 2>&1 &
+CROSSPOINT_SIM_SD="$SD_ROOT/books" "$PROGRAM" >"$OUTPUT_DIR/simulator.log" 2>&1 &
 SIM_PID=$!
 cleanup() {
   if kill -0 "$SIM_PID" 2>/dev/null; then
@@ -46,7 +56,7 @@ cleanup() {
 trap cleanup EXIT INT TERM
 
 WINDOW=""
-for attempt in $(seq 1 80); do
+for attempt in $(seq 1 100); do
   if ! kill -0 "$SIM_PID" 2>/dev/null; then
     echo "Simulator exited before creating its SDL window." >&2
     cat "$OUTPUT_DIR/simulator.log" >&2
@@ -67,8 +77,13 @@ fi
 WINDOW_NS="$(date +%s%N)"
 STARTUP_MS="$(( (WINDOW_NS - START_NS) / 1000000 ))"
 xdotool windowfocus --sync "$WINDOW"
+sleep 2
 
 PEAK_RSS_KB=0
+ASSERTIONS="$OUTPUT_DIR/assertions.txt"
+printf 'profile=%s\n' "$PROFILE" > "$ASSERTIONS"
+printf 'utc_time,event\n' > "$OUTPUT_DIR/input-events.csv"
+printf 'before,after,pixel_difference\n' > "$OUTPUT_DIR/screenshot-comparisons.csv"
 sample_rss() {
   local rss
   rss="$(ps -o rss= -p "$SIM_PID" 2>/dev/null | tr -d ' ' || true)"
@@ -83,33 +98,189 @@ capture() {
   rm -f "$raw"
   identify "$image" >> "$OUTPUT_DIR/screenshot-dimensions.txt"
   test -s "$image"
+  tesseract "$image" "$OUTPUT_DIR/$PROFILE-$stage" --psm 6 2>/dev/null
   sample_rss
 }
 press() {
   local key="$1" label="$2"
-  xdotool key --clearmodifiers "$key"
+  xdotool key --clearmodifiers --delay 70 "$key"
   printf '%s,%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$label" >> "$OUTPUT_DIR/input-events.csv"
   sleep 0.35
   sample_rss
 }
+press_hold() {
+  local key="$1" label="$2"
+  xdotool keydown --clearmodifiers "$key"
+  sleep 0.8
+  xdotool keyup "$key"
+  printf '%s,%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$label" >> "$OUTPUT_DIR/input-events.csv"
+  sleep 0.35
+  sample_rss
+}
+assert_changed() {
+  local before="$1" after="$2" metric
+  metric="$(compare -metric AE "$OUTPUT_DIR/$PROFILE-$before.png" "$OUTPUT_DIR/$PROFILE-$after.png" null: 2>&1 || true)"
+  metric="${metric%% *}"
+  if [[ ! "$metric" =~ ^[0-9]+$ ]] || (( metric == 0 )); then
+    echo "Screen did not change after navigation: $before -> $after ($metric pixels)" >&2
+    exit 1
+  fi
+  printf '%s,%s,%s\n' "$before" "$after" "$metric" >> "$OUTPUT_DIR/screenshot-comparisons.csv"
+  printf 'PASS screen changed: %s -> %s (%s pixels)\n' "$before" "$after" "$metric" >> "$ASSERTIONS"
+}
+assert_reader_text() {
+  local stage="$1" format="$2" text_file="$OUTPUT_DIR/$PROFILE-$stage.txt" normalized
+  normalized="$(tr -cd '[:alnum:]' < "$text_file" | tr '[:lower:]' '[:upper:]')"
+  if [[ "$normalized" != *"CLOUDSMOKE"* ]]; then
+    echo "OCR did not find the synthetic $format reader marker in $stage." >&2
+    cat "$text_file" >&2
+    exit 1
+  fi
+  if [[ "$format" == "XTC" || "$format" == "XTCH" ]]; then
+    local depth=1
+    [[ "$format" == "XTCH" ]] && depth=2
+    if ! grep -Eq "Rendered page .*\\(${depth}-bit\\)" "$OUTPUT_DIR/simulator.log"; then
+      echo "XTC reader log did not confirm ${depth}-bit page rendering." >&2
+      cat "$OUTPUT_DIR/simulator.log" >&2
+      exit 1
+    fi
+  elif [[ "$normalized" != *"$format"* ]]; then
+    echo "OCR did not identify the synthetic $format title in $stage." >&2
+    cat "$text_file" >&2
+    exit 1
+  fi
+  printf 'PASS %s reader rendered its synthetic %s title\n' "$stage" "$format" >> "$ASSERTIONS"
+}
 
-printf 'utc_time,event\n' > "$OUTPUT_DIR/input-events.csv"
+assert_ocr_text() {
+  local stage="$1" needle="$2" text_file="$OUTPUT_DIR/$PROFILE-$stage.txt" normalized
+  normalized="$(tr -cd '[:alnum:]' < "$text_file" | tr '[:lower:]' '[:upper:]')"
+  if [[ "$normalized" != *"$needle"* ]]; then
+    echo "OCR did not find '$needle' in $stage." >&2
+    cat "$text_file" >&2
+    exit 1
+  fi
+  printf 'PASS %s screen contains %s\n' "$stage" "$needle" >> "$ASSERTIONS"
+}
+
+exercise_epub_reader_controls() {
+  # The virtual settings profile maps a held Confirm to the real shared Reader
+  # drawer, then checks font size, polarity, and each status edge independently.
+  press_hold Return epub_open_reader_drawer
+  capture reader_EPUB_drawer_open
+  assert_changed reader_EPUB_page1 reader_EPUB_drawer_open
+  press Down epub_drawer_select_font_size
+  press Right epub_drawer_increase_font_size
+  capture reader_EPUB_font_size_changed
+  assert_changed reader_EPUB_drawer_open reader_EPUB_font_size_changed
+  press Left epub_drawer_restore_font_size
+  capture reader_EPUB_font_size_restored
+  assert_changed reader_EPUB_font_size_changed reader_EPUB_font_size_restored
+
+  for _ in 1 2 3 4 5 6 7; do press Down epub_drawer_select_next_control; done
+  press Right epub_drawer_enable_dark_mode
+  capture reader_EPUB_dark_mode_on
+  assert_changed reader_EPUB_font_size_restored reader_EPUB_dark_mode_on
+  press Right epub_drawer_restore_light_mode
+  capture reader_EPUB_dark_mode_off
+  assert_changed reader_EPUB_dark_mode_on reader_EPUB_dark_mode_off
+
+  press Down epub_drawer_select_top_status
+  press Right epub_drawer_enable_top_status
+  capture reader_EPUB_top_status_on
+  assert_changed reader_EPUB_dark_mode_off reader_EPUB_top_status_on
+  press Right epub_drawer_restore_top_status
+  capture reader_EPUB_top_status_off
+  assert_changed reader_EPUB_top_status_on reader_EPUB_top_status_off
+
+  press Down epub_drawer_select_bottom_status
+  press Right epub_drawer_hide_bottom_status
+  capture reader_EPUB_bottom_status_off
+  assert_changed reader_EPUB_top_status_off reader_EPUB_bottom_status_off
+  press Right epub_drawer_restore_bottom_status
+  capture reader_EPUB_bottom_status_on
+  assert_changed reader_EPUB_bottom_status_off reader_EPUB_bottom_status_on
+
+  press Escape epub_close_reader_drawer
+  capture reader_EPUB_after_drawer
+}
+
 capture home
-press Escape home_back_menu
-capture home_menu
-press Down home_menu_down
-capture after_down
-press Up home_menu_up
-capture after_up
-press Return home_confirm
-capture after_confirm
-press Escape home_back
-capture after_back
-if [[ "$PROFILE" == simulator_x3 ]]; then
-  press a x3_tilt_left
-  press d x3_tilt_right
-  capture x3_tilt_inputs
-fi
+# The Nooir bookshelf's left front button opens the Library directly, including
+# the empty-first-boot case.
+press Left home_open_library
+sleep 0.7
+capture library
+press Down library_move_next
+capture library_next
+assert_changed library library_next
+press Up library_move_previous
+capture library_previous
+assert_changed library_next library_previous
+
+formats=(EPUB TXT CBZ XTC XTCH)
+for index in "${!formats[@]}"; do
+  format="${formats[$index]}"
+  if (( index > 0 )); then
+    # Reader Back returns to the Nooir bookshelf; its left front button opens
+    # the Library regardless of the recent-book selection.
+    press Left "home_open_library_for_$format"
+    sleep 0.7
+    capture "library_before_$format"
+  fi
+  for ((step = 0; step < index; ++step)); do
+    press Down "library_select_${format}_$((step + 1))"
+  done
+  press Return "open_$format"
+  sleep 1.4
+  capture "reader_${format}_page1"
+  assert_reader_text "reader_${format}_page1" "$format"
+  if [[ "$format" == "EPUB" ]]; then
+    exercise_epub_reader_controls
+    if [[ "$PROFILE" == simulator_x3 ]]; then
+      # A/D inject raw synthetic gyro impulses through the X3 simulator HAL;
+      # page movement must still be produced by ReaderUtils via HalTiltSensor.
+      press_hold d x3_tilt_page_forward
+      capture reader_EPUB_x3_tilt_forward
+      assert_changed reader_EPUB_after_drawer reader_EPUB_x3_tilt_forward
+      press_hold a x3_tilt_page_back
+      capture reader_EPUB_x3_tilt_back
+      assert_changed reader_EPUB_x3_tilt_forward reader_EPUB_x3_tilt_back
+      printf 'PASS X3 synthetic tilt inputs navigate through the simulator HAL\n' >> "$ASSERTIONS"
+    fi
+  fi
+  press Down "reader_${format}_next_page"
+  capture "reader_${format}_page2"
+  assert_changed "reader_${format}_page1" "reader_${format}_page2"
+  press Up "reader_${format}_previous_page"
+  capture "reader_${format}_page_back"
+  assert_changed "reader_${format}_page2" "reader_${format}_page_back"
+  press Escape "reader_${format}_return_home"
+  sleep 0.45
+  if [[ "$format" == "EPUB" ]]; then
+    capture home_bookish_shelf
+    assert_changed home home_bookish_shelf
+    printf 'PASS recent bookshelf renders a synthetic book with the Bookish spine profile\n' >> "$ASSERTIONS"
+  fi
+done
+
+# Open Settings through the bookshelf's real menu and then navigate its Reader
+# tab and accordion section using device-mapped side-button input.
+press Escape home_settings_menu
+press Down home_menu_transfer_to_settings
+press Return open_settings
+sleep 0.45
+capture settings
+assert_changed home settings
+assert_ocr_text settings SETTING
+press Down settings_select_reader_tab
+capture settings_reader_tab
+assert_changed settings settings_reader_tab
+press Return settings_expand_reader_section
+capture settings_reader_section
+assert_changed settings_reader_tab settings_reader_section
+assert_ocr_text settings_reader_section READING
+printf 'PASS Home -> Library -> all reader formats -> Bookish shelf -> Reader settings\n' >> "$ASSERTIONS"
 
 sample_rss
 cat > "$OUTPUT_DIR/report.txt" <<EOF
@@ -117,9 +288,11 @@ profile=$PROFILE
 simulation=native SDL2 host HAL; not ESP32-C3 firmware emulation
 startup_to_window_ms=$STARTUP_MS
 peak_process_rss_kb=$PEAK_RSS_KB
-fixture_formats=EPUB,TXT,CBZ
+fixture_formats=EPUB,TXT,CBZ,XTC,XTCH
+visual_settings=font-size,dark-mode,independent-top-bottom-status-bars,bookish-shelf
 navigation_events=$(($(wc -l < "$OUTPUT_DIR/input-events.csv") - 1))
 screenshots=$(find "$OUTPUT_DIR" -maxdepth 1 -type f -name '*.png' | wc -l)
+assertions=$(grep -c '^PASS ' "$ASSERTIONS")
 EOF
 sha256sum "$OUTPUT_DIR"/*.png > "$OUTPUT_DIR/screenshots.sha256"
 cleanup

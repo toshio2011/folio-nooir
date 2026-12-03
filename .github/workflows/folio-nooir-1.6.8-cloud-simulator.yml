@@ -27,7 +27,7 @@ jobs:
   linux-sdl2-simulator:
     name: Linux SDL2 X4/X3 simulator
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 55
     env:
       PYTHONUTF8: '1'
       PYTHONIOENCODING: utf-8
@@ -45,7 +45,7 @@ jobs:
       - name: Install Linux SDL2 and headless desktop tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential pkg-config libsdl2-dev libssl-dev xvfb xdotool x11-utils imagemagick
+          sudo apt-get install -y build-essential pkg-config libsdl2-dev libssl-dev xvfb xdotool x11-utils imagemagick tesseract-ocr
       - name: Install pinned pioarduino PlatformIO Core
         run: python -m pip install --disable-pip-version-check https://github.com/pioarduino/platformio-core/archive/refs/tags/v6.1.19.zip
       - name: Record simulator toolchain
@@ -60,7 +60,7 @@ jobs:
         run: pio run -e simulator_x4 -e simulator_x3 -j 2
       - name: Record pinned simulator revision
         run: git -C .pio/libdeps/simulator_x4/simulator rev-parse HEAD | tee -a "$RUNNER_TEMP/nooir-simulator-toolchain.log"
-      - name: Capture headless SDL2 startup and input smoke
+      - name: Assert headless SDL2 navigation and reader formats
         run: |
           set -euo pipefail
           output="$RUNNER_TEMP/nooir-simulator"

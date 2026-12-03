@@ -9,6 +9,10 @@ on:
       - '**/*.md'
       - 'docs/**'
       - 'HANDOFF.md'
+      - '.github/workflows/folio-nooir-1.6.8-cloud-simulator.yml'
+      - 'scripts/cloud/**'
+      - 'scripts/simulator_*.py'
+      - 'simulator_compat/**'
   workflow_dispatch:
 
 permissions:
@@ -87,13 +91,36 @@ jobs:
             git -C freeink-sdk rev-parse HEAD
           } | tee cloud-toolchain.log
       - name: Compile Original X4 C3 profile
+        id: firmware
         run: |
           set -euo pipefail
           pio run -e gh_release_nooir168_dev_x4 -j 2 2>&1 | tee cloud-firmware.log
         env:
           NOOIR_FIRMWARE_OUTPUT: ${{ github.workspace }}/cloud-output/firmware-${{ github.sha }}.bin
-      - name: Create firmware manifest
+      - name: Stage and merge the exact C3 QEMU flash image
         if: success()
+        run: |
+          set -euo pipefail
+          qemu_input="$RUNNER_TEMP/nooir-c3-qemu-input"
+          firmware_dir=".pio/build/gh_release_nooir168_dev_x4"
+          python scripts/cloud/stage_c3_qemu_inputs.py "$firmware_dir" "$qemu_input"
+          esptool_path="$(find "$PLATFORMIO_CORE_DIR/packages/tool-esptoolpy" -maxdepth 2 -type f \
+            \( -name 'esptool.py' -o -name 'esptool' \) -print -quit)"
+          if [[ -z "$esptool_path" ]]; then
+            echo "Pinned PlatformIO esptool package was not found" >&2
+            exit 1
+          fi
+          python "$esptool_path" version | tee "$qemu_input/esptool-version.txt"
+          (
+            cd "$qemu_input"
+            python "$esptool_path" --chip esp32c3 merge_bin \
+              --fill-flash-size 16MB -o flash_image.bin @flash_args
+          )
+          stat -c 'flash_image_bytes=%s' "$qemu_input/flash_image.bin" | tee -a "$qemu_input/input-manifest.txt"
+          (cd "$qemu_input" && sha256sum flash_image.bin) | tee -a "$qemu_input/input-manifest.txt"
+          test "$(wc -c < "$qemu_input/flash_image.bin" | tr -d ' ')" = 16777216
+      - name: Create firmware manifest
+        if: always() && steps.firmware.outcome == 'success'
         run: |
           set -euo pipefail
           firmware_dir=".pio/build/gh_release_nooir168_dev_x4"
@@ -142,5 +169,82 @@ jobs:
             cloud-firmware-manifest.txt
             cloud-firmware.log
             cloud-toolchain.log
+          if-no-files-found: warn
+          retention-days: 90
+      - name: Preserve merged QEMU flash inputs
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: nooir-1.6.8-c3-qemu-input-${{ github.sha }}
+          path: ${{ runner.temp }}/nooir-c3-qemu-input/
+          if-no-files-found: warn
+          retention-days: 90
+
+  original-x4-c3-qemu:
+    name: Original X4 C3 firmware QEMU boot
+    needs: original-x4-c3-firmware
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Check out the tested source revision
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12.10'
+      - name: Install QEMU runtime libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgcrypt20 libslirp0 libglib2.0-0t64 libpixman-1-0 libfdt1 libcapstone4
+      - name: Download and verify pinned Espressif QEMU
+        run: |
+          set -euo pipefail
+          url='https://github.com/espressif/qemu/releases/download/esp-develop-9.2.2-20260417/qemu-riscv32-softmmu-esp_develop_9.2.2_20260417-x86_64-linux-gnu.tar.xz'
+          expected='547f03e04701a92cbb699f7f7d015adc1f5b5ef93cbb94c0dd9b7107e2d84e77'
+          mkdir -p "$RUNNER_TEMP/nooir-qemu-tool"
+          curl --fail --location --retry 3 --retry-all-errors --proto '=https' --tlsv1.2 \
+            "$url" -o "$RUNNER_TEMP/nooir-qemu.tar.xz"
+          printf '%s  %s\n' "$expected" "$RUNNER_TEMP/nooir-qemu.tar.xz" | sha256sum --check
+          tar -xJf "$RUNNER_TEMP/nooir-qemu.tar.xz" -C "$RUNNER_TEMP/nooir-qemu-tool"
+          qemu_binary="$(find "$RUNNER_TEMP/nooir-qemu-tool" -type f -name qemu-system-riscv32 -print -quit)"
+          test -n "$qemu_binary"
+          chmod +x "$qemu_binary"
+          "$qemu_binary" --version | tee "$RUNNER_TEMP/nooir-qemu-tool/qemu-version.txt"
+          ldd "$qemu_binary" | tee "$RUNNER_TEMP/nooir-qemu-tool/qemu-linked-libraries.txt"
+          sha256sum "$RUNNER_TEMP/nooir-qemu.tar.xz" | tee "$RUNNER_TEMP/nooir-qemu-tool/qemu-archive.sha256"
+      - name: Download merged QEMU flash inputs
+        uses: actions/download-artifact@v6
+        with:
+          name: nooir-1.6.8-c3-qemu-input-${{ github.sha }}
+          path: ${{ runner.temp }}/nooir-c3-qemu-input
+      - name: Verify QEMU flash image provenance
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/nooir-c3-qemu-input"
+          expected="$(awk '$2 == "flash_image.bin" { print $1; exit }' input-manifest.txt)"
+          actual="$(sha256sum flash_image.bin | awk '{print $1}')"
+          test -n "$expected"
+          test "$actual" = "$expected"
+          printf 'verified_flash_sha256=%s\n' "$actual" >> "$GITHUB_STEP_SUMMARY"
+      - name: Run actual firmware boot smoke
+        run: |
+          set -euo pipefail
+          qemu_binary="$(find "$RUNNER_TEMP/nooir-qemu-tool" -type f -name qemu-system-riscv32 -print -quit)"
+          python scripts/cloud/run_c3_qemu_boot.py "$qemu_binary" \
+            "$RUNNER_TEMP/nooir-c3-qemu-input/flash_image.bin" \
+            "$RUNNER_TEMP/nooir-c3-qemu-run" --max-seconds 45
+          cat "$RUNNER_TEMP/nooir-c3-qemu-run/qemu-report.txt" >> "$GITHUB_STEP_SUMMARY"
+      - name: Preserve actual firmware QEMU boot evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: nooir-1.6.8-c3-qemu-boot-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/nooir-c3-qemu-run/
+            ${{ runner.temp }}/nooir-qemu-tool/qemu-version.txt
+            ${{ runner.temp }}/nooir-qemu-tool/qemu-linked-libraries.txt
+            ${{ runner.temp }}/nooir-qemu-tool/qemu-archive.sha256
           if-no-files-found: warn
           retention-days: 90

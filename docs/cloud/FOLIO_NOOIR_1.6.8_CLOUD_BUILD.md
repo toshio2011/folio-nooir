@@ -62,11 +62,11 @@ Firmware output is under .pio/build/gh_release_nooir168_dev_x4/. Record commit, 
 - Source commit: `45a9f2cb44059e44e075a058a75ed2241d22b3bc` on `codex/folio-nooir-1.6.8-development`.
 - Clean Linux host regression: **859/859 passed**. Job `143338631026`; host log artifact `15587372335`.
 - Original X4 ESP32-C3 build: **passed** with profile `gh_release_nooir168_dev_x4`. Job `143339976636`; firmware artifact `15587382938`.
-- Verified firmware artifact ZIP SHA-256: `ec7c472bd81a2c6b32468fc098acd9a3c0f981623dd2eec717d96acc37dd60e1` (matches GitHub artifact metadata and the downloaded ZIP).
-- `firmware.bin`: 6,082,816 bytes, SHA-256 `461a93cb183bf25f290c5b8c71bc6c66796fa56d500ace2a99a9b9e56ce29b3a`.
-- `firmware.elf`: 94,153,328 bytes, SHA-256 `97b8dc90a874c6e20dbff98e58cc17848fc19983886f8dc8739b3c597cb59cc0`.
+- GitHub-reported firmware artifact ZIP SHA-256: `ec7c472bd81a2c6b32468fc098acd9a3c0f981623dd2eec717d96acc37dd60e1`. The original firmware artifact ZIP and its BIN/ELF members have not yet been independently rehashed from recovered bytes in this Cloud continuation.
+- Build manifest/log report `firmware.bin`: 6,082,816 bytes, SHA-256 `461a93cb183bf25f290c5b8c71bc6c66796fa56d500ace2a99a9b9e56ce29b3a`.
+- Build manifest/log report `firmware.elf`: 94,153,328 bytes, SHA-256 `97b8dc90a874c6e20dbff98e58cc17848fc19983886f8dc8739b3c597cb59cc0`.
 - Final firmware log: 6,068,661 / 6,553,600 app bytes (92.6%); 69,252 / 327,680 static RAM bytes (21.1%).
-- The uploaded manifest captured earlier intermediate values (12.4% RAM and a 15.5% flash line). The final log contains the correct linker summary; the workflow selector is fixed on the isolated cloud branch. This correction does not replace or rebuild the verified candidate.
+- The uploaded manifest captured earlier intermediate values (12.4% RAM and a 15.5% flash line). The final log contains the correct linker summary; the workflow selector is fixed on the isolated cloud-continuation worktree. This correction does not replace or rebuild the existing candidate. A separate recovery workflow is being used to compare the artifact members against the manifest and retain the original candidate under private Git LFS.
 - Artifacts expire 2027-03-02. No physical-device validation is established by this run. Full run evidence is in [the cloud validation investigation](../investigations/FOLIO_NOOIR_1.6.8_CLOUD_VALIDATION_2026-12-02.md).
 
 The 719/719 result from 2026-11-30 predates current integration. Earlier configure/build failures below are historical and were resolved before the successful 859/859 run. Physical Bookish/Reader/BLE testing remains pending.

@@ -1,0 +1,105 @@
+name: Recover retained Folio Nooir C3 candidate
+
+on:
+  push:
+    branches:
+      - codex/folio-nooir-1.6.8-cloud-continuation-2026-12-02
+    paths:
+      - '.github/workflows/folio-nooir-1.6.8-artifact-recovery.yml'
+      - 'scripts/cloud/repackage_verified_action_artifact.py'
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: nooir-168-artifact-recovery-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  repackage-retained-candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out recovery helper
+        uses: actions/checkout@v6
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12.10'
+      - name: Download the existing firmware artifact without rebuilding
+        uses: actions/download-artifact@v6
+        with:
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: '46844624822'
+          artifact-ids: '15587382938'
+          path: ${{ runner.temp }}/nooir-source-artifact
+      - name: Verify manifest and produce bounded recovery chunks
+        run: |
+          set -euo pipefail
+          python scripts/cloud/repackage_verified_action_artifact.py \
+            "$RUNNER_TEMP/nooir-source-artifact" "$RUNNER_TEMP/nooir-recovery-payload" \
+            --run-id 46844624822 \
+            --artifact-id 15587382938 \
+            --source-commit 45a9f2cb44059e44e075a058a75ed2241d22b3bc \
+            --artifact-size 45991886 \
+            --artifact-sha256 ec7c472bd81a2c6b32468fc098acd9a3c0f981623dd2eec717d96acc37dd60e1
+          cat "$RUNNER_TEMP/nooir-recovery-payload/recovery-report.json" >> "$GITHUB_STEP_SUMMARY"
+      - name: Preserve manifest, BIN, build logs, and recovery map
+        if: success()
+        uses: actions/upload-artifact@v6
+        with:
+          name: nooir-1.6.8-recovery-metadata-${{ github.run_id }}
+          path: ${{ runner.temp }}/nooir-recovery-payload/metadata.zip
+          if-no-files-found: error
+          retention-days: 30
+      - name: Preserve ELF recovery part 00
+        if: success()
+        uses: actions/upload-artifact@v6
+        with:
+          name: nooir-1.6.8-recovery-elf-00-${{ github.run_id }}
+          path: ${{ runner.temp }}/nooir-recovery-payload/elf-chunks/elf-00.part
+          if-no-files-found: ignore
+          retention-days: 30
+      - name: Preserve ELF recovery part 01
+        if: success()
+        uses: actions/upload-artifact@v6
+        with:
+          name: nooir-1.6.8-recovery-elf-01-${{ github.run_id }}
+          path: ${{ runner.temp }}/nooir-recovery-payload/elf-chunks/elf-01.part
+          if-no-files-found: ignore
+          retention-days: 30
+      - name: Preserve ELF recovery part 02
+        if: success()
+        uses: actions/upload-artifact@v6
+        with:
+          name: nooir-1.6.8-recovery-elf-02-${{ github.run_id }}
+          path: ${{ runner.temp }}/nooir-recovery-payload/elf-chunks/elf-02.part
+          if-no-files-found: ignore
+          retention-days: 30
+      - name: Preserve ELF recovery part 03
+        if: success()
+        uses: actions/upload-artifact@v6
+        with:
+          name: nooir-1.6.8-recovery-elf-03-${{ github.run_id }}
+          path: ${{ runner.temp }}/nooir-recovery-payload/elf-chunks/elf-03.part
+          if-no-files-found: ignore
+          retention-days: 30
+      - name: Preserve ELF recovery part 04
+        if: success()
+        uses: actions/upload-artifact@v6
+        with:
+          name: nooir-1.6.8-recovery-elf-04-${{ github.run_id }}
+          path: ${{ runner.temp }}/nooir-recovery-payload/elf-chunks/elf-04.part
+          if-no-files-found: ignore
+          retention-days: 30
+      - name: Preserve ELF recovery part 05
+        if: success()
+        uses: actions/upload-artifact@v6
+        with:
+          name: nooir-1.6.8-recovery-elf-05-${{ github.run_id }}
+          path: ${{ runner.temp }}/nooir-recovery-payload/elf-chunks/elf-05.part
+          if-no-files-found: ignore
+          retention-days: 30
