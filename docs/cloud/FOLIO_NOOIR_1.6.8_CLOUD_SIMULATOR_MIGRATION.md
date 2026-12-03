@@ -23,20 +23,20 @@ The runner creates an isolated virtual SD and redistributable EPUB, TXT, CBZ, XT
 
 ### Latest simulator evidence
 
-Actions [47075545797](https://github.com/toshio2011/folio-nooir/actions/runs/47075545797) ran on source cb3a9d359a28e0a9a227e105de6e5dac5e9bd7ce. Both simulator profiles built successfully and the headless smoke step completed successfully. Artifact 15703034568 is 1,284,695 bytes; GitHub ZIP SHA-256 is 06537b46d2b8cd6c5cf4d4f0f38c91aa1fb827251086399a71f13f975fab607a. The artifact retains per-profile screenshots, logs, assertions, input event traces, reports and toolchain pins.
+The status-bar option fix is at code commit `17bc01b2855987d81bf96f304e2faef5424afd50`. Simulator run [47084608816](https://github.com/toshio2011/folio-nooir/actions/runs/47084608816) passed both native profiles and five synthetic formats. Its first screenshot checksum list contained absolute runner paths; the screenshots and assertions were intact, but that manifest could not be checked after extracting elsewhere.
 
-The preceding detailed measurement run [47066853137](https://github.com/toshio2011/folio-nooir/actions/runs/47066853137) at source 5bd38ccc8dfe6572f2595c4003e49e8efc4b808d produced:
+Simulator packaging fix `89d9ecb51a6153ac459c35161467117b1646dd27` writes relative screenshot paths and runs `sha256sum --check` before upload. Follow-up run [47086844035](https://github.com/toshio2011/folio-nooir/actions/runs/47086844035) passed both profiles and produced portable, re-verifiable evidence. Artifact `15710196317` is 1,286,510 bytes; its downloaded ZIP SHA-256 `a2ea474d8a4224b7105e7c845b863ddd5729e23b276c61e2f7fbb2ec9337314b` matches GitHub's artifact digest.
 
-| Profile | Assertions | Screenshots | Navigation events | Screen-change comparisons | Startup | Sampled RSS |
+| Profile | Assertions | Screenshots | Navigation events | Within-run screen comparisons | Startup | Peak host RSS |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| X3 | 71 | 59 | 64 | 41 | 531 ms | 130,588 KiB |
-| Original X4 | 68 | 57 | 62 | 39 | 1,599 ms | 136,460 KiB |
+| X3 | 71 | 59 | 64 | 41 | 545 ms | 129,192 KiB |
+| Original X4 | 68 | 57 | 62 | 39 | 1,846 ms | 136,572 KiB |
 
-Those counts belong to run 47066853137; the latest artifact remains preserved, but its detailed report has not been independently re-read here. Host RSS is not C3 heap evidence.
+All 116 screenshot files passed their relative-path checksum manifests after download. Coverage includes Home, Library, Reader, Settings, EPUB/TXT/CBZ/XTC/XTCH, page/back restoration, font size, Dark Mode, independent top/bottom status bars, Bookish, and X3 tilt. These are within-run host comparisons, not cross-run golden images, e-ink refresh acceptance, or C3 heap measurements.
 
 ## Actual firmware QEMU
 
-The C3 cloud workflow stages bootloader, partition table and firmware into a 16 MiB QEMU image, verifies the pinned Espressif QEMU archive SHA-256, runs the actual firmware and requires the X4 hardware-discovery marker. Run [47075546583](https://github.com/toshio2011/folio-nooir/actions/runs/47075546583), source cb3a9d359a28e0a9a227e105de6e5dac5e9bd7ce, passed host 869/869, Original X4 C3 compile, and QEMU boot to discovery. QEMU input artifact 15704603589 and boot report artifact 15706126081 are retained with checksums in the sanitized engineering handoff. QEMU does not simulate Reader screens or physical display behavior.
+The C3 cloud workflow stages the bootloader, partition table, and QEMU-profile firmware into a 16 MiB image; verifies the pinned Espressif QEMU archive; runs the actual firmware; and requires the X4 hardware-discovery marker. Run [47084609396](https://github.com/toshio2011/folio-nooir/actions/runs/47084609396), source `17bc01b2855987d81bf96f304e2faef5424afd50`, passed host 871/871, Original X4 production compile, and QEMU boot to discovery. QEMU input artifact `15710055275` (8,318,387 bytes; ZIP SHA-256 `14b446d85eefc5128754715defd785204aea5f0667770f7a60b0e05787c32809`) contains a 16 MiB image whose downloaded payload hash `204f7499910d61b880696005609c8d623649b9a9d4689e60072fe9289d1694ec` matched its manifest. Boot report artifact `15708059430` (3,418 bytes; ZIP SHA-256 `599114f938fdf5623466ff02150d7fd84b06f0fc3ce43ce3eb8e5ed48b4d8520`) records QEMU exit 0, the discovery marker, and 1.010 seconds elapsed. This boot-only profile disables timer-group watchdogs; it does not validate watchdog behavior, Reader screens, display refresh, wireless peripherals, or physical-device behavior.
 
 ## Interactive browser access from mobile
 
@@ -63,8 +63,7 @@ Keep both approaches as feasibility work until the chosen design can show, in a 
 
 ## Remaining integrated simulator work
 
-- Re-read the latest artifact report to record exact cb3a9d3 assertion, screenshot and navigation totals; keep those distinct from the 47066853137 measurement set.
-- Add reviewed cross-run screenshot baselines with region/tolerance checks for Home, Library, each format, settings, font size, Dark Mode, independent status bars and Bookish.
+- Build reviewed cross-run screenshot baselines with region/tolerance checks for Home, Library, each format, settings, font size, Dark Mode, independent status bars, and Bookish; keep these separate from current within-run pixel-change checks.
 - Extend timing/RSS reporting for Reader startup, page turns, exit, cache-cold/cache-warm behavior, large libraries and cancellation/error cases.
 - Keep fixture creation synthetic and isolated. Archive only generated test fixtures, logs and screenshots after artifact archive access is configured and verified.
 - Preserve the ownership split: shared application/simulator code remains C3/1.6.8-owned; hardware-specific S3 interfaces are coordinated without modifying or merging the S3 branch.
