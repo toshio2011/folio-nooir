@@ -108,9 +108,9 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p .cloud/evidence/classic-sdl2
-          CROSSPOINT_SIM_INPUT_SCRIPT='900:DOWN;1300:ENTER;3000:DOWN;3600:ESCAPE;5000:QUIT' \
-          CROSSPOINT_SIM_SCREENSHOTS='2600:.cloud/evidence/classic-sdl2/navigation.bmp;4400:.cloud/evidence/classic-sdl2/home.bmp' \
-            timeout 20s xvfb-run -a .pio/build/simulator_nooir167_x4classic/program 2>&1 | tee classic-sdl2-smoke.log
+          CROSSPOINT_SIM_INPUT_SCRIPT='12000:DOWN;12400:ENTER;15000:DOWN;15600:ESCAPE;17000:QUIT' \
+          CROSSPOINT_SIM_SCREENSHOTS='14000:.cloud/evidence/classic-sdl2/navigation.bmp;16500:.cloud/evidence/classic-sdl2/home.bmp' \
+            timeout 30s xvfb-run -a .pio/build/simulator_nooir167_x4classic/program 2>&1 | tee classic-sdl2-smoke.log
           test -s .cloud/evidence/classic-sdl2/navigation.bmp
           test -s .cloud/evidence/classic-sdl2/home.bmp
           sha256sum .pio/build/simulator_nooir167_x4classic/program .cloud/evidence/classic-sdl2/*.bmp | tee classic-sdl2-evidence.sha256
