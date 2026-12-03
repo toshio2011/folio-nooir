@@ -2,6 +2,20 @@
 
 Use one **private** GitHub repository with Git LFS for large, generated Nooir artifacts. Keep source, architecture records, manifests, checksums, validation summaries and recovery instructions in the reviewed source repositories. Keep BIN/ELF files, emulator images, screenshots, large logs, linker maps and evidence bundles in the archive. Do not put experimental firmware in ordinary source history or create a public firmware release.
 
+## Pro native CFF Reader multi-book long-session — 2026-12-03
+
+- Runner commit `c3bb4b9b61f1f669c28f635d3b065aa63a494f4d`; runner SHA-256 `494324d9e92c420af199e761793fe2b5e8c7bc6c5805efbb297a27bc2e86341a`.
+- One Pro firmware-QEMU process passed 7 Reader entries/exits, 8 page turns, font-size reflow, and three repeated switches between two distinct EPUB paths. Both book paths persisted in Recent Books. Internal heap and largest block plateaued after the first teardown; the bounded 64-slot CFF cache showed at most 53 occupied slots and zero eviction. Full measurements and limitations are in `docs/validation/S3_NATIVE_FONT_LONG_SESSION_2026-12-03.md`.
+- Payload `folio-nooir/s3/validation/2026-12-03-pro-native-font-multibook/evidence.zip`: 275,914 bytes, SHA-256 `5c501d768c7da87f045410bd774e9773b0f3249ea700a8c85c44b191e3cf9b6b`. Archive payload commit `073b2f294cd9f0f97221c46af6e8479847abfe49`, LFS retrieval record/index commit `994de4754530a29b9c00edeebc81b374d6f0bd40`. A fresh shallow clone fetched the LFS object, verified `evidence.sha256`, passed `unzip -t`, and checked all 54 embedded hashes. The previous one-book bundle below remains unchanged.
+
+## Pro native CFF Reader long-session baseline — 2026-12-03
+
+- Runner source branch commit `f274fa1cdd0f2351388087627336eef2a419ae93`; runner SHA-256 `70458316cfa246c8f97d0e46b22ae73c0a75bade9a888204caf835a759f911e9`.
+- Firmware is the separately preserved `2756113f` Pro CFF candidate: BIN SHA-256 `7ddc45a963e09f5c663fe0f262fb418ada0ddfeee927abee9cd4d670b9bffa08`, ELF SHA-256 `7a0dcbd97c3c8a61d04f70c10218b5b65917aad348c0a3e715d2179d7a2b7445`. SDK pins remain `958720659ea289ae325e83db20049d0ea844800d` and `4d01f71ec5f322987cad4a309684ae2f6f6dc047`.
+- Single long-lived firmware-QEMU process: four Reader entries and teardowns, five page turns, 16→18 pt UI font change and page reflow. Internal free/largest heap returned to 198,324/147,444 B for all four teardowns; session minimum free internal heap 168,900 B. PSRAM free recovered to 7,670,028 B after Reader exit; minimum was 7,189,724 B. Five 64-slot/65,536 B CFF cache teardown reports had 25–53 occupied slots and zero evictions.
+- No monotonic leak was observed in this one-book workload. It does not test distinct-book switching, cache saturation, physical PSRAM, Classic, sleep/USB or peripheral coexistence. Details: `docs/validation/S3_NATIVE_FONT_LONG_SESSION_2026-12-03.md`.
+- Private archive payload `folio-nooir/s3/validation/2026-12-03-pro-native-font-long-session/evidence.zip`: 106,232 bytes, SHA-256/LFS OID `5feffcfaf8e92800469b58669c8847d25837f4e813e3c93def635fe81e0870a1`. Mandatory LFS staged-pointer verification passed. Fresh clone at archive commit `6128450fef1c2b46765d1b810c12734e456d8733` retrieved the object, verified the outer SHA-256, passed `unzip -t`, and checked all 27 embedded file hashes.
+
 ## Archive organization
 
 Repository: [toshio2011/nooir-artifact-archive](https://github.com/toshio2011/nooir-artifact-archive) (private; verified accessible 2026-12-03). The root `README.md`, `ARCHIVE_POLICY.md` and `ARTIFACT_INDEX.md` define the shared layout and contribution rules. Workstream roots are `folio-nooir/{c3,s3,cross-device}`, `mihonnooir/{android,windows,backend}` and `nooir-web-emulator`. Add dated immutable checkpoint directories under the owning workstream and update the central index. Preserve previous commits; do not force-push or replace an earlier candidate. Use Git LFS for large bundles and avoid storing byte-identical images twice.
