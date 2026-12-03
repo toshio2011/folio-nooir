@@ -168,27 +168,26 @@ assert_ocr_text() {
 }
 
 select_library_fixture() {
-  local format="$1" expected_id="$2" attempt stage text_file selected
-  # The Recent shelf reorders itself after a book is opened, and the Library
-  # preserves selection across returns. Read the selected book's detail title
-  # from the top card and walk until the requested synthetic fixture is active;
-  # fixed row offsets and repeated Up presses are not stable across re-sorts.
+  local format="$1" expected_row="$2" attempt stage screenshot selected
+  # The Library preserves its selected row across Reader returns, while detail
+  # metadata can refer to the last opened book. Read the focused-row pattern
+  # directly from the blank right gutter instead of inferring it from OCR text.
   for ((attempt = 0; attempt < 6; ++attempt)); do
     stage="library_selection_${format}_${attempt}"
     capture "$stage"
-    text_file="$OUTPUT_DIR/$PROFILE-$stage.txt"
-    selected="$(sed -n '3s/^[[:space:]]*\([0-9][0-9]\).*/\1/p' "$text_file")"
-    if [[ "$selected" == "$expected_id" ]]; then
+    screenshot="$OUTPUT_DIR/$PROFILE-$stage.png"
+    selected="$("${PYTHON:-python}" "$ROOT/scripts/cloud/detect_simulator_library_selection.py" "$screenshot")"
+    if [[ "$selected" == "$expected_row" ]]; then
       printf 'PASS Library selected fixture %s (%s) after %s Down events\n' \
-        "$format" "$expected_id" "$attempt" >> "$ASSERTIONS"
+        "$format" "$expected_row" "$attempt" >> "$ASSERTIONS"
       return 0
     fi
     if (( attempt < 5 )); then
       press Down "library_find_${format}_$((attempt + 1))"
     fi
   done
-  echo "Could not select synthetic $format fixture (expected detail title id $expected_id)." >&2
-  tail -n 12 "$text_file" >&2
+  echo "Could not select synthetic $format fixture (expected Library row $expected_row)." >&2
+  echo "Last selection signal: $selected" >&2
   exit 1
 }
 
@@ -248,7 +247,6 @@ capture library_previous
 assert_changed library_next library_previous
 
 formats=(EPUB TXT CBZ XTC XTCH)
-fixture_ids=(01 02 03 04 05)
 for index in "${!formats[@]}"; do
   format="${formats[$index]}"
   if (( index > 0 )); then
@@ -258,7 +256,7 @@ for index in "${!formats[@]}"; do
     sleep 0.7
     capture "library_before_$format"
   fi
-  select_library_fixture "$format" "${fixture_ids[$index]}"
+  select_library_fixture "$format" "$((index + 1))"
   press Return "open_$format"
   sleep 1.4
   capture "reader_${format}_page1"
