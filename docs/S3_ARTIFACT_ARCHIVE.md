@@ -47,7 +47,7 @@ This recovery was performed on 2026-12-03 from a fresh repository checkout: Git 
 
 - Source branch: `codex/nooir-crosspoint-hardware-foundation-feasibility-20261127`; source commit `9913b482a0511824982c3930e3839a54321b073f`.
 - GitHub Actions run: `47029144961`, all jobs passed. CTest built 200 targets and passed 725/725 checks. Classic SDL2 compiled `simulator_nooir167_x4classic`, ran scripted button/menu smoke, and saved two screenshots.
-- Private archive commit: `c3fc02586ed1af43f7a6d163358c133a337bb360`. Payload: `folio-nooir/s3/validation/2026-12-03-actions-47029144961/evidence.zip`, 131,929 bytes, SHA-256/LFS OID `33920c4b6b91f2e2afcf651cb491ba2f0715098a1c83c2173649ecb7369a2e3c`.
+- Private archive index commit: `a0b73acc4289482c3d02e2b6c2052bf99e143d1a` (runner and SDK provenance recorded there). Payload: `folio-nooir/s3/validation/2026-12-03-actions-47029144961/evidence.zip`, 131,929 bytes, SHA-256/LFS OID `33920c4b6b91f2e2afcf651cb491ba2f0715098a1c83c2173649ecb7369a2e3c`.
 - A fresh clone at the archive commit ran `git lfs install --local` and `git lfs pull`; both this payload and the checkpoint bundle passed sidecar SHA-256, `unzip -t`, and all embedded checksums (10 validation files, 61 checkpoint files, 16 CFF files).
 - The evidence ZIP contains sanitized logs, CTest cost data, screenshots and embedded checksums. The menu screenshot is a Classic host simulator smoke; this does not claim book reading, format parity, firmware emulation, persistence/restart, visual-diff or physical validation.
 

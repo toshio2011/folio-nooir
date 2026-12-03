@@ -2,7 +2,7 @@
 
 ## Current reproducible checkpoint
 
-The active S3 source branch is `codex/nooir-crosspoint-hardware-foundation-feasibility-20261127`. Exact firmware baseline: `2756113f2ebd9e8c05cf33e817655f1883fa338f`; S3-only CFF profile change: `e0f24c22fdf4ce9199f43bb400f16065dac80909`. Baseline pairs and separate CFF candidates are inventoried in [`S3_ARTIFACT_ARCHIVE.md`](S3_ARTIFACT_ARCHIVE.md) and durably stored in the private Git LFS repository `toshio2011/nooir-artifact-archive`. The 183,887,976-byte bundle SHA-256 is `329b7c9f9bdc3be66b9ec7538f907d810c3c9cbe40bc158831e42be759b93e55`; fresh-checkout LFS retrieval, ZIP integrity, and all 77 embedded SHA-256 entries were verified 2026-12-03. Do not upload firmware to the public source repository or treat workspace presence as durable storage.
+The active S3 source branch is `codex/nooir-crosspoint-hardware-foundation-feasibility-20261127`. Current reviewed Cloud handoff commit: `2d1516db9c052af68b691d742a15cc5da0591945` (the user-designated published starting checkpoint was `7d305b2f8a302a210f4b93c312caaf9b94efcb8e`). Exact firmware baseline: `2756113f2ebd9e8c05cf33e817655f1883fa338f`; S3-only CFF profile change: `e0f24c22fdf4ce9199f43bb400f16065dac80909`. Baseline pairs and separate CFF candidates are inventoried in [`S3_ARTIFACT_ARCHIVE.md`](S3_ARTIFACT_ARCHIVE.md) and durably stored in the private Git LFS repository `toshio2011/nooir-artifact-archive`. The 183,887,976-byte bundle SHA-256 is `329b7c9f9bdc3be66b9ec7538f907d810c3c9cbe40bc158831e42be759b93e55`; fresh-checkout LFS retrieval, ZIP integrity, and all 77 embedded SHA-256 entries were verified 2026-12-03. Do not upload firmware to the public source repository or treat workspace presence as durable storage.
 
 Python 3.12.14, pioarduino 6.2.0.post1, semantic-version 2.10.0, SDK gitlinks `958720659ea289ae325e83db20049d0ea844800d` and `4d01f71ec5f322987cad4a309684ae2f6f6dc047` are the inputs for the recorded S3 pairs. The current task's published network policy is unrestricted and enforced; TLS verification is enabled using the system CA trust store. The saved configuration draft still requires review/publication and is not active configuration. This Cloud image does not have root/sudo, CMake or SDL2 development headers; use GitHub Actions for CTest and Classic SDL2 coverage until these dependencies are available.
 
@@ -12,7 +12,7 @@ This document is the Linux build and restart guide for the isolated S3 workstrea
 
 - Repository: https://github.com/toshio2011/folio-nooir
 - Development branch: codex/nooir-crosspoint-hardware-foundation-feasibility-20261127
-- Check out the exact checkpoint commit reported with this handoff; do not use a later branch tip if new commits have appeared.
+- Check out the exact Cloud handoff commit `2d1516db9c052af68b691d742a15cc5da0591945` when reproducing this documented environment; record a new immutable source pin for later work rather than silently substituting a branch tip.
 - Previous root commit before this publication: a813188726288d2efb28e78e099cd5c49eae55aa
 - The parent repository pins the S3 SDK as a gitlink. Do not advance the submodule to its branch tip.
 - Base SDK gitlink: 958720659ea289ae325e83db20049d0ea844800d.
