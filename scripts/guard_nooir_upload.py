@@ -9,6 +9,7 @@ FORBIDDEN_TARGETS = {
     "erase",
     "erase_flash",
     "eraseall",
+    "program",
     "flash",
     "write_flash",
 }

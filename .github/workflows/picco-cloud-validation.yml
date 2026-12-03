@@ -38,6 +38,9 @@ jobs:
           python -m pip install --disable-pip-version-check pioarduino==6.2.0.post1 semantic-version==2.10.0
           python -m pip check
           git submodule status
+      - name: Check artifact identity and write guards
+        if: matrix.kind == 'firmware'
+        run: python -m unittest discover -s test/python -p test_firmware_artifacts.py
       - name: Build profile
         run: |
           set -o pipefail
@@ -62,6 +65,7 @@ jobs:
           export CROSSPOINT_SIM_SCREENSHOTS='4200:picco-home.bmp'
           timeout 20s xvfb-run -a ".pio/build/$PROFILE/program" 2>&1 | tee picco-sdl2.log
           test -s picco-home.bmp
+          grep -F 'Entering activity: Home' picco-sdl2.log
       - name: Preserve validation logs
         if: always()
         uses: actions/upload-artifact@v6
