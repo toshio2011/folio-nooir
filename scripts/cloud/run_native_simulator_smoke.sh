@@ -129,7 +129,8 @@ assert_changed() {
   printf 'PASS screen changed: %s -> %s (%s pixels)\n' "$before" "$after" "$metric" >> "$ASSERTIONS"
 }
 assert_reader_text() {
-  local stage="$1" format="$2" text_file="$OUTPUT_DIR/$PROFILE-$stage.txt" normalized
+  local stage="$1" format="$2" text_file normalized
+  text_file="$OUTPUT_DIR/$PROFILE-$stage.txt"
   normalized="$(tr -cd '[:alnum:]' < "$text_file" | tr '[:lower:]' '[:upper:]')"
   if [[ "$normalized" != *"CLOUDSMOKE"* ]]; then
     echo "OCR did not find the synthetic $format reader marker in $stage." >&2
@@ -153,7 +154,8 @@ assert_reader_text() {
 }
 
 assert_ocr_text() {
-  local stage="$1" needle="$2" text_file="$OUTPUT_DIR/$PROFILE-$stage.txt" normalized
+  local stage="$1" needle="$2" text_file normalized
+  text_file="$OUTPUT_DIR/$PROFILE-$stage.txt"
   normalized="$(tr -cd '[:alnum:]' < "$text_file" | tr '[:lower:]' '[:upper:]')"
   if [[ "$normalized" != *"$needle"* ]]; then
     echo "OCR did not find '$needle' in $stage." >&2
