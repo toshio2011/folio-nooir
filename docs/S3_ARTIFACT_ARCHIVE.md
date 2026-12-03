@@ -43,6 +43,14 @@ The package sidecars retain `NOOIR_DISABLE_FIRMWARE_FLASHING=1`, `NOOIR_EXPERIME
 
 This recovery was performed on 2026-12-03 from a fresh repository checkout: Git LFS delivered the 183,887,976-byte object; outer SHA-256 matched, `unzip -t` passed, and all 61 exact-checkpoint entries plus all 16 CFF entries matched their embedded SHA-256 manifests. The archive index records the private object path and verification outcome. A metadata-only clone is not considered a successful recovery test.
 
+## Durable Actions validation evidence — 2026-12-03
+
+- Source branch: `codex/nooir-crosspoint-hardware-foundation-feasibility-20261127`; source commit `9913b482a0511824982c3930e3839a54321b073f`.
+- GitHub Actions run: `47029144961`, all jobs passed. CTest built 200 targets and passed 725/725 checks. Classic SDL2 compiled `simulator_nooir167_x4classic`, ran scripted button/menu smoke, and saved two screenshots.
+- Private archive commit: `c3fc02586ed1af43f7a6d163358c133a337bb360`. Payload: `folio-nooir/s3/validation/2026-12-03-actions-47029144961/evidence.zip`, 131,929 bytes, SHA-256/LFS OID `33920c4b6b91f2e2afcf651cb491ba2f0715098a1c83c2173649ecb7369a2e3c`.
+- A fresh clone at the archive commit ran `git lfs install --local` and `git lfs pull`; both this payload and the checkpoint bundle passed sidecar SHA-256, `unzip -t`, and all embedded checksums (10 validation files, 61 checkpoint files, 16 CFF files).
+- The evidence ZIP contains sanitized logs, CTest cost data, screenshots and embedded checksums. The menu screenshot is a Classic host simulator smoke; this does not claim book reading, format parity, firmware emulation, persistence/restart, visual-diff or physical validation.
+
 ## Future milestone retention
 
 For every meaningful firmware milestone, create a dated directory with paired BIN/ELF, SHA-256 list, sanitized source/toolchain/SDK provenance, build and regression evidence, memory report and maps, emulator/simulator evidence, known limitations and firmware-write safeguard state. Validate the bundle before upload; review privacy and ensure no credentials, signing keys, personal paths or private user data. Use Git LFS and add only one copy of byte-identical artifacts. Update the central archive index and this source branch's artifact record with archive commit, LFS object SHA-256/OID, object path and recovery test. Monitor Git LFS storage/bandwidth; never prune historical checkpoints without the repository owner's explicit decision.
