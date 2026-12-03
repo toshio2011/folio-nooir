@@ -19,9 +19,34 @@ def load_module(name: str, path: Path):
 
 exporter = load_module("nooir_experimental_exporter", ROOT / "scripts" / "export_experimental_firmware.py")
 upload_guard = load_module("nooir_upload_guard", ROOT / "scripts" / "guard_nooir_upload.py")
+firmware_output = load_module("nooir_firmware_output", ROOT / "scripts" / "firmware_output.py")
 
 
 class FirmwareArtifactTests(unittest.TestCase):
+    def test_firmware_output_preserves_legacy_path_and_exact_override(self):
+        self.assertEqual(
+            firmware_output.firmware_destination(ROOT, "default"),
+            ROOT / "artifacts" / "firmware.bin",
+        )
+        self.assertEqual(
+            firmware_output.firmware_destination(ROOT, "default", exact_output="~/firmware.bin"),
+            Path("~/firmware.bin").expanduser(),
+        )
+
+    def test_firmware_output_dir_isolated_by_profile_and_rejects_path_traversal(self):
+        output_dir = "/tmp/nooir-artifacts"
+        self.assertEqual(
+            firmware_output.firmware_destination(ROOT, "default", output_dir=output_dir),
+            Path(output_dir) / "default" / "firmware.bin",
+        )
+        self.assertEqual(
+            firmware_output.firmware_destination(ROOT, "sticky", output_dir=output_dir),
+            Path(output_dir) / "sticky" / "firmware.bin",
+        )
+        for profile in ("../default", "..", ""):
+            with self.subTest(profile=profile), self.assertRaisesRegex(ValueError, "Unsafe PlatformIO"):
+                firmware_output.firmware_destination(ROOT, profile, output_dir=output_dir)
+
     def test_both_targets_use_original_unchanged_app_slot_bound(self):
         before = (ROOT / "partitions.csv").read_bytes()
         for device in ("X4PRO", "X4CLASSIC"):

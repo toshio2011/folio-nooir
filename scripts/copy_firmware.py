@@ -3,9 +3,12 @@
 from pathlib import Path
 import os
 import shutil
+import sys
 
 
 Import("env")  # noqa: F821  -- provided by PlatformIO at script load
+sys.path.insert(0, str(Path(env.subst("$PROJECT_DIR")) / "scripts"))  # noqa: F821
+from firmware_output import firmware_destination
 
 
 def copy_firmware(source, target, env):  # noqa: F811, ARG001
@@ -16,13 +19,12 @@ def copy_firmware(source, target, env):  # noqa: F811, ARG001
     if not source_path.exists() and source:
         candidate = source[0] if isinstance(source, (list, tuple)) else source
         source_path = Path(str(candidate))
-    configured_output = os.environ.get("NOOIR_FIRMWARE_OUTPUT")
-    if configured_output:
-        destination = Path(configured_output).expanduser()
-    else:
-        project_dir = Path(env.subst("$PROJECT_DIR"))
-        artifacts_dir = project_dir / "artifacts"
-        destination = artifacts_dir / "firmware.bin"
+    destination = firmware_destination(
+        project_dir=Path(env.subst("$PROJECT_DIR")),
+        profile=env.subst("$PIOENV"),
+        exact_output=os.environ.get("NOOIR_FIRMWARE_OUTPUT"),
+        output_dir=os.environ.get("NOOIR_FIRMWARE_OUTPUT_DIR"),
+    )
     if destination.exists():
         raise RuntimeError(f"Refusing to overwrite existing firmware artifact: {destination}")
     destination.parent.mkdir(parents=True, exist_ok=True)
