@@ -64,7 +64,7 @@ def sanitize_log(data: bytes, name: str) -> str:
     text = WINDOWS_USER_PATH.sub("<BUILD_PATH_REDACTED>", text)
     if PRIVATE_TOKEN.search(text) or PRIVATE_KEY.search(text):
         raise ValueError(f"Refusing to retain credential or key material in {name}")
-    if re.search(r"/(?:home|Users)/(?!(?:runner|runner-admin)(?:/|\b))[A-Za-z0-9._-]+", text):
+    if re.search(r"(?<![A-Za-z0-9._/-])/(?:home|Users)/(?!(?:runner|runner-admin)(?:/|\b))[A-Za-z0-9._-]+", text):
         raise ValueError(f"Refusing to retain an unredacted personal home path in {name}")
     return text
 
