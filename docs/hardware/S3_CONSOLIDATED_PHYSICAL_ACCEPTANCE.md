@@ -1,0 +1,54 @@
+# X4 Pro and X4 Classic physical acceptance checklist
+
+This is a deferred acceptance plan for a sufficiently integrated S3 candidate. Host simulation and firmware QEMU do not satisfy any physical item below. No device has been flashed as part of this work. Firmware installation, OTA, SD update and recovery-write trials require separate authorization and independently reviewed safeguards.
+
+## Candidate and safety preflight
+
+- [ ] Identify the exact retail model, board revision, display/controller revision, storage and battery condition for each device.
+- [ ] Match firmware package identity, embedded target marker, chip family, partition-layout hash and app-slot bound to that device; reject unknown or mismatched identity.
+- [ ] Verify the candidate source commit, SDK gitlinks, build tools, BIN/ELF SHA-256, artifact sidecars, LFS recovery and regression evidence from a fresh Cloud checkout.
+- [ ] Confirm OTA and SD firmware-write guards are enabled. Do not install or select a generic C3 `firmware.bin` on either S3 device.
+- [ ] Record independent full-device backup and recovery availability before any separately approved write test.
+- [ ] Check battery/charger state and use a stable power source; stop if device telemetry is stale or power state is uncertain.
+
+## Display and reader
+
+- [ ] Cold boot and repeated warm boot; verify display initialization, orientation, contrast, partial/full refresh and ghosting recovery.
+- [ ] Open EPUB, TXT, XTC, XTCH and CBZ; turn pages forward/backward, change books, exit/reopen, and verify persisted reading position.
+- [ ] Compare page content and layout against reviewed emulator/host screenshots for the same fixture and settings.
+- [ ] Pro: validate GT911 tap/swipe coordinates, top-edge Reader menu, sliders, contextual actions, Reader drawers and lighting controls.
+- [ ] Pro: measure frontlight and warm-light adjustment, sleep/wake behavior, touch after wake, refresh quality and power draw.
+- [ ] Classic: validate every physical button, long press, repeat, menu/back/confirm behavior, and preservation of button-only navigation.
+- [ ] Classic: measure tilt-page-turn sensor orientation, thresholds, false-trigger rate, sleep/wake and battery cost.
+
+## Native typography and resource lifetime
+
+- [ ] Discover, select and render installed TTF and static OTF/CFF families in Reader; confirm size changes at each supported point size and layout reflow.
+- [ ] Validate publisher-embedded EPUB fonts, per-book preference application/persistence, family fallback, Unicode glyph ranges and missing-glyph fallback.
+- [ ] Test malformed, oversized and unsupported fonts; confirm safe fallback, no hang/crash, no corrupted settings, and continued `.cpfont` compatibility.
+- [ ] Check native UI font fallback and C3 cpfont behavior in menus, Reader settings, dialogs and sleep screens.
+- [ ] Compare Dark Mode and Text Darkness rendering for built-in, TTF and CFF fonts; check single-pass antialiasing, cache hits, saturation, eviction and redraw.
+- [ ] Repeat Reader open/close, family/size changes, standby/wake and storage ownership transfers; inspect internal heap, largest block, PSRAM, cache reclamation and page-turn latency.
+- [ ] Pro: verify font resources and glyph caches are quiesced/released across USB MSC ownership changes and restored on return.
+- [ ] Classic: verify font access and cleanup across USB MSC and SD card removal/reinsertion.
+
+## Storage, radios and coexistence
+
+- [ ] Measure SDMMC directory scans, EPUB open, page reads, font discovery, removal/reinsert and error recovery using representative libraries.
+- [ ] Pro: validate BLE HID lifecycle, Wi-Fi and Nearby transfer while preserving touch, rendering and storage responsiveness.
+- [ ] Classic: validate BLE/Wi-Fi/Nearby only where its board/profile supports them; verify button input and Reader responsiveness throughout.
+- [ ] Exercise USB connection/disconnection, charge indication, storage ownership and wake transitions without changing user data unexpectedly.
+- [ ] Repeat book reading while radios/storage activity is active; record heap, largest block, PSRAM, stalls, watchdogs, resets and battery impact.
+
+## Power, update compatibility and recovery gates
+
+- [ ] Measure idle, reading, refresh, radio, frontlight (Pro), tilt sensing (Classic), sleep and wake current with a calibrated meter.
+- [ ] Confirm sleep entry, wake source, display restoration, Reader position and peripheral resource release over repeated cycles.
+- [ ] Before any future update-write authorization, review the C3-owned signed manifest contract and test Pro/Classic package selection with a non-writing mock; reject generic C3 and wrong-model assets.
+- [ ] Verify exact partition compatibility, image integrity/authenticity, low-battery rejection, interrupted download behavior and active-slot preservation with mocked writes.
+- [ ] Confirm bootloader rollback configuration and first-boot health confirmation before enabling any S3 update path; verify failure returns to the prior bootable slot.
+- [ ] Test recovery only under a separately reviewed and explicitly authorized procedure; record a device-specific recovery route and preserve the original backup.
+
+## Sign-off record
+
+For each model, record the device/board revision, candidate package name and hashes, source/SDK provenance, test operator/date, fixture and settings hashes, raw sanitized logs, photos/screenshots, measured memory/timing/power values, failures and retest results. Keep emulator, host and physical evidence in separate sections. A failed or unmeasured item remains open; do not infer one device's result from the other.

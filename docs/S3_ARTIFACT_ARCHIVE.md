@@ -2,6 +2,24 @@
 
 Use one **private** GitHub repository with Git LFS for large, generated Nooir artifacts. Keep source, architecture records, manifests, checksums, validation summaries and recovery instructions in the reviewed source repositories. Keep BIN/ELF files, emulator images, screenshots, large logs, linker maps and evidence bundles in the archive. Do not put experimental firmware in ordinary source history or create a public firmware release.
 
+## Pro native CFF glyph-cache saturation — 2026-12-03
+
+- Documentation checkout `f6526398ded1a61504f444e6be38075dd563e331`; firmware remains the preserved Pro CFF candidate from `2756113f2ebd9e8c05cf33e817655f1883fa338f`. No new BIN/ELF was built or written.
+- One X4 Pro firmware-QEMU guest rendered seven pages/six turns from a deterministic 12-chapter Latin-1 EPUB. The 64-slot/65,536 B cache reached capacity and reported 2,326 evictions; no unavailable glyph was logged for the selected supported codepoints. Internal heap recovered from 188,548 B active to 198,416 B after Reader exit; largest block recovered from 142,952 B to 143,236 B. This is emulator evidence for this fixture only.
+- Evidence payload: `folio-nooir/s3/validation/2026-12-03-pro-qemu-native-font-cache-stress/evidence.zip`, 188,629 bytes, SHA-256/LFS OID `cd8a03f0744e7acb6d13a56964fd04efab67383e3e59ba013018e61e77bd70e4`. Payload commit `0678a9ca48977d13f7d30a3ffec37385afc90461`; recovery/index commit `90f88339679602a9d4e8f34cb2a087ce6a2471e9`.
+- The mandatory LFS staging verifier confirmed the canonical pointer, object hash and payload size. A separate depth-one clone retrieved the LFS object; the sidecar SHA, ZIP integrity and all 21 embedded file hashes passed. The bundle contains the runner/generator, deterministic EPUB/font fixtures, sanitized logs, heap snapshots, screenshot and report. It excludes the disposable 2,050 MiB SD image and firmware files already archived elsewhere.
+- A broader 814-codepoint exploratory font trial only covered 645 glyphs in the selected face and emitted 401 missing-glyph reports; it is recorded as a diagnostic, not a fallback pass. Long-duration leak/fragmentation, embedded EPUB fonts, and physical memory remain open.
+
+See [`S3_PRO_QEMU_NATIVE_FONT_CACHE_STRESS_2026-12-03.md`](validation/S3_PRO_QEMU_NATIVE_FONT_CACHE_STRESS_2026-12-03.md) for measurements and future test scope.
+
+## Pro native CFF 17-entry session, Classic QEMU probe and TTF selection diagnostic — 2026-12-03
+
+- Source/documentation checkout `f6526398ded1a61504f444e6be38075dd563e331`; preserved Pro and Classic CFF firmware candidates originate from `2756113f2ebd9e8c05cf33e817655f1883fa338f`. Exact BIN/ELF pairs remain in their earlier checkpoint bundles; this archive payload does not duplicate them.
+- The Pro CFF firmware guest passed 17 Reader entries/teardowns, 18 page turns, two persisted EPUB paths, a 16→18 pt UI reflow and crash checks. Teardown heap stabilized at 197,752–198,320 B free / 147,444 B largest; minimum internal free was 168,492 B. The cache used 22–53 of 64 slots and had zero evictions, so saturation remains untested.
+- The Classic CFF candidate booted under the generic x4pro QEMU model and identified Classic, but the frame was uniform, panel refresh count was zero and no Classic input model was available. This is MCU/application boot compatibility only, not Classic display or Reader validation.
+- A separate TTF selection diagnostic loaded DejaVuSans and rendered from Reader. The older candidate then failed temp settings semantic validation and left the primary unchanged. This predates the integrated settings correction; current-source persistence is unresolved.
+- Private archive payload: `folio-nooir/s3/validation/2026-12-03-pro-native-font-17-entry-classic-qemu-probe/evidence.zip`, 391,649 bytes, SHA-256/LFS OID `8994129239c3507d5b80a9def3bd9d513b0559d55b958065b98427d9e2dcb1ec`. Payload commit `a7eaa9556c6a23dc231f5d42554bb9098e996769`; recovery/index commit `96c50ddc8a4f74c89acdfaf8b777c63fc793555f`. The mandatory staged-pointer verifier passed. A fresh shallow clone retrieved the LFS object, verified the outer hash, passed ZIP integrity, and checked all 94 embedded hashes. The bundle excludes disposable SD images and BIN/ELF files already stored in prior checkpoints.
+
 ## Pro native CFF Reader multi-book long-session — 2026-12-03
 
 - Runner commit `c3bb4b9b61f1f669c28f635d3b065aa63a494f4d`; runner SHA-256 `494324d9e92c420af199e761793fe2b5e8c7bc6c5805efbb297a27bc2e86341a`.
