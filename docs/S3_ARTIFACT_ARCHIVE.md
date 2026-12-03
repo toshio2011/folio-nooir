@@ -63,7 +63,7 @@ This recovery was performed on 2026-12-03 from a fresh repository checkout: Git 
 
 ## Picco CBZ touch follow-on checkpoint — 2026-12-03
 
-- Source branch: `codex/nooir-picco-foundation-20261203`; firmware source commit `0fd524b0af5088b521553471f36013959182c533`. The documentation follow-up is `309f78740b914ed8af192e6058a303566eb196bc`.
+- Source branch: `codex/nooir-picco-foundation-20261203`; firmware source commit `0fd524b0af5088b521553471f36013959182c533`. Source validation and archive records are in commits `309f78740b914ed8af192e6058a303566eb196bc` and `6a2b0736505652ab9d8cea36d4b82a499209c8f0`; later documentation changes do not alter this firmware build.
 - Private archive path: `folio-nooir/s3/checkpoints/2026-12-03-cbz-touch-0fd524b0/bundle.zip`.
 - Archive branch commit: `d05bdc703e6d0155e6c01cc4de269fcd8f62d82b`; LFS object SHA-256/OID `c275a6467f2eb49a09092486735ad7d6b6bd0b0bc30919b8391881cc9ebe2f49`, 43,921,143 bytes.
 - The bundle contains the paired Picco BIN/ELF, experimental app-only manifest, pinned toolchain/SDK provenance, all-five-format SDL2 report/captures, exact-commit QEMU boot/heap evidence, and same-source-delta Reader timing evidence. It excludes the sparse SD image.
