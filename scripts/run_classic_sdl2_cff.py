@@ -102,8 +102,11 @@ def main() -> int:
     if "Found family: OpenDyslexic" not in logs["cff"] or "Loaded scalable family=OpenDyslexic" not in logs["cff"]:
         excerpt = "\n".join(logs["cff"].splitlines()[-80:])
         raise RuntimeError("Classic Reader did not discover and load the selected static OTF/CFF family.\n" + excerpt)
-    builtin_hash = runs["builtin"]["screenshots_sha256"]["builtin-first.bmp"]
-    cff_hash = runs["cff"]["screenshots_sha256"]["cff-first.bmp"]
+    # The first EPUB page is its cover, so it intentionally contains no body
+    # text and can be pixel-identical across font families. Compare the next
+    # page, which contains Reader text rendered by the selected font.
+    builtin_hash = runs["builtin"]["screenshots_sha256"]["builtin-turned.bmp"]
+    cff_hash = runs["cff"]["screenshots_sha256"]["cff-turned.bmp"]
     if builtin_hash == cff_hash:
         raise RuntimeError("CFF-selected Reader rendering is pixel-identical to built-in font output")
     report = {
