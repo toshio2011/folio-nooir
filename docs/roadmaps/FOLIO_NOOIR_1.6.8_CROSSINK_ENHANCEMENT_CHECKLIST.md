@@ -172,3 +172,8 @@ GitHub Actions run 46830088071 stopped at CMake configuration because four host 
 ### Cloud build finding — 2026-12-02
 
 Run 46830534578 configured successfully and compiled 118 of 261 host build steps before the web-stability test failed on missing generated I18nKeys.h. No CTest cases ran; the firmware job was skipped. Root CMake now invokes the repository translation generator into the build tree and shares that include directory with host targets. The next branch push will verify this clean-checkout path. Existing firmware candidates are unaffected. Run: https://github.com/toshio2011/folio-nooir/actions/runs/46830534578
+
+
+### Shared UI Dark Mode follow-up — 2026-12-04
+
+Commit `93a9c136` adds a persisted Display setting for application UI inversion and applies it centrally at activity render boundaries. Reader pages keep their independent per-book Dark Mode; Sleep artwork keeps its separate palette. A focused policy smoke check and `git diff --check` passed. This Cloud task has no CMake executable, so the registered host test, full regression, C3 compile and SDL2 build remain pending Actions run `47283177435` / simulator run `47283177497`. Menu appearance and partial-refresh behavior remain for consolidated acceptance.
