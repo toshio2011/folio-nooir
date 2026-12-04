@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-"""Generate a deterministic, large EPUB for native glyph-cache stress runs.
+"""Generate deterministic EPUBs for native glyph-cache and coverage runs.
 
-The first chapter contains a broad Latin Extended, Greek and Cyrillic glyph
-sequence. Later chapters repeat those ranges in varied order to provide many
-page turns in one Reader session. The fixture embeds no font; stage the
-separately licensed test font under the firmware's SD font directory.
+The first chapter contains the selected Unicode range, and later chapters
+repeat it in varied order. The fixture embeds no font; stage the separately
+licensed test font under the firmware's SD font directory.
 """
 
 from __future__ import annotations
@@ -22,6 +21,7 @@ SCRIPT_RANGES = {
     "latin": ((0x00A1, 0x0250),),
     "greek": ((0x0370, 0x0400),),
     "cyrillic": ((0x0400, 0x0500),),
+    "arabic": ((0x0600, 0x0700),),
     "all": ((0x00A1, 0x0250), (0x0370, 0x0400), (0x0400, 0x0500)),
 }
 

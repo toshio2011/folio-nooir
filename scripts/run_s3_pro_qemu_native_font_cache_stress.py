@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run a bounded Latin-1 glyph-cache saturation probe in Pro firmware QEMU.
+"""Run a bounded glyph-cache saturation and fallback probe in Pro firmware QEMU.
 
 Uses the preserved Pro CFF candidate and a generated EPUB fixture. It verifies
 candidate identity, creates disposable SD/XDG state and never builds or writes
@@ -20,7 +20,7 @@ import subprocess
 import sys
 
 from qemu_xdg import configure as configure_qemu_xdg
-from generate_s3_native_font_stress_epub import build as build_stress_epub
+from generate_s3_native_font_stress_epub import SCRIPT_RANGES, build as build_stress_epub
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -58,6 +58,7 @@ def main() -> int:
     parser.add_argument("--firmware-source-commit", default=FIRMWARE_SOURCE)
     parser.add_argument("--firmware-bin-sha256", default=BIN_SHA256)
     parser.add_argument("--firmware-elf-sha256", default=ELF_SHA256)
+    parser.add_argument("--script-set", choices=sorted(SCRIPT_RANGES), default="latin1")
     args = parser.parse_args()
     qemu, build = args.qemu.resolve(), args.build_dir.resolve()
     for required in (qemu, build / "firmware.bin", build / "firmware.elf", FONT, SETTINGS):
@@ -82,7 +83,7 @@ def main() -> int:
     env.update(configure_qemu_xdg(ROOT))
     card = out / "disposable-card.img"
     book = out / "glyph-stress-latin1.epub"
-    fixture = build_stress_epub(book, chapter_count=12, glyph_repetitions=96, script_set="latin1")
+    fixture = build_stress_epub(book, chapter_count=12, glyph_repetitions=96, script_set=args.script_set)
 
     run([str(qemu), "sd", "new", "--size", "2050", str(card)], env, "card-create", out)
     run([str(qemu), "sd", "put", str(card), str(FONT), "--to", "/.fonts/OpenDyslexic"], env,
@@ -177,7 +178,7 @@ def main() -> int:
         "firmware_writes": "not performed",
         "guest_duration_s": end.get("duration_s"),
         "limitations": [
-            "Uses a single external SD font with a generated Latin-1 fixture; publisher-font discovery is not exercised.",
+            "Uses a single external SD font with a generated Unicode fixture; publisher-font discovery is not exercised.",
             "The fixture is external SD font rendering, not publisher-embedded EPUB font discovery.",
             "QEMU memory and timing are emulator observations, not physical PSRAM qualification or latency guarantees.",
             "This does not validate settings save/restart; the preserved older image logs a startup settings migration failure with the minimal test fixture.",
