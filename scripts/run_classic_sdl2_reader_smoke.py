@@ -117,8 +117,8 @@ def check_fixture(name: str, filename: str, activity: str, output: Path, program
             "4500:SWITCH_OFF;6500:TAP:0.16,0.04,150;8500:TAP:0.16,0.04,150;10000:ENTER;15000:DOWN;"
             "20000:TAP:0.80,0.50,150;27000:SWITCH_ON;31000:TAP:0.80,0.50,150;"
             "35000:SWIPE:0.50,0.55,0.50,0.98;37000:SWIPE:0.05,0.50,0.50,0.50;"
-            "39000:SWIPE:0.50,0.98,0.50,0.55;45000:ENTER;"
-            "51000:TAP:0.80,0.50,150;63000:SWIPE:0.50,0.98,0.50,0.55;70000:QUIT"
+            "39000:BACK;45000:ENTER;"
+            "51000:TAP:0.80,0.50,150;63000:BACK;70000:QUIT"
         )
         screenshot_script = f"14000:{first_page};18000:{next_page};23000:{touch_page};34000:{unlocked_page};36000:{frontlight_panel};56000:{reopened}"
     elif picco:
@@ -129,8 +129,8 @@ def check_fixture(name: str, filename: str, activity: str, output: Path, program
             "4500:SWITCH_OFF;6500:TAP:0.16,0.04,150;8500:TAP:0.16,0.04,150;10000:ENTER;15000:DOWN;"
             "20000:TAP:0.80,0.50,150;27000:SWITCH_ON;31000:TAP:0.80,0.50,150;"
             "35000:SWIPE:0.50,0.55,0.50,0.98;37000:SWIPE:0.05,0.50,0.50,0.50;"
-            "39000:SWIPE:0.50,0.98,0.50,0.55;45000:ENTER;"
-            "51000:TAP:0.80,0.50,150;63000:SWIPE:0.50,0.98,0.50,0.55;70000:QUIT"
+            "39000:BACK;45000:ENTER;"
+            "51000:TAP:0.80,0.50,150;63000:BACK;70000:QUIT"
         )
         screenshot_script = f"14000:{first_page};18000:{next_page};23000:{touch_page};34000:{unlocked_page};36000:{frontlight_panel};56000:{reopened}"
     else:
