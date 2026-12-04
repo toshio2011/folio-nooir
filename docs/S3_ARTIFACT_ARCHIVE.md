@@ -15,6 +15,12 @@ Use one **private** GitHub repository with Git LFS for large, generated Nooir ar
 - Payload commit `8fe00b0cf9b7c232d212fa3a0c3494a1174116c1`; fresh depth-one clone passed the outer checksum, ZIP integrity and all four embedded hashes. Updated archive index/recovery commit `60fedcaa76c63ee67f99fbdaa6aa3b0529451aa7`.
 - The localized Arabic UI run with selected OpenDyslexic CFF emitted no missing-glyph diagnostic. This only validates the existing Arabic-specific fallback route at Classic SDL2 host level.
 
+### Classic SDL2 malformed native UI font recovery
+
+- Supplemental payload `folio-nooir/s3/validation/2026-12-04-classic-native-ui-malformed-font/evidence.zip`: 15,715 bytes; LFS SHA-256/OID `19b6c0403602e262b7f8021c018d97fd693ddd405823da646b42266f6e61b00c`.
+- Payload commit `35bca88c556608f5b44e1ee376aef81b5c1c8cb9`; fresh clone passed sidecar, ZIP integrity and all five inner hashes. Archive index/recovery commit `ad864006b85bc4ebf8a7754b7c3bdf8a4605da04`.
+- The malformed native UI face was rejected; its invalid persisted selection was cleared after a verified settings write, and its home screenshot matched built-in UI. This is host-only UI fallback evidence, not malformed EPUB Reader font recovery.
+
 ## Classic SDL2 five-format, settings restart and static OTF/CFF — 2026-12-04
 
 - Source commit `e5eb282075ea709cd9f95b69f85618b9373b076b`, firmware source input `3faf4da184ea234276bcb5a8136676b8e16daa16`; GitHub Actions `47234768088` passed both jobs. CTest passed 732/732.

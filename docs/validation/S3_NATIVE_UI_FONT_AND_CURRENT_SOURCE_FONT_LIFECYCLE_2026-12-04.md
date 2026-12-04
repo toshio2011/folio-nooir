@@ -37,6 +37,8 @@ The bundle is stored in the private Git LFS archive at `folio-nooir/s3/checkpoin
 
 The Arabic fallback screenshot, report, sanitized log and runner copy are preserved separately at `folio-nooir/s3/validation/2026-12-04-classic-native-ui-arabic-fallback/evidence.zip`, 10,732 bytes, SHA-256/LFS OID `49fb02a957571be9221d760a8efa1bf8fbb6aeb95f1e724764b24988fe4b6360`. Fresh-clone recovery verified ZIP integrity and all four embedded hashes at payload commit `8fe00b0cf9b7c232d212fa3a0c3494a1174116c1`; archive index/recovery commit `60fedcaa76c63ee67f99fbdaa6aa3b0529451aa7`.
 
+The malformed UI font rejection, settings cleanup and built-in render comparison are separately archived at `folio-nooir/s3/validation/2026-12-04-classic-native-ui-malformed-font/evidence.zip`, 15,715 bytes, SHA-256/LFS OID `19b6c0403602e262b7f8021c018d97fd693ddd405823da646b42266f6e61b00c`. A fresh clone at payload commit `35bca88c556608f5b44e1ee376aef81b5c1c8cb9` passed ZIP integrity and all five inner hashes; archive index/recovery commit `ad864006b85bc4ebf8a7754b7c3bdf8a4605da04`.
+
 This is firmware QEMU evidence, not a physical Pro display, touch, SD, PSRAM or power result. Classic UI/font evidence is SDL2 host simulation, not Classic firmware QEMU or physical validation.
 
 ## Publisher font contract and limits
