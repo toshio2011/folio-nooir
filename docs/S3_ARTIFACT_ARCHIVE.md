@@ -15,6 +15,12 @@ Use one **private** GitHub repository with Git LFS for large, generated Nooir ar
 - Bundle size 46,224,401 bytes; SHA-256/LFS OID `5801a4114add490a7e46b832332c1fdbb07762f106f057ef6159079dbdd43d9f`; staged pointer verification passed. Payload commit `41df884`; fresh depth-one clone passed the sidecar hash, ZIP integrity and all seven embedded hashes. Archive index/recovery update `81b1f15`.
 - Validation is firmware compilation only. This adapter is on Picco's existing draft PR #4 development branch; no flash, merge or public release occurred. Full hash and limitation report: [`S3_PICCO_NATIVE_FONT_ADAPTER_2026-12-04.md`](validation/S3_PICCO_NATIVE_FONT_ADAPTER_2026-12-04.md).
 
+## S3 hardware lifecycle host mocks — 2026-12-04
+
+- BLE keyboard, Nearby Wi-Fi/ESP-NOW, SDMMC, USB MSC, RTC/PMIC, IMU/tilt/sleep-wake, Picco frontlight and battery/power mock logs are at `folio-nooir/s3/validation/2026-12-04-s3-hardware-lifecycle-host/evidence.zip` (6,158 bytes; SHA-256/LFS OID `c08ab787ed455d7b9c8254513faed79a481da7bfd22bb89af0a80c1faa7cbaba`).
+- LFS pointer verification passed before payload commit `accf5e8`. Fresh depth-one clone verification passed sidecar SHA-256, ZIP integrity and all 13 embedded hashes. Recovery/index commit `a275ba3`.
+- This is host/mock evidence only. Stock Picco frontlight/battery runner failures were due to a missing `gpio_set_level` test-stub declaration; exact test sources passed with a temporary host-only declaration. See [`S3_HARDWARE_LIFECYCLE_HOST_2026-12-04.md`](validation/S3_HARDWARE_LIFECYCLE_HOST_2026-12-04.md) for details and boundaries.
+
 ## S3 current-source continuation — 2026-12-04
 
 - Exact S3 checkout `bf3f8f6d38c9118e0240c57d8668693606cbda15`; Pro/Classic firmware BIN/ELF pairs and normalized maps, build/CTest logs, Pro five-format QEMU and external TTF/CFF family-switch evidence are archived at `folio-nooir/s3/checkpoints/2026-12-04-resume-bf3f8f6d/bundle.zip`.
