@@ -117,6 +117,15 @@ TEST_F(SyncProgressFeedTest, UnsupportedOrUnauthenticatedSyncDoesNotAdvanceCurso
   EXPECT_FALSE(SyncState::findScope("/", scope));
 }
 
+TEST_F(SyncProgressFeedTest, AccountMismatchIsReportedWithoutAdvancingTheFeedCursor) {
+  SyncProgressFeed::PageResult result{33, 44, true};
+  KOReaderSyncClient::testError = KOReaderSyncClient::ACCOUNT_MISMATCH;
+  EXPECT_EQ(SyncProgressFeed::pullNextPage(result), SyncProgressFeed::Error::ACCOUNT_MISMATCH);
+  EXPECT_EQ(result.cursor, 33u);
+  SyncScope scope;
+  EXPECT_FALSE(SyncState::findScope("/", scope));
+}
+
 TEST_F(SyncProgressFeedTest, UnrepresentablePositionDoesNotAdvanceCursor) {
   const std::string document = hexId('e');
   const std::string alias = hexId('f');

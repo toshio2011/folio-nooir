@@ -11,8 +11,8 @@
 
 class FileBrowserActivity final : public Activity {
  public:
-  // Books = standard reader browser; PickFirmware = filter to .bin only and return path via ActivityResult.
-  enum class Mode { Books, PickFirmware };
+  // Picker modes filter files and return their path through ActivityResult.
+  enum class Mode { Books, PickFirmware, PickNearbyBook };
 
  private:
   // Deletion

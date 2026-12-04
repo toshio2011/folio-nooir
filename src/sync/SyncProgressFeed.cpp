@@ -52,6 +52,8 @@ Error mapClientError(const KOReaderSyncClient::Error error, const bool storageFa
       return Error::LOW_MEMORY;
     case KOReaderSyncClient::CANCELLED:
       return Error::CANCELLED;
+    case KOReaderSyncClient::ACCOUNT_MISMATCH:
+      return Error::ACCOUNT_MISMATCH;
     case KOReaderSyncClient::JSON_ERROR:
     case KOReaderSyncClient::NOT_FOUND:
     case KOReaderSyncClient::USER_EXISTS:

@@ -13,6 +13,7 @@ enum class Error : uint8_t {
   INVALID_RESPONSE,
   LOW_MEMORY,
   CANCELLED,
+  ACCOUNT_MISMATCH,
   STORAGE_ERROR,
   QUEUE_FULL,
 };
