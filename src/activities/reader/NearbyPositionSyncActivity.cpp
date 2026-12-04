@@ -357,8 +357,10 @@ void NearbyPositionSyncActivity::finishWithRemotePosition() {
   const SavedProgressPosition saved{remotePosition.xpath,
                                     static_cast<float>(remotePosition.percentageQ) / 1000000.0f};
   const auto mappedRich = ProgressMapper::fromRichPosition(epub, rich, renderer);
-  const CrossPointPosition mapped = mappedRich.value_or(ProgressMapper::toCrossPoint(
-      epub, saved, renderer, localPosition.spine, localPosition.pages, localPosition.pages));
+  const CrossPointPosition mapped = mappedRich.has_value()
+                                        ? *mappedRich
+                                        : ProgressMapper::toCrossPoint(epub, saved, renderer, localPosition.spine,
+                                                                       localPosition.pages, localPosition.pages);
   setResult(ProgressChangeResult{mapped.spineIndex, mapped.pageNumber, mapped.totalPages, saved.xpath,
                                  saved.percentage, true, bookPath});
   finish();
