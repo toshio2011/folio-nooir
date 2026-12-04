@@ -93,9 +93,17 @@ def main() -> int:
         {12000: before, 15300: size_initial, 17300: size_changed, 25500: after},
         "settings-change", 38,
     )
-    settings_path = card / ".crosspoint" / "settings.json"
-    if not settings_path.is_file():
-        raise RuntimeError(f"Reader Options did not persist settings at {settings_path}")
+    # Reader typography now belongs to ReaderPersonalizationStore. Inspect the
+    # single EPUB's per-book record instead of the profile-wide settings file;
+    # the latter intentionally keeps global defaults unchanged.
+    reader_settings_dir = card / ".crosspoint" / "reader-books"
+    settings_files = sorted(reader_settings_dir.glob("*.json")) if reader_settings_dir.is_dir() else []
+    if len(settings_files) != 1:
+        raise RuntimeError(
+            "Reader Options should persist exactly one per-book settings record "
+            f"for the seeded EPUB, found {len(settings_files)} under {reader_settings_dir}"
+        )
+    settings_path = settings_files[0]
     settings = json.loads(settings_path.read_text(encoding="utf-8"))
     font_size = settings.get("fontSize")
     if font_size != 2:
@@ -141,7 +149,7 @@ def main() -> int:
     hashes = {p.name: sha256(p) for p in screenshots.glob("*.bmp")}
     report = {
         "validation_level": "X4 Classic SDL2 host simulator; not firmware emulation or physical validation",
-        "simulator_source_pin": "4c78f3ff51b5b1e5d2f69f595dba79bc159c4c1f",
+        "source_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
         "fixture": SEED.name,
         "fixture_sha256": sha256(card / SEED.name),
         "button_navigation": "Reader -> Reader Menu -> Reader Options -> Size tab",
@@ -153,7 +161,8 @@ def main() -> int:
         "restart_reopened_reader": True,
         "saved_position_spine_page": list(saved_position),
         "restored_position_spine_page": list(restored_position),
-        "restart_settings_json_sha256": sha256(settings_path),
+        "reader_personalization_path": ".crosspoint/reader-books/" + settings_path.name,
+        "reader_personalization_sha256": sha256(settings_path),
         "screenshots_sha256": hashes,
         "logs": ["settings-change.log", "simulator-restart.log"],
     }
