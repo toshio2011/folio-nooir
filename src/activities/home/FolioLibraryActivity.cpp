@@ -180,12 +180,14 @@ enum class LibraryBookState : uint8_t { Reading, Unread, OnHold, Finished };
 
 LibraryBookState getLibraryBookState(const std::string& path) {
   const BookState* state = BOOK_STATES.find(path);
-  const auto& recentBooks = RECENT_BOOKS.getBooks();
-  const auto recentIt = std::find_if(recentBooks.begin(), recentBooks.end(), [&](const RecentBook& book) {
-    return book.path == path;
-  });
-  const uint8_t progress = state ? state->progressPercent
-                                 : (recentIt == recentBooks.end() ? 0 : recentIt->progressPercent);
+  uint8_t progress = state ? state->progressPercent : 0;
+  if (!state) {
+    const auto recentBooks = RECENT_BOOKS.getBooks();
+    const auto recentIt = std::find_if(recentBooks.begin(), recentBooks.end(), [&](const RecentBook& book) {
+      return book.path == path;
+    });
+    if (recentIt != recentBooks.end()) progress = recentIt->progressPercent;
+  }
   if ((state && state->status == BookStatus::Finished) || progress >= 100) return LibraryBookState::Finished;
   if (state && state->status == BookStatus::OnHold) return LibraryBookState::OnHold;
   if ((state && state->status == BookStatus::Reading) || progress > 0) return LibraryBookState::Reading;
