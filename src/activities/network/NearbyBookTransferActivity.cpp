@@ -705,18 +705,18 @@ void NearbyBookTransferActivity::render(RenderLock&&) {
     if (state == State::DeviceList) headerText = tr(STR_NEARBY_SELECT_READER);
     else if (state == State::OfferPrompt) headerText = tr(STR_NEARBY_RECEIVE_OFFER);
     else if (state == State::CollisionPrompt) headerText = tr(STR_NEARBY_NAME_CONFLICT);
-    if (!headerText.empty()) renderer.drawCenteredText(UI_8_FONT_ID, top + metrics.verticalSpacing, headerText.c_str());
-    int listTop = top + (headerText.empty() ? 0 : renderer.getLineHeight(UI_8_FONT_ID) + metrics.verticalSpacing);
+    if (!headerText.empty()) renderer.drawCenteredText(SMALL_FONT_ID, top + metrics.verticalSpacing, headerText.c_str());
+    int listTop = top + (headerText.empty() ? 0 : renderer.getLineHeight(SMALL_FONT_ID) + metrics.verticalSpacing);
     if (state == State::OfferPrompt || state == State::CollisionPrompt) {
       char details[220];
       snprintf(details, sizeof(details), "%s\n%s · %u KB", senderName.c_str(), offeredFileName.c_str(),
                static_cast<unsigned>((offeredFileSize + 1023) / 1024));
-      const int detailHeight = std::min(contentHeight / 2, renderer.getLineHeight(UI_8_FONT_ID) * 3 +
+      const int detailHeight = std::min(contentHeight / 2, renderer.getLineHeight(SMALL_FONT_ID) * 3 +
                                                                metrics.verticalSpacing * 2);
       UITheme::drawCenteredWrappedText(renderer,
                                        Rect{metrics.contentSidePadding, listTop,
                                             width - metrics.contentSidePadding * 2, detailHeight},
-                                       UI_8_FONT_ID, details, 3, true, EpdFontFamily::REGULAR);
+                                       SMALL_FONT_ID, details, 3, true, EpdFontFamily::REGULAR);
       listTop += detailHeight + metrics.verticalSpacing;
     }
     const Rect list{0, listTop, width, std::max(1, contentHeight - (listTop - top))};
