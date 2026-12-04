@@ -323,16 +323,17 @@ jobs:
             --font "$dejavu" --family DejaVuSans \
             --book .cloud/picco-qemu/001-archive.epub \
             --source-commit "$GITHUB_SHA" \
-            --output .cloud/picco-native-font/DejaVuSans
+            --output picco-native-font/DejaVuSans
           python scripts/run_picco_qemu_native_font_endurance.py \
             --qemu "$RUNNER_TEMP/qemu/bin/eink-qemu" \
             --build-dir .pio/build/nooir167_picco_exp \
             --font "$dyslexic" --family OpenDyslexic \
             --book .cloud/picco-qemu/001-archive.epub \
             --source-commit "$GITHUB_SHA" \
-            --output .cloud/picco-native-font/OpenDyslexic
+            --output picco-native-font/OpenDyslexic
           sha256sum picco-native-font-fixtures.sha256 \
-            .cloud/picco-native-font/*/evidence.json > picco-native-font-SHA256SUMS
+            picco-native-font/*/evidence.json > picco-native-font-evidence.sha256
+          find picco-native-font -type f ! -name disposable-card.img -print0 | sort -z | xargs -0 -r sha256sum > picco-native-font-SHA256SUMS
 
       - name: Run SDL2 startup smoke
         if: matrix.profile == 'simulator_nooir167_picco'
@@ -379,9 +380,11 @@ jobs:
             picco-qemu-stress.txt
             picco-qemu-stress.log
             .cloud/picco-qemu/**
-            .cloud/picco-native-font/**
-            !.cloud/picco-native-font/**/disposable-card.img
+            picco-native-font/**
+            !picco-native-font/**/disposable-card.img
             picco-native-font-*.sha256
+            picco-native-font-SHA256SUMS
+            picco-native-font-evidence.sha256
             scripts/run_picco_qemu_native_font_endurance.py
             artifacts/*.bin
             artifacts/*.manifest.json
