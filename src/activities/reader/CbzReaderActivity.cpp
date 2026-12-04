@@ -1863,7 +1863,7 @@ void CbzReaderActivity::loop() {
     return;
   }
 
-  const auto touchGesture = mappedInput.takeReaderTouchGesture(hasModalOverlay());
+  const auto touchGesture = mappedInput.takeReaderTouchGesture(hasModalOverlay(), false);
   if (touchGesture == ReaderTouchGesturePolicy::Action::FrontlightPanel) {
     openFrontlightPanel();
     return;

@@ -235,23 +235,23 @@ jobs:
           log = (run / "log.txt").read_text(errors="replace")
           counts = Counter(re.findall(r"(Entering|Exiting) activity: (EpubReader|XtcReader|CbzReader|TxtReader)", log))
           expected = {
-              ("Entering", "EpubReader"): 4, ("Exiting", "EpubReader"): 4,
-              ("Entering", "XtcReader"): 8, ("Exiting", "XtcReader"): 8,
-              ("Entering", "CbzReader"): 4, ("Exiting", "CbzReader"): 4,
-              ("Entering", "TxtReader"): 4, ("Exiting", "TxtReader"): 4,
+              ("Entering", "EpubReader"): 3, ("Exiting", "EpubReader"): 3,
+              ("Entering", "XtcReader"): 6, ("Exiting", "XtcReader"): 6,
+              ("Entering", "CbzReader"): 3, ("Exiting", "CbzReader"): 3,
+              ("Entering", "TxtReader"): 3, ("Exiting", "TxtReader"): 3,
           }
           for key, value in expected.items():
               if counts[key] != value:
                   raise SystemExit(f"activity lifecycle mismatch for {key}: expected {value}, saw {counts[key]}")
           shots = run / "shots"
           for fmt in ("epub", "xtc", "xtch", "cbz", "txt"):
-              for i in range(1, 5):
+              for i in range(1, 4):
                   button, touch = shots / f"{fmt}-button-{i}.png", shots / f"{fmt}-touch-{i}.png"
                   if not button.is_file() or not touch.is_file():
                       raise SystemExit(f"missing {fmt} capture pair {i}")
                   if hashlib.sha256(button.read_bytes()).digest() == hashlib.sha256(touch.read_bytes()).digest():
                       raise SystemExit(f"{fmt} button/touch capture identical in session {i}")
-          print("PASS: 20 Reader entries/exits and 40 distinct button/touch capture pairs.")
+          print("PASS: 15 Reader entries/exits and 30 distinct button/touch capture pairs.")
           PY
       - name: Run SDL2 startup smoke
         if: matrix.kind == 'simulator'

@@ -156,7 +156,11 @@ class MappedInputManager {
 
   // Reader activities can opt into their own front-button mapping while the
   // home/settings UI continues using the global mapping.
-  void setReaderMappingMode(bool enabled) { readerMappingMode = enabled; }
+  void setReaderMappingMode(bool enabled) {
+    if (readerMappingMode == enabled) return;
+    readerMappingMode = enabled;
+    if (enabled) readerTouchTransitionGate.arm();
+  }
   bool isReaderMappingMode() const { return readerMappingMode; }
 
  private:
@@ -168,6 +172,8 @@ class MappedInputManager {
   // preference and stays "rotated" even while portrait UI like home/settings is on screen.
   const GfxRenderer& renderer;
   bool readerMappingMode = false;
+  mutable bool touchControlsStateKnown = false;
+  mutable bool touchControlsEnabledLast = true;
   bool readerTouchLocked = false;
   mutable ReaderTouchTransitionGate readerTouchTransitionGate;
   mutable bool readerShortcutConsumedThisFrame = false;
