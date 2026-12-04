@@ -35,6 +35,8 @@ The exact Pro BIN/ELF pair above passed UI-driven switching OpenDyslexic static 
 
 The bundle is stored in the private Git LFS archive at `folio-nooir/s3/checkpoints/2026-12-04-native-ui-font-91aa1dab/bundle.zip`; size 102,431,562 bytes; SHA-256/LFS OID `01536f5a981dca3e3262212f73875971a3ec69d7df0d70f0c9a13d45da10263e`. Staged-pointer verification passed before archive payload commit `8ebaa47b730774904bfae5c166c6e104c0415778`. A fresh depth-one clone verified the sidecar, ZIP and all 52 inner hashes. The updated index/recovery record is archive commit `ad031b732d9143cf8d4ab9187afd63ba8d747eb4`.
 
+The Arabic fallback screenshot, report, sanitized log and runner copy are preserved separately at `folio-nooir/s3/validation/2026-12-04-classic-native-ui-arabic-fallback/evidence.zip`, 10,732 bytes, SHA-256/LFS OID `49fb02a957571be9221d760a8efa1bf8fbb6aeb95f1e724764b24988fe4b6360`. Fresh-clone recovery verified ZIP integrity and all four embedded hashes at payload commit `8fe00b0cf9b7c232d212fa3a0c3494a1174116c1`; archive index/recovery commit `60fedcaa76c63ee67f99fbdaa6aa3b0529451aa7`.
+
 This is firmware QEMU evidence, not a physical Pro display, touch, SD, PSRAM or power result. Classic UI/font evidence is SDL2 host simulation, not Classic firmware QEMU or physical validation.
 
 ## Publisher font contract and limits

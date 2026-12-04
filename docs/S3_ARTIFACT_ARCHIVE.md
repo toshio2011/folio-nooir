@@ -9,6 +9,12 @@ Use one **private** GitHub repository with Git LFS for large, generated Nooir ar
 - A fresh depth-one clone pulled the LFS object, verified `bundle.sha256`, passed `unzip -t`, and verified all 52 inner SHA-256 entries. The current archive index/recovery commit is `ad031b7` (`ad031b732d9143cf8d4ab9187afd63ba8d747eb4`).
 - The bundle contains no disposable QEMU SD image or runtime credentials. Binary outputs remain private; no public release was created. The source branch stores documentation and checksums only.
 
+### Classic SDL2 Arabic fallback supplement
+
+- Separate supplemental evidence `folio-nooir/s3/validation/2026-12-04-classic-native-ui-arabic-fallback/evidence.zip`: 10,732 bytes; LFS SHA-256/OID `49fb02a957571be9221d760a8efa1bf8fbb6aeb95f1e724764b24988fe4b6360`.
+- Payload commit `8fe00b0cf9b7c232d212fa3a0c3494a1174116c1`; fresh depth-one clone passed the outer checksum, ZIP integrity and all four embedded hashes. Updated archive index/recovery commit `60fedcaa76c63ee67f99fbdaa6aa3b0529451aa7`.
+- The localized Arabic UI run with selected OpenDyslexic CFF emitted no missing-glyph diagnostic. This only validates the existing Arabic-specific fallback route at Classic SDL2 host level.
+
 ## Classic SDL2 five-format, settings restart and static OTF/CFF — 2026-12-04
 
 - Source commit `e5eb282075ea709cd9f95b69f85618b9373b076b`, firmware source input `3faf4da184ea234276bcb5a8136676b8e16daa16`; GitHub Actions `47234768088` passed both jobs. CTest passed 732/732.
