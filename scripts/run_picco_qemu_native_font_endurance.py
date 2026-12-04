@@ -13,6 +13,7 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import shlex
 import statistics
 import sys
 
@@ -28,9 +29,17 @@ def sha256(path: Path) -> str:
 def run(argv: list[str], out: Path, label: str) -> str:
     result = subprocess.run(argv, text=True, stdout=subprocess.PIPE,
                             stderr=subprocess.STDOUT, check=False, timeout=1800)
-    (out / (label + ".stdout.txt")).write_text(result.stdout, encoding="utf-8")
+    output_path = out / (label + ".stdout.txt")
+    output_path.write_text(result.stdout, encoding="utf-8")
     if result.returncode:
-        raise RuntimeError(f"{label} returned {result.returncode}")
+        print(f"[picco-native-font] command failed: {shlex.join(argv)}", file=sys.stderr)
+        if result.stdout:
+            sys.stderr.write(result.stdout)
+            if not result.stdout.endswith("\\n"):
+                sys.stderr.write("\\n")
+        raise RuntimeError(
+            f"{label} returned {result.returncode}; complete output saved to {output_path}"
+        )
     return result.stdout
 
 
@@ -64,6 +73,7 @@ def main() -> int:
     }) + "\n", encoding="utf-8")
 
     run([str(qemu), "sd", "new", "--size", "2050", str(card)], out, "card-create")
+    run([str(qemu), "sd", "mkdir", str(card), "/.fonts"], out, "font-root-directory")
     run([str(qemu), "sd", "mkdir", str(card), f"/.fonts/{args.family}"], out, "font-directory")
     run([str(qemu), "sd", "put", str(card), str(font), "--to",
          f"/.fonts/{args.family}"], out, "font-stage")
