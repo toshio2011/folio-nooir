@@ -99,4 +99,15 @@ Result save(const NearbyStatsSyncPolicy::Snapshot& snapshot, const bool confirme
   }
   return saveAll(snapshots) ? Result::SAVED : Result::STORAGE_ERROR;
 }
+
+bool remove(const std::string& sourceId) {
+  std::vector<NearbyStatsSyncPolicy::Snapshot> snapshots;
+  if (!list(snapshots)) return false;
+  const auto found = std::find_if(snapshots.begin(), snapshots.end(), [&](const auto& snapshot) {
+    return snapshot.sourceId == sourceId;
+  });
+  if (found == snapshots.end()) return true;
+  snapshots.erase(found);
+  return saveAll(snapshots);
+}
 }  // namespace NearbyStatsSnapshotStore

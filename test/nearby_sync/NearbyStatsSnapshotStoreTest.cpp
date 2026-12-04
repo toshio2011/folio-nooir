@@ -88,3 +88,23 @@ TEST_F(NearbyStatsSnapshotStoreTest, CorruptFileDoesNotBecomeAnEmptyStore) {
   ASSERT_EQ(saved.size(), 1u);
   EXPECT_EQ(saved[0].sourceId, "sentinel");
 }
+
+TEST_F(NearbyStatsSnapshotStoreTest, RemovesOnlyTheSelectedRemoteSourceAtomically) {
+  ASSERT_EQ(NearbyStatsSnapshotStore::save(sample()), Result::SAVED);
+  ASSERT_EQ(NearbyStatsSnapshotStore::save(sample("nooir-aabbccddeeff")), Result::SAVED);
+  ASSERT_TRUE(NearbyStatsSnapshotStore::remove("nooir-010203040506"));
+  std::vector<Snapshot> saved;
+  ASSERT_TRUE(NearbyStatsSnapshotStore::list(saved));
+  ASSERT_EQ(saved.size(), 1u);
+  EXPECT_EQ(saved[0].sourceId, "nooir-aabbccddeeff");
+}
+
+TEST_F(NearbyStatsSnapshotStoreTest, FailedRemovalKeepsThePriorSourceList) {
+  ASSERT_EQ(NearbyStatsSnapshotStore::save(sample()), Result::SAVED);
+  ASSERT_EQ(NearbyStatsSnapshotStore::save(sample("nooir-aabbccddeeff")), Result::SAVED);
+  Storage.failNextRenameFrom(std::string(NearbyStatsSnapshotStore::PATH) + ".tmp");
+  EXPECT_FALSE(NearbyStatsSnapshotStore::remove("nooir-010203040506"));
+  std::vector<Snapshot> saved;
+  ASSERT_TRUE(NearbyStatsSnapshotStore::list(saved));
+  ASSERT_EQ(saved.size(), 2u);
+}

@@ -18,6 +18,7 @@
 #include "BleInput.h"
 #include "activities/network/CalibreConnectActivity.h"
 #include "activities/network/NearbyBookTransferActivity.h"
+#include "activities/network/NearbyStatsSyncActivity.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 #include "util/QrUtils.h"
@@ -250,6 +251,8 @@ void CrossPointWebServerActivity::onNetworkModeSelected(const NetworkMode mode) 
     modeName = "Connect to Calibre";
   } else if (mode == NetworkMode::NEARBY_TRANSFER) {
     modeName = "Nearby transfer";
+  } else if (mode == NetworkMode::NEARBY_STATS) {
+    modeName = "Nearby stats sync";
   } else if (mode == NetworkMode::CREATE_HOTSPOT) {
     modeName = "Create Hotspot";
   }
@@ -277,6 +280,27 @@ void CrossPointWebServerActivity::onNetworkModeSelected(const NetworkMode mode) 
 
   if (mode == NetworkMode::NEARBY_TRANSFER) {
     auto nearby = makeUniqueNoThrow<NearbyBookTransferActivity>(renderer, mappedInput);
+    if (!nearby) {
+      state = WebServerActivityState::MODE_SELECTION;
+      requestUpdate();
+      return;
+    }
+    startActivityForResult(std::move(nearby), [this](const ActivityResult&) {
+      state = WebServerActivityState::MODE_SELECTION;
+      startActivityForResult(std::make_unique<NetworkModeSelectionActivity>(renderer, mappedInput),
+                             [this](const ActivityResult& result) {
+                               if (result.isCancelled) {
+                                 onGoHome();
+                               } else {
+                                 onNetworkModeSelected(std::get<NetworkModeResult>(result.data).mode);
+                               }
+                             });
+    });
+    return;
+  }
+
+  if (mode == NetworkMode::NEARBY_STATS) {
+    auto nearby = makeUniqueNoThrow<NearbyStatsSyncActivity>(renderer, mappedInput);
     if (!nearby) {
       state = WebServerActivityState::MODE_SELECTION;
       requestUpdate();
