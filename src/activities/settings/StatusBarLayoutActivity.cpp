@@ -4,11 +4,13 @@
 #include <HalClock.h>
 #include <I18n.h>
 
+#include <algorithm>
 #include <memory>
 #include <string>
 
 #include "CrossPointSettings.h"
 #include "MappedInputManager.h"
+#include "StatusBarLayoutPreview.h"
 #include "StatusBarSlotEditorActivity.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
@@ -83,7 +85,9 @@ void StatusBarLayoutActivity::loop() {
     return;
   }
   const auto& metrics = UITheme::getInstance().getMetrics();
-  const int contentTop = metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing;
+  const int previewTop = metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing;
+  const int previewHeight = std::min(112, std::max(72, renderer.getScreenHeight() / 9));
+  const int contentTop = previewTop + previewHeight + metrics.verticalSpacing;
   const int contentHeight = renderer.getScreenHeight() - contentTop - metrics.buttonHintsHeight - metrics.verticalSpacing * 2;
   switch (handleListTouch(selectedIndex, kMenuCount, contentTop, contentHeight, false)) {
     case ListTouchResult::Activated:
@@ -141,11 +145,15 @@ void StatusBarLayoutActivity::render(RenderLock&&) {
   renderer.clearScreen();
   const auto& metrics = UITheme::getInstance().getMetrics();
   const int width = renderer.getScreenWidth();
-  const int contentTop = metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing;
+  const int previewTop = metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing;
+  const int previewHeight = std::min(112, std::max(72, renderer.getScreenHeight() / 9));
+  const int contentTop = previewTop + previewHeight + metrics.verticalSpacing;
   const int contentHeight = renderer.getScreenHeight() - contentTop - metrics.buttonHintsHeight - metrics.verticalSpacing * 2;
   const auto layout = SETTINGS.getStatusBarLayout();
 
   GUI.drawHeader(renderer, Rect{0, metrics.topPadding, width, metrics.headerHeight}, tr(STR_STATUS_BAR_LAYOUT));
+  drawStatusBarLayoutPreview(renderer, metrics.contentSidePadding, previewTop,
+                             width - metrics.contentSidePadding * 2, previewHeight, layout, halClock.isAvailable());
   GUI.drawList(
       renderer, Rect{0, contentTop, width, contentHeight}, kMenuCount, selectedIndex,
       [](const int index) {

@@ -4,11 +4,13 @@
 #include <HalClock.h>
 #include <I18n.h>
 
+#include <algorithm>
 #include <string>
 #include <vector>
 
 #include "CrossPointSettings.h"
 #include "MappedInputManager.h"
+#include "StatusBarLayoutPreview.h"
 #include "components/UITheme.h"
 
 namespace {
@@ -50,7 +52,9 @@ void StatusBarSlotEditorActivity::loop() {
     return;
   }
   const auto& metrics = UITheme::getInstance().getMetrics();
-  const int contentTop = metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing;
+  const int previewTop = metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing;
+  const int previewHeight = std::min(104, std::max(72, renderer.getScreenHeight() / 10));
+  const int contentTop = previewTop + previewHeight + metrics.verticalSpacing;
   const int contentHeight = renderer.getScreenHeight() - contentTop - metrics.buttonHintsHeight - metrics.verticalSpacing * 2;
   switch (handleListTouch(selectedIndex, visibleFieldCount, contentTop, contentHeight, false)) {
     case ListTouchResult::Activated:
@@ -105,13 +109,18 @@ void StatusBarSlotEditorActivity::render(RenderLock&&) {
   renderer.clearScreen();
   const auto& metrics = UITheme::getInstance().getMetrics();
   const int width = renderer.getScreenWidth();
-  const int contentTop = metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing;
+  const int previewTop = metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing;
+  const int previewHeight = std::min(104, std::max(72, renderer.getScreenHeight() / 10));
+  const int contentTop = previewTop + previewHeight + metrics.verticalSpacing;
   const int contentHeight = renderer.getScreenHeight() - contentTop - metrics.buttonHintsHeight - metrics.verticalSpacing * 2;
   const auto layout = SETTINGS.getStatusBarLayout();
   const auto fields = status_bar_layout_model::fieldsFor(layout, slot);
 
   GUI.drawHeader(renderer, Rect{0, metrics.topPadding, width, metrics.headerHeight},
                  I18N.get(kSlotNames[status_bar_layout_model::slotIndex(slot)]));
+  drawStatusBarLayoutPreview(renderer, metrics.contentSidePadding, previewTop,
+                             width - metrics.contentSidePadding * 2, previewHeight, layout, halClock.isAvailable(),
+                             static_cast<int>(slot));
   GUI.drawList(
       renderer, Rect{0, contentTop, width, contentHeight}, visibleFieldCount, selectedIndex,
       [](const int index) { return std::string(I18N.get(kFieldNames[index])); }, nullptr, nullptr,
