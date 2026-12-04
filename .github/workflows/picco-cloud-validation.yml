@@ -338,6 +338,10 @@ jobs:
           args=(--output "$PWD/.cloud/s3-reader")
           if [[ "$PROFILE" == simulator_nooir167_x4pro ]]; then args+=(--pro); fi
           xvfb-run -a python scripts/run_classic_sdl2_reader_smoke.py "${args[@]}" 2>&1 | tee s3-reader.log
+      - name: Print S3 SDL2 failure diagnostics
+        if: failure() && (matrix.profile == 'simulator_nooir167_x4classic' || matrix.profile == 'simulator_nooir167_x4pro')
+        run: |
+          find .cloud/s3-reader/logs -maxdepth 1 -type f -print -exec cat {} \; || true
       - name: Preserve validation logs
         if: always()
         uses: actions/upload-artifact@v6
