@@ -9,6 +9,12 @@ Use one **private** GitHub repository with Git LFS for large, generated Nooir ar
 - A fresh depth-one clone at `0aecbfa` retrieved the object; `sha256sum -c evidence.sha256`, ZIP integrity and all 23 inner hashes passed. The ZIP excludes the disposable 2 GiB emulator image. Matching BIN/ELF and full linker maps remain in the exact-source checkpoint bundle above.
 - Bundle contents: current Pro firmware-QEMU family-cycle logs/screenshots, runner, clean CTest configure/build/run logs (752/752), and linker section/top-symbol summaries. No firmware was written or published as a release.
 
+## Picco streamed-font adapter forward-port — 2026-12-04
+
+- Picco source branch `codex/nooir-picco-foundation-20261203`, adapter commit `678d6438`, build checkout `8db9dade137cd62268a500cd869f64f50b606d77`. The `nooir167_picco_exp` BIN/ELF/MAP and successful build log are in `folio-nooir/s3/validation/2026-12-04-picco-streamed-font-source/bundle.zip`.
+- Bundle size 46,224,401 bytes; SHA-256/LFS OID `5801a4114add490a7e46b832332c1fdbb07762f106f057ef6159079dbdd43d9f`; staged pointer verification passed. Payload commit `41df884`; fresh depth-one clone passed the sidecar hash, ZIP integrity and all seven embedded hashes. Archive index/recovery update `81b1f15`.
+- Validation is firmware compilation only. This adapter is on Picco's existing draft PR #4 development branch; no flash, merge or public release occurred. Full hash and limitation report: [`S3_PICCO_NATIVE_FONT_ADAPTER_2026-12-04.md`](validation/S3_PICCO_NATIVE_FONT_ADAPTER_2026-12-04.md).
+
 ## S3 current-source continuation — 2026-12-04
 
 - Exact S3 checkout `bf3f8f6d38c9118e0240c57d8668693606cbda15`; Pro/Classic firmware BIN/ELF pairs and normalized maps, build/CTest logs, Pro five-format QEMU and external TTF/CFF family-switch evidence are archived at `folio-nooir/s3/checkpoints/2026-12-04-resume-bf3f8f6d/bundle.zip`.
