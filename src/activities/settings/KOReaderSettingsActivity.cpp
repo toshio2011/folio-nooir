@@ -7,19 +7,20 @@
 
 #include "KOReaderAuthActivity.h"
 #include "KOReaderCredentialStore.h"
+#include "KOReaderSyncStatsActivity.h"
 #include "MappedInputManager.h"
 #include "activities/util/KeyboardEntryActivity.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 
 namespace {
-constexpr int MENU_ITEMS = 11;
+constexpr int MENU_ITEMS = 12;
 const StrId menuNames[MENU_ITEMS] = {StrId::STR_USERNAME,          StrId::STR_PASSWORD,
                                      StrId::STR_SYNC_SERVER_URL,    StrId::STR_SYNC_DEVICE_NAME,
                                      StrId::STR_DOCUMENT_MATCHING,  StrId::STR_SEND_METADATA,
                                      StrId::STR_SYNC_BEHAVIOR,      StrId::STR_SYNC_READING_STATS,
                                      StrId::STR_SYNC_CLIPPINGS,     StrId::STR_SIGN_UP,
-                                     StrId::STR_AUTHENTICATE};
+                                     StrId::STR_AUTHENTICATE,       StrId::STR_SYNC_STATS_NOW};
 }  // namespace
 
 void KOReaderSettingsActivity::onEnter() {
@@ -162,6 +163,9 @@ void KOReaderSettingsActivity::handleSelection() {
       return;
     }
     startActivityForResult(std::make_unique<KOReaderAuthActivity>(renderer, mappedInput), [](const ActivityResult&) {});
+  } else if (selectedIndex == 11) {
+    startActivityForResult(std::make_unique<KOReaderSyncStatsActivity>(renderer, mappedInput),
+                           [](const ActivityResult&) {});
   }
 }
 
