@@ -105,6 +105,12 @@ bool insufficientHeap() {
 std::string KOReaderSyncClient::getDeviceId() { return syncDeviceId(); }
 
 KOReaderSyncClient::Error KOReaderSyncClient::putGlobalStats(const std::string& jsonBody) {
+#if defined(SIMULATOR)
+  // Native SDL2 has no network transport. Keep the firmware-only bounded PUT
+  // acknowledgement path out of the simulator's smaller HTTP stub API.
+  (void)jsonBody;
+  return UNSUPPORTED;
+#else
   lastHttpCode = 0;
   if (!KOREADER_STORE.usesCrossPointSyncServer()) return UNSUPPORTED;
   if (!KOREADER_STORE.hasCredentials()) return NO_CREDENTIALS;
@@ -170,6 +176,7 @@ KOReaderSyncClient::Error KOReaderSyncClient::putGlobalStats(const std::string& 
           static_cast<unsigned>(ESP.getFreeHeap()), static_cast<unsigned>(largestAtStart),
           static_cast<unsigned>(ESP.getMaxAllocHeap()), static_cast<unsigned>(ESP.getMinFreeHeap()));
   return OK;
+#endif
 }
 
 KOReaderSyncClient::Error KOReaderSyncClient::authenticate() {
