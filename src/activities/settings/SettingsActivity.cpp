@@ -28,6 +28,7 @@
 #include "FontDownloadActivity.h"
 #include "KOReaderSettingsActivity.h"
 #include "LanguageSelectActivity.h"
+#include "HyphenationPackManagerActivity.h"
 #include "MappedInputManager.h"
 #include "NooirFirmwareIdentity.h"
 #include "OpdsServerListActivity.h"
@@ -467,6 +468,8 @@ void SettingsActivity::rebuildSettingsLists() {
           currentGroupSettings.begin() + 3, SettingInfo::Action(StrId::STR_MANAGE_FONTS, SettingAction::DownloadFonts));
       currentGroupSettings.push_back(
           SettingInfo::Action(StrId::STR_CUSTOMISE_STATUS_BAR, SettingAction::CustomiseStatusBar));
+      currentGroupSettings.push_back(
+          SettingInfo::Action(StrId::STR_HYPHENATION_PACKS, SettingAction::HyphenationPacks));
       break;
     case SettingsGroupId::Controls:
       currentGroupSettings.push_back(SettingInfo::Action(StrId::STR_QUICK_ACTIONS, SettingAction::QuickActions));
@@ -1065,6 +1068,9 @@ void SettingsActivity::toggleCurrentSetting() {
         break;
       case SettingAction::Language:
         startActivityForResult(std::make_unique<LanguageSelectActivity>(renderer, mappedInput), resultHandler);
+        break;
+      case SettingAction::HyphenationPacks:
+        startActivityForResult(std::make_unique<HyphenationPackManagerActivity>(renderer, mappedInput), resultHandler);
         break;
       case SettingAction::QuickActions:
         openQuickActionsPicker();

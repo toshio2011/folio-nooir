@@ -40,6 +40,7 @@ class SharedIntervalTableRegistry {
   }
 
   bool retain(size_t index) {
+    if (index >= Capacity) return false;
     Entry& entry = entries_[index];
     if (!entry.table || entry.references == 0 || entry.references == UINT16_MAX) return false;
     ++entry.references;

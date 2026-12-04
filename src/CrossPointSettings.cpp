@@ -2,6 +2,7 @@
 
 #include <HalStorage.h>
 #include <I18n.h>
+#include <LanguageCache.h>
 #include <Logging.h>
 #include <ObfuscationUtils.h>
 
@@ -261,7 +262,6 @@ void CrossPointSettings::toJson(JsonDocument& doc) const {
   }
   // Font family — uses dynamic getter/setter in SettingsList so the generic loop skips it.
   doc["fontFamily"] = fontFamily;
-  if (epubPublisherFontFamilyId != 0) doc["epubPublisherFontFamilyId"] = epubPublisherFontFamilyId;
   // SD card font family name — not in SettingsList, save manually
   if (sdFontFamilyName[0] != '\0') {
     doc["sdFontFamilyName"] = sdFontFamilyName;
@@ -286,9 +286,9 @@ void CrossPointSettings::toJson(JsonDocument& doc) const {
   doc["xtcReadingDirection"] = xtcReadingDirection;
   doc["xtcPageFitMode"] = xtcPageFitMode;
 
-  // Language -- managed by LanguageSelectActivity, not in SettingsList.
-  // Stored as ISO code string ("EN", "DE", ...) for stability across enum reorders.
-  doc["language"] = (language < getLanguageCount()) ? LANGUAGE_CODES[language] : "EN";
+  // Stable locale identity also covers languages loaded from an SD pack.
+  doc["language"] = language_cache::validCode(languageCode) ? languageCode : "EN";
+  doc["languageCacheGeneration"] = languageCacheGeneration;
   // Sleep modes 8+ were simplified in Folio Nooir 1.5.2. Keep a small
   // layout marker so settings written by this firmware are not mistaken for
   // legacy values during the next boot.
@@ -676,17 +676,9 @@ bool CrossPointSettings::fromJsonForProfile(JsonVariantConst doc, const bool pre
   // Keep the legacy Noto Sans enum value in storage so rollback to older
   // firmware can restore the user's original preference.
   fontFamily = clamp(storedFontFamily, FONT_FAMILY_COUNT, NOTOSERIF);
-  const JsonVariantConst publisherFontValue = doc["epubPublisherFontFamilyId"];
-  if (!publisherFontValue.isUnbound()) {
-    if (publisherFontValue.is<uint64_t>()) {
-      epubPublisherFontFamilyId = publisherFontValue.as<uint64_t>();
-    } else {
-      epubPublisherFontFamilyId = 0;
-      needsResave = true;
-    }
-  } else if (!preserveMissingManualFields) {
-    epubPublisherFontFamilyId = 0;
-  }
+  // Publisher font family identity is persisted per book by ReaderPersonalizationStore.
+  // The legacy profile-wide value is deliberately ignored during migration.
+  epubPublisherFontFamilyId = 0;
   // SD card/interface font family names — not in SettingsList, load manually.
   // Older schema-1 profiles may omit these fields; keep the current selection
   // in that compatibility case.  Current RC1-shaped profiles retain the
@@ -765,9 +757,31 @@ bool CrossPointSettings::fromJsonForProfile(JsonVariantConst doc, const bool pre
         std::clamp<uint16_t>(storedLineSpacing, LINE_SPACING_MIN_PERCENT, LINE_SPACING_MAX_PERCENT));
   }
 
-  // Language -- stored as code string for stability across enum reorders.
+  // Language -- stored by stable code, with migration from legacy numeric values.
   if (doc["language"].is<const char*>()) {
-    language = static_cast<uint8_t>(I18n::languageFromCode(doc["language"].as<const char*>()));
+    const char* code = doc["language"].as<const char*>();
+    if (language_cache::validCode(code)) {
+      std::strncpy(languageCode, code, sizeof(languageCode) - 1);
+      languageCode[sizeof(languageCode) - 1] = '\0';
+      for (char* c = languageCode; *c; ++c)
+        if (*c >= 'a' && *c <= 'z') *c = static_cast<char>(*c - ('a' - 'A'));
+      language = static_cast<uint8_t>(I18n::languageFromCode(languageCode));
+    } else {
+      std::strcpy(languageCode, "EN");
+      language = 0;
+      needsResave = true;
+    }
+  } else if (doc["language"].is<uint8_t>()) {
+    language = doc["language"].as<uint8_t>();
+    if (language >= getLanguageCount()) language = 0;
+    std::strncpy(languageCode, LANGUAGE_CODES[language], sizeof(languageCode) - 1);
+    needsResave = true;
+  }
+  if (doc["languageCacheGeneration"].is<uint64_t>()) {
+    languageCacheGeneration = doc["languageCacheGeneration"].as<uint64_t>();
+  } else if (!doc["languageCacheGeneration"].isNull()) {
+    languageCacheGeneration = 0;
+    needsResave = true;
   }
 
   // Optional MangaNooir reader preferences use stable integer values. Older

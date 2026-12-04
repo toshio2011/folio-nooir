@@ -2,6 +2,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <cstring>
 #include <fstream>
 #include <iostream>
 #include <sstream>
@@ -11,12 +12,37 @@
 #include "lib/Epub/Epub/hyphenation/HyphenationCommon.h"
 #include "lib/Epub/Epub/hyphenation/LanguageHyphenator.h"
 #include "lib/Epub/Epub/hyphenation/LanguageRegistry.h"
+#include "lib/Epub/Epub/hyphenation/generated/hyph-de.trie.h"
+#include "lib/Epub/Epub/hyphenation/generated/hyph-es.trie.h"
+#include "lib/Epub/Epub/hyphenation/generated/hyph-fr.trie.h"
+#include "lib/Epub/Epub/hyphenation/generated/hyph-it.trie.h"
+#include "lib/Epub/Epub/hyphenation/generated/hyph-pl.trie.h"
+#include "lib/Epub/Epub/hyphenation/generated/hyph-ru.trie.h"
+#include "lib/Epub/Epub/hyphenation/generated/hyph-sv.trie.h"
 
 #ifndef HYPHENATION_RESOURCES_DIR
 #error "HYPHENATION_RESOURCES_DIR must be defined by the build system"
 #endif
 
 namespace {
+
+bool installedPackFixture(const char* code, ExternalHyphenationPatterns& out) {
+  if (!code) return false;
+  if (!std::strcmp(code, "de")) out.patterns = de_patterns;
+  else if (!std::strcmp(code, "es")) out.patterns = es_patterns;
+  else if (!std::strcmp(code, "fr")) out.patterns = fr_patterns;
+  else if (!std::strcmp(code, "it")) out.patterns = it_patterns;
+  else if (!std::strcmp(code, "pl")) out.patterns = pl_patterns;
+  else if (!std::strcmp(code, "ru")) out.patterns = ru_patterns;
+  else if (!std::strcmp(code, "sv")) out.patterns = sv_patterns;
+  else return false;
+  out.identity = 1;
+  return true;
+}
+
+struct InstallExternalPackFixtures {
+  InstallExternalPackFixtures() { setExternalHyphenationLookup(installedPackFixture); }
+} installExternalPackFixtures;
 
 struct TestCase {
   std::string word;

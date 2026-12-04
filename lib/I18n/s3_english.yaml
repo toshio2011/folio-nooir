@@ -1,0 +1,8 @@
+STR_USB_DRIVE: "USB Drive"
+STR_USB_DRIVE_DESC: "Connect by USB to access the microSD card"
+STR_USB_DRIVE_PREPARING: "Preparing the SD card for USB access..."
+STR_USB_DRIVE_WAITING: "Connect this reader to a computer to open the SD card."
+STR_USB_DRIVE_CONNECTED: "The computer has access to the SD card."
+STR_USB_DRIVE_EJECT_HINT: "Large transfers can take time. Safely eject the card; the reader restarts after eject or cable removal."
+STR_USB_DRIVE_ERROR: "A USB or SD read/write error occurred. Disconnect to restart."
+STR_USB_DRIVE_START_ERROR: "The SD card could not be handed to USB. Normal access is restored if possible."

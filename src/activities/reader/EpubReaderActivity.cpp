@@ -43,6 +43,7 @@
 #include "QrDisplayActivity.h"
 #include "ReaderUtils.h"
 #include "RecentBooksStore.h"
+#include "ReaderPersonalizationStore.h"
 #include "BookStateStore.h"
 #include "ReadingStatsStore.h"
 #include "SdCardFontSystem.h"
@@ -497,6 +498,13 @@ void EpubReaderActivity::onEnter() {
     return;
   }
 
+  if (!ReaderPersonalizationStore::enterBook(epub->getPath())) {
+    LOG_ERR("RSET", "Could not load per-book reader settings; continuing with current defaults");
+  }
+  LOG_DBG("RSET", "per-book preference family=%llu size=%u",
+          static_cast<unsigned long long>(SETTINGS.epubPublisherFontFamilyId),
+          static_cast<unsigned>(SETTINGS.fontSize));
+
   ImageBlock::clearSessionRenderFailures();
   // Lazy image extraction: section builds only header-probe images, so the first
   // render of an image page pulls the file out of the EPUB through this hook.
@@ -889,6 +897,7 @@ void EpubReaderActivity::onExit() {
 #if NOOIR_EPUB_DIAGNOSTICS
   EpubDiagnostics::phaseRecord("reader_exit_cleanup_complete");
 #endif
+  ReaderPersonalizationStore::leaveBook();
 }
 
 void EpubReaderActivity::failSectionEpisode(const SectionFailureKind kind, const char* reason) {
@@ -1533,7 +1542,7 @@ void EpubReaderActivity::openReaderOptions() {
       std::make_unique<TextSettingsActivity>(renderer, mappedInput, &sdFontSystem.registry(),
                                              TextSettingsActivity::Tab::Size),
       [this](const ActivityResult&) {
-        SETTINGS.saveToFile();
+        ReaderPersonalizationStore::saveCurrent();
         refreshAfterReaderSettings();
         // The Back/Confirm release that closed Text Settings can still be
         // visible on the first reader loop after the child activity pops.
@@ -2034,7 +2043,7 @@ void EpubReaderActivity::loop() {
         break;
       case CrossPointSettings::LP_PWR_DARK_MODE:
         SETTINGS.readerDarkMode = SETTINGS.readerDarkMode ? 0 : 1;
-        SETTINGS.saveToFile();
+        ReaderPersonalizationStore::saveCurrent();
         pagesUntilFullRefresh = 1;
         requestPageRender();
         break;
@@ -2392,7 +2401,7 @@ void EpubReaderActivity::loop() {
         // next render re-paints the page using the grayscale-aware dark path.
         if (mappedInput.getHeldTime() >= ReaderUtils::BOOKMARK_HOLD_MS && !darkShortcutFired) {
           SETTINGS.readerDarkMode = SETTINGS.readerDarkMode ? 0 : 1;
-          SETTINGS.saveToFile();
+          ReaderPersonalizationStore::saveCurrent();
           pagesUntilFullRefresh = 1;
           ignoreNextConfirmRelease = true;
           darkShortcutFired = true;
@@ -2471,7 +2480,7 @@ void EpubReaderActivity::loop() {
     }
     if (SETTINGS.shortPwrBtn == CrossPointSettings::SHORT_PWRBTN::DARK_MODE) {
       SETTINGS.readerDarkMode = SETTINGS.readerDarkMode ? 0 : 1;
-      SETTINGS.saveToFile();
+      ReaderPersonalizationStore::saveCurrent();
       pagesUntilFullRefresh = 1;
       requestUpdate();
       return;
@@ -2552,7 +2561,7 @@ void EpubReaderActivity::loop() {
   if (longPress && fromSide && SETTINGS.sideLongPressAction == CrossPointSettings::SIDE_LONG_FONT_SIZE) {
     pendingPageTurns.clear();
     SETTINGS.fontSize = static_cast<uint8_t>((SETTINGS.fontSize + 1) % CrossPointSettings::FONT_SIZE_COUNT);
-    SETTINGS.saveToFile();
+    ReaderPersonalizationStore::saveCurrent();
     updatePublisherFont();
     // Rebuild the current chapter with the new typography while retaining the
     // approximate page position. The normal cached-position reconciliation in
@@ -2573,7 +2582,7 @@ void EpubReaderActivity::loop() {
   if (longPress && !fromSide && SETTINGS.longPressButtonBehavior == CrossPointSettings::CHANGE_FONT_SIZE) {
     pendingPageTurns.clear();
     SETTINGS.fontSize = static_cast<uint8_t>((SETTINGS.fontSize + 1) % CrossPointSettings::FONT_SIZE_COUNT);
-    SETTINGS.saveToFile();
+    ReaderPersonalizationStore::saveCurrent();
     updatePublisherFont();
     nextPageNumber = section ? section->currentPage : nextPageNumber;
     cachedChapterTotalPageCount = section ? section->estimatedTotalPages() : cachedChapterTotalPageCount;
@@ -2945,7 +2954,7 @@ void EpubReaderActivity::executeQuickAction(const int actionValue) {
       break;
     case QuickActions::ActionId::ToggleDarkMode:
       SETTINGS.readerDarkMode = SETTINGS.readerDarkMode ? 0 : 1;
-      SETTINGS.saveToFile();
+      ReaderPersonalizationStore::saveCurrent();
       pagesUntilFullRefresh = 1;
       requestPageRender();
       break;
@@ -3095,7 +3104,7 @@ void EpubReaderActivity::applyOrientation(const uint8_t orientation) {
 
     // Persist the selection so the reader keeps the new orientation on next launch.
     SETTINGS.orientation = orientation;
-    SETTINGS.saveToFile();
+    ReaderPersonalizationStore::saveCurrent();
 
     // Update renderer orientation to match the new logical coordinate system.
     ReaderUtils::applyOrientation(renderer, SETTINGS.orientation);

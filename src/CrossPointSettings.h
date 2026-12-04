@@ -590,6 +590,19 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint8_t backShortToFileBrowser = 0;
   // Image rendering mode in EPUB reader
   uint8_t imageRendering = IMAGES_DISPLAY;
+  // Shared ReaderPersonalizationStore contract fields. Pro and Classic retain
+  // these values per book so common Reader controls can converge without a
+  // profile-wide font override.
+  uint8_t readerStatusBarTop = 0;
+  uint8_t readerStatusBarBottom = 1;
+  uint8_t textDarkness = 0;
+  uint8_t wordSpacing = 4;
+  uint8_t characterSpacing = 5;
+  uint8_t autoPageTurnOption = 0;
+  static constexpr uint8_t CBZ_VIEW_MODE_COUNT = 4;
+  uint8_t cbzViewMode = 0;
+  uint8_t cbzZoomLevel = 0;
+  uint8_t cbzReadingDirection = 0;
   // Tilt-based page turning (X3 only — requires QMI8658 IMU)
   uint8_t tiltPageTurn = TILT_OFF;
   // Reader touchscreen enable/lock; physical buttons and dedicated recovery
@@ -602,6 +615,9 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint8_t pageNumberMode = CURRENT_PAGES;
   // Language setting (Language enum index, default 0 = EN)
   uint8_t language = 0;
+  // Stable locale identity also supports external languages outside the built-in enum.
+  char languageCode[32] = "EN";
+  uint64_t languageCacheGeneration = 0;
   // Quick Resume: keep current content visible with moon icon instead of showing a static sleep screen.
   uint8_t quickResumeSleepScreen = QUICK_RESUME_NEVER;
 

@@ -48,9 +48,18 @@ bool S3PublisherFontSession::load(Epub& epub, GfxRenderer& renderer,
   epub_publisher_font_catalog::EpubPublicationFontAdapter adapter(epub);
   epub_publisher_font_catalog::Catalog catalog;
   const auto report = adapter.discover(catalog);
-  if (report.staleGeneration || report.stylesheetListUnavailable || report.acceptedFaces == 0) return false;
+  if (report.staleGeneration || report.stylesheetListUnavailable || report.acceptedFaces == 0) {
+    LOG_ERR("PUBFONT", "Discovery incomplete family=%llu accepted=%u stale=%u stylesheets=%u",
+            static_cast<unsigned long long>(familyId), static_cast<unsigned>(report.acceptedFaces),
+            report.staleGeneration ? 1U : 0U, report.stylesheetListUnavailable ? 0U : 1U);
+    return false;
+  }
   const auto* face = catalog.selectFace(familyId, 400, epub_publisher_font_catalog::kNormalStyle);
-  if (!face) return false;
+  if (!face) {
+    LOG_ERR("PUBFONT", "Selected family not found family=%llu accepted=%u",
+            static_cast<unsigned long long>(familyId), static_cast<unsigned>(report.acceptedFaces));
+    return false;
+  }
 
   const auto provider = adapter.provider(catalog);
   std::unique_ptr<S3NativeFontSource> source;
@@ -62,7 +71,11 @@ bool S3PublisherFontSession::load(Epub& epub, GfxRenderer& renderer,
   }
 
   auto candidate = std::unique_ptr<S3NativeFontFamily>(new (std::nothrow) S3NativeFontFamily());
-  if (!candidate || !candidate->load(std::move(source), pointSize, true)) return false;
+  if (!candidate || !candidate->load(std::move(source), pointSize, true)) {
+    LOG_ERR("PUBFONT", "Native face rejected family=%llu bytes=%u", static_cast<unsigned long long>(familyId),
+            static_cast<unsigned>(info.size));
+    return false;
+  }
   const int id = makeRuntimeFontId(familyId, candidate->contentFingerprint(), pointSize);
   if (renderer.getFontMap().count(id) != 0 ||
       !renderer.registerRuntimeFontFamily(id, candidate->epdFamily(), pointSize)) {
