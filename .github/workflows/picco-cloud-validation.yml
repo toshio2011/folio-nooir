@@ -285,6 +285,237 @@ jobs:
                       raise SystemExit(f"{fmt} button/touch capture identical in session {i}")
           print("PASS: 15 Reader entries/exits and 30 distinct button/touch capture pairs.")
           PY
+      - name: Run Picco native TTF and CFF endurance
+        if: matrix.profile == 'nooir167_picco_exp'
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y fonts-dejavu-core fonts-opendyslexic
+          mkdir -p .cloud/picco-native-font
+          find /usr/share/fonts -type f \\( -iname 'DejaVuSans.ttf' -o -iname 'OpenDyslexic-Regular.otf' \\) -print0 | sort -z > picco-native-font-paths.bin
+          mapfile -d '' -t font_paths < picco-native-font-paths.bin
+          dejavu="$(printf '%s\\n' "${font_paths[@]}" | grep '/DejaVuSans.ttf        if: matrix.profile == 'simulator_nooir167_picco'
+        run: |
+          set -euo pipefail
+          mkdir -p .cloud/picco-smoke-card
+          export CROSSPOINT_SIM_SD="$PWD/.cloud/picco-smoke-card"
+          export CROSSPOINT_SIM_INPUT_SCRIPT='15000:SWITCH_ON;35000:QUIT'
+          export CROSSPOINT_SIM_SCREENSHOTS='28000:picco-home.bmp'
+          printf '%s\n' "$CROSSPOINT_SIM_INPUT_SCRIPT" > picco-sdl2-input.txt
+          timeout 60s xvfb-run -a ".pio/build/$PROFILE/program" 2>&1 | tee picco-sdl2.log
+          test -s picco-home.bmp
+          grep -E 'Entering activity: (Home|RecentBooks)$' picco-sdl2.log
+          python -c 'import json, pathlib; assert json.loads(pathlib.Path(".cloud/picco-smoke-card/.crosspoint/settings.json").read_text())["frontlightOn"] == 1'
+      - name: Check Picco reading lifecycles
+        if: matrix.profile == 'simulator_nooir167_picco'
+        run: |
+          set -o pipefail
+          xvfb-run -a python scripts/run_classic_sdl2_reader_smoke.py --picco \
+            --output "$PWD/.cloud/picco-reader" 2>&1 | tee picco-reader.log
+      - name: Check S3 five-format Reader lifecycle
+        if: matrix.profile == 'simulator_nooir167_x4pro' || matrix.profile == 'simulator_nooir167_x4classic'
+        run: |
+          set -euo pipefail
+          args=(--output "$PWD/.cloud/s3-reader")
+          if [[ "$PROFILE" == simulator_nooir167_x4pro ]]; then args+=(--pro); fi
+          xvfb-run -a python scripts/run_classic_sdl2_reader_smoke.py "${args[@]}" 2>&1 | tee s3-reader.log
+      - name: Preserve validation logs
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: validation-${{ matrix.profile }}-${{ github.sha }}
+          path: |
+            picco-build.log
+            picco-toolchain.log
+            picco-SHA256SUMS
+            picco-qemu-downloads.sha256
+            picco-qemu-runner-sha256.txt
+            picco-qemu-version.txt
+            picco-qemu-stress.txt
+            picco-qemu-stress.log
+            .cloud/picco-qemu/**
+            .cloud/picco-native-font/**
+            picco-native-font-*.sha256
+            picco-native-font-paths.bin
+            artifacts/*.bin
+            artifacts/*.manifest.json
+            .pio/build/nooir167_picco_exp/firmware.elf
+            .pio/build/nooir167_picco_exp/firmware.map
+            picco-sdl2.log
+            picco-sdl2-input.txt
+            picco-home.bmp
+            picco-reader.log
+            .cloud/picco-reader/report.json
+            .cloud/picco-reader/logs/*.log
+            .cloud/picco-reader/screenshots/*.bmp
+            s3-reader.log
+            .cloud/s3-reader/report.json
+            .cloud/s3-reader/logs/*.log
+            .cloud/s3-reader/screenshots/*.bmp
+          if-no-files-found: warn
+ | head -n1)"
+          dyslexic="$(printf '%s\\n' "${font_paths[@]}" | grep '/OpenDyslexic-Regular.otf        if: matrix.profile == 'simulator_nooir167_picco'
+        run: |
+          set -euo pipefail
+          mkdir -p .cloud/picco-smoke-card
+          export CROSSPOINT_SIM_SD="$PWD/.cloud/picco-smoke-card"
+          export CROSSPOINT_SIM_INPUT_SCRIPT='15000:SWITCH_ON;35000:QUIT'
+          export CROSSPOINT_SIM_SCREENSHOTS='28000:picco-home.bmp'
+          printf '%s\n' "$CROSSPOINT_SIM_INPUT_SCRIPT" > picco-sdl2-input.txt
+          timeout 60s xvfb-run -a ".pio/build/$PROFILE/program" 2>&1 | tee picco-sdl2.log
+          test -s picco-home.bmp
+          grep -E 'Entering activity: (Home|RecentBooks)$' picco-sdl2.log
+          python -c 'import json, pathlib; assert json.loads(pathlib.Path(".cloud/picco-smoke-card/.crosspoint/settings.json").read_text())["frontlightOn"] == 1'
+      - name: Check Picco reading lifecycles
+        if: matrix.profile == 'simulator_nooir167_picco'
+        run: |
+          set -o pipefail
+          xvfb-run -a python scripts/run_classic_sdl2_reader_smoke.py --picco \
+            --output "$PWD/.cloud/picco-reader" 2>&1 | tee picco-reader.log
+      - name: Check S3 five-format Reader lifecycle
+        if: matrix.profile == 'simulator_nooir167_x4pro' || matrix.profile == 'simulator_nooir167_x4classic'
+        run: |
+          set -euo pipefail
+          args=(--output "$PWD/.cloud/s3-reader")
+          if [[ "$PROFILE" == simulator_nooir167_x4pro ]]; then args+=(--pro); fi
+          xvfb-run -a python scripts/run_classic_sdl2_reader_smoke.py "${args[@]}" 2>&1 | tee s3-reader.log
+      - name: Preserve validation logs
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: validation-${{ matrix.profile }}-${{ github.sha }}
+          path: |
+            picco-build.log
+            picco-toolchain.log
+            picco-SHA256SUMS
+            picco-qemu-downloads.sha256
+            picco-qemu-runner-sha256.txt
+            picco-qemu-version.txt
+            picco-qemu-stress.txt
+            picco-qemu-stress.log
+            .cloud/picco-qemu/**
+            artifacts/*.bin
+            artifacts/*.manifest.json
+            .pio/build/nooir167_picco_exp/firmware.elf
+            .pio/build/nooir167_picco_exp/firmware.map
+            picco-sdl2.log
+            picco-sdl2-input.txt
+            picco-home.bmp
+            picco-reader.log
+            .cloud/picco-reader/report.json
+            .cloud/picco-reader/logs/*.log
+            .cloud/picco-reader/screenshots/*.bmp
+            s3-reader.log
+            .cloud/s3-reader/report.json
+            .cloud/s3-reader/logs/*.log
+            .cloud/s3-reader/screenshots/*.bmp
+          if-no-files-found: warn
+ | head -n1)"
+          test -s "$dejavu" && test -s "$dyslexic"
+          sha256sum "$dejavu" "$dyslexic" picco-native-font-paths.bin > picco-native-font-fixtures.sha256
+          cat picco-native-font-fixtures.sha256
+
+          run_native_font() {
+            family="$1"
+            font="$2"
+            out=".cloud/picco-native-font/$family"
+            mkdir -p "$out"
+            card="$out/card.img"
+            qemu="$RUNNER_TEMP/qemu/bin/eink-qemu"
+            "$qemu" sd new --size 2050 "$card" > "$out/card-create.log" 2>&1
+            "$qemu" sd mkdir "$card" "/.fonts/$family" > "$out/font-directory.log" 2>&1
+            "$qemu" sd put "$card" "$font" --to "/.fonts/$family" > "$out/font-stage.log" 2>&1
+            "$qemu" sd put "$card" ".cloud/picco-qemu/001-archive.epub" > "$out/book-stage.log" 2>&1
+            "$qemu" sd mkdir "$card" "/.crosspoint" > "$out/settings-directory.log" 2>&1
+            printf '{"sleepTimeoutMinutes":31,"sdFontFamilyName":"%s","fontSize":16}\\n' "$family" > "$out/settings.json"
+            "$qemu" sd put "$card" "$out/settings.json" --to "/.crosspoint" > "$out/settings-stage.log" 2>&1
+            cat > "$out/33-entry-steps.txt" <<SCRIPT
+          heap-on-log:reader-exit=stage=after_activity_destroyed
+          wait:51
+          expect-log:Hardware detect: Picco
+          expect-log:Found family: $family
+          touch:17%,4%
+          wait-log:Entering activity: FolioLibrary
+          touch:20%,40%
+          wait-log:Entering activity: EpubReader
+          expect-log:Loaded scalable family=$family
+          wait-log:Page render
+          heap:first-reader-enter
+          press:down
+          wait-log:Page render
+          heap:first-reader-turn
+          repeat:32
+          press:home
+          wait-log:Entering activity: RecentBooks
+          heap:reader-exit-{i}
+          touch:17%,4%
+          wait-log:Entering activity: FolioLibrary
+          touch:20%,40%
+          wait-log:Entering activity: EpubReader
+          expect-log:Loaded scalable family=$family
+          wait-log:Page render
+          heap:reader-enter-{i}
+          press:down
+          wait-log:Page render
+          heap:reader-turn-{i}
+          end
+          press:home
+          wait-log:Entering activity: RecentBooks
+          heap:final-reader-exit
+          wait:2
+          expect-no-log:Guru Meditation
+          expect-no-log:abort()
+          SCRIPT
+            sha256sum "$out/33-entry-steps.txt" "$out/settings.json" > "$out/input-sha256.txt"
+            "$qemu" run ".pio/build/nooir167_picco_exp" --machine picco --partitions partitions_picco.csv \\
+              --power-hold 50000 --sleep off --timeout 900 --sd "$card" --sd-in-place \\
+              --out "$out/guest" --script "$out/33-entry-steps.txt" 2>&1 | tee "$out/qemu.log"
+            python - "$family" "$out" <<'PY'
+          from pathlib import Path
+          from collections import Counter
+          import hashlib, json, re, sys
+          family, root = sys.argv[1], Path(sys.argv[2])
+          log = (root / "guest/log.txt").read_text(errors="replace")
+          opens = len(re.findall(r"Entering activity: EpubReader\\b", log))
+          exits = len(re.findall(r"stage=after_activity_destroyed\\b", log))
+          cache = [tuple(map(int, row)) for row in re.findall(
+              r"glyph_cache bytes=(\\d+) slots=(\\d+) occupied=(\\d+) hits=(\\d+) misses=(\\d+) inserts=(\\d+) evictions=(\\d+)", log)]
+          pages = len(re.findall(r"Page render", log))
+          heap_files = list((root / "guest/heaps").glob("*.json"))
+          if opens != 33 or exits != 33:
+              raise SystemExit(f"{family}: expected 33 Reader entries and exits, got {opens}/{exits}")
+          if len(cache) < 33 or not any(row[3] + row[4] > 0 for row in cache):
+              raise SystemExit(f"{family}: expected per-Reader native cache teardown and glyph activity")
+          if pages < 66:
+              raise SystemExit(f"{family}: expected 66 render completions including page turns, got {pages}")
+          if len(heap_files) < 66:
+              raise SystemExit(f"{family}: expected heap snapshots at Reader enter/exit/turn, got {len(heap_files)}")
+          if "Guru Meditation" in log or "abort()" in log:
+              raise SystemExit(f"{family}: guest reported a crash")
+          report = {
+              "machine":"Picco","family":family,"font_format":"TTF" if family == "DejaVuSans" else "CFF/OTF",
+              "reader_entries":opens,"reader_exits":exits,"page_render_completions":pages,
+              "native_font_cache_teardown_reports":len(cache),
+              "glyph_cache_bytes":cache[0][0],
+              "glyph_cache_hits":sum(row[3] for row in cache),
+              "glyph_cache_misses":sum(row[4] for row in cache),
+              "glyph_cache_inserts":sum(row[5] for row in cache),
+              "glyph_cache_evictions":sum(row[6] for row in cache),
+              "heap_snapshots":len(heap_files),
+              "firmware_bin_sha256":hashlib.sha256(Path(".pio/build/nooir167_picco_exp/firmware.bin").read_bytes()).hexdigest(),
+              "firmware_elf_sha256":hashlib.sha256(Path(".pio/build/nooir167_picco_exp/firmware.elf").read_bytes()).hexdigest(),
+              "native_font_fixture_sha256":hashlib.sha256(Path(sys.argv[3]).read_bytes()).hexdigest() if len(sys.argv)>3 else None,
+              "modeled_not_physical":True
+          }
+          (root/"evidence.json").write_text(json.dumps(report,indent=2)+"\\n")
+          print(json.dumps(report))
+          PY
+            sha256sum "$out"/evidence.json "$out"/qemu.log > "$out/SHA256SUMS"
+          }
+          run_native_font DejaVuSans "$dejavu"
+          run_native_font OpenDyslexic "$dyslexic"
+          sha256sum picco-native-font-fixtures.sha256 .cloud/picco-native-font/*/evidence.json > picco-native-font-SHA256SUMS
+
       - name: Run SDL2 startup smoke
         if: matrix.profile == 'simulator_nooir167_picco'
         run: |
