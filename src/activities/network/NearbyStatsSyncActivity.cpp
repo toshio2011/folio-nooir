@@ -83,6 +83,7 @@ bool NearbyStatsSyncActivity::startRadio() {
   setError(tr(STR_NEARBY_STATS_SIMULATOR));
   return false;
 #else
+  radioStopPending = false;
   if (WiFi.getMode() != WIFI_MODE_NULL || ESP.getFreeHeap() < 32000 || ESP.getMaxAllocHeap() < 16000 ||
       !transport.begin(ESPNOW_CHANNEL)) {
     setError(tr(STR_NEARBY_STATS_RADIO_BUSY));
@@ -108,6 +109,7 @@ bool NearbyStatsSyncActivity::startRadio() {
 }
 
 void NearbyStatsSyncActivity::stopRadio() {
+  radioStopPending = false;
   if (!radioStarted && !transport.started()) {
     bleinput::requestLifecycleReevaluation();
     return;
@@ -187,8 +189,16 @@ bool NearbyStatsSyncActivity::sendAck(const uint8_t status) {
 
 void NearbyStatsSyncActivity::sendFinalAck(const uint8_t status) {
   pendingAckStatus = status;
+  radioStopPending = false;
   ackPending = !sendAck(status);
-  if (!ackPending) stopRadio();
+  if (!ackPending) {
+    retryCount = 0;
+    // ESP-NOW send() only queues the packet. Keep listening through one peer
+    // retry interval so a lost ACK can be retransmitted after a duplicate
+    // snapshot, then deinitialize the radio.
+    radioStopPending = true;
+    radioStopAtMs = millis() + ACK_LISTEN_WINDOW_MS;
+  }
 }
 
 void NearbyStatsSyncActivity::startDiscovery() {
@@ -250,7 +260,8 @@ void NearbyStatsSyncActivity::handlePacket(const nearby::EspNowTransport::Event&
   }
 
   if (type == WireType::SNAPSHOT) {
-    if ((state == State::COMPLETE || state == State::ERROR) && ackPending && packetSession == sessionId &&
+    if ((state == State::COMPLETE || state == State::ERROR) && (ackPending || radioStopPending) &&
+        packetSession == sessionId &&
         sameMac(peerMac, event.sourceMac.data())) {
       sendFinalAck(pendingAckStatus);
       return;
@@ -382,7 +393,9 @@ void NearbyStatsSyncActivity::completeReview(const bool save) {
 
 void NearbyStatsSyncActivity::updateTimers() {
   const uint32_t now = millis();
-  if (ackPending && now - lastActionMs >= RETRY_INTERVAL_MS) {
+  if (radioStopPending) {
+    if (static_cast<int32_t>(now - radioStopAtMs) >= 0) stopRadio();
+  } else if (ackPending && now - lastActionMs >= RETRY_INTERVAL_MS) {
     if (++retryCount > MAX_RETRIES) {
       ackPending = false;
       stopRadio();
@@ -545,12 +558,15 @@ void NearbyStatsSyncActivity::loop() {
     } else if (state == State::DISCOVERING || state == State::SENDING) {
       stopRadio();
       finish();
+    } else if ((state == State::COMPLETE || state == State::ERROR) && radioStopPending) {
+      // Let a queued final ACK leave the radio before returning to the caller.
+      return;
     } else if (state == State::COMPLETE || state == State::ERROR || state == State::READY) {
       finish();
     }
     return;
   }
-  if ((state == State::COMPLETE || state == State::ERROR) &&
+  if ((state == State::COMPLETE || state == State::ERROR) && !radioStopPending &&
       mappedInput.wasReleased(MappedInputManager::Button::Confirm)) {
     finish();
     return;
