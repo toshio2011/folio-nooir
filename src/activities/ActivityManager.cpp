@@ -137,8 +137,12 @@ void ActivityManager::renderTaskLoop() {
       // activities explicitly disable it for their featured book and grid so
       // changing UI Scale cannot alter the bookshelf presentation.
       renderer.setUiScaleTextEnabled(true);
-      renderer.setDarkMode(ui_dark_mode_policy::shouldInvertInteractiveUi(
-          SETTINGS.uiDarkMode != 0, currentActivity->isReaderActivity(), currentActivity->name == "Sleep"));
+      const bool readerContext = currentActivity->isReaderActivity() ||
+                                 std::any_of(stackActivities.begin(), stackActivities.end(), [](const auto& activity) {
+                                   return activity && activity->isReaderActivity();
+                                 });
+      renderer.setDarkMode(ui_dark_mode_policy::darkModeForActivity(
+          SETTINGS.uiDarkMode != 0, SETTINGS.readerDarkMode != 0, readerContext, currentActivity->name == "Sleep"));
       const bool modalOverlayBeforeRender = currentActivity->hasModalOverlay();
       const bool modalOverlayClosed = modalOverlayWasDisplayed && !modalOverlayBeforeRender;
       const uint32_t displayUpdateSequenceBeforeRender = renderer.getDisplayUpdateSequence();
