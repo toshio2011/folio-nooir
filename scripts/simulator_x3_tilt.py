@@ -1,11 +1,12 @@
-"""Add keyboard-driven synthetic IMU input to the X3 host HAL only.
+"""Add the shared pending-event query and synthetic IMU input to native HALs.
 
 The pinned simulator exposes X3 capability metadata but its host
 ``HalTiltSensor`` has no physical IMU and previously returned no tilt events.
 This patch keeps the event in the simulator HAL: keyboard input supplies a
 raw left/right gyro impulse, while the HAL applies the same orientation and
 inversion mapping used by the device path before Nooir consumes the resulting
-one-shot event.
+one-shot event. X4 gets a no-pending-event implementation of the shared query;
+X3 replaces it with a non-consuming check of synthetic events.
 """
 
 import re
@@ -15,7 +16,26 @@ from pathlib import Path
 Import("env")  # noqa: F821 -- provided by PlatformIO
 
 
-if env.get("PIOENV") == "simulator_x3":
+simulator_profile = str(env.get("PIOENV") or "")
+if simulator_profile in ("simulator_x4", "simulator_x3"):
+    project_dir = Path(env.subst("$PROJECT_DIR"))
+    simulator_dir = project_dir / ".pio" / "libdeps" / simulator_profile / "simulator"
+    tilt_path = simulator_dir / "src" / "HalTiltSensor.h"
+
+    if not tilt_path.is_file():
+        print("Simulator pending-tilt compatibility: simulator dependency not installed yet")
+    else:
+        tilt = tilt_path.read_text(encoding="utf-8")
+        if "hasPendingPageTurnEvent() const" not in tilt:
+            anchor = "  bool wasTiltedForward()"
+            if anchor not in tilt:
+                raise RuntimeError("Simulator HalTiltSensor.h changed: pending-event API anchor missing")
+            tilt = tilt.replace(anchor, "  bool hasPendingPageTurnEvent() const { return false; }\n" + anchor, 1)
+            tilt_path.write_text(tilt, encoding="utf-8", newline="")
+            print("Added pending-event compatibility query to simulator HalTiltSensor")
+
+
+if simulator_profile == "simulator_x3":
     project_dir = Path(env.subst("$PROJECT_DIR"))
     simulator_dir = project_dir / ".pio" / "libdeps" / "simulator_x3" / "simulator"
     tilt_path = simulator_dir / "src" / "HalTiltSensor.h"
@@ -221,6 +241,24 @@ if env.get("PIOENV") == "simulator_x3":
                 + "#endif\n"
             )
             gpio = gpio.replace(keyup_anchor, keyup, 1)
+
+        no_pending_query = "  bool hasPendingPageTurnEvent() const { return false; }\n"
+        if no_pending_query in tilt:
+            tilt = tilt.replace(
+                no_pending_query,
+                "  bool hasPendingPageTurnEvent() const { return _tiltForwardEvent || _tiltBackEvent; }\n",
+                1,
+            )
+        elif "hasPendingPageTurnEvent() const" not in tilt:
+            event_anchor = "  bool wasTiltedForward() {\n"
+            if event_anchor not in tilt:
+                raise RuntimeError("Simulator HalTiltSensor.h changed: pending-event API anchor missing")
+            tilt = tilt.replace(
+                event_anchor,
+                "  bool hasPendingPageTurnEvent() const { return _tiltForwardEvent || _tiltBackEvent; }\n"
+                + event_anchor,
+                1,
+            )
 
         tilt_path.write_text(tilt, encoding="utf-8", newline="")
         gpio_path.write_text(gpio, encoding="utf-8", newline="")
