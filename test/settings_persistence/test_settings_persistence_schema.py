@@ -54,11 +54,22 @@ def test_device_visibility_is_applied_only_through_the_shared_policy() -> None:
     assert not re.search(r"BoardConfig::hasTouch\(\).*STR_SUNLIGHT_FADING_FIX", settings_list)
 
 
+def test_ui_dark_mode_has_a_persisted_display_descriptor() -> None:
+    settings_header = (ROOT / "src/CrossPointSettings.h").read_text()
+    settings_list = (ROOT / "src/SettingsList.h").read_text()
+    activity_manager = (ROOT / "src/activities/ActivityManager.cpp").read_text()
+    assert "uint8_t uiDarkMode = 0;" in settings_header
+    assert 'SettingInfo::Toggle(StrId::STR_DARK, &CrossPointSettings::uiDarkMode, "uiDarkMode"' in settings_list
+    assert "SETTINGS.uiDarkMode != 0" in activity_manager
+    assert 'currentActivity->name == "Sleep"' in activity_manager
+
+
 if __name__ == "__main__":
     for test in (
         test_settings_serializer_uses_unfiltered_persisted_catalog,
         test_every_capability_filtered_model_field_is_in_the_static_catalog,
         test_device_visibility_is_applied_only_through_the_shared_policy,
+        test_ui_dark_mode_has_a_persisted_display_descriptor,
     ):
         test()
-    print("settings persistence schema contract: 3 passed")
+    print("settings persistence schema contract: 4 passed")
