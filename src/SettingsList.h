@@ -329,6 +329,7 @@ inline const std::vector<SettingInfo>& getBaseSettingsList() {
                           "spineAppearanceMode", StrId::STR_CAT_DISPLAY),
         SettingInfo::Value(StrId::STR_UI_SCALE, &CrossPointSettings::uiScalePercent, {80, 120, 10}, "uiScalePercent",
                            StrId::STR_CAT_DISPLAY),
+        SettingInfo::Toggle(StrId::STR_DARK, &CrossPointSettings::uiDarkMode, "uiDarkMode", StrId::STR_CAT_DISPLAY),
         SettingInfo::Toggle(StrId::STR_SUNLIGHT_FADING_FIX, &CrossPointSettings::fadingFix, "fadingFix",
                             StrId::STR_CAT_DISPLAY),
         // Replaced per call with the registry-aware interface-font picker.

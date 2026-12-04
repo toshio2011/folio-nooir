@@ -551,6 +551,9 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint8_t longPressMenuFunction = LP_MENU_DISABLED;
   // UI Theme
   uint8_t uiTheme = FOLIO_NOOIR;
+  // Invert the interactive application UI. Reader pages retain their separate
+  // per-book readerDarkMode preference; passive sleep artwork is unaffected.
+  uint8_t uiDarkMode = 0;
   // Folio Nooir stores Recent and Finished presentation independently.
   uint8_t recentBookLayout = FOLIO_LAYOUT_GRID;
   uint8_t finishedBookLayout = FOLIO_LAYOUT_GRID;

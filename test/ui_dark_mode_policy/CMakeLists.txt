@@ -1,0 +1,5 @@
+add_executable(ui_dark_mode_policy_test UiDarkModePolicyTest.cpp)
+target_link_libraries(ui_dark_mode_policy_test PRIVATE crosspoint_test_common GTest::gtest_main)
+target_compile_features(ui_dark_mode_policy_test PRIVATE cxx_std_20)
+target_compile_options(ui_dark_mode_policy_test PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+gtest_discover_tests(ui_dark_mode_policy_test)

@@ -22,6 +22,7 @@ using UBaseType_t = unsigned int;
 #include "InterfaceFontSelection.h"
 #include "SdCardFontSystem.h"
 #include "components/UITheme.h"
+#include "util/UiDarkModePolicy.h"
 #include "boot_sleep/BootActivity.h"
 #include "boot_sleep/SleepActivity.h"
 #include "browser/OpdsBookBrowserActivity.h"
@@ -136,6 +137,8 @@ void ActivityManager::renderTaskLoop() {
       // activities explicitly disable it for their featured book and grid so
       // changing UI Scale cannot alter the bookshelf presentation.
       renderer.setUiScaleTextEnabled(true);
+      renderer.setDarkMode(ui_dark_mode_policy::shouldInvertInteractiveUi(
+          SETTINGS.uiDarkMode != 0, currentActivity->isReaderActivity(), currentActivity->name == "Sleep"));
       const bool modalOverlayBeforeRender = currentActivity->hasModalOverlay();
       const bool modalOverlayClosed = modalOverlayWasDisplayed && !modalOverlayBeforeRender;
       const uint32_t displayUpdateSequenceBeforeRender = renderer.getDisplayUpdateSequence();
