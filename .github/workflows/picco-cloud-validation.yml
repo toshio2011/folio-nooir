@@ -55,7 +55,8 @@ jobs:
           test "${#manifests[@]}" -eq 1
           exported="${manifests[0]%.manifest.json}"
           cmp "$exported" "$build/firmware.bin"
-          sha256sum "$exported" "${manifests[0]}" "$build/firmware.elf" "$build/firmware.map" > picco-SHA256SUMS\n          cat picco-SHA256SUMS
+          sha256sum "$exported" "${manifests[0]}" "$build/firmware.elf" "$build/firmware.map" > picco-SHA256SUMS
+          cat picco-SHA256SUMS
           python -m platformio pkg list --environment "$PROFILE" > picco-toolchain.log
       - name: Run Picco QEMU extended Reader regression
         if: matrix.kind == 'firmware'
