@@ -39,11 +39,6 @@ void ReleaseJsonParser::reset() {
   targetAssetSize = 0;
   targetAssetSeen = false;
   targetAssetDuplicate = false;
-  legacyAssetUrl[0] = '\0';
-  legacyAssetDigest[0] = '\0';
-  legacyAssetSize = 0;
-  legacyAssetSeen = false;
-  legacyAssetDuplicate = false;
   currentAssetName[0] = '\0';
   currentAssetUrl[0] = '\0';
   currentAssetDigest[0] = '\0';
@@ -59,37 +54,22 @@ const char* ReleaseJsonParser::getTagName() const { return tagName; }
 const char* ReleaseJsonParser::getFirmwareAssetName() const { return firmwareAssetName; }
 const char* ReleaseJsonParser::getFirmwareUrl() const { return firmwareUrl; }
 const char* ReleaseJsonParser::getFirmwareDigest() const { return firmwareDigest; }
-bool ReleaseJsonParser::isLegacyC3Asset() const { return firmwareFound && strcmp(firmwareAssetName, "firmware.bin") == 0; }
+bool ReleaseJsonParser::isLegacyC3Asset() const {
+  return firmwareFound && release_asset_policy::permitsLegacyC3Asset(target, tagName);
+}
 size_t ReleaseJsonParser::getFirmwareSize() const { return firmwareSize; }
 
 void ReleaseJsonParser::commitAsset() {
-  const char* suffix = release_asset_policy::assetNameSuffix(target);
-  const size_t nameLength = strlen(currentAssetName);
-  const size_t suffixLength = suffix ? strlen(suffix) : 0;
-  if (suffix && nameLength > suffixLength + 1 && currentAssetName[0] == 'f' &&
-      strncmp(currentAssetName, "folio-nooir-", 12) == 0 &&
-      currentAssetName[nameLength - suffixLength - 5] == '-' &&
-      strncmp(currentAssetName + nameLength - suffixLength - 4, suffix, suffixLength) == 0 &&
-      strcmp(currentAssetName + nameLength - 4, ".bin") == 0) {
+  const char* expectedName = release_asset_policy::assetFileName(target);
+  if (expectedName && strcmp(currentAssetName, expectedName) == 0) {
     if (targetAssetSeen) {
       targetAssetDuplicate = true;
     } else {
-      safeCopy(targetAssetName, sizeof(targetAssetName), currentAssetName, nameLength);
+      safeCopy(targetAssetName, sizeof(targetAssetName), currentAssetName, strlen(currentAssetName));
       memcpy(targetAssetUrl, currentAssetUrl, sizeof(targetAssetUrl));
       targetAssetSize = currentAssetSize;
       safeCopy(targetAssetDigest, sizeof(targetAssetDigest), currentAssetDigest, strlen(currentAssetDigest));
       targetAssetSeen = true;
-    }
-  } else if ((target == release_asset_policy::Target::X3 ||
-              target == release_asset_policy::Target::OriginalX4) &&
-             strcmp(currentAssetName, "firmware.bin") == 0) {
-    if (legacyAssetSeen) {
-      legacyAssetDuplicate = true;
-    } else {
-      memcpy(legacyAssetUrl, currentAssetUrl, sizeof(legacyAssetUrl));
-      legacyAssetSize = currentAssetSize;
-      safeCopy(legacyAssetDigest, sizeof(legacyAssetDigest), currentAssetDigest, strlen(currentAssetDigest));
-      legacyAssetSeen = true;
     }
   }
   resolveFirmwareAsset();
@@ -105,7 +85,7 @@ void ReleaseJsonParser::resolveFirmwareAsset() {
   firmwareDigest[0] = '\0';
   firmwareSize = 0;
   firmwareFound = false;
-  if (!tagFound || targetAssetDuplicate || legacyAssetDuplicate) return;
+  if (!tagFound || targetAssetDuplicate) return;
 
   char expectedName[sizeof(targetAssetName)];
   if (targetAssetSeen &&
@@ -119,14 +99,6 @@ void ReleaseJsonParser::resolveFirmwareAsset() {
     return;
   }
 
-  if (legacyAssetSeen &&
-      release_asset_policy::permitsLegacyC3Asset(target, tagName) && legacyAssetSize > 0) {
-    safeCopy(firmwareAssetName, sizeof(firmwareAssetName), "firmware.bin", 12);
-    memcpy(firmwareUrl, legacyAssetUrl, sizeof(firmwareUrl));
-    firmwareSize = legacyAssetSize;
-    safeCopy(firmwareDigest, sizeof(firmwareDigest), legacyAssetDigest, strlen(legacyAssetDigest));
-    firmwareFound = true;
-  }
 }
 
 // -- SAX callbacks (static trampolines) -------------------------------------

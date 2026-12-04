@@ -4,17 +4,17 @@
 
 #include "ReleaseAssetPolicy.h"
 
-TEST(ReleaseAssetPolicy, GeneratesExactVersionedAssetNamesForAllTargets) {
+TEST(ReleaseAssetPolicy, UsesApprovedFixedFirmwareNamesForAllTargets) {
   struct Case {
     release_asset_policy::Target target;
     const char* expected;
   };
   const Case cases[] = {
-      {release_asset_policy::Target::X3, "folio-nooir-1.6.8-x3-x4.bin"},
-      {release_asset_policy::Target::OriginalX4, "folio-nooir-1.6.8-x3-x4.bin"},
-      {release_asset_policy::Target::X4Pro, "folio-nooir-1.6.8-x4pro.bin"},
-      {release_asset_policy::Target::X4Classic, "folio-nooir-1.6.8-x4c.bin"},
-      {release_asset_policy::Target::Picco, "folio-nooir-1.6.8-picco.bin"},
+      {release_asset_policy::Target::X3, "firmware.bin"},
+      {release_asset_policy::Target::OriginalX4, "firmware.bin"},
+      {release_asset_policy::Target::X4Pro, "firmware-x4pro.bin"},
+      {release_asset_policy::Target::X4Classic, "firmware-x4c.bin"},
+      {release_asset_policy::Target::Picco, "firmware-picco.bin"},
   };
   for (const auto& item : cases) {
     char output[80];

@@ -77,12 +77,6 @@ class ReleaseJsonParser {
   size_t targetAssetSize;
   bool targetAssetSeen;
   bool targetAssetDuplicate;
-  char legacyAssetUrl[512];
-  char legacyAssetDigest[72];
-  size_t legacyAssetSize;
-  bool legacyAssetSeen;
-  bool legacyAssetDuplicate;
-
   char currentAssetName[32];
   char currentAssetUrl[512];
   size_t currentAssetSize;

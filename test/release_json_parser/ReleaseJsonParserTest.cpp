@@ -316,20 +316,20 @@ TEST(ReleaseJsonParser, MissingTagName) {
   EXPECT_STREQ(p.getTagName(), "");
 }
 
-TEST(ReleaseJsonParser, C3PrefersVersionedAliasOverLegacyAsset) {
+TEST(ReleaseJsonParser, C3UsesFixedFilenameAndIgnoresVersionedOrOtherDeviceAssets) {
   const char* json = R"({
       "tag_name":"v1.6.8",
       "assets":[
         {"name":"firmware.bin","browser_download_url":"https://github.com/toshio2011/folio-nooir/releases/download/v1.6.8/firmware.bin","size":100},
         {"name":"folio-nooir-1.6.8-x3-x4.bin","browser_download_url":"https://github.com/toshio2011/folio-nooir/releases/download/v1.6.8/folio-nooir-1.6.8-x3-x4.bin","size":200},
-        {"name":"folio-nooir-1.6.8-x4pro.bin","browser_download_url":"https://github.com/toshio2011/folio-nooir/releases/download/v1.6.8/folio-nooir-1.6.8-x4pro.bin","size":300}
+        {"name":"firmware-x4pro.bin","browser_download_url":"https://github.com/toshio2011/folio-nooir/releases/download/v1.6.8/firmware-x4pro.bin","size":300}
       ]})";
 
   ReleaseJsonParser p(release_asset_policy::Target::OriginalX4);
   p.feed(json, strlen(json));
   ASSERT_TRUE(p.foundFirmware());
-  EXPECT_STREQ(p.getFirmwareAssetName(), "folio-nooir-1.6.8-x3-x4.bin");
-  EXPECT_EQ(p.getFirmwareSize(), 200u);
+  EXPECT_STREQ(p.getFirmwareAssetName(), "firmware.bin");
+  EXPECT_EQ(p.getFirmwareSize(), 100u);
 }
 
 TEST(ReleaseJsonParser, NewS3ReleaseNeverFallsBackToGenericC3Image) {
@@ -345,9 +345,9 @@ TEST(ReleaseJsonParser, NewS3ReleaseNeverFallsBackToGenericC3Image) {
 
 TEST(ReleaseJsonParser, DuplicateCandidateAssetsFailClosedInsteadOfFallingBack) {
   const char* json = R"({"tag_name":"v1.6.7","assets":[
-    {"name":"folio-nooir-1.6.7-x3-x4.bin","browser_download_url":"https://github.com/toshio2011/folio-nooir/releases/download/v1.6.7/folio-nooir-1.6.7-x3-x4.bin","size":100},
-    {"name":"folio-nooir-1.6.7-x3-x4.bin","browser_download_url":"https://github.com/toshio2011/folio-nooir/releases/download/v1.6.7/folio-nooir-1.6.7-x3-x4.bin","size":200},
-    {"name":"firmware.bin","browser_download_url":"https://github.com/toshio2011/folio-nooir/releases/download/v1.6.7/firmware.bin","size":300}
+    {"name":"firmware.bin","browser_download_url":"https://github.com/toshio2011/folio-nooir/releases/download/v1.6.7/firmware.bin","size":100},
+    {"name":"firmware.bin","browser_download_url":"https://github.com/toshio2011/folio-nooir/releases/download/v1.6.7/firmware.bin","size":200},
+    {"name":"firmware-x4pro.bin","browser_download_url":"https://github.com/toshio2011/folio-nooir/releases/download/v1.6.7/firmware-x4pro.bin","size":300}
   ]})";
   ReleaseJsonParser p(release_asset_policy::Target::OriginalX4);
   p.feed(json, strlen(json));
@@ -355,22 +355,22 @@ TEST(ReleaseJsonParser, DuplicateCandidateAssetsFailClosedInsteadOfFallingBack) 
   EXPECT_STREQ(p.getFirmwareAssetName(), "");
 }
 
-TEST(ReleaseJsonParser, X4ProSelectsOnlyItsVersionedAsset) {
+TEST(ReleaseJsonParser, X4ProSelectsOnlyItsFixedFilename) {
   const char* json = R"({"tag_name":"v1.6.8","assets":[
-    {"name":"folio-nooir-1.6.8-x3-x4.bin","browser_download_url":"https://github.com/toshio2011/folio-nooir/releases/download/v1.6.8/folio-nooir-1.6.8-x3-x4.bin","size":100},
-    {"name":"folio-nooir-1.6.8-x4pro.bin","browser_download_url":"https://github.com/toshio2011/folio-nooir/releases/download/v1.6.8/folio-nooir-1.6.8-x4pro.bin","size":200},
-    {"name":"folio-nooir-1.6.8-x4c.bin","browser_download_url":"https://github.com/toshio2011/folio-nooir/releases/download/v1.6.8/folio-nooir-1.6.8-x4c.bin","size":300}
+    {"name":"firmware.bin","browser_download_url":"https://github.com/toshio2011/folio-nooir/releases/download/v1.6.8/firmware.bin","size":100},
+    {"name":"firmware-x4pro.bin","browser_download_url":"https://github.com/toshio2011/folio-nooir/releases/download/v1.6.8/firmware-x4pro.bin","size":200},
+    {"name":"firmware-x4c.bin","browser_download_url":"https://github.com/toshio2011/folio-nooir/releases/download/v1.6.8/firmware-x4c.bin","size":300}
   ]})";
   ReleaseJsonParser p(release_asset_policy::Target::X4Pro);
   p.feed(json, strlen(json));
   ASSERT_TRUE(p.foundFirmware());
-  EXPECT_STREQ(p.getFirmwareAssetName(), "folio-nooir-1.6.8-x4pro.bin");
+  EXPECT_STREQ(p.getFirmwareAssetName(), "firmware-x4pro.bin");
   EXPECT_EQ(p.getFirmwareSize(), 200u);
 }
 
 TEST(ReleaseJsonParser, CapturesGitHubAssetDigest) {
   const char* json = R"({"tag_name":"v1.6.8","assets":[
-    {"name":"folio-nooir-1.6.8-x3-x4.bin","browser_download_url":"https://github.com/toshio2011/folio-nooir/releases/download/v1.6.8/folio-nooir-1.6.8-x3-x4.bin","size":200,"digest":"sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}
+    {"name":"firmware.bin","browser_download_url":"https://github.com/toshio2011/folio-nooir/releases/download/v1.6.8/firmware.bin","size":200,"digest":"sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}
   ]})";
   ReleaseJsonParser p(release_asset_policy::Target::X3);
   p.feed(json, strlen(json));
@@ -626,19 +626,19 @@ TEST(ReleaseJsonParser, SizeZero) {
   ReleaseJsonParser p;
   p.feed(json, strlen(json));
 
-  EXPECT_TRUE(p.foundFirmware());
+  EXPECT_FALSE(p.foundFirmware());
   EXPECT_EQ(p.getFirmwareSize(), 0u);
 }
 
 TEST(ReleaseJsonParser, MinimalValidJson) {
-  const char* json = R"({"tag_name":"v0","assets":[{"name":"firmware.bin","browser_download_url":"u","size":1}]})";
+  const char* json = R"({"tag_name":"v0.0.0","assets":[{"name":"firmware.bin","browser_download_url":"u","size":1}]})";
 
   ReleaseJsonParser p;
   p.feed(json, strlen(json));
 
   EXPECT_TRUE(p.foundTag());
   EXPECT_TRUE(p.foundFirmware());
-  EXPECT_STREQ(p.getTagName(), "v0");
+  EXPECT_STREQ(p.getTagName(), "v0.0.0");
   EXPECT_STREQ(p.getFirmwareUrl(), "u");
   EXPECT_EQ(p.getFirmwareSize(), 1u);
 }

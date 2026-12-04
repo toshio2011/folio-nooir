@@ -94,17 +94,17 @@ bool parseVersion(const char* text, ParsedVersion& version) {
   return validIdentifierTail(cursor);
 }
 
-const char* targetSuffix(Target target) {
+const char* targetFileName(Target target) {
   switch (target) {
     case Target::X3:
     case Target::OriginalX4:
-      return "x3-x4";
+      return "firmware.bin";
     case Target::X4Pro:
-      return "x4pro";
+      return "firmware-x4pro.bin";
     case Target::X4Classic:
-      return "x4c";
+      return "firmware-x4c.bin";
     case Target::Picco:
-      return "picco";
+      return "firmware-picco.bin";
     case Target::Unknown:
       return nullptr;
   }
@@ -153,10 +153,9 @@ bool expectedAssetName(const Target target, const char* releaseTag, char* output
   if (!output || outputSize == 0) return false;
   output[0] = '\0';
   ParsedVersion version;
-  const char* suffix = targetSuffix(target);
-  if (!suffix || !parseVersion(releaseTag, version)) return false;
-  const char* normalized = releaseTag[0] == 'v' ? releaseTag + 1 : releaseTag;
-  const int written = std::snprintf(output, outputSize, "folio-nooir-%s-%s.bin", normalized, suffix);
+  const char* fileName = targetFileName(target);
+  if (!fileName || !parseVersion(releaseTag, version)) return false;
+  const int written = std::snprintf(output, outputSize, "%s", fileName);
   if (written < 0 || static_cast<size_t>(written) >= outputSize) {
     output[0] = '\0';
     return false;
@@ -164,7 +163,7 @@ bool expectedAssetName(const Target target, const char* releaseTag, char* output
   return true;
 }
 
-const char* assetNameSuffix(const Target target) { return targetSuffix(target); }
+const char* assetFileName(const Target target) { return targetFileName(target); }
 
 bool permitsLegacyC3Asset(const Target target, const char* releaseTag) {
   if (target != Target::X3 && target != Target::OriginalX4) return false;

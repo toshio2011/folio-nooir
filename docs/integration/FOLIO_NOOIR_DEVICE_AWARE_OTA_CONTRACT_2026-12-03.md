@@ -10,12 +10,12 @@ Each release has one semantic version and publishes these model-specific firmwar
 
 | Device identity | Required asset |
 | --- | --- |
-| X3 and Original X4 (shared C3 image) | `folio-nooir-{version}-x3-x4.bin` |
-| X4 Pro | `folio-nooir-{version}-x4pro.bin` |
-| X4 Classic | `folio-nooir-{version}-x4c.bin` |
-| Picco | `folio-nooir-{version}-picco.bin` |
+| X3 and Original X4 (shared C3 image) | `firmware.bin` |
+| X4 Pro | `firmware-x4pro.bin` |
+| X4 Classic | `firmware-x4c.bin` |
+| Picco | `firmware-picco.bin` |
 
-`firmware.bin` remains a compatibility alias for **legacy X3/Original X4 releases older than 1.6.8 only**. It is not an S3 asset and must never be selected by X4 Pro, X4 Classic or Picco. New releases publish `manifest.json` and `SHA256SUMS.txt` alongside every firmware image. The X3/X4 alias, when present, must have identical bytes and SHA-256 to the versioned C3 image.
+Filenames identify the device family, not the software version. Release tags and the authenticated manifest identify the version. X3 and Original X4 share the C3 `firmware.bin`; X4 Pro, X4 Classic and Picco require their own fixed filenames and must never fall back to the C3 image. Releases older than 1.6.8 may omit the GitHub asset digest only on the X3/Original X4 compatibility path. New releases require an authenticated manifest and SHA-256 for every firmware image.
 
 ## Signed manifest payload
 
@@ -41,7 +41,7 @@ The decoded payload has schema version 1 and binds the project, release and exac
   "assets": [
     {
       "device": "x3-x4",
-      "file": "folio-nooir-1.6.8-x3-x4.bin",
+      "file": "firmware.bin",
       "size": 6080800,
       "sha256": "<64 lowercase hex characters>",
       "minBootloader": "<declared compatibility floor>",
@@ -58,14 +58,14 @@ Every device entry requires a unique device ID, canonical filename, positive byt
 1. Determine an exact supported device identity from the board/HAL contract. Unknown or ambiguous identity stops the update check.
 2. Require the manifest from the canonical `toshio2011/folio-nooir` GitHub release for the selected tag. TLS certificate and hostname checks remain enabled, including the GitHub asset redirect. Never accept an arbitrary URL from manifest content.
 3. Verify the manifest signature against a compiled-in public trust key selected by `keyId`. Unknown keys, malformed envelopes, bad signatures, unsupported schema, wrong product, wrong device, duplicate model rows, incompatible partition/bootloader, invalid version, missing hash, or mismatched filename stop the update.
-4. Require the exact target asset from the signed manifest; do not substitute a generic or another device's image. S3 and Picco must have no code path to `firmware.bin`.
+4. Require the exact target asset from the signed manifest; do not substitute another device's image. S3 and Picco must have no code path to the C3 `firmware.bin`.
 5. Compare versions with SemVer precedence. Invalid versions fail closed. Do not install the running version or a downgrade unless a separately reviewed recovery path explicitly permits it.
 6. Stream the asset to the inactive OTA partition. Reject bytes beyond or below the signed size, compute SHA-256 during transfer, compare before `esp_ota_end`, and select the boot partition only after image validation succeeds. On any failure, abort the OTA handle and leave the active boot partition unchanged.
-7. Retain pre-1.6.8 `firmware.bin` lookup for C3 devices only. This old compatibility path is protected by exact repository URL/TLS identity and GitHub's HTTPS API digest when available. New releases require the signed manifest and a digest; no legacy exception applies to any S3 target.
+7. Retain pre-1.6.8 digest-optional compatibility for `firmware.bin` on C3 devices only. This path remains protected by exact repository URL/TLS identity. New releases require the signed manifest and a digest; no legacy exception applies to any S3 or Picco target.
 
 ## Current C3 implementation boundary
 
-The continuation work in `ReleaseAssetPolicy` and `ReleaseJsonParser` selects exact versioned names for all five identities, limits the legacy alias to old C3 releases, rejects unknown targets, checks the canonical GitHub repository/tag/asset URL, parses GitHub SHA-256 metadata, and applies a strict version gate. `OtaUpdater` hashes streamed firmware before selecting the boot partition and now checks the announced asset size. These are source-level changes only until host regression and a production C3 build pass on GitHub Actions.
+The continuation work in `ReleaseAssetPolicy` and `ReleaseJsonParser` selects the approved fixed filename for each device identity, rejects unknown targets and duplicate candidates, checks the canonical GitHub repository/tag/asset URL, parses GitHub SHA-256 metadata, and applies a strict version gate. `OtaUpdater` hashes streamed firmware before selecting the boot partition and checks the announced asset size. These are source-level changes only until host regression and a production C3 build pass on GitHub Actions.
 
 The current C3 hardware can identify X3 versus Original X4; it does not claim X4 Pro, X4 Classic or Picco device integration. This branch defines and tests the common policy boundary only. Cryptographic manifest verification is **not enabled yet** because no reviewed release public key/key-rotation policy has been supplied. Until that key contract is agreed, the manifest path is not ready for production OTA and no signed-authentication claim is made.
 

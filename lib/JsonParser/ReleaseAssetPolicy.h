@@ -9,14 +9,13 @@ namespace release_asset_policy {
 // Original X4 share the C3 image; the three ESP32-S3 boards never do.
 enum class Target : uint8_t { X3, OriginalX4, X4Pro, X4Classic, Picco, Unknown };
 
-// Construct the exact versioned asset name expected for a release tag.
-// Tags may have the conventional leading `v`; the asset name omits it.
+// Return the fixed device asset filename for a valid release tag. The tag
+// identifies the software version; filenames identify device family.
 bool expectedAssetName(Target target, const char* releaseTag, char* output, size_t outputSize);
-const char* assetNameSuffix(Target target);
+const char* assetFileName(Target target);
 
-// Older C3 releases published only `firmware.bin`. Keep that compatibility
-// for releases before 1.6.8. Newer C3 releases and every S3 target require an
-// exact model-specific asset.
+// Releases before 1.6.8 may use the C3 `firmware.bin` path without a GitHub
+// asset digest. Newer releases and all other device targets require one.
 bool permitsLegacyC3Asset(Target target, const char* releaseTag);
 
 // The OTA version gate accepts semantic versions with an optional `v` prefix,
