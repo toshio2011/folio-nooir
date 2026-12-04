@@ -333,7 +333,6 @@ ReaderTouchGesturePolicy::Action MappedInputManager::takeReaderTouchGesture(cons
       SETTINGS.readerSwipeDownFrontlight != 0 && frontlightAvailable, SETTINGS.readerSwipeUpMenu != 0, sx, sy, ex,
       ey, renderer.getScreenWidth(), renderer.getScreenHeight());
   if (action != ReaderTouchGesturePolicy::Action::None) {
-    claimSwipe();
     readerShortcutConsumedThisFrame = true;
     rememberTouchHeldTime();
   }
