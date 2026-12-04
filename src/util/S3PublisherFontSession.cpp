@@ -50,8 +50,7 @@ bool S3PublisherFontSession::load(Epub& epub, GfxRenderer& renderer,
   const auto report = adapter.discover(catalog);
   if (report.staleGeneration || report.stylesheetListUnavailable) {
     LOG_INF("PUBFONT", "Discovery unavailable stale=%u stylesheets_unavailable=%u scanned=%u",
-            static_cast<unsigned>(report.staleGeneration),
-            static_cast<unsigned>(report.stylesheetListUnavailable),
+            static_cast<unsigned>(report.staleGeneration), static_cast<unsigned>(report.stylesheetListUnavailable),
             static_cast<unsigned>(report.stylesheetsScanned));
     return false;
   }

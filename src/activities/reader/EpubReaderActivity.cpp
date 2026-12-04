@@ -4382,7 +4382,7 @@ void EpubReaderActivity::updatePublisherFont() {
   static constexpr uint8_t readerPointSizes[] = {12, 14, 16, 18};
   const uint8_t sizeIndex = SETTINGS.fontSize < 4 ? SETTINGS.fontSize : 1;
   const bool loaded = publisherFontSession.load(*epub, renderer, SETTINGS.epubPublisherFontFamilyId,
-                                                 readerPointSizes[sizeIndex], SETTINGS.getReaderFontId());
+                                                readerPointSizes[sizeIndex], SETTINGS.getReaderFontId());
   if (!loaded) {
     LOG_INF("PUBFONT", "Reader publisher selection unavailable id=%llu size=%u",
             static_cast<unsigned long long>(SETTINGS.epubPublisherFontFamilyId),

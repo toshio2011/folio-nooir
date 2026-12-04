@@ -819,7 +819,8 @@ bool CrossPointSettings::fromJsonForProfile(JsonVariantConst doc, const bool pre
     requestResave();
   }
 
-  LOG_DBG("CPS", "Settings loaded from file");
+  LOG_DBG("CPS", "Settings loaded from file publisher_font_family_id=%llu",
+          static_cast<unsigned long long>(epubPublisherFontFamilyId));
 
   return true;
 }

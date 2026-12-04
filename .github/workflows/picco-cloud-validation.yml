@@ -50,6 +50,7 @@ jobs:
         if: matrix.kind == 'firmware'
         run: python -m unittest discover -s test/python -p test_firmware_artifacts.py
       - name: Build profile
+        id: picco_profile_build
         run: |
           set -o pipefail
           python -m platformio run --environment "$PROFILE" --jobs 2 2>&1 | tee picco-build.log
@@ -67,6 +68,7 @@ jobs:
           cat picco-SHA256SUMS
           python -m platformio pkg list --environment "$PROFILE" > picco-toolchain.log
       - name: Run Picco QEMU extended Reader regression
+        id: picco_qemu_reader
         if: matrix.profile == 'nooir167_picco_exp'
         run: |
           set -euo pipefail
@@ -310,9 +312,11 @@ jobs:
           find picco-publisher-font -type f ! -name disposable-publisher-font-card.img -print0 | sort -z | xargs -0 -r sha256sum > picco-publisher-font-SHA256SUMS
 
       - name: Run Picco native TTF and CFF endurance
-        if: matrix.profile == 'nooir167_picco_exp'
+        if: ${{ !cancelled() && matrix.profile == 'nooir167_picco_exp' && steps.picco_qemu_reader.outcome == 'success' }}
         run: |
           set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y fonts-dejavu-core fonts-opendyslexic
           dejavu="$(find /usr/share/fonts -type f -iname 'DejaVuSans.ttf' -print -quit)"
           dyslexic="$(find /usr/share/fonts -type f -iname 'OpenDyslexic-Regular.otf' -print -quit)"
           test -s "$dejavu" && test -s "$dyslexic"

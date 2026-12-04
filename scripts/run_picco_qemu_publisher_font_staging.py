@@ -146,12 +146,19 @@ def main() -> int:
     run([str(qemu), "sd", "mkdir", str(card), "/.crosspoint"], out, "settings-directory")
     run([str(qemu), "sd", "put", str(card), str(settings), "--to", "/.crosspoint"],
         out, "settings-stage")
+    settings_roundtrip = out / "settings-roundtrip.json"
+    run([str(qemu), "sd", "get", str(card), "/.crosspoint/settings.json", str(settings_roundtrip)],
+        out, "settings-roundtrip")
+    if settings_roundtrip.read_bytes() != settings.read_bytes():
+        raise RuntimeError("publisher font settings did not round-trip from the SD card")
     run([str(qemu), "sd", "put", str(card), str(fixture)], out, "book-stage")
 
     steps = [
         "heap-on-log:publisher-reader-exit=stage=after_activity_destroyed",
         "timeout:60",
         "wait-log:Hardware detect: Picco",
+        "timeout:60",
+        f"wait-log:Settings loaded from file publisher_font_family_id={selected_id}",
         "timeout:60",
         "wait-log:Entering activity: (Home|RecentBooks)",
         "touch:80,32:500",
