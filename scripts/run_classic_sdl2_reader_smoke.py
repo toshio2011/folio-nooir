@@ -136,8 +136,17 @@ def check_fixture(name: str, filename: str, activity: str, output: Path, program
         )
         screenshot_script = f"14000:{first_page};18000:{next_page};23000:{touch_page};34000:{unlocked_page};36000:{frontlight_panel};56000:{reopened}"
     else:
-        input_script = "3000:LEFT;4200:ENTER;11500:DOWN;17500:BACK;20500:ENTER;25500:BACK;28500:QUIT"
-        screenshot_script = f"9500:{first_page};15000:{next_page};24000:{reopened}"
+        # Synchronize every action and capture to observed activity/render logs.
+        # This avoids dropping the first key while Classic is still leaving Boot.
+        input_script = (
+            "0:WAIT:Entering activity: RecentBooks;300:LEFT;1200:ENTER;"
+            f"0:WAIT:Entering activity: {activity};0:WAIT:Page render;"
+            f"0:SHOT:{first_page};300:DOWN;0:WAIT:Page render;0:SHOT:{next_page};"
+            "300:BACK;0:WAIT:Entering activity: RecentBooks;300:ENTER;"
+            f"0:WAIT:Entering activity: {activity};0:WAIT:Page render;0:SHOT:{reopened};"
+            f"300:BACK;0:WAIT:Exiting activity: {activity};300:QUIT"
+        )
+        screenshot_script = ""
 
     environment = os.environ.copy()
     xdg_root = output / "xdg" / name
@@ -149,6 +158,7 @@ def check_fixture(name: str, filename: str, activity: str, output: Path, program
             "CROSSPOINT_SIM_SD": str(card),
             "CROSSPOINT_SIM_INPUT_SCRIPT": input_script,
             "CROSSPOINT_SIM_SCREENSHOTS": screenshot_script,
+            "CROSSPOINT_SIM_WAIT_TIMEOUT_MS": "20000",
             "XDG_CONFIG_HOME": str(xdg_root / "config"),
             "XDG_DATA_HOME": str(xdg_root / "data"),
             "XDG_CACHE_HOME": str(xdg_root / "cache"),
@@ -157,7 +167,7 @@ def check_fixture(name: str, filename: str, activity: str, output: Path, program
         }
     )
 
-    timeout = 78 if picco else 36
+    timeout = 78 if picco else 180
     try:
         result = subprocess.run(
             [str(program)],
