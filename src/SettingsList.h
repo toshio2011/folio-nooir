@@ -413,10 +413,6 @@ inline const std::vector<SettingInfo>& getBaseSettingsList() {
                           StrId::STR_CAT_CONTROLS),
         SettingInfo::Enum(StrId::STR_TOUCH_READER_CONTROLS, &CrossPointSettings::touchReaderControls,
                           {StrId::STR_STATE_OFF, StrId::STR_STATE_ON}, "touchReaderControls", StrId::STR_CAT_CONTROLS),
-        SettingInfo::Toggle(StrId::STR_READER_SWIPE_DOWN_FRONTLIGHT, &CrossPointSettings::readerSwipeDownFrontlight,
-                            "readerSwipeDownFrontlight", StrId::STR_CAT_CONTROLS),
-        SettingInfo::Toggle(StrId::STR_READER_SWIPE_UP_MENU, &CrossPointSettings::readerSwipeUpMenu,
-                            "readerSwipeUpMenu", StrId::STR_CAT_CONTROLS),
         SettingInfo::Toggle(StrId::STR_FRONT_BTN_FOLLOW_ORIENTATION, &CrossPointSettings::frontButtonFollowOrientation,
                             "frontButtonFollowOrientation", StrId::STR_CAT_CONTROLS),
         SettingInfo::Enum(StrId::STR_LONG_PRESS_BEHAVIOR, &CrossPointSettings::longPressButtonBehavior,
@@ -580,6 +576,15 @@ inline const std::vector<SettingInfo>& getBaseSettingsList() {
                                               {0, 100, 5}, "frontlightWarmth", StrId::STR_CAT_DISPLAY)});
     }
 #endif
+    // Append the two gesture preferences after the large initializer-list
+    // temporary has gone out of scope. Keeping them inside the list increased
+    // peak loopTask stack usage enough to trip the Pro firmware stack canary
+    // when settings.json was loaded from SD.
+    v.push_back(SettingInfo::Toggle(StrId::STR_READER_SWIPE_DOWN_FRONTLIGHT,
+                                    &CrossPointSettings::readerSwipeDownFrontlight, "readerSwipeDownFrontlight",
+                                    StrId::STR_CAT_CONTROLS));
+    v.push_back(SettingInfo::Toggle(StrId::STR_READER_SWIPE_UP_MENU, &CrossPointSettings::readerSwipeUpMenu,
+                                    "readerSwipeUpMenu", StrId::STR_CAT_CONTROLS));
     return v;
   }();
 
