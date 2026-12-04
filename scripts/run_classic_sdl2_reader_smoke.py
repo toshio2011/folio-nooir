@@ -69,7 +69,21 @@ def check_fixture(name: str, filename: str, activity: str, output: Path, program
     switch_settings = card / ".crosspoint" / "settings.json"
     if picco:
         switch_settings.parent.mkdir(parents=True, exist_ok=True)
-        switch_settings.write_text(json.dumps({"sleepTimeoutMinutes": 31, "slideSwitchAction": 3, "touchReaderControls": 0}) + "\n", encoding="utf-8")
+        switch_settings.write_text(
+            json.dumps({
+                "fontFamily": 0,
+                "fontSize": 2,
+                "sleepScreen": 3,
+                "sleepTimeout": 2,
+                "orientation": 0,
+                "fadingFix": 1,
+                "touchReaderControls": 0,
+                "readerSwipeDownFrontlight": 1,
+                "readerSwipeUpMenu": 1,
+                "slideSwitchAction": 3,
+            }) + "\n",
+            encoding="utf-8",
+        )
 
     screenshots = output / "screenshots"
     screenshots.mkdir(parents=True, exist_ok=True)
@@ -102,7 +116,7 @@ def check_fixture(name: str, filename: str, activity: str, output: Path, program
             # Confirm so a missed first touch does not strand the case on Home.
             "4500:SWITCH_OFF;6500:TAP:0.16,0.04,150;8500:TAP:0.16,0.04,150;10000:ENTER;15000:DOWN;"
             "20000:TAP:0.80,0.50,150;27000:SWITCH_ON;31000:TAP:0.80,0.50,150;"
-            "35000:SWIPE:0.50,0.55,0.50,0.98;37000:BACK;"
+            "35000:SWIPE:0.50,0.55,0.50,0.98;37000:SWIPE:0.05,0.50,0.50,0.50;"
             "39000:SWIPE:0.50,0.98,0.50,0.55;45000:ENTER;"
             "51000:TAP:0.80,0.50,150;63000:SWIPE:0.50,0.98,0.50,0.55;70000:QUIT"
         )
@@ -114,7 +128,7 @@ def check_fixture(name: str, filename: str, activity: str, output: Path, program
             # Confirm so a missed first touch does not strand the case on Home.
             "4500:SWITCH_OFF;6500:TAP:0.16,0.04,150;8500:TAP:0.16,0.04,150;10000:ENTER;15000:DOWN;"
             "20000:TAP:0.80,0.50,150;27000:SWITCH_ON;31000:TAP:0.80,0.50,150;"
-            "35000:SWIPE:0.50,0.55,0.50,0.98;37000:BACK;"
+            "35000:SWIPE:0.50,0.55,0.50,0.98;37000:SWIPE:0.05,0.50,0.50,0.50;"
             "39000:SWIPE:0.50,0.98,0.50,0.55;45000:ENTER;"
             "51000:TAP:0.80,0.50,150;63000:SWIPE:0.50,0.98,0.50,0.55;70000:QUIT"
         )
@@ -124,11 +138,20 @@ def check_fixture(name: str, filename: str, activity: str, output: Path, program
         screenshot_script = f"9500:{first_page};15000:{next_page};24000:{reopened}"
 
     environment = os.environ.copy()
+    xdg_root = output / "xdg" / name
+    runtime_dir = xdg_root / "runtime"
+    runtime_dir.mkdir(parents=True, exist_ok=True)
+    runtime_dir.chmod(0o700)
     environment.update(
         {
             "CROSSPOINT_SIM_SD": str(card),
             "CROSSPOINT_SIM_INPUT_SCRIPT": input_script,
             "CROSSPOINT_SIM_SCREENSHOTS": screenshot_script,
+            "XDG_CONFIG_HOME": str(xdg_root / "config"),
+            "XDG_DATA_HOME": str(xdg_root / "data"),
+            "XDG_CACHE_HOME": str(xdg_root / "cache"),
+            "XDG_STATE_HOME": str(xdg_root / "state"),
+            "XDG_RUNTIME_DIR": str(runtime_dir),
         }
     )
 
@@ -258,7 +281,7 @@ def main() -> int:
     else:
         program = SIMULATOR
         device = "Classic"
-    label = device.lower() + "-sdl2"
+    label = "picco-sdl2" if arguments.picco else device.lower() + "-sdl2"
     if not program.is_file() or not os.access(program, os.X_OK):
         parser.error(f"{device} SDL2 simulator executable is missing: {program}")
     output.mkdir(parents=True, exist_ok=False)
