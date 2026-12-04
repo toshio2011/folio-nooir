@@ -354,6 +354,7 @@ jobs:
             picco-qemu-stress.log
             .cloud/picco-qemu/**
             .cloud/picco-native-font/**
+            !.cloud/picco-native-font/**/disposable-card.img
             picco-native-font-*.sha256
             scripts/run_picco_qemu_native_font_endurance.py
             artifacts/*.bin
