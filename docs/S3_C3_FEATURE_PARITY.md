@@ -73,6 +73,10 @@ Read-only branch heads advanced to C3 `2557dfb5ad7678ff69584199736eb62aa6f188a4`
 ### Latest read-only C3 contract refresh — 2026-12-04
 
 C3 continuation advanced to `3e23c6555094ef0e1a04a03f997e06576064a265`. Its upstream adoption matrix still defers C3's native TTF/OTF runtime for measured flash/RAM constraints, asks S3 to own native TTF/CFF/publisher/PSRAM adapters, and says not to introduce a parallel shared font catalog. The current common EPUB parser still lacks `@font-face` support, and no validated shared embedded-font catalog or per-book native-face preference contract has been published. This latest head adds Nooir reader-settings timing improvements but does not unblock publisher-font plumbing. S3's fresh isolated QEMU family switch confirms external-font/settings behavior from a clean emulator state; it remains independent of the future C3 parser/catalog work. Picco remains a consumer of validated common S3 adapters; no Picco code or C3 Metalio research was copied.
+
+### S3 streamed font-source implementation — 2026-12-04
+
+S3 source `1fbdf4dbfe81a16262f2b1fe439c680da43b1063` introduces an owned random-access source interface inside the native renderer; the existing SD font path implements it. Both Pro and Classic firmware compiled, and the final Pro pair passed the cold-state family-switch QEMU runner. The external-file path is validated; the caller-supplied resource-source path is only compile-validated pending the C3 EPUB catalog/provider contract. This does not add a duplicate CSS parser, shared font catalog, preference schema, or Picco port. Native font bytes remain streamed with a 24 MiB cap and bounded glyph workspace/cache.
 # 2026-12-03 validation update
 
 | Feature | X4 Classic status | Evidence level |
