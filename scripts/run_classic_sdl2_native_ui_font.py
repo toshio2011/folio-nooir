@@ -75,6 +75,51 @@ def run_case(simulator: Path, output: Path, use_native: bool, language: str = "E
     return log.read_text(encoding="utf-8"), sha256(screenshot)
 
 
+def run_malformed_case(simulator: Path, output: Path) -> tuple[str, str]:
+    sd = output / "sd" / "malformed"
+    state = sd / ".crosspoint"
+    state.mkdir(parents=True)
+    settings = {
+        "fontFamily": 0,
+        "fontSize": 1,
+        "language": "EN",
+        "orientation": 0,
+        "fadingFix": 1,
+        "sleepScreen": 3,
+        "sleepTimeout": 10,
+        "uiFontFamilyName": "BrokenFace",
+    }
+    (state / "settings.json").write_text(json.dumps(settings) + "\n", encoding="utf-8")
+    bad_font_dir = sd / ".fonts" / "BrokenFace"
+    bad_font_dir.mkdir(parents=True)
+    (bad_font_dir / "BrokenFace.otf").write_bytes(b"not a valid sfnt font\n")
+
+    screenshot = output / "screenshots" / "malformed-home.bmp"
+    screenshot.parent.mkdir(parents=True, exist_ok=True)
+    env = os.environ.copy()
+    env.update({
+        "CROSSPOINT_SIM_SD": str(sd),
+        "CROSSPOINT_SIM_INPUT_SCRIPT": "18000:QUIT",
+        "CROSSPOINT_SIM_SCREENSHOTS": f"14000:{screenshot}",
+    })
+    result = subprocess.run([str(simulator)], cwd=ROOT, env=env, text=True,
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                            timeout=30, check=False)
+    log = output / "logs" / "malformed.log"
+    log.parent.mkdir(parents=True, exist_ok=True)
+    log.write_text(result.stdout, encoding="utf-8")
+    if result.returncode != 0 or not screenshot.is_file() or screenshot.stat().st_size < 1024:
+        raise RuntimeError(f"malformed: simulator failed or screenshot missing; see {log}")
+    required = ("Unsupported or unreadable native font", "source=built_in_fallback reason=size load failed")
+    for value in required:
+        if value not in result.stdout:
+            raise RuntimeError(f"malformed font recovery did not log {value!r}; see {log}")
+    saved = json.loads((state / "settings.json").read_text(encoding="utf-8"))
+    if saved.get("uiFontFamilyName", ""):
+        raise RuntimeError("rejected native UI family remained persisted")
+    return result.stdout, sha256(screenshot)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--output", type=Path, required=True)
@@ -90,10 +135,13 @@ def main() -> int:
     builtin_log, builtin_hash = run_case(simulator, output, False)
     native_log, native_hash = run_case(simulator, output, True)
     arabic_log, arabic_hash = run_case(simulator, output, True, "AR")
+    malformed_log, malformed_hash = run_malformed_case(simulator, output)
     if builtin_hash == native_hash:
         raise RuntimeError("native UI family produced pixels identical to the built-in UI")
     if "source=custom" not in arabic_log or "[GFX] No glyph for codepoint" in arabic_log:
         raise RuntimeError("Arabic localized UI did not retain custom font plus existing glyph fallback")
+    if malformed_hash != builtin_hash:
+        raise RuntimeError("malformed native font did not recover to the built-in UI render")
     report = {
         "validation_level": "X4 Classic SDL2 host simulator; not firmware QEMU or physical hardware",
         "simulator_sha256": sha256(simulator),
@@ -102,15 +150,19 @@ def main() -> int:
         "builtin_home_screenshot_sha256": builtin_hash,
         "native_home_screenshot_sha256": native_hash,
         "arabic_native_home_screenshot_sha256": arabic_hash,
+        "malformed_home_screenshot_sha256": malformed_hash,
         "checks": {
             "native_ui_family_discovered_and_loaded": True,
             "custom_ui_roles_activated": True,
             "native_ui_glyph_bitmap_cache_disabled": True,
             "render_differs_from_builtin": True,
             "arabic_localization_rendered_without_missing_glyphs": True,
+            "malformed_font_rejected_and_builtin_restored": True,
         },
         "built_in_log_bytes": len(builtin_log.encode()),
         "native_log_bytes": len(native_log.encode()),
+        "arabic_log_bytes": len(arabic_log.encode()),
+        "malformed_log_bytes": len(malformed_log.encode()),
         "firmware_writes": "not performed",
     }
     (output / "report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
