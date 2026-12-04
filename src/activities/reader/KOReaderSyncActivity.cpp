@@ -1,3 +1,6 @@
+Warning: truncated output (original token count: 7635)
+Total output lines: 764
+
 #include "KOReaderSyncActivity.h"
 
 #include <GfxRenderer.h>
@@ -20,6 +23,8 @@
 #include "SilentRestart.h"
 #include "sync/SyncIds.h"
 #include "sync/SyncPending.h"
+#include "sync/SyncParked.h"
+#include "sync/SyncProgressFeed.h"
 #include "activities/ActivityManager.h"
 #include "activities/network/WifiSelectionActivity.h"
 #include "ProgressFile.h"
@@ -42,6 +47,14 @@ DocumentMatchMethod alternateMatchMethod(const DocumentMatchMethod method) {
 
 const char* matchMethodName(const DocumentMatchMethod method) {
   return method == DocumentMatchMethod::FILENAME ? "filename" : "binary";
+}
+
+void removeParkedPositions(const std::string& path, const std::string& primaryHash, const bool pageBased,
+                           const DocumentMatchMethod primaryMethod) {
+  SyncParked::remove(primaryHash);
+  if (pageBased) return;
+  const std::string alternateHash = calculateDocumentHashForMethod(path, alternateMatchMethod(primaryMethod));
+  if (!alternateHash.empty() && alternateHash != primaryHash) SyncParked::remove(alternateHash);
 }
 
 #if NOOIR_KOSYNC_FONT_DIAGNOSTICS
@@ -105,6 +118,8 @@ void KOReaderSyncActivity::saveProgressAndReturn(int spineIndex, int page) {
     }
     if (KOREADER_STORE.usesCrossPointSyncServer()) SyncIds::recordHex(documentPath, documentHash);
     SyncPending::clear(documentPath, SyncPending::PROGRESS_BIT);
+    if (KOREADER_STORE.usesCrossPointSyncServer())
+      removeParkedPositions(documentPath, documentHash, pageBasedDocument, KOREADER_STORE.getMatchMethod());
     returnToReader();
     return;
   }
@@ -123,6 +138,8 @@ void KOReaderSyncActivity::saveProgressAndReturn(int spineIndex, int page) {
   }
   if (KOREADER_STORE.usesCrossPointSyncServer()) SyncIds::recordHex(documentPath, documentHash);
   SyncPending::clear(documentPath, SyncPending::PROGRESS_BIT);
+  if (KOREADER_STORE.usesCrossPointSyncServer())
+    removeParkedPositions(documentPath, documentHash, pageBasedDocument, KOREADER_STORE.getMatchMethod());
   returnToReader();
 }
 
@@ -137,6 +154,8 @@ void KOReaderSyncActivity::markAutoReturn() { autoReturnAt = millis() + AUTO_RET
 void KOReaderSyncActivity::completeAlreadySynced() {
   if (KOREADER_STORE.usesCrossPointSyncServer()) SyncIds::recordHex(documentPath, documentHash);
   SyncPending::clear(documentPath, SyncPending::PROGRESS_BIT);
+  if (KOREADER_STORE.usesCrossPointSyncServer())
+    removeParkedPositions(documentPath, documentHash, pageBasedDocument, KOREADER_STORE.getMatchMethod());
   {
     RenderLock lock(*this);
     state = SYNC_COMPLETE;
@@ -201,6 +220,16 @@ void KOReaderSyncActivity::performSync() {
 
   LOG_DBG("KOSync", "Document hash (%s): %s", matchMethodName(primaryMethod), documentHash.c_str());
 
+  if (KOREADER_STORE.usesCrossPointSyncServer()) {
+    SyncProgressFeed::PageResult pulled;
+    const auto feedResult = SyncProgressFeed::pullNextPage(pulled);
+    LOG_DBG("KOSync", "CrossPoint feed result=%u cursor=%u count=%u more=%u", static_cast<unsigned>(feedResult),
+            static_cast<unsigned>(pulled.cursor), static_cast<unsigned>(pulled.received), pulled.more ? 1u : 0u);
+    // The per-book route remains the fallback for servers without the feed and
+    // for transient feed failures. Any successfully parked changes are still
+    // available to this decision and to the next manual sync.
+  }
+
   {
     RenderLock lock(*this);
     statusMessage = tr(STR_FETCH_PROGRESS);
@@ -211,7 +240,22 @@ void KOReaderSyncActivity::performSync() {
   // method and use the furthest remote state we can find. This avoids a stale
   // local upload when another KOReader device synced the same book with a
   // different document matching method.
-  auto result = KOReaderSyncClient::getProgress(documentHash, remoteProgress);
+  auto getProgressWithParked = [](const std::string& document, KOReaderProgress& progress) {
+    auto result = KOReaderSyncClient::getProgress(document, progress);
+    if (KOREADER_STORE.usesCrossPointSyncServer()) {
+      SyncParked::Entry parked;
+      if (SyncParked::find(document, parked)) {
+        KOReaderProgress parkedProgress = parked.toProgress(document);
+        if (result != KOReaderSyncClient::OK || parkedProgress.timestamp > progress.timestamp) {
+          progress = std::move(parkedProgress);
+          result = KOReaderSyncClient::OK;
+        }
+      }
+    }
+    return result;
+  };
+
+  auto result = getProgressWithParked(documentHash, remoteProgress);
   LOG_DBG("KOSync", "Primary remote (%s): result=%d http=%d doc=%s local=%.6f remote=%.6f xpath=%s",
           matchMethodName(primaryMethod), result, KOReaderSyncClient::lastHttpCode, documentHash.c_str(),
           localProgress.percentage, remoteProgress.percentage, remoteProgress.progress.c_str());
@@ -221,7 +265,7 @@ void KOReaderSyncActivity::performSync() {
     const std::string altHash = calculateDocumentHashForMethod(documentPath, altMethod);
     if (!altHash.empty() && altHash != documentHash) {
       KOReaderProgress altProgress;
-      const auto altResult = KOReaderSyncClient::getProgress(altHash, altProgress);
+      const auto altResult = getProgressWithParked(altHash, altProgress);
       LOG_DBG("KOSync", "Alternate remote (%s): result=%d http=%d doc=%s local=%.6f remote=%.6f xpath=%s",
               matchMethodName(altMethod), altResult, KOReaderSyncClient::lastHttpCode, altHash.c_str(),
               localProgress.percentage, altProgress.percentage, altProgress.progress.c_str());
@@ -314,74 +358,7 @@ void KOReaderSyncActivity::performSync() {
   if (smartSyncEnabled() && !pageBasedDocument) {
     static constexpr float SAME_PROGRESS_EPSILON = 0.001f;  // 0.1 percentage points
     const float delta = localProgress.percentage - remoteProgress.percentage;
-    LOG_DBG("KOSync", "Smart decision: doc=%s local=%.6f remote=%.6f delta=%.6f remoteXpath=%s mapped=%d/%d",
-            documentHash.c_str(), localProgress.percentage, remoteProgress.percentage, delta,
-            remoteProgress.progress.c_str(), remotePosition.spineIndex, remotePosition.pageNumber);
-    if (std::fabs(delta) <= SAME_PROGRESS_EPSILON) {
-      completeAlreadySynced();
-      return;
-    }
-
-    if (delta > 0) {
-      // Alternate hashes are only probes for newer remote state. Keep uploads
-      // on the user's configured matching method so its primary record heals.
-      documentHash = primaryHash;
-      performUpload();
-      return;
-    }
-
-    saveProgressAndReturn(remotePosition.spineIndex, remotePosition.pageNumber);
-    return;
-  }
-
-  // localProgress was pre-computed in EpubReaderActivity before the Epub was released.
-  {
-    RenderLock lock(*this);
-    state = SHOWING_RESULT;
-
-    // Default to the option that corresponds to the furthest progress
-    if (localProgress.percentage > remoteProgress.percentage) {
-      selectedOption = 1;  // Upload local progress
-    } else {
-      selectedOption = 0;  // Apply remote progress
-    }
-  }
-  requestUpdate(true);
-}
-
-void KOReaderSyncActivity::performUpload() {
-  {
-    RenderLock lock(*this);
-    state = UPLOADING;
-    statusMessage = tr(STR_UPLOAD_PROGRESS);
-  }
-  requestUpdateAndWait();
-
-  // localProgress was pre-computed in EpubReaderActivity before the Epub was released.
-  KOReaderProgress progress;
-  progress.document = documentHash;
-  progress.progress = localProgress.xpath;
-  progress.percentage = localProgress.percentage;
-
-  // Rich CrossPoint position for crosspoint-sync servers. Generic KOReader
-  // servers receive the standard fields only, keeping their payload strictly
-  // protocol-compatible.
-  if (!pageBasedDocument && KOREADER_STORE.usesCrossPointSyncServer()) {
-    KOReaderRichPosition pos;
-    const float pct = localProgress.percentage < 0.0f   ? 0.0f
-                      : localProgress.percentage > 1.0f ? 1.0f
-                                                        : localProgress.percentage;
-    pos.pctQ = static_cast<uint32_t>(pct * 1000000.0f + 0.5f);
-    pos.spineIndex = static_cast<uint16_t>(currentSpineIndex);
-    pos.pageNumber = static_cast<uint16_t>(currentPage);
-    pos.totalPages = static_cast<uint16_t>(totalPagesInSpine > 0 ? totalPagesInSpine : 1);
-    pos.paragraphIndex = currentParagraphIndex;
-    pos.xpath = localProgress.xpath;
-    progress.position = std::move(pos);
-  }
-
-  // Optionally include document metadata (KOReader PR #15306)
-  if (!pageBasedDocument && KOREADER_STORE.getSendMetadata()) {
+    LOG_DBG("KOSync", "Smart decision: doc=%s local=%.6f remote=%.6f delta=%.6f re…635 tokens truncated…_STORE.getSendMetadata()) {
     // The Epub is released before the sync network calls and is only reloaded on the
     // remote-progress path (performSync). When uploading from NO_REMOTE_PROGRESS the
     // Epub is still null, so reload it here and guard the title/author reads to avoid
@@ -432,6 +409,8 @@ void KOReaderSyncActivity::performUpload() {
 
   if (KOREADER_STORE.usesCrossPointSyncServer()) SyncIds::recordHex(documentPath, documentHash);
   SyncPending::clear(documentPath, SyncPending::PROGRESS_BIT);
+  if (KOREADER_STORE.usesCrossPointSyncServer())
+    removeParkedPositions(documentPath, documentHash, pageBasedDocument, KOREADER_STORE.getMatchMethod());
 
   {
     RenderLock lock(*this);

@@ -2,7 +2,9 @@
 
 #include <HalStorage.h>
 #include <Logging.h>
+#include <Memory.h>
 
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 
@@ -35,44 +37,78 @@ struct Layout {
 };
 static_assert(Layout::XPATH + MAX_XPATH <= Layout::CRC, "parked slot overflow");
 
-bool parseHex(const std::string& hex, uint8_t (&out)[16]) {
+struct SlotSummary {
+  uint8_t hashes[MAX_HASHES][16]{};
+  uint8_t hashCount = 0;
+  int64_t timestamp = 0;
+
+  bool matches(const uint8_t (&id)[16]) const {
+    for (uint8_t i = 0; i < hashCount; ++i)
+      if (memcmp(hashes[i], id, 16) == 0) return true;
+    return false;
+  }
+};
+
+int hexDigit(const char value) {
+  if (value >= '0' && value <= '9') return value - '0';
+  if (value >= 'a' && value <= 'f') return value - 'a' + 10;
+  if (value >= 'A' && value <= 'F') return value - 'A' + 10;
+  return -1;
+}
+
+bool parseHex(const std::string_view hex, uint8_t (&out)[16]) {
   if (hex.size() != 32) return false;
   for (size_t i = 0; i < 16; ++i) {
-    unsigned value = 0;
-    if (std::sscanf(hex.c_str() + i * 2, "%2x", &value) != 1) return false;
-    out[i] = static_cast<uint8_t>(value);
+    const int high = hexDigit(hex[i * 2]);
+    const int low = hexDigit(hex[i * 2 + 1]);
+    if (high < 0 || low < 0) return false;
+    out[i] = static_cast<uint8_t>((high << 4) | low);
   }
   return true;
 }
 
-void encode(const Entry& entry, uint8_t (&slot)[SLOT_SIZE]) {
-  memset(slot, 0, sizeof(slot));
+bool parseHex(const std::string& hex, uint8_t (&out)[16]) { return parseHex(std::string_view(hex), out); }
+
+void encode(const KOReaderProgressChangeView& change, const uint8_t (&hashes)[MAX_HASHES][16],
+            const uint8_t hashCount, uint8_t* slot) {
+  memset(slot, 0, SLOT_SIZE);
   slot[Layout::VERSION] = SLOT_VERSION;
-  slot[Layout::HASH_COUNT] = entry.hashCount;
-  slot[Layout::FLAGS] = entry.hasRich ? 1 : 0;
-  memcpy(slot + Layout::HASHES, entry.hashes, sizeof(entry.hashes));
-  memcpy(slot + Layout::PERCENTAGE, &entry.percentage, 4);
-  memcpy(slot + Layout::TIMESTAMP, &entry.timestamp, 8);
-  memcpy(slot + Layout::PCTQ, &entry.pctQ, 4);
-  memcpy(slot + Layout::SPINE, &entry.spine, 2);
-  memcpy(slot + Layout::PAGE, &entry.page, 2);
-  memcpy(slot + Layout::PAGES, &entry.pages, 2);
-  memcpy(slot + Layout::PARAGRAPH, &entry.paragraph, 2);
-  memcpy(slot + Layout::DEVICE, entry.device, strnlen(entry.device, MAX_DEVICE));
-  const auto xpathLength = static_cast<uint16_t>(entry.xpath.size());
-  memcpy(slot + Layout::XPATH_LENGTH, &xpathLength, 2);
-  memcpy(slot + Layout::XPATH, entry.xpath.data(), entry.xpath.size());
+  slot[Layout::HASH_COUNT] = hashCount;
+  slot[Layout::FLAGS] = change.position ? 1 : 0;
+  memcpy(slot + Layout::HASHES, hashes, sizeof(hashes));
+  memcpy(slot + Layout::PERCENTAGE, &change.percentage, sizeof(change.percentage));
+  memcpy(slot + Layout::TIMESTAMP, &change.timestamp, sizeof(change.timestamp));
+  if (change.position) {
+    const auto& position = *change.position;
+    memcpy(slot + Layout::PCTQ, &position.pctQ, sizeof(position.pctQ));
+    memcpy(slot + Layout::SPINE, &position.spineIndex, sizeof(position.spineIndex));
+    memcpy(slot + Layout::PAGE, &position.pageNumber, sizeof(position.pageNumber));
+    const uint16_t pages = position.totalPages ? position.totalPages : 1;
+    memcpy(slot + Layout::PAGES, &pages, sizeof(pages));
+    const uint16_t paragraph = position.paragraphIndex.value_or(0);
+    memcpy(slot + Layout::PARAGRAPH, &paragraph, sizeof(paragraph));
+  } else {
+    const uint16_t pages = 1;
+    memcpy(slot + Layout::PAGES, &pages, sizeof(pages));
+  }
+  const size_t deviceLength = change.device.size() < MAX_DEVICE ? change.device.size() : MAX_DEVICE;
+  if (deviceLength) memcpy(slot + Layout::DEVICE, change.device.data(), deviceLength);
+  const auto xpathLength = static_cast<uint16_t>(change.progress.size());
+  memcpy(slot + Layout::XPATH_LENGTH, &xpathLength, sizeof(xpathLength));
+  if (xpathLength) memcpy(slot + Layout::XPATH, change.progress.data(), xpathLength);
   const uint32_t crc = SyncFiles::crc(slot, Layout::CRC, 0);
-  memcpy(slot + Layout::CRC, &crc, 4);
+  memcpy(slot + Layout::CRC, &crc, sizeof(crc));
 }
 
 // False for an empty, torn or unknown slot.
-bool decode(const uint8_t (&slot)[SLOT_SIZE], Entry& entry) {
+bool decode(const uint8_t* slot, Entry& entry) {
   uint32_t crc = 0;
   memcpy(&crc, slot + Layout::CRC, 4);
-  if (slot[Layout::VERSION] != SLOT_VERSION || crc != SyncFiles::crc(slot, Layout::CRC, 0)) return false;
+  if (slot[Layout::VERSION] != SLOT_VERSION || crc != SyncFiles::crc(slot, Layout::CRC, 0) ||
+      slot[Layout::HASH_COUNT] > MAX_HASHES)
+    return false;
   entry = {};
-  entry.hashCount = slot[Layout::HASH_COUNT] > MAX_HASHES ? MAX_HASHES : slot[Layout::HASH_COUNT];
+  entry.hashCount = slot[Layout::HASH_COUNT];
   entry.hasRich = slot[Layout::FLAGS] & 1;
   memcpy(entry.hashes, slot + Layout::HASHES, sizeof(entry.hashes));
   memcpy(&entry.percentage, slot + Layout::PERCENTAGE, 4);
@@ -91,21 +127,62 @@ bool decode(const uint8_t (&slot)[SLOT_SIZE], Entry& entry) {
   return true;
 }
 
+bool decodeSummary(const uint8_t* slot, SlotSummary& summary) {
+  uint32_t crc = 0;
+  memcpy(&crc, slot + Layout::CRC, sizeof(crc));
+  if (slot[Layout::VERSION] != SLOT_VERSION || crc != SyncFiles::crc(slot, Layout::CRC, 0) ||
+      slot[Layout::HASH_COUNT] == 0 || slot[Layout::HASH_COUNT] > MAX_HASHES)
+    return false;
+  summary = {};
+  summary.hashCount = slot[Layout::HASH_COUNT];
+  memcpy(summary.hashes, slot + Layout::HASHES, sizeof(summary.hashes));
+  memcpy(&summary.timestamp, slot + Layout::TIMESTAMP, sizeof(summary.timestamp));
+  return true;
+}
+
 // Reads every slot once; `visit(index, valid, entry)` returns false to stop.
 template <typename Visit>
-void forEachSlot(Visit visit) {
+bool forEachSlot(Visit visit) {
   HalFile file;
-  if (!Storage.exists(PATH) || !Storage.openFileForRead("SYNC", PATH, file)) return;
-  uint8_t slot[SLOT_SIZE];  // 384 bytes: one slot at a time keeps reads bounded
+  if (!Storage.exists(PATH)) return true;
+  if (!Storage.openFileForRead("SYNC", PATH, file)) return false;
+  auto slot = makeUniqueNoThrow<uint8_t[]>(SLOT_SIZE);
+  if (!slot) {
+    file.close();
+    return false;
+  }
   Entry entry;
-  for (uint32_t index = 0; file.read(slot, SLOT_SIZE) == static_cast<int>(SLOT_SIZE); ++index) {
-    const bool valid = decode(slot, entry);
+  for (uint32_t index = 0; file.read(slot.get(), SLOT_SIZE) == static_cast<int>(SLOT_SIZE); ++index) {
+    const bool valid = decode(slot.get(), entry);
     if (!visit(index, valid, entry)) break;
   }
   file.close();
+  return true;
 }
 
-bool writeSlot(const uint32_t index, const uint8_t (&slot)[SLOT_SIZE]) {
+// Read only the index fields for scans that do not need the saved position.
+// This avoids allocating a std::string for every occupied slot while parking,
+// removing or checking the bounded queue.
+template <typename Visit>
+bool forEachSummary(Visit visit) {
+  HalFile file;
+  if (!Storage.exists(PATH)) return true;
+  if (!Storage.openFileForRead("SYNC", PATH, file)) return false;
+  auto slot = makeUniqueNoThrow<uint8_t[]>(SLOT_SIZE);
+  if (!slot) {
+    file.close();
+    return false;
+  }
+  SlotSummary summary;
+  for (uint32_t index = 0; file.read(slot.get(), SLOT_SIZE) == static_cast<int>(SLOT_SIZE); ++index) {
+    const bool valid = decodeSummary(slot.get(), summary);
+    if (!visit(index, valid, summary)) break;
+  }
+  file.close();
+  return true;
+}
+
+bool writeSlot(const uint32_t index, const uint8_t* slot) {
   // The slot file is created on first use; an in-place write never moves the others.
   HalFile file = Storage.open(PATH, O_RDWR | O_CREAT);
   if (!file) {
@@ -121,16 +198,18 @@ bool writeSlot(const uint32_t index, const uint8_t (&slot)[SLOT_SIZE]) {
 // Zeroes every slot whose bit is set in `mask`.
 bool clearSlots(const uint32_t mask) {
   if (!mask) return true;
-  uint8_t slot[SLOT_SIZE] = {};  // all zero: an empty slot
+  auto slot = makeUniqueNoThrow<uint8_t[]>(SLOT_SIZE);  // all zero: an empty slot
+  if (!slot) return false;
   bool ok = true;
   for (uint32_t index = 0; index < 32; ++index)
-    if (mask & (1u << index)) ok &= writeSlot(index, slot);
+    if (mask & (1u << index)) ok &= writeSlot(index, slot.get());
   return ok;
 }
 
-bool sharesHash(const Entry& a, const Entry& b) {
-  for (uint8_t i = 0; i < a.hashCount; ++i)
-    if (b.matches(a.hashes[i])) return true;
+bool sharesHashes(const SlotSummary& entry, const uint8_t (&hashes)[MAX_HASHES][16], const uint8_t hashCount) {
+  for (uint8_t i = 0; i < entry.hashCount; ++i)
+    for (uint8_t j = 0; j < hashCount; ++j)
+      if (memcmp(entry.hashes[i], hashes[j], 16) == 0) return true;
   return false;
 }
 }  // namespace
@@ -162,31 +241,64 @@ KOReaderProgress Entry::toProgress(const std::string& document) const {
 }
 
 bool park(const KOReaderProgressChange& change) {
-  // Positions that can't be stored are dropped (true): only a write failure
-  // is an error the caller should retry.
-  if (change.progress.size() > MAX_XPATH) {
-    LOG_INF("SYNC", "Not parking a position with a %u-byte xpath", static_cast<unsigned>(change.progress.size()));
-    return true;
-  }
-  Entry entry;
-  if (!parseHex(change.document, entry.hashes[0])) {
-    LOG_ERR("SYNC", "Not parking a change with a malformed document id");
-    return true;
-  }
-  entry.hashCount = 1;
-  for (uint8_t i = 0; i < change.aliasCount && entry.hashCount < MAX_HASHES; ++i)
-    if (parseHex(change.aliases[i], entry.hashes[entry.hashCount])) ++entry.hashCount;
-  entry.percentage = change.percentage;
-  entry.timestamp = change.timestamp;
-  entry.xpath = change.progress;
-  snprintf(entry.device, sizeof(entry.device), "%s", change.device.c_str());
+  KOReaderProgressChangeView view;
+  view.document = change.document;
+  view.aliasCount = change.aliasCount > KOReaderProgressChangeView::MAX_ALIASES
+                        ? KOReaderProgressChangeView::MAX_ALIASES
+                        : change.aliasCount;
+  for (uint8_t i = 0; i < view.aliasCount; ++i) view.aliases[i] = change.aliases[i];
+  view.percentage = change.percentage;
+  view.progress = change.progress;
+  view.device = change.device;
+  view.timestamp = change.timestamp;
   if (change.position) {
-    entry.hasRich = true;
-    entry.pctQ = change.position->pctQ;
-    entry.spine = change.position->spineIndex;
-    entry.page = change.position->pageNumber;
-    entry.pages = change.position->totalPages;
-    entry.paragraph = change.position->paragraphIndex.value_or(0);
+    KOReaderRichPositionView position;
+    position.pctQ = change.position->pctQ;
+    position.spineIndex = change.position->spineIndex;
+    position.pageNumber = change.position->pageNumber;
+    position.totalPages = change.position->totalPages;
+    position.paragraphIndex = change.position->paragraphIndex;
+    position.xpath = change.position->xpath;
+    view.position = position;
+  }
+  return park(view, true);
+}
+
+bool canRepresent(const KOReaderProgressChangeView& change) {
+  if (change.progress.size() > MAX_XPATH || !std::isfinite(change.percentage) || change.percentage < 0.0f ||
+      change.percentage > 1.0f || change.timestamp <= 0 || change.aliasCount > KOReaderProgressChangeView::MAX_ALIASES)
+    return false;
+  uint8_t hashes[MAX_HASHES][16]{};
+  if (!parseHex(change.document, hashes[0])) return false;
+  uint8_t hashCount = 1;
+  for (uint8_t i = 0; i < change.aliasCount; ++i) {
+    uint8_t alias[16];
+    if (!parseHex(change.aliases[i], alias)) return false;
+    bool duplicate = false;
+    for (uint8_t j = 0; j < hashCount; ++j) duplicate |= memcmp(hashes[j], alias, sizeof(alias)) == 0;
+    if (duplicate) continue;
+    if (hashCount >= MAX_HASHES) return false;
+    memcpy(hashes[hashCount++], alias, sizeof(alias));
+  }
+  return true;
+}
+
+bool park(const KOReaderProgressChangeView& change, const bool allowEviction, bool* queueFull) {
+  if (queueFull) *queueFull = false;
+  // A caller must not advance the feed cursor if a position cannot be kept.
+  if (!canRepresent(change)) {
+    LOG_ERR("SYNC", "Progress change exceeds the parked-slot contract");
+    return false;
+  }
+  uint8_t hashes[MAX_HASHES][16]{};
+  if (!parseHex(change.document, hashes[0])) return false;
+  uint8_t hashCount = 1;
+  for (uint8_t i = 0; i < change.aliasCount; ++i) {
+    uint8_t alias[16];
+    if (!parseHex(change.aliases[i], alias)) return false;
+    bool duplicate = false;
+    for (uint8_t j = 0; j < hashCount; ++j) duplicate |= memcmp(hashes[j], alias, sizeof(alias)) == 0;
+    if (!duplicate) memcpy(hashes[hashCount++], alias, sizeof(alias));
   }
   // Same document: replace in place. Otherwise the first empty slot, else the
   // oldest entry (most parked books are not on this reader and never clear).
@@ -198,16 +310,18 @@ bool park(const KOReaderProgressChange& change) {
   int64_t oldestTimestamp = INT64_MAX;
   uint32_t slots = 0;
   uint32_t duplicates = 0;  // bit per slot index (MAX_ENTRIES <= 32)
+  bool incomingIsOlder = false;
   // Compile-time bound protects the duplicate bitmask.
   // cppcheck-suppress knownConditionTrueFalse
   static_assert(MAX_ENTRIES <= 32, "duplicate mask");
-  forEachSlot([&](const uint32_t index, const bool valid, const Entry& stored) {
+  const bool scanned = forEachSummary([&](const uint32_t index, const bool valid, const SlotSummary& stored) {
     ++slots;
     if (!valid) {
       if (emptySlot < 0) emptySlot = static_cast<int32_t>(index);
       return true;
     }
-    if (sharesHash(entry, stored)) {
+    if (sharesHashes(stored, hashes, hashCount)) {
+      if (change.timestamp < stored.timestamp) incomingIsOlder = true;
       if (target < 0)
         target = static_cast<int32_t>(index);
       else if (index < 32)
@@ -220,27 +334,35 @@ bool park(const KOReaderProgressChange& change) {
     }
     return true;
   });
+  // A replayed or delayed page cannot roll back a newer parked position.
+  if (!scanned || incomingIsOlder) return !scanned ? false : true;
   if (target < 0) target = emptySlot;
   if (target < 0 && slots < MAX_ENTRIES) target = static_cast<int32_t>(slots);
   if (target < 0) {
+    if (!allowEviction) {
+      if (queueFull) *queueFull = true;
+      LOG_ERR("SYNC", "Parked position queue full; retaining feed cursor for retry");
+      return false;
+    }
     target = oldest;
     LOG_INF("SYNC", "Parked positions full; evicting the oldest");
   }
-  uint8_t slot[SLOT_SIZE];
-  encode(entry, slot);
-  if (!writeSlot(static_cast<uint32_t>(target), slot)) return false;
+  auto slot = makeUniqueNoThrow<uint8_t[]>(SLOT_SIZE);
+  if (!slot) return false;
+  encode(change, hashes, hashCount, slot.get());
+  if (!writeSlot(static_cast<uint32_t>(target), slot.get())) return false;
   return clearSlots(duplicates);
 }
 
 bool find(const uint8_t (&id)[16], Entry& out) {
   bool found = false;
-  forEachSlot([&](uint32_t, const bool valid, const Entry& stored) {
+  const bool scanned = forEachSlot([&](uint32_t, const bool valid, const Entry& stored) {
     if (!valid || !stored.matches(id)) return true;
     out = stored;
     found = true;
     return false;
   });
-  return found;
+  return scanned && found;
 }
 
 bool find(const std::string& hexId, Entry& out) {
@@ -253,13 +375,13 @@ bool remove(const std::string& hexId) {
   if (!parseHex(hexId, id)) return false;
   uint32_t matches = 0;
   uint32_t others = 0;
-  forEachSlot([&](const uint32_t slotIndex, const bool valid, const Entry& stored) {
+  if (!forEachSummary([&](const uint32_t slotIndex, const bool valid, const SlotSummary& stored) {
     if (valid && stored.matches(id) && slotIndex < 32)
       matches |= 1u << slotIndex;
     else if (valid)
       ++others;
     return true;
-  });
+  })) return false;
   // The last entry gone: drop the file, so book open stops at a missing file
   // instead of reading 32 empty slots.
   if (matches && others == 0) {
@@ -271,11 +393,11 @@ bool remove(const std::string& hexId) {
 
 bool empty() {
   bool any = false;
-  forEachSlot([&](uint32_t, const bool valid, const Entry&) {
+  const bool scanned = forEachSummary([&](uint32_t, const bool valid, const SlotSummary&) {
     any = valid;
     return !any;
   });
-  return !any;
+  return scanned && !any;
 }
 
 void clear() {

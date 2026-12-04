@@ -1,8 +1,11 @@
 #pragma once
 
 #include <cstdint>
+#include <array>
 #include <optional>
 #include <string>
+#include <string_view>
+#include <vector>
 
 // Just the progress shapes SyncParked stores and returns.
 struct KOReaderRichPosition {
@@ -34,4 +37,66 @@ struct KOReaderProgressChange {
   std::optional<KOReaderRichPosition> position;
   std::string device;
   int64_t timestamp = 0;
+};
+
+struct KOReaderRichPositionView {
+  uint32_t pctQ = 0;
+  uint16_t spineIndex = 0;
+  uint16_t pageNumber = 0;
+  uint16_t totalPages = 1;
+  std::optional<uint16_t> paragraphIndex;
+  std::string_view xpath;
+};
+
+struct KOReaderProgressChangeView {
+  static constexpr size_t MAX_ALIASES = KOReaderProgressChange::MAX_ALIASES;
+  std::string_view document;
+  std::array<std::string_view, MAX_ALIASES> aliases{};
+  uint8_t aliasCount = 0;
+  float percentage = 0;
+  std::string_view progress;
+  std::optional<KOReaderRichPositionView> position;
+  std::string_view device;
+  int64_t timestamp = 0;
+};
+
+struct KOReaderProgressChangesPage {
+  uint32_t cursor = 0;
+  bool more = false;
+  uint8_t count = 0;
+};
+
+using KOReaderProgressChangeVisitor = bool (*)(const KOReaderProgressChangeView&, void* context);
+
+class KOReaderSyncClient {
+ public:
+  enum Error {
+    OK = 0,
+    NO_CREDENTIALS,
+    NETWORK_ERROR,
+    AUTH_FAILED,
+    SERVER_ERROR,
+    JSON_ERROR,
+    NOT_FOUND,
+    LOW_MEMORY,
+    USER_EXISTS,
+    UNSUPPORTED,
+    CANCELLED,
+  };
+
+  inline static Error testError = OK;
+  inline static uint32_t testCursor = 0;
+  inline static bool testMore = false;
+  inline static uint32_t lastSince = 0;
+  inline static std::vector<KOReaderProgressChangeView> testChanges;
+
+  static Error getProgressChanges(const uint32_t since, KOReaderProgressChangeVisitor visitor, void* context,
+                                  KOReaderProgressChangesPage& outPage) {
+    lastSince = since;
+    if (testError != OK) return testError;
+    for (const auto& change : testChanges)
+      if (!visitor(change, context)) return CANCELLED;
+    outPage = {testCursor, testMore, static_cast<uint8_t>(testChanges.size())};
+    return OK;
+  }
 };

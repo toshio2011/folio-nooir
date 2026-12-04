@@ -1,8 +1,10 @@
 #pragma once
 #include <cstddef>
 #include <cstdint>
+#include <array>
 #include <optional>
 #include <string>
+#include <string_view>
 
 /**
  * Optional document metadata sent alongside progress sync requests.
@@ -59,6 +61,38 @@ struct KOReaderProgressChange {
   int64_t timestamp = 0;
 };
 
+// Temporary zero-copy view into one validated progress-change response. The
+// strings are valid only while the visitor is running; park or apply the data
+// synchronously instead of retaining pointers into the response buffer.
+struct KOReaderRichPositionView {
+  uint32_t pctQ = 0;
+  uint16_t spineIndex = 0;
+  uint16_t pageNumber = 0;
+  uint16_t totalPages = 1;
+  std::optional<uint16_t> paragraphIndex;
+  std::string_view xpath;
+};
+
+struct KOReaderProgressChangeView {
+  static constexpr size_t MAX_ALIASES = KOReaderProgressChange::MAX_ALIASES;
+  std::string_view document;
+  std::array<std::string_view, MAX_ALIASES> aliases{};
+  uint8_t aliasCount = 0;
+  float percentage = 0;
+  std::string_view progress;
+  std::optional<KOReaderRichPositionView> position;
+  std::string_view device;
+  int64_t timestamp = 0;
+};
+
+struct KOReaderProgressChangesPage {
+  uint32_t cursor = 0;
+  bool more = false;
+  uint8_t count = 0;
+};
+
+using KOReaderProgressChangeVisitor = bool (*)(const KOReaderProgressChangeView&, void* context);
+
 /**
  * HTTP client for KOReader sync API.
  *
@@ -84,7 +118,9 @@ class KOReaderSyncClient {
     JSON_ERROR,
     NOT_FOUND,
     LOW_MEMORY,
-    USER_EXISTS
+    USER_EXISTS,
+    UNSUPPORTED,
+    CANCELLED
   };
 
   /**
@@ -115,6 +151,16 @@ class KOReaderSyncClient {
    * @return OK on success, error code on failure
    */
   static Error updateProgress(const KOReaderProgress& progress);
+
+  /**
+   * Read one bounded CrossPoint progress-change page. The visitor is called
+   * only after the complete page has passed schema validation. If it stops,
+   * earlier records may already have been handled; retrying from the old
+   * cursor is safe and idempotent. The output cursor is committed only when
+   * every record was accepted by the visitor.
+   */
+  static Error getProgressChanges(uint32_t since, KOReaderProgressChangeVisitor visitor, void* context,
+                                  KOReaderProgressChangesPage& outPage);
 
   /**
    * Get human-readable error message.

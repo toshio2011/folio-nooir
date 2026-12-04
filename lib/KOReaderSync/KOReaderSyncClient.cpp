@@ -10,6 +10,7 @@
 #include <cstring>
 
 #include "KOReaderCredentialStore.h"
+#include "ProgressChangeFeed.h"
 
 #ifndef NOOIR_KOSYNC_FONT_DIAGNOSTICS
 #define NOOIR_KOSYNC_FONT_DIAGNOSTICS 0
@@ -43,7 +44,7 @@ constexpr char DEVICE_ID[] = "crosspoint-reader";
 // 43 KB largest block; requiring 50 KB contiguous refused syncs that fit.
 constexpr uint32_t MIN_FREE_FOR_TLS = 50000;
 constexpr uint32_t MIN_BLOCK_FOR_TLS = 20000;
-constexpr size_t MAX_PROGRESS_RESPONSE_BYTES = 8 * 1024;
+constexpr size_t MAX_PROGRESS_RESPONSE_BYTES = KOReaderProgressChangeFeed::MAX_RESPONSE_BYTES;
 
 bool isHttpSuccess(const int status) { return status >= 200 && status < 300; }
 
@@ -319,6 +320,89 @@ KOReaderSyncClient::Error KOReaderSyncClient::getProgress(const std::string& doc
   return SERVER_ERROR;
 }
 
+KOReaderSyncClient::Error KOReaderSyncClient::getProgressChanges(const uint32_t since,
+                                                                  KOReaderProgressChangeVisitor visitor, void* context,
+                                                                  KOReaderProgressChangesPage& outPage) {
+  lastHttpCode = 0;
+  if (!KOREADER_STORE.usesCrossPointSyncServer()) return UNSUPPORTED;
+  if (!KOREADER_STORE.hasCredentials()) return NO_CREDENTIALS;
+  if (!visitor) return JSON_ERROR;
+  const uint32_t startedAt = millis();
+  const uint32_t freeAtStart = ESP.getFreeHeap();
+  const uint32_t largestAtStart = ESP.getMaxAllocHeap();
+
+  const std::string url = KOREADER_STORE.getBaseUrl() + "/api/v1/progress/changes?since=" + std::to_string(since) +
+                          "&limit=" + std::to_string(KOReaderProgressChangeFeed::MAX_CHANGES_PER_PAGE) +
+                          "&device=" + DEVICE_ID;
+  LOG_DBG("KOSync", "Getting CrossPoint progress changes from cursor %u (heap: %u)", static_cast<unsigned>(since),
+          static_cast<unsigned>(ESP.getFreeHeap()));
+  if (insufficientHeap()) return LOW_MEMORY;
+
+  freeink::SecureHttpClient http;
+  http.setInsecure();
+  if (!http.begin(url)) {
+    LOG_ERR("KOSync", "Bad URL: %s", url.c_str());
+    return NETWORK_ERROR;
+  }
+  applyAuthHeaders(http);
+  auto responseBuffer = makeUniqueNoThrow<char[]>(MAX_PROGRESS_RESPONSE_BYTES + 1);
+  if (!responseBuffer) {
+    http.end();
+    return LOW_MEMORY;
+  }
+
+  size_t responseBytes = 0;
+  bool oversized = false;
+  const int httpCode = http.GET([&](const uint8_t* data, const size_t length) {
+    if ((http.hasContentLength() && http.getContentLength() > MAX_PROGRESS_RESPONSE_BYTES) ||
+        length > MAX_PROGRESS_RESPONSE_BYTES - responseBytes) {
+      oversized = true;
+      return false;
+    }
+    std::memcpy(responseBuffer.get() + responseBytes, data, length);
+    responseBytes += length;
+    return true;
+  });
+  if (http.hasContentLength() && http.getContentLength() > MAX_PROGRESS_RESPONSE_BYTES) oversized = true;
+  const bool responseComplete = http.responseComplete();
+  const bool callbackAborted = http.callbackAborted();
+  http.end();  // Release TLS buffers before parsing and visiting the response.
+  lastHttpCode = httpCode;
+
+  if (httpCode <= 0) return NETWORK_ERROR;
+  if (httpCode == 401) return AUTH_FAILED;
+  if (httpCode == 404) return UNSUPPORTED;
+  if (!isHttpSuccess(httpCode)) return SERVER_ERROR;
+  if (oversized || callbackAborted || !responseComplete || responseBytes == 0) {
+    LOG_ERR("KOSync", "CrossPoint change page was oversized, incomplete, or empty");
+    return JSON_ERROR;
+  }
+
+  responseBuffer[responseBytes] = '\0';
+  const auto parsed = KOReaderProgressChangeFeed::parse(responseBuffer.get(), responseBytes, since, visitor, context,
+                                                         outPage);
+  LOG_INF("KOSync", "Change feed result=%u http=%d bytes=%u count=%u cursor=%u more=%u elapsed_ms=%u free=%u->%u largest=%u->%u min=%u",
+          static_cast<unsigned>(parsed), httpCode, static_cast<unsigned>(responseBytes),
+          parsed == KOReaderProgressChangeFeed::ParseResult::OK ? static_cast<unsigned>(outPage.count) : 0u,
+          parsed == KOReaderProgressChangeFeed::ParseResult::OK ? static_cast<unsigned>(outPage.cursor) : since,
+          parsed == KOReaderProgressChangeFeed::ParseResult::OK && outPage.more ? 1u : 0u,
+          static_cast<unsigned>(millis() - startedAt), static_cast<unsigned>(freeAtStart),
+          static_cast<unsigned>(ESP.getFreeHeap()), static_cast<unsigned>(largestAtStart),
+          static_cast<unsigned>(ESP.getMaxAllocHeap()), static_cast<unsigned>(ESP.getMinFreeHeap()));
+  switch (parsed) {
+    case KOReaderProgressChangeFeed::ParseResult::OK:
+      return OK;
+    case KOReaderProgressChangeFeed::ParseResult::LOW_MEMORY:
+      return LOW_MEMORY;
+    case KOReaderProgressChangeFeed::ParseResult::VISITOR_STOPPED:
+      return CANCELLED;
+    case KOReaderProgressChangeFeed::ParseResult::INVALID_JSON:
+    case KOReaderProgressChangeFeed::ParseResult::INVALID_SCHEMA:
+      return JSON_ERROR;
+  }
+  return JSON_ERROR;
+}
+
 KOReaderSyncClient::Error KOReaderSyncClient::updateProgress(const KOReaderProgress& progress) {
   lastHttpCode = 0;
 #if NOOIR_KOSYNC_FONT_DIAGNOSTICS
@@ -411,6 +495,10 @@ const char* KOReaderSyncClient::errorString(Error error) {
       return "No progress found";
     case LOW_MEMORY:
       return "Not enough memory for sync — please retry";
+    case UNSUPPORTED:
+      return "This sync server does not support CrossPoint change feeds";
+    case CANCELLED:
+      return "Sync stopped before saving the change cursor";
     default:
       return "Unknown error";
   }

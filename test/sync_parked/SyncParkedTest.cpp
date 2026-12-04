@@ -71,6 +71,50 @@ TEST_F(SyncParkedTest, ANewerChangeReplacesTheSameDocument) {
   EXPECT_FLOAT_EQ(entry.percentage, 0.75f);
 }
 
+TEST_F(SyncParkedTest, ZeroCopyFeedViewIsStoredBeforeItsBackingStringsExpire) {
+  const std::string document = hex('a');
+  const std::string alias = hex('b');
+  const std::string progress = "/body/DocFragment[4]/body/p[2]";
+  const std::string device = "Phone";
+  KOReaderProgressChangeView change;
+  change.document = document;
+  change.aliases[0] = alias;
+  change.aliasCount = 1;
+  change.percentage = 0.625f;
+  change.progress = progress;
+  change.device = device;
+  change.timestamp = 42;
+  KOReaderRichPositionView position;
+  position.pctQ = 625000;
+  position.spineIndex = 4;
+  position.pageNumber = 2;
+  position.totalPages = 10;
+  position.paragraphIndex = 3;
+  position.xpath = progress;
+  change.position = position;
+
+  ASSERT_TRUE(SyncParked::park(change));
+  SyncParked::Entry entry;
+  ASSERT_TRUE(SyncParked::find(alias, entry));
+  EXPECT_STREQ(entry.device, "Phone");
+  EXPECT_EQ(entry.timestamp, 42);
+  const KOReaderProgress restored = entry.toProgress(alias);
+  EXPECT_EQ(restored.progress, progress);
+  EXPECT_FLOAT_EQ(restored.percentage, 0.625f);
+  ASSERT_TRUE(restored.position.has_value());
+  EXPECT_EQ(restored.position->pctQ, 625000u);
+  EXPECT_EQ(restored.position->paragraphIndex.value_or(0), 3);
+}
+
+TEST_F(SyncParkedTest, OlderReplayDoesNotRollBackANewerParkedPosition) {
+  ASSERT_TRUE(SyncParked::park(change('a', 20, 0.8f)));
+  ASSERT_TRUE(SyncParked::park(change('a', 10, 0.3f)));
+  SyncParked::Entry entry;
+  ASSERT_TRUE(SyncParked::find(hex('a'), entry));
+  EXPECT_EQ(entry.timestamp, 20);
+  EXPECT_FLOAT_EQ(entry.percentage, 0.8f);
+}
+
 TEST_F(SyncParkedTest, RemoveFreesTheSlotForReuse) {
   ASSERT_TRUE(SyncParked::park(change('a', 10)));
   ASSERT_TRUE(SyncParked::park(change('b', 11)));
@@ -110,6 +154,38 @@ TEST_F(SyncParkedTest, EvictsTheOldestWhenFull) {
   EXPECT_TRUE(SyncParked::find(idFor(0), entry));
 }
 
+TEST_F(SyncParkedTest, FeedParkingRefusesToEvictWhenFull) {
+  const auto idFor = [](const size_t i) {
+    char byte[3];
+    snprintf(byte, sizeof(byte), "%02x", static_cast<unsigned>(i));
+    std::string id;
+    for (int j = 0; j < 16; ++j) id += byte;
+    return id;
+  };
+  for (size_t i = 0; i < SyncParked::MAX_ENTRIES; ++i) {
+    auto parked = change('a', 100 + static_cast<int64_t>(i));
+    parked.document = idFor(i);
+    ASSERT_TRUE(SyncParked::park(parked));
+  }
+
+  const std::string document = idFor(SyncParked::MAX_ENTRIES);
+  const std::string progress = "/body/p[99]";
+  const std::string device = "Phone";
+  KOReaderProgressChangeView feedChange;
+  feedChange.document = document;
+  feedChange.percentage = 0.9f;
+  feedChange.progress = progress;
+  feedChange.device = device;
+  feedChange.timestamp = 500;
+  bool queueFull = false;
+  EXPECT_FALSE(SyncParked::park(feedChange, false, &queueFull));
+  EXPECT_TRUE(queueFull);
+  EXPECT_EQ(usedSlots(), SyncParked::MAX_ENTRIES);
+  SyncParked::Entry entry;
+  EXPECT_TRUE(SyncParked::find(idFor(0), entry));
+  EXPECT_FALSE(SyncParked::find(document, entry));
+}
+
 TEST_F(SyncParkedTest, ATornSlotReadsAsEmpty) {
   ASSERT_TRUE(SyncParked::park(change('a', 10)));
   ASSERT_TRUE(SyncParked::park(change('b', 11)));
@@ -121,12 +197,11 @@ TEST_F(SyncParkedTest, ATornSlotReadsAsEmpty) {
   EXPECT_EQ(Storage.bytes(SyncParked::PATH)->size(), 2u * 384);
 }
 
-TEST_F(SyncParkedTest, DropsBadIdsAndLongPositions) {
-  // Dropped, not errors: only a failed write should stop the pull.
-  EXPECT_TRUE(SyncParked::park(change('z', 10)));  // not hex
+TEST_F(SyncParkedTest, RejectsBadIdsAndLongPositionsWithoutDroppingTheFeedCursor) {
+  EXPECT_FALSE(SyncParked::park(change('z', 10)));  // not hex
   auto longPosition = change('a', 10);
   longPosition.progress.assign(SyncParked::MAX_XPATH + 1, 'x');
-  EXPECT_TRUE(SyncParked::park(longPosition));
+  EXPECT_FALSE(SyncParked::park(longPosition));
   EXPECT_TRUE(SyncParked::empty());
 }
 

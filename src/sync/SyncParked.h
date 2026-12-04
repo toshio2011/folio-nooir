@@ -13,7 +13,8 @@
 //
 // Fixed 384-byte slots, each with its own CRC32, so replacing or removing an
 // entry is an in-place write and a slot torn by a power cut reads as empty.
-// At most 32 entries; the oldest (by remote timestamp) is evicted when full.
+// At most 32 entries; legacy per-book parking may evict the oldest when full,
+// while feed-page parking refuses eviction so its cursor cannot skip changes.
 namespace SyncParked {
 constexpr const char* PATH = "/.crosspoint/sync_parked.bin";
 constexpr size_t MAX_ENTRIES = 32;
@@ -41,9 +42,14 @@ struct Entry {
 };
 
 // Parks `change`, replacing any entry that shares one of its hashes. False
-// only when the file could not be written; a change that can't be stored
-// (malformed id, over-long xpath) is logged and dropped.
+// when persistence fails, the fixed slot cannot represent the change, or a
+// feed caller refuses to evict a still-pending position from the full queue.
 bool park(const KOReaderProgressChange& change);
+// Zero-copy transport form used by the bounded change-feed parser. View bytes
+// are copied into the fixed slot before the callback returns.
+bool park(const KOReaderProgressChangeView& change, bool allowEviction = false, bool* queueFull = nullptr);
+// Whether the fixed-slot format can preserve every identity and position byte.
+bool canRepresent(const KOReaderProgressChangeView& change);
 // The parked entry for a book's id, if any.
 bool find(const uint8_t (&id)[16], Entry& out);
 bool find(const std::string& hexId, Entry& out);
