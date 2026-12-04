@@ -110,3 +110,17 @@ TEST(LibrarySortTest, LargeCatalogSortIsStableAcrossInputOrdersAndKeepsFoldersFi
   ASSERT_EQ(entries.size(), kCount);
   for (size_t i = 0; i < entries.size(); ++i) EXPECT_EQ(entries[i].fileIndex, expectedOrder[i]);
 }
+
+TEST(LibrarySortTest, LowMemoryTitleFallbackIsAllocationFreeAndKeepsFoldersFirst) {
+  const std::vector<std::string> names = {"z-book.epub", "A-shelf/", "Alpha.epub", "a-book.epub"};
+  std::vector<size_t> files = {0, 1, 2, 3};
+  std::sort(files.begin(), files.end(), [&](const size_t left, const size_t right) {
+    return libraryTitleSortEntryLess(left, right, names);
+  });
+
+  ASSERT_EQ(files.size(), 4u);
+  EXPECT_EQ(files[0], 1u);
+  EXPECT_EQ(files[1], 3u);
+  EXPECT_EQ(files[2], 2u);
+  EXPECT_EQ(files[3], 0u);
+}

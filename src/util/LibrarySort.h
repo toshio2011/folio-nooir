@@ -61,3 +61,16 @@ inline bool libraryGroupSortEntryLess(const LibrarySortEntry& left, const Librar
   if (titleOrder != 0) return titleOrder < 0;
   return leftName < rightName;
 }
+
+inline bool libraryTitleSortEntryLess(const size_t leftIndex, const size_t rightIndex,
+                                      const std::vector<std::string>& names) {
+  const std::string& leftName = names[leftIndex];
+  const std::string& rightName = names[rightIndex];
+  const bool leftDirectory = !leftName.empty() && leftName.back() == '/';
+  const bool rightDirectory = !rightName.empty() && rightName.back() == '/';
+  if (leftDirectory != rightDirectory) return leftDirectory;
+
+  const int titleOrder = compareLibrarySortText(leftName, rightName);
+  if (titleOrder != 0) return titleOrder < 0;
+  return leftName < rightName;
+}

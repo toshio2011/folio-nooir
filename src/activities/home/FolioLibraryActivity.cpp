@@ -135,28 +135,6 @@ bool containsLibraryTag(const std::string& tags, const std::string& target) {
   return false;
 }
 
-std::string cachedLibraryGroupKey(const std::string& path, const bool series) {
-  if (!series) {
-    const BookMetadataOverride* overrideData = BOOK_METADATA_OVERRIDES.find(path);
-    if (overrideData && !overrideData->author.empty()) return overrideData->author;
-  }
-  {
-    const auto recentBooks = RECENT_BOOKS.getBooks();
-    const auto recent = std::find_if(recentBooks.begin(), recentBooks.end(), [&](const RecentBook& book) {
-      return book.path == path;
-    });
-    if (recent != recentBooks.end()) {
-      const std::string& value = series ? recent->series : recent->author;
-      if (!value.empty()) return value;
-    }
-  }
-  if (!series) {
-    const BookMetadataOverride* overrideData = BOOK_METADATA_OVERRIDES.find(path);
-    if (overrideData) return overrideData->author;
-  }
-  return {};
-}
-
 void removePartialRetrieveThumbnail(const std::string& path) {
   if (FsHelpers::hasEpubExtension(path)) {
     Epub epub(path, "/.crosspoint");
@@ -394,22 +372,16 @@ void FolioLibraryActivity::applyLibraryFilter() {
         recentBooks.reset();
         std::vector<const RecentBook*>().swap(recentByPath);
         std::vector<LibrarySortEntry>().swap(sortEntries);
-        LOG_INF("LIBSORT", "mode=low-memory-fallback count=%u estimate=%u budget=%u",
+        // Re-resolving metadata inside an O(n log n) comparator allocates two
+        // full paths and two sort keys for every comparison. When the bounded
+        // sort cache does not fit, fall back to the allocation-free title
+        // comparator and make the effective mode visible in the sort menu.
+        LOG_INF("LIBSORT", "mode=title-fallback count=%u estimate=%u budget=%u",
                 static_cast<unsigned>(files.size()), static_cast<unsigned>(estimatedScratch),
                 static_cast<unsigned>(scratchPlan.budget));
-        std::sort(files.begin(), files.end(), [this, seriesSort](const size_t leftIndex, const size_t rightIndex) {
-          const std::string& left = allFiles[leftIndex];
-          const std::string& right = allFiles[rightIndex];
-          const bool leftDirectory = !left.empty() && left.back() == '/';
-          const bool rightDirectory = !right.empty() && right.back() == '/';
-          if (leftDirectory != rightDirectory) return leftDirectory;
-          const std::string leftKey = cachedLibraryGroupKey(joinLibraryPath(basepath, left), seriesSort);
-          const std::string rightKey = cachedLibraryGroupKey(joinLibraryPath(basepath, right), seriesSort);
-          const int keyOrder = compareLibrarySortText(leftKey, rightKey);
-          if (keyOrder != 0) return keyOrder < 0;
-          const int titleOrder = compareLibrarySortText(left, right);
-          if (titleOrder != 0) return titleOrder < 0;
-          return left < right;
+        librarySort = LibrarySort::TitleAscending;
+        std::sort(files.begin(), files.end(), [this](const size_t leftIndex, const size_t rightIndex) {
+          return libraryTitleSortEntryLess(leftIndex, rightIndex, allFiles);
         });
       }
     } else {
