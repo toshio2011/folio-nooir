@@ -171,7 +171,6 @@ def main() -> int:
         "expect-no-log:Could not remove staged face",
         "expect-no-log:Guru Meditation",
         "expect-no-log:abort()",
-        "end",
     ]
     steps_path = out / "publisher-font-steps.txt"
     steps_path.write_text("\n".join(steps) + "\n", encoding="utf-8")
