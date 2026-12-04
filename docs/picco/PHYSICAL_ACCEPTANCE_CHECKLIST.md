@@ -28,3 +28,11 @@ This is a deferred one-session checklist for an integrated Folio Nooir candidate
 - Save raw logs, exact fixtures and hashes, screenshots/photos, board/revision, ambient conditions, power instrumentation and operator notes in a private evidence bundle with checksums.
 - Report physical measurements separately from QEMU and host-mock results. Record every failure, retry and recovery action.
 - If any recovery procedure is unverified, any protected partition changes, identity mismatch, unsafe battery state or unexplained reset occurs, stop without further writes and follow the agreed stock recovery process.
+
+
+## Read-only stock partition inspection and recovery checks
+
+- Before any authorized installation session, record board revision and capture the on-device partition table using a read-only query. Compare it with the retail-derived reference map and label that map as unverified for this unit until measured.
+- Record read-only hashes/identities for the vendor bootloader, OTA metadata (`otadata`), NVS, `safeboot`, application slots, SPIFFS and other vendor-owned regions. Compare the protected-region identities before and after app-only validation. Do not erase, resize, repartition, or write these regions.
+- Verify the BOOX Picco stock recovery entry path and its documented return-to-stock sequence from official/vendor evidence. Keep the stock recovery path available throughout. Do not test recovery by flashing or modifying a protected partition.
+- Verify the app-only installation package and device identity against the integrated candidate, but defer execution until physical testing is authorized. If the recovery route or partition map is uncertain, stop before writing any bytes.
