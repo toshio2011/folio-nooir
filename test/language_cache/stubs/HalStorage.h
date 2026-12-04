@@ -35,11 +35,13 @@ class HalFile {
       if (file_) ++liveFiles;
     }
   }
-  ~HalFile() {\n    if (file_ || directory_) close();\n  }
+  ~HalFile() {
+    if (file_ || directory_) close();
+  }
   HalFile(HalFile&& other) noexcept { *this = std::move(other); }
   HalFile& operator=(HalFile&& other) noexcept {
     if (this != &other) {
-      close();
+      if (file_ || directory_) close();
       file_ = std::exchange(other.file_, nullptr);
       path_ = std::move(other.path_);
       children_ = std::move(other.children_);
@@ -88,6 +90,10 @@ class HalFile {
   }
   bool iterationFailed() const { return false; }
   bool close() {
+    if (!file_ && !directory_) {
+      if (rejectClosedClose) std::abort();
+      return true;
+    }
     bool ok = true;
     if (file_) {
       ok = std::fclose(file_) == 0;
