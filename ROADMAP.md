@@ -1,3 +1,13 @@
+## Latest continuation — external resources and embedded publisher fonts, 2026-12-04
+
+S3 checkpoint `fbcba9c2bb3ada2f7f7952bbb92b39337ef81d38` integrates the C3 external language/hyphenation formats, `AssetCatalog`, `LanguageCache`, adaptive SD/PSRAM backend and per-book publisher-font store. Actions `47354386390` passed host CTest, both app-only firmware builds, and Classic SDL2. Matched app-flash savings versus `92cc0d294a27fbbdb572409d85e7b7cf8915ee53` were independently measured at 548,524 B Pro and 548,564 B Classic; app use is 86.7% for both, partition layouts unchanged. Pro firmware QEMU rendered embedded TTF and CFF EPUB resources, checked separate per-book preferences across cold restart and observed stage cleanup. Full details and limits are in `docs/validation/S3_EXTERNAL_RESOURCES_PUBLISHER_FONTS_2026-12-04.md`; evidence is archived at `folio-nooir/s3/checkpoints/2026-12-04-fbcba9c2/bundle.zip` (303,256,912 bytes, SHA-256/LFS OID `8e6a98a97baf7f5f882237275b229de6dcf6cd769df07272b95a7e296d6580b3`); fresh-clone recovery, ZIP integrity and all 229 inner hashes passed at archive recovery commit `57ddd5c3e9a97585022b39e314803d880cad907f`.
+
+C3 read-only head `31c2e405a40c619d50775fd29d0d42ae4d73f4fd` remains the owner of CSS discovery/catalog/preferences. Its published contract confirms no publisher-family chooser UI exists yet, so S3 uses seeded records only to validate production per-book rendering. Coordinate the shared chooser/action and weight/style preference before claiming UI selection; do not add a parallel S3 menu or preference model. Picco staging cleanup visibility is forwarded at commit `9aa9ae2` on its existing development branch.
+
+Next: integrate the C3 chooser when published; expand guest corrupt-face/missing-glyph/mixed-script cases; validate SD/PSRAM/USB handoff and resource cache lifecycle; continue BLE, Wi-Fi, RTC, tilt, sleep/wake and display refresh checks. Preserve built-in English and offline resource behavior, unchanged partitions, exact artifacts and write safeguards. No flashing, stable merge or public release.
+
+---
+
 # Folio Nooir S3 roadmap — current state
 
 ## Latest continuation — publisher-font SD staging and per-device resource baseline, 2026-12-04

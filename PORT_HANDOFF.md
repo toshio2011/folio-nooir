@@ -1,3 +1,11 @@
+# S3 continuation — 2026-12-04
+
+The latest S3 integrated-resource checkpoint is `fbcba9c2bb3ada2f7f7952bbb92b39337ef81d38`. Exact-source Actions `47354386390` passed Pro/Classic app-only builds, host CTest and Classic SDL2. C3 pack formats and adaptive cache architecture now supply 30 external UI languages plus nine CPHY v1 packs with built-in English fallback. Matched app-flash savings were 548,524 B Pro and 548,564 B Classic; partitions remain unchanged. Pro firmware QEMU rendered embedded TTF/CFF and checked per-book isolation, cold restart, and stage cleanup. Report: [`docs/validation/S3_EXTERNAL_RESOURCES_PUBLISHER_FONTS_2026-12-04.md`](docs/validation/S3_EXTERNAL_RESOURCES_PUBLISHER_FONTS_2026-12-04.md).
+
+C3 current read-only head is `31c2e405a40c619d50775fd29d0d42ae4d73f4fd`. Its shared catalog and per-book store do not yet include a publisher-family chooser; selection is verified from seeded records only. Keep chooser and style/weight preference common and C3-owned. Picco received staging-cleanup visibility at `9aa9ae2` on its existing branch. Firmware-write safeguards remain active; there was no flashing, partition change, stable merge or public release.
+
+---
+
 ## CURRENT — 2026-12-04 — S3 current-source continuation after shared touch-policy acceptance
 
 ### Latest progress — Pro native-font family endurance

@@ -1,5 +1,13 @@
 # Folio Nooir Handoff
 
+## Latest resume point — external resources and publisher fonts, 2026-12-04
+
+Resume S3 on `codex/nooir-crosspoint-hardware-foundation-feasibility-20261127` at `fbcba9c2bb3ada2f7f7952bbb92b39337ef81d38`. Exact-source Actions `47354386390` passed S3 CTest, Pro and Classic firmware compilation, and Classic SDL2. C3-format language/hyphenation pack integration generated 30 UI languages and nine CPHY v1 packs; built-in English fallback remains. Matched app-flash use fell 548,524 B on Pro and 548,564 B on Classic without partition changes. Pro firmware QEMU rendered embedded publisher TTF/CFF, checked per-book isolation and cold restart, and confirmed staging cleanup. See [`docs/validation/S3_EXTERNAL_RESOURCES_PUBLISHER_FONTS_2026-12-04.md`](docs/validation/S3_EXTERNAL_RESOURCES_PUBLISHER_FONTS_2026-12-04.md) and [`docs/S3_ARTIFACT_ARCHIVE.md`](docs/S3_ARTIFACT_ARCHIVE.md) for exact hashes and recovery.
+
+C3 is read-only refreshed at `31c2e405a40c619d50775fd29d0d42ae4d73f4fd`. Its contract provides CSS discovery and per-book family storage but still has no publisher-family chooser UI. QEMU seeded the per-book store; do not claim UI-driven selection or runtime weight/style choice. Coordinate that shared contract with C3. Picco branch `codex/nooir-picco-foundation-20261203` received staging cleanup log commit `9aa9ae2` by normal fast-forward.
+
+Keep CI and local QEMU firmware pairs distinct because their BIN hashes differ. All checks were app-only, with TLS verification and firmware-write safeguards enabled. No physical flash, stable merge, public release, partition change or Cloud environment edit occurred.
+
 ## Latest resume point — 2026-12-04
 
 The S3 development branch is `codex/nooir-crosspoint-hardware-foundation-feasibility-20261127`; current published test/docs head is `c6a99212bee5b6d797869da52f23326fe0dc6518`, while the exact Pro/Classic firmware checkpoint remains `bf3f8f6d38c9118e0240c57d8668693606cbda15`. Pro firmware QEMU now passes repeated same-session external native TTF/CFF changes, six validated settings promotions, seven section-cache invalidations, and cold-restart family/16 pt/reading-position restore. Clean full host CTest passes 752/752 including injected provider lifecycle/fingerprint/cache tests. Detailed results and memory boundaries: [`docs/validation/S3_NATIVE_FONT_FAMILY_ENDURANCE_2026-12-04.md`](docs/validation/S3_NATIVE_FONT_FAMILY_ENDURANCE_2026-12-04.md). The supplementary private LFS evidence is 242,291 bytes, SHA-256/OID `1067861fa14798611262d0726491f3d0b042cc5b0a1e8295a764674e8619d8cb`, freshly retrieved and verified at payload commit `0aecbfa`; archive index recovery head `d23dffa`.

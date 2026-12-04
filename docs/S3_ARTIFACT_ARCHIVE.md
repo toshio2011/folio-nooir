@@ -1,5 +1,13 @@
 # Folio Nooir centralized artifact archive
 
+## S3 integrated external resources and publisher fonts — 2026-12-04
+
+- Exact source `fbcba9c2bb3ada2f7f7952bbb92b39337ef81d38`; Actions `47354386390` passed CTest, Pro and Classic app-only builds and Classic SDL2. Base/S3 SDK pins and Python/PlatformIO versions are embedded in the bundle manifest.
+- Payload: `folio-nooir/s3/checkpoints/2026-12-04-fbcba9c2/bundle.zip`; 303,256,912 bytes; SHA-256/LFS OID `8e6a98a97baf7f5f882237275b229de6dcf6cd769df07272b95a7e296d6580b3`. It contains CI and local firmware pairs/maps, matched baseline binaries/maps, host CTest, Classic SDL2, Pro firmware-QEMU logs/screenshots, 30 language + nine CPHY v1 packs, 229 inner hashes and source provenance. Disposable QEMU SD images are excluded.
+- The mandatory staged LFS pointer verifier passed before payload commit `8b2fcefe2f613f1782e8370bee9c8b8fd7504eb7`. A fresh depth-one clone pulled the payload; sidecar checksum, ZIP integrity and all 229 embedded hashes passed. Archive recovery/index commit is `57ddd5c3e9a97585022b39e314803d880cad907f`.
+- CI output identities: Pro BIN/ELF/MAP `b7f158eb2bc89d0cde22a5f8ab849572febcb7c4e8bb04cc102e79cbbd7a2e51` / `717db389fb69feb1e6e8d4cedb71777b519bbd36d732dc83c31fb15f6f27619f` / `680324f2886ecfc4dc6b4f47480ecdcffbf771dbad8fe0e6c08b665c9ea9de79`; Classic `36833195f201bf7ea49544a0d069917a790e8e05971eeabb00b4670e3ea61284` / `654db63c629d2548ef8998341e7ef882bf265fbcf8d8ff1d9456ce2aa0fac53b` / `1f64a254cf450087220215997a2d46a91ebf0087a3fe03534cde4e18a7c2a8eb`. QEMU used the separately preserved local Pro pair; its BIN/ELF hashes are in [`S3_EXTERNAL_RESOURCES_PUBLISHER_FONTS_2026-12-04.md`](validation/S3_EXTERNAL_RESOURCES_PUBLISHER_FONTS_2026-12-04.md). CI and local binaries are not byte-identical.
+- Independently measured matched app flash reduction: Pro 548,524 B, Classic 548,564 B; partitions unchanged. Publisher chooser UI/runtime weight-style preference remain pending the C3 shared UI contract. No firmware was written or publicly released.
+
 Use one **private** GitHub repository with Git LFS for large, generated Nooir artifacts. Keep source, architecture records, manifests, checksums, validation summaries and recovery instructions in the reviewed source repositories. Keep BIN/ELF files, emulator images, screenshots, large logs, linker maps and evidence bundles in the archive. Do not put experimental firmware in ordinary source history or create a public firmware release.
 
 ## Pro native-font family endurance supplement — 2026-12-04
