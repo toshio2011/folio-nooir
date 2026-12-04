@@ -48,9 +48,26 @@ bool S3PublisherFontSession::load(Epub& epub, GfxRenderer& renderer,
   epub_publisher_font_catalog::EpubPublicationFontAdapter adapter(epub);
   epub_publisher_font_catalog::Catalog catalog;
   const auto report = adapter.discover(catalog);
-  if (report.staleGeneration || report.stylesheetListUnavailable || report.acceptedFaces == 0) return false;
+  if (report.staleGeneration || report.stylesheetListUnavailable) {
+    LOG_INF("PUBFONT", "Discovery unavailable stale=%u stylesheets_unavailable=%u scanned=%u",
+            static_cast<unsigned>(report.staleGeneration),
+            static_cast<unsigned>(report.stylesheetListUnavailable),
+            static_cast<unsigned>(report.stylesheetsScanned));
+    return false;
+  }
+  if (report.acceptedFaces == 0) {
+    LOG_INF("PUBFONT", "Discovery found no publisher faces scanned=%u rejected=%u unreadable=%u",
+            static_cast<unsigned>(report.stylesheetsScanned), static_cast<unsigned>(report.rejectedFaces),
+            static_cast<unsigned>(report.unreadableStylesheets));
+    return false;
+  }
   const auto* face = catalog.selectFace(familyId, 400, epub_publisher_font_catalog::kNormalStyle);
-  if (!face) return false;
+  if (!face) {
+    LOG_INF("PUBFONT", "Requested publisher family missing id=%llu faces=%u families=%u",
+            static_cast<unsigned long long>(familyId), static_cast<unsigned>(catalog.faceCount),
+            static_cast<unsigned>(catalog.count));
+    return false;
+  }
 
   const auto provider = adapter.provider(catalog);
   std::unique_ptr<S3NativeFontSource> source;
