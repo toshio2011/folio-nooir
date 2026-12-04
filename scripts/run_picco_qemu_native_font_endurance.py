@@ -12,8 +12,8 @@ import hashlib
 import json
 from pathlib import Path
 import re
-import subprocess
 import shlex
+import subprocess
 import statistics
 import sys
 
@@ -35,8 +35,8 @@ def run(argv: list[str], out: Path, label: str) -> str:
         print(f"[picco-native-font] command failed: {shlex.join(argv)}", file=sys.stderr)
         if result.stdout:
             sys.stderr.write(result.stdout)
-            if not result.stdout.endswith("\\n"):
-                sys.stderr.write("\\n")
+            if not result.stdout.endswith("\n"):
+                sys.stderr.write("\n")
         raise RuntimeError(
             f"{label} returned {result.returncode}; complete output saved to {output_path}"
         )
