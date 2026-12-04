@@ -31,7 +31,8 @@ bool validCode(const char* code) {
   return true;
 }
 bool hyphenationCode(const char* code) {
-  static constexpr const char* codes[] = {"fr", "de", "ru", "es", "it", "pl", "pt", "sv", "uk"};
+  // Keep this registry identical to the validated Nooir CPHY v1 generator.
+  static constexpr const char* codes[] = {"de", "es", "fi", "fr", "it", "pl", "ru", "sv", "uk"};
   for (const auto* supported : codes)
     if (std::strcmp(code, supported) == 0) return true;
   return false;

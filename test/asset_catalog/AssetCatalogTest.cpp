@@ -76,7 +76,10 @@ TEST(AssetCatalog, SelectedAssetKeepsContractsAfterCatalogRelease) {
   EXPECT_EQ(std::string(path), "snapshots/" + revision + "/translation/" + hash + ".yaml");
 }
 
-TEST(AssetCatalog, FinnishSupplementKeepsLegacyDiscoveryAndValidationSeparate) {
+TEST(AssetCatalog, NooirFinnishPackIsInMainRegistryAndLegacySupplementRemainsBounded) {
+  EXPECT_TRUE(parse(catalog(entry("fi"))));
+  EXPECT_FALSE(parse(catalog(entry("pt"))));  // No Portuguese CPHY v1 pack is generated for this firmware.
+
   Options options;
   options.finnishSupplement = true;
   char path[MAX_CATALOG_PATH];
@@ -85,8 +88,7 @@ TEST(AssetCatalog, FinnishSupplementKeepsLegacyDiscoveryAndValidationSeparate) {
   EXPECT_TRUE(parse(catalog(entry("fi")), options));
   EXPECT_FALSE(parse(catalog(entry("fr")), options));
   EXPECT_FALSE(parse(catalog(entry("fi") + "," + entry("fi")), options));
-  EXPECT_FALSE(parse(catalog(entry("fi"))));
-  EXPECT_TRUE(parse(catalog(entry("fr"))));
+  EXPECT_TRUE(parse(catalog(entry("fr"))));  // Main catalog remains available.
 }
 
 TEST(AssetCatalog, DiscoveryPathsKeepContractsAndChannelsSeparate) {
@@ -301,7 +303,7 @@ TEST(AssetCatalog, SizeAndHashBounds) {
 }
 TEST(AssetCatalog, EntryCountCollisionAndTotalBodyCaps) {
   std::string entries;
-  for (const auto* code : {"fr", "de", "ru", "es", "it", "pl", "pt", "sv", "uk"}) {
+  for (const auto* code : {"de", "es", "fi", "fr", "it", "pl", "ru", "sv", "uk"}) {
     if (!entries.empty()) entries += ',';
     entries += entry(code);
   }

@@ -42,7 +42,9 @@ struct Options {
   const char* expectedKeyset = nullptr;
   bool (*supportedTranslation)(const char* code, void* context) = nullptr;
   void* context = nullptr;
-  bool finnishSupplement = false;  // Separate URL; old firmware keeps the nine-entry catalog.
+  // Legacy one-entry Finnish endpoint. Current Nooir CPHY v1 catalogs include
+  // Finnish in their standard nine-language registry.
+  bool finnishSupplement = false;
 };
 
 // Translation discovery is scoped to the firmware contract; hyphenation stays shared.
