@@ -598,6 +598,9 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint8_t tiltPageTurn = TILT_OFF;
   // Touch screen reader zones/gestures on boards with a touch controller.
   uint8_t touchReaderControls = TOUCH_READER_ON;
+  // Independently configurable reader shortcuts shared with the C3 controls.
+  uint8_t readerSwipeDownFrontlight = 1;
+  uint8_t readerSwipeUpMenu = 1;
   // Picco GPIO6 function-switch assignment. Frontlight preserves the hardware default.
   uint8_t slideSwitchAction = SLIDE_SWITCH_FRONTLIGHT;
   uint8_t pageNumberMode = CURRENT_PAGES;

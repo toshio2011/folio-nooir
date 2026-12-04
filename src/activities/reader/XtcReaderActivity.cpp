@@ -724,6 +724,16 @@ void XtcReaderActivity::loop() {
   }
 
   // Enter chapter selection activity
+  const auto touchGesture = mappedInput.takeReaderTouchGesture(hasModalOverlay());
+  if (touchGesture == ReaderTouchGesturePolicy::Action::FrontlightPanel) {
+    openFrontlightPanel();
+    return;
+  }
+  if (touchGesture == ReaderTouchGesturePolicy::Action::ReaderMenu) {
+    openReaderMenu();
+    return;
+  }
+
   if (mappedInput.wasReleased(MappedInputManager::Button::Confirm) || ReaderUtils::isTouchMenuGesture(mappedInput)) {
     openReaderMenu();
     return;
@@ -739,8 +749,7 @@ void XtcReaderActivity::loop() {
   bool fromBlePrev = ReaderUtils::blePageTurnInput(mappedInput, false);
   bool fromBleNext = ReaderUtils::blePageTurnInput(mappedInput, true);
 #endif
-  prevTriggered = prevTriggered || touch.prev;
-  nextTriggered = nextTriggered || touch.next;
+  ReaderUtils::coalesceTouchPageTurn(prevTriggered, nextTriggered, touch);
   if (SETTINGS.xtcReadingDirection == 1) {
     std::swap(prevTriggered, nextTriggered);
 #if NOOIR_BLE_DIAGNOSTICS

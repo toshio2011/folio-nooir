@@ -74,5 +74,6 @@ class XtcReaderActivity final : public Activity {
   void loop() override;
   void render(RenderLock&&) override;
   bool isReaderActivity() const override { return true; }
+  bool hasModalOverlay() const override { return exitPopupShown || endOfBookOptions.menuActive(); }
   ScreenshotInfo getScreenshotInfo() const override;
 };

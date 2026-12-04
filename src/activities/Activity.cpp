@@ -1,6 +1,11 @@
 #include "Activity.h"
 
 #include "ActivityManager.h"
+#include <HalFrontlight.h>
+
+#if NOOIR_FRONTLIGHT_UI_ENABLED
+#include "activities/reader/FrontlightPanelActivity.h"
+#endif
 
 void Activity::onEnter() { LOG_DBG("ACT", "Entering activity: %s", name.c_str()); }
 
@@ -13,6 +18,14 @@ void Activity::requestUpdateAndWait() { activityManager.requestUpdateAndWait(); 
 void Activity::onGoHome(HomeMenuItem item) { activityManager.goHome(item); }
 
 void Activity::onSelectBook(const std::string& path) { activityManager.goToReader(path); }
+
+void Activity::openFrontlightPanel() {
+#if NOOIR_FRONTLIGHT_UI_ENABLED
+  if (!Frontlight.present()) return;
+  startActivityForResult(std::make_unique<FrontlightPanelActivity>(renderer, mappedInput),
+                         [this](const ActivityResult&) { requestUpdate(); });
+#endif
+}
 
 void Activity::startActivityForResult(std::unique_ptr<Activity>&& activity, ActivityResultHandler resultHandler) {
   this->resultHandler = std::move(resultHandler);

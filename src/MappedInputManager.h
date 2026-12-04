@@ -3,6 +3,7 @@
 #include <cstdint>
 
 #include "util/BleKeyMapping.h"
+#include "util/ReaderTouchGesturePolicy.h"
 
 #ifndef NOOIR_BLE_DIAGNOSTICS
 #define NOOIR_BLE_DIAGNOSTICS 0
@@ -70,6 +71,8 @@ class MappedInputManager {
   MappedInputManager(HalGPIO& gpio, const GfxRenderer& renderer) : gpio(gpio), renderer(renderer) {}
 
   void update() const;
+  void setReaderTouchLocked(bool locked) { readerTouchLocked = locked; }
+  bool readerTouchIsLocked() const { return readerTouchLocked; }
   bool wasPressed(Button button) const;
   bool wasReleased(Button button) const;
   bool isPressed(Button button) const;
@@ -115,6 +118,8 @@ class MappedInputManager {
   SwipeDir wasSwipe() const;
   bool wasHomeGesture() const;
   bool wasMenuGesture() const;
+  ReaderTouchGesturePolicy::Action takeReaderTouchGesture(bool modalOwnsInput = false,
+                                                           bool preserveTopEdgeMenu = true) const;
   bool wasAnyPressed() const;
   bool wasAnyReleased() const;
   unsigned long getHeldTime() const;
@@ -158,6 +163,8 @@ class MappedInputManager {
   // preference and stays "rotated" even while portrait UI like home/settings is on screen.
   const GfxRenderer& renderer;
   bool readerMappingMode = false;
+  bool readerTouchLocked = false;
+  mutable bool readerShortcutConsumedThisFrame = false;
 
   bool mapButton(Button button, bool (HalGPIO::*fn)(uint8_t) const) const;
   bool bleEdge(const bool* edges, Button button) const;
@@ -168,6 +175,7 @@ class MappedInputManager {
   bool listItemFromPoint(int x, int y, int& index, int itemCount, int selectedIndex, int listTop, int listHeight,
                          bool hasSubtitle) const;
   void rememberTouchHeldTime() const;
+  bool readerTouchEnabled() const;
 
   mutable bool touchHeldOverrideValid = false;
   mutable unsigned long touchHeldOverrideMs = 0;

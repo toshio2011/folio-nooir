@@ -80,6 +80,8 @@ inline SettingsGroupId settingsGroupIdFor(const SettingInfo& setting) {
     case StrId::STR_PAGE_NUMBER_MODE:
       return SettingsGroupId::Reading;
     case StrId::STR_TOUCH_READER_CONTROLS:
+    case StrId::STR_READER_SWIPE_DOWN_FRONTLIGHT:
+    case StrId::STR_READER_SWIPE_UP_MENU:
     case StrId::STR_FRONT_BTN_FOLLOW_ORIENTATION:
     case StrId::STR_LONG_PRESS_BEHAVIOR:
     case StrId::STR_SIDE_LONG_PRESS_ACTION:

@@ -1,0 +1,3 @@
+add_executable(ReaderTouchPolicyTest ReaderTouchPolicyTest.cpp)
+target_link_libraries(ReaderTouchPolicyTest PRIVATE crosspoint_test_common GTest::gtest_main)
+gtest_discover_tests(ReaderTouchPolicyTest)

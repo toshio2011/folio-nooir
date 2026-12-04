@@ -1863,13 +1863,22 @@ void CbzReaderActivity::loop() {
     return;
   }
 
+  const auto touchGesture = mappedInput.takeReaderTouchGesture(hasModalOverlay());
+  if (touchGesture == ReaderTouchGesturePolicy::Action::FrontlightPanel) {
+    openFrontlightPanel();
+    return;
+  }
+  if (touchGesture == ReaderTouchGesturePolicy::Action::ReaderMenu || ReaderUtils::isTouchMenuGesture(mappedInput)) {
+    openViewModePopup();
+    return;
+  }
+
   if (atEndOfBook) {
     const auto touch = ReaderUtils::detectTouchPageTurn(renderer, mappedInput);
     auto [prevTriggered, nextTriggered, fromTilt, fromSide] = ReaderUtils::detectPageTurn(mappedInput);
     (void)fromTilt;
     (void)fromSide;
-    prevTriggered = prevTriggered || touch.prev;
-    nextTriggered = nextTriggered || touch.next;
+    ReaderUtils::coalesceTouchPageTurn(prevTriggered, nextTriggered, touch);
     switch (mappedInput.wasSwipe()) {
       case MappedInputManager::SwipeDir::Up:
       case MappedInputManager::SwipeDir::Right:

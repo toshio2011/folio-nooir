@@ -2,6 +2,8 @@
 
 #include <HalGPIO.h>
 #include <GfxRenderer.h>
+#include <HalTiltSensor.h>
+#include <HalFrontlight.h>
 #include <Logging.h>
 
 #include <algorithm>
@@ -27,7 +29,10 @@ static_assert(static_cast<uint8_t>(MappedInputManager::Button::Down) + 1 ==
               "BLE Learn physical targets must remain Back/Confirm/Left/Right/Up/Down");
 }  // namespace
 
-void MappedInputManager::update() const { gpio.update(); }
+void MappedInputManager::update() const {
+  gpio.update();
+  readerShortcutConsumedThisFrame = false;
+}
 
 bool MappedInputManager::isNavDirectionSwapped() const {
   // Key the swap on the orientation the screen is *actually* rendered at, not the persisted reader
@@ -113,6 +118,11 @@ constexpr unsigned long TOUCH_HELD_OVERRIDE_WINDOW_MS = 250;
 
 bool MappedInputManager::hasTouch() const { return gpio.hasTouch(); }
 
+bool MappedInputManager::readerTouchEnabled() const {
+  return !readerTouchLocked &&
+         (!readerMappingMode || SETTINGS.touchReaderControls == CrossPointSettings::TOUCH_READER_ON);
+}
+
 void MappedInputManager::rememberTouchHeldTime() const {
   touchHeldOverrideValid = true;
   touchHeldOverrideMs = gpio.lastTouchHeldMs();
@@ -120,6 +130,7 @@ void MappedInputManager::rememberTouchHeldTime() const {
 }
 
 bool MappedInputManager::wasScreenTapped(int& x, int& y) const {
+  if (!readerTouchEnabled()) return false;
   float nx = 0.0f;
   float ny = 0.0f;
   if (!gpio.wasTouchTap(nx, ny)) return false;
@@ -129,6 +140,7 @@ bool MappedInputManager::wasScreenTapped(int& x, int& y) const {
 }
 
 bool MappedInputManager::wasScreenTouchDown(int& x, int& y) const {
+  if (!readerTouchEnabled()) return false;
   float nx = 0.0f;
   float ny = 0.0f;
   unsigned long heldMs = 0;
@@ -139,6 +151,7 @@ bool MappedInputManager::wasScreenTouchDown(int& x, int& y) const {
 }
 
 bool MappedInputManager::isScreenTouchHeld(int& x, int& y) const {
+  if (!readerTouchEnabled()) return false;
   // Live contact position while the finger is down (no tap-slop gate) — drag tracking.
   float nx = 0.0f;
   float ny = 0.0f;
@@ -229,6 +242,7 @@ MappedInputManager::RowTouch MappedInputManager::colTouch(int& col, const int le
 }
 
 bool MappedInputManager::decodeSwipe(int& sx, int& sy, int& ex, int& ey) const {
+  if (!readerTouchEnabled()) return false;
   float nxs = 0.0f;
   float nys = 0.0f;
   float nxe = 0.0f;
@@ -279,6 +293,36 @@ bool MappedInputManager::wasMenuGesture() const {
   const bool hit = sy <= topEdgeBottom && ey > sy && std::abs(ey - sy) > std::abs(ex - sx);
   if (hit) rememberTouchHeldTime();
   return hit;
+}
+
+ReaderTouchGesturePolicy::Action MappedInputManager::takeReaderTouchGesture(const bool modalOwnsInput,
+                                                                            const bool preserveTopEdgeMenu) const {
+  if (readerShortcutConsumedThisFrame || !readerMappingMode || !hasTouch() || !readerTouchEnabled() ||
+      SETTINGS.touchReaderControls != CrossPointSettings::TOUCH_READER_ON ||
+      (SETTINGS.tiltPageTurn && halTiltSensor.hasPendingPageTurnEvent())) {
+    return ReaderTouchGesturePolicy::Action::None;
+  }
+
+  int sx = 0;
+  int sy = 0;
+  int ex = 0;
+  int ey = 0;
+  if (!decodeSwipe(sx, sy, ex, ey)) return ReaderTouchGesturePolicy::Action::None;
+
+  bool frontlightAvailable = false;
+#if NOOIR_FRONTLIGHT_UI_ENABLED
+  frontlightAvailable = Frontlight.present();
+#endif
+  const auto action = ReaderTouchGesturePolicy::classify(
+      hasTouch(), readerTouchEnabled(), modalOwnsInput, wasAnyPressed() || wasAnyReleased(), preserveTopEdgeMenu,
+      SETTINGS.readerSwipeDownFrontlight != 0 && frontlightAvailable, SETTINGS.readerSwipeUpMenu != 0, sx, sy, ex,
+      ey, renderer.getScreenWidth(), renderer.getScreenHeight());
+  if (action != ReaderTouchGesturePolicy::Action::None) {
+    claimSwipe();
+    readerShortcutConsumedThisFrame = true;
+    rememberTouchHeldTime();
+  }
+  return action;
 }
 
 bool MappedInputManager::wasHomeGesture() const {

@@ -360,6 +360,12 @@ void ActivityManager::loop() {
     return;
   }
 
+  // Apply the shared Reader-wide touch lock whenever any Reader is active,
+  // including nested Reader dialogs. Hardware buttons and Picco's GPIO6
+  // function switch remain outside this touch gate for recovery.
+  mappedInput.setReaderTouchLocked(isReaderActivity() &&
+                                   SETTINGS.touchReaderControls != CrossPointSettings::TOUCH_READER_ON);
+
   bool settingsToastActive = false;
   unsigned long settingsToastShownAt = 0;
   taskENTER_CRITICAL(&activityManagerSpinlock);

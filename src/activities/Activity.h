@@ -84,6 +84,7 @@ class Activity {
   // TODO: remove this in near future
   void onGoHome(HomeMenuItem item = HomeMenuItem::NONE);
   void onSelectBook(const std::string& path);
+  void openFrontlightPanel();
 
  protected:
   enum class ListTouchResult : uint8_t {

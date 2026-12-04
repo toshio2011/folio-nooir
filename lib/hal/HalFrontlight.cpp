@@ -1,6 +1,6 @@
 #include "HalFrontlight.h"
 
-#if defined(NOOIR_S3_SDK_COMPAT) && NOOIR_S3_SDK_COMPAT && defined(FREEINK_CAP_FRONTLIGHT) && FREEINK_CAP_FRONTLIGHT
+#if NOOIR_FRONTLIGHT_UI_ENABLED
 
 #include <Logging.h>
 

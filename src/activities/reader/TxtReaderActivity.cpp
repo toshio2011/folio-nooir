@@ -192,10 +192,28 @@ void TxtReaderActivity::loop() {
     return;
   }
 
+  const auto touchGesture = mappedInput.takeReaderTouchGesture(hasModalOverlay());
+  if (touchGesture == ReaderTouchGesturePolicy::Action::FrontlightPanel) {
+    openFrontlightPanel();
+    return;
+  }
+  if (touchGesture == ReaderTouchGesturePolicy::Action::ReaderMenu || ReaderUtils::isTouchMenuGesture(mappedInput)) {
+    startActivityForResult(std::make_unique<TextSettingsActivity>(renderer, mappedInput, &sdFontSystem.registry(),
+                                                                  TextSettingsActivity::Tab::Size),
+                           [this](const ActivityResult&) {
+                             SETTINGS.saveToFile();
+                             initialized = false;
+                             pageOffsets.clear();
+                             currentPageLines.clear();
+                             skipNextButtonCheck = true;
+                             requestUpdate();
+                           });
+    return;
+  }
+
   const auto touch = ReaderUtils::detectTouchPageTurn(renderer, mappedInput);
   auto [prevTriggered, nextTriggered, fromTilt, fromSide] = ReaderUtils::detectPageTurn(mappedInput);
-  prevTriggered = prevTriggered || touch.prev;
-  nextTriggered = nextTriggered || touch.next;
+  ReaderUtils::coalesceTouchPageTurn(prevTriggered, nextTriggered, touch);
   if (!prevTriggered && !nextTriggered) {
     return;
   }

@@ -5,9 +5,7 @@
 #include <HalTiltSensor.h>
 #include <I18n.h>
 #include <SdCardFontRegistry.h>
-#if (NOOIR_S3_SDK_COMPAT || NOOIR_SIM_FRONTLIGHT) && FREEINK_CAP_FRONTLIGHT
 #include <HalFrontlight.h>
-#endif
 
 #include <algorithm>
 #include <cstring>
@@ -584,6 +582,13 @@ inline const std::vector<SettingInfo>& getBaseSettingsList() {
                                               "frontlightWarmth", StrId::STR_CAT_DISPLAY)});
     }
 #endif
+    // Append the new controls after the large initializer-list temporary to
+    // keep settings deserialization below the loopTask stack limit.
+    v.push_back(SettingInfo::Toggle(StrId::STR_READER_SWIPE_DOWN_FRONTLIGHT,
+                                    &CrossPointSettings::readerSwipeDownFrontlight, "readerSwipeDownFrontlight",
+                                    StrId::STR_CAT_CONTROLS));
+    v.push_back(SettingInfo::Toggle(StrId::STR_READER_SWIPE_UP_MENU, &CrossPointSettings::readerSwipeUpMenu,
+                                    "readerSwipeUpMenu", StrId::STR_CAT_CONTROLS));
     return v;
   }();
 
@@ -657,6 +662,13 @@ inline bool isSettingControlAvailableOnDevice(const SettingInfo& setting) {
   Control control = Control::Common;
   switch (setting.nameId) {
     case StrId::STR_TOUCH_READER_CONTROLS: control = Control::TouchReaderControls; break;
+    case StrId::STR_READER_SWIPE_UP_MENU: control = Control::TouchReaderGestures; break;
+    case StrId::STR_READER_SWIPE_DOWN_FRONTLIGHT:
+#if NOOIR_FRONTLIGHT_UI_ENABLED
+      return BoardConfig::hasTouch() && Frontlight.present();
+#else
+      return false;
+#endif
     case StrId::STR_FRONT_BTN_FOLLOW_ORIENTATION: control = Control::FrontButtonFollowOrientation; break;
     case StrId::STR_SUNLIGHT_FADING_FIX: control = Control::SunlightFadingFix; break;
     case StrId::STR_TILT_PAGE_TURN: control = Control::TiltPageTurn; break;

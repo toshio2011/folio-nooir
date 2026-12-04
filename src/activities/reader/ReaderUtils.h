@@ -135,6 +135,12 @@ struct TouchPageTurn {
   unsigned long heldMs;
 };
 
+inline void coalesceTouchPageTurn(bool& previous, bool& next, const TouchPageTurn& touch) {
+  const auto combined = ReaderTouchGesturePolicy::coalescePageTurn(previous, next, touch.prev, touch.next);
+  previous = combined.previous;
+  next = combined.next;
+}
+
 inline TouchPageTurn detectTouchPageTurn(GfxRenderer& renderer, const MappedInputManager& input) {
   TouchPageTurn result{false, false, 0};
   if (!SETTINGS.touchReaderControls || !input.hasTouch()) {
