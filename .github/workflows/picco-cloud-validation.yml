@@ -281,6 +281,12 @@ jobs:
             picco-build.log
             picco-toolchain.log
             picco-SHA256SUMS
+            picco-qemu-downloads.sha256
+            picco-qemu-runner-sha256.txt
+            picco-qemu-version.txt
+            picco-qemu-stress.txt
+            picco-qemu-stress.log
+            .cloud/picco-qemu/**
             artifacts/*Picco*.bin
             artifacts/*Picco*.bin.manifest.json
             .pio/build/nooir167_picco_exp/firmware.elf
