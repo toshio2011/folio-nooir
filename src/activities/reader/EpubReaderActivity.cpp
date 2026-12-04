@@ -4369,14 +4369,25 @@ int EpubReaderActivity::readerFontId() const {
 
 void EpubReaderActivity::updatePublisherFont() {
 #if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
-  if (!epub || SETTINGS.epubPublisherFontFamilyId == 0) {
+  if (!epub) {
+    LOG_INF("PUBFONT", "Reader has no publication");
+    publisherFontSession.release(renderer);
+    return;
+  }
+  if (SETTINGS.epubPublisherFontFamilyId == 0) {
+    LOG_INF("PUBFONT", "Reader publisher font selection is disabled");
     publisherFontSession.release(renderer);
     return;
   }
   static constexpr uint8_t readerPointSizes[] = {12, 14, 16, 18};
   const uint8_t sizeIndex = SETTINGS.fontSize < 4 ? SETTINGS.fontSize : 1;
-  publisherFontSession.load(*epub, renderer, SETTINGS.epubPublisherFontFamilyId,
-                            readerPointSizes[sizeIndex], SETTINGS.getReaderFontId());
+  const bool loaded = publisherFontSession.load(*epub, renderer, SETTINGS.epubPublisherFontFamilyId,
+                                                 readerPointSizes[sizeIndex], SETTINGS.getReaderFontId());
+  if (!loaded) {
+    LOG_INF("PUBFONT", "Reader publisher selection unavailable id=%llu size=%u",
+            static_cast<unsigned long long>(SETTINGS.epubPublisherFontFamilyId),
+            static_cast<unsigned>(readerPointSizes[sizeIndex]));
+  }
 #endif
 }
 
