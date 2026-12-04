@@ -2,7 +2,7 @@
 
 **Status:** development contract; generated manifests are unsigned and remote installation remains disabled.
 
-**Checkpoint:** `0637298e3327a220d53c096f90d20993dfe4d904`, branch `codex/folio-nooir-1.6.8-cloud-continuation-2026-12-02`.
+**Resource source checkpoint:** `779318a9565b807f11c0edf605a338f32d4a4b7a`, on `codex/folio-nooir-1.6.8-cloud-continuation-2026-12-02`. Its latest integrated code checkpoint is `408572556d5828678e6df1275b5fdf5ab07176d1`.
 **Updated:** 2026-12-04.
 
 ## Ownership and distribution
@@ -46,7 +46,8 @@ The source checkpoint above is the base revision for this development output. Th
 
 - The nine trie payloads total **323,454 bytes (315.87 KiB)**; their CPHY v1 files total **323,670 bytes** including nine 24-byte headers. All pack bytes match their checked-in header arrays exactly.
 - Running `gen_i18n.py` twice on the same source snapshot and profile flags (`--strip-unused --builtin-langs all` versus `--builtin-langs en`) measured **325,882 bytes** versus **68,746 bytes** for generated string data plus offset tables, a **257,136-byte** source-data difference. Both runs retained the same 854 active keys and stripped the same 24 unused keys.
-- The two measured source-data deltas total **580,590 bytes** before link-time/code-size effects. This is an estimate, not net firmware savings. The previous C3 candidate measurement is not a matched before/after build; exact app-size change and utilization require paired production-profile firmware builds from the same source and toolchain.
+- A matched production-profile C3 build pair measured the linked result after externalizing UI translations and nine non-English hyphenation tables together. Baseline commit `0637298e3327a220d53c096f90d20993dfe4d904`, Actions run `47284016657`: **6,087,959 / 6,553,600 bytes app flash (92.9%)**, **69,372 / 327,680 bytes RAM (21.2%)**, BIN 6,102,112 bytes. Resource source checkpoint `779318a9565b807f11c0edf605a338f32d4a4b7a`, built by run `47307791365` at harness-only commit `92df462338117ad9549e41ec881e5f245e393266`: **5,765,121 / 6,553,600 bytes app flash (88.0%)**, **69,212 / 327,680 bytes RAM (21.1%)**, BIN 5,779,280 bytes. The matched net app-flash reduction is **322,838 bytes (315.27 KiB)**, leaving **788,479 bytes** in the app partition. The pair used the same production profile and pinned toolchain: Python 3.12.10, PlatformIO Core 6.1.19, pioarduino Espressif32 55.03.37, Arduino 3.3.7 / ESP-IDF 5.5.2, riscv32-esp-elf 14.2.0+20251107, and SCons 4.8.1. The after-build harness commit changed only test/workflow files; firmware source is the exact resource checkpoint.
+- The source-data deltas above total **580,590 bytes** before link-time/code-size effects. They are not a substitute for linked app measurements. The measured **322,838-byte** result is for the combined UI-language and hyphenation externalization; it does not isolate each change's individual contribution.
 - The generated C++ production-parser check validates all **30** UI language packs against the current compiled English source/keyset and confirms each fits the 64 KiB cache slot. The cache holds one active language snapshot, not all source YAMLs in heap.
 - The nine CPHY assets were installed together by the host pack-store test with the C3 bank layout and 384 KiB tail reservation. All coexisted within the bounded bank without touching the language slots.
 - Cold language-cache parsing uses a workspace statically bounded below 5,120 bytes. Cold CPHY trie validation is bounded below 14 KiB; it is released after install. Runtime lookup points into the mapped bank and does not copy trie payloads into heap.
@@ -65,9 +66,8 @@ The source checkpoint above is the base revision for this development output. Th
 
   These are host fixture timings; target latency remains pending. Target heap headroom and device lookup latency remain for Cloud firmware/runtime profiling and consolidated physical acceptance.
 
-## Validation gates before network installation
+## Remaining validation gates before network installation
 
-1. Rebuild a matched baseline and English-only/external-resource C3 firmware pair from the same source and pinned toolchain; report app bytes, utilization, and resulting free flash.
-2. Record target heap before/after pack installation and representative language lookup latency; test missing, corrupt, interrupted, and rollback paths.
-3. Agree a public catalog signature algorithm, verification key distribution/rotation, compatibility version rules, and redirect/origin allowlist with Workstream E.
-4. Keep staged install, checksum verification, cancellation, rollback, and old SD paths covered in the release acceptance matrix.
+1. Profile target heap before/after pack installation and representative language lookup latency; the present heap figures are build-time static RAM, not runtime peak heap. Exercise missing, corrupt, interrupted, and rollback paths on target during consolidated acceptance.
+2. Agree a public catalog signature algorithm, verification key distribution/rotation, compatibility version rules, and redirect/origin allowlist with Workstream E.
+3. Keep staged install, checksum verification, cancellation, rollback, and old SD paths covered in the release acceptance matrix.
