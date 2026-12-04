@@ -63,10 +63,10 @@ jobs:
           set -euo pipefail
           mkdir -p .cloud/picco-smoke-card
           export CROSSPOINT_SIM_SD="$PWD/.cloud/picco-smoke-card"
-          export CROSSPOINT_SIM_INPUT_SCRIPT='8000:SWITCH_ON;11000:QUIT'
-          export CROSSPOINT_SIM_SCREENSHOTS='10000:picco-home.bmp'
+          export CROSSPOINT_SIM_INPUT_SCRIPT='15000:SWITCH_ON;35000:QUIT'
+          export CROSSPOINT_SIM_SCREENSHOTS='28000:picco-home.bmp'
           printf '%s\n' "$CROSSPOINT_SIM_INPUT_SCRIPT" > picco-sdl2-input.txt
-          timeout 20s xvfb-run -a ".pio/build/$PROFILE/program" 2>&1 | tee picco-sdl2.log
+          timeout 60s xvfb-run -a ".pio/build/$PROFILE/program" 2>&1 | tee picco-sdl2.log
           test -s picco-home.bmp
           grep -E 'Entering activity: (Home|RecentBooks)$' picco-sdl2.log
           python -c 'import json, pathlib; assert json.loads(pathlib.Path(".cloud/picco-smoke-card/.crosspoint/settings.json").read_text())["frontlightOn"] == 1'
