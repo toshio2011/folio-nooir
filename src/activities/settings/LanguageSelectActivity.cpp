@@ -249,7 +249,8 @@ void LanguageSelectActivity::removeSelectedPack() {
   const auto result = I18N.discover(catalog);
   totalItems = static_cast<int>(catalog.count);
   selectedIndex = 0;
-  if (result != language_cache::Result::Ok) LOG_ERR("LANG", "Language list refresh failed: %s", language_cache::resultName(result));
+  if (result != language_cache::Result::Ok)
+    LOG_ERR("LANG", "Language list refresh failed: %s", language_cache::resultName(result));
   requestUpdate();
 }
 

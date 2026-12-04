@@ -30,15 +30,15 @@ LanguageHyphenator finnishHyphenator(fi_patterns, isLatinLetter, toLowerLatin);
 using EntryArray = std::array<LanguageEntry, 10>;
 const EntryArray& entries() {
   static const EntryArray values = {{{"english", "en", &englishHyphenator},
-                                      {"french", "fr", &frenchHyphenator},
-                                      {"german", "de", &germanHyphenator},
-                                      {"russian", "ru", &russianHyphenator},
-                                      {"spanish", "es", &spanishHyphenator},
-                                      {"italian", "it", &italianHyphenator},
-                                      {"polish", "pl", &polishHyphenator},
-                                      {"swedish", "sv", &swedishHyphenator},
-                                      {"ukrainian", "uk", &ukrainianHyphenator},
-                                      {"finnish", "fi", &finnishHyphenator}}};
+                                     {"french", "fr", &frenchHyphenator},
+                                     {"german", "de", &germanHyphenator},
+                                     {"russian", "ru", &russianHyphenator},
+                                     {"spanish", "es", &spanishHyphenator},
+                                     {"italian", "it", &italianHyphenator},
+                                     {"polish", "pl", &polishHyphenator},
+                                     {"swedish", "sv", &swedishHyphenator},
+                                     {"ukrainian", "uk", &ukrainianHyphenator},
+                                     {"finnish", "fi", &finnishHyphenator}}};
   return values;
 }
 const LanguageEntry portugueseEntry{"portuguese", "pt", nullptr};
@@ -69,8 +69,12 @@ const LanguageHyphenator* getLanguageHyphenatorForPrimaryTag(const std::string& 
   if (!externalLookup || !externalLookup(primaryTag.c_str(), found)) return nullptr;
   externalPatterns = found.patterns;
   const bool cyrillic = primaryTag == "ru" || primaryTag == "uk";
-  externalHyphenator.configure(!entry ? isAlphabetic : cyrillic ? isCyrillicLetter : isLatinLetter,
-                               !entry ? toLowerExternal : cyrillic ? toLowerCyrillic : toLowerLatin);
+  externalHyphenator.configure(!entry     ? isAlphabetic
+                               : cyrillic ? isCyrillicLetter
+                                          : isLatinLetter,
+                               !entry     ? toLowerExternal
+                               : cyrillic ? toLowerCyrillic
+                                          : toLowerLatin);
   return &externalHyphenator;
 }
 

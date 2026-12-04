@@ -288,7 +288,8 @@ void CrossPointSettings::toJson(JsonDocument& doc) const {
   // Language -- managed by LanguageSelectActivity, not in SettingsList.
   // Stored as ISO code string ("EN", "DE", ...) for stability across enum reorders.
   doc["language"] = (language < getLanguageCount()) ? LANGUAGE_CODES[language] : "EN";
-  doc["languageCode"] = languageCode[0] ? languageCode : ((language < getLanguageCount()) ? LANGUAGE_CODES[language] : "EN");
+  doc["languageCode"] =
+      languageCode[0] ? languageCode : ((language < getLanguageCount()) ? LANGUAGE_CODES[language] : "EN");
   doc["languageCacheGeneration"] = languageCacheGeneration;
   // Sleep modes 8+ were simplified in Folio Nooir 1.5.2. Keep a small
   // layout marker so settings written by this firmware are not mistaken for

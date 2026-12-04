@@ -507,7 +507,8 @@ void SettingsActivity::rebuildSettingsLists() {
           SettingInfo::Action(StrId::STR_SD_FIRMWARE_UPDATE, SettingAction::SdFirmwareUpdate));
 #endif
       currentGroupSettings.push_back(SettingInfo::Action(StrId::STR_LANGUAGE, SettingAction::Language));
-      currentGroupSettings.push_back(SettingInfo::Action(StrId::STR_HYPHENATION_PACKS, SettingAction::HyphenationPacks));
+      currentGroupSettings.push_back(
+          SettingInfo::Action(StrId::STR_HYPHENATION_PACKS, SettingAction::HyphenationPacks));
       currentGroupSettings.push_back(SettingInfo::Action(StrId::STR_DEVICE_INFO, SettingAction::DeviceInfo));
       break;
     case SettingsGroupId::Unknown:

@@ -90,8 +90,10 @@ void HyphenationPackManagerActivity::selectRow() {
   const Row* row = selectedRow();
   if (!row || row->builtIn) return;
   if (!row->installed) {
-    if (row->hasSource) apply(false);
-    else showError();
+    if (row->hasSource)
+      apply(false);
+    else
+      showError();
     return;
   }
 
@@ -179,8 +181,10 @@ void HyphenationPackManagerActivity::loop() {
   }
   const auto& metrics = UITheme::getInstance().getMetrics();
   const int contentTop = metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing;
-  const int contentHeight = renderer.getScreenHeight() - contentTop - metrics.buttonHintsHeight - metrics.verticalSpacing;
-  switch (handleListTouch(selected_, catalog_ ? static_cast<int>(catalog_->count) : 0, contentTop, contentHeight, false)) {
+  const int contentHeight =
+      renderer.getScreenHeight() - contentTop - metrics.buttonHintsHeight - metrics.verticalSpacing;
+  switch (
+      handleListTouch(selected_, catalog_ ? static_cast<int>(catalog_->count) : 0, contentTop, contentHeight, false)) {
     case ListTouchResult::Activated:
       selectRow();
       return;
@@ -234,8 +238,9 @@ void HyphenationPackManagerActivity::render(RenderLock&&) {
   const int contentTop = metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing;
   const int contentHeight = height - contentTop - metrics.buttonHintsHeight - metrics.verticalSpacing;
   const size_t count = catalog_ ? catalog_->count : 0;
-  GUI.drawList(renderer, Rect{0, contentTop, width, contentHeight}, static_cast<int>(count), selected_,
-               [this](int index) { return catalog_->rows[index].label; }, nullptr, nullptr, nullptr, true);
+  GUI.drawList(
+      renderer, Rect{0, contentTop, width, contentHeight}, static_cast<int>(count), selected_,
+      [this](int index) { return catalog_->rows[index].label; }, nullptr, nullptr, nullptr, true);
   const auto labels = mappedInput.mapLabels(tr(STR_BACK), tr(STR_SELECT), tr(STR_DIR_UP), tr(STR_DIR_DOWN));
   GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
   renderer.displayBuffer();
