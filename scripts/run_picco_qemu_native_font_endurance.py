@@ -119,11 +119,11 @@ def main() -> int:
         r"glyph_cache bytes=(\d+) slots=(\d+) occupied=(\d+) hits=(\d+) "
         r"misses=(\d+) inserts=(\d+) evictions=(\d+)", log)]
     pages = len(re.findall(r"Page render", log))
-    render_ms = [int(value) for value in re.findall(r"Page render:.*?total=(\\d+)ms", log)]
+    render_ms = [int(value) for value in re.findall(r"Page render:.*?total=(\d+)ms", log)]
     internal_heap = [
         {"free_internal": int(free), "largest_internal_block": int(largest), "minimum_internal_free": int(minimum)}
         for free, largest, minimum in re.findall(
-            r"stage=after_activity_destroyed .*? free=(\\d+) largest=(\\d+) min=(\\d+)", log)
+            r"stage=after_activity_destroyed .*? free=(\d+) largest=(\d+) min=(\d+)", log)
     ]
     heap_summary = {}
     for path in sorted((out / "guest" / "heaps").glob("*.json")):
