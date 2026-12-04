@@ -55,8 +55,198 @@ jobs:
           test "${#manifests[@]}" -eq 1
           exported="${manifests[0]%.manifest.json}"
           cmp "$exported" "$build/firmware.bin"
-          sha256sum "$exported" "${manifests[0]}" "$build/firmware.elf" "$build/firmware.map" > picco-SHA256SUMS
+          sha256sum "$exported" "${manifests[0]}" "$build/firmware.elf" "$build/firmware.map" > picco-SHA256SUMS\n          cat picco-SHA256SUMS
           python -m platformio pkg list --environment "$PROFILE" > picco-toolchain.log
+      - name: Run Picco QEMU extended Reader regression
+        if: matrix.kind == 'firmware'
+        run: |
+          set -euo pipefail
+          qemu_root="$RUNNER_TEMP/picco-qemu"
+          mkdir -p "$qemu_root" .cloud/picco-qemu
+          cli="$RUNNER_TEMP/eink-qemu-cli-0.9.3-x86_64-unknown-linux-gnu.tar.xz"
+          xtensa="$RUNNER_TEMP/eink-qemu-xtensa-softmmu-0.9.3-x86_64-linux-gnu.tar.xz"
+          curl --fail --location --retry 3 --proto '=https' --tlsv1.2 --output "$cli" https://github.com/toshio2011/eink-qemu/releases/download/v0.9.3/eink-qemu-cli-0.9.3-x86_64-unknown-linux-gnu.tar.xz
+          curl --fail --location --retry 3 --proto '=https' --tlsv1.2 --output "$xtensa" https://github.com/toshio2011/eink-qemu/releases/download/v0.9.3/eink-qemu-xtensa-softmmu-0.9.3-x86_64-linux-gnu.tar.xz
+          printf '%s  %s\n' \
+            '29655f106f70af7c3219fa7bce74e2fdbe00724eca5755608adde1b26a49db3f' "$cli" \
+            '50e5255e276e1842ed86265f783e48271f01b901af5f9d140e57e15a6211692b' "$xtensa" > picco-qemu-downloads.sha256
+          sha256sum --check picco-qemu-downloads.sha256
+          tar -xJf "$cli" -C "$RUNNER_TEMP"
+          tar -xJf "$xtensa" -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/qemu/bin/eink-qemu" --version | tee picco-qemu-version.txt
+          sha256sum "$RUNNER_TEMP/qemu/bin/eink-qemu" "$RUNNER_TEMP/qemu/bin/qemu-system-xtensa" > picco-qemu-runner-sha256.txt
+          python - <<'PY'
+          from pathlib import Path
+          import struct
+          source = Path("tools/simulator-launchers/seed-books/500-original-manga.xtc")
+          output = Path(".cloud/picco-qemu/500-original-manga-64p.xtc")
+          raw = source.read_bytes()
+          page_count = struct.unpack_from("<H", raw, 6)[0]
+          table_offset = struct.unpack_from("<Q", raw, 0x18)[0]
+          data_offset = struct.unpack_from("<Q", raw, 0x20)[0]
+          if (page_count, table_offset, data_offset) != (8, 504, 632):
+              raise SystemExit(f"unexpected XTC seed layout: {(page_count, table_offset, data_offset)}")
+          entries = [struct.unpack_from("<QIHH", raw, table_offset + i * 16) for i in range(page_count)]
+          pages = [raw[offset:offset + size] for offset, size, _, _ in entries]
+          tail = raw[max(offset + size for offset, size, _, _ in entries):]
+          new_count = 64
+          new_data_offset = table_offset + new_count * 16
+          table, page_data = bytearray(), bytearray()
+          for i in range(new_count):
+              old = entries[i % page_count]
+              page = pages[i % page_count]
+              table.extend(struct.pack("<QIHH", new_data_offset + len(page_data), len(page), old[2], old[3]))
+              page_data.extend(page)
+          header = bytearray(raw[:56])
+          struct.pack_into("<H", header, 6, new_count)
+          struct.pack_into("<Q", header, 0x20, new_data_offset)
+          output.write_bytes(bytes(header) + raw[56:table_offset] + table + page_data + tail)
+          result = output.read_bytes()
+          if struct.unpack_from("<H", result, 6)[0] != 64 or len(result) != new_data_offset + len(page_data) + len(tail):
+              raise SystemExit("extended XTC fixture failed structural verification")
+          Path(".cloud/picco-qemu/600-plain.txt").write_text(
+              "Picco QEMU lifecycle fixture.\n" * 1000, encoding="utf-8")
+          PY
+          cat > picco-qemu-stress.txt <<'SCRIPT'
+          wait:5
+          heap:pre-stress
+          repeat:5
+          touch:80,32:500
+          wait:3
+          touch:120,330:500
+          timeout:60
+          wait-log:Entering activity: EpubReader
+          wait:4
+          heap:epub-entered
+          press:down
+          wait:4
+          shot:epub-button-{i}
+          touch:420,400:500
+          wait:4
+          shot:epub-touch-{i}
+          heap:epub-after-turn-{i}
+          swipe:0,400,420,400:500
+          wait:2
+          expect-log:Exiting activity: EpubReader
+          wait:3
+          heap:epub-exited-{i}
+          touch:80,32:500
+          wait:3
+          touch:120,365:500
+          timeout:60
+          wait-log:Entering activity: XtcReader
+          wait:4
+          heap:xtc-entered
+          press:down
+          wait:4
+          shot:xtc-button-{i}
+          touch:420,400:500
+          wait:4
+          shot:xtc-touch-{i}
+          heap:xtc-after-turn-{i}
+          swipe:0,400,420,400:500
+          wait:2
+          expect-log:Exiting activity: XtcReader
+          wait:3
+          heap:xtc-exited-{i}
+          touch:80,32:500
+          wait:3
+          touch:120,405:500
+          timeout:60
+          wait-log:Entering activity: XtcReader
+          wait:4
+          heap:xtch-entered
+          press:down
+          wait:4
+          shot:xtch-button-{i}
+          touch:420,400:500
+          wait:4
+          shot:xtch-touch-{i}
+          heap:xtch-after-turn-{i}
+          swipe:0,400,420,400:500
+          wait:2
+          expect-log:Exiting activity: XtcReader
+          wait:3
+          heap:xtch-exited-{i}
+          touch:80,32:500
+          wait:3
+          touch:120,446:500
+          timeout:60
+          wait-log:Entering activity: CbzReader
+          wait:4
+          heap:cbz-entered
+          press:down
+          wait:4
+          shot:cbz-button-{i}
+          touch:420,400:500
+          wait:4
+          shot:cbz-touch-{i}
+          heap:cbz-after-turn-{i}
+          swipe:0,400,420,400:500
+          wait:2
+          expect-log:Exiting activity: CbzReader
+          wait:3
+          heap:cbz-exited-{i}
+          touch:80,32:500
+          wait:3
+          touch:120,486:500
+          timeout:60
+          wait-log:Entering activity: TxtReader
+          wait:4
+          heap:txt-entered
+          press:down
+          wait:4
+          shot:txt-button-{i}
+          touch:420,400:500
+          wait:4
+          shot:txt-touch-{i}
+          heap:txt-after-turn-{i}
+          swipe:0,400,420,400:500
+          wait:2
+          expect-log:Exiting activity: TxtReader
+          wait:3
+          heap:txt-exited-{i}
+          end
+          wait:5
+          heap:post-stress
+          expect-no-log:Guru Meditation
+          expect-no-log:abort()
+          SCRIPT
+          build=".pio/build/nooir167_picco_exp"
+          "$RUNNER_TEMP/qemu/bin/eink-qemu" run "$build" --machine picco --partitions partitions_picco.csv \
+            --sd-size 64 --sleep off --rtc 2026-12-04T09:00:00 --timeout 90 \
+            --script picco-qemu-stress.txt --out .cloud/picco-qemu/run \
+            --put tools/simulator-launchers/seed-books/001-archive.epub \
+            --put .cloud/picco-qemu/500-original-manga-64p.xtc \
+            --put tools/simulator-launchers/seed-books/501-original-manga-high-quality.xtch \
+            --put tools/simulator-launchers/seed-books/502-original-manga.cbz \
+            --put .cloud/picco-qemu/600-plain.txt 2>&1 | tee picco-qemu-stress.log
+          python - <<'PY'
+          from collections import Counter
+          from pathlib import Path
+          import hashlib, re
+          run = Path(".cloud/picco-qemu/run")
+          log = (run / "log.txt").read_text(errors="replace")
+          counts = Counter(re.findall(r"(Entering|Exiting) activity: (EpubReader|XtcReader|CbzReader|TxtReader)", log))
+          expected = {
+              ("Entering", "EpubReader"): 5, ("Exiting", "EpubReader"): 5,
+              ("Entering", "XtcReader"): 10, ("Exiting", "XtcReader"): 10,
+              ("Entering", "CbzReader"): 5, ("Exiting", "CbzReader"): 5,
+              ("Entering", "TxtReader"): 5, ("Exiting", "TxtReader"): 5,
+          }
+          for key, value in expected.items():
+              if counts[key] != value:
+                  raise SystemExit(f"activity lifecycle mismatch for {key}: expected {value}, saw {counts[key]}")
+          shots = run / "shots"
+          for fmt in ("epub", "xtc", "xtch", "cbz", "txt"):
+              for i in range(1, 6):
+                  button, touch = shots / f"{fmt}-button-{i}.png", shots / f"{fmt}-touch-{i}.png"
+                  if not button.is_file() or not touch.is_file():
+                      raise SystemExit(f"missing {fmt} capture pair {i}")
+                  if hashlib.sha256(button.read_bytes()).digest() == hashlib.sha256(touch.read_bytes()).digest():
+                      raise SystemExit(f"{fmt} button/touch capture identical in session {i}")
+          print("PASS: 25 Reader entries/exits and 50 distinct button/touch capture pairs.")
+          PY
       - name: Run SDL2 startup smoke
         if: matrix.kind == 'simulator'
         run: |
