@@ -33,7 +33,17 @@ def sha256(path: Path) -> str:
 
 def run_simulator(card: Path, output: Path, script: str, captures: dict[int, Path], name: str, timeout: int) -> str:
     environment = os.environ.copy()
+    xdg_root = output / "xdg" / name
+    xdg_config = xdg_root / "config"
+    xdg_data = xdg_root / "data"
+    xdg_cache = xdg_root / "cache"
+    for state_dir in (xdg_config, xdg_data, xdg_cache / "mesa"):
+        state_dir.mkdir(parents=True, exist_ok=True)
     environment.update(
+        XDG_CONFIG_HOME=str(xdg_config),
+        XDG_DATA_HOME=str(xdg_data),
+        XDG_CACHE_HOME=str(xdg_cache),
+        MESA_SHADER_CACHE_DIR=str(xdg_cache / "mesa"),
         CROSSPOINT_SIM_SD=str(card),
         CROSSPOINT_SIM_INPUT_SCRIPT=script,
         CROSSPOINT_SIM_SCREENSHOTS=";".join(f"{ms}:{path}" for ms, path in captures.items()),
@@ -78,9 +88,9 @@ def main() -> int:
     # Size tab. Another Down + Enter chooses 16 pt from the default 14 pt.
     first_log = run_simulator(
         card, output,
-        "3000:LEFT;4200:ENTER;9000:DOWN;11500:ENTER;12100:DOWN;12700:ENTER;"
-        "14000:DOWN;14600:ENTER;20500:BACK;27000:BACK;31500:QUIT",
-        {10000: before, 13300: size_initial, 15300: size_changed, 23500: after},
+        "5000:LEFT;6200:ENTER;11000:DOWN;13500:ENTER;14100:DOWN;14700:ENTER;"
+        "16000:DOWN;16600:ENTER;22500:BACK;29000:BACK;33500:QUIT",
+        {12000: before, 15300: size_initial, 17300: size_changed, 25500: after},
         "settings-change", 38,
     )
     settings_path = card / ".crosspoint" / "settings.json"

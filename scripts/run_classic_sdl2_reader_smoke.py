@@ -71,15 +71,25 @@ def check_fixture(name: str, filename: str, activity: str, output: Path) -> dict
     log_path.parent.mkdir(parents=True, exist_ok=True)
 
     environment = os.environ.copy()
+    xdg_root = output / "xdg" / name
+    xdg_config = xdg_root / "config"
+    xdg_data = xdg_root / "data"
+    xdg_cache = xdg_root / "cache"
+    for state_dir in (xdg_config, xdg_data, xdg_cache / "mesa"):
+        state_dir.mkdir(parents=True, exist_ok=True)
     environment.update(
         {
+            "XDG_CONFIG_HOME": str(xdg_config),
+            "XDG_DATA_HOME": str(xdg_data),
+            "XDG_CACHE_HOME": str(xdg_cache),
+            "MESA_SHADER_CACHE_DIR": str(xdg_cache / "mesa"),
             "CROSSPOINT_SIM_SD": str(card),
             "CROSSPOINT_SIM_INPUT_SCRIPT": (
-                "3000:LEFT;4200:ENTER;11500:DOWN;17500:BACK;"
-                "20500:ENTER;25500:BACK;28500:QUIT"
+                "5000:LEFT;6200:ENTER;13500:DOWN;19500:BACK;"
+                "22500:ENTER;27500:BACK;30500:QUIT"
             ),
             "CROSSPOINT_SIM_SCREENSHOTS": (
-                f"9500:{first_page};15000:{next_page};24000:{reopened}"
+                f"11500:{first_page};17000:{next_page};26000:{reopened}"
             ),
         }
     )
