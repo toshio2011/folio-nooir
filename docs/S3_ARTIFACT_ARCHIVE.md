@@ -2,6 +2,13 @@
 
 Use one **private** GitHub repository with Git LFS for large, generated Nooir artifacts. Keep source, architecture records, manifests, checksums, validation summaries and recovery instructions in the reviewed source repositories. Keep BIN/ELF files, emulator images, screenshots, large logs, linker maps and evidence bundles in the archive. Do not put experimental firmware in ordinary source history or create a public firmware release.
 
+## S3 native UI font and current-source family lifecycle — 2026-12-04
+
+- Firmware/source checkpoint `91aa1dab7c387cf0b006d1b9fe3d9f7d15a8eea8`; Pro and Classic BIN/ELF pairs, normalized linker maps, build logs, CTest output, Classic SDL2 screenshots/logs, Pro firmware-QEMU family-switch logs/screenshots, runners and fixtures are stored at `folio-nooir/s3/checkpoints/2026-12-04-native-ui-font-91aa1dab/bundle.zip`.
+- Bundle size 102,431,562 bytes; SHA-256 and LFS OID `01536f5a981dca3e3262212f73875971a3ec69d7df0d70f0c9a13d45da10263e`. Staged pointer verification passed before payload commit `8ebaa47b730774904bfae5c166c6e104c0415778`.
+- A fresh depth-one clone pulled the LFS object, verified `bundle.sha256`, passed `unzip -t`, and verified all 52 inner SHA-256 entries. The current archive index/recovery commit is `ad031b7` (`ad031b732d9143cf8d4ab9187afd63ba8d747eb4`).
+- The bundle contains no disposable QEMU SD image or runtime credentials. Binary outputs remain private; no public release was created. The source branch stores documentation and checksums only.
+
 ## Classic SDL2 five-format, settings restart and static OTF/CFF — 2026-12-04
 
 - Source commit `e5eb282075ea709cd9f95b69f85618b9373b076b`, firmware source input `3faf4da184ea234276bcb5a8136676b8e16daa16`; GitHub Actions `47234768088` passed both jobs. CTest passed 732/732.

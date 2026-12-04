@@ -17,7 +17,7 @@
 
 Dedicated linker IRAM is 16,384 / 16,384 B in each profile. This is the dedicated IRAM region, not total IRAM/DIRAM attribution. The application partitions were unchanged. Full BIN/ELF pairs, linker maps, build logs, tool metadata and checksums are preserved in the private archive bundle listed in `docs/S3_ARTIFACT_ARCHIVE.md`.
 
-Linker-map SHA-256: Pro `2537ea01b33b721910e223e7fa18fc76d14ae65335e601b39bd65a5c7f92843a`; Classic `479da378b42aac039ea7787a513584750f12ff88bcbacfa852bdd15620299420`.
+Linker-map SHA-256 before path normalization: Pro `2537ea01b33b721910e223e7fa18fc76d14ae65335e601b39bd65a5c7f92843a`; Classic `479da378b42aac039ea7787a513584750f12ff88bcbacfa852bdd15620299420`.
 
 ## Implemented S3 native UI path
 
@@ -30,6 +30,10 @@ The separate CMake/CTest host suite passed 733/733, including the new S3-only co
 ## Current Pro firmware-QEMU regression
 
 The exact Pro BIN/ELF pair above passed UI-driven switching OpenDyslexic static OTF/CFF → DejaVuSans TTF → OpenDyslexic static OTF/CFF. Both settings changes passed temporary-file validation and promotion. Rendered page pixels distinguished the selected faces; stale section-cache entries were invalidated and rebuilt. After a cold guest restart, the selected CFF family, 16 pt size and spine/page position were restored. The page-body SHA-256 was identical before shutdown and after restart: `7d601cc6d561e21ea3d997f752ec3efe5e322fd6c012423e2c6485ab3cd2e787`. Two expected stale-cache invalidations were observed. Full sanitized run data is in the private artifact bundle.
+
+## Durable artifact retrieval
+
+The bundle is stored in the private Git LFS archive at `folio-nooir/s3/checkpoints/2026-12-04-native-ui-font-91aa1dab/bundle.zip`; size 102,431,562 bytes; SHA-256/LFS OID `01536f5a981dca3e3262212f73875971a3ec69d7df0d70f0c9a13d45da10263e`. Staged-pointer verification passed before archive payload commit `8ebaa47b730774904bfae5c166c6e104c0415778`. A fresh depth-one clone verified the sidecar, ZIP and all 52 inner hashes. The updated index/recovery record is archive commit `ad031b732d9143cf8d4ab9187afd63ba8d747eb4`.
 
 This is firmware QEMU evidence, not a physical Pro display, touch, SD, PSRAM or power result. Classic UI/font evidence is SDL2 host simulation, not Classic firmware QEMU or physical validation.
 
