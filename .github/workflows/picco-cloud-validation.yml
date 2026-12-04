@@ -133,11 +133,11 @@ jobs:
           press:down
           wait:4
           shot:epub-button-{i}
-          touch:420,400:500
+          swipe:420,400,60,400:500
           wait:4
           shot:epub-touch-{i}
           heap:epub-after-turn-{i}
-          swipe:0,400,420,400:500
+          press:back
           wait:2
           expect-log:Exiting activity: EpubReader
           wait:3
@@ -152,11 +152,11 @@ jobs:
           press:down
           wait:4
           shot:xtc-button-{i}
-          touch:420,400:500
+          swipe:420,400,60,400:500
           wait:4
           shot:xtc-touch-{i}
           heap:xtc-after-turn-{i}
-          swipe:0,400,420,400:500
+          press:back
           wait:2
           expect-log:Exiting activity: XtcReader
           wait:3
@@ -171,11 +171,11 @@ jobs:
           press:down
           wait:4
           shot:xtch-button-{i}
-          touch:420,400:500
+          swipe:420,400,60,400:500
           wait:4
           shot:xtch-touch-{i}
           heap:xtch-after-turn-{i}
-          swipe:0,400,420,400:500
+          press:back
           wait:2
           expect-log:Exiting activity: XtcReader
           wait:3
@@ -190,11 +190,11 @@ jobs:
           press:down
           wait:4
           shot:cbz-button-{i}
-          touch:420,400:500
+          swipe:420,400,60,400:500
           wait:4
           shot:cbz-touch-{i}
           heap:cbz-after-turn-{i}
-          swipe:0,400,420,400:500
+          press:back
           wait:2
           expect-log:Exiting activity: CbzReader
           wait:3
@@ -209,11 +209,11 @@ jobs:
           press:down
           wait:4
           shot:txt-button-{i}
-          touch:420,400:500
+          swipe:420,400,60,400:500
           wait:4
           shot:txt-touch-{i}
           heap:txt-after-turn-{i}
-          swipe:0,400,420,400:500
+          press:back
           wait:2
           expect-log:Exiting activity: TxtReader
           wait:3
