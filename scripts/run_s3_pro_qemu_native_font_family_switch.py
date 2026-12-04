@@ -43,8 +43,12 @@ def main() -> int:
     ap.add_argument("--firmware-source-commit", default=EXPECTED_FIRMWARE_SOURCE)
     ap.add_argument("--firmware-bin-sha256", default=EXPECTED_BIN,
                     help="expected firmware BIN SHA-256 (defaults to the preserved review candidate)")
+    ap.add_argument("--repeat-cycles", type=int, default=0,
+                    help="additional TTF-to-CFF cycles in the same Reader session (0-8)")
     ap.add_argument("--output", type=Path)
     args = ap.parse_args()
+    if not 0 <= args.repeat_cycles <= 8:
+        ap.error("repeat-cycles must be between 0 and 8")
     qemu, build = args.qemu.resolve(), args.build_dir.resolve()
     for path in (qemu, build / "firmware.bin", build / "firmware.elf", EPUB, TTF, CFF, SETTINGS):
         if not path.is_file():
@@ -98,7 +102,7 @@ def main() -> int:
         call("card-cff", ["sd", "put", str(card), str(CFF), "--to", "/.fonts/OpenDyslexic"])
         call("card-book", ["sd", "put", str(card), str(EPUB), "--to", "/"])
 
-        run = guest("family-cycle", card, [
+        steps = [
             "wait:51", "expect-log:Hardware detect: X4 Pro",
             "expect-log:Found family: DejaVuSans", "expect-log:Found family: OpenDyslexic",
             "touch:17%,4%", "wait-screen:15", "touch:20%,40%",
@@ -139,15 +143,41 @@ def main() -> int:
             "hmp:qom-set /machine/gt911 tap 240,470", "wait-log:Loaded scalable family=OpenDyslexic",
             "wait:2", "press:home", "wait:8",
             "shot:cff-after-switch",
+        ]
+        # Repeat the UI-driven family changes in one firmware-QEMU guest. Each
+        # cycle selects TTF then CFF and returns to the Reader between changes,
+        # exercising cache teardown/rebuild, section invalidation and saves.
+        for _ in range(args.repeat_cycles):
+            steps.extend([
+                "hmp:qom-set /machine/gt911 touch 240,20", "wait:0.15",
+                "hmp:qom-set /machine/gt911 touch 240,180", "wait:0.15",
+                "hmp:qom-set /machine/gt911 touch up", "wait-log:Entering activity: EpubReaderMenu",
+                "wait:2", "hmp:qom-set /machine/gt911 tap 240,205",
+                "wait-log:Entering activity: TextSettings", "wait:2",
+                "hmp:qom-set /machine/gt911 tap 50,325", "wait:2",
+                "hmp:qom-set /machine/gt911 tap 240,425", "wait-log:Loaded scalable family=DejaVuSans",
+                "wait:2", "press:home", "wait:5",
+                "hmp:qom-set /machine/gt911 touch 240,20", "wait:0.15",
+                "hmp:qom-set /machine/gt911 touch 240,180", "wait:0.15",
+                "hmp:qom-set /machine/gt911 touch up", "wait-log:Entering activity: EpubReaderMenu",
+                "wait:2", "hmp:qom-set /machine/gt911 tap 240,205",
+                "wait-log:Entering activity: TextSettings", "wait:2",
+                "hmp:qom-set /machine/gt911 tap 50,325", "wait:2",
+                "hmp:qom-set /machine/gt911 tap 240,470", "wait-log:Loaded scalable family=OpenDyslexic",
+                "wait:2", "press:home", "wait:5",
+            ])
+        steps.extend([
             "press:down", "wait:8", "shot:page-before-close",
             "press:home", "wait:2",
             "expect-no-log:Guru Meditation", "expect-no-log:abort()",
         ])
+        run = guest("family-cycle", card, steps)
         log = (run / "log.txt").read_text(encoding="utf-8", errors="replace")
-        if log.count("settings_save_phase=temp_validation read=1 parse=1 validation=1") < 2:
-            raise RuntimeError("both family selections must pass settings temporary-file validation")
-        if log.count("save_result=written") < 2:
-            raise RuntimeError("both family selections must be durably promoted")
+        expected_saves = 2 + 2 * args.repeat_cycles
+        if log.count("settings_save_phase=temp_validation read=1 parse=1 validation=1") < expected_saves:
+            raise RuntimeError(f"expected {expected_saves} validated settings saves")
+        if log.count("save_result=written") < expected_saves:
+            raise RuntimeError(f"expected {expected_saves} durable settings promotions")
         restart = guest("cold-restart", card, [
             "wait:51", "expect-log:Hardware detect: X4 Pro",
             "expect-log:Found family: DejaVuSans", "expect-log:Found family: OpenDyslexic",
@@ -217,6 +247,8 @@ def main() -> int:
             "qemu_version": "eink-qemu 0.9.2",
             "checks": {
                 "cff_to_ttf_to_cff_switch_rendered": True,
+                "additional_same_session_ttf_cff_cycles": args.repeat_cycles,
+                "validated_family_change_saves": expected_saves,
                 "page_pixels_distinguish_selected_faces": True,
                 "settings_temp_validation_and_atomic_promotion": True,
                 "selected_cff_family_and_16pt_size_persisted": True,
