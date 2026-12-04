@@ -13,6 +13,7 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import statistics
 import sys
 
 
@@ -118,6 +119,21 @@ def main() -> int:
         r"glyph_cache bytes=(\d+) slots=(\d+) occupied=(\d+) hits=(\d+) "
         r"misses=(\d+) inserts=(\d+) evictions=(\d+)", log)]
     pages = len(re.findall(r"Page render", log))
+    render_ms = [int(value) for value in re.findall(r"Page render:.*?total=(\\d+)ms", log)]
+    internal_heap = [
+        {"free_internal": int(free), "largest_internal_block": int(largest), "minimum_internal_free": int(minimum)}
+        for free, largest, minimum in re.findall(
+            r"stage=after_activity_destroyed .*? free=(\\d+) largest=(\\d+) min=(\\d+)", log)
+    ]
+    heap_summary = {}
+    for path in sorted((out / "guest" / "heaps").glob("*.json")):
+        snapshot = json.loads(path.read_text(encoding="utf-8"))
+        psram = next((heap for heap in snapshot.get("heaps", []) if heap.get("name") == "PSRAM"), None)
+        if psram:
+            heap_summary[path.stem] = {
+                "free": psram.get("free"), "minimum_free": psram.get("infoMinFree"),
+                "largest_block": psram.get("largest"), "free_blocks": psram.get("nfree"),
+            }
     heaps = list((out / "guest" / "heaps").glob("*.json"))
     if opens != 33 or exits != 33:
         raise RuntimeError(f"expected 33 Reader entries and exits, got {opens}/{exits}")
@@ -144,6 +160,13 @@ def main() -> int:
         "qemu_runner_sha256": runner_hash,
         "reader_entries": opens, "reader_exits": exits,
         "page_render_completions": pages, "heap_snapshots": len(heaps),
+        "page_render_latency_ms": {"samples": render_ms, "min": min(render_ms) if render_ms else None,
+                                   "median": statistics.median(render_ms) if render_ms else None,
+                                   "max": max(render_ms) if render_ms else None},
+        "reader_exit_internal_heap_samples": internal_heap,
+        "heap_fragmentation_samples": [1.0 - sample["largest_internal_block"] / sample["free_internal"]
+                                       for sample in internal_heap if sample["free_internal"]],
+        "psram_heap_snapshots": heap_summary,
         "native_cache_teardown_reports": len(cache),
         "glyph_cache_bytes": cache[0][0],
         "glyph_cache_hits": sum(row[3] for row in cache),
