@@ -96,10 +96,11 @@ def check_fixture(name: str, filename: str, activity: str, output: Path, program
             # Confirm so a missed first touch does not strand the case on Home.
             "6500:TAP:0.16,0.04,150;8500:TAP:0.16,0.04,150;10000:ENTER;15000:DOWN;"
             "20000:TAP:0.80,0.50,150;"
+            "34000:SWIPE:0.50,0.55,0.50,0.98;37000:BACK;"
             "39000:SWIPE:0.50,0.98,0.50,0.55;45000:ENTER;"
             "57000:SWIPE:0.50,0.98,0.50,0.55;62000:QUIT"
         )
-        screenshot_script = f"14000:{first_page};18000:{next_page};22000:{touch_page};55000:{reopened}"
+        screenshot_script = f"14000:{first_page};18000:{next_page};22000:{touch_page};36000:{screenshots / 'frontlight-panel.bmp'};55000:{reopened}"
     elif picco:
         input_script = (
             # The first tab touch can arrive during the simulator's idle-wake
@@ -117,8 +118,18 @@ def check_fixture(name: str, filename: str, activity: str, output: Path, program
         screenshot_script = f"9500:{first_page};15000:{next_page};24000:{reopened}"
 
     environment = os.environ.copy()
+    xdg_root = output / "xdg" / name
+    xdg_config = xdg_root / "config"
+    xdg_data = xdg_root / "data"
+    xdg_cache = xdg_root / "cache"
+    for state_dir in (xdg_config, xdg_data, xdg_cache / "mesa"):
+        state_dir.mkdir(parents=True, exist_ok=True)
     environment.update(
         {
+            "XDG_CONFIG_HOME": str(xdg_config),
+            "XDG_DATA_HOME": str(xdg_data),
+            "XDG_CACHE_HOME": str(xdg_cache),
+            "MESA_SHADER_CACHE_DIR": str(xdg_cache / "mesa"),
             "CROSSPOINT_SIM_SD": str(card),
             "CROSSPOINT_SIM_INPUT_SCRIPT": input_script,
             "CROSSPOINT_SIM_SCREENSHOTS": screenshot_script,
