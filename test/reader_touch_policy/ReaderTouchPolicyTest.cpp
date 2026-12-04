@@ -62,6 +62,17 @@ TEST(ReaderTouchGesturePolicy, NormalizedLogicalCoordinatesWorkInLandscape) {
                                                480));
 }
 
+TEST(ReaderTouchTransitionGate, RequiresNeutralFrameAfterLockChange) {
+  ReaderTouchTransitionGate gate;
+  EXPECT_TRUE(gate.allowsTouch());
+  gate.arm();
+  EXPECT_FALSE(gate.allowsTouch());
+  gate.update(true);
+  EXPECT_FALSE(gate.allowsTouch());
+  gate.update(false);
+  EXPECT_TRUE(gate.allowsTouch());
+}
+
 TEST(ReaderTouchGesturePolicy, CoalescesMatchingDirectionsAndCancelsOpposingInputs) {
   EXPECT_EQ((ReaderTouchGesturePolicy::Directions{true, false}),
             ReaderTouchGesturePolicy::coalescePageTurn(true, false, true, false));

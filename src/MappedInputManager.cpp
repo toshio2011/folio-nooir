@@ -33,6 +33,7 @@ static_assert(static_cast<uint8_t>(MappedInputManager::Button::Down) + 1 ==
 
 void MappedInputManager::update() const {
   gpio.update();
+  readerTouchTransitionGate.update(gpio.wasTouchActivity());
   readerShortcutConsumedThisFrame = false;
 }
 
@@ -134,7 +135,7 @@ constexpr unsigned long TOUCH_HELD_OVERRIDE_WINDOW_MS = 250;
 bool MappedInputManager::hasTouch() const { return gpio.hasTouch(); }
 
 bool MappedInputManager::readerTouchEnabled() const {
-  return !readerTouchLocked &&
+  return !readerTouchLocked && readerTouchTransitionGate.allowsTouch() &&
          (!readerMappingMode || SETTINGS.touchReaderControls == CrossPointSettings::TOUCH_READER_ON);
 }
 

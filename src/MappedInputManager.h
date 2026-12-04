@@ -4,6 +4,7 @@
 
 #include "util/BleKeyMapping.h"
 #include "util/ReaderTouchGesturePolicy.h"
+#include "util/ReaderTouchTransitionGate.h"
 
 #ifndef NOOIR_BLE_DIAGNOSTICS
 #define NOOIR_BLE_DIAGNOSTICS 0
@@ -71,7 +72,11 @@ class MappedInputManager {
   MappedInputManager(HalGPIO& gpio, const GfxRenderer& renderer) : gpio(gpio), renderer(renderer) {}
 
   void update() const;
-  void setReaderTouchLocked(bool locked) { readerTouchLocked = locked; }
+  void setReaderTouchLocked(bool locked) {
+    if (readerTouchLocked == locked) return;
+    readerTouchLocked = locked;
+    readerTouchTransitionGate.arm();
+  }
   bool readerTouchIsLocked() const { return readerTouchLocked; }
   bool wasPressed(Button button) const;
   bool wasReleased(Button button) const;
@@ -164,6 +169,7 @@ class MappedInputManager {
   const GfxRenderer& renderer;
   bool readerMappingMode = false;
   bool readerTouchLocked = false;
+  mutable ReaderTouchTransitionGate readerTouchTransitionGate;
   mutable bool readerShortcutConsumedThisFrame = false;
 
   bool mapButton(Button button, bool (HalGPIO::*fn)(uint8_t) const) const;
