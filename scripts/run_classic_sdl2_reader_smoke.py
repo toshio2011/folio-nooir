@@ -66,6 +66,10 @@ def check_fixture(name: str, filename: str, activity: str, output: Path, program
     card.mkdir(parents=True, exist_ok=False)
     book = card / filename
     shutil.copyfile(source, book)
+    switch_settings = card / ".crosspoint" / "settings.json"
+    if picco:
+        switch_settings.parent.mkdir(parents=True, exist_ok=True)
+        switch_settings.write_text(json.dumps({"sleepTimeoutMinutes": 31, "slideSwitchAction": 3, "touchReaderControls": 0}) + "\n", encoding="utf-8")
 
     screenshots = output / "screenshots"
     screenshots.mkdir(parents=True, exist_ok=True)
@@ -75,7 +79,8 @@ def check_fixture(name: str, filename: str, activity: str, output: Path, program
     log_path = output / "logs" / f"{name}.log"
     log_path.parent.mkdir(parents=True, exist_ok=True)
 
-    touch_page = screenshots / f"{name}-after-touch-turn.bmp"
+    touch_page = screenshots / f"{name}-while-touch-locked.bmp"
+    unlocked_page = screenshots / f"{name}-after-switch-unlock.bmp"
     cbz_page_hashes: set[str] | None = None
     cbz_page_count: int | None = None
     if name == "cbz":
@@ -94,21 +99,21 @@ def check_fixture(name: str, filename: str, activity: str, output: Path, program
             # The first tab touch can arrive during the simulator's idle-wake
             # transition. Repeat this idempotent Library-tab tap before the
             # Confirm so a missed first touch does not strand the case on Home.
-            "6500:TAP:0.16,0.04,150;8500:TAP:0.16,0.04,150;10000:ENTER;15000:DOWN;"
-            "20000:SWIPE:0.90,0.50,0.10,0.50;"
-            "39000:SWIPE:0.05,0.50,0.90,0.50;45000:ENTER;"
-            "57000:SWIPE:0.90,0.50,0.10,0.50;63000:SWIPE:0.05,0.50,0.90,0.50;70000:QUIT"
+            "4500:SWITCH_OFF;6500:TAP:0.16,0.04,150;8500:TAP:0.16,0.04,150;10000:ENTER;15000:DOWN;"
+            "20000:TAP:0.80,0.50,150;27000:SWITCH_ON;31000:TAP:0.80,0.50,150;"
+            "39000:SWIPE:0.50,0.98,0.50,0.55;45000:ENTER;"
+            "51000:TAP:0.80,0.50,150;63000:SWIPE:0.50,0.98,0.50,0.55;70000:QUIT"
         )
-        screenshot_script = f"14000:{first_page};18000:{next_page};22000:{touch_page};56000:{reopened}"
+        screenshot_script = f"14000:{first_page};18000:{next_page};23000:{touch_page};34000:{unlocked_page};56000:{reopened}"
     elif picco:
         input_script = (
             # The first tab touch can arrive during the simulator's idle-wake
             # transition. Repeat this idempotent Library-tab tap before the
             # Confirm so a missed first touch does not strand the case on Home.
-            "6500:TAP:0.16,0.04,150;8500:TAP:0.16,0.04,150;10000:ENTER;15000:DOWN;"
-            "20000:SWIPE:0.90,0.50,0.10,0.50;31000:SWIPE:0.90,0.50,0.10,0.50;"
-            "39000:SWIPE:0.05,0.50,0.90,0.50;45000:ENTER;"
-            "57000:SWIPE:0.90,0.50,0.10,0.50;63000:SWIPE:0.05,0.50,0.90,0.50;70000:QUIT"
+            "4500:SWITCH_OFF;6500:TAP:0.16,0.04,150;8500:TAP:0.16,0.04,150;10000:ENTER;15000:DOWN;"
+            "20000:TAP:0.80,0.50,150;27000:SWITCH_ON;31000:TAP:0.80,0.50,150;"
+            "39000:SWIPE:0.50,0.98,0.50,0.55;45000:ENTER;"
+            "51000:TAP:0.80,0.50,150;63000:SWIPE:0.50,0.98,0.50,0.55;70000:QUIT"
         )
         screenshot_script = f"14000:{first_page};18000:{next_page};22000:{touch_page};55000:{reopened}"
     else:
@@ -157,7 +162,7 @@ def check_fixture(name: str, filename: str, activity: str, output: Path, program
             f"see {log_path}"
         )
 
-    traces = (first_page, next_page, touch_page, reopened) if picco else (first_page, next_page, reopened)
+    traces = (first_page, next_page, touch_page, unlocked_page, reopened) if picco else (first_page, next_page, reopened)
     for screenshot in traces:
         if not screenshot.is_file() or screenshot.stat().st_size < 1024:
             raise RuntimeError(f"{name}: missing or empty screenshot {screenshot.name}; see {log_path}")
@@ -166,6 +171,17 @@ def check_fixture(name: str, filename: str, activity: str, output: Path, program
     if first_hash == next_hash:
         raise RuntimeError(f"{name}: page-turn screenshots are byte-identical; see {log_path}")
     touch_hash = sha256(touch_page) if picco else None
+    unlocked_hash = sha256(unlocked_page) if picco else None
+    switch_state = None
+    if picco:
+        persisted = json.loads(switch_settings.read_text(encoding="utf-8"))
+        if persisted.get("slideSwitchAction") != 3 or persisted.get("touchReaderControls") != 1:
+            raise RuntimeError(f"{name}: GPIO6 touchscreen unlock was not persisted; see {log_path}")
+        if touch_hash != next_hash:
+            raise RuntimeError(f"{name}: touchscreen changed the page while locked; see {log_path}")
+        if unlocked_hash == touch_hash:
+            raise RuntimeError(f"{name}: GPIO6 switch did not unlock touch page turning; see {log_path}")
+        switch_state = {"slideSwitchAction": persisted["slideSwitchAction"], "touchReaderControls": persisted["touchReaderControls"]}
     if picco and name == "cbz":
         required_diagnostics = (
             "input_accepted button=Next",
@@ -176,12 +192,12 @@ def check_fixture(name: str, filename: str, activity: str, output: Path, program
         missing = [marker for marker in required_diagnostics if marker not in result.stdout]
         if missing:
             raise RuntimeError(f"{name}: missing input/page-ready diagnostics {missing}; see {log_path}")
-        if touch_hash == next_hash:
-            raise RuntimeError(f"{name}: touch turn did not change the distinct next-page capture; see {log_path}")
+        if unlocked_hash == touch_hash:
+            raise RuntimeError(f"{name}: unlocked touch turn did not change the page capture; see {log_path}")
         physical_ready = result.stdout.find("page_ready page=2")
         physical_capture = result.stdout.find(f"Saved screenshot: {next_page}")
         touch_ready = result.stdout.find("page_ready page=3")
-        touch_capture = result.stdout.find(f"Saved screenshot: {touch_page}")
+        touch_capture = result.stdout.find(f"Saved screenshot: {unlocked_page}")
         if min(physical_ready, physical_capture, touch_ready, touch_capture) < 0 or not (
             physical_ready < physical_capture and touch_ready < touch_capture
         ):
@@ -199,9 +215,9 @@ def check_fixture(name: str, filename: str, activity: str, output: Path, program
         "page_turn_screenshots_differ": True,
         "input_script": input_script,
         "touch_event_injected": picco,
-        "touch_page_visual_change": (
-            touch_hash != next_hash if picco else None
-        ),
+        "touch_locked_no_page_turn": (touch_hash == next_hash if picco else None),
+        "switch_unlocked_touch_page_change": (unlocked_hash != touch_hash if picco else None),
+        "switch_settings_after_run": switch_state,
         "touch_input_diagnostic": "CBZUI input_accepted source=touch button=Next" if picco and name == "cbz" else None,
         "page_ready_signals": (
             ["CBZUI page_ready page=1", "CBZUI page_ready page=2", "CBZUI page_ready page=3"]
