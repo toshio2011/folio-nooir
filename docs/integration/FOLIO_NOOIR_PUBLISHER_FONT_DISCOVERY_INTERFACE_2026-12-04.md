@@ -76,8 +76,22 @@ fallback behavior.
 
 ## Validation coverage
 
-`test/epub_publisher_font_catalog` covers CSS parsing and resolution, stable
-IDs, weight/style selection, bounds, streamed signature validation, CRC
-failure, missing/oversized resources, consumer abort, generation invalidation,
-and staged-resource lifetime. The production Epub adapter uses the same
-provider contract over read-only ZIP metadata and streaming APIs.
+`test/epub_publisher_font_catalog` has 24 focused cases covering CSS parsing
+and resolution, stable IDs, weight/style selection, bounds, streamed signature
+validation, CRC failure, missing/oversized resources, consumer abort, generation
+invalidation, and staged-resource lifetime. Three fixture tests compile the
+production Epub adapter against in-memory ZIP/EPUB behavior and cover
+stylesheet-cache discovery, invalidation after open, and unavailable stylesheet
+lists.
+
+Integrated host CTest passed **931/931** at test commit
+`408572556d5828678e6df1275b5fdf5ab07176d1` in Actions run `47306568342`. The
+exact-head Original X4 C3 production profile compiled at 5,765,219 / 6,553,600
+app-flash bytes (88.0%) and 69,212 / 327,680 static RAM bytes (21.1%). The
+firmware BIN SHA-256 is `9ba772317d151843dcbc913a71fc664e9a03927e7350008b81ffc6ac4a0bca70`;
+the ELF SHA-256 is
+`0357484aefe82c71811eb505377c60e89a2f02a793e9538530536e257fda7230`. The
+exact-head QEMU smoke passed and reached the app hardware-discovery marker.
+SDL2 X3/X4 builds and headless five-format checks passed at unchanged product
+source commit `615b2d954017ef736cf90bb4235a8169c9629fd9` in run `47305376384`.
+These are host/Cloud results, not physical-device acceptance.
