@@ -2,6 +2,13 @@
 
 Use one **private** GitHub repository with Git LFS for large, generated Nooir artifacts. Keep source, architecture records, manifests, checksums, validation summaries and recovery instructions in the reviewed source repositories. Keep BIN/ELF files, emulator images, screenshots, large logs, linker maps and evidence bundles in the archive. Do not put experimental firmware in ordinary source history or create a public firmware release.
 
+## Pro native-font family endurance supplement — 2026-12-04
+
+- Evidence path: `folio-nooir/s3/validation/2026-12-04-pro-native-font-family-endurance/evidence.zip`; size 242,291 bytes; SHA-256/LFS OID `1067861fa14798611262d0726491f3d0b042cc5b0a1e8295a764674e8619d8cb`.
+- Payload commit `0aecbfa`; source archive index/recovery update `d23dffa` (full head verified in the private archive worktree). The staged LFS pointer gate passed before commit.
+- A fresh depth-one clone at `0aecbfa` retrieved the object; `sha256sum -c evidence.sha256`, ZIP integrity and all 23 inner hashes passed. The ZIP excludes the disposable 2 GiB emulator image. Matching BIN/ELF and full linker maps remain in the exact-source checkpoint bundle above.
+- Bundle contents: current Pro firmware-QEMU family-cycle logs/screenshots, runner, clean CTest configure/build/run logs (752/752), and linker section/top-symbol summaries. No firmware was written or published as a release.
+
 ## S3 current-source continuation — 2026-12-04
 
 - Exact S3 checkout `bf3f8f6d38c9118e0240c57d8668693606cbda15`; Pro/Classic firmware BIN/ELF pairs and normalized maps, build/CTest logs, Pro five-format QEMU and external TTF/CFF family-switch evidence are archived at `folio-nooir/s3/checkpoints/2026-12-04-resume-bf3f8f6d/bundle.zip`.
