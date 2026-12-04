@@ -52,7 +52,7 @@ void HyphenationPackManagerActivity::rebuildCatalog() {
     row.builtIn = builtIn;
     row.installed = installed;
     row.hasSource = hasSource;
-    char upperCode[3] = {static_cast<char>(code[0] - 'a' + 'A'), static_cast<char>(code[1] - 'a' + 'A'), '\0'};
+    const char upperCode[3] = {static_cast<char>(code[0] - 'a' + 'A'), static_cast<char>(code[1] - 'a' + 'A'), '\0'};
     const Language language = I18n::languageFromCode(upperCode);
     const char* name = I18N.getLanguageName(language);
     if (language == Language::EN && std::strcmp(code, "en") != 0)
