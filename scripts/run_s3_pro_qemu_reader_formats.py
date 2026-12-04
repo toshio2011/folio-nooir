@@ -181,7 +181,16 @@ def main() -> int:
                 settings_root = output / "fixtures" / "touch-lock" / ".crosspoint"
                 settings_root.mkdir(parents=True, exist_ok=True)
                 (settings_root / "settings.json").write_text(
-                    json.dumps({"touchReaderControls": 0}) + "\n", encoding="utf-8"
+                    json.dumps({
+                        "fontFamily": 0,
+                        "fontSize": 2,
+                        "sleepScreen": 3,
+                        "sleepTimeout": 2,
+                        "orientation": 0,
+                        "fadingFix": 1,
+                        "touchReaderControls": 0,
+                    }) + "\n",
+                    encoding="utf-8",
                 )
                 qemu.call(f"{format_name}-stage-touch-lock", ["sd", "put", str(card), str(settings_root), "--to", "/"])
 
