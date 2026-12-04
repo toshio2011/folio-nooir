@@ -107,6 +107,9 @@ def main() -> int:
         "--sd-in-place", "--out", str(out / "guest"), "--script", str(script),
     ], out, "guest")
     records = [json.loads(line) for line in stdout.splitlines() if line.startswith("{")]
+    start = next((entry for entry in records if entry.get("type") == "start"), None)
+    if not start:
+        raise RuntimeError("QEMU start provenance record is missing")
     end = next((entry for entry in reversed(records) if entry.get("type") == "end"), None)
     if not end or not end.get("ok"):
         raise RuntimeError("QEMU script did not report successful completion")
@@ -164,6 +167,9 @@ def main() -> int:
         "firmware_elf_sha256": sha256(build / "firmware.elf"),
         "qemu_version": qemu_version.strip(),
         "qemu_runner_sha256": runner_hash,
+        "runner_sha256": sha256(Path(__file__).resolve()),
+        "qemu_prepared_flash_sha256": start.get("flash", {}).get("sha256"),
+        "qemu_app_input_path": start.get("flash", {}).get("app"),
         "reader_entries": opens, "reader_exits": exits,
         "page_render_completions": pages, "heap_snapshots": len(heaps),
         "page_render_latency_ms": {"samples": render_ms, "min": min(render_ms) if render_ms else None,
