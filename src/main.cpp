@@ -15,6 +15,7 @@
 #include <HalStorage.h>
 #include <HalSystem.h>
 #include <HalTiltSensor.h>
+#include "util/PiccoFunctionSwitchPolicy.h"
 #include <I18n.h>
 #include <Logging.h>
 #include <SdFat.h>
@@ -90,9 +91,9 @@ static void handlePiccoFunctionSwitch() {
       SETTINGS.readerDarkMode = SETTINGS.readerDarkMode ? 0 : 1;
       break;
     case CrossPointSettings::SLIDE_SWITCH_TOUCH_CONTROLS:
-      SETTINGS.touchReaderControls = SETTINGS.touchReaderControls == CrossPointSettings::TOUCH_READER_ON
-                                         ? CrossPointSettings::TOUCH_READER_OFF
-                                         : CrossPointSettings::TOUCH_READER_ON;
+      SETTINGS.touchReaderControls = PiccoFunctionSwitchPolicy::toggleTouchControls(
+          SETTINGS.touchReaderControls, CrossPointSettings::TOUCH_READER_ON,
+          CrossPointSettings::TOUCH_READER_OFF);
       break;
     case CrossPointSettings::SLIDE_SWITCH_TILT_PAGE_TURN:
       if (!halTiltSensor.isAvailable()) return;

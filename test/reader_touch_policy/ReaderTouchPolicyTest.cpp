@@ -1,4 +1,5 @@
 #include "util/ReaderTouchGesturePolicy.h"
+#include "util/PiccoFunctionSwitchPolicy.h"
 #include "util/ReaderTouchTransitionGate.h"
 
 #include <gtest/gtest.h>
@@ -61,6 +62,14 @@ TEST(ReaderTouchGesturePolicy, NormalizedLogicalCoordinatesWorkInLandscape) {
   EXPECT_EQ(Action::ReaderMenu,
             ReaderTouchGesturePolicy::classify(true, true, false, false, true, true, true, 240, 400, 240, 180, 800,
                                                480));
+}
+
+TEST(PiccoFunctionSwitchPolicy, GPIO6TouchAssignmentTogglesLockBothWays) {
+  constexpr uint8_t kOn = 1;
+  constexpr uint8_t kOff = 0;
+  EXPECT_EQ(kOff, PiccoFunctionSwitchPolicy::toggleTouchControls(kOn, kOn, kOff));
+  EXPECT_EQ(kOn, PiccoFunctionSwitchPolicy::toggleTouchControls(kOff, kOn, kOff));
+  EXPECT_EQ(kOn, PiccoFunctionSwitchPolicy::toggleTouchControls(99, kOn, kOff));
 }
 
 TEST(ReaderTouchTransitionGate, RequiresNeutralFrameAfterLockChange) {
