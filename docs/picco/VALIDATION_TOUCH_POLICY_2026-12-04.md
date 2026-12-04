@@ -22,3 +22,7 @@ Firmware resource report: application flash `5,942,742/15,138,816` bytes (39.3%)
 This is firmware compilation, SDK host tests and SDL2 host simulation. The simulator verifies dispatch to the fast-refresh mode but does not model physical partial-region waveforms or ghosting. Physical GPIO6 electrical assignment, tilt response and e-paper refresh remain acceptance gates. Firmware flashing, recovery, stable merge and public release were not performed. Flash-write safeguards remained enabled.
 
 Evidence is stored in the private LFS milestone archive. Its checkpoint README provides source provenance and fresh-clone retrieval instructions after archive verification.
+
+## Durable archive
+
+The exact firmware pairs, maps, build logs, SDL2 reports/screenshots, host results and source provenance are preserved in the private LFS archive at `folio-nooir/s3/checkpoints/2026-12-04-touch-policy-4f40fb01/bundle.zip` (149,587,299 bytes; SHA-256/LFS OID `486a6ae9f68c2736b868ab27dd5f59a61f4209633de838c69ab6c072bf8e50de`). Staged-pointer verification passed. A fresh depth-one clone at archive commit `2afe7bdd11de61ad0586ae2332c0e3265a8c2962` retrieved the object and verified its outer hash, ZIP integrity and all 323 embedded hashes.
