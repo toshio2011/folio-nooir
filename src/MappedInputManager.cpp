@@ -51,7 +51,6 @@ static_assert(static_cast<uint8_t>(MappedInputManager::Button::Down) + 1 ==
 
 void MappedInputManager::update() const {
   gpio.update();
-  readerTouchTransitionGate.update(gpio.wasTouchActivity());
   readerShortcutConsumedThisFrame = false;
   swipeDecoded = false;
   swipeAvailable = false;
@@ -141,6 +140,14 @@ constexpr unsigned long TOUCH_HELD_OVERRIDE_WINDOW_MS = 250;
 }  // namespace
 
 bool MappedInputManager::hasTouch() const { return gpio.hasTouch(); }
+
+bool MappedInputManager::readerTouchEnabled() const {
+  // The firmware's main loop updates HalGPIO directly. Advance this gate
+  // from the normal Reader input path so a lock transition cannot leave
+  // touch disabled indefinitely when update() is not called.
+  readerTouchTransitionGate.update(gpio.wasTouchActivity());
+  return !readerTouchLocked && readerTouchTransitionGate.allowsTouch();
+}
 
 void MappedInputManager::rememberTouchHeldTime() const {
   touchHeldOverrideValid = true;
@@ -354,7 +361,9 @@ ReaderTouchGesturePolicy::Action MappedInputManager::takeReaderTouchGesture(cons
   if (!decodeSwipe(sx, sy, ex, ey)) return ReaderTouchGesturePolicy::Action::None;
 
   bool frontlightAvailable = false;
-#if NOOIR_FRONTLIGHT_UI_ENABLED
+#if ((defined(NOOIR_S3_SDK_COMPAT) && NOOIR_S3_SDK_COMPAT) || \
+     (defined(NOOIR_SIM_FRONTLIGHT) && NOOIR_SIM_FRONTLIGHT)) && \
+    defined(FREEINK_CAP_FRONTLIGHT) && FREEINK_CAP_FRONTLIGHT
   frontlightAvailable = Frontlight.present();
 #endif
   const bool physicalInputThisFrame = gpio.wasAnyPressed() || gpio.wasAnyReleased();

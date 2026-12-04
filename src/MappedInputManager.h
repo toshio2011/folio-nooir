@@ -189,7 +189,7 @@ class MappedInputManager {
   bool wasBackGesture() const;
   // Fetch the pending swipe (if any) and map both endpoints to logical screen coords
   bool decodeSwipe(int& sx, int& sy, int& ex, int& ey) const;
-  bool readerTouchEnabled() const { return !readerTouchLocked && readerTouchTransitionGate.allowsTouch(); }
+  bool readerTouchEnabled() const;
   void claimSwipe() const { swipeClaimed = true; }
   bool listItemFromPoint(int x, int y, int& index, int itemCount, int selectedIndex, int listTop, int listHeight,
                          bool hasSubtitle) const;
