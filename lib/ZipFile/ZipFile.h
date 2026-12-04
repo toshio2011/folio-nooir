@@ -12,6 +12,7 @@ class ZipFile {
 
   struct FileStatSlim {
     uint16_t method;             // Compression method
+    uint32_t crc32;              // Central-directory checksum of uncompressed data
     uint32_t compressedSize;     // Compressed size
     uint32_t uncompressedSize;   // Uncompressed size
     uint32_t localHeaderOffset;  // Offset of local file header
@@ -63,6 +64,7 @@ class ZipFile {
   bool open();
   bool close();
   bool loadAllFileStatSlims();
+  bool getFileStat(const char* filename, FileStatSlim* fileStat) { return loadFileStatSlim(filename, fileStat); }
   bool getInflatedFileSize(const char* filename, size_t* size);
   // Batch lookup: scan ZIP central dir once and fill sizes for matching targets.
   // targets must be sorted by (hash, len). sizes[target.index] receives uncompressedSize.

@@ -200,7 +200,8 @@ target_compile_options(HyphenationPackCoreTest PRIVATE -Wall -Wextra -Werror -UN
 add_test(NAME HyphenationPackCoreTest COMMAND HyphenationPackCoreTest)
 set(HYPHENATION_GENERATED_PACKS)
 foreach(code IN ITEMS de es fi fr it pl ru sv uk)
-  list(APPEND HYPHENATION_GENERATED_PACKS "${HYPHENATION_PACKS_DIR}/hyph-${code}.cphyph")
+  list(APPEND HYPHENATION_GENERATED_PACKS
+    "${HYPHENATION_PACKS_DIR}/.crossink/hyphenation/hyph-${code}.cphyph")
 endforeach()
 # Exercise real generated payloads through the same CPHY validator, two-bank
 # installer, C3 tail reservation and cache-capacity checks as production.

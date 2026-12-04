@@ -63,3 +63,20 @@ TEST(EpubPublisherFontCatalog, SelectionRequiresAdapterCapabilityAndKnownFamily)
   EXPECT_TRUE(canSelect({true}, catalog, id));
   EXPECT_FALSE(canSelect({true}, catalog, id + 1));
 }
+
+TEST(EpubPublisherFontCatalog, ResourceFaceIdentityPreservesPathCaseAndClosesFamilyHashCollisions) {
+  Catalog catalog{};
+  ASSERT_TRUE(catalog.addResourceFace(stableFamilyId("Publisher"), "Publisher", 400, 400, kNormalStyle,
+                                      "OPS/Fonts/Regular.ttf", FontFormat::TrueType));
+  ASSERT_TRUE(catalog.addResourceFace(stableFamilyId("Publisher"), "Publisher", 400, 400, kNormalStyle,
+                                      "OPS/Fonts/regular.ttf", FontFormat::TrueType));
+  EXPECT_NE(catalog.faces[0].id, catalog.faces[1].id);
+
+  Catalog collision{};
+  ASSERT_TRUE(collision.addResourceFace(17, "First", 400, 400, kNormalStyle, "OPS/Fonts/face.ttf",
+                                        FontFormat::TrueType));
+  EXPECT_FALSE(collision.addResourceFace(17, "Second", 400, 400, kNormalStyle, "OPS/Fonts/face.ttf",
+                                         FontFormat::TrueType));
+  EXPECT_EQ(collision.find(17), nullptr);
+  EXPECT_EQ(collision.findFace(collision.faces[0].id), nullptr);
+}

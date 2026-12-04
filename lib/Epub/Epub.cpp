@@ -1017,6 +1017,17 @@ bool Epub::getItemSize(const std::string& itemHref, size_t* size) const {
   return ZipFile(filepath).getInflatedFileSize(path.c_str(), size);
 }
 
+bool Epub::getItemIntegrityInfo(const std::string& itemHref, size_t* size, uint32_t* crc32) const {
+  if (itemHref.empty() || !size || !crc32) return false;
+  const std::string path = FsHelpers::normalisePath(itemHref);
+  ZipFile zip(filepath);
+  ZipFile::FileStatSlim stat{};
+  if (!zip.getFileStat(path.c_str(), &stat)) return false;
+  *size = stat.uncompressedSize;
+  *crc32 = stat.crc32;
+  return true;
+}
+
 int Epub::getSpineItemsCount() const {
   if (!bookMetadataCache || !bookMetadataCache->isLoaded()) {
     return 0;

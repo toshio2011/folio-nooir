@@ -1,4 +1,9 @@
-add_executable(epub_publisher_font_catalog_test EpubPublisherFontCatalogTest.cpp)
+add_executable(epub_publisher_font_catalog_test
+  EpubPublisherFontCatalogTest.cpp
+  EpubPublisherFontDiscoveryTest.cpp
+  EpubPublisherFontResourceProviderTest.cpp
+  ${REPO_ROOT}/src/util/EpubPublisherFontDiscovery.cpp
+)
 target_include_directories(epub_publisher_font_catalog_test PRIVATE
   ${REPO_ROOT}
   ${REPO_ROOT}/src
