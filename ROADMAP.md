@@ -1,3 +1,9 @@
+## Picco native-font adapter update — 2026-12-04
+
+Picco now contains the reusable S3 streamed-font source adapter at source checkpoint `e2833370`, rebased on Picco `fb974d46`. The `nooir167_picco_exp` firmware profile compiled; source, SDK pins, app/IRAM headroom and exact BIN/ELF/MAP hashes are in [`docs/picco/VALIDATION_STREAMED_FONT_SOURCE_2026-12-04.md`](docs/picco/VALIDATION_STREAMED_FONT_SOURCE_2026-12-04.md). This is compile-only. Runtime rendering, publisher EPUB fonts and physical PSRAM/lifecycle remain unvalidated on Picco.
+
+The adapter keeps the native font bytes behind an owned random-access source, so a future C3-owned EPUB resource provider can stream faces without copying the complete font. Do not add a Picco CSS parser, catalog or typography preferences. Keep the draft PR #4 and existing board-specific switch/frontlight/tilt adapters. No partition or firmware-write policy changed.
+
 ## Folio Nooir S3 — active continuation, 2026-12-03
 
 **Status: ACTIVE.** Continue from the S3 branch after shared settings fix integration (`30fd6f7b34f2aa8b58824ede5247d751c3b668dc`) and CI harness updates through `09476c76d7ba6ed4074d6e922a48fcbee05ed540`. The user-designated firmware source baseline remains `2756113f2ebd9e8c05cf33e817655f1883fa338f`; SDK pins and evidence are in `PORT_HANDOFF.md`. The private centralized Git LFS archive contains the exact/CFF baseline bundle, the new settings-fix Pro/Classic pair and the completed 732/732 + Classic SDL2 validation bundle. Fresh LFS recovery, outer checksums, ZIP integrity and all 134 embedded file checksums passed; the final archive index is at `9f5b06c`. See `docs/S3_ARTIFACT_ARCHIVE.md` for recovery details.

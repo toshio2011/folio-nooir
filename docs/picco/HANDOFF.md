@@ -1,5 +1,9 @@
 # Picco foundation handoff
 
+## Latest reusable S3 adapter update — 2026-12-04
+
+Picco's current development base `fb974d46` now includes the S3-owned `S3NativeFontSource` streamed read-only font adapter at commit `e2833370`. The exact `nooir167_picco_exp` profile compiled with SDK gitlinks `958720659ea289ae325e83db20049d0ea844800d` / `4d01f71ec5f322987cad4a309684ae2f6f6dc047`; BIN SHA-256 is `70827c5e199789b99e1e8f779c5374866609b1d7753dab0effabcbd747166724`, with matching ELF/map hashes in [`VALIDATION_STREAMED_FONT_SOURCE_2026-12-04.md`](VALIDATION_STREAMED_FONT_SOURCE_2026-12-04.md). This is compilation only, not Picco runtime rendering evidence. The adapter provides an owned resource seam but does not add a publisher-font parser/catalog or preferences model; wait for C3's validated provider. No flash or recovery operation was performed. The existing PR #4 remains draft.
+
 ## Source and candidate
 
 - Branch: `codex/nooir-picco-foundation-20261203`.
