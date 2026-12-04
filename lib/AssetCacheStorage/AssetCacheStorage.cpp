@@ -15,6 +15,7 @@
 #include <mutex>
 
 namespace {
+bool closeIfOpen(HalFile& file) { return !file || closeIfOpen(file); }
 template <typename File>
 bool flushFile(File& file) {
   if constexpr (requires(File& candidate) { candidate.sync(); }) {
@@ -74,7 +75,7 @@ bool AssetCacheReadSession::close() {
     attached_ = false;
   }
   ready_ = false;
-  if (!file_.close()) {
+  if (!closeIfOpen(file_)) {
     LOG_ERR("ASSET", "Cannot close SD asset cache read session");
     return false;
   }
@@ -105,7 +106,7 @@ bool AssetCacheStorage::beginSd(bool create) {
   if (Storage.exists(SD_PATH)) {
     auto file = Storage.open(SD_PATH);
     const bool valid = file && file.fileSize() == SD_SIZE;
-    const bool closed = file.close();
+    const bool closed = closeIfOpen(file);
     if (!valid || !closed) LOG_ERR("ASSET", "Cannot read SD asset cache or unexpected size");
     return valid && closed;
   }
@@ -119,7 +120,7 @@ bool AssetCacheStorage::beginSd(bool create) {
   auto file = Storage.open(staging, O_RDWR | O_CREAT | O_TRUNC);
   if (!file) {
     LOG_ERR("ASSET", "Cannot create SD asset cache");
-    file.close();
+    closeIfOpen(file);
     return false;
   }
   uint8_t chunk[256];
@@ -131,7 +132,7 @@ bool AssetCacheStorage::beginSd(bool create) {
 #endif
   }
   ok = ok && flushFile(file);
-  ok = file.close() && ok;
+  ok = closeIfOpen(file) && ok;
   ok = ok && Storage.rename(staging, SD_PATH);
   if (!ok) {
     LOG_ERR("ASSET", "Cannot initialize SD asset cache");
@@ -173,7 +174,7 @@ bool AssetCacheStorage::read(size_t offset, void* bytes, size_t length) const {
   }
   auto file = Storage.open(SD_PATH);
   const bool ok = file && file.seek(offset) && file.read(bytes, length) == static_cast<int>(length);
-  const bool closed = file.close();
+  const bool closed = closeIfOpen(file);
   if (!ok || !closed) LOG_ERR("ASSET", "Cannot read SD asset cache");
   return ok && closed;
 }
@@ -186,7 +187,7 @@ bool AssetCacheStorage::write(size_t offset, const void* bytes, size_t length) {
   if (!contains(offset, length)) return false;
   auto file = Storage.open(SD_PATH, O_RDWR);
   const bool ok = file && file.seek(offset) && file.write(bytes, length) == length && flushFile(file);
-  const bool closed = file.close();
+  const bool closed = closeIfOpen(file);
   if (!ok || !closed) LOG_ERR("ASSET", "Cannot write SD asset cache");
   return ok && closed;
 }
@@ -204,7 +205,7 @@ bool AssetCacheStorage::erase(size_t offset, size_t length) {
   for (size_t done = 0; ok && done < length; done += sizeof(erased))
     ok = file.write(erased, sizeof(erased)) == sizeof(erased);
   ok = ok && flushFile(file);
-  ok = file.close() && ok;
+  ok = closeIfOpen(file) && ok;
   if (!ok) LOG_ERR("ASSET", "Cannot erase SD asset cache region");
   return ok;
 }

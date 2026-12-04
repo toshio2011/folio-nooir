@@ -20,6 +20,7 @@ AssetCacheStorage flash;
 AssetCacheStorage::Mapping mapping;
 hyphenation_pack::Store store;
 bool initialized = false;
+bool closeIfOpen(HalFile& file) { return !file || closeIfOpen(file); }
 
 // Same partition, separate ownership: the last two slots belong to UI I18n.
 size_t capacity() {
@@ -166,7 +167,7 @@ hyphenation_pack::Result validateSource(const char* path, const char* code, void
   options.continueWork = continueWork;
   hyphenation_pack::Entry entry;
   const auto result = hyphenation_pack::validate({&file, file.size(), readInput}, localSupported, entry, options);
-  file.close();
+  closeIfOpen(file);
   if (result != Result::Ok) LOG_ERR("HYPH", "Download validation: %s", hyphenation_pack::resultName(result));
   return result;
 }
@@ -182,12 +183,12 @@ hyphenation_pack::Result install(const char* code) {
   char headerCode[2];
   if (!file.seek(5) || file.read(headerCode, sizeof(headerCode)) != sizeof(headerCode) ||
       std::memcmp(headerCode, code, sizeof(headerCode))) {
-    file.close();
+    closeIfOpen(file);
     LOG_ERR("HYPH", "Pack language does not match %s", path);
     return Result::Invalid;
   }
   const auto result = store.install({&file, file.size(), readInput});
-  file.close();
+  closeIfOpen(file);
   if (result != Result::Ok && result != Result::Unchanged)
     LOG_ERR("HYPH", "%s: %s", code, hyphenation_pack::resultName(result));
   return result;

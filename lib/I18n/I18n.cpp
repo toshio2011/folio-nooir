@@ -21,6 +21,7 @@ using namespace language_cache;
 constexpr size_t KEY_COUNT = static_cast<size_t>(StrId::_COUNT);
 static_assert(KEY_COUNT <= MAX_KEYS);
 constexpr size_t MAX_FILENAME = 128;
+bool closeIfOpen(HalFile& file) { return !file || closeIfOpen(file); }
 
 Key keyAt(size_t i) {
   const auto& entry = TRANSLATION_KEYS[i];
@@ -245,7 +246,7 @@ Result I18n::discover(Catalog& catalog, void* context, bool (*continueWork)(void
   if (continueWork && !continueWork(context)) return Result::Cancelled;
   auto directory = Storage.open(DIRECTORY);
   if (!directory || !directory.isDirectory()) {
-    directory.close();
+    closeIfOpen(directory);
     // A missing SD pack directory is the normal English-only first-boot case.
     // A projected network source still consumes a row before publication.
     if (projection && !addSource(*projection->metadata, projectedFilename)) return Result::TooLarge;
@@ -254,7 +255,7 @@ Result I18n::discover(Catalog& catalog, void* context, bool (*continueWork)(void
   Inspector inspector;
   if (!inspector.available()) {
     LOG_ERR("LANG", "OOM: language metadata workspace");
-    directory.close();
+    closeIfOpen(directory);
     return Result::Memory;
   }
   Result status = Result::Ok;
@@ -269,23 +270,23 @@ Result I18n::discover(Catalog& catalog, void* context, bool (*continueWork)(void
     if (!file) {
       // Nooir's HalFile wrapper reports end-of-directory through an empty file;
       // close() separately reports SD I/O failure on the directory handle.
-      file.close();
+      closeIfOpen(file);
       break;
     }
     char filename[MAX_FILENAME];
     const size_t nameLength = file.getName(filename, sizeof(filename));
     if (file.isDirectory() || !nameLength || nameLength >= sizeof(filename) - 1 || isAppleDoubleFile(filename)) {
-      file.close();
+      closeIfOpen(file);
       continue;
     }
     const size_t length = std::strlen(filename);
     if (length < 6 || std::strcmp(filename + length - 5, ".yaml") != 0) {
-      file.close();
+      closeIfOpen(file);
       continue;
     }
     if (++files > Catalog::MAX_SOURCE_FILES) {
       status = Result::TooLarge;
-      file.close();
+      closeIfOpen(file);
       break;
     }
     Metadata metadata;
@@ -312,7 +313,7 @@ Result I18n::discover(Catalog& catalog, void* context, bool (*continueWork)(void
       result = file.fileSize() > MAX_SOURCE_SIZE ? Result::TooLarge : inspector.inspect({&readContext, read}, metadata);
       if (readContext.cancelled) result = Result::Cancelled;
     }
-    const bool closed = file.close();
+    const bool closed = closeIfOpen(file);
     if (result == Result::Cancelled || (projection && (!closed || result == Result::Io || result == Result::Memory))) {
       status = result == Result::Cancelled ? result : !closed ? Result::Io : result;
       break;
@@ -330,7 +331,7 @@ Result I18n::discover(Catalog& catalog, void* context, bool (*continueWork)(void
     if (++files > Catalog::MAX_SOURCE_FILES || !addSource(*projection->metadata, projectedFilename))
       status = Result::TooLarge;
   }
-  if (!directory.close() && projection) status = Result::Io;
+  if (!closeIfOpen(directory) && projection) status = Result::Io;
   if (continueWork && !continueWork(context)) status = Result::Cancelled;
   if (status != Result::Ok) {
     LOG_ERR("LANG", "Cannot show language catalog: %s (limit=%u text bytes, %u files)", resultName(status),
@@ -369,7 +370,7 @@ Result I18n::validateSource(const char* path, const char* code, const char* sour
   options.continueWork = continueWork;
   const auto result =
       file.fileSize() > MAX_SOURCE_SIZE ? Result::TooLarge : validate({&file, readInput}, SCHEMA, metadata, options);
-  file.close();
+  closeIfOpen(file);
   if (result != Result::Ok) LOG_ERR("LANG", "Download validation: %s", resultName(result));
   return result;
 }
@@ -381,12 +382,12 @@ Result I18n::prepare(const char* path, Installed& result) {
   HalFile file;
   if (!Storage.openFileForRead("LANG", path, file)) return Result::Io;
   if (file.fileSize() > MAX_SOURCE_SIZE) {
-    file.close();
+    closeIfOpen(file);
     LOG_ERR("LANG", "Language source too large");
     return Result::TooLarge;
   }
   if (!flash_.begin(true)) {
-    file.close();
+    closeIfOpen(file);
     LOG_ERR("LANG", "Language flash unavailable");
     return Result::StorageUnavailable;
   }
@@ -401,7 +402,7 @@ Result I18n::prepare(const char* path, Installed& result) {
 #endif
     if (!staging) {
       LOG_ERR("LANG", "Cannot allocate %u bytes of PSRAM for language install", unsigned(SLOT_SIZE));
-      file.close();
+      closeIfOpen(file);
       return Result::Memory;
     }
   }
@@ -410,7 +411,7 @@ Result I18n::prepare(const char* path, Installed& result) {
   const auto status = install({&file, readInput, [](void* context) { return static_cast<HalFile*>(context)->seek(0); }},
                               SCHEMA, flash, slot_, result, staging.get());
   if (status == Result::Ok) prepared_ = true;
-  file.close();
+  closeIfOpen(file);
   if (status == Result::Unchanged)
     LOG_INF("LANG", "Language already active; no flash update required");
   else if (status != Result::Ok)
