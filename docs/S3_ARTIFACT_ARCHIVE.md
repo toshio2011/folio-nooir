@@ -10,6 +10,12 @@ Use one **private** GitHub repository with Git LFS for large, generated Nooir ar
 - At bundle capture the C3 checkout had not yet been refreshed; a later read-only refresh inspected C3 head `0637298e3327a220d53c096f90d20993dfe4d904`, including `f2c9e1d3`. This bundle still contains no publisher-font integration or external-language catalog migration; see [`S3_CURRENT_SOURCE_RESUME_2026-12-04.md`](validation/S3_CURRENT_SOURCE_RESUME_2026-12-04.md) for the updated shared-contract review.
 - The post-capture source-contract addendum is in private archive README commit `377abac0ceddda78b55bbb2c930e4b6de7c40dd8`; the artifact index/recovery head is `adcbcea6ba648dbee0b8dea8f4e7fa476e40c470`. Neither commit changes the preserved LFS bundle or its capture-time manifest.
 
+## Pro current-source native-font long-session QEMU — 2026-12-04
+
+- The exact Pro BIN from the current-source checkpoint completed 33 Reader entries/exits in a single QEMU guest, alternating two EPUBs, 34 page turns and UI font-size reflow. Internal free heap at Reader exit varied by 580 B; the largest block remained 147,444 B. The 64 KiB / 64-slot CFF glyph cache peaked at 53 occupied slots without eviction. Full measurements and evidence boundaries are in [`S3_PRO_QEMU_LONG_SESSION_CURRENT_SOURCE_2026-12-04.md`](validation/S3_PRO_QEMU_LONG_SESSION_CURRENT_SOURCE_2026-12-04.md).
+- Evidence payload: `folio-nooir/s3/validation/2026-12-04-pro-native-font-current-source-long-session/evidence.zip`, 3,353,718 bytes, SHA-256/LFS OID `562813f53f80ad9e828e2b9e81d3890bf7ad8f3fa94320ae969f421b69c91f01`; 383 inner SHA-256 entries. It contains sanitized logs, snapshots, screenshots and the runner; the disposable SD image and duplicate firmware binaries are excluded.
+- Mandatory staged LFS pointer verification passed. Payload commit `969ff97f9f22e3fcbafd508933892213b20615cd` uploaded normally; a fresh depth-one clone at that head retrieved the object, verified `evidence.sha256`, passed `unzip -t`, and matched all 383 embedded hashes. The artifact index now points to that same recovery head.
+
 ## S3 native UI font and current-source family lifecycle — 2026-12-04
 
 - Firmware/source checkpoint `91aa1dab7c387cf0b006d1b9fe3d9f7d15a8eea8`; Pro and Classic BIN/ELF pairs, normalized linker maps, build logs, CTest output, Classic SDL2 screenshots/logs, Pro firmware-QEMU family-switch logs/screenshots, runners and fixtures are stored at `folio-nooir/s3/checkpoints/2026-12-04-native-ui-font-91aa1dab/bundle.zip`.
