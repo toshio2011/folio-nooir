@@ -109,7 +109,7 @@ jobs:
               "Picco QEMU lifecycle fixture.\n" * 1000, encoding="utf-8")
           card = Path(".cloud/picco-qemu/seed-card/.crosspoint")
           card.mkdir(parents=True, exist_ok=True)
-          (card / "settings.json").write_text('{"sleepTimeoutMinutes":31}\\n', encoding="utf-8")
+          (card / "settings.json").write_text('{"sleepTimeoutMinutes":31}\n', encoding="utf-8")
           PY
           cat > picco-qemu-stress.txt <<'SCRIPT'
           wait:5
