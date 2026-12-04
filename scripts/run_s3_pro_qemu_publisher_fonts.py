@@ -106,7 +106,8 @@ def main() -> int:
             "wait:51", "expect-log:Hardware detect: X4 Pro", "touch:17%,4%", "wait-screen:15",
             "touch:20%,40%", "wait-log:Entering activity: EpubReader", "wait-log:Page render",
             f"expect-log:Loaded publisher family={family_id}", "press:down", "wait:5", "shot:publisher-font",
-            "press:home", "wait:4", "expect-no-log:Guru Meditation", "expect-no-log:abort()",
+            "press:home", "wait-log:Removed staged publisher face", "wait:4",
+            "expect-no-log:Guru Meditation", "expect-no-log:abort()",
         ]) + "\n")
         output_json = call(f"{face}-qemu", [
             "run", str(args.build_dir), "--machine", "x4pro", "--panel", "uc8279-68",
@@ -122,6 +123,9 @@ def main() -> int:
             raise RuntimeError(f"{face} publisher family was not rendered")
         if f"per-book preference family={family_id}" not in log:
             raise RuntimeError(f"{face} per-book preferences did not load from the hashed record")
+        removed = log.count("Removed staged publisher face")
+        if removed != 1:
+            raise RuntimeError(f"{face} Reader exit should remove one staged font, saw {removed}")
         restart_dir = output / f"{face}-cold-restart"
         restart_dir.mkdir()
         restart_steps = restart_dir / "steps.txt"
@@ -129,7 +133,8 @@ def main() -> int:
             "wait:51", "expect-log:Hardware detect: X4 Pro", "touch:20%,40%",
             "wait-log:Entering activity: EpubReader", "wait-log:Page render",
             f"expect-log:Loaded publisher family={family_id}", "press:down", "wait:4", "press:home",
-            "wait:3", "expect-no-log:Guru Meditation", "expect-no-log:abort()",
+            "wait-log:Removed staged publisher face", "wait:3",
+            "expect-no-log:Guru Meditation", "expect-no-log:abort()",
         ]) + "\n")
         restart_output = call(f"{face}-cold-restart-qemu", [
             "run", str(args.build_dir), "--machine", "x4pro", "--panel", "uc8279-68",
@@ -145,7 +150,11 @@ def main() -> int:
             raise RuntimeError(f"{face} per-book family did not restore after cold restart")
         if f"per-book preference family={family_id}" not in restart_log:
             raise RuntimeError(f"{face} per-book record was not read after cold restart")
+        restart_removed = restart_log.count("Removed staged publisher face")
+        if restart_removed != 1:
+            raise RuntimeError(f"{face} cold Reader exit should remove one staged font, saw {restart_removed}")
         return {"familyId": family_id, "family": FAMILIES[face][1], "cardSha256": sha256(card),
+                "stagedFilesRemoved": removed, "coldRestartStagedFilesRemoved": restart_removed,
                 "logSha256": sha256(run_dir / "run/log.txt"), "log": str(run_dir / "run/log.txt"),
                 "coldRestartLogSha256": sha256(restart_dir / "run/log.txt"),
                 "coldRestartLog": str(restart_dir / "run/log.txt")}
@@ -178,10 +187,12 @@ def main() -> int:
             "wait:51", "expect-log:Hardware detect: X4 Pro", "touch:17%,4%", "wait-screen:15",
             "touch:20%,40%", "wait-log:Entering activity: EpubReader", "wait-log:Page render",
             f"expect-log:Loaded publisher family={FAMILIES['ttf'][0]}", "press:home",
+            "wait-log:Removed staged publisher face",
             "wait-log:Entering activity: RecentBooks", "touch:17%,4%",
             "wait-log:Entering activity: FolioLibrary", "touch:20%,46%",
             "wait-log:Entering activity: EpubReader", "wait-log:Page render",
             f"expect-log:Loaded publisher family={FAMILIES['cff'][0]}", "press:home",
+            "wait-log:Removed staged publisher face",
             "wait-log:Entering activity: RecentBooks", "touch:17%,4%",
             "wait-log:Entering activity: FolioLibrary", "touch:20%,40%",
             "wait-log:Entering activity: EpubReader", "wait-log:Page render",
@@ -203,8 +214,12 @@ def main() -> int:
         expected = [FAMILIES["ttf"][0], FAMILIES["cff"][0], FAMILIES["ttf"][0]]
         if not all(value in requests for value in expected):
             raise RuntimeError(f"per-book family isolation did not restore each book: {requests}")
+        removed = log.count("Removed staged publisher face")
+        if removed < 2:
+            raise RuntimeError(f"per-book switch should release at least two staged fonts, saw {removed}")
         return {"cardSha256": sha256(card), "guestLogSha256": sha256(log_path),
-                "guestLog": str(log_path), "observedBookFamilyRequests": requests}
+                "guestLog": str(log_path), "observedBookFamilyRequests": requests,
+                "stagedFilesRemovedDuringBookSwitches": removed}
 
     try:
         call("qemu-version", ["--version"])
