@@ -21,7 +21,7 @@ class HalFile {
 
  public:
   inline static size_t reads = 0, seeks = 0, liveFiles = 0, syncs = 0;
-  inline static bool failOpen = false, failRead = false, failClose = false;
+  inline static bool failOpen = false, failRead = false, failClose = false, rejectClosedClose = false;
   HalFile() = default;
   explicit HalFile(std::string path, int flags = O_RDONLY) : path_(std::move(path)) {
     if (failOpen) return;
@@ -35,7 +35,7 @@ class HalFile {
       if (file_) ++liveFiles;
     }
   }
-  ~HalFile() { close(); }
+  ~HalFile() {\n    if (file_ || directory_) close();\n  }
   HalFile(HalFile&& other) noexcept { *this = std::move(other); }
   HalFile& operator=(HalFile&& other) noexcept {
     if (this != &other) {

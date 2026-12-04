@@ -11,7 +11,7 @@
 #include <fstream>
 #include <string>
 
-int main() {
+int main() {\n  HalFile::rejectClosedClose = true;
   char temporary[] = "/tmp/crossink-assets-XXXXXX";
   assert(mkdtemp(temporary));
   const std::filesystem::path root(temporary);
