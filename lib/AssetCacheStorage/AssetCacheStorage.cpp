@@ -19,8 +19,11 @@ template <typename File>
 bool flushFile(File& file) {
   if constexpr (requires(File& candidate) { candidate.sync(); }) {
     return file.sync();
+  } else if constexpr (requires(File& candidate) { candidate.flush(); }) {
+    file.flush();
+    return true;
   }
-  // Some SDK HALs flush on close and expose no explicit sync operation.
+  // Close is the final flush boundary when the HAL exposes neither operation.
   return true;
 }
 
