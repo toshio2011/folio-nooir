@@ -92,7 +92,10 @@ bool OtaUpdater::isUpdateNewer() const {
 
 const std::string& OtaUpdater::getLatestVersion() const { return latestVersion; }
 
-OtaUpdater::OtaUpdaterError OtaUpdater::installUpdate(ProgressCallback onProgress, void* ctx) {
+const char* OtaUpdater::getDeviceModelName() const { return gpio.deviceIsX3() ? "X3" : "Original X4"; }
+
+OtaUpdater::OtaUpdaterError OtaUpdater::installUpdate(ProgressCallback onProgress, void* ctx,
+                                                       PhaseCallback onPhase) {
   if (!isUpdateNewer()) {
     return UPDATE_OLDER_ERROR;
   }
@@ -131,6 +134,7 @@ OtaUpdater::OtaUpdaterError OtaUpdater::installUpdate(ProgressCallback onProgres
       return INTERNAL_UPDATE_ERROR;
     }
   }
+  if (onPhase) onPhase(ctx, InstallPhase::DOWNLOADING);
   const bool fetchOk = HttpDownloader::fetchUrl(otaUrl, [&](const uint8_t* data, size_t len) {
     if (processedSize > totalSize || len > totalSize - processedSize) {
       lengthOk = false;
@@ -169,6 +173,8 @@ OtaUpdater::OtaUpdaterError OtaUpdater::installUpdate(ProgressCallback onProgres
     return flashOk ? HTTP_ERROR : INTERNAL_UPDATE_ERROR;
   }
 
+  if (onPhase) onPhase(ctx, InstallPhase::VERIFYING);
+
   if (processedSize != totalSize) {
     LOG_ERR("OTA", "Firmware asset size does not match the release record");
     if (verifyFirmwareSha256) mbedtls_sha256_free(&shaCtx);
@@ -204,6 +210,7 @@ OtaUpdater::OtaUpdaterError OtaUpdater::installUpdate(ProgressCallback onProgres
     return INTERNAL_UPDATE_ERROR;
   }
 
+  if (onPhase) onPhase(ctx, InstallPhase::INSTALLING);
   esp_err = esp_ota_set_boot_partition(updatePartition);
   if (esp_err != ESP_OK) {
     LOG_ERR("OTA", "esp_ota_set_boot_partition failed: %s", esp_err_to_name(esp_err));

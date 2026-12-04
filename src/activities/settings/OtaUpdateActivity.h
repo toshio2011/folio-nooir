@@ -9,6 +9,8 @@ class OtaUpdateActivity : public Activity {
     CHECKING_FOR_UPDATE,
     WAITING_CONFIRMATION,
     UPDATE_IN_PROGRESS,
+    VERIFYING_UPDATE,
+    INSTALLING_UPDATE,
     NO_UPDATE,
     FAILED,
     FINISHED,
@@ -21,6 +23,8 @@ class OtaUpdateActivity : public Activity {
   State state = WIFI_SELECTION;
   unsigned int lastUpdaterPercentage = UNINITIALIZED_PERCENTAGE;
   OtaUpdater updater;
+  OtaUpdater::OtaUpdaterError failureError = OtaUpdater::OK;
+  bool wifiConnectionFailed = false;
 
   void onWifiSelectionComplete(bool success);
   void runUpdateInstall();
@@ -32,7 +36,10 @@ class OtaUpdateActivity : public Activity {
   void onExit() override;
   void loop() override;
   void render(RenderLock&&) override;
-  bool preventAutoSleep() override { return state == CHECKING_FOR_UPDATE || state == UPDATE_IN_PROGRESS; }
+  bool preventAutoSleep() override {
+    return state == CHECKING_FOR_UPDATE || state == UPDATE_IN_PROGRESS || state == VERIFYING_UPDATE ||
+           state == INSTALLING_UPDATE;
+  }
   bool skipLoopDelay() override { return true; }  // Prevent power-saving mode
   bool acceptsBluetoothInput() const override { return false; }
   bool bluetoothResourceSensitive() const override { return true; }

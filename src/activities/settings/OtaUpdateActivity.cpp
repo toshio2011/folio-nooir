@@ -4,6 +4,9 @@
 #include <I18n.h>
 #include <WiFi.h>
 
+#include <cstdio>
+#include <string>
+
 #include "MappedInputManager.h"
 #include "SilentRestart.h"
 #include "activities/network/WifiSelectionActivity.h"
@@ -26,14 +29,55 @@ OtaActionRects getOtaActionRects(const GfxRenderer& renderer) {
 bool contains(const Rect& rect, const int x, const int y) {
   return x >= rect.x && x < rect.x + rect.width && y >= rect.y && y < rect.y + rect.height;
 }
+
+StrId getFailureMessage(const OtaUpdater::OtaUpdaterError error, const bool wifiConnectionFailed) {
+  if (wifiConnectionFailed) return StrId::STR_OTA_ERROR_WIFI;
+  switch (error) {
+    case OtaUpdater::HTTP_ERROR:
+      return StrId::STR_OTA_ERROR_NETWORK;
+    case OtaUpdater::JSON_PARSE_ERROR:
+      return StrId::STR_OTA_ERROR_RELEASE_DATA;
+    case OtaUpdater::UPDATE_OLDER_ERROR:
+      return StrId::STR_OTA_ERROR_OLDER;
+    case OtaUpdater::INTEGRITY_ERROR:
+      return StrId::STR_OTA_ERROR_INTEGRITY;
+    case OtaUpdater::OOM_ERROR:
+      return StrId::STR_OTA_ERROR_MEMORY;
+    case OtaUpdater::INTERNAL_UPDATE_ERROR:
+      return StrId::STR_OTA_ERROR_WRITE;
+    case OtaUpdater::OK:
+    case OtaUpdater::NO_UPDATE:
+      break;
+  }
+  return StrId::STR_UPDATE_FAILED;
+}
+
+std::string formatOtaSize(const size_t bytes) {
+  char formatted[32];
+  if (bytes >= 1024 * 1024) {
+    const size_t tenths = (bytes / 1048576) * 10 + ((bytes % 1048576) * 10 + 524288) / 1048576;
+    snprintf(formatted, sizeof(formatted), "%llu.%llu MB", static_cast<unsigned long long>(tenths / 10),
+             static_cast<unsigned long long>(tenths % 10));
+  } else {
+    const size_t kilobytes = bytes / 1024 + (bytes % 1024 >= 512 ? 1 : 0);
+    snprintf(formatted, sizeof(formatted), "%zu KB", kilobytes);
+  }
+  return formatted;
+}
 }  // namespace
 
 void OtaUpdateActivity::onWifiSelectionComplete(const bool success) {
   if (!success) {
-    LOG_ERR("OTA", "WiFi connection failed, exiting");
-    finish();
+    LOG_ERR("OTA", "WiFi connection failed");
+    wifiConnectionFailed = true;
+    {
+      RenderLock lock(*this);
+      state = FAILED;
+    }
+    requestUpdate();
     return;
   }
+  wifiConnectionFailed = false;
 
   LOG_DBG("OTA", "WiFi connected, checking for update");
 
@@ -46,6 +90,7 @@ void OtaUpdateActivity::onWifiSelectionComplete(const bool success) {
   const auto res = updater.checkForUpdate();
   if (res != OtaUpdater::OK) {
     LOG_DBG("OTA", "Update check failed: %d", res);
+    failureError = res;
     {
       RenderLock lock(*this);
       state = FAILED;
@@ -120,11 +165,20 @@ void OtaUpdateActivity::render(RenderLock&&) {
   if (state == CHECKING_FOR_UPDATE) {
     renderer.drawCenteredText(UI_10_FONT_ID, top, tr(STR_CHECKING_UPDATE));
   } else if (state == WAITING_CONFIRMATION) {
-    renderer.drawCenteredText(UI_10_FONT_ID, top, tr(STR_NEW_UPDATE), true, EpdFontFamily::BOLD);
-    renderer.drawText(UI_10_FONT_ID, metrics.contentSidePadding, top + height + metrics.verticalSpacing,
+    int y = metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing;
+    renderer.drawCenteredText(UI_10_FONT_ID, y, tr(STR_NEW_UPDATE), true, EpdFontFamily::BOLD);
+    y += height + metrics.verticalSpacing;
+    renderer.drawText(UI_10_FONT_ID, metrics.contentSidePadding, y,
                       (std::string(tr(STR_CURRENT_VERSION)) + CROSSPOINT_VERSION).c_str());
-    renderer.drawText(UI_10_FONT_ID, metrics.contentSidePadding, top + height * 2 + metrics.verticalSpacing * 2,
+    y += height + metrics.verticalSpacing;
+    renderer.drawText(UI_10_FONT_ID, metrics.contentSidePadding, y,
                       (std::string(tr(STR_NEW_VERSION)) + updater.getLatestVersion()).c_str());
+    y += height + metrics.verticalSpacing;
+    renderer.drawText(UI_10_FONT_ID, metrics.contentSidePadding, y,
+                      (std::string(tr(STR_DEVICE_MODEL)) + ": " + updater.getDeviceModelName()).c_str());
+    y += height + metrics.verticalSpacing;
+    renderer.drawText(UI_10_FONT_ID, metrics.contentSidePadding, y,
+                      (std::string(tr(STR_SIZE)) + ": " + formatOtaSize(updater.getOtaSize())).c_str());
 
     const auto actionRects = getOtaActionRects(renderer);
     const int cancelTextWidth = renderer.getTextWidth(UI_10_FONT_ID, tr(STR_CANCEL));
@@ -137,7 +191,7 @@ void OtaUpdateActivity::render(RenderLock&&) {
     const auto labels = mappedInput.mapLabels(tr(STR_CANCEL), tr(STR_UPDATE), "", "");
     GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
   } else if (state == UPDATE_IN_PROGRESS) {
-    renderer.drawCenteredText(UI_10_FONT_ID, top, tr(STR_UPDATING));
+    renderer.drawCenteredText(UI_10_FONT_ID, top, tr(STR_DOWNLOADING));
 
     int y = top + height + metrics.verticalSpacing;
     GUI.drawProgressBar(
@@ -152,12 +206,35 @@ void OtaUpdateActivity::render(RenderLock&&) {
     renderer.drawCenteredText(
         UI_10_FONT_ID, y,
         (std::to_string(updater.getProcessedSize()) + " / " + std::to_string(updater.getTotalSize())).c_str());
+  } else if (state == VERIFYING_UPDATE) {
+    renderer.drawCenteredText(UI_10_FONT_ID, top, tr(STR_OTA_VERIFYING), true, EpdFontFamily::BOLD);
+    renderer.drawCenteredText(UI_10_FONT_ID, top + height + metrics.verticalSpacing,
+                              tr(STR_OTA_VERIFYING_DETAIL));
+  } else if (state == INSTALLING_UPDATE) {
+    renderer.drawCenteredText(UI_10_FONT_ID, top, tr(STR_OTA_INSTALLING), true, EpdFontFamily::BOLD);
+    renderer.drawCenteredText(UI_10_FONT_ID, top + height + metrics.verticalSpacing,
+                              tr(STR_OTA_INSTALLING_DETAIL));
   } else if (state == NO_UPDATE) {
     renderer.drawCenteredText(UI_10_FONT_ID, top, tr(STR_NO_UPDATE), true, EpdFontFamily::BOLD);
     const auto labels = mappedInput.mapLabels(tr(STR_BACK), "", "", "");
     GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
   } else if (state == FAILED) {
     renderer.drawCenteredText(UI_10_FONT_ID, top, tr(STR_UPDATE_FAILED), true, EpdFontFamily::BOLD);
+    int y = top + height + metrics.verticalSpacing;
+    const int messageWidth = pageWidth - metrics.contentSidePadding * 2;
+    const auto messageLines =
+        renderer.wrappedText(UI_10_FONT_ID, I18N.get(getFailureMessage(failureError, wifiConnectionFailed)),
+                             messageWidth, 3);
+    for (const auto& line : messageLines) {
+      renderer.drawCenteredText(UI_10_FONT_ID, y, line.c_str());
+      y += height;
+    }
+    y += metrics.verticalSpacing;
+    const auto recoveryLines = renderer.wrappedText(UI_10_FONT_ID, tr(STR_OTA_RECOVERY_GUIDANCE), messageWidth, 3);
+    for (const auto& line : recoveryLines) {
+      renderer.drawCenteredText(UI_10_FONT_ID, y, line.c_str());
+      y += height;
+    }
     const auto labels = mappedInput.mapLabels(tr(STR_BACK), "", "", "");
     GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
   } else if (state == FINISHED) {
@@ -182,10 +259,23 @@ void OtaUpdateActivity::runUpdateInstall() {
         // installUpdate() blocks this task.
         static_cast<OtaUpdateActivity*>(ctx)->requestUpdate(true);
       },
-      this);
+      this,
+      [](void* ctx, const OtaUpdater::InstallPhase phase) {
+        auto* activity = static_cast<OtaUpdateActivity*>(ctx);
+        State nextState = State::UPDATE_IN_PROGRESS;
+        if (phase == OtaUpdater::InstallPhase::VERIFYING) nextState = State::VERIFYING_UPDATE;
+        if (phase == OtaUpdater::InstallPhase::INSTALLING) nextState = State::INSTALLING_UPDATE;
+        {
+          RenderLock lock(*activity);
+          activity->state = nextState;
+        }
+        activity->requestUpdate(true);
+      });
 
   if (res != OtaUpdater::OK) {
     LOG_DBG("OTA", "Update failed: %d", res);
+    failureError = res;
+    wifiConnectionFailed = false;
     {
       RenderLock lock(*this);
       state = FAILED;

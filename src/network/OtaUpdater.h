@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstddef>
+#include <cstdint>
 #include <string>
 
 class OtaUpdater {
@@ -14,6 +16,8 @@ class OtaUpdater {
 
  public:
   using ProgressCallback = void (*)(void* ctx);
+  enum class InstallPhase : uint8_t { DOWNLOADING, VERIFYING, INSTALLING };
+  using PhaseCallback = void (*)(void* ctx, InstallPhase phase);
 
   enum OtaUpdaterError {
     OK = 0,
@@ -31,10 +35,12 @@ class OtaUpdater {
   size_t getProcessedSize() const { return processedSize; }
 
   size_t getTotalSize() const { return totalSize; }
+  const char* getDeviceModelName() const;
 
   OtaUpdater() = default;
   bool isUpdateNewer() const;
   const std::string& getLatestVersion() const;
   OtaUpdaterError checkForUpdate();
-  OtaUpdaterError installUpdate(ProgressCallback onProgress = nullptr, void* ctx = nullptr);
+  OtaUpdaterError installUpdate(ProgressCallback onProgress = nullptr, void* ctx = nullptr,
+                                PhaseCallback onPhase = nullptr);
 };
