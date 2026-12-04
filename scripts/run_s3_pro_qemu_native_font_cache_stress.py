@@ -55,13 +55,23 @@ def main() -> int:
     parser.add_argument("--qemu", type=Path, default=DEFAULT_QEMU)
     parser.add_argument("--build-dir", type=Path, default=DEFAULT_BUILD)
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--firmware-source-commit", default=FIRMWARE_SOURCE)
+    parser.add_argument("--firmware-bin-sha256", default=BIN_SHA256)
+    parser.add_argument("--firmware-elf-sha256", default=ELF_SHA256)
     args = parser.parse_args()
     qemu, build = args.qemu.resolve(), args.build_dir.resolve()
     for required in (qemu, build / "firmware.bin", build / "firmware.elf", FONT, SETTINGS):
         if not required.is_file():
             parser.error(f"required input is missing: {required}")
-    if sha256(build / "firmware.bin") != BIN_SHA256 or sha256(build / "firmware.elf") != ELF_SHA256:
-        parser.error("the BIN/ELF pair does not match the preserved Pro CFF candidate")
+    if not re.fullmatch(r"[0-9a-f]{40}", args.firmware_source_commit):
+        parser.error("firmware source commit must be a full lowercase Git SHA")
+    if not re.fullmatch(r"[0-9a-f]{64}", args.firmware_bin_sha256):
+        parser.error("firmware BIN SHA-256 must be 64 lowercase hex characters")
+    if not re.fullmatch(r"[0-9a-f]{64}", args.firmware_elf_sha256):
+        parser.error("firmware ELF SHA-256 must be 64 lowercase hex characters")
+    if (sha256(build / "firmware.bin") != args.firmware_bin_sha256
+            or sha256(build / "firmware.elf") != args.firmware_elf_sha256):
+        parser.error("the BIN/ELF pair does not match the requested firmware hashes")
 
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     out = (args.output or ROOT / ".cloud/qemu/runs" / f"pro-native-font-cache-stress-{stamp}").resolve()
@@ -138,7 +148,7 @@ def main() -> int:
         "checkout_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
         "runner_sha256": sha256(Path(__file__).resolve()),
         "fixture_generator_sha256": sha256(ROOT / "scripts/generate_s3_native_font_stress_epub.py"),
-        "firmware_source_commit": FIRMWARE_SOURCE,
+        "firmware_source_commit": args.firmware_source_commit,
         "firmware_bin_sha256": sha256(build / "firmware.bin"),
         "firmware_elf_sha256": sha256(build / "firmware.elf"),
         "font_fixture_sha256": sha256(FONT),
@@ -167,7 +177,7 @@ def main() -> int:
         "firmware_writes": "not performed",
         "guest_duration_s": end.get("duration_s"),
         "limitations": [
-            "Uses the separately preserved 2756113f CFF candidate; this is not a fresh build of the current branch.",
+            "Uses a single external SD font with a generated Latin-1 fixture; publisher-font discovery is not exercised.",
             "The fixture is external SD font rendering, not publisher-embedded EPUB font discovery.",
             "QEMU memory and timing are emulator observations, not physical PSRAM qualification or latency guarantees.",
             "This does not validate settings save/restart; the preserved older image logs a startup settings migration failure with the minimal test fixture.",
