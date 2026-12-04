@@ -1,0 +1,170 @@
+#!/usr/bin/env python3
+"""Run a 33-entry native-font Reader endurance test on Picco QEMU.
+
+The test uses one exact firmware BIN/ELF pair, a disposable virtual SD image,
+and either a TTF or CFF/OTF font. It does not write physical firmware.
+"""
+from __future__ import annotations
+
+import argparse
+from datetime import datetime, timezone
+import hashlib
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+
+def sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def run(argv: list[str], out: Path, label: str) -> str:
+    result = subprocess.run(argv, text=True, stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT, check=False, timeout=1800)
+    (out / (label + ".stdout.txt")).write_text(result.stdout, encoding="utf-8")
+    if result.returncode:
+        raise RuntimeError(f"{label} returned {result.returncode}")
+    return result.stdout
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--qemu", type=Path, required=True)
+    parser.add_argument("--build-dir", type=Path, required=True)
+    parser.add_argument("--font", type=Path, required=True)
+    parser.add_argument("--family", required=True)
+    parser.add_argument("--book", type=Path, required=True)
+    parser.add_argument("--source-commit", required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+
+    qemu, build, font, book, out = (p.resolve() for p in (
+        args.qemu, args.build_dir, args.font, args.book, args.output))
+    for path in (qemu, build / "firmware.bin", build / "firmware.elf",
+                 font, book):
+        if not path.is_file():
+            parser.error(f"missing required input: {path}")
+    if not re.fullmatch(r"[0-9a-f]{40}", args.source_commit):
+        parser.error("source commit must be a full lowercase Git SHA")
+    if out.exists():
+        parser.error(f"output already exists: {out}")
+    out.mkdir(parents=True)
+    card = out / "disposable-card.img"
+    settings = out / "settings.json"
+    settings.write_text(json.dumps({
+        "sleepTimeoutMinutes": 31, "sdFontFamilyName": args.family,
+        "fontSize": 16,
+    }) + "\n", encoding="utf-8")
+
+    run([str(qemu), "sd", "new", "--size", "2050", str(card)], out, "card-create")
+    run([str(qemu), "sd", "mkdir", str(card), f"/.fonts/{args.family}"], out, "font-directory")
+    run([str(qemu), "sd", "put", str(card), str(font), "--to",
+         f"/.fonts/{args.family}"], out, "font-stage")
+    run([str(qemu), "sd", "put", str(card), str(book)], out, "book-stage")
+    run([str(qemu), "sd", "mkdir", str(card), "/.crosspoint"], out, "settings-directory")
+    run([str(qemu), "sd", "put", str(card), str(settings), "--to",
+         "/.crosspoint"], out, "settings-stage")
+
+    steps = [
+        "heap-on-log:reader-exit=stage=after_activity_destroyed",
+        "wait:51",
+        "expect-log:Hardware detect: Picco",
+        f"expect-log:Found family: {args.family}",
+        "touch:17%,4%", "wait-log:Entering activity: FolioLibrary",
+        "touch:20%,40%", "wait-log:Entering activity: EpubReader",
+        f"expect-log:Loaded scalable family={args.family}",
+        "wait-log:Page render", "heap:first-reader-enter",
+        "press:down", "wait-log:Page render", "heap:first-reader-turn",
+        "repeat:32",
+        "press:home", "wait-log:Entering activity: RecentBooks",
+        "heap:reader-exit-{i}",
+        "touch:17%,4%", "wait-log:Entering activity: FolioLibrary",
+        "touch:20%,40%", "wait-log:Entering activity: EpubReader",
+        f"expect-log:Loaded scalable family={args.family}",
+        "wait-log:Page render", "heap:reader-enter-{i}",
+        "press:down", "wait-log:Page render", "heap:reader-turn-{i}",
+        "end",
+        "press:home", "wait-log:Entering activity: RecentBooks",
+        "heap:final-reader-exit", "wait:2",
+        "expect-no-log:Guru Meditation", "expect-no-log:abort()",
+    ]
+    script = out / "33-entry-steps.txt"
+    script.write_text("\n".join(steps) + "\n", encoding="utf-8")
+
+    qemu_version = run([str(qemu), "--version"], out, "qemu-version")
+    runner_hash = sha256(qemu)
+    stdout = run([
+        str(qemu), "run", str(build), "--machine", "picco",
+        "--partitions", "partitions_picco.csv", "--power-hold", "50000",
+        "--sleep", "off", "--timeout", "900", "--sd", str(card),
+        "--sd-in-place", "--out", str(out / "guest"), "--script", str(script),
+    ], out, "guest")
+    records = [json.loads(line) for line in stdout.splitlines() if line.startswith("{")]
+    end = next((entry for entry in reversed(records) if entry.get("type") == "end"), None)
+    if not end or not end.get("ok"):
+        raise RuntimeError("QEMU script did not report successful completion")
+
+    log_path = out / "guest" / "log.txt"
+    log = log_path.read_text(encoding="utf-8", errors="replace")
+    opens = len(re.findall(r"Entering activity: EpubReader\b", log))
+    exits = len(re.findall(r"stage=after_activity_destroyed\b", log))
+    cache = [tuple(map(int, row)) for row in re.findall(
+        r"glyph_cache bytes=(\d+) slots=(\d+) occupied=(\d+) hits=(\d+) "
+        r"misses=(\d+) inserts=(\d+) evictions=(\d+)", log)]
+    pages = len(re.findall(r"Page render", log))
+    heaps = list((out / "guest" / "heaps").glob("*.json"))
+    if opens != 33 or exits != 33:
+        raise RuntimeError(f"expected 33 Reader entries and exits, got {opens}/{exits}")
+    if len(cache) < 33 or not any(row[3] + row[4] > 0 for row in cache):
+        raise RuntimeError(f"native glyph-cache activity missing: {len(cache)} teardown reports")
+    if pages < 66 or len(heaps) < 66:
+        raise RuntimeError(f"insufficient rendering/heap evidence: pages={pages}, heaps={len(heaps)}")
+    if "Guru Meditation" in log or "abort()" in log:
+        raise RuntimeError("guest reported a crash")
+
+    report = {
+        "created_utc": datetime.now(timezone.utc).isoformat(),
+        "source_commit": args.source_commit,
+        "machine": "Picco",
+        "font_family": args.family,
+        "font_sha256": sha256(font),
+        "font_format": "TTF" if font.suffix.lower() == ".ttf" else "CFF/OTF",
+        "book_sha256": sha256(book),
+        "firmware_bin_bytes": (build / "firmware.bin").stat().st_size,
+        "firmware_bin_sha256": sha256(build / "firmware.bin"),
+        "firmware_elf_bytes": (build / "firmware.elf").stat().st_size,
+        "firmware_elf_sha256": sha256(build / "firmware.elf"),
+        "qemu_version": qemu_version.strip(),
+        "qemu_runner_sha256": runner_hash,
+        "reader_entries": opens, "reader_exits": exits,
+        "page_render_completions": pages, "heap_snapshots": len(heaps),
+        "native_cache_teardown_reports": len(cache),
+        "glyph_cache_bytes": cache[0][0],
+        "glyph_cache_hits": sum(row[3] for row in cache),
+        "glyph_cache_misses": sum(row[4] for row in cache),
+        "glyph_cache_inserts": sum(row[5] for row in cache),
+        "glyph_cache_evictions": sum(row[6] for row in cache),
+        "firmware_writes": "not performed",
+        "hardware_validation": "deferred; QEMU modeled behavior only",
+    }
+    (out / "evidence.json").write_text(json.dumps(report, indent=2) + "\n")
+    (out / "SHA256SUMS").write_text(
+        "".join(f"{sha256(path)}  {path.relative_to(out)}\n"
+                for path in sorted(out.rglob("*")) if path.is_file()
+                and path.name not in {"SHA256SUMS", "disposable-card.img"}))
+    print(json.dumps({"passed": True, **report}))
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except Exception as exc:
+        print(f"[picco-native-font] FAILED: {type(exc).__name__}: {exc}", file=sys.stderr)
+        raise
