@@ -3,6 +3,8 @@
 #include <HalGPIO.h>
 #include <GfxRenderer.h>
 #include <HalTiltSensor.h>
+#include <type_traits>
+#include <utility>
 #include <HalFrontlight.h>
 #include <Logging.h>
 
@@ -109,6 +111,19 @@ bool MappedInputManager::mapButton(const Button button, bool (HalGPIO::*fn)(uint
 }
 
 namespace {
+template <typename T, typename = void>
+struct HasPendingTiltPageTurnEvent : std::false_type {};
+
+template <typename T>
+struct HasPendingTiltPageTurnEvent<
+    T, std::void_t<decltype(std::declval<const T&>().hasPendingPageTurnEvent())>> : std::true_type {};
+
+template <typename T>
+bool hasPendingTiltPageTurnEvent(const T& sensor) {
+  if constexpr (HasPendingTiltPageTurnEvent<T>::value) return sensor.hasPendingPageTurnEvent();
+  return false;
+}
+
 constexpr float LEFT_EDGE_BACK_GESTURE_FRAC_X = 0.25f;
 constexpr float BOTTOM_EDGE_BACK_GESTURE_FRAC_Y = 0.14f;
 constexpr float TOP_EDGE_MENU_GESTURE_FRAC_Y = 0.14f;
@@ -299,7 +314,7 @@ ReaderTouchGesturePolicy::Action MappedInputManager::takeReaderTouchGesture(cons
                                                                             const bool preserveTopEdgeMenu) const {
   if (readerShortcutConsumedThisFrame || !readerMappingMode || !hasTouch() || !readerTouchEnabled() ||
       SETTINGS.touchReaderControls != CrossPointSettings::TOUCH_READER_ON ||
-      (SETTINGS.tiltPageTurn && halTiltSensor.hasPendingPageTurnEvent())) {
+      (SETTINGS.tiltPageTurn && hasPendingTiltPageTurnEvent(halTiltSensor))) {
     return ReaderTouchGesturePolicy::Action::None;
   }
 

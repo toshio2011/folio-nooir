@@ -198,8 +198,5 @@ class CbzReaderActivity final : public Activity {
     return bookmarksActive || pagePickerActive || viewModePopup.isActive() || directionPopup.isActive() ||
            endOfBookOptions.menuActive();
   }
-  bool hasModalOverlay() const override {
-    return bookmarksActive || pagePickerActive || viewModePopup.isActive() || directionPopup.isActive();
-  }
   ScreenshotInfo getScreenshotInfo() const override;
 };
