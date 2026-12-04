@@ -100,10 +100,14 @@ def main() -> int:
         "touch:20%,40%", "wait-log:Entering activity: EpubReader",
         "expect-log:Loaded scalable family=OpenDyslexic", "wait-log:Page render",
         "heap:stress-first-page", "shot:stress-first-page",
-        "repeat:6", "press:down", "wait-log:Page render", "heap:stress-page-{i}", "end",
+    ]
+    page_turns = 6 if args.script_set != "arabic" else 0
+    if page_turns:
+        steps.extend(["repeat:6", "press:down", "wait-log:Page render", "heap:stress-page-{i}", "end"])
+    steps.extend([
         "press:home", "wait-log:Entering activity: RecentBooks", "heap:stress-reader-exit",
         "wait:2", "expect-no-log:Guru Meditation", "expect-no-log:abort()",
-    ]
+    ])
     script = out / "glyph-stress.steps.txt"
     script.write_text("\n".join(steps) + "\n", encoding="utf-8")
     stdout = run([str(qemu), "run", str(build), "--machine", "x4pro", "--panel", "uc8279-68",
@@ -124,7 +128,8 @@ def main() -> int:
         raise RuntimeError("no native glyph-cache teardown report was emitted")
     cache = [dict(zip(("arena_bytes", "slots", "occupied", "hits", "misses", "inserts", "evictions"),
                       map(int, row))) for row in cache_rows]
-    if max(row["occupied"] for row in cache) != 64 or max(row["evictions"] for row in cache) < 1:
+    if (args.script_set != "arabic"
+            and (max(row["occupied"] for row in cache) != 64 or max(row["evictions"] for row in cache) < 1)):
         raise RuntimeError(f"firmware cache did not saturate and evict: {cache}")
     missing_glyphs = len(re.findall(r"\[GFX\] No glyph for codepoint", log))
     if missing_glyphs:
@@ -160,7 +165,7 @@ def main() -> int:
         "checks": {
             "single_guest_process": True,
             "reader_entries": len(re.findall(r"Entering activity: EpubReader\b", log)),
-            "page_turns": 6,
+            "page_turns": page_turns,
             "page_renders": len(render_ms),
             "page_render_total_ms": render_ms,
             "page_render_median_ms": statistics.median(render_ms) if render_ms else None,
@@ -179,6 +184,7 @@ def main() -> int:
         "guest_duration_s": end.get("duration_s"),
         "limitations": [
             "Uses a single external SD font with a generated Unicode fixture; publisher-font discovery is not exercised.",
+            "Arabic mode checks missing-glyph recovery on the first rendered page; it does not saturate the Latin glyph cache or measure page-turn performance.",
             "The fixture is external SD font rendering, not publisher-embedded EPUB font discovery.",
             "QEMU memory and timing are emulator observations, not physical PSRAM qualification or latency guarantees.",
             "This does not validate settings save/restart; the preserved older image logs a startup settings migration failure with the minimal test fixture.",
