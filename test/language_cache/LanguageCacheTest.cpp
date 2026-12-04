@@ -57,6 +57,7 @@ struct Source {
   }
 };
 struct Storage {
+  size_t capacity = 3 * SLOT_SIZE;
   std::vector<uint8_t> bytes = std::vector<uint8_t>(3 * SLOT_SIZE, 0xff);
   int failMutation = -1;
   int mutations = 0;
@@ -91,7 +92,7 @@ struct Storage {
     std::fill_n(s.bytes.data() + off, fail ? n / 2 : n, 0xff);
     return !fail;
   }
-  Flash flash() { return {this, bytes.size(), read, write, erase}; }
+  Flash flash() { return {this, capacity, read, write, erase}; }
   uint8_t* slot(int index) { return bytes.data() + slotOffset(bytes.size(), index); }
 };
 std::string document(
@@ -370,7 +371,7 @@ void provisioningAndFailures() {
   // Ownership policy does not relax partition capacity/alignment checks.
   for (size_t size : {SLOT_SIZE, 3 * SLOT_SIZE - 1}) {
     Storage invalid;
-    invalid.bytes.resize(size);
+    invalid.capacity = size;
     CHECK(put(invalid, document(), info) == Result::StorageUnavailable && invalid.mutations == 0);
   }
   Storage original;
