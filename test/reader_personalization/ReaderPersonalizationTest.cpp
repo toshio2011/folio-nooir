@@ -9,6 +9,7 @@ TEST(ReaderPersonalization, IdenticalSnapshotsCompareEqual) {
   ReaderSettingsSnapshot copy{};
   global.orientation = 1;
   global.fontSize = 2;
+  global.epubPublisherFontFamilyId = UINT64_C(0x8ac43bdf10293847);
   std::strncpy(global.sdFontFamilyName, "Reader Serif", sizeof(global.sdFontFamilyName) - 1);
   copy = global;
   EXPECT_EQ(global, copy);
@@ -70,6 +71,10 @@ TEST(ReaderPersonalization, LayoutAndDisplayFieldsAreCompared) {
 
   changed = base;
   changed.sdFontFamilyName[0] = 'A';
+  EXPECT_NE(base, changed);
+
+  changed = base;
+  changed.epubPublisherFontFamilyId = UINT64_C(0x1234);
   EXPECT_NE(base, changed);
 }
 

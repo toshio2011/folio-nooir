@@ -14,6 +14,7 @@ struct ReaderSettingsSnapshot {
   uint8_t orientation = 0;
   uint8_t fontFamily = 0;
   uint8_t fontSize = 0;
+  uint64_t epubPublisherFontFamilyId = 0;
   uint8_t lineSpacingPercent = 100;
   uint8_t paragraphAlignment = 0;
   uint8_t extraParagraphSpacing = 0;
@@ -44,7 +45,9 @@ struct ReaderSettingsSnapshot {
 
 inline bool operator==(const ReaderSettingsSnapshot& left, const ReaderSettingsSnapshot& right) {
   return left.orientation == right.orientation && left.fontFamily == right.fontFamily &&
-         left.fontSize == right.fontSize && left.lineSpacingPercent == right.lineSpacingPercent &&
+         left.fontSize == right.fontSize &&
+         left.epubPublisherFontFamilyId == right.epubPublisherFontFamilyId &&
+         left.lineSpacingPercent == right.lineSpacingPercent &&
          left.paragraphAlignment == right.paragraphAlignment &&
          left.extraParagraphSpacing == right.extraParagraphSpacing &&
          left.forceParagraphIndents == right.forceParagraphIndents && left.screenMargin == right.screenMargin &&

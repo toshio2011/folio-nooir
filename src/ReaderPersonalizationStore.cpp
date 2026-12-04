@@ -42,6 +42,7 @@ void writeSettings(JsonObject object, const ReaderSettingsSnapshot& s) {
   object["orientation"] = s.orientation;
   object["fontFamily"] = s.fontFamily;
   object["fontSize"] = s.fontSize;
+  if (s.epubPublisherFontFamilyId != 0) object["epubPublisherFontFamilyId"] = s.epubPublisherFontFamilyId;
   object["lineSpacingPercent"] = s.lineSpacingPercent;
   object["paragraphAlignment"] = s.paragraphAlignment;
   object["extraParagraphSpacing"] = s.extraParagraphSpacing;
@@ -88,6 +89,8 @@ bool readSettings(JsonVariantConst object, ReaderSettingsSnapshot& s) {
   if (!wordSpacingValue.isUnbound() && !wordSpacingValue.is<uint8_t>()) return false;
   const JsonVariantConst characterSpacingValue = object["characterSpacing"];
   if (!characterSpacingValue.isUnbound() && !characterSpacingValue.is<uint8_t>()) return false;
+  const JsonVariantConst publisherFontValue = object["epubPublisherFontFamilyId"];
+  if (!publisherFontValue.isUnbound() && !publisherFontValue.is<uint64_t>()) return false;
   const JsonVariantConst xtcStatusBarValue = object["xtcStatusBarMode"];
   if (!xtcStatusBarValue.isUnbound() && !xtcStatusBarValue.is<uint8_t>()) return false;
   const JsonVariantConst readerStatusBarTopValue = object["readerStatusBarTop"];
@@ -104,6 +107,7 @@ bool readSettings(JsonVariantConst object, ReaderSettingsSnapshot& s) {
   s.orientation = object["orientation"].as<uint8_t>();
   s.fontFamily = object["fontFamily"].as<uint8_t>();
   s.fontSize = object["fontSize"].as<uint8_t>();
+  if (!publisherFontValue.isUnbound()) s.epubPublisherFontFamilyId = publisherFontValue.as<uint64_t>();
   s.lineSpacingPercent = object["lineSpacingPercent"].as<uint8_t>();
   s.paragraphAlignment = object["paragraphAlignment"].as<uint8_t>();
   s.extraParagraphSpacing = object["extraParagraphSpacing"].as<uint8_t>();
@@ -220,6 +224,7 @@ ReaderSettingsSnapshot ReaderPersonalizationStore::capture(const CrossPointSetti
   value.orientation = settings.orientation;
   value.fontFamily = settings.fontFamily;
   value.fontSize = settings.fontSize;
+  value.epubPublisherFontFamilyId = settings.epubPublisherFontFamilyId;
   value.lineSpacingPercent = settings.lineSpacingPercent;
   value.paragraphAlignment = settings.paragraphAlignment;
   value.extraParagraphSpacing = settings.extraParagraphSpacing;
@@ -254,6 +259,7 @@ void ReaderPersonalizationStore::apply(const ReaderSettingsSnapshot& value, Cros
   settings.orientation = value.orientation;
   settings.fontFamily = value.fontFamily;
   settings.fontSize = value.fontSize;
+  settings.epubPublisherFontFamilyId = value.epubPublisherFontFamilyId;
   settings.lineSpacingPercent = value.lineSpacingPercent;
   settings.paragraphAlignment = value.paragraphAlignment;
   settings.extraParagraphSpacing = value.extraParagraphSpacing;
