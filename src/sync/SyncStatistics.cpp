@@ -11,7 +11,6 @@
 #include <cstdint>
 #include <string>
 
-#include "BookStateStore.h"
 #include "util/StatisticsDate.h"
 
 namespace SyncStatistics {
@@ -58,10 +57,6 @@ KOReaderSyncClient::Error uploadGlobalSnapshot() {
       weekSeconds[static_cast<size_t>(weekday)] = saturatedAdd(weekSeconds[static_cast<size_t>(weekday)], day.seconds);
   }
 
-  uint32_t completed = 0;
-  for (const auto& book : BOOK_STATES.getBooks())
-    if (book.status == BookStatus::Finished && completed != UINT32_MAX) ++completed;
-
   JsonDocument payload;
   payload["device_id"] = KOReaderSyncClient::getDeviceId();
   payload["device"] = KOREADER_STORE.getDeviceName();
@@ -70,7 +65,10 @@ KOReaderSyncClient::Error uploadGlobalSnapshot() {
   payload["sessions"] = READING_STATS.totalSessions();
   payload["seconds"] = READING_STATS.totalSeconds();
   payload["pages"] = READING_STATS.totalPagesTurned();
-  payload["completed"] = completed;
+  // Completion state is stored separately from this counter lifetime and is
+  // not reset with ReadingStatsStore. Avoid estimating a lifetime total from
+  // current book status, which would double-count it after a stats reset.
+  payload["completed"] = 0;
   JsonArray tod = payload["tod"].to<JsonArray>();
   for (uint8_t i = 0; i < 4; ++i) appendSaturated(tod, 0);  // Legacy store keeps no time-of-day buckets.
   JsonArray dow = payload["dow"].to<JsonArray>();
