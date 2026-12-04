@@ -90,3 +90,6 @@ S3 source `1fbdf4dbfe81a16262f2b1fe439c680da43b1063` introduces an owned random-
 See `docs/validation/S3_CLASSIC_SDL2_CFF_2026-12-03.md`. The bounded Pro cache now has firmware-QEMU saturation/eviction evidence for a supported Latin-1 fixture, but embedded EPUB fonts, native UI fallback, missing-glyph recovery, multi-family long sessions, Dark Mode/Text Darkness, sleep/USB ownership and physical behavior remain unvalidated. C3 retains ownership of common settings and application behavior.
 
 The sanitized simulator evidence bundle is durably archived at `folio-nooir/s3/validation/2026-12-03-classic-sdl2-cff/evidence.zip` in the private LFS archive (SHA-256 `504978214a266f598615e6ce200a5e472c8163b1762a8ec65d51a5e65478ff56`); a fresh clone recovered the payload and verified its 52 embedded hashes.
+
+
+**2026-12-04 touch-policy archive:** exact S3 Pro/Classic and Picco artifacts, reports, screenshots, maps and provenance are durably preserved in the private LFS archive at `folio-nooir/s3/checkpoints/2026-12-04-touch-policy-4f40fb01/`. Fresh-checkout retrieval and all checksums are verified; see `PORT_HANDOFF.md`.

@@ -21,7 +21,7 @@ All evidence below is from S3 source `4f40fb0193ed28bf2a5072ae0431168207ad90ad`,
 
 Both SDK submodules are at committed revisions `freeink-sdk=958720659ea289ae325e83db20049d0ea844800d` and `freeink-sdk-s3=4d01f71ec5f322987cad4a309684ae2f6f6dc047`. Builds used Python 3.12, pioarduino 6.2.0.post1, semantic-version 2.10.0 and the system CA bundle with TLS verification enabled. Firmware-write safeguards were set; flash and recovery were not performed.
 
-The QEMU and SDL2 reports, build logs, maps, screenshots and current BIN/ELF pairs are staged for the private LFS milestone bundle. The bundle is not considered durably archived until fresh-clone retrieval and checksums pass. The BIN/ELF pairs remain app-only experimental artifacts, not flash instructions or public release files.
+Durable private archive: `folio-nooir/s3/checkpoints/2026-12-04-touch-policy-4f40fb01/bundle.zip` (149,587,299 bytes; SHA-256/LFS OID `486a6ae9f68c2736b868ab27dd5f59a61f4209633de838c69ab6c072bf8e50de`). Mandatory staged-pointer verification passed. Fresh depth-one clone at archive commit `2afe7bdd11de61ad0586ae2332c0e3265a8c2962` retrieved the LFS object; outer hash, ZIP integrity and all 323 embedded hashes passed. The BIN/ELF pairs remain app-only experimental artifacts, not flash instructions or public release files.
 
 ## Picco forward-port validation
 
