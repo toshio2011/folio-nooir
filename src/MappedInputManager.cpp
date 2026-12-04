@@ -27,7 +27,12 @@ static_assert(static_cast<uint8_t>(MappedInputManager::Button::Down) + 1 ==
               "BLE Learn physical targets must remain Back/Confirm/Left/Right/Up/Down");
 }  // namespace
 
-void MappedInputManager::update() const { gpio.update(); }
+void MappedInputManager::update() const {
+  gpio.update();
+  swipeDecoded = false;
+  swipeAvailable = false;
+  swipeClaimed = false;
+}
 
 bool MappedInputManager::isNavDirectionSwapped() const {
   // Key the swap on the orientation the screen is *actually* rendered at, not the persisted reader
@@ -106,7 +111,6 @@ bool MappedInputManager::mapButton(const Button button, bool (HalGPIO::*fn)(uint
 namespace {
 constexpr float LEFT_EDGE_BACK_GESTURE_FRAC_X = 0.25f;
 constexpr float BOTTOM_EDGE_BACK_GESTURE_FRAC_Y = 0.14f;
-constexpr float TOP_EDGE_MENU_GESTURE_FRAC_Y = 0.14f;
 constexpr unsigned long TOUCH_DOWN_SELECT_DELAY_MS = 90;
 constexpr unsigned long TOUCH_HELD_OVERRIDE_WINDOW_MS = 250;
 }  // namespace
@@ -120,6 +124,7 @@ void MappedInputManager::rememberTouchHeldTime() const {
 }
 
 bool MappedInputManager::wasScreenTapped(int& x, int& y) const {
+  if (!readerTouchEnabled()) return false;
   float nx = 0.0f;
   float ny = 0.0f;
   if (!gpio.wasTouchTap(nx, ny)) return false;
@@ -129,6 +134,7 @@ bool MappedInputManager::wasScreenTapped(int& x, int& y) const {
 }
 
 bool MappedInputManager::wasScreenTouchDown(int& x, int& y) const {
+  if (!readerTouchEnabled()) return false;
   float nx = 0.0f;
   float ny = 0.0f;
   unsigned long heldMs = 0;
@@ -139,6 +145,7 @@ bool MappedInputManager::wasScreenTouchDown(int& x, int& y) const {
 }
 
 bool MappedInputManager::isScreenTouchHeld(int& x, int& y) const {
+  if (!readerTouchEnabled()) return false;
   // Live contact position while the finger is down (no tap-slop gate) — drag tracking.
   float nx = 0.0f;
   float ny = 0.0f;
@@ -229,13 +236,31 @@ MappedInputManager::RowTouch MappedInputManager::colTouch(int& col, const int le
 }
 
 bool MappedInputManager::decodeSwipe(int& sx, int& sy, int& ex, int& ey) const {
-  float nxs = 0.0f;
-  float nys = 0.0f;
-  float nxe = 0.0f;
-  float nye = 0.0f;
-  if (!gpio.wasSwipe(nxs, nys, nxe, nye)) return false;
-  renderer.tapToLogical(nxs, nys, sx, sy);
-  renderer.tapToLogical(nxe, nye, ex, ey);
+  if (!readerTouchEnabled() || swipeClaimed) return false;
+  if (!swipeDecoded) {
+    swipeDecoded = true;
+    float nxs = 0.0f;
+    float nys = 0.0f;
+    float nxe = 0.0f;
+    float nye = 0.0f;
+    if (gpio.wasSwipe(nxs, nys, nxe, nye)) {
+      renderer.tapToLogical(nxs, nys, cachedSwipe.startX, cachedSwipe.startY);
+      renderer.tapToLogical(nxe, nye, cachedSwipe.endX, cachedSwipe.endY);
+      swipeAvailable = true;
+    }
+  }
+  if (!swipeAvailable) return false;
+  sx = cachedSwipe.startX;
+  sy = cachedSwipe.startY;
+  ex = cachedSwipe.endX;
+  ey = cachedSwipe.endY;
+  return true;
+}
+
+bool MappedInputManager::takeSwipeCoordinates(SwipeCoordinates& swipe) const {
+  if (!decodeSwipe(swipe.startX, swipe.startY, swipe.endX, swipe.endY)) return false;
+  claimSwipe();
+  rememberTouchHeldTime();
   return true;
 }
 
@@ -245,6 +270,7 @@ MappedInputManager::SwipeDir MappedInputManager::wasSwipe() const {
   int ex = 0;
   int ey = 0;
   if (!decodeSwipe(sx, sy, ex, ey)) return SwipeDir::None;
+  claimSwipe();
   const int dx = ex - sx;
   const int dy = ey - sy;
   if (std::abs(dx) >= std::abs(dy)) {
@@ -254,6 +280,7 @@ MappedInputManager::SwipeDir MappedInputManager::wasSwipe() const {
 }
 
 bool MappedInputManager::wasBackGesture() const {
+  if (!readerTouchEnabled()) return false;
   // Back = left-to-right swipe starting near the left edge. Edge-anchored so that
   // mid-screen horizontal swipes stay available to activities that consume
   // SwipeDir::Left/Right (e.g. percent selection, image viewer).
@@ -264,28 +291,66 @@ bool MappedInputManager::wasBackGesture() const {
   if (!decodeSwipe(sx, sy, ex, ey)) return false;
   const bool hit = sx <= renderer.getScreenWidth() * LEFT_EDGE_BACK_GESTURE_FRAC_X && ex > sx &&
                    std::abs(ex - sx) > std::abs(ey - sy);
-  if (hit) rememberTouchHeldTime();
+  if (hit) {
+    claimSwipe();
+    rememberTouchHeldTime();
+  }
   return hit;
 }
 
 bool MappedInputManager::wasMenuGesture() const {
-  // Downward swipe starting at the top edge (mirror of the bottom-edge home gesture).
+  if (!readerTouchEnabled()) return false;
   int sx = 0;
   int sy = 0;
   int ex = 0;
   int ey = 0;
   if (!decodeSwipe(sx, sy, ex, ey)) return false;
-  const int topEdgeBottom = static_cast<int>(renderer.getScreenHeight() * TOP_EDGE_MENU_GESTURE_FRAC_Y);
-  const bool hit = sy <= topEdgeBottom && ey > sy && std::abs(ey - sy) > std::abs(ex - sx);
-  if (hit) rememberTouchHeldTime();
+  const auto action = reader_touch_policy::classify(
+      sx, sy, ex, ey, renderer.getScreenWidth(), renderer.getScreenHeight(),
+      {hasTouch(), SETTINGS.touchReaderControls == CrossPointSettings::TOUCH_READER_ON,
+#if defined(FREEINK_CAP_FRONTLIGHT) && FREEINK_CAP_FRONTLIGHT
+       true,
+#else
+       false,
+#endif
+       true, false, false}, readerTouchBindings);
+  const bool hit = action == reader_touch_policy::Action::OpenReaderMenu;
+  if (hit) {
+    claimSwipe();
+    rememberTouchHeldTime();
+  }
   return hit;
+}
+
+bool MappedInputManager::wasFrontlightGesture() const {
+  if (!readerTouchEnabled()) return false;
+  int sx = 0;
+  int sy = 0;
+  int ex = 0;
+  int ey = 0;
+  if (!decodeSwipe(sx, sy, ex, ey)) return false;
+  const auto action = reader_touch_policy::classify(
+      sx, sy, ex, ey, renderer.getScreenWidth(), renderer.getScreenHeight(),
+      {hasTouch(), SETTINGS.touchReaderControls == CrossPointSettings::TOUCH_READER_ON,
+#if defined(FREEINK_CAP_FRONTLIGHT) && FREEINK_CAP_FRONTLIGHT
+       true,
+#else
+       false,
+#endif
+       true, false, false}, readerTouchBindings);
+  if (action != reader_touch_policy::Action::OpenFrontlightPanel) return false;
+  claimSwipe();
+  rememberTouchHeldTime();
+  return true;
 }
 
 bool MappedInputManager::wasHomeGesture() const {
   // The X4 Pro's capacitive Home key is a distinct GT911 event, not a GPIO
-  // button or swipe. A short tap is the Home action; long-press semantics are
-  // left to the hardware input manager and do not navigate away unexpectedly.
+  // button or swipe. Keep this dedicated recovery/unlock route available even
+  // while the Reader touchscreen is locked. A short tap is the Home action;
+  // long-press semantics are left to the hardware input manager.
   if (gpio.wasHomeKeyTapped()) return true;
+  if (!readerTouchEnabled()) return false;
 
   int sx = 0;
   int sy = 0;
@@ -295,6 +360,7 @@ bool MappedInputManager::wasHomeGesture() const {
     const int bottomEdgeTop =
         renderer.getScreenHeight() - static_cast<int>(renderer.getScreenHeight() * BOTTOM_EDGE_BACK_GESTURE_FRAC_Y);
     if (sy >= bottomEdgeTop && ey < sy && std::abs(ey - sy) > std::abs(ex - sx)) {
+      claimSwipe();
       rememberTouchHeldTime();
       return true;
     }

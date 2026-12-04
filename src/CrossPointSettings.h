@@ -588,7 +588,8 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint8_t imageRendering = IMAGES_DISPLAY;
   // Tilt-based page turning (X3 only — requires QMI8658 IMU)
   uint8_t tiltPageTurn = TILT_OFF;
-  // Touch screen reader zones/gestures on boards with a touch controller.
+  // Reader touchscreen enable/lock; physical buttons and dedicated recovery
+  // keys remain available while the panel's touch surface is locked.
   uint8_t touchReaderControls = TOUCH_READER_ON;
   uint8_t pageNumberMode = CURRENT_PAGES;
   // Language setting (Language enum index, default 0 = EN)

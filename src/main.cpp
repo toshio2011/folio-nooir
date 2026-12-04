@@ -187,7 +187,7 @@ void silentRestartToReader() {
 }
 
 void waitForPowerRelease() {
-  gpio.update();
+  mappedInputManager.update();
   while (gpio.isPressed(HalGPIO::BTN_POWER)) {
     delay(50);
     gpio.update();
@@ -941,7 +941,7 @@ void loop() {
   static unsigned long lastMemPrint = 0;
 
   gpio.setSharedConfirmPowerShortPressEmitsPower(SETTINGS.shortPwrBtn == CrossPointSettings::SHORT_PWRBTN::SLEEP);
-  gpio.update();
+  mappedInputManager.update();
 #if FREEINK_CAP_BLE_HID_HOST && NOOIR_EPUB_BLE_IDLE_ADMISSION_DIAGNOSTIC
   bool bleInputDrainedBeforeLifecycle = false;
   // In the compile-gated sequential experiment, deliver any already received

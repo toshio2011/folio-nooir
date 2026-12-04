@@ -442,7 +442,7 @@ bool CbzReaderActivity::pollPrefetchAbort() {
   prefetchLastInputPollMs = now;
   gpio.update();
 
-  if (!gpio.wasAnyPressed() && !gpio.wasTouchActivity()) return false;
+  if (!gpio.wasAnyPressed() && (mappedInput.readerTouchIsLocked() || !gpio.wasTouchActivity())) return false;
 
   prefetchCancelRequested = true;
   const MappedInputManager::Button candidates[] = {
@@ -1860,6 +1860,14 @@ void CbzReaderActivity::loop() {
 
   if (ReaderUtils::handleBackNavigation(mappedInput, activityManager, cbz->getPath().c_str(),
                                         {this, [](void* ctx) { static_cast<CbzReaderActivity*>(ctx)->requestExitToHome(); }})) {
+    return;
+  }
+
+  // CBZ uses its existing shared view-mode popup for image-specific Reader
+  // options; the touch shortcut is routed here only after active end-screen
+  // overlays and Back navigation have had first refusal.
+  if (ReaderUtils::isTouchMenuGesture(mappedInput)) {
+    openViewModePopup();
     return;
   }
 

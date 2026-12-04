@@ -12,6 +12,7 @@
 #include <new>
 
 #include "OpdsServerStore.h"
+#include "CrossPointSettings.h"
 #include "BleInput.h"
 #include "util/BleMemoryPolicy.h"
 #include "util/TransientNotificationPolicy.h"
@@ -359,6 +360,12 @@ void ActivityManager::loop() {
     }
     return;
   }
+
+  // The existing shared preference now controls the whole Reader touch
+  // surface. Reader activities and their modal children use the same gate;
+  // physical buttons and BLE actions remain available for recovery/unlock.
+  mappedInput.setReaderTouchLocked(isReaderActivity() &&
+                                   SETTINGS.touchReaderControls != CrossPointSettings::TOUCH_READER_ON);
 
   bool settingsToastActive = false;
   unsigned long settingsToastShownAt = 0;

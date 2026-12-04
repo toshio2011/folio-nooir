@@ -3,6 +3,7 @@
 #include <cstdint>
 
 #include "util/BleKeyMapping.h"
+#include "activities/reader/ReaderTouchPolicy.h"
 
 #ifndef NOOIR_BLE_DIAGNOSTICS
 #define NOOIR_BLE_DIAGNOSTICS 0
@@ -59,6 +60,12 @@ class MappedInputManager {
   enum class Button { Back, Confirm, Left, Right, Up, Down, Power, PageBack, PageForward, NavNext, NavPrevious };
   static constexpr uint8_t kButtonCount = 11;
   enum class SwipeDir { None, Left, Right, Up, Down };
+  struct SwipeCoordinates {
+    int startX;
+    int startY;
+    int endX;
+    int endY;
+  };
 
   struct Labels {
     const char* btn1;
@@ -70,6 +77,11 @@ class MappedInputManager {
   MappedInputManager(HalGPIO& gpio, const GfxRenderer& renderer) : gpio(gpio), renderer(renderer) {}
 
   void update() const;
+  void setReaderTouchLocked(bool locked) { readerTouchLocked = locked; }
+  bool readerTouchIsLocked() const { return readerTouchLocked; }
+  void setReaderTouchBindings(reader_touch_policy::Bindings bindings) { readerTouchBindings = bindings; }
+  const reader_touch_policy::Bindings& getReaderTouchBindings() const { return readerTouchBindings; }
+  bool takeSwipeCoordinates(SwipeCoordinates& swipe) const;
   bool wasPressed(Button button) const;
   bool wasReleased(Button button) const;
   bool isPressed(Button button) const;
@@ -115,6 +127,7 @@ class MappedInputManager {
   SwipeDir wasSwipe() const;
   bool wasHomeGesture() const;
   bool wasMenuGesture() const;
+  bool wasFrontlightGesture() const;
   bool wasAnyPressed() const;
   bool wasAnyReleased() const;
   unsigned long getHeldTime() const;
@@ -158,6 +171,12 @@ class MappedInputManager {
   // preference and stays "rotated" even while portrait UI like home/settings is on screen.
   const GfxRenderer& renderer;
   bool readerMappingMode = false;
+  bool readerTouchLocked = false;
+  reader_touch_policy::Bindings readerTouchBindings{};
+  mutable bool swipeDecoded = false;
+  mutable bool swipeAvailable = false;
+  mutable bool swipeClaimed = false;
+  mutable SwipeCoordinates cachedSwipe{};
 
   bool mapButton(Button button, bool (HalGPIO::*fn)(uint8_t) const) const;
   bool bleEdge(const bool* edges, Button button) const;
@@ -165,6 +184,8 @@ class MappedInputManager {
   bool wasBackGesture() const;
   // Fetch the pending swipe (if any) and map both endpoints to logical screen coords
   bool decodeSwipe(int& sx, int& sy, int& ex, int& ey) const;
+  bool readerTouchEnabled() const { return !readerTouchLocked; }
+  void claimSwipe() const { swipeClaimed = true; }
   bool listItemFromPoint(int x, int y, int& index, int itemCount, int selectedIndex, int listTop, int listHeight,
                          bool hasSubtitle) const;
   void rememberTouchHeldTime() const;

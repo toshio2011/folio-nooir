@@ -192,6 +192,22 @@ void TxtReaderActivity::loop() {
     return;
   }
 
+  // TXT has no EPUB chapter-menu model; route the common Reader-menu gesture
+  // to its existing shared Reader typography/settings screen.
+  if (ReaderUtils::isTouchMenuGesture(mappedInput)) {
+    startActivityForResult(std::make_unique<TextSettingsActivity>(renderer, mappedInput, &sdFontSystem.registry(),
+                                                                  TextSettingsActivity::Tab::Size),
+                           [this](const ActivityResult&) {
+                             SETTINGS.saveToFile();
+                             initialized = false;
+                             pageOffsets.clear();
+                             currentPageLines.clear();
+                             skipNextButtonCheck = true;
+                             requestUpdate();
+                           });
+    return;
+  }
+
   const auto touch = ReaderUtils::detectTouchPageTurn(renderer, mappedInput);
   auto [prevTriggered, nextTriggered, fromTilt, fromSide] = ReaderUtils::detectPageTurn(mappedInput);
   prevTriggered = prevTriggered || touch.prev;
