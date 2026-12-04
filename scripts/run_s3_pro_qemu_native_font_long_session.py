@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Stress one Pro firmware-QEMU process with native-font Reader lifecycles.
 
-This deliberately uses a preserved experimental CFF candidate and disposable
-virtual SD image. It never rebuilds or writes physical firmware.
+This uses an explicitly hash-pinned Pro firmware pair and disposable virtual
+SD image. It never rebuilds or writes physical firmware.
 """
 
 from __future__ import annotations
@@ -55,13 +55,19 @@ def main() -> int:
     parser.add_argument("--build-dir", type=Path, default=DEFAULT_BUILD)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--cycles", type=int, default=3)
+    parser.add_argument("--firmware-source-commit", default=FIRMWARE_SOURCE)
+    parser.add_argument("--expected-bin-sha256", default=FIRMWARE_BIN_SHA256)
     args = parser.parse_args()
     qemu, build = args.qemu.resolve(), args.build_dir.resolve()
     for required in (qemu, build / "firmware.bin", build / "firmware.elf", FONT, BOOK, SECOND_BOOK, SETTINGS):
         if not required.is_file():
             parser.error(f"required input is missing: {required}")
-    if sha256(build / "firmware.bin") != FIRMWARE_BIN_SHA256:
-        parser.error("the build BIN does not match the preserved CFF candidate")
+    if not re.fullmatch(r"[0-9a-f]{40}", args.firmware_source_commit):
+        parser.error("firmware source commit must be a full lowercase Git SHA")
+    if not re.fullmatch(r"[0-9a-f]{64}", args.expected_bin_sha256):
+        parser.error("expected BIN SHA-256 must be 64 lowercase hex characters")
+    if sha256(build / "firmware.bin") != args.expected_bin_sha256:
+        parser.error("the build BIN does not match --expected-bin-sha256")
     if not 1 <= args.cycles <= 16:
         parser.error("cycles must be between 1 and 16")
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
@@ -178,7 +184,7 @@ def main() -> int:
         "created_utc": datetime.now(timezone.utc).isoformat(),
         "checkout_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
         "runner_sha256": sha256(Path(__file__).resolve()),
-        "firmware_source_commit": FIRMWARE_SOURCE,
+        "firmware_source_commit": args.firmware_source_commit,
         "firmware_bin_sha256": sha256(build / "firmware.bin"),
         "firmware_elf_sha256": sha256(build / "firmware.elf"),
         "font_fixture_sha256": sha256(FONT), "book_fixture_sha256": sha256(BOOK),
