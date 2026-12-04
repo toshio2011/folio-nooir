@@ -1,6 +1,6 @@
 #include "EpubPublisherFontEpubAdapter.h"
 
-#include "Epub/Epub.h"
+#include "Epub.h"
 
 #include <algorithm>
 #include <atomic>
