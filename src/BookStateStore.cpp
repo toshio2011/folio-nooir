@@ -70,6 +70,12 @@ bool BookStateStore::fromJson(JsonVariantConst doc) {
     books.push_back(std::move(state));
   }
 
+  // Keep state rows path-ordered so the read-heavy find() path is logarithmic.
+  // This uses the existing vector in place and adds no persistent index heap.
+  std::sort(books.begin(), books.end(), [](const BookState& left, const BookState& right) {
+    return left.path < right.path;
+  });
+
   bool migratedAllReviews = true;
   for (const auto& legacy : legacyReviews) {
     if (!BookReviewStore::save(legacy.path, legacy.review)) {
@@ -82,17 +88,29 @@ bool BookStateStore::fromJson(JsonVariantConst doc) {
   return true;
 }
 
+std::vector<BookState>::iterator BookStateStore::lowerBoundByPath(const std::string_view path) {
+  return std::lower_bound(books.begin(), books.end(), path, [](const BookState& state, const std::string_view key) {
+    return std::string_view(state.path) < key;
+  });
+}
+
+std::vector<BookState>::const_iterator BookStateStore::lowerBoundByPath(const std::string_view path) const {
+  return std::lower_bound(books.begin(), books.end(), path, [](const BookState& state, const std::string_view key) {
+    return std::string_view(state.path) < key;
+  });
+}
+
 BookState& BookStateStore::ensure(const std::string& path) {
-  auto it = std::find_if(books.begin(), books.end(), [&](const BookState& state) { return state.path == path; });
-  if (it != books.end()) return *it;
-  books.push_back(BookState{});
-  books.back().path = path;
-  return books.back();
+  auto it = lowerBoundByPath(path);
+  if (it != books.end() && it->path == path) return *it;
+  BookState state;
+  state.path = path;
+  return *books.insert(it, std::move(state));
 }
 
 const BookState* BookStateStore::find(const std::string& path) const {
-  const auto it = std::find_if(books.begin(), books.end(), [&](const BookState& state) { return state.path == path; });
-  return it == books.end() ? nullptr : &*it;
+  const auto it = lowerBoundByPath(path);
+  return it == books.end() || it->path != path ? nullptr : &*it;
 }
 
 BookStateStatistics BookStateStore::getStatistics() const {
@@ -290,10 +308,9 @@ void BookStateStore::setStatus(const std::string& path, const BookStatus status)
 
 bool BookStateStore::reset(const std::string& path) {
   if (path.empty()) return false;
-  const auto existing = std::find_if(books.begin(), books.end(), [&](const BookState& state) {
-    return state.path == path;
-  });
-  const bool hadState = existing != books.end();
+  const auto existing = lowerBoundByPath(path);
+  const bool foundExisting = existing != books.end() && existing->path == path;
+  const bool hadState = foundExisting;
   const BookState previous = hadState ? *existing : BookState{};
   BookState& state = ensure(path);
   // Reading progress can be reset without discarding personal book data.
@@ -303,10 +320,8 @@ bool BookStateStore::reset(const std::string& path) {
   state.favorite = previous.favorite;
   if (saveToFile()) return true;
 
-  const auto updated = std::find_if(books.begin(), books.end(), [&](const BookState& item) {
-    return item.path == path;
-  });
-  if (updated != books.end()) {
+  const auto updated = lowerBoundByPath(path);
+  if (updated != books.end() && updated->path == path) {
     if (hadState) {
       *updated = previous;
     } else {
@@ -318,12 +333,12 @@ bool BookStateStore::reset(const std::string& path) {
 }
 
 bool BookStateStore::removeByPath(const std::string& path) {
-  const auto it = std::find_if(books.begin(), books.end(), [&](const BookState& state) { return state.path == path; });
-  if (it != books.end()) {
+  const auto it = lowerBoundByPath(path);
+  if (it != books.end() && it->path == path) {
     const BookState previous = *it;
     books.erase(it);
     if (!saveToFile()) {
-      books.push_back(previous);
+      books.insert(lowerBoundByPath(previous.path), previous);
       LOG_ERR("BST", "Failed to persist removed book state: %s", path.c_str());
       return false;
     }
@@ -365,21 +380,25 @@ bool BookStateStore::clearAll() {
 }
 
 void BookStateStore::updatePath(const std::string& oldPath, const std::string& newPath) {
-  auto it = std::find_if(books.begin(), books.end(), [&](const BookState& state) { return state.path == oldPath; });
-  if (it == books.end()) return;
+  auto it = lowerBoundByPath(oldPath);
+  if (it == books.end() || it->path != oldPath) return;
   const BookState previous = *it;
-  it->path = newPath;
+  BookState updated = previous;
+  updated.path = newPath;
+  books.erase(it);
+  auto inserted = books.insert(lowerBoundByPath(updated.path), std::move(updated));
   if (!saveToFile()) {
-    it->path = previous.path;
+    books.erase(inserted);
+    books.insert(lowerBoundByPath(previous.path), previous);
     return;
   }
-  if (!BookReviewStore::move(oldPath, newPath)) {
-    LOG_ERR("BST", "Could not move personal review from %s", oldPath.c_str());
+  if (!BookReviewStore::move(previous.path, newPath)) {
+    LOG_ERR("BST", "Could not move personal review from %s", previous.path.c_str());
   }
   for (auto& review : legacyReviewFallback) {
-    if (review.path == oldPath) review.path = newPath;
+    if (review.path == previous.path) review.path = newPath;
   }
-  if (cachedReviewLoaded && cachedReviewPath == oldPath) {
+  if (cachedReviewLoaded && cachedReviewPath == previous.path) {
     cachedReviewPath = newPath;
   }
 }

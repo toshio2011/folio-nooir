@@ -3,6 +3,8 @@
 #include <HalStorage.h>
 #include <gtest/gtest.h>
 
+#include <algorithm>
+
 #include "SyncPendingTestRecorder.h"
 #include "sync/SyncPending.h"
 
@@ -158,6 +160,70 @@ TEST(BookStateStore, StatisticsAggregateRatingsFavoritesAndReadingTotals) {
   EXPECT_EQ(totals.readingSeconds, 180U);
   EXPECT_EQ(totals.readingSessions, 3U);
   EXPECT_EQ(totals.pagesTurned, 32U);
+}
+
+TEST(BookStateStore, LoadsAndCreatesRowsInPathOrderForFastLookup) {
+  Storage.reset();
+  BookStateStore& store = BOOK_STATES;
+  JsonDocument doc;
+  JsonArray books = doc["books"].to<JsonArray>();
+  for (const char* path : {"/books/zeta.epub", "/books/alpha.epub", "/books/middle.epub"}) {
+    JsonObject book = books.add<JsonObject>();
+    book["path"] = path;
+  }
+  ASSERT_TRUE(store.fromJson(doc.as<JsonVariantConst>()));
+
+  const auto& loaded = store.getBooks();
+  ASSERT_EQ(loaded.size(), 3U);
+  EXPECT_EQ(loaded[0].path, "/books/alpha.epub");
+  EXPECT_EQ(loaded[1].path, "/books/middle.epub");
+  EXPECT_EQ(loaded[2].path, "/books/zeta.epub");
+  EXPECT_NE(store.find("/books/middle.epub"), nullptr);
+  EXPECT_EQ(store.find("/books/missing.epub"), nullptr);
+
+  EXPECT_TRUE(store.updateFavorite("/books/00-first.epub", true));
+  const auto& afterInsert = store.getBooks();
+  ASSERT_EQ(afterInsert.size(), 4U);
+  EXPECT_EQ(afterInsert.front().path, "/books/00-first.epub");
+  EXPECT_TRUE(std::is_sorted(afterInsert.begin(), afterInsert.end(), [](const BookState& left, const BookState& right) {
+    return left.path < right.path;
+  }));
+}
+
+TEST(BookStateStore, PathRenameAndFailedRemovalPreservePathOrder) {
+  Storage.reset();
+  BookStateStore& store = BOOK_STATES;
+  JsonDocument doc;
+  JsonArray books = doc["books"].to<JsonArray>();
+  for (const char* path : {"/books/b.epub", "/books/d.epub", "/books/c.epub"}) {
+    JsonObject book = books.add<JsonObject>();
+    book["path"] = path;
+  }
+  ASSERT_TRUE(store.fromJson(doc.as<JsonVariantConst>()));
+
+  store.updatePath("/books/d.epub", "/books/a.epub");
+  ASSERT_NE(store.find("/books/a.epub"), nullptr);
+  EXPECT_EQ(store.find("/books/d.epub"), nullptr);
+  ASSERT_TRUE(std::is_sorted(store.getBooks().begin(), store.getBooks().end(),
+                             [](const BookState& left, const BookState& right) {
+                               return left.path < right.path;
+                             }));
+
+  Storage.failWrite = true;
+  store.updatePath("/books/a.epub", "/books/z.epub");
+  EXPECT_NE(store.find("/books/a.epub"), nullptr);
+  EXPECT_EQ(store.find("/books/z.epub"), nullptr);
+  EXPECT_TRUE(std::is_sorted(store.getBooks().begin(), store.getBooks().end(),
+                             [](const BookState& left, const BookState& right) {
+                               return left.path < right.path;
+                             }));
+
+  EXPECT_FALSE(store.removeByPath("/books/b.epub"));
+  EXPECT_NE(store.find("/books/b.epub"), nullptr);
+  EXPECT_TRUE(std::is_sorted(store.getBooks().begin(), store.getBooks().end(),
+                             [](const BookState& left, const BookState& right) {
+                               return left.path < right.path;
+                             }));
 }
 
 TEST(BookStateStore, FailedPersonalDataWritesRollBackInMemory) {

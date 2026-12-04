@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <string_view>
 #include <vector>
 
 struct BookReviewFallback {
@@ -53,6 +54,8 @@ class BookStateStore : public PersistableStore<BookStateStore> {
   ~BookStateStore() = default;
   friend class PersistableStore<BookStateStore>;
 
+  std::vector<BookState>::iterator lowerBoundByPath(std::string_view path);
+  std::vector<BookState>::const_iterator lowerBoundByPath(std::string_view path) const;
   BookState& ensure(const std::string& path);
 
  public:
@@ -65,6 +68,8 @@ class BookStateStore : public PersistableStore<BookStateStore> {
   const BookState* find(const std::string& path) const;
   BookStateStatistics getStatistics() const;
   const std::string& getReview(const std::string& path) const;
+  // Rows are ordered by path for allocation-free logarithmic find(). Callers
+  // that present a different order should apply it explicitly.
   const std::vector<BookState>& getBooks() const { return books; }
   void recordReading(const std::string& path, uint8_t progress, uint32_t elapsedSeconds, uint32_t pagesTurned = 0);
   // Update fields exposed by the web book editor. Values are normalized but
