@@ -215,7 +215,7 @@ jobs:
           SCRIPT
           build=".pio/build/nooir167_picco_exp"
           "$RUNNER_TEMP/qemu/bin/eink-qemu" run "$build" --machine picco --partitions partitions_picco.csv \
-            --sd-size 64 --sleep off --rtc 2026-12-04T09:00:00 --timeout 90 \
+            --sd-size 2050 --sleep off --rtc 2026-12-04T09:00:00 --timeout 90 \
             --script picco-qemu-stress.txt --out .cloud/picco-qemu/run \
             --put tools/simulator-launchers/seed-books/001-archive.epub \
             --put .cloud/picco-qemu/500-original-manga-64p.xtc \
