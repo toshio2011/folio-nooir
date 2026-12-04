@@ -15,6 +15,7 @@ Use one **private** GitHub repository with Git LFS for large, generated Nooir ar
 - The exact Pro BIN from the current-source checkpoint completed 33 Reader entries/exits in a single QEMU guest, alternating two EPUBs, 34 page turns and UI font-size reflow. Internal free heap at Reader exit varied by 580 B; the largest block remained 147,444 B. The 64 KiB / 64-slot CFF glyph cache peaked at 53 occupied slots without eviction. Full measurements and evidence boundaries are in [`S3_PRO_QEMU_LONG_SESSION_CURRENT_SOURCE_2026-12-04.md`](validation/S3_PRO_QEMU_LONG_SESSION_CURRENT_SOURCE_2026-12-04.md).
 - Evidence payload: `folio-nooir/s3/validation/2026-12-04-pro-native-font-current-source-long-session/evidence.zip`, 3,353,718 bytes, SHA-256/LFS OID `562813f53f80ad9e828e2b9e81d3890bf7ad8f3fa94320ae969f421b69c91f01`; 383 inner SHA-256 entries. It contains sanitized logs, snapshots, screenshots and the runner; the disposable SD image and duplicate firmware binaries are excluded.
 - Mandatory staged LFS pointer verification passed. Payload commit `969ff97f9f22e3fcbafd508933892213b20615cd` uploaded normally; a fresh depth-one clone at that head retrieved the object, verified `evidence.sha256`, passed `unzip -t`, and matched all 383 embedded hashes. The artifact index now points to that same recovery head.
+- Archive README/index recovery note was published at `10bc91dc439c8b0316d6fa26b72adebbae5e3a2c`; no payload or prior archive history was rewritten.
 
 ## S3 native UI font and current-source family lifecycle — 2026-12-04
 
