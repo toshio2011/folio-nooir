@@ -2,11 +2,11 @@
 
 ## Latest continuation — native family endurance and clean host validation, 2026-12-04
 
-**Cross-workstream refresh:** C3 published CSS `@font-face` discovery and the bounded EPUB ZIP resource provider at `408572556d5828678e6df1275b5fdf5ab07176d1`; focused local provider checks passed, but Actions `47306568342` is pending. The integration seam is now defined and documented, but S3 production wiring remains gated on the full C3 run. C3's language/CPHY pack and cache contracts are also available; their common formats remain C3-owned, and S3 adoption requires target-specific backend tests with the existing partitions. S3 Actions `47308234227` is running the latest committed source through host CTest and Classic SDL2 coverage.
+**Cross-workstream refresh:** C3 published CSS `@font-face` discovery and the bounded EPUB ZIP resource provider at `408572556d5828678e6df1275b5fdf5ab07176d1`; Actions `47306568342` passed C3 host regression, production firmware build and QEMU boot. S3 now imports that provider and has a bounded SD staging bridge; S3 firmware and QEMU fixture validation are independent gates. C3's language/CPHY pack and cache contracts are also available; their common formats remain C3-owned, and S3 adoption requires target-specific backend tests with the existing partitions. S3 bridge host suite passed 783/783; current Pro firmware build passed at 6,231,726/6,553,600 app bytes (95.1%), dedicated IRAM 16,384/16,384 and DIRAM 184,466/341,760. Classic build is in progress; its report will be recorded separately.
 
 On Pro firmware source `bf3f8f6d38c9118e0240c57d8668693606cbda15`, QEMU exercised repeated external TTF/CFF family switching within one guest and cold-restart selection/reading-position restoration. Six family-setting writes validated temp state and durable promotion; seven stale-section invalidations and cache rebuilds were observed. The fixed 64-slot cache peaked at 55 entries with no eviction during this switching run; separate cache-saturation evidence remains the eviction proof. Fresh full CTest passed 752/752 on the current test source. Full scope and measurements: [`docs/validation/S3_NATIVE_FONT_FAMILY_ENDURANCE_2026-12-04.md`](docs/validation/S3_NATIVE_FONT_FAMILY_ENDURANCE_2026-12-04.md).
 
-The S3 streamed-font source adapter has now been forward-ported to Picco's existing draft PR #4 branch and compiled in the Picco experimental firmware profile. BIN/ELF/map evidence and fresh LFS retrieval are documented in [`docs/validation/S3_PICCO_NATIVE_FONT_ADAPTER_2026-12-04.md`](docs/validation/S3_PICCO_NATIVE_FONT_ADAPTER_2026-12-04.md). C3 has now published its CSS `@font-face` discovery and ZIP-backed staged provider at `408572556d5828678e6df1275b5fdf5ab07176d1`; focused local checks passed, but current-head Cloud validation is pending, so S3 publisher-font wiring remains gated. C3's shared UI-language/CPHY formats are published; adopt only through S3-specific storage/PSRAM adapters after source validation and unchanged-partition capacity checks. Other gates remain native fallback across wider scripts and physical PSRAM/peripheral lifecycle checks. Pro/Classic app use remains 94.8% with unchanged partitions, and dedicated 16 KiB IRAM remains full while DIRAM is recorded separately. Continue Pro/Classic hardware adapters and QEMU/SDL2/host evidence independently, and keep no-flash/no-release safeguards.
+The S3 streamed-font source adapter has now been forward-ported to Picco's existing draft PR #4 branch and compiled in the Picco experimental firmware profile. BIN/ELF/map evidence and fresh LFS retrieval are documented in [`docs/validation/S3_PICCO_NATIVE_FONT_ADAPTER_2026-12-04.md`](docs/validation/S3_PICCO_NATIVE_FONT_ADAPTER_2026-12-04.md). C3 has now published its CSS `@font-face` discovery and ZIP-backed staged provider at `408572556d5828678e6df1275b5fdf5ab07176d1`; Actions `47306568342` passed; S3 publisher-font discovery/provider source is wired through the new SD staging adapter and host-tested. C3's shared UI-language/CPHY formats are published; S3 retains these formats as the next optimization milestone; current ten-trie/compiled-language binary and device-specific size baselines must be measured before adopting them through S3-specific storage/PSRAM adapters. Other gates remain native fallback across wider scripts and physical PSRAM/peripheral lifecycle checks. Pro/Classic app use remains 94.8% with unchanged partitions, and dedicated 16 KiB IRAM remains full while DIRAM is recorded separately. Continue Pro/Classic hardware adapters and QEMU/SDL2/host evidence independently, and keep no-flash/no-release safeguards.
 
 The current S3 SDK mock suites also passed BLE, Nearby Wi-Fi/ESP-NOW, SDMMC, USB MSC, RTC/PMIC, tilt/sleep-wake, frontlight and battery/power paths; the host evidence and Picco GPIO test-stub caveat are archived in [`docs/validation/S3_HARDWARE_LIFECYCLE_HOST_2026-12-04.md`](docs/validation/S3_HARDWARE_LIFECYCLE_HOST_2026-12-04.md). These mocked results do not close real-radio, storage throughput, USB ownership, PSRAM, charging or display/power acceptance. Keep those physical gates deferred and continue Cloud-compatible validation.
 
@@ -598,6 +598,27 @@ The cross-device evidence matrix is in [`docs/S3_C3_FEATURE_PARITY.md`](docs/S3_
 7. Narrow network egress only after observing package/SDK/simulator hosts and passing a fresh restricted-policy build with TLS verification enabled.
 
 No stable merge, public release or physical flashing is part of this checkpoint.
+
+## 2026-12-04 — publisher font provider bridge and external resource follow-up
+
+The C3 publisher-font provider is now validated by its owner at
+`408572556d5828678e6df1275b5fdf5ab07176d1` (Actions `47306568342`: host
+regression, production firmware compilation and QEMU boot). S3 has imported
+the exact C3 catalog/discovery/ZIP stream contract and added a bounded SD
+staging bridge into `S3NativeFontSource`. Focused CTest passes 31/31, including
+an actual SDK TTF rendered through the streamed source, integrity abort,
+identity invalidation and cold-restart orphan cleanup. The shared family ID
+field persists in the S3 settings profile. C3 still owns the per-book store and
+font-selection UI contract; S3 has not duplicated them. Pro and Classic builds,
+firmware-QEMU embedded-font fixtures, and Picco forward-port remain pending in
+this checkpoint. See [`docs/validation/S3_PUBLISHER_FONT_STAGING_BRIDGE_2026-12-04.md`](docs/validation/S3_PUBLISHER_FONT_STAGING_BRIDGE_2026-12-04.md).
+
+C3's external language/CPHY resource optimization reports 322,838 bytes saved
+and approximately 88% application flash. S3 continues to compile its current
+translations and serialized Hypher tries. Do not project the C3 savings onto
+Pro or Classic. Implement the same resource formats/cache architecture with
+offline fallback, then compare separate exact-source Pro and Classic maps and
+BIN sizes before accepting any savings. No partition change is planned.
 
 ## 2026-12-03 — durable artifacts and cross-device continuation
 

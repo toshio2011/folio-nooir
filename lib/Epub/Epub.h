@@ -2,6 +2,7 @@
 
 #include <Print.h>
 
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -32,6 +33,7 @@ class Epub {
   std::unique_ptr<CssParser> cssParser;
   // CSS files
   std::vector<std::string> cssFiles;
+  bool cssFilesDiscovered = false;
 
   bool findContentOpfFile(std::string* contentOpfFile) const;
   bool parseContentOpf(BookMetadataCache::BookMetadata& bookMetadata, bool writeSpineEntries = true);
@@ -63,6 +65,8 @@ class Epub {
   const std::string& getAuthor() const;
   const std::string& getLanguage() const;
   const std::string& getDescription() const;
+  const std::vector<std::string>& getCssFiles() const { return cssFiles; }
+  bool ensureCssFilesDiscovered();
   std::string getCoverBmpPath(bool cropped = false) const;
   // Size of the source cover item, when metadata has identified one. Used by
   // lightweight shelf retrieval to avoid decoding pathological giant covers.
@@ -80,6 +84,7 @@ class Epub {
   // Extract an item to a file on SD. On failure the partial file is removed.
   bool extractItemToFile(const std::string& itemHref, const std::string& destPath) const;
   bool getItemSize(const std::string& itemHref, size_t* size) const;
+  bool getItemIntegrityInfo(const std::string& itemHref, size_t* size, uint32_t* crc32) const;
   BookMetadataCache::SpineEntry getSpineItem(int spineIndex) const;
   BookMetadataCache::TocEntry getTocItem(int tocIndex) const;
   int getSpineItemsCount() const;

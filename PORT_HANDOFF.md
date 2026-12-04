@@ -1735,6 +1735,16 @@ No physical firmware write, public release, stable merge, or deployment occurred
 
 The latest runtime observation was policy revision 2, current/enforced/unrestricted. `api.registry.platformio.org` and `api.registry.nm1.platformio.org` each returned HTTP 200 with TLS verify result 0. Network narrowing has not yet been proven safe: a fresh restricted-policy dependency/build plus QEMU/SDL2 setup is required before changing the reusable policy. Candidate domains to validate include the PlatformIO registries, PyPI package hosts, and GitHub clone/release/CDN hosts; do not treat this preliminary list as a tested complete allowlist.
 
+## 2026-12-04 — C3 publisher-font provider S3 bridge
+
+C3 provider checkpoint `408572556d5828678e6df1275b5fdf5ab07176d1` passed its owner-reported host regression, production firmware build and QEMU boot in Actions `47306568342`. S3 Actions `47309543254` passed host CTest, Classic static OTF/CFF rendering and native UI fallback coverage. From S3 source parent `a66084d72bbe0905a8fbf2faa783911c5143905e`, this continuation imports the C3 catalog, CSS `@font-face` discovery, ZIP CRC/resource adapter and exact provider tests. The new bridge stages a validated face under a private SD directory with an 8 MiB resource bound, 4 KiB chunks, readback CRC/signature verification and atomic promotion. `S3NativeFontSource` owns the open staged resource through FreeType rendering and removes it on release; startup removes only bounded private orphan files.
+
+The Reader now has an S3 publisher-font session that registers a selected family at the current scalable size, uses the existing selected Nooir/SD family as a missing-CJK fallback, and releases the runtime mapping and staged SD file on Reader exit. The shared family-ID field round-trips in S3 profile settings; this branch still needs the C3 per-book `ReaderPersonalizationStore` and shared selection UI. No competing parser, settings store or menu was added. Picco has not yet received this bridge; its owner should consume the same interface after coordination.
+
+Focused publisher provider/staging tests pass 31/31, including a real SDK TTF through the S3 random-access renderer; the settings serialization source contract passes 4/4. Firmware/QEMU acceptance and current-source BIN/ELF artifacts are pending the pinned Pro/Classic builds. Full results and limits: [`docs/validation/S3_PUBLISHER_FONT_STAGING_BRIDGE_2026-12-04.md`](docs/validation/S3_PUBLISHER_FONT_STAGING_BRIDGE_2026-12-04.md).
+
+C3's external language/CPHY resource work measured 322,838 bytes net saved and approximately 88% app flash on C3. S3 still embeds its current translations and serialized Hypher tries. Measure Pro and Classic separately after integrating the shared asset catalog, CPHY format, language cache and SD/PSRAM cache backend; preserve offline fallback and do not alter partitions. C3 results are not S3 size evidence.
+
 ### Preserved exact-checkpoint app-only pairs
 
 | Target | BIN bytes / SHA-256 | Matching ELF bytes / SHA-256 | Static memory |

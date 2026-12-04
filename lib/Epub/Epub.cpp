@@ -310,7 +310,19 @@ void Epub::discoverCssFilesFromZip() {
         cssFiles.push_back(std::string{filePath});
       })) {
     LOG_ERR("EBP", "Failed to enumerate ZIP file paths for CSS discovery");
+    return;
   }
+  cssFilesDiscovered = true;
+}
+
+bool Epub::ensureCssFilesDiscovered() {
+  if (cssFilesDiscovered) return true;
+  const auto* current = activeMetadata();
+  if (!current) return false;
+  BookMetadataCache::BookMetadata parsedMetadata = *current;
+  if (!parseContentOpf(parsedMetadata, /*writeSpineEntries=*/false)) return false;
+  discoverCssFilesFromZip();
+  return cssFilesDiscovered;
 }
 
 void Epub::parseCssFiles() const {
@@ -444,6 +456,7 @@ bool Epub::loadMetadataOnly() {
   tocNcxItem.clear();
   tocNavItem.clear();
   cssFiles.clear();
+  cssFilesDiscovered = false;
   contentBasePath.clear();
   setupCacheDir();
 
@@ -468,6 +481,8 @@ bool Epub::loadCachedMetadataOnly() {
   metadataOnly = {};
   metadataOnlyLoaded = false;
   cssParser.reset();
+  cssFiles.clear();
+  cssFilesDiscovered = false;
   bookMetadataCache.reset(new BookMetadataCache(cachePath));
   if (!bookMetadataCache->loadMetadataOnly() && !bookMetadataCache->load()) {
     bookMetadataCache.reset();
@@ -485,6 +500,8 @@ bool Epub::load(const bool buildIfMissing, const bool skipLoadingCss) {
 
   metadataOnly = {};
   metadataOnlyLoaded = false;
+  cssFiles.clear();
+  cssFilesDiscovered = false;
 
   // Initialize spine/TOC cache
   bookMetadataCache.reset(new BookMetadataCache(cachePath));
@@ -963,6 +980,17 @@ bool Epub::extractItemToFile(const std::string& itemHref, const std::string& des
 bool Epub::getItemSize(const std::string& itemHref, size_t* size) const {
   const std::string path = FsHelpers::normalisePath(itemHref);
   return ZipFile(filepath).getInflatedFileSize(path.c_str(), size);
+}
+
+bool Epub::getItemIntegrityInfo(const std::string& itemHref, size_t* size, uint32_t* crc32) const {
+  if (itemHref.empty() || !size || !crc32) return false;
+  const std::string path = FsHelpers::normalisePath(itemHref);
+  ZipFile zip(filepath);
+  ZipFile::FileStatSlim stat{};
+  if (!zip.getFileStat(path.c_str(), &stat)) return false;
+  *size = stat.uncompressedSize;
+  *crc32 = stat.crc32;
+  return true;
 }
 
 int Epub::getSpineItemsCount() const {

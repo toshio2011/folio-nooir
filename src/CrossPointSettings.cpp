@@ -261,6 +261,7 @@ void CrossPointSettings::toJson(JsonDocument& doc) const {
   }
   // Font family — uses dynamic getter/setter in SettingsList so the generic loop skips it.
   doc["fontFamily"] = fontFamily;
+  if (epubPublisherFontFamilyId != 0) doc["epubPublisherFontFamilyId"] = epubPublisherFontFamilyId;
   // SD card font family name — not in SettingsList, save manually
   if (sdFontFamilyName[0] != '\0') {
     doc["sdFontFamilyName"] = sdFontFamilyName;
@@ -675,6 +676,17 @@ bool CrossPointSettings::fromJsonForProfile(JsonVariantConst doc, const bool pre
   // Keep the legacy Noto Sans enum value in storage so rollback to older
   // firmware can restore the user's original preference.
   fontFamily = clamp(storedFontFamily, FONT_FAMILY_COUNT, NOTOSERIF);
+  const JsonVariantConst publisherFontValue = doc["epubPublisherFontFamilyId"];
+  if (!publisherFontValue.isUnbound()) {
+    if (publisherFontValue.is<uint64_t>()) {
+      epubPublisherFontFamilyId = publisherFontValue.as<uint64_t>();
+    } else {
+      epubPublisherFontFamilyId = 0;
+      needsResave = true;
+    }
+  } else if (!preserveMissingManualFields) {
+    epubPublisherFontFamilyId = 0;
+  }
   // SD card/interface font family names — not in SettingsList, load manually.
   // Older schema-1 profiles may omit these fields; keep the current selection
   // in that compatibility case.  Current RC1-shaped profiles retain the
