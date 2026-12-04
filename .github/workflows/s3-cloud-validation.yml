@@ -14,6 +14,77 @@ env:
   XDG_CACHE_HOME: ${{ github.workspace }}/.cloud/qemu/xdg-cache
 
 jobs:
+  firmware:
+    name: ${{ matrix.label }} experimental firmware build
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: X4 Pro
+            environment: nooir167_x4pro_ble_exp
+          - label: X4 Classic
+            environment: nooir167_x4classic_ble_exp
+    env:
+      NOOIR_DISABLE_FIRMWARE_FLASHING: "1"
+      NOOIR_EXPERIMENTAL_DEVICE_BUILD: "1"
+      PLATFORMIO_CORE_DIR: ${{ github.workspace }}/.cloud/platformio-home
+      XDG_CACHE_HOME: ${{ github.workspace }}/.cloud/xdg-cache
+      XDG_CONFIG_HOME: ${{ github.workspace }}/.cloud/xdg-config
+      XDG_DATA_HOME: ${{ github.workspace }}/.cloud/xdg-data
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12.14'
+
+      - name: Install pinned build tools
+        run: |
+          python -m pip install --disable-pip-version-check pioarduino==6.2.0.post1 semantic-version==2.10.0 Pillow==13.0.0
+          python -m pip check
+          python -c 'import platformio, semantic_version; assert platformio.__version__ == "6.2.0.post1"; assert semantic_version.__version__ == "2.10.0"'
+
+      - name: Create isolated build and XDG state
+        run: |
+          mkdir -p "$PLATFORMIO_CORE_DIR" "$XDG_CACHE_HOME" "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" .cloud/tmp .cloud/evidence/firmware
+          echo "TMPDIR=$GITHUB_WORKSPACE/.cloud/tmp" >> "$GITHUB_ENV"
+          echo "TMP=$GITHUB_WORKSPACE/.cloud/tmp" >> "$GITHUB_ENV"
+          echo "TEMP=$GITHUB_WORKSPACE/.cloud/tmp" >> "$GITHUB_ENV"
+          python scripts/qemu_xdg.py --github-env "$GITHUB_ENV"
+
+      - name: Resolve pinned PlatformIO dependencies
+        run: |
+          set -o pipefail
+          python -m platformio pkg install --environment "${{ matrix.environment }}" 2>&1 | tee .cloud/evidence/firmware/dependencies.log
+
+      - name: Compile app-only firmware
+        run: |
+          set -o pipefail
+          python -m platformio run --environment "${{ matrix.environment }}" --jobs 2 2>&1 | tee .cloud/evidence/firmware/build.log
+          mkdir -p ".cloud/evidence/firmware/${{ matrix.environment }}"
+          cp ".pio/build/${{ matrix.environment }}/firmware.bin" ".cloud/evidence/firmware/${{ matrix.environment }}/firmware.bin"
+          cp ".pio/build/${{ matrix.environment }}/firmware.elf" ".cloud/evidence/firmware/${{ matrix.environment }}/firmware.elf"
+          cp ".pio/build/${{ matrix.environment }}/firmware.map" ".cloud/evidence/firmware/${{ matrix.environment }}/firmware.map"
+          grep -E '^RAM:|^Flash:' .cloud/evidence/firmware/build.log > ".cloud/evidence/firmware/${{ matrix.environment }}/memory-report.txt"
+          sha256sum ".cloud/evidence/firmware/${{ matrix.environment }}"/firmware.{bin,elf,map} > ".cloud/evidence/firmware/${{ matrix.environment }}/SHA256SUMS.txt"
+          printf 'source_commit=%s\nbase_sdk=%s\ns3_sdk=%s\npython=%s\npioarduino=6.2.0.post1\nsemantic-version=2.10.0\nenvironment=%s\n' \
+            "$GITHUB_SHA" "$(git -C freeink-sdk rev-parse HEAD)" "$(git -C freeink-sdk-s3 rev-parse HEAD)" \
+            "$(python --version 2>&1)" "${{ matrix.environment }}" > ".cloud/evidence/firmware/${{ matrix.environment }}/SOURCE.txt"
+
+      - name: Preserve build evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: s3-firmware-${{ matrix.environment }}-${{ github.sha }}
+          include-hidden-files: true
+          path: |
+            .cloud/evidence/firmware/**
+          if-no-files-found: warn
+          retention-days: 90
+
   ctest:
     name: S3 applicable host CTest suite
     runs-on: ubuntu-24.04
