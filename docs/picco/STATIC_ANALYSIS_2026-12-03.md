@@ -2,9 +2,9 @@
 
 ## Scope and result
 
-The latest fresh generic scan, run `47225543995` at source `e6126b712a1b7cdc1df1d8deda34d9f3ca89bc8a`, reports 705 cppcheck diagnostic events: 1 high, 3 medium, and 701 low. The total and high/medium findings match the prior scans. No cppcheck finding is on a Picco-owned added logic line. The scan remains strict and fails on low, medium, and high findings.
+The latest fresh generic scan, run `47233964119` at source `db66287840aeceec955742d924ec4025e97b09af`, reports 705 cppcheck diagnostic events: 1 high, 3 medium, and 701 low. The total and high/medium findings match the prior scans. No cppcheck finding is on a Picco-owned added logic line. The scan remains strict and fails on low, medium, and high findings.
 
-The clang-format-21 check formats the complete C++ tree before checking the diff. The latest run `47225543995` still fails on broad shared-tree differences; the earlier quantified scan `47222436927` produced diffs in 330 files across 1,823 hunks. These are existing shared-branch differences, not a reason to reformat hundreds of unrelated files in the Picco continuation. The two formatting differences introduced by the Picco changes (`HalFrontlight.cpp` log call and the frontlight setting initializer in `SettingsList.h`) were adjusted; the current changed lines in those blocks no longer produce formatter changes. The remaining full-tree check failure needs shared-source owner coordination.
+The clang-format-21 check formats the complete C++ tree before checking the diff. The latest run `47233964119` still fails on broad shared-tree differences; the earlier quantified scan `47222436927` produced diffs in 330 files across 1,823 hunks. These are existing shared-branch differences, not a reason to reformat hundreds of unrelated files in the Picco continuation. The two formatting differences introduced by the Picco changes (`HalFrontlight.cpp` log call and the frontlight setting initializer in `SettingsList.h`) were adjusted; the current changed lines in those blocks no longer produce formatter changes. The remaining full-tree check failure needs shared-source owner coordination.
 
 ## Classification
 
