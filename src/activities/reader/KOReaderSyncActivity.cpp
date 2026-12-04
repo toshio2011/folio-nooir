@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 7635)
-Total output lines: 764
-
 #include "KOReaderSyncActivity.h"
 
 #include <GfxRenderer.h>
@@ -358,7 +355,74 @@ void KOReaderSyncActivity::performSync() {
   if (smartSyncEnabled() && !pageBasedDocument) {
     static constexpr float SAME_PROGRESS_EPSILON = 0.001f;  // 0.1 percentage points
     const float delta = localProgress.percentage - remoteProgress.percentage;
-    LOG_DBG("KOSync", "Smart decision: doc=%s local=%.6f remote=%.6f delta=%.6f re…635 tokens truncated…_STORE.getSendMetadata()) {
+    LOG_DBG("KOSync", "Smart decision: doc=%s local=%.6f remote=%.6f delta=%.6f remoteXpath=%s mapped=%d/%d",
+            documentHash.c_str(), localProgress.percentage, remoteProgress.percentage, delta,
+            remoteProgress.progress.c_str(), remotePosition.spineIndex, remotePosition.pageNumber);
+    if (std::fabs(delta) <= SAME_PROGRESS_EPSILON) {
+      completeAlreadySynced();
+      return;
+    }
+
+    if (delta > 0) {
+      // Alternate hashes are only probes for newer remote state. Keep uploads
+      // on the user's configured matching method so its primary record heals.
+      documentHash = primaryHash;
+      performUpload();
+      return;
+    }
+
+    saveProgressAndReturn(remotePosition.spineIndex, remotePosition.pageNumber);
+    return;
+  }
+
+  // localProgress was pre-computed in EpubReaderActivity before the Epub was released.
+  {
+    RenderLock lock(*this);
+    state = SHOWING_RESULT;
+
+    // Default to the option that corresponds to the furthest progress
+    if (localProgress.percentage > remoteProgress.percentage) {
+      selectedOption = 1;  // Upload local progress
+    } else {
+      selectedOption = 0;  // Apply remote progress
+    }
+  }
+  requestUpdate(true);
+}
+
+void KOReaderSyncActivity::performUpload() {
+  {
+    RenderLock lock(*this);
+    state = UPLOADING;
+    statusMessage = tr(STR_UPLOAD_PROGRESS);
+  }
+  requestUpdateAndWait();
+
+  // localProgress was pre-computed in EpubReaderActivity before the Epub was released.
+  KOReaderProgress progress;
+  progress.document = documentHash;
+  progress.progress = localProgress.xpath;
+  progress.percentage = localProgress.percentage;
+
+  // Rich CrossPoint position for crosspoint-sync servers. Generic KOReader
+  // servers receive the standard fields only, keeping their payload strictly
+  // protocol-compatible.
+  if (!pageBasedDocument && KOREADER_STORE.usesCrossPointSyncServer()) {
+    KOReaderRichPosition pos;
+    const float pct = localProgress.percentage < 0.0f   ? 0.0f
+                      : localProgress.percentage > 1.0f ? 1.0f
+                                                        : localProgress.percentage;
+    pos.pctQ = static_cast<uint32_t>(pct * 1000000.0f + 0.5f);
+    pos.spineIndex = static_cast<uint16_t>(currentSpineIndex);
+    pos.pageNumber = static_cast<uint16_t>(currentPage);
+    pos.totalPages = static_cast<uint16_t>(totalPagesInSpine > 0 ? totalPagesInSpine : 1);
+    pos.paragraphIndex = currentParagraphIndex;
+    pos.xpath = localProgress.xpath;
+    progress.position = std::move(pos);
+  }
+
+  // Optionally include document metadata (KOReader PR #15306)
+  if (!pageBasedDocument && KOREADER_STORE.getSendMetadata()) {
     // The Epub is released before the sync network calls and is only reloaded on the
     // remote-progress path (performSync). When uploading from NO_REMOTE_PROGRESS the
     // Epub is still null, so reload it here and guard the title/author reads to avoid
