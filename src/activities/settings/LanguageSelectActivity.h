@@ -30,7 +30,7 @@ class LanguageSelectActivity final : public Activity {
   void removeSelectedPack();
   void onBack() { finish(); }
   ButtonNavigator buttonNavigator;
-  I18n::Catalog catalog;
+  I18n::Catalog catalog{};
   I18n::Option selectedPack{};
   OptionPopup popup_;
   PendingAction pendingAction_ = PendingAction::None;
