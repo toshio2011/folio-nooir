@@ -118,6 +118,28 @@ jobs:
           card = Path(".cloud/picco-qemu/seed-card/.crosspoint")
           card.mkdir(parents=True, exist_ok=True)
           (card / "settings.json").write_text('{"sleepTimeoutMinutes":31}\n', encoding="utf-8")
+          import zipfile
+          epub = Path(".cloud/picco-qemu/001-archive.epub")
+          container = """<?xml version="1.0" encoding="UTF-8"?>
+          <container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="EPUB/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>"""
+          package = """<?xml version="1.0" encoding="UTF-8"?>
+          <package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid" xml:lang="en"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="bookid">urn:uuid:picco-qemu-multipage</dc:identifier><dc:title>Picco QEMU Multipage</dc:title><dc:language>en</dc:language></metadata><manifest><item id="chapter" href="chapter.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="chapter"/></spine></package>"""
+          body = "".join(
+              f"<p>Page fixture paragraph {i}. The quick brown fox walks across a quiet library while each line gives the reader enough text to turn several distinct pages. "
+              + ("A reader test needs reliable content beyond its opening screen. " * 8)
+              + "</p>"
+              for i in range(1200)
+          )
+          chapter = '<?xml version="1.0" encoding="UTF-8"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>Picco QEMU Multipage</title></head><body><h1>Multipage Reader Fixture</h1>' + body + '</body></html>'
+          with zipfile.ZipFile(epub, "w") as archive:
+              archive.writestr("mimetype", "application/epub+zip", compress_type=zipfile.ZIP_STORED)
+              archive.writestr("META-INF/container.xml", container)
+              archive.writestr("EPUB/content.opf", package)
+              archive.writestr("EPUB/chapter.xhtml", chapter)
+          with zipfile.ZipFile(epub) as archive:
+              if archive.read("mimetype") != b"application/epub+zip" or len(archive.read("EPUB/chapter.xhtml")) < 500000:
+                  raise SystemExit("multipage EPUB fixture did not validate")
+          
           PY
           cat > picco-qemu-stress.txt <<'SCRIPT'
           wait:5
@@ -131,10 +153,12 @@ jobs:
           wait:4
           heap:epub-entered
           press:down
-          wait:4
+          wait-log:Page render
+          wait:2
           shot:epub-button-{i}
           touch:420,400:500
-          wait:4
+          wait-log:Page render
+          wait:2
           shot:epub-touch-{i}
           heap:epub-after-turn-{i}
           swipe:240,760,240,360:500
@@ -229,7 +253,7 @@ jobs:
           "$RUNNER_TEMP/qemu/bin/eink-qemu" run "$build" --machine picco --partitions partitions_picco.csv \
             --sd-size 2050 --sleep off --rtc 2026-12-04T09:00:00 --timeout 90 \
             --script picco-qemu-stress.txt --out .cloud/picco-qemu/run \
-            --put tools/simulator-launchers/seed-books/001-archive.epub \
+            --put .cloud/picco-qemu/001-archive.epub \
             --put .cloud/picco-qemu/500-original-manga-64p.xtc \
             --put tools/simulator-launchers/seed-books/501-original-manga-high-quality.xtch \
             --put tools/simulator-launchers/seed-books/502-original-manga.cbz \
