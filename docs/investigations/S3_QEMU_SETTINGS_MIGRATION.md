@@ -30,8 +30,7 @@ The persistence runner now creates its disposable legacy fixture under `.cloud/q
 
 ## Remaining investigation gates
 
-1. Drive a Reader menu setting/font-size change through the Pro touch UI, then verify settings bytes and rendering survive guest cold restart. A script attempt using the top-edge swipe did not enter `EpubReaderMenu`; no firmware behavior was changed.
-2. Keep host CTest interruption and atomic-replace evidence distinct from emulator guest recovery. Physical card fault/power-loss behavior remains unvalidated.
+The earlier Reader menu/UI setting gate was completed on current Pro source on 2026-12-03; the later native-family case is recorded below. Keep host CTest interruption and atomic-replace evidence distinct from emulator guest recovery. Physical card fault/power-loss behavior remains unvalidated.
 
 QEMU observations are not physical storage validation; `flash_performed=false`.
 
@@ -48,3 +47,9 @@ C3 published exact shared fix `435787a8f2a4e5bdad8c532a71ecb29bc21ab2b5`; S3 int
 Host regression additions cover current and legacy values on touch and non-touch profiles, preservation of hidden fields, required-field rejection, temp readback verification, atomic promotion, backup recovery, interrupted-write preservation and repeated boot/restart reads. C3 reports 866/866 host checks before publication. S3 Actions run `47035220774` passed the corrected full regression 732/732 and Classic SDL2 five-format Reader lifecycle. The earlier 731/732 result exposed a CMake Python-interpreter registration issue, which is fixed by explicit interpreter discovery.
 
 The previous `EROFS` statement is superseded by the 2026-12-03 result above. No physical storage validation or device flashing is claimed.
+
+## Current-source typography persistence — 2026-12-04
+
+The Pro image built from `3faf4da184ea234276bcb5a8136676b8e16daa16` passed the 14→16 pt UI reflow case and OpenDyslexic OTF/CFF → DejaVuSans TTF → OpenDyslexic OTF/CFF family changes. Both font selections passed temp validation/readback and atomic primary promotion. The cold guest restart restored OpenDyslexic, 16 pt and spine/page 1/1; page-body SHA-256 matched before/after restart. The two stale section-cache entries observed after family changes were invalidated, removed and rebuilt. Exact logs and hashes are in `docs/validation/S3_CURRENT_SOURCE_FONT_PERSISTENCE_2026-12-04.md` and the private LFS checkpoint.
+
+This resolves the current-source settings persistence gate. The old `2756113f` failure remains accurate for that candidate and is not used as a current-source regression result. The tests recover from resulting interrupted/corrupt filesystem states; they do not cut power during every write phase or establish physical card behavior.
