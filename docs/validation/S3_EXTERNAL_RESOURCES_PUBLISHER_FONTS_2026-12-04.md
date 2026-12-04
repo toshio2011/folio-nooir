@@ -46,4 +46,4 @@ GitHub Actions run `47354386390` produced the pair and maps stored in the privat
 - Pro BIN `b7f158eb2bc89d0cde22a5f8ab849572febcb7c4e8bb04cc102e79cbbd7a2e51`; ELF `717db389fb69feb1e6e8d4cedb71777b519bbd36d732dc83c31fb15f6f27619f`; map `680324f2886ecfc4dc6b4f47480ecdcffbf771dbad8fe0e6c08b665c9ea9de79`.
 - Classic BIN `36833195f201bf7ea49544a0d069917a790e8e05971eeabb00b4670e3ea61284`; ELF `654db63c629d2548ef8998341e7ef882bf265fbcf8d8ff1d9456ce2aa0fac53b`; map `1f64a254cf450087220215997a2d46a91ebf0087a3fe03534cde4e18a7c2a8eb`.
 
-The archive index record below will include the bundle hash, LFS retrieval commit and fresh-clone verification result.
+The private checkpoint and CFF visual supplement paths, checksums, payload commits and fresh-clone recovery results are recorded in [`S3_ARTIFACT_ARCHIVE.md`](../S3_ARTIFACT_ARCHIVE.md).
