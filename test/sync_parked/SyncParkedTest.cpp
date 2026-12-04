@@ -141,17 +141,17 @@ TEST_F(SyncParkedTest, EvictsTheOldestWhenFull) {
     ASSERT_TRUE(SyncParked::park(parked));
   }
   EXPECT_EQ(usedSlots(), SyncParked::MAX_ENTRIES);
-  // Re-parking a known document replaces it and evicts nothing.
-  auto again = change('a', 50);
-  again.document = idFor(5);
-  ASSERT_TRUE(SyncParked::park(again));
+  // An older replay cannot replace a newer position or change the eviction order.
+  auto replay = change('a', 50);
+  replay.document = idFor(5);
+  ASSERT_TRUE(SyncParked::park(replay));
   auto extra = change('f', 200);
   ASSERT_TRUE(SyncParked::park(extra));
   EXPECT_EQ(Storage.bytes(SyncParked::PATH)->size(), SyncParked::MAX_ENTRIES * 384);
   SyncParked::Entry entry;
-  EXPECT_FALSE(SyncParked::find(idFor(5), entry));  // timestamp 50 was the oldest
+  EXPECT_TRUE(SyncParked::find(idFor(5), entry));
   EXPECT_TRUE(SyncParked::find(hex('f'), entry));
-  EXPECT_TRUE(SyncParked::find(idFor(0), entry));
+  EXPECT_FALSE(SyncParked::find(idFor(0), entry));  // oldest stored position (timestamp 100) was evicted
 }
 
 TEST_F(SyncParkedTest, FeedParkingRefusesToEvictWhenFull) {
