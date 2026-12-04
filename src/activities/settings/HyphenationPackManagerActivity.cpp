@@ -61,17 +61,34 @@ void HyphenationPackManagerActivity::rebuildCatalog() {
       std::snprintf(row.label, sizeof(row.label), "%s (%s): %s", name, code, status);
   };
 
+  HyphenationPackStore::LocalPack local[MAX_LOCAL_PACKS] = {};
+  const size_t count = HyphenationPackStore::listLocalPacks(local, MAX_LOCAL_PACKS);
+
   const auto languages = getLanguageEntries();
   for (size_t i = 0; i < languages.size && catalog_->count < MAX_ROWS; ++i) {
     const auto& entry = languages.data[i];
-    if (entry.hyphenator) append(entry.primaryTag, tr(STR_HYPHENATION_BUILT_IN), true, true, false);
+    if (entry.hyphenator) {
+      append(entry.primaryTag, tr(STR_HYPHENATION_BUILT_IN), true, true, false);
+      continue;
+    }
+    const auto found = std::find_if(local, local + count,
+                                    [&entry](const HyphenationPackStore::LocalPack& pack) {
+                                      return !std::strcmp(pack.code, entry.primaryTag);
+                                    });
+    const bool installed = found != local + count && found->installed;
+    const bool hasSource = found != local + count && found->hasSource;
+    const char* status = installed ? tr(STR_INSTALLED)
+                          : hasSource ? tr(STR_HYPHENATION_INSTALL_FROM_SD)
+                                      : tr(STR_HYPHENATION_RESOURCE_NOT_INSTALLED);
+    append(entry.primaryTag, status, false, installed, hasSource);
   }
 
-  HyphenationPackStore::LocalPack local[MAX_LOCAL_PACKS] = {};
-  const size_t count = HyphenationPackStore::listLocalPacks(local, MAX_LOCAL_PACKS);
   for (size_t i = 0; i < count && catalog_->count < MAX_ROWS; ++i) {
     const auto* known = findLanguageEntry(local[i].code);
-    if (known && known->hyphenator) continue;
+    const bool alreadyListed = std::any_of(languages.begin(), languages.end(), [&local, i](const auto& entry) {
+      return !std::strcmp(entry.primaryTag, local[i].code);
+    });
+    if (alreadyListed || (known && known->hyphenator)) continue;
     const bool duplicate = std::any_of(catalog_->rows, catalog_->rows + catalog_->count,
                                        [&local, i](const Row& row) { return !std::strcmp(row.code, local[i].code); });
     if (duplicate) continue;
@@ -91,7 +108,7 @@ void HyphenationPackManagerActivity::selectRow() {
   if (!row || row->builtIn) return;
   if (!row->installed) {
     if (row->hasSource) apply(false);
-    else showError();
+    else showMissingPack();
     return;
   }
 
@@ -142,6 +159,13 @@ void HyphenationPackManagerActivity::apply(const bool remove) {
 void HyphenationPackManagerActivity::showError() {
   const StrId options[] = {StrId::STR_CONFIRM};
   popup_.show(StrId::STR_UPDATE_FAILED, options, 1, 0, [this](int) { pending_ = Pending::List; });
+  requestUpdate();
+}
+
+void HyphenationPackManagerActivity::showMissingPack() {
+  const StrId options[] = {StrId::STR_CONFIRM};
+  popup_.show(StrId::STR_HYPHENATION_PACK_REQUIRED, options, 1, 0,
+              [this](int) { pending_ = Pending::List; });
   requestUpdate();
 }
 

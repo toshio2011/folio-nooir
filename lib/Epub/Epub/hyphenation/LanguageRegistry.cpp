@@ -5,40 +5,22 @@
 #include <cstring>
 
 #include "HyphenationCommon.h"
-#include "generated/hyph-de.trie.h"
 #include "generated/hyph-en.trie.h"
-#include "generated/hyph-es.trie.h"
-#include "generated/hyph-fi.trie.h"
-#include "generated/hyph-fr.trie.h"
-#include "generated/hyph-it.trie.h"
-#include "generated/hyph-pl.trie.h"
-#include "generated/hyph-ru.trie.h"
-#include "generated/hyph-sv.trie.h"
-#include "generated/hyph-uk.trie.h"
 
 namespace {
 LanguageHyphenator englishHyphenator(en_patterns, isLatinLetter, toLowerLatin, 3, 3);
-LanguageHyphenator frenchHyphenator(fr_patterns, isLatinLetter, toLowerLatin);
-LanguageHyphenator germanHyphenator(de_patterns, isLatinLetter, toLowerLatin);
-LanguageHyphenator russianHyphenator(ru_patterns, isCyrillicLetter, toLowerCyrillic);
-LanguageHyphenator spanishHyphenator(es_patterns, isLatinLetter, toLowerLatin);
-LanguageHyphenator italianHyphenator(it_patterns, isLatinLetter, toLowerLatin);
-LanguageHyphenator swedishHyphenator(sv_patterns, isLatinLetter, toLowerLatin);
-LanguageHyphenator ukrainianHyphenator(uk_patterns, isCyrillicLetter, toLowerCyrillic);
-LanguageHyphenator polishHyphenator(pl_patterns, isLatinLetter, toLowerLatin);
-LanguageHyphenator finnishHyphenator(fi_patterns, isLatinLetter, toLowerLatin);
 using EntryArray = std::array<LanguageEntry, 10>;
 const EntryArray& entries() {
   static const EntryArray values = {{{"english", "en", &englishHyphenator},
-                                      {"french", "fr", &frenchHyphenator},
-                                      {"german", "de", &germanHyphenator},
-                                      {"russian", "ru", &russianHyphenator},
-                                      {"spanish", "es", &spanishHyphenator},
-                                      {"italian", "it", &italianHyphenator},
-                                      {"polish", "pl", &polishHyphenator},
-                                      {"swedish", "sv", &swedishHyphenator},
-                                      {"ukrainian", "uk", &ukrainianHyphenator},
-                                      {"finnish", "fi", &finnishHyphenator}}};
+                                      {"french", "fr", nullptr},
+                                      {"german", "de", nullptr},
+                                      {"russian", "ru", nullptr},
+                                      {"spanish", "es", nullptr},
+                                      {"italian", "it", nullptr},
+                                      {"polish", "pl", nullptr},
+                                      {"swedish", "sv", nullptr},
+                                      {"ukrainian", "uk", nullptr},
+                                      {"finnish", "fi", nullptr}}};
   return values;
 }
 const LanguageEntry portugueseEntry{"portuguese", "pt", nullptr};

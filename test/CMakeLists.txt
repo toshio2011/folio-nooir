@@ -53,6 +53,40 @@ if(NOT I18N_GENERATOR_RESULT EQUAL 0)
     "Could not generate host i18n headers: ${I18N_GENERATOR_ERROR}${I18N_GENERATOR_OUTPUT}")
 endif()
 
+# Generate the same offline packs that the Reader's local manager consumes.
+# Keep them in the build tree so tests never add release assets to the source.
+set(HYPHENATION_PACKS_DIR "${CMAKE_BINARY_DIR}/generated/hyphenation")
+execute_process(
+  COMMAND "${Python3_EXECUTABLE}" "${REPO_ROOT}/scripts/package_hyphenation.py"
+          --output-dir "${HYPHENATION_PACKS_DIR}" --version "host-test"
+  WORKING_DIRECTORY "${REPO_ROOT}"
+  RESULT_VARIABLE HYPHENATION_PACKAGER_RESULT
+  OUTPUT_VARIABLE HYPHENATION_PACKAGER_OUTPUT
+  ERROR_VARIABLE HYPHENATION_PACKAGER_ERROR
+)
+if(NOT HYPHENATION_PACKAGER_RESULT EQUAL 0)
+  message(FATAL_ERROR
+    "Could not generate host hyphenation packs: ${HYPHENATION_PACKAGER_ERROR}${HYPHENATION_PACKAGER_OUTPUT}")
+endif()
+
+# Generate actual SD language resources for the production C++ LanguageCache
+# validator.  These are build-tree fixtures and are never installed in source.
+set(LANGUAGE_PACKS_DIR "${CMAKE_BINARY_DIR}/generated/languages")
+execute_process(
+  COMMAND "${Python3_EXECUTABLE}" "${REPO_ROOT}/scripts/package_languages.py"
+          --version "host-test"
+          --output "${CMAKE_BINARY_DIR}/generated/language-packs.zip"
+          --pack-dir "${LANGUAGE_PACKS_DIR}"
+  WORKING_DIRECTORY "${REPO_ROOT}"
+  RESULT_VARIABLE LANGUAGE_PACKAGER_RESULT
+  OUTPUT_VARIABLE LANGUAGE_PACKAGER_OUTPUT
+  ERROR_VARIABLE LANGUAGE_PACKAGER_ERROR
+)
+if(NOT LANGUAGE_PACKAGER_RESULT EQUAL 0)
+  message(FATAL_ERROR
+    "Could not generate host language packs: ${LANGUAGE_PACKAGER_ERROR}${LANGUAGE_PACKAGER_OUTPUT}")
+endif()
+
 add_library(crosspoint_test_common INTERFACE)
 target_include_directories(crosspoint_test_common INTERFACE
   ${REPO_ROOT}
@@ -77,6 +111,8 @@ add_subdirectory(streaming_json_parser)
 add_subdirectory(release_json_parser)
 add_subdirectory(differential_rounding)
 add_subdirectory(hyphenation_eval)
+add_test(NAME NooirResourcePackGenerationTest
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/resource_packs/package_test.py" "${REPO_ROOT}")
 add_subdirectory(utf8_compose)
 add_subdirectory(opds_filename)
 add_subdirectory(opds_torture)
@@ -162,6 +198,14 @@ target_include_directories(HyphenationPackCoreTest PRIVATE
 target_compile_features(HyphenationPackCoreTest PRIVATE cxx_std_20)
 target_compile_options(HyphenationPackCoreTest PRIVATE -Wall -Wextra -Werror -UNDEBUG)
 add_test(NAME HyphenationPackCoreTest COMMAND HyphenationPackCoreTest)
+set(HYPHENATION_GENERATED_PACKS)
+foreach(code IN ITEMS de es fi fr it pl ru sv uk)
+  list(APPEND HYPHENATION_GENERATED_PACKS "${HYPHENATION_PACKS_DIR}/hyph-${code}.cphyph")
+endforeach()
+# Exercise real generated payloads through the same CPHY validator, two-bank
+# installer, C3 tail reservation and cache-capacity checks as production.
+add_test(NAME HyphenationGeneratedPackValidationTest
+  COMMAND HyphenationPackCoreTest --combined-sd-packs ${HYPHENATION_GENERATED_PACKS})
 
 add_executable(LanguageCacheCoreTest
   language_cache/LanguageCacheTest.cpp
@@ -172,3 +216,17 @@ target_include_directories(LanguageCacheCoreTest PRIVATE
 target_compile_features(LanguageCacheCoreTest PRIVATE cxx_std_20)
 target_compile_options(LanguageCacheCoreTest PRIVATE -Wall -Wextra -Werror)
 add_test(NAME LanguageCacheCoreTest COMMAND LanguageCacheCoreTest)
+
+add_executable(LanguagePackValidationTest
+  language_cache/LanguagePackValidationTest.cpp
+  ${REPO_ROOT}/lib/LanguageCache/LanguageCache.cpp
+  ${I18N_GENERATED_DIR}/I18nStrings.cpp)
+target_include_directories(LanguagePackValidationTest PRIVATE
+  ${REPO_ROOT}/lib/LanguageCache
+  ${REPO_ROOT}/lib/Memory
+  ${I18N_GENERATED_DIR})
+target_compile_features(LanguagePackValidationTest PRIVATE cxx_std_20)
+target_compile_options(LanguagePackValidationTest PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+target_compile_definitions(LanguagePackValidationTest PRIVATE
+  NOOIR_LANGUAGE_PACK_DIR="${LANGUAGE_PACKS_DIR}")
+add_test(NAME LanguagePackValidationTest COMMAND LanguagePackValidationTest)

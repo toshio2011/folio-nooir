@@ -472,6 +472,35 @@ int main(int argc, char** argv) {
     return 0;
   }
 
+  if (argc > 1 && std::strcmp(argv[1], "--combined-sd-packs") == 0) {
+    const auto local = [](const char* code, uint8_t prefix, uint8_t suffix) {
+      return code && code[0] >= 'a' && code[0] <= 'z' && code[1] >= 'a' && code[1] <= 'z' && !code[2] &&
+             std::strcmp(code, "en") && prefix == 2 && suffix == 2;
+    };
+    Device device;
+    Store store;
+    constexpr size_t C3_RESERVED_TAIL = 384 * 1024;
+    assert(store.begin(device.flash(), supported, local, C3_RESERVED_TAIL) == Result::Ok);
+    for (int i = 2; i < argc; ++i) {
+      std::ifstream stream(argv[i], std::ios::binary);
+      assert(stream);
+      std::vector<uint8_t> bytes((std::istreambuf_iterator<char>(stream)), {});
+      Entry entry;
+      assert(validate(input(bytes), local, entry) == Result::Ok);
+      assert(store.install(input(bytes)) == Result::Ok);
+      Store restarted;
+      assert(restarted.begin(device.flash(), supported, local, C3_RESERVED_TAIL) == Result::Ok);
+      store = restarted;
+      assert(store.count() == static_cast<size_t>(i - 1));
+      device.checkUi();
+    }
+    assert(store.count() == static_cast<size_t>(argc - 2));
+    assert(store.usedBytes() < CAPACITY / 2 - C3_RESERVED_TAIL);
+    device.checkUi();
+    std::puts("All nine non-English CPHY packs fit together in the bounded C3 resource bank");
+    return 0;
+  }
+
   // Exercise release-generated real dictionaries through the production loader.
   Device device;
   for (int i = 1; i < argc; ++i) {

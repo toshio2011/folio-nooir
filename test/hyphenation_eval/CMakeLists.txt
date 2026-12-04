@@ -4,6 +4,8 @@ add_executable(HyphenationEvaluationTest
   ${REPO_ROOT}/lib/Epub/Epub/hyphenation/LanguageRegistry.cpp
   ${REPO_ROOT}/lib/Epub/Epub/hyphenation/LiangHyphenation.cpp
   ${REPO_ROOT}/lib/Epub/Epub/hyphenation/HyphenationCommon.cpp
+  ${REPO_ROOT}/lib/HyphenationPack/HyphenationPack.cpp
+  ${REPO_ROOT}/lib/HyphenationPack/Crc32.cpp
   ${REPO_ROOT}/lib/Utf8/Utf8.cpp
 )
 
@@ -14,7 +16,10 @@ target_include_directories(HyphenationEvaluationTest PRIVATE
 
 target_compile_definitions(HyphenationEvaluationTest PRIVATE
   HYPHENATION_RESOURCES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/resources"
+  HYPHENATION_PACKS_DIR="${HYPHENATION_PACKS_DIR}"
 )
+target_include_directories(HyphenationEvaluationTest PRIVATE ${REPO_ROOT}/lib/HyphenationPack ${REPO_ROOT}/lib/Memory)
+target_compile_options(HyphenationEvaluationTest PRIVATE -Wall -Wextra -Werror -UNDEBUG)
 
 target_link_libraries(HyphenationEvaluationTest PRIVATE
   crosspoint_test_common

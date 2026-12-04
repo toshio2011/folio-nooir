@@ -2,8 +2,13 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <array>
+#include <chrono>
+#include <cstdint>
+#include <cstring>
 #include <fstream>
 #include <iostream>
+#include <iterator>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -11,9 +16,13 @@
 #include "lib/Epub/Epub/hyphenation/HyphenationCommon.h"
 #include "lib/Epub/Epub/hyphenation/LanguageHyphenator.h"
 #include "lib/Epub/Epub/hyphenation/LanguageRegistry.h"
+#include "HyphenationPack.h"
 
 #ifndef HYPHENATION_RESOURCES_DIR
 #error "HYPHENATION_RESOURCES_DIR must be defined by the build system"
+#endif
+#ifndef HYPHENATION_PACKS_DIR
+#error "HYPHENATION_PACKS_DIR must be defined by the build system"
 #endif
 
 namespace {
@@ -33,6 +42,62 @@ struct EvaluationResult {
   double recall = 0.0;
   double f1Score = 0.0;
   double weightedScore = 0.0;
+};
+
+struct ExternalPackData {
+  const char* code = nullptr;
+  std::vector<uint8_t> bytes;
+  hyphenation_pack::Entry entry{};
+};
+
+constexpr std::array<const char*, 9> kExternalCodes = {"de", "es", "fi", "fr", "it", "pl", "ru", "sv", "uk"};
+std::array<ExternalPackData, kExternalCodes.size()> externalPacks{};
+
+bool readPack(void* context, size_t offset, void* output, size_t size) {
+  const auto& bytes = static_cast<ExternalPackData*>(context)->bytes;
+  if (offset > bytes.size() || size > bytes.size() - offset) return false;
+  std::memcpy(output, bytes.data() + offset, size);
+  return true;
+}
+
+bool supportsPack(const char* code, uint8_t prefix, uint8_t suffix) {
+  return prefix == 2 && suffix == 2 &&
+         std::any_of(kExternalCodes.begin(), kExternalCodes.end(),
+                     [code](const char* supported) { return std::strcmp(code, supported) == 0; });
+}
+
+bool externalLookup(const char* code, ExternalHyphenationPatterns& out) {
+  for (auto& pack : externalPacks) {
+    if (pack.code && std::strcmp(pack.code, code) == 0 && !pack.bytes.empty()) {
+      out.patterns = {pack.entry.rootOffset, pack.bytes.data() + hyphenation_pack::PACK_HEADER_SIZE, pack.entry.size};
+      out.identity = hyphenation_pack::identity(pack.entry);
+      return true;
+    }
+  }
+  return false;
+}
+
+class HyphenationEval : public ::testing::Test {
+ protected:
+  static void SetUpTestSuite() {
+    using hyphenation_pack::Result;
+    for (size_t i = 0; i < kExternalCodes.size(); ++i) {
+      auto& pack = externalPacks[i];
+      pack.code = kExternalCodes[i];
+      const std::string path = std::string(HYPHENATION_PACKS_DIR) + "/hyph-" + pack.code + ".cphyph";
+      std::ifstream file(path, std::ios::binary);
+      ASSERT_TRUE(file.is_open()) << "Missing generated resource pack " << path;
+      pack.bytes.assign(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
+      ASSERT_GE(pack.bytes.size(), hyphenation_pack::PACK_HEADER_SIZE) << path;
+      const auto result = hyphenation_pack::validate(
+          {&pack, pack.bytes.size(), readPack}, supportsPack, pack.entry);
+      ASSERT_EQ(result, Result::Ok) << pack.code << ": " << hyphenation_pack::resultName(result);
+      ASSERT_STREQ(pack.entry.code, pack.code);
+    }
+    setExternalHyphenationLookup(externalLookup);
+  }
+
+  static void TearDownTestSuite() { setExternalHyphenationLookup(nullptr); }
 };
 
 std::vector<size_t> expectedPositionsFromAnnotatedWord(const std::string& annotated) {
@@ -180,6 +245,7 @@ EvaluationResult evaluateWord(const TestCase& testCase, const std::vector<size_t
 // is at or above `minF1Percent`. Thresholds are set ~1pp below measured
 // baselines so unrelated tweaks don't fail CI but real regressions still trip.
 void runLanguageEval(const char* langName, const char* primaryTag, const char* resourceFile, double minF1Percent) {
+  const auto lookupStarted = std::chrono::steady_clock::now();
   const auto* hyphenator = getLanguageHyphenatorForPrimaryTag(primaryTag);
   ASSERT_NE(hyphenator, nullptr) << "No hyphenator registered for tag: " << primaryTag;
 
@@ -200,11 +266,14 @@ void runLanguageEval(const char* langName, const char* primaryTag, const char* r
   }
 
   double averageF1Percent = totalF1 / testCases.size() * 100.0;
+  const auto lookupElapsed = std::chrono::duration_cast<std::chrono::microseconds>(
+      std::chrono::steady_clock::now() - lookupStarted).count();
   ::testing::Test::RecordProperty("avg_f1_percent", std::to_string(averageF1Percent));
   ::testing::Test::RecordProperty("test_cases", std::to_string(testCases.size()));
+  ::testing::Test::RecordProperty("lookup_time_us", std::to_string(lookupElapsed));
 
   std::cout << langName << ": F1=" << averageF1Percent << "% (threshold " << minF1Percent << "%, " << testCases.size()
-            << " cases)\n";
+            << " cases), lookup=" << lookupElapsed << " us\n";
 
   if (averageF1Percent < minF1Percent) {
     std::sort(imperfect.begin(), imperfect.end(),
@@ -224,11 +293,37 @@ void runLanguageEval(const char* langName, const char* primaryTag, const char* r
 
 }  // namespace
 
-TEST(HyphenationEval, English) { runLanguageEval("english", "en", "english_hyphenation_tests.txt", 98.10); }
-TEST(HyphenationEval, French) { runLanguageEval("french", "fr", "french_hyphenation_tests.txt", 99.00); }
-TEST(HyphenationEval, German) { runLanguageEval("german", "de", "german_hyphenation_tests.txt", 96.73); }
-TEST(HyphenationEval, Russian) { runLanguageEval("russian", "ru", "russian_hyphenation_tests.txt", 96.22); }
-TEST(HyphenationEval, Spanish) { runLanguageEval("spanish", "es", "spanish_hyphenation_tests.txt", 98.02); }
-TEST(HyphenationEval, Italian) { runLanguageEval("italian", "it", "italian_hyphenation_tests.txt", 98.99); }
-TEST(HyphenationEval, Polish) { runLanguageEval("polish", "pl", "polish_hyphenation_tests.txt", 98.92); }
-TEST(HyphenationEval, Swedish) { runLanguageEval("swedish", "sv", "swedish_hyphenation_tests.txt", 94.01); }
+TEST_F(HyphenationEval, English) { runLanguageEval("english", "en", "english_hyphenation_tests.txt", 98.10); }
+TEST_F(HyphenationEval, French) { runLanguageEval("french", "fr", "french_hyphenation_tests.txt", 99.00); }
+TEST_F(HyphenationEval, German) { runLanguageEval("german", "de", "german_hyphenation_tests.txt", 96.73); }
+TEST_F(HyphenationEval, Russian) { runLanguageEval("russian", "ru", "russian_hyphenation_tests.txt", 96.22); }
+TEST_F(HyphenationEval, Spanish) { runLanguageEval("spanish", "es", "spanish_hyphenation_tests.txt", 98.02); }
+TEST_F(HyphenationEval, Italian) { runLanguageEval("italian", "it", "italian_hyphenation_tests.txt", 98.99); }
+TEST_F(HyphenationEval, Polish) { runLanguageEval("polish", "pl", "polish_hyphenation_tests.txt", 98.92); }
+TEST_F(HyphenationEval, Swedish) { runLanguageEval("swedish", "sv", "swedish_hyphenation_tests.txt", 94.01); }
+
+TEST_F(HyphenationEval, EveryExternalLanguageUsesValidatedPackData) {
+  for (const char* code : kExternalCodes) {
+    const auto* entry = findLanguageEntry(code);
+    ASSERT_NE(entry, nullptr) << code;
+    EXPECT_EQ(entry->hyphenator, nullptr) << code << " must stay external";
+    EXPECT_NE(getLanguageHyphenatorForPrimaryTag(code), nullptr) << code;
+    EXPECT_NE(getLanguagePatternIdentity(code), 0u) << code;
+  }
+  EXPECT_NE(getLanguageHyphenatorForPrimaryTag("en"), nullptr);
+}
+
+TEST_F(HyphenationEval, MissingAndCorruptPacksFailClosed) {
+  setExternalHyphenationLookup(nullptr);
+  EXPECT_EQ(getLanguageHyphenatorForPrimaryTag("de"), nullptr);
+  setExternalHyphenationLookup(externalLookup);
+  EXPECT_NE(getLanguageHyphenatorForPrimaryTag("de"), nullptr);
+
+  auto corrupt = externalPacks[0];
+  ASSERT_GT(corrupt.bytes.size(), hyphenation_pack::PACK_HEADER_SIZE);
+  corrupt.bytes.back() ^= 0x01;
+  hyphenation_pack::Entry rejected;
+  const auto result = hyphenation_pack::validate(
+      {&corrupt, corrupt.bytes.size(), readPack}, supportsPack, rejected);
+  EXPECT_EQ(result, hyphenation_pack::Result::Invalid);
+}

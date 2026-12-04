@@ -34,6 +34,7 @@ class HyphenationPackManagerActivity final : public Activity {
   void rebuildCatalog();
   void selectRow();
   void apply(bool remove);
+  void showMissingPack();
   void showError();
   const Row* selectedRow() const;
 
