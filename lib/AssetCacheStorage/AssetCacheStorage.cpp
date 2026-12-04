@@ -18,7 +18,7 @@ namespace {
 template <typename File>
 bool flushFile(File& file) {
   if constexpr (requires(File& candidate) { candidate.sync(); }) {
-    return flushFile(file);
+    return file.sync();
   }
   // Some SDK HALs flush on close and expose no explicit sync operation.
   return true;
