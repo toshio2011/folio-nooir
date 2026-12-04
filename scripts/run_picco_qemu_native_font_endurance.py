@@ -84,9 +84,9 @@ def main() -> int:
 
     steps = [
         "heap-on-log:reader-exit=stage=after_activity_destroyed",
-        "wait:51",
         "expect-log:Hardware detect: Picco",
         f"expect-log:Found family: {args.family}",
+        "wait-log:Entering activity: (Home|RecentBooks)",
         "touch:17%,4%", "wait-log:Entering activity: FolioLibrary",
         "touch:20%,40%", "wait-log:Entering activity: EpubReader",
         f"expect-log:Loaded scalable family={args.family}",

@@ -285,12 +285,32 @@ jobs:
                       raise SystemExit(f"{fmt} button/touch capture identical in session {i}")
           print("PASS: 15 Reader entries/exits and 30 distinct button/touch capture pairs.")
           PY
-      - name: Run Picco native TTF and CFF endurance
+      - name: Run Picco publisher-font SD staging smoke
         if: matrix.profile == 'nooir167_picco_exp'
         run: |
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y fonts-dejavu-core fonts-opendyslexic
+          dejavu="$(find /usr/share/fonts -type f -iname 'DejaVuSans.ttf' -print -quit)"
+          dyslexic="$(find /usr/share/fonts -type f -iname 'OpenDyslexic-Regular.otf' -print -quit)"
+          test -s "$dejavu" && test -s "$dyslexic"
+          python scripts/run_picco_qemu_publisher_font_staging.py \
+            --qemu "$RUNNER_TEMP/qemu/bin/eink-qemu" \
+            --build-dir .pio/build/nooir167_picco_exp \
+            --font "$dejavu" --family "Nooir Bridge Fixture" \
+            --source-commit "$GITHUB_SHA" \
+            --output .cloud/picco-publisher-font/DejaVuSans
+          python scripts/run_picco_qemu_publisher_font_staging.py \
+            --qemu "$RUNNER_TEMP/qemu/bin/eink-qemu" \
+            --build-dir .pio/build/nooir167_picco_exp \
+            --font "$dyslexic" --family "Nooir Bridge Fixture" \
+            --source-commit "$GITHUB_SHA" \
+            --output .cloud/picco-publisher-font/OpenDyslexic
+
+      - name: Run Picco native TTF and CFF endurance
+        if: matrix.profile == 'nooir167_picco_exp'
+        run: |
+          set -euo pipefail
           dejavu="$(find /usr/share/fonts -type f -iname 'DejaVuSans.ttf' -print -quit)"
           dyslexic="$(find /usr/share/fonts -type f -iname 'OpenDyslexic-Regular.otf' -print -quit)"
           test -s "$dejavu" && test -s "$dyslexic"
@@ -311,26 +331,6 @@ jobs:
             --output .cloud/picco-native-font/OpenDyslexic
           sha256sum picco-native-font-fixtures.sha256 \
             .cloud/picco-native-font/*/evidence.json > picco-native-font-SHA256SUMS
-
-      - name: Run Picco publisher-font SD staging smoke
-        if: matrix.profile == 'nooir167_picco_exp'
-        run: |
-          set -euo pipefail
-          dejavu="$(find /usr/share/fonts -type f -iname 'DejaVuSans.ttf' -print -quit)"
-          dyslexic="$(find /usr/share/fonts -type f -iname 'OpenDyslexic-Regular.otf' -print -quit)"
-          test -s "$dejavu" && test -s "$dyslexic"
-          python scripts/run_picco_qemu_publisher_font_staging.py \
-            --qemu "$RUNNER_TEMP/qemu/bin/eink-qemu" \
-            --build-dir .pio/build/nooir167_picco_exp \
-            --font "$dejavu" --family "Nooir Bridge Fixture" \
-            --source-commit "$GITHUB_SHA" \
-            --output .cloud/picco-publisher-font/DejaVuSans
-          python scripts/run_picco_qemu_publisher_font_staging.py \
-            --qemu "$RUNNER_TEMP/qemu/bin/eink-qemu" \
-            --build-dir .pio/build/nooir167_picco_exp \
-            --font "$dyslexic" --family "Nooir Bridge Fixture" \
-            --source-commit "$GITHUB_SHA" \
-            --output .cloud/picco-publisher-font/OpenDyslexic
 
       - name: Run SDL2 startup smoke
         if: matrix.profile == 'simulator_nooir167_picco'

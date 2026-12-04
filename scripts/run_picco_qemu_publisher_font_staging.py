@@ -150,8 +150,8 @@ def main() -> int:
 
     steps = [
         "heap-on-log:publisher-reader-exit=stage=after_activity_destroyed",
-        "wait:51",
         "expect-log:Hardware detect: Picco",
+        "wait-log:Entering activity: (Home|RecentBooks)",
         "touch:17%,4%",
         "wait-log:Entering activity: FolioLibrary",
         "touch:20%,40%",
