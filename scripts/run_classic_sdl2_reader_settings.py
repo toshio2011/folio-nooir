@@ -105,7 +105,10 @@ def main() -> int:
         )
     settings_path = settings_files[0]
     settings = json.loads(settings_path.read_text(encoding="utf-8"))
-    font_size = settings.get("fontSize")
+    reader_settings = settings.get("reader")
+    if not isinstance(reader_settings, dict):
+        raise RuntimeError("per-book settings record is missing its reader object")
+    font_size = reader_settings.get("fontSize")
     if font_size != 2:
         raise RuntimeError(f"expected persisted fontSize=2 (16 pt), got {font_size!r}")
     if "Entering activity: EpubReaderMenu" not in first_log or "Entering activity: TextSettings" not in first_log:
@@ -162,6 +165,7 @@ def main() -> int:
         "saved_position_spine_page": list(saved_position),
         "restored_position_spine_page": list(restored_position),
         "reader_personalization_path": ".crosspoint/reader-books/" + settings_path.name,
+        "reader_personalization_schema": settings.get("schema"),
         "reader_personalization_sha256": sha256(settings_path),
         "screenshots_sha256": hashes,
         "logs": ["settings-change.log", "simulator-restart.log"],
