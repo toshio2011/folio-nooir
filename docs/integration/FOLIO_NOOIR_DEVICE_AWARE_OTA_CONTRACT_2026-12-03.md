@@ -1,7 +1,7 @@
 # Folio Nooir device-aware OTA contract
 
 **Owner:** C3 shared application workstream
-**Status:** Common asset and updater contract prepared; signed-manifest trust root and S3/Picco integration remain owner-coordination gates.
+**Status:** Canonical asset names, compatibility rules, and updater integrity checks are defined. The signed-manifest trust root and S3/Picco integration remain owner-coordination gates.
 **Scope:** X3, Original X4, X4 Pro, X4 Classic and Picco. This document does not change another device branch.
 
 ## Release assets
@@ -53,6 +53,29 @@ The decoded payload has schema version 1 and binds the project, release and exac
 
 Every device entry requires a unique device ID, canonical filename, positive byte size, SHA-256, minimum bootloader and supported partition/layout identity. The same release version and project identifier apply to all entries. The release pipeline must generate `SHA256SUMS.txt` from the exact bytes, include the manifest envelope and all firmware images, and reject duplicate names or conflicting manifest/checksum rows.
 
+## Public Website & Tools metadata
+
+The official Website & Tools repository, `toshio2011/nooir-website`, was confirmed empty on 2026-12-04. Until it is initialized, this file is the shared public metadata contract for that workstream. This section contains only public release metadata and installer requirements; it contains no signing material, credentials, or archive locations.
+
+The website and device updater should consume the same authenticated release record. Release highlights are generated from the `## Highlights` section in the common `docs/releases/<version>.md` source; do not maintain a second hand-edited highlights list. The release-notes payload is the same document rendered as plain UTF-8 text. A proposed optional presentation block is:
+
+```json
+{
+  "presentation": {
+    "highlights": ["Short change summary", "Another reader-facing improvement"],
+    "releaseNotes": {
+      "file": "release-notes.md",
+      "size": 4096,
+      "sha256": "<64 lowercase hex characters>"
+    }
+  }
+}
+```
+
+The highlights and release-notes bytes must be covered by the authenticated manifest. The website renders the highlights before offering a download. The device updater presents the same highlights before installation, pages through the verified notes, and can retain the verified plain-text notes for offline viewing under **Settings → System → Release Notes**. Notes should be fetched to a temporary file, size-checked and hashed in bounded chunks, and renamed into the per-version cache only after verification. Pagination must not require loading the full notes into RAM. The updater must reject unsigned or hash-mismatched presentation content and must not use a website-provided firmware URL as an authority.
+
+This `presentation` block is a proposal for release-owner review and does not change the current schema version until the website, C3, S3, and Picco owners accept it. All device rows keep the canonical filenames above; the tag and signed `version` field identify the release. Asset URLs remain bound to the canonical GitHub release and TLS identity unless a separately reviewed manifest-origin change is agreed.
+
 ## Device updater requirements
 
 1. Determine an exact supported device identity from the board/HAL contract. Unknown or ambiguous identity stops the update check.
@@ -65,7 +88,7 @@ Every device entry requires a unique device ID, canonical filename, positive byt
 
 ## Current C3 implementation boundary
 
-The continuation work in `ReleaseAssetPolicy` and `ReleaseJsonParser` selects the approved fixed filename for each device identity, rejects unknown targets and duplicate candidates, checks the canonical GitHub repository/tag/asset URL, parses GitHub SHA-256 metadata, and applies a strict version gate. `OtaUpdater` hashes streamed firmware before selecting the boot partition and checks the announced asset size. These are source-level changes only until host regression and a production C3 build pass on GitHub Actions.
+The continuation work in `ReleaseAssetPolicy` and `ReleaseJsonParser` selects the approved fixed filename for each device identity, rejects unknown targets and duplicate candidates, checks the canonical GitHub repository/tag/asset URL, parses GitHub SHA-256 metadata, and applies a strict version gate. `OtaUpdater` hashes streamed firmware before selecting the boot partition and checks the announced asset size. At source checkpoint `b4b50b6b88ff3912038fca937a126c5110842bd9`, host CTest passed 903/903 and the Original X4 C3 build plus QEMU boot passed in Actions run [47274367648](https://github.com/toshio2011/folio-nooir/actions/runs/47274367648). That result validates the existing C3 integrity path, not cryptographic manifest authentication or S3/Picco integration.
 
 The current C3 hardware can identify X3 versus Original X4; it does not claim X4 Pro, X4 Classic or Picco device integration. This branch defines and tests the common policy boundary only. Cryptographic manifest verification is **not enabled yet** because no reviewed release public key/key-rotation policy has been supplied. Until that key contract is agreed, the manifest path is not ready for production OTA and no signed-authentication claim is made.
 
