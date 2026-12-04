@@ -12,7 +12,17 @@
 #include "../../lib/EpdFont/FreeInkRasterEpdAdapter.h"
 #include "S3NativeGlyphCache.h"
 
-class HalFile;
+// Random-access, read-only font bytes whose lifetime is transferred to one
+// S3NativeFontFamily. An EPUB/resource adapter can implement this interface
+// without changing the common CSS parser or copying the font into RAM. The
+// stable identity must distinguish a replaced resource at the same path.
+class S3NativeFontSource {
+ public:
+  virtual ~S3NativeFontSource() = default;
+  virtual uint64_t size() const = 0;
+  virtual uint32_t stableIdentity() const = 0;
+  virtual unsigned long readAt(unsigned long offset, unsigned char* buffer, unsigned long count) = 0;
+};
 
 // Owns one SD-streamed scalable family for a single Reader font size. It is
 // deliberately S3-only and non-copyable; SdCardFontManager controls its
@@ -30,6 +40,7 @@ class S3NativeFontFamily {
   S3NativeFontFamily& operator=(const S3NativeFontFamily&) = delete;
 
   bool load(const char* path, uint8_t pointSize, bool enableGlyphCache = true);
+  bool load(std::unique_ptr<S3NativeFontSource> source, uint8_t pointSize, bool enableGlyphCache = true);
   bool ready() const { return ready_; }
   uint8_t pointSize() const { return pointSize_; }
   uint16_t pixelSize() const { return pixelSize_; }
@@ -49,7 +60,7 @@ class S3NativeFontFamily {
   static constexpr int weightForFace(size_t index) { return (index == 1 || index == 3) ? 700 : 400; }
   static constexpr bool italicForFace(size_t index) { return index == 2 || index == 3; }
 
-  std::unique_ptr<HalFile> source_;
+  std::unique_ptr<S3NativeFontSource> source_;
   std::array<freeink::font::FtFont, 4> faces_{};
   freeink::font::FontChain chain_{};
   std::array<std::unique_ptr<FreeInkRasterEpdAdapter>, 4> adapters_{};

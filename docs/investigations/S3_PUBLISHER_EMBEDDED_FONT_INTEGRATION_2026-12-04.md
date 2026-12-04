@@ -10,6 +10,12 @@ This does **not** implement publisher-embedded font discovery or a common CSS/pe
 
 The current S3 profile loads one native TTF or static OTF/CFF file selected from an SD font-family directory. `SdCardFontRegistry::scanDirectory()` picks one preferred native path per directory; `S3NativeFontFamily` owns one `HalFile`, opens one `FtFont` file as four requested style instances, and registers its `FontChain` with the existing renderer. The Pro current-source QEMU run validates external SD fonts only. `.cpfont` loading remains the compatible path.
 
+## S3 streamed-source adapter implemented
+
+`S3NativeFontFamily` now accepts an owning `std::unique_ptr<S3NativeFontSource>` in addition to its existing SD-path overload. The source contract is read-only and random-access (`size`, `readAt`, stable resource identity); the family owns it for the entire FreeType face lifetime, validates the same 24 MiB bound and native-font inspection result, and fingerprints identity, size and bounded start/end samples for section-cache invalidation. Glyphs continue to stream into the bounded workspace/cache path; the adapter does not materialize a complete font in RAM. The existing SD implementation is now one `HalFile` source adapter and retains the same normal Reader selection path.
+
+This is a renderer-facing extension point, not publisher EPUB support by itself. A future EPUB integration must provide a lifetime-safe random-access resource view or bounded scratch-file adapter after the C3-owned CSS/resource catalog identifies the face. Any decompression/extraction must enforce compressed and uncompressed size limits and reject malformed/corrupt members before selection. The C3 parser, shared font catalog, persisted per-book preference model and Reader UI remain untouched because the published C3 continuation at `3e23c6555094ef0e1a04a03f997e06576064a265` does not yet define that contract.
+
 Publisher-embedded EPUB fonts are not yet wired into this path:
 
 - `lib/Epub/Epub/css/CssParser.h` explicitly lists `@font-face` among ignored rules. `CssStyle` and `BlockStyle` currently retain publisher font size/line-height but no resolved family/face identity.
