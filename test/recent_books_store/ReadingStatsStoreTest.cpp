@@ -90,3 +90,41 @@ TEST(ReadingStatsStore, PreservesUndatedAggregateAndLatest730DatedEntries) {
   EXPECT_EQ(store.secondsForDate(oldestDate), 0U);
   EXPECT_EQ(store.secondsForDate(nextDate), 90U);
 }
+
+TEST(ReadingStatsStore, ExistingCounterlessFileAdoptsLegacyLifetime) {
+  Storage.reset();
+  ReadingStatsStore& store = READING_STATS;
+  JsonDocument source;
+  JsonArray days = source["days"].to<JsonArray>();
+  JsonObject day = days.add<JsonObject>();
+  day["date"] = 20261028;
+  day["seconds"] = 90;
+  day["sessions"] = 1;
+  day["pages"] = 4;
+  ASSERT_TRUE(store.fromJson(source.as<JsonVariantConst>()));
+  EXPECT_EQ(store.getCounterId(), "00000000000000000000000000000000");
+  JsonDocument saved;
+  store.toJson(saved);
+  EXPECT_EQ(saved["counter_id"].as<std::string>(), "00000000000000000000000000000000");
+  EXPECT_EQ(store.totalSeconds(), 90U);
+}
+
+TEST(ReadingStatsStore, ClearingCountersStartsANewLifetime) {
+  Storage.reset();
+  ReadingStatsStore& store = READING_STATS;
+  JsonDocument source;
+  source["counter_id"] = "0123456789abcdef0123456789abcdef";
+  JsonArray days = source["days"].to<JsonArray>();
+  JsonObject day = days.add<JsonObject>();
+  day["date"] = 20261028;
+  day["seconds"] = 90;
+  day["sessions"] = 1;
+  day["pages"] = 4;
+  ASSERT_TRUE(store.fromJson(source.as<JsonVariantConst>()));
+  const std::string original = store.getCounterId();
+  ASSERT_TRUE(store.clearAll());
+  const std::string reset = store.getCounterId();
+  EXPECT_NE(reset, original);
+  ASSERT_EQ(reset.size(), 32U);
+  for (const char c : reset) EXPECT_TRUE((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'));
+}

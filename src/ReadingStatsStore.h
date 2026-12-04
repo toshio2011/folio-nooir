@@ -4,6 +4,7 @@
 #include <PersistableStore.h>
 
 #include <cstdint>
+#include <string>
 #include <vector>
 
 // One compact aggregate per calendar day. A date key of 0 means the device
@@ -18,6 +19,7 @@ struct ReadingDayStat {
 class ReadingStatsStore : public PersistableStore<ReadingStatsStore> {
  private:
   std::vector<ReadingDayStat> days;
+  std::string counterId;  // CrossPoint reset-aware global counter lifetime.
   static constexpr size_t MAX_DAYS = 730;
 
   ReadingStatsStore() = default;
@@ -34,6 +36,8 @@ class ReadingStatsStore : public PersistableStore<ReadingStatsStore> {
   // reader exit/sleep, never from the page-turn path.
   void recordSession(uint32_t dateKey, uint32_t elapsedSeconds, uint32_t pagesTurned = 0);
 
+  // Stable 32-hex counter lifetime id; clearing stats starts a new lifetime.
+  std::string getCounterId();
   uint32_t totalSeconds() const;
   uint32_t totalSessions() const;
   uint32_t totalPagesTurned() const;

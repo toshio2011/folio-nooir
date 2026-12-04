@@ -4,11 +4,49 @@
 #include <Logging.h>
 
 #include <algorithm>
+#include <cstring>
 #include <iterator>
+#include <string>
+
+#if defined(ARDUINO_ARCH_ESP32) && !defined(SIMULATOR)
+#include <esp_system.h>
+#endif
 
 #include "util/StatisticsDate.h"
 
 namespace {
+constexpr char LEGACY_COUNTER_ID[] = "00000000000000000000000000000000";
+
+bool validCounterId(const char* value) {
+  if (!value || strlen(value) != 32) return false;
+  for (size_t i = 0; i < 32; ++i)
+    if (!((value[i] >= '0' && value[i] <= '9') || (value[i] >= 'a' && value[i] <= 'f'))) return false;
+  return true;
+}
+
+std::string newCounterId() {
+  uint8_t bytes[16]{};
+#if defined(ARDUINO_ARCH_ESP32) && !defined(SIMULATOR)
+  esp_fill_random(bytes, sizeof(bytes));
+#else
+  static uint32_t sequence = 0;
+  uint32_t state = 0x9e3779b9u + ++sequence;
+  for (auto& byte : bytes) {
+    state ^= state << 13;
+    state ^= state >> 17;
+    state ^= state << 5;
+    byte = static_cast<uint8_t>(state);
+  }
+#endif
+  static constexpr char HEX[] = "0123456789abcdef";
+  std::string id(32, '0');
+  for (size_t i = 0; i < sizeof(bytes); ++i) {
+    id[i * 2] = HEX[bytes[i] >> 4];
+    id[i * 2 + 1] = HEX[bytes[i] & 0x0f];
+  }
+  return id;
+}
+
 // Return a monotonically increasing day number for a Gregorian date. This is
 // used only when the statistics screen is opened, so it adds no work to the
 // reader/page-turn path.
@@ -29,6 +67,7 @@ int64_t dayOrdinal(const uint32_t dateKey) {
 }  // namespace
 
 void ReadingStatsStore::toJson(JsonDocument& doc) const {
+  doc["counter_id"] = counterId;
   JsonArray array = doc["days"].to<JsonArray>();
   for (const auto& day : days) {
     JsonObject item = array.add<JsonObject>();
@@ -41,6 +80,15 @@ void ReadingStatsStore::toJson(JsonDocument& doc) const {
 
 bool ReadingStatsStore::fromJson(JsonVariantConst doc) {
   days.clear();
+  const char* storedCounterId = doc["counter_id"].as<const char*>();
+  if (validCounterId(storedCounterId)) {
+    counterId = storedCounterId;
+  } else {
+    // Existing installs are the legacy lifetime. The CrossPoint API maps the
+    // all-zero id to that lifetime so an upgrade does not double-count totals.
+    counterId = LEGACY_COUNTER_ID;
+    requestResave();
+  }
   JsonArrayConst array = doc["days"].as<JsonArrayConst>();
   // Keep the undated aggregate alongside the full dated retention window.
   days.reserve(std::min(array.size(), MAX_DAYS + 1));
@@ -96,6 +144,7 @@ bool ReadingStatsStore::fromJson(JsonVariantConst doc) {
 void ReadingStatsStore::recordSession(const uint32_t dateKey, const uint32_t elapsedSeconds,
                                       const uint32_t pagesTurned) {
   if (elapsedSeconds == 0 && pagesTurned == 0) return;
+  if (counterId.empty()) counterId = newCounterId();
 
   auto it = std::find_if(days.begin(), days.end(),
                          [&](const ReadingDayStat& day) { return day.dateKey == dateKey; });
@@ -129,6 +178,14 @@ void ReadingStatsStore::recordSession(const uint32_t dateKey, const uint32_t ela
     return a.dateKey < b.dateKey;
   });
   if (!saveToFile()) LOG_ERR("RSTAT", "Failed to persist reading session statistics");
+}
+
+std::string ReadingStatsStore::getCounterId() {
+  if (counterId.empty()) {
+    counterId = newCounterId();
+    if (!saveToFile()) LOG_ERR("RSTAT", "Failed to persist CrossPoint stats counter id");
+  }
+  return counterId;
 }
 
 uint32_t ReadingStatsStore::totalSeconds() const {
@@ -211,6 +268,7 @@ uint32_t ReadingStatsStore::longestStreakDays() const {
 bool ReadingStatsStore::clearAll() {
   if (days.empty()) return true;
   days.clear();
+  counterId = newCounterId();
   if (!saveToFile()) {
     LOG_ERR("RSTAT", "Failed to clear reading statistics");
     return false;

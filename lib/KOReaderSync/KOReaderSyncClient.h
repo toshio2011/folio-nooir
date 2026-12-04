@@ -153,6 +153,16 @@ class KOReaderSyncClient {
   static Error updateProgress(const KOReaderProgress& progress);
 
   /**
+   * Upload one reset-aware CrossPoint global reading-stat snapshot. The
+   * caller supplies a bounded JSON body; success requires the server's
+   * counter_ids capability acknowledgment.
+   */
+  static Error putGlobalStats(const std::string& jsonBody);
+
+  /** Stable per-reader identity sent with progress, feed and stats requests. */
+  static std::string getDeviceId();
+
+  /**
    * Read one bounded CrossPoint progress-change page. The visitor is called
    * only after the complete page has passed schema validation. If it stops,
    * earlier records may already have been handled; retrying from the old
