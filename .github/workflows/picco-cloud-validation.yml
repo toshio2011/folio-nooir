@@ -107,6 +107,9 @@ jobs:
               raise SystemExit("extended XTC fixture failed structural verification")
           Path(".cloud/picco-qemu/600-plain.txt").write_text(
               "Picco QEMU lifecycle fixture.\n" * 1000, encoding="utf-8")
+          card = Path(".cloud/picco-qemu/seed-card/.crosspoint")
+          card.mkdir(parents=True, exist_ok=True)
+          (card / "settings.json").write_text('{"sleepTimeoutMinutes":31}\\n', encoding="utf-8")
           PY
           cat > picco-qemu-stress.txt <<'SCRIPT'
           wait:5
@@ -212,6 +215,7 @@ jobs:
           heap:post-stress
           expect-no-log:Guru Meditation
           expect-no-log:abort()
+          expect-no-log:Auto-sleep triggered
           SCRIPT
           build=".pio/build/nooir167_picco_exp"
           "$RUNNER_TEMP/qemu/bin/eink-qemu" run "$build" --machine picco --partitions partitions_picco.csv \
@@ -221,7 +225,8 @@ jobs:
             --put .cloud/picco-qemu/500-original-manga-64p.xtc \
             --put tools/simulator-launchers/seed-books/501-original-manga-high-quality.xtch \
             --put tools/simulator-launchers/seed-books/502-original-manga.cbz \
-            --put .cloud/picco-qemu/600-plain.txt 2>&1 | tee picco-qemu-stress.log
+            --put .cloud/picco-qemu/600-plain.txt \
+            --put .cloud/picco-qemu/seed-card/.crosspoint 2>&1 | tee picco-qemu-stress.log
           python - <<'PY'
           from collections import Counter
           from pathlib import Path
