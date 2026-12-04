@@ -62,6 +62,7 @@ void KOReaderSyncStatsActivity::onWifiSelectionComplete(const bool connected) {
     ownsWifi = false;
     state = State::FAILED;
     statusMessage = tr(STR_WIFI_CONN_FAILED);
+    bleinput::requestLifecycleReevaluation();
     requestUpdate(true);
     return;
   }

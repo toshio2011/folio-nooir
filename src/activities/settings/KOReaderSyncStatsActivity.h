@@ -15,7 +15,7 @@ class KOReaderSyncStatsActivity final : public Activity {
   void loop() override;
   void render(RenderLock&&) override;
   bool preventAutoSleep() override { return state == State::CONNECTING || state == State::UPLOADING; }
-  bool bluetoothResourceSensitive() const override { return true; }
+  bool bluetoothResourceSensitive() const override { return state == State::CONNECTING || state == State::UPLOADING; }
 
  private:
   enum class State : uint8_t { CONNECTING, UPLOADING, COMPLETE, FAILED };
