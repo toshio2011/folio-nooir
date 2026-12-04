@@ -593,7 +593,7 @@ const char* KOReaderSyncClient::errorString(Error error) {
     case LOW_MEMORY:
       return "Not enough memory for sync — please retry";
     case UNSUPPORTED:
-      return "This sync server does not support CrossPoint change feeds";
+      return "This sync server does not support the CrossPoint Sync API";
     case CANCELLED:
       return "Sync stopped before saving the change cursor";
     default:
