@@ -795,7 +795,6 @@ STR_BT_SUSPENDED_FOR_READER: "Suspended for Reader"
 STR_BT_RECONNECT_PENDING: "Reconnect pending"
 STR_DEVICE_BLE_READER_PENDING: "Reader pending"
 
-# Shared external resource pack UI strings
 STR_READER_PRESETS: "Reader Presets"
 STR_CBZ_DEFAULT_VIEW: "CBZ Default View"
 STR_CBZ_DEFAULT_ZOOM: "CBZ Default Zoom"
