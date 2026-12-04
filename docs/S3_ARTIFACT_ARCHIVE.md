@@ -8,6 +8,7 @@ Use one **private** GitHub repository with Git LFS for large, generated Nooir ar
 - Bundle size 98,858,390 bytes; SHA-256/LFS OID `ce6efc31a60417ddfc98a65a033476e003720169047389a18f9f976f0275f160`. Mandatory staged-pointer verification passed. Archive payload commit `5bd6013aa4d225af20c9e009eb30bc52bef9313e`; sidecar correction `2cde0de0fb460abef7b51c97d0649f22b36e41fa`; fresh-recovery/index record `66cb9ff888f5a167e76e2a5d9ad8b7bf5a957994`.
 - A fresh depth-one clone installed Git LFS, retrieved the object, verified `bundle.sha256`, passed `unzip -t`, and matched all 315 embedded SHA-256 entries. The bundle excludes disposable virtual SD images. No public release or firmware write occurred.
 - At bundle capture the C3 checkout had not yet been refreshed; a later read-only refresh inspected C3 head `0637298e3327a220d53c096f90d20993dfe4d904`, including `f2c9e1d3`. This bundle still contains no publisher-font integration or external-language catalog migration; see [`S3_CURRENT_SOURCE_RESUME_2026-12-04.md`](validation/S3_CURRENT_SOURCE_RESUME_2026-12-04.md) for the updated shared-contract review.
+- The post-capture source-contract addendum is in private archive README commit `377abac0ceddda78b55bbb2c930e4b6de7c40dd8`; the artifact index/recovery head is `adcbcea6ba648dbee0b8dea8f4e7fa476e40c470`. Neither commit changes the preserved LFS bundle or its capture-time manifest.
 
 ## S3 native UI font and current-source family lifecycle — 2026-12-04
 
