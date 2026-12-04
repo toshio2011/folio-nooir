@@ -3,6 +3,8 @@
 #include <HalGPIO.h>
 #include <GfxRenderer.h>
 #include <HalTiltSensor.h>
+#include <type_traits>
+#include <utility>
 #include <HalFrontlight.h>
 #include <Logging.h>
 
@@ -14,6 +16,24 @@
 #include "components/UITheme.h"
 
 namespace {
+
+// The native SDL2 simulator currently provides an older tilt HAL shape. Keep
+// the production arbitration when the HAL exposes pending events, while
+// allowing host profiles to build against the older no-tilt-event shim.
+template <typename T, typename = void>
+struct HasPendingTiltPageTurnEvent : std::false_type {};
+
+template <typename T>
+struct HasPendingTiltPageTurnEvent<
+    T, std::void_t<decltype(std::declval<const T&>().hasPendingPageTurnEvent())>> : std::true_type {};
+
+template <typename T>
+bool hasPendingTiltPageTurnEvent(const T& sensor) {
+  if constexpr (HasPendingTiltPageTurnEvent<T>::value) {
+    return sensor.hasPendingPageTurnEvent();
+  }
+  return false;
+}
 // Cheap page-turner rings often emit several keyboard/consumer usages for one
 // click. Treat codes arriving in this window as one physical-button burst.
 constexpr unsigned long BLE_CAPTURE_QUIET_MS = 220;
@@ -322,7 +342,7 @@ ReaderTouchGesturePolicy::Action MappedInputManager::takeReaderTouchGesture(cons
                                                                             const bool preserveTopEdgeMenu) const {
   if (readerShortcutConsumedThisFrame || !readerMappingMode || !hasTouch() || !readerTouchEnabled() ||
       SETTINGS.touchReaderControls != CrossPointSettings::TOUCH_READER_ON ||
-      (SETTINGS.tiltPageTurn && halTiltSensor.hasPendingPageTurnEvent())) {
+      (SETTINGS.tiltPageTurn && hasPendingTiltPageTurnEvent(halTiltSensor))) {
     return ReaderTouchGesturePolicy::Action::None;
   }
 
