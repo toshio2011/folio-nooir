@@ -1,0 +1,34 @@
+# S3 current-source continuation — 2026-12-04
+
+## Provenance and validation
+
+The exact checkout was `bf3f8f6d38c9118e0240c57d8668693606cbda15` on `codex/nooir-crosspoint-hardware-foundation-feasibility-20261127`. Relative to firmware code checkpoint `4f40fb0193ed28bf2a5072ae0431168207ad90ad`, changes were documentation-only. SDK gitlinks were `958720659ea289ae325e83db20049d0ea844800d` and `4d01f71ec5f322987cad4a309684ae2f6f6dc047`.
+
+Python was 3.12.14; pioarduino was 6.2.0.post1; `semantic-version` was 2.10.0; Espressif32 was 55.03.37; Arduino-ESP32 was 3.3.7 / ESP-IDF 5.5.2; esptool was 5.1.2; Xtensa was 14.2.0+20251107. PlatformIO package downloads used the system CA bundle with TLS verification enabled. `NOOIR_DISABLE_FIRMWARE_FLASHING=1` and `NOOIR_EXPERIMENTAL_DEVICE_BUILD=1` were set; no upload, erase, recovery or device write was performed.
+
+| Target | App BIN SHA-256 | ELF SHA-256 | Map SHA-256 | App slot | Static RAM | DIRAM | Dedicated IRAM |
+|---|---|---|---|---:|---:|---:|---:|
+| X4 Pro | `0f4b1d170f0bfda6467e0468b9e4cccfe6f567948a590dfd77c7ebb0f08906ec` | `9acd1c3cc3822a889b894c4003ab2a3946a0da11b1d7b9482b7be3e70348fea0` | `34a66a7f866981532efebe5cd71b4c65d04b3b9300a38ed66561e5e3b022aacb` | 6,213,918 / 6,553,600 B (94.8%; 339,682 B reported remaining) | 99,196 / 327,680 B (30.3%) | 184,458 / 341,760 B (53.97%) | 16,384 / 16,384 B |
+| X4 Classic | `27948c9e4f7f8742ed4bc521666cf01f3ef21df1e462109627f246964bd7860b` | `7909bddac56b04e021c01812c59836982f5d4c287d0671672eb62acbf40b49c7` | `d03a6b52352937f68edd907f26ad48c0b2abe4180fde1080bed9585ba25d1255` | 6,210,639 / 6,553,600 B (94.8%; 342,961 B reported remaining) | 99,028 / 327,680 B (30.2%) | 183,815 / 341,760 B (53.78%) | 16,384 / 16,384 B |
+
+The five-format X4 Pro firmware-QEMU run passed EPUB, TXT, XTC, XTCH and CBZ page turns and reading-position restoration after guest cold restart. The separate Pro native TTF/CFF family run switched CFF→TTF→CFF, verified distinct rendered pages, settings temp validation/atomic promotion, three stale section-cache invalidations and rebuild, and restored OpenDyslexic 16 pt plus reading position after cold restart. QEMU reported a 3,023 ms median total render time and 111.5 ms median B/W-render time; this includes emulator and panel model time. Its memory minimum was not exposed (`mem_min_free=null`), so this run supplies no new heap or PSRAM measurement. Both are external SD fonts; publisher EPUB fonts and per-book font selection are not covered.
+
+The prebuilt host test directory was generated from the same production source tree (all source files unchanged since `4f40fb01`). CTest passed 752/752. The current Cloud image does not include SDL2 development headers, so this continuation did not rebuild or rerun the Classic SDL2 executable; prior Classic SDL2 evidence remains at its documented checkpoint. There is no Classic firmware-QEMU machine.
+
+## Resource review
+
+Both targets remain close to the fixed 6,553,600-byte application slot. The 100% dedicated-IRAM figure refers to its 16 KiB instruction-only subregion, not the combined 341,760-byte DIRAM region: 157,302 B remain on Pro and 157,945 B on Classic. The current map section sizes match the accepted touch-policy maps. Existing attribution places dedicated IRAM consumers in ESP-IDF flash, heap, sleep, backtrace, GPIO, IPC and clock routines; no reader/font routine was identified as a safe move candidate. The largest static data symbols include retained built-in font bitmaps/glyph tables, language tries and generated Web UI content. These preserve existing Nooir behavior; no safe feature-preserving deletion or partition change was established. Linker maps and a largest-symbol listing are retained with the build outputs.
+
+The QEMU family run showed no host-observed degradation in its settings, cache invalidation, render or restart assertions, but its minimum heap field is null. Existing heap/PSRAM numbers in `S3_MEMORY_ATTRIBUTION_2026-12-03.md` are earlier, separate firmware-QEMU runs. Physical PSRAM allocation/fragmentation, long-duration resource trends, and peripheral coexistence remain unvalidated.
+
+## Publisher-font contract boundary
+
+The C3 continuation branch was fetched read-only at `0637298e3327a220d53c096f90d20993dfe4d904`. Its publisher-catalog source commit is `3fe69390ada1c2b46bb3f25552416d4d6001ca0a`; requested commit `f2c9e1d3bb26d76095378566aaeac8b46c5b160` fixes the catalog test include path. The shared header `src/util/EpubPublisherFontCatalog.h` bounds catalogs to 12 families and 40-byte display names, carries weight/style masks, and uses publication-local `uint64_t` IDs with fail-closed collision handling. The shared per-book snapshot field is `epubPublisherFontFamilyId`; zero means normal reader-font selection. C3 serializes that field only when nonzero and validates it as `uint64_t`.
+
+At the fetched C3 head, `CssParser.h` still documents `@font-face` as unsupported. The shared catalog aggregates family metadata but has no per-face OPF/resource identity, normalized path, package stream handle or face-enumeration API. Therefore the family preference contract can be consumed, but actual CSS face discovery/resource loading still requires a C3-owned provider contract. S3 must keep using its existing owned random-access `S3NativeFontSource`; it must not add a second CSS parser, settings model or EPUB extractor. The current S3 QEMU evidence remains external SD TTF/CFF only and is not publisher-font acceptance.
+
+The C3 external-resource work is also source-visible at `0637298e`. `AssetCatalog` bounds JSON catalogs to 8 KiB/48 entries (nine hyphenation entries) and asset bodies to 256 KiB with source/keyset identity. `HyphenationPack` defines portable CPHY v1 packs and validates the serialized trie before installation. `LanguageCache` uses two 64 KiB language slots and a 256 KiB input ceiling. `AssetCacheStorage` uses a compatible app-owned cache partition when available; for small or missing compatible cache layouts it can use `/.crosspoint/asset-cache.bin` on SD and bounded PSRAM snapshots. C3's current source deliberately leaves remote downloads disabled pending trusted compatible origins/keysets. These shared formats are now recorded for S3 adoption; the S3-specific backend must be tested against unchanged partition tables and preserve offline fallback before production use.
+
+S3 has not copied or independently reimplemented these common asset parsers/stores. Its current native-font adapter and policy tests remain source-ready, but production integration still needs (a) C3 face resource enumeration, and (b) a reviewed S3 storage-backend fit for `AssetCacheStorage`/PSRAM. No partition layout or firmware-write behavior was changed.
+
+The isolated C3 checkout remains unchanged. No C3 branch, shared Cloud configuration, Picco branch or artifact archive history was force-updated.

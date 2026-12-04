@@ -2,6 +2,13 @@
 
 Use one **private** GitHub repository with Git LFS for large, generated Nooir artifacts. Keep source, architecture records, manifests, checksums, validation summaries and recovery instructions in the reviewed source repositories. Keep BIN/ELF files, emulator images, screenshots, large logs, linker maps and evidence bundles in the archive. Do not put experimental firmware in ordinary source history or create a public firmware release.
 
+## S3 current-source continuation — 2026-12-04
+
+- Exact S3 checkout `bf3f8f6d38c9118e0240c57d8668693606cbda15`; Pro/Classic firmware BIN/ELF pairs and normalized maps, build/CTest logs, Pro five-format QEMU and external TTF/CFF family-switch evidence are archived at `folio-nooir/s3/checkpoints/2026-12-04-resume-bf3f8f6d/bundle.zip`.
+- Bundle size 98,858,390 bytes; SHA-256/LFS OID `ce6efc31a60417ddfc98a65a033476e003720169047389a18f9f976f0275f160`. Mandatory staged-pointer verification passed. Archive payload commit `5bd6013aa4d225af20c9e009eb30bc52bef9313e`; sidecar correction `2cde0de0fb460abef7b51c97d0649f22b36e41fa`; fresh-recovery/index record `66cb9ff888f5a167e76e2a5d9ad8b7bf5a957994`.
+- A fresh depth-one clone installed Git LFS, retrieved the object, verified `bundle.sha256`, passed `unzip -t`, and matched all 315 embedded SHA-256 entries. The bundle excludes disposable virtual SD images. No public release or firmware write occurred.
+- At bundle capture the C3 checkout had not yet been refreshed; a later read-only refresh inspected C3 head `0637298e3327a220d53c096f90d20993dfe4d904`, including `f2c9e1d3`. This bundle still contains no publisher-font integration or external-language catalog migration; see [`S3_CURRENT_SOURCE_RESUME_2026-12-04.md`](validation/S3_CURRENT_SOURCE_RESUME_2026-12-04.md) for the updated shared-contract review.
+
 ## S3 native UI font and current-source family lifecycle — 2026-12-04
 
 - Firmware/source checkpoint `91aa1dab7c387cf0b006d1b9fe3d9f7d15a8eea8`; Pro and Classic BIN/ELF pairs, normalized linker maps, build logs, CTest output, Classic SDL2 screenshots/logs, Pro firmware-QEMU family-switch logs/screenshots, runners and fixtures are stored at `folio-nooir/s3/checkpoints/2026-12-04-native-ui-font-91aa1dab/bundle.zip`.
