@@ -96,6 +96,12 @@ const StrId statusBarClockNames[STATUS_BAR_CLOCK_ITEMS] = {StrId::STR_HIDE, StrI
 
 const int verticalPreviewPadding = 50;
 const int verticalPreviewTextPadding = 40;
+
+bool isLayoutManagedItem(const int index) {
+  return SETTINGS.statusBarLayoutEnabled &&
+         (index == ITEM_CHAPTER_PAGE_COUNT || index == ITEM_BOOK_PROGRESS_PERCENTAGE || index == ITEM_BATTERY ||
+          index == ITEM_TOP_STATUS_CONTENTS || index == ITEM_BOTTOM_STATUS_CONTENTS || index == ITEM_CLOCK);
+}
 }  // namespace
 
 void StatusBarSettingsActivity::onEnter() {
@@ -187,6 +193,8 @@ void StatusBarSettingsActivity::loop() {
 }
 
 void StatusBarSettingsActivity::handleSelection() {
+  if (isLayoutManagedItem(selectedIndex)) return;
+
   switch (selectedIndex) {
     case ITEM_CHAPTER_PAGE_COUNT:
       SETTINGS.statusBarChapterPageCount = (SETTINGS.statusBarChapterPageCount + 1) % 2;
@@ -208,12 +216,17 @@ void StatusBarSettingsActivity::handleSelection() {
                          SETTINGS.saveToFile();
                        });
       return;
-    case ITEM_TITLE:
-      optionPopup.show(StrId::STR_TITLE, titleNames, TITLE_ITEMS, SETTINGS.statusBarTitle, [this](int idx) {
-        SETTINGS.statusBarTitle = idx;
-        SETTINGS.saveToFile();
-      });
+    case ITEM_TITLE: {
+      const uint8_t titleMode = SETTINGS.statusBarLayoutEnabled && SETTINGS.statusBarTitle >= TITLE_ITEMS - 1
+                                    ? 0
+                                    : SETTINGS.statusBarTitle;
+      optionPopup.show(StrId::STR_TITLE, titleNames, SETTINGS.statusBarLayoutEnabled ? TITLE_ITEMS - 1 : TITLE_ITEMS,
+                       titleMode, [this](int idx) {
+                         SETTINGS.statusBarTitle = idx;
+                         SETTINGS.saveToFile();
+                       });
       return;
+    }
     case ITEM_BATTERY:
       SETTINGS.statusBarBattery = (SETTINGS.statusBarBattery + 1) % 2;
       break;
@@ -277,30 +290,37 @@ void StatusBarSettingsActivity::render(RenderLock&&) {
       [](int index) -> std::string {
         switch (index) {
           case ITEM_CHAPTER_PAGE_COUNT:
-            return SETTINGS.statusBarChapterPageCount ? tr(STR_SHOW) : tr(STR_HIDE);
+            return SETTINGS.statusBarLayoutEnabled ? tr(STR_STATUS_BAR_LAYOUT_ACTIVE)
+                                                   : (SETTINGS.statusBarChapterPageCount ? tr(STR_SHOW) : tr(STR_HIDE));
           case ITEM_BOOK_PROGRESS_PERCENTAGE:
-            return SETTINGS.statusBarBookProgressPercentage ? tr(STR_SHOW) : tr(STR_HIDE);
+            return SETTINGS.statusBarLayoutEnabled
+                       ? tr(STR_STATUS_BAR_LAYOUT_ACTIVE)
+                       : (SETTINGS.statusBarBookProgressPercentage ? tr(STR_SHOW) : tr(STR_HIDE));
           case ITEM_PROGRESS_BAR:
             return I18N.get(progressBarNames[SETTINGS.statusBarProgressBar]);
           case ITEM_PROGRESS_BAR_THICKNESS:
             return I18N.get(progressBarThicknessNames[SETTINGS.statusBarProgressBarThickness]);
           case ITEM_TITLE:
-            return I18N.get(titleNames[SETTINGS.statusBarTitle]);
+            return I18N.get(titleNames[SETTINGS.statusBarLayoutEnabled && SETTINGS.statusBarTitle >= TITLE_ITEMS - 1
+                                 ? 0
+                                 : SETTINGS.statusBarTitle]);
           case ITEM_BATTERY:
-            return SETTINGS.statusBarBattery ? tr(STR_SHOW) : tr(STR_HIDE);
+            return SETTINGS.statusBarLayoutEnabled ? tr(STR_STATUS_BAR_LAYOUT_ACTIVE)
+                                                   : (SETTINGS.statusBarBattery ? tr(STR_SHOW) : tr(STR_HIDE));
           case ITEM_TOP_STATUS_BAR:
             return SETTINGS.readerStatusBarTop ? tr(STR_SHOW) : tr(STR_HIDE);
           case ITEM_BOTTOM_STATUS_BAR:
             return SETTINGS.readerStatusBarBottom ? tr(STR_SHOW) : tr(STR_HIDE);
           case ITEM_TOP_STATUS_CONTENTS:
           case ITEM_BOTTOM_STATUS_CONTENTS:
-            return std::string();
+            return SETTINGS.statusBarLayoutEnabled ? tr(STR_STATUS_BAR_LAYOUT_ACTIVE) : std::string();
           case ITEM_XTC_STATUS_BAR:
             return I18N.get(xtcStatusBarNames[SETTINGS.xtcStatusBarMode]);
           case ITEM_SIX_SLOT_LAYOUT:
             return SETTINGS.statusBarLayoutEnabled ? tr(STR_SHOW) : tr(STR_HIDE);
           case ITEM_CLOCK:
-            return I18N.get(statusBarClockNames[SETTINGS.statusBarClock]);
+            return SETTINGS.statusBarLayoutEnabled ? tr(STR_STATUS_BAR_LAYOUT_ACTIVE)
+                                                   : I18N.get(statusBarClockNames[SETTINGS.statusBarClock]);
           case ITEM_CLOCK_FORMAT: {
             const uint8_t fmt = SETTINGS.clockFormat < CLOCK_FORMAT_ITEMS ? SETTINGS.clockFormat : 0;
             return std::string(I18N.get(clockFormatNames[fmt]));
@@ -314,7 +334,8 @@ void StatusBarSettingsActivity::render(RenderLock&&) {
         }
       },
       true, nullptr, nullptr, [](const int index) {
-        return index == ITEM_TOP_STATUS_CONTENTS || index == ITEM_BOTTOM_STATUS_CONTENTS;
+        return index == ITEM_TOP_STATUS_CONTENTS || index == ITEM_BOTTOM_STATUS_CONTENTS ||
+               isLayoutManagedItem(index);
       });
 
   // Draw button hints

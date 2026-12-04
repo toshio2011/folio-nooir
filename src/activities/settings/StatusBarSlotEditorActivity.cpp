@@ -1,6 +1,7 @@
 #include "StatusBarSlotEditorActivity.h"
 
 #include <GfxRenderer.h>
+#include <HalClock.h>
 #include <I18n.h>
 
 #include <string>
@@ -37,6 +38,7 @@ std::vector<std::string> orderOptions() {
 
 void StatusBarSlotEditorActivity::onEnter() {
   Activity::onEnter();
+  visibleFieldCount = halClock.isAvailable() ? kFieldCount : kFieldCount - 1;
   selectedIndex = 0;
   requestUpdate();
 }
@@ -50,7 +52,7 @@ void StatusBarSlotEditorActivity::loop() {
   const auto& metrics = UITheme::getInstance().getMetrics();
   const int contentTop = metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing;
   const int contentHeight = renderer.getScreenHeight() - contentTop - metrics.buttonHintsHeight - metrics.verticalSpacing * 2;
-  switch (handleListTouch(selectedIndex, kFieldCount, contentTop, contentHeight, false)) {
+  switch (handleListTouch(selectedIndex, visibleFieldCount, contentTop, contentHeight, false)) {
     case ListTouchResult::Activated:
       handleSelection();
       requestUpdate();
@@ -66,19 +68,19 @@ void StatusBarSlotEditorActivity::loop() {
     return;
   }
   buttonNavigator.onNextRelease([this] {
-    selectedIndex = ButtonNavigator::nextIndex(selectedIndex, kFieldCount);
+    selectedIndex = ButtonNavigator::nextIndex(selectedIndex, visibleFieldCount);
     requestUpdate();
   });
   buttonNavigator.onPreviousRelease([this] {
-    selectedIndex = ButtonNavigator::previousIndex(selectedIndex, kFieldCount);
+    selectedIndex = ButtonNavigator::previousIndex(selectedIndex, visibleFieldCount);
     requestUpdate();
   });
   buttonNavigator.onNextContinuous([this] {
-    selectedIndex = ButtonNavigator::nextIndex(selectedIndex, kFieldCount);
+    selectedIndex = ButtonNavigator::nextIndex(selectedIndex, visibleFieldCount);
     requestUpdate();
   });
   buttonNavigator.onPreviousContinuous([this] {
-    selectedIndex = ButtonNavigator::previousIndex(selectedIndex, kFieldCount);
+    selectedIndex = ButtonNavigator::previousIndex(selectedIndex, visibleFieldCount);
     requestUpdate();
   });
 }
@@ -111,7 +113,7 @@ void StatusBarSlotEditorActivity::render(RenderLock&&) {
   GUI.drawHeader(renderer, Rect{0, metrics.topPadding, width, metrics.headerHeight},
                  I18N.get(kSlotNames[status_bar_layout_model::slotIndex(slot)]));
   GUI.drawList(
-      renderer, Rect{0, contentTop, width, contentHeight}, kFieldCount, selectedIndex,
+      renderer, Rect{0, contentTop, width, contentHeight}, visibleFieldCount, selectedIndex,
       [](const int index) { return std::string(I18N.get(kFieldNames[index])); }, nullptr, nullptr,
       [&fields](const int index) {
         const Field field = static_cast<Field>(index + 1);

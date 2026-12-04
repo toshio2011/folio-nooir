@@ -19,6 +19,7 @@ class StatusBarSlotEditorActivity final : public Activity {
   ButtonNavigator buttonNavigator;
   OptionPopup optionPopup;
   status_bar_layout_model::Slot slot;
+  int visibleFieldCount = status_bar_layout_model::kFieldCount;
   int selectedIndex = 0;
 
   void handleSelection();

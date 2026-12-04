@@ -954,44 +954,16 @@ CrossPointSettings::StatusBarSpec CrossPointSettings::statusBarSpecForEdge(const
 
   if (statusBarLayoutEnabled) {
     const auto layout = getStatusBarLayout();
-    const auto first = topPosition ? status_bar_layout_model::Slot::TopLeft : status_bar_layout_model::Slot::BottomLeft;
-    bool hasPageCount = false;
-    bool hasProgressPercent = false;
-    bool hasTitle = false;
-    bool hasBattery = false;
-    bool hasClock = false;
-    for (uint8_t column = 0; column < 3; ++column) {
-      const auto slot = static_cast<status_bar_layout_model::Slot>(static_cast<uint8_t>(first) + column);
-      const auto fields = status_bar_layout_model::fieldsFor(layout, slot);
-      for (uint8_t index = 0; index < fields.count; ++index) {
-        switch (fields.fields[index]) {
-          case status_bar_layout_model::Field::PageCount:
-            hasPageCount = true;
-            break;
-          case status_bar_layout_model::Field::ProgressPercent:
-            hasProgressPercent = true;
-            break;
-          case status_bar_layout_model::Field::Title:
-            hasTitle = true;
-            break;
-          case status_bar_layout_model::Field::Battery:
-            hasBattery = true;
-            break;
-          case status_bar_layout_model::Field::Clock:
-            hasClock = true;
-            break;
-        }
-      }
-    }
+    const auto assigned = status_bar_layout_model::assignedFieldsForEdge(layout, topPosition);
     // The custom layout owns field visibility and placement. Keep the legacy
     // per-edge controls as defaults while that layout is disabled, and retain
     // their formatting choices for fields selected in the custom layout.
-    spec.showChapterPageCount = hasPageCount;
-    spec.showBookProgressPercent = hasProgressPercent;
-    spec.showBattery = hasBattery;
-    if (hasTitle && !spec.showsTitle()) spec.titleMode = BOOK_TITLE;
-    if (hasClock && !spec.showsClock()) spec.clockMode = defaultClock;
-    const bool hasVisibleField = hasPageCount || hasProgressPercent || hasTitle || hasBattery || hasClock;
+    spec.showChapterPageCount = assigned.pageCount;
+    spec.showBookProgressPercent = assigned.progressPercent;
+    spec.showBattery = assigned.battery;
+    if (assigned.title && !spec.showsTitle()) spec.titleMode = BOOK_TITLE;
+    if (assigned.clock && !spec.showsClock()) spec.clockMode = defaultClock;
+    const bool hasVisibleField = assigned.any();
     if (!hasVisibleField && !spec.showsProgressBar()) {
       if (topPosition) {
         spec.showTop = false;

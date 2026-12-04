@@ -25,6 +25,16 @@ struct Layout {
   std::array<uint32_t, kSlotCount> encodedSlots{};
 };
 
+struct EdgeFieldSet {
+  bool pageCount = false;
+  bool progressPercent = false;
+  bool title = false;
+  bool battery = false;
+  bool clock = false;
+
+  constexpr bool any() const { return pageCount || progressPercent || title || battery || clock; }
+};
+
 constexpr bool validSlot(const Slot slot) { return static_cast<uint8_t>(slot) < kSlotCount; }
 
 constexpr bool validField(const Field field) {
@@ -146,6 +156,24 @@ constexpr bool edgeHasFields(const Layout& layout, const bool topPosition) {
   const size_t first = topPosition ? 0 : 3;
   return decodeSlot(layout.encodedSlots[first]).count != 0 || decodeSlot(layout.encodedSlots[first + 1]).count != 0 ||
          decodeSlot(layout.encodedSlots[first + 2]).count != 0;
+}
+
+constexpr EdgeFieldSet assignedFieldsForEdge(const Layout& layout, const bool topPosition) {
+  EdgeFieldSet assigned{};
+  const size_t first = topPosition ? 0 : 3;
+  for (size_t column = 0; column < 3; ++column) {
+    const FieldList list = decodeSlot(layout.encodedSlots[first + column]);
+    for (uint8_t index = 0; index < list.count; ++index) {
+      switch (list.fields[index]) {
+        case Field::PageCount: assigned.pageCount = true; break;
+        case Field::ProgressPercent: assigned.progressPercent = true; break;
+        case Field::Title: assigned.title = true; break;
+        case Field::Battery: assigned.battery = true; break;
+        case Field::Clock: assigned.clock = true; break;
+      }
+    }
+  }
+  return assigned;
 }
 
 constexpr size_t slotIndex(const Slot slot) { return static_cast<size_t>(slot); }

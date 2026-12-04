@@ -96,3 +96,27 @@ TEST(StatusBarLayoutModel, EmptyRowsCanReleaseTheirReservedSpace) {
   EXPECT_TRUE(edgeHasFields(layout, true));
   EXPECT_FALSE(edgeHasFields(layout, false));
 }
+
+TEST(StatusBarLayoutModel, AssignedFieldsAreScopedToTheirReaderEdge) {
+  Layout layout{};
+  ASSERT_TRUE(toggleField(layout, Slot::TopLeft, Field::PageCount));
+  ASSERT_TRUE(toggleField(layout, Slot::TopRight, Field::Battery));
+  ASSERT_TRUE(toggleField(layout, Slot::BottomCenter, Field::Title));
+  ASSERT_TRUE(toggleField(layout, Slot::BottomRight, Field::Clock));
+
+  const auto top = assignedFieldsForEdge(layout, true);
+  EXPECT_TRUE(top.pageCount);
+  EXPECT_FALSE(top.progressPercent);
+  EXPECT_FALSE(top.title);
+  EXPECT_TRUE(top.battery);
+  EXPECT_FALSE(top.clock);
+  EXPECT_TRUE(top.any());
+
+  const auto bottom = assignedFieldsForEdge(layout, false);
+  EXPECT_FALSE(bottom.pageCount);
+  EXPECT_FALSE(bottom.progressPercent);
+  EXPECT_TRUE(bottom.title);
+  EXPECT_FALSE(bottom.battery);
+  EXPECT_TRUE(bottom.clock);
+  EXPECT_TRUE(bottom.any());
+}
