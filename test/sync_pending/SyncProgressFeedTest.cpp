@@ -5,6 +5,7 @@
 #include <string>
 
 #include "HalStorage.h"
+#include "KOReaderCredentialStore.h"
 #include "KOReaderSyncClient.h"
 #include "SyncParked.h"
 #include "SyncProgressFeed.h"
