@@ -80,7 +80,8 @@ class ReadOnlyFontResourceProvider {
 
     ResourceInfo info{};
     const std::string_view path = catalog_.resourcePath(*face);
-    if (path.empty() || !backend_.stat(backend_.context, path, info)) return ResourceStatus::Missing;
+    if (!isCanonicalFontPath(path, face->format)) return ResourceStatus::InvalidFace;
+    if (!backend_.stat(backend_.context, path, info)) return ResourceStatus::Missing;
     if (info.generation != expectedGeneration || generation() != expectedGeneration)
       return ResourceStatus::StaleGeneration;
     if (info.size > maximumBytes || info.size > kMaxFontResourceBytes) return ResourceStatus::TooLarge;
@@ -133,6 +134,32 @@ class ReadOnlyFontResourceProvider {
     crc ^= byte;
     for (uint8_t bit = 0; bit < 8; ++bit) crc = (crc >> 1) ^ (0xedb88320u & (0u - (crc & 1u)));
     return crc;
+  }
+
+  static bool isCanonicalFontPath(std::string_view path, FontFormat format) {
+    if (path.empty() || path.size() >= kResourcePathBytes || path.front() == '/' ||
+        path.find('\\') != std::string_view::npos || path.find('\0') != std::string_view::npos) return false;
+    size_t componentStart = 0;
+    for (size_t index = 0; index <= path.size(); ++index) {
+      if (index != path.size() && path[index] != '/') continue;
+      const std::string_view component = path.substr(componentStart, index - componentStart);
+      if (component.empty() || component == "." || component == "..") return false;
+      for (char value : component)
+        if (static_cast<unsigned char>(value) < 0x20 || value == 0x7f) return false;
+      componentStart = index + 1;
+    }
+    const size_t dot = path.find_last_of('.');
+    if (dot == std::string_view::npos) return false;
+    const std::string_view extension = path.substr(dot);
+    const std::string_view expected = format == FontFormat::TrueType ? ".ttf" : ".otf";
+    if (extension.size() != expected.size()) return false;
+    for (size_t index = 0; index < extension.size(); ++index) {
+      char left = extension[index];
+      char right = expected[index];
+      if (left >= 'A' && left <= 'Z') left = static_cast<char>(left + ('a' - 'A'));
+      if (left != right) return false;
+    }
+    return true;
   }
 
   static bool validSignature(const Face& face, const uint8_t* bytes) {

@@ -15,7 +15,7 @@ namespace epub_publisher_font_catalog {
 // this adapter. Calls are synchronous and the adapter exposes no write API.
 class EpubPublicationFontAdapter {
  public:
-  explicit EpubPublicationFontAdapter(const Epub& epub);
+  explicit EpubPublicationFontAdapter(Epub& epub);
 
   DiscoveryReport discover(Catalog& catalog) const;
   ReadOnlyFontResourceProvider provider(const Catalog& catalog) const;
@@ -31,7 +31,7 @@ class EpubPublicationFontAdapter {
                              void* consumeContext);
   static uint64_t resourceGeneration(const void* context);
 
-  const Epub& epub_;
+  Epub& epub_;
   std::atomic<uint32_t> generation_;
 };
 

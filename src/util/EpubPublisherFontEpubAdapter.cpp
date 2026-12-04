@@ -70,13 +70,17 @@ class CallbackPrint final : public Print {
 };
 }  // namespace
 
-EpubPublicationFontAdapter::EpubPublicationFontAdapter(const Epub& epub)
+EpubPublicationFontAdapter::EpubPublicationFontAdapter(Epub& epub)
     : epub_(epub), generation_(allocateGeneration()) {}
 
 DiscoveryReport EpubPublicationFontAdapter::discover(Catalog& catalog) const {
   DiscoveryReport aggregate{};
   const uint64_t expectedGeneration = generation();
   Catalog candidate = catalog;
+  if (!epub_.ensureCssFilesDiscovered()) {
+    aggregate.stylesheetListUnavailable = true;
+    return aggregate;
+  }
   const auto& stylesheets = epub_.getCssFiles();
   const size_t stylesheetCount = std::min(stylesheets.size(), kMaxPublisherFontStylesheets);
   aggregate.stylesheetLimitReached = stylesheets.size() > stylesheetCount;

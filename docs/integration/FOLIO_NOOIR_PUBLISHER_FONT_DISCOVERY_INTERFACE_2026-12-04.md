@@ -7,9 +7,10 @@ FreeType there.
 
 ## S3 integration
 
-After the EPUB has loaded and populated its stylesheet list, the S3 reader can
-discover faces and stream the selected publication resource into its existing
-native-font adapter:
+After the EPUB has loaded, the S3 reader can discover faces and stream the
+selected publication resource into its existing native-font adapter. The
+adapter lazily populates the stylesheet list when the EPUB's CSS rules came
+from cache, so cached-reader opens still discover publisher fonts:
 
 ```cpp
 epub_publisher_font_catalog::Catalog fonts{};

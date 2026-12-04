@@ -313,7 +313,19 @@ void Epub::discoverCssFilesFromZip() {
         cssFiles.push_back(std::string{filePath});
       })) {
     LOG_ERR("EBP", "Failed to enumerate ZIP file paths for CSS discovery");
+    return;
   }
+  cssFilesDiscovered = true;
+}
+
+bool Epub::ensureCssFilesDiscovered() {
+  if (cssFilesDiscovered) return true;
+  const auto* current = activeMetadata();
+  if (!current) return false;
+  BookMetadataCache::BookMetadata parsedMetadata = *current;
+  if (!parseContentOpf(parsedMetadata, /*writeSpineEntries=*/false)) return false;
+  discoverCssFilesFromZip();
+  return cssFilesDiscovered;
 }
 
 void Epub::parseCssFiles() const {
@@ -447,6 +459,7 @@ bool Epub::loadMetadataOnly() {
   tocNcxItem.clear();
   tocNavItem.clear();
   cssFiles.clear();
+  cssFilesDiscovered = false;
   contentBasePath.clear();
   setupCacheDir();
 
@@ -471,6 +484,8 @@ bool Epub::loadCachedMetadataOnly() {
   metadataOnly = {};
   metadataOnlyLoaded = false;
   cssParser.reset();
+  cssFiles.clear();
+  cssFilesDiscovered = false;
   bookMetadataCache.reset(new BookMetadataCache(cachePath));
   if (!bookMetadataCache->loadMetadataOnly() && !bookMetadataCache->load()) {
     bookMetadataCache.reset();
@@ -488,6 +503,8 @@ bool Epub::load(const bool buildIfMissing, const bool skipLoadingCss) {
 
   metadataOnly = {};
   metadataOnlyLoaded = false;
+  cssFiles.clear();
+  cssFilesDiscovered = false;
 
   // Initialize spine/TOC cache
   bookMetadataCache.reset(new BookMetadataCache(cachePath));

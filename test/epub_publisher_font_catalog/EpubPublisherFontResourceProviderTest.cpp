@@ -214,3 +214,16 @@ TEST(EpubPublisherFontResourceProvider, RejectsInvalidLimitsAndUnknownFaceIds) {
             ResourceStatus::Unsupported);
   EXPECT_EQ(provider.stream(UINT64_C(123), archive.generation, 1024, sinkFor(sink)), ResourceStatus::InvalidFace);
 }
+
+TEST(EpubPublisherFontResourceProvider, RevalidatesPathsBeforeCallingThePublicationBackend) {
+  FakeArchive archive;
+  archive.bytes = validFont();
+  Catalog catalog = oneFaceCatalog();
+  std::memcpy(catalog.resourcePaths.data(), "../Fonts/book.ttf", sizeof("../Fonts/book.ttf") - 1);
+  catalog.faces[0].pathLength = sizeof("../Fonts/book.ttf") - 1;
+  FakeSink sink;
+  ReadOnlyFontResourceProvider provider(catalog, backendFor(archive));
+
+  EXPECT_EQ(provider.stream(catalog.faces[0].id, archive.generation, 1024, sinkFor(sink)), ResourceStatus::InvalidFace);
+  EXPECT_FALSE(sink.committed);
+}

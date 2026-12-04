@@ -19,6 +19,7 @@ struct DiscoveryReport {
   size_t stylesheetsScanned = 0;
   size_t unreadableStylesheets = 0;
   bool stylesheetTooLarge = false;
+  bool stylesheetListUnavailable = false;
   bool stylesheetLimitReached = false;
   bool catalogTruncated = false;
   bool staleGeneration = false;
