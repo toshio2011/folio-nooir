@@ -45,9 +45,9 @@ the user's existing built-in or SD font selection.
 - Tests also cover malformed integrity, interrupted write/abort, face/generation
   cache identity, invalid size rejection, and cold-restart orphan cleanup that
   leaves unrelated font files untouched.
-- Exact-source Pro and Classic firmware profiles both compile successfully with flashing disabled. BIN/ELF/map pairs were generated; memory reports are below.
-- The firmware QEMU fixture does not yet select an embedded publisher family. Host validation covers the actual native renderer and SD ownership mock; UI selection, embedded EPUB rendering in firmware QEMU, per-book preference persistence, Picco reuse, and physical PSRAM/SD lifecycle remain open.
-- The complete current-source CTest suite passed **783/783**; settings schema contract passed **4/4**.
+- Exact-source Pro and Classic firmware profiles compiled successfully from source `f8678f7d11a3262c12d4c1759a11f1328cf3fd19` with flashing disabled. BIN/ELF/map pairs were generated; memory reports are below.
+- The embedded-font QEMU probe is blocked because a preloaded SD settings file did not reach the firmware settings provider; details are in [`../investigations/S3_PUBLISHER_FONT_QEMU_SETTINGS_SEED_2026-12-04.md`](../investigations/S3_PUBLISHER_FONT_QEMU_SETTINGS_SEED_2026-12-04.md). No `PUBFONT Loaded` event was observed. Host validation covers the actual native renderer and SD ownership mock; UI selection, embedded EPUB rendering in firmware QEMU, per-book preference persistence, Picco reuse, and physical PSRAM/SD lifecycle remain open.
+- The complete current-source CTest suite passed **783/783**; settings schema contract passed **4/4**. Pro QEMU runner `run_s3_pro_qemu_native_font_family_switch.py` passed with this firmware BIN: external SD TTF↔CFF changes rendered distinct pages, two preference saves promoted atomically, three stale section-cache entries were invalidated/rebuilt, and selected CFF/16 pt/reading position restored after cold restart. This QEMU fixture tests existing SD fonts; it does not select or render an EPUB-embedded publisher face. The runner collected no heap samples, so it is not memory evidence. Median BW render was 111 ms; median total page render was 3,023.5 ms over six measured pages.
 
 ## Firmware build and resource baseline
 
@@ -68,9 +68,18 @@ The compiler emitted 319,000 B of deduplicated translation strings plus offset
 tables in each profile. The ten currently linked serialized hyphenation tries
 total 350,397 B in each image. These are S3's exact per-device pre-optimization
 resource measurements, not savings. No external language/hyphenation pack has
-yet been integrated into either image, so no S3 reduction is claimed. Rebuild
+yet been integrated into either image, so no S3 reduction is claimed. The C3
+322,838-byte saving must not be projected onto either S3 profile. Rebuild
 each target separately after the C3 shared format/cache backend is adopted to
 measure net savings and overhead independently.
+
+The complete 97,739,766-byte BIN/ELF/map and validation bundle is preserved in
+the private archive at `folio-nooir/s3/checkpoints/2026-12-04-publisher-font-f8678f7d/bundle.zip`; outer SHA-256 is
+`7466c5da95e1f09eeab9f465229d358192a50d4109a6cb957fa7ba7479f86131`. Its
+LFS pointer was validated before commit, and a fresh checkout at archive commit
+`842dd36211e293e49f1ec2503b47660c25c3e61f` retrieved the object and passed the
+outer checksum, ZIP integrity, and all 26 embedded hashes. The archive index and
+recovery record were updated at `d0522c2`.
 
 The first PlatformIO attempt hit a pioarduino bootstrap metadata mismatch:
 `platformio-core` 6.1.19's distribution is named `pioarduino-core`, although the
@@ -88,9 +97,10 @@ C3's published external-resource work is the reference implementation for
 C3 measured a 322,838-byte net reduction and approximately 88% application flash
 use. S3 still compiles its existing translation and serialized hyphenation
 resources into each device image. No C3 resource parser/store has been ported to
-S3 in this checkpoint and no S3 size reduction is claimed. Pro and Classic need
-separate before/after firmware builds, linker maps, offline fallback tests, and
-SD/PSRAM cache lifecycle validation before adopting that reduction.
+S3 in this checkpoint and no S3 size reduction is claimed. Next, port the shared
+formats through the S3 storage/PSRAM backend, then build Pro and Classic
+separately and validate offline fallback, corrupt/missing resources, SD/USB
+ownership and cache lifecycle before claiming any target-specific savings.
 
 ## Reproduction and safety
 
