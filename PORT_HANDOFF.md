@@ -1,4 +1,4 @@
-## CURRENT — 2026-12-04 — current-source builds, Reader settings and TTF/CFF persistence
+## CURRENT — 2026-12-04 — current-source Pro typography and Classic SDL2 validation
 
 Current firmware source is S3 commit `3faf4da184ea234276bcb5a8136676b8e16daa16` on `codex/nooir-crosspoint-hardware-foundation-feasibility-20261127`; base/S3 SDK gitlinks remain `958720659ea289ae325e83db20049d0ea844800d` and `4d01f71ec5f322987cad4a309684ae2f6f6dc047`. Python 3.12.14, pioarduino 6.2.0.post1, semantic-version 2.10.0, Espressif32 55.03.37, Arduino-ESP32 3.3.7, ESP-IDF 5.5.2, esptool 5.1.2 and Xtensa 14.2.0+20251107 were preserved. TLS verification used the system CA bundle and strict PlatformIO SSL.
 
@@ -15,6 +15,9 @@ eink-qemu 0.9.2 exposes x3, x4, x4pro and picco machines, but no x4classic machi
 The 33-entry Pro CFF bundle is now independently recovered from private LFS: 417,627 bytes, SHA/LFS OID `07e6a9815b037a2ebc5b4c64bdd805dbe611f2020c23f6dff89451f50ff372fe`, all 52 embedded hashes verified in a clean depth-one clone. Current-source bundle recovery is recorded alongside it in `docs/S3_ARTIFACT_ARCHIVE.md`.
 
 Archive HTTPS write permission succeeded through the managed Git/LFS proxy even though no token binding was visible in runtime metadata; no credential was exposed or persisted. The C3 artifact-recovery workflow inspected read-only uses the built-in `github.token` for Actions artifact retrieval and has no `FOLIO_NOOIR_ARTIFACT_READ_TOKEN` requirement in the inspected branch. That separate secret is not bound in the active Cloud runtime, so its presence cannot be verified. Shared Cloud configuration was left unchanged.
+
+
+Classic host follow-up: Actions `47234768088` on docs/source commit `e5eb282075ea709cd9f95b69f85618b9373b076b` passed five-format SDL2 Reader lifecycle, button-driven 14→16 pt settings/reflow/restart with EPUB position restoration, isolated static OTF/CFF rendering, and CTest 732/732. Its private LFS evidence was fresh-clone recovered at archive commit `64eaba3`; outer checksum, ZIP and all 54 embedded hashes passed. This remains host-only. CBZ page 2 restoration is confirmed by logs; its before/after screenshots differ only by the transient prefetch banner. Full report: [`docs/validation/S3_CLASSIC_SDL2_ACTIONS_47234768088_2026-12-04.md`](docs/validation/S3_CLASSIC_SDL2_ACTIONS_47234768088_2026-12-04.md).
 
 ## Prior — 2026-12-03 — Pro native CFF 33-entry session and Classic QEMU feasibility
 

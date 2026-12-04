@@ -2,6 +2,13 @@
 
 Use one **private** GitHub repository with Git LFS for large, generated Nooir artifacts. Keep source, architecture records, manifests, checksums, validation summaries and recovery instructions in the reviewed source repositories. Keep BIN/ELF files, emulator images, screenshots, large logs, linker maps and evidence bundles in the archive. Do not put experimental firmware in ordinary source history or create a public firmware release.
 
+## Classic SDL2 five-format, settings restart and static OTF/CFF — 2026-12-04
+
+- Source commit `e5eb282075ea709cd9f95b69f85618b9373b076b`, firmware source input `3faf4da184ea234276bcb5a8136676b8e16daa16`; GitHub Actions `47234768088` passed both jobs. CTest passed 732/732.
+- Classic SDL2 passed EPUB/TXT/XTC/XTCH/CBZ page-turn and Reader exit/reopen; button-driven 14→16 pt reflow and simulator restart restored font size and EPUB spine/page `[1,0]`. The isolated OpenDyslexic static OTF/CFF run passed family discovery, body rendering difference, page turn and Reader exit/reopen. CBZ logs confirm page 2 restoration; the screenshot hashes differ because a transient prefetch overlay is gone after reopen.
+- Evidence is host simulation and host tests only, not firmware QEMU or physical validation. Detailed report: [`S3_CLASSIC_SDL2_ACTIONS_47234768088_2026-12-04.md`](validation/S3_CLASSIC_SDL2_ACTIONS_47234768088_2026-12-04.md).
+- Private LFS payload `folio-nooir/s3/validation/2026-12-04-actions-47234768088/evidence.zip`: 686,761 bytes, SHA-256/LFS OID `9c277dc63d3a3299a8923ed614d9a85542a2eabfde0f484bbb177c27cf0256e4`. Archive commit `64eaba3`; a fresh depth-one clone retrieved the payload, verified sidecar SHA-256 and ZIP integrity, and checked all 54 embedded hashes. The mandatory LFS pointer staging check passed before commit.
+
 ## Pro native CFF glyph-cache saturation — 2026-12-03
 
 - Documentation checkout `f6526398ded1a61504f444e6be38075dd563e331`; firmware remains the preserved Pro CFF candidate from `2756113f2ebd9e8c05cf33e817655f1883fa338f`. No new BIN/ELF was built or written.
