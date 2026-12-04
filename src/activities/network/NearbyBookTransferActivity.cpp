@@ -20,6 +20,7 @@
 #include "MappedInputManager.h"
 #include "activities/home/FileBrowserActivity.h"
 #include "components/UITheme.h"
+#include "fontIds.h"
 #include "network/NearbyTransferPolicy.h"
 #include "util/BookCacheUtils.h"
 
