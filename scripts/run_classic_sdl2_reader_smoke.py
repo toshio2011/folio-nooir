@@ -216,12 +216,22 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--picco", action="store_true")
+    parser.add_argument("--pro", action="store_true")
     parser.add_argument("--only-format", choices=[item[0] for item in FORMATS])
     arguments = parser.parse_args()
 
     output = arguments.output.resolve()
-    program = ROOT / ".pio/build/simulator_nooir167_picco/program" if arguments.picco else SIMULATOR
-    device = "Picco" if arguments.picco else "Classic"
+    if arguments.picco and arguments.pro:
+        parser.error("--picco and --pro cannot be combined")
+    if arguments.picco:
+        program = ROOT / ".pio/build/simulator_nooir167_picco/program"
+        device = "Picco"
+    elif arguments.pro:
+        program = ROOT / ".pio/build/simulator_nooir167_x4pro/program"
+        device = "Pro"
+    else:
+        program = SIMULATOR
+        device = "Classic"
     label = device.lower() + "-sdl2"
     if not program.is_file() or not os.access(program, os.X_OK):
         parser.error(f"{device} SDL2 simulator executable is missing: {program}")
