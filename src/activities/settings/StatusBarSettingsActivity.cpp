@@ -10,6 +10,7 @@
 #include "ClockOffsetActivity.h"
 #include "ClockSyncActivity.h"
 #include "StatusBarEdgeContentsActivity.h"
+#include "StatusBarLayoutActivity.h"
 #include "CrossPointSettings.h"
 #include "MappedInputManager.h"
 #include "components/UITheme.h"
@@ -31,6 +32,7 @@ enum MenuItem {
   ITEM_TOP_STATUS_CONTENTS,
   ITEM_BOTTOM_STATUS_CONTENTS,
   ITEM_XTC_STATUS_BAR,
+  ITEM_SIX_SLOT_LAYOUT,
   ITEM_CLOCK,             // X3 only
   ITEM_CLOCK_FORMAT,      // X3 only
   ITEM_CLOCK_UTC_OFFSET,  // X3 only, launches ClockOffsetActivity
@@ -53,6 +55,7 @@ const StrId menuNames[FULL_MENU_ITEMS] = {
     StrId::STR_TOP_STATUS_BAR_CONTENTS,
     StrId::STR_BOTTOM_STATUS_BAR_CONTENTS,
     StrId::STR_XTC_STATUS_BAR,
+    StrId::STR_STATUS_BAR_LAYOUT,
     StrId::STR_CLOCK,
     StrId::STR_CLOCK_FORMAT,
     StrId::STR_CLOCK_UTC_OFFSET,
@@ -233,6 +236,9 @@ void StatusBarSettingsActivity::handleSelection() {
                          SETTINGS.saveToFile();
                        });
       return;
+    case ITEM_SIX_SLOT_LAYOUT:
+      startActivityForResult(std::make_unique<StatusBarLayoutActivity>(renderer, mappedInput), nullptr);
+      return;
     case ITEM_CLOCK:
       SETTINGS.statusBarClock = (SETTINGS.statusBarClock + 1) % STATUS_BAR_CLOCK_ITEMS;
       break;
@@ -291,6 +297,8 @@ void StatusBarSettingsActivity::render(RenderLock&&) {
             return std::string();
           case ITEM_XTC_STATUS_BAR:
             return I18N.get(xtcStatusBarNames[SETTINGS.xtcStatusBarMode]);
+          case ITEM_SIX_SLOT_LAYOUT:
+            return SETTINGS.statusBarLayoutEnabled ? tr(STR_SHOW) : tr(STR_HIDE);
           case ITEM_CLOCK:
             return I18N.get(statusBarClockNames[SETTINGS.statusBarClock]);
           case ITEM_CLOCK_FORMAT: {

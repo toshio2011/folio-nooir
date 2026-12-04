@@ -10,3 +10,7 @@ gtest_discover_tests(StatusProgressTest)
 add_executable(StatusBarEdgeOverrideTest StatusBarEdgeOverrideTest.cpp)
 target_link_libraries(StatusBarEdgeOverrideTest PRIVATE crosspoint_test_common GTest::gtest_main)
 gtest_discover_tests(StatusBarEdgeOverrideTest)
+
+add_executable(StatusBarLayoutModelTest StatusBarLayoutModelTest.cpp)
+target_link_libraries(StatusBarLayoutModelTest PRIVATE crosspoint_test_common GTest::gtest_main)
+gtest_discover_tests(StatusBarLayoutModelTest)

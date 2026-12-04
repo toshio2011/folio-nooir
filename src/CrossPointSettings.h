@@ -7,6 +7,7 @@
 
 #include "util/QuickActions.h"
 #include "util/BleKeyMapping.h"
+#include "util/StatusBarLayoutModel.h"
 #include "util/SleepComposer.h"
 #include "util/SleepScreenMode.h"
 
@@ -412,6 +413,11 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint8_t bottomStatusBarTitle = 2;
   uint8_t bottomStatusBarBattery = 2;
   uint8_t bottomStatusBarClock = 2;
+  // Optional shared top/bottom left/center/right field assignment. The packed
+  // model is independent of device-specific input and display adapters.
+  uint8_t statusBarLayoutEnabled = 0;
+  uint8_t statusBarLayoutConfigured = 0;
+  uint32_t statusBarLayoutSlots[status_bar_layout_model::kSlotCount]{};
   uint8_t xtcStatusBarMode = XTC_STATUS_BAR_HIDE;
   // Manga reader preferences are stored separately from generic UI options
   // so old settings files keep the left-to-right, fit-to-screen defaults.
@@ -676,6 +682,8 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   };
   StatusBarSpec statusBarSpec() const;
   StatusBarSpec statusBarSpecForEdge(bool topPosition) const;
+  status_bar_layout_model::Layout getStatusBarLayout() const;
+  void setStatusBarLayout(const status_bar_layout_model::Layout& layout);
 
   // Resolved text-rendering configuration for the Epub layout engine. The
   // viewport is renderer/orientation-derived, so the caller supplies it —

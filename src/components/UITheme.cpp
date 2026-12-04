@@ -176,6 +176,7 @@ UIIcon UITheme::getFileIcon(const std::string& filename) {
 int UITheme::getStatusBarHeightForEdge(const bool topPosition) {
   const ThemeMetrics metrics = UITheme::getInstance().getMetrics();
   const auto sb = SETTINGS.statusBarSpecForEdge(topPosition);
+  if (topPosition ? !sb.showTop : !sb.showBottom) return 0;
   // Layout reservation is hardware-agnostic: reserve clock space even on X4.
   return (sb.textLaneVisible(true) ? metrics.statusBarVerticalMargin : 0) +
          (sb.showsProgressBar() ? (sb.progressBarHeightPx + metrics.progressBarMarginTop) : 0);
@@ -186,11 +187,11 @@ int UITheme::getStatusBarHeight() {
 }
 
 int UITheme::getTopStatusBarHeight() {
-  return SETTINGS.statusBarSpec().showTop ? getStatusBarHeightForEdge(true) : 0;
+  return SETTINGS.statusBarSpecForEdge(true).showTop ? getStatusBarHeightForEdge(true) : 0;
 }
 
 int UITheme::getBottomStatusBarHeight() {
-  return SETTINGS.statusBarSpec().showBottom ? getStatusBarHeightForEdge(false) : 0;
+  return SETTINGS.statusBarSpecForEdge(false).showBottom ? getStatusBarHeightForEdge(false) : 0;
 }
 
 int UITheme::getReaderStatusBarsHeight() {
@@ -201,8 +202,10 @@ int UITheme::getProgressBarHeight() {
   const ThemeMetrics metrics = UITheme::getInstance().getMetrics();
   const auto top = SETTINGS.statusBarSpecForEdge(true);
   const auto bottom = SETTINGS.statusBarSpecForEdge(false);
-  const int topHeight = top.showsProgressBar() ? top.progressBarHeightPx + metrics.progressBarMarginTop : 0;
-  const int bottomHeight = bottom.showsProgressBar() ? bottom.progressBarHeightPx + metrics.progressBarMarginTop : 0;
+  const int topHeight = top.showTop && top.showsProgressBar() ? top.progressBarHeightPx + metrics.progressBarMarginTop : 0;
+  const int bottomHeight = bottom.showBottom && bottom.showsProgressBar()
+                               ? bottom.progressBarHeightPx + metrics.progressBarMarginTop
+                               : 0;
   return std::max(topHeight, bottomHeight);
 }
 

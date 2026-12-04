@@ -287,6 +287,10 @@ void CrossPointSettings::toJson(JsonDocument& doc) const {
   doc["quickActionSlot4"] = quickActionSlot4;
   doc["xtcReadingDirection"] = xtcReadingDirection;
   doc["xtcPageFitMode"] = xtcPageFitMode;
+  doc["statusBarLayoutEnabled"] = statusBarLayoutEnabled;
+  doc["statusBarLayoutConfigured"] = statusBarLayoutConfigured;
+  JsonArray statusBarSlots = doc["statusBarLayoutSlots"].to<JsonArray>();
+  for (const uint32_t slot : statusBarLayoutSlots) statusBarSlots.add(slot);
 
   // Locale code and cache generation are stable across enum reorders and pack updates.
   doc["language"] = language_cache::validCode(languageCode) ? languageCode : "EN";
@@ -836,6 +840,63 @@ bool CrossPointSettings::fromJsonForProfile(JsonVariantConst doc, const bool pre
   loadCbzPreference("cbzZoomLevel", cbzZoomLevel, 5);
   loadCbzPreference("cbzReadingDirection", cbzReadingDirection, 2);
 
+  const auto loadStatusBarLayoutFlag = [&](const char* key, uint8_t& value) {
+    const JsonVariantConst stored = doc[key];
+    if (stored.isNull()) {
+      if (!preserveMissingManualFields) {
+        value = 0;
+        needsResave = true;
+      }
+      return;
+    }
+    if (!stored.is<int>() || stored.as<int>() < 0 || stored.as<int>() > 1) {
+      value = 0;
+      needsResave = true;
+      return;
+    }
+    value = static_cast<uint8_t>(stored.as<int>());
+  };
+  loadStatusBarLayoutFlag("statusBarLayoutEnabled", statusBarLayoutEnabled);
+  loadStatusBarLayoutFlag("statusBarLayoutConfigured", statusBarLayoutConfigured);
+
+  const JsonVariantConst storedStatusBarSlots = doc["statusBarLayoutSlots"];
+  if (storedStatusBarSlots.isNull()) {
+    if (!preserveMissingManualFields) {
+      std::fill(std::begin(statusBarLayoutSlots), std::end(statusBarLayoutSlots), 0u);
+      needsResave = true;
+    }
+  } else if (!storedStatusBarSlots.is<JsonArrayConst>()) {
+    std::fill(std::begin(statusBarLayoutSlots), std::end(statusBarLayoutSlots), 0u);
+    statusBarLayoutEnabled = 0;
+    statusBarLayoutConfigured = 0;
+    needsResave = true;
+  } else {
+    const JsonArrayConst savedSlots = storedStatusBarSlots.as<JsonArrayConst>();
+    if (savedSlots.size() != status_bar_layout_model::kSlotCount) {
+      std::fill(std::begin(statusBarLayoutSlots), std::end(statusBarLayoutSlots), 0u);
+      statusBarLayoutEnabled = 0;
+      statusBarLayoutConfigured = 0;
+      needsResave = true;
+    } else {
+      for (size_t index = 0; index < status_bar_layout_model::kSlotCount; ++index) {
+        const JsonVariantConst saved = savedSlots[index];
+        if (!saved.is<uint32_t>()) {
+          statusBarLayoutSlots[index] = 0;
+          needsResave = true;
+          continue;
+        }
+        const uint32_t raw = saved.as<uint32_t>();
+        const uint32_t normalized = status_bar_layout_model::encodeSlot(status_bar_layout_model::decodeSlot(raw));
+        statusBarLayoutSlots[index] = normalized;
+        if (raw != normalized) needsResave = true;
+      }
+    }
+  }
+  if (statusBarLayoutEnabled && !statusBarLayoutConfigured) {
+    statusBarLayoutConfigured = 1;
+    needsResave = true;
+  }
+
   if (needsResave) {
     LOG_DBG("CPS", "Resaving settings to update format");
     requestResave();
@@ -890,7 +951,71 @@ CrossPointSettings::StatusBarSpec CrossPointSettings::statusBarSpecForEdge(const
   }
   const uint8_t defaultClock = topPosition ? STATUS_BAR_CLOCK_RIGHT : STATUS_BAR_CLOCK_LEFT;
   spec.clockMode = resolveMode(clock, spec.clockMode, STATUS_BAR_CLOCK_HIDE, defaultClock);
+
+  if (statusBarLayoutEnabled) {
+    const auto layout = getStatusBarLayout();
+    const auto first = topPosition ? status_bar_layout_model::Slot::TopLeft : status_bar_layout_model::Slot::BottomLeft;
+    bool hasPageCount = false;
+    bool hasProgressPercent = false;
+    bool hasTitle = false;
+    bool hasBattery = false;
+    bool hasClock = false;
+    for (uint8_t column = 0; column < 3; ++column) {
+      const auto slot = static_cast<status_bar_layout_model::Slot>(static_cast<uint8_t>(first) + column);
+      const auto fields = status_bar_layout_model::fieldsFor(layout, slot);
+      for (uint8_t index = 0; index < fields.count; ++index) {
+        switch (fields.fields[index]) {
+          case status_bar_layout_model::Field::PageCount:
+            hasPageCount = true;
+            break;
+          case status_bar_layout_model::Field::ProgressPercent:
+            hasProgressPercent = true;
+            break;
+          case status_bar_layout_model::Field::Title:
+            hasTitle = true;
+            break;
+          case status_bar_layout_model::Field::Battery:
+            hasBattery = true;
+            break;
+          case status_bar_layout_model::Field::Clock:
+            hasClock = true;
+            break;
+        }
+      }
+    }
+    // The custom layout owns field visibility and placement. Keep the legacy
+    // per-edge controls as defaults while that layout is disabled, and retain
+    // their formatting choices for fields selected in the custom layout.
+    spec.showChapterPageCount = hasPageCount;
+    spec.showBookProgressPercent = hasProgressPercent;
+    spec.showBattery = hasBattery;
+    if (hasTitle && !spec.showsTitle()) spec.titleMode = BOOK_TITLE;
+    if (hasClock && !spec.showsClock()) spec.clockMode = defaultClock;
+    const bool hasVisibleField = hasPageCount || hasProgressPercent || hasTitle || hasBattery || hasClock;
+    if (!hasVisibleField && !spec.showsProgressBar()) {
+      if (topPosition) {
+        spec.showTop = false;
+      } else {
+        spec.showBottom = false;
+      }
+    }
+  }
   return spec;
+}
+
+status_bar_layout_model::Layout CrossPointSettings::getStatusBarLayout() const {
+  status_bar_layout_model::Layout layout{};
+  for (size_t index = 0; index < status_bar_layout_model::kSlotCount; ++index) {
+    layout.encodedSlots[index] = statusBarLayoutSlots[index];
+  }
+  return layout;
+}
+
+void CrossPointSettings::setStatusBarLayout(const status_bar_layout_model::Layout& layout) {
+  for (size_t index = 0; index < status_bar_layout_model::kSlotCount; ++index) {
+    statusBarLayoutSlots[index] = status_bar_layout_model::encodeSlot(
+        status_bar_layout_model::decodeSlot(layout.encodedSlots[index]));
+  }
 }
 
 ReaderRenderSpec CrossPointSettings::readerRenderSpec(const uint16_t viewportWidth,

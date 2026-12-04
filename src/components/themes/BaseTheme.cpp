@@ -8,6 +8,7 @@
 #include <Logging.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <string>
@@ -909,6 +910,7 @@ void BaseTheme::drawStatusBar(GfxRenderer& renderer, const float bookProgress, c
   renderer.getOrientedViewableTRBL(&orientedMarginTop, &orientedMarginRight, &orientedMarginBottom,
                                    &orientedMarginLeft);
   const auto sb = SETTINGS.statusBarSpecForEdge(topPosition);
+  if (SETTINGS.statusBarLayoutEnabled && (topPosition ? !sb.showTop : !sb.showBottom)) return;
   const bool showStatusBarTextLane = sb.textLaneVisible(halClock.isAvailable());
   if (!sb.showsTitle()) title.clear();
 
@@ -927,6 +929,168 @@ void BaseTheme::drawStatusBar(GfxRenderer& renderer, const float bookProgress, c
   const int rightClusterX = renderer.getScreenWidth() - metrics.statusBarHorizontalMargin - orientedMarginRight;
   int leftClusterWidth = 0;
   int rightClusterWidth = 0;
+
+  if (SETTINGS.statusBarLayoutEnabled) {
+    const int barMarginLeft = fillMargin ? 0 : orientedMarginLeft;
+    const int barMarginRight = fillMargin ? 0 : orientedMarginRight;
+    const int progressBarMaxWidth = renderer.getScreenWidth() - barMarginLeft - barMarginRight;
+    const int progressBarY = topPosition
+                                 ? orientedMarginTop + (fillMargin ? 1 : 0)
+                                 : renderer.getScreenHeight() - orientedMarginBottom - sb.progressBarHeightPx -
+                                       paddingBottom + (fillMargin ? 1 : 0);
+    if (sb.showsProgressBar()) {
+      size_t progress;
+      if (sb.progressBarMode == CrossPointSettings::STATUS_BAR_PROGRESS_BAR::BOOK_PROGRESS || stablePageCount) {
+        progress = static_cast<size_t>(bookProgress);
+      } else {
+        progress = (pageCount > 0) ? (static_cast<float>(currentPage) / pageCount) * 100 : 0;
+      }
+      const int barWidth = progressBarMaxWidth * progress / 100;
+      const int edgeMargin = topPosition ? orientedMarginTop : orientedMarginBottom;
+      const int barHeight = sb.progressBarHeightPx + (fillMargin ? edgeMargin - 1 : 0);
+      renderer.fillRect(barMarginLeft, progressBarY, barWidth, barHeight, true);
+    }
+
+    using status_bar_layout_model::Field;
+    using status_bar_layout_model::Slot;
+    const auto layout = SETTINGS.getStatusBarLayout();
+    const Slot firstSlot = topPosition ? Slot::TopLeft : Slot::BottomLeft;
+    char pageText[32] = {};
+    char percentText[16] = {};
+    char clockText[9] = {};
+    char batteryText[8] = {};
+    const char* estimatePrefix = pageCountEstimated ? "~" : "";
+    if (sb.showChapterPageCount) {
+      snprintf(pageText, sizeof(pageText), "%s%d/%d", estimatePrefix, currentPage, pageCount);
+    }
+    if (sb.showBookProgressPercent) {
+      formatBookProgress(percentText, sizeof(percentText), bookProgress, sb.percentageFormat);
+    }
+    const bool clockReady = sb.showsClock() && halClock.isAvailable() &&
+                            halClock.formatTime(clockText, sizeof(clockText), sb.clockUtcOffsetQ, sb.clock12h);
+    const uint16_t batteryPercentage = powerManager.getBatteryPercentage();
+    snprintf(batteryText, sizeof(batteryText), "%u%%", static_cast<unsigned>(batteryPercentage));
+
+    const auto fieldWidth = [&](const Field field) -> int {
+      switch (field) {
+        case Field::PageCount:
+          return pageText[0] ? renderer.getTextWidth(SMALL_FONT_ID, pageText) : 0;
+        case Field::ProgressPercent:
+          return percentText[0] ? renderer.getTextWidth(SMALL_FONT_ID, percentText) : 0;
+        case Field::Title:
+          return title.empty() ? 0 : renderer.getTextWidth(SMALL_FONT_ID, title.c_str());
+        case Field::Battery:
+          return sb.showBattery
+                     ? metrics.batteryWidth +
+                           (sb.showBatteryPercent
+                                ? batteryPercentSpacing + renderer.getTextWidth(SMALL_FONT_ID, batteryText)
+                                : 0)
+                     : 0;
+        case Field::Clock:
+          return clockReady ? renderer.getTextWidth(SMALL_FONT_ID, clockText) : 0;
+      }
+      return 0;
+    };
+    const auto fieldVisible = [&](const Field field) -> bool {
+      switch (field) {
+        case Field::PageCount: return sb.showChapterPageCount;
+        case Field::ProgressPercent: return sb.showBookProgressPercent;
+        case Field::Title: return sb.showsTitle() && !title.empty();
+        case Field::Battery: return sb.showBattery;
+        case Field::Clock: return clockReady;
+      }
+      return false;
+    };
+    const int contentStart = leftClusterX;
+    const int contentEnd = rightClusterX;
+    const int contentWidth = std::max(0, contentEnd - contentStart);
+    const int cellWidth = contentWidth / 3;
+    constexpr int fieldGap = 7;
+    const int bookmarkReserve = showStatusBarTextLane && isPageBookmarked
+                                    ? bookmarkStatusIconWidth + bookmarkStatusIconGap
+                                    : 0;
+    if (bookmarkReserve > 0) drawBookmarkStatusIcon(renderer, contentStart, textY + 5);
+
+    for (uint8_t column = 0; column < 3; ++column) {
+      const Slot slot = static_cast<Slot>(static_cast<uint8_t>(firstSlot) + column);
+      const auto list = status_bar_layout_model::fieldsFor(layout, slot);
+      std::array<Field, status_bar_layout_model::kMaxFieldsPerSlot> fields{};
+      std::array<int, status_bar_layout_model::kMaxFieldsPerSlot> widths{};
+      uint8_t count = 0;
+      int totalWidth = 0;
+      for (uint8_t index = 0; index < list.count; ++index) {
+        const Field field = list.fields[index];
+        const int width = fieldVisible(field) ? fieldWidth(field) : 0;
+        if (width <= 0) continue;
+        fields[count] = field;
+        widths[count] = width;
+        totalWidth += width;
+        ++count;
+      }
+      if (count > 1) totalWidth += fieldGap * (count - 1);
+
+      const int usableWidth = std::max(0, cellWidth - (column == 0 ? bookmarkReserve : 0));
+      int titleIndex = -1;
+      for (uint8_t index = 0; index < count; ++index) {
+        if (fields[index] == Field::Title) titleIndex = index;
+      }
+      std::string fittedTitle;
+      if (titleIndex >= 0 && totalWidth > usableWidth) {
+        const int nonTitleWidth = totalWidth - widths[titleIndex];
+        const int titleBudget = std::max(0, usableWidth - nonTitleWidth);
+        fittedTitle = renderer.truncatedText(SMALL_FONT_ID, title.c_str(), titleBudget);
+        widths[titleIndex] = renderer.getTextWidth(SMALL_FONT_ID, fittedTitle.c_str());
+        if (widths[titleIndex] == 0) {
+          for (uint8_t index = static_cast<uint8_t>(titleIndex); index + 1 < count; ++index) {
+            fields[index] = fields[index + 1];
+            widths[index] = widths[index + 1];
+          }
+          --count;
+        }
+        totalWidth = 0;
+        for (uint8_t index = 0; index < count; ++index) totalWidth += widths[index];
+        if (count > 1) totalWidth += fieldGap * (count - 1);
+      }
+      while (count > 0 && totalWidth > usableWidth) {
+        totalWidth -= widths[count - 1];
+        --count;
+        if (count > 0) totalWidth -= fieldGap;
+      }
+      if (count == 0) continue;
+
+      const int cellStart = contentStart + cellWidth * column;
+      int x = cellStart + (column == 0 ? bookmarkReserve : 0);
+      if (column == 1) x += std::max(0, (usableWidth - totalWidth) / 2);
+      if (column == 2) x += std::max(0, usableWidth - totalWidth);
+
+      for (uint8_t index = 0; index < count; ++index) {
+        const Field field = fields[index];
+        switch (field) {
+          case Field::PageCount:
+            renderer.drawText(SMALL_FONT_ID, x, textY, pageText);
+            break;
+          case Field::ProgressPercent:
+            renderer.drawText(SMALL_FONT_ID, x, textY, percentText);
+            break;
+          case Field::Title: {
+            const char* displayTitle = fittedTitle.empty() ? title.c_str() : fittedTitle.c_str();
+            const int titleY = textY + (topPosition ? textYOffset : -textYOffset);
+            renderer.drawText(SMALL_FONT_ID, x, titleY, displayTitle);
+            break;
+          }
+          case Field::Battery:
+            drawBatteryLeft(renderer, Rect{x, textY, metrics.batteryWidth, metrics.batteryHeight},
+                            sb.showBatteryPercent);
+            break;
+          case Field::Clock:
+            renderer.drawText(SMALL_FONT_ID, x, textY, clockText);
+            break;
+        }
+        x += widths[index] + fieldGap;
+      }
+    }
+    return;
+  }
 
   if (sb.showBookProgressPercent || sb.showChapterPageCount) {
     // Right aligned text for progress counter
