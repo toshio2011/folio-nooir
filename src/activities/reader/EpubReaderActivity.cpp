@@ -41,6 +41,7 @@
 #include "EpubReaderUtils.h"
 #include "KOReaderCredentialStore.h"
 #include "KOReaderSyncActivity.h"
+#include "NearbyPositionSyncActivity.h"
 #include "sync/SyncIds.h"
 #include "sync/SyncPending.h"
 #include "MappedInputManager.h"
@@ -3309,6 +3310,34 @@ void EpubReaderActivity::onReaderMenuConfirm(EpubReaderMenuActivity::MenuAction 
     }
     case EpubReaderMenuActivity::MenuAction::SYNC: {
       launchKOReaderSync();
+      break;
+    }
+    case EpubReaderMenuActivity::MenuAction::NEARBY_POSITION_SYNC: {
+      if (!epub) break;
+      const int currentPage = section ? section->currentPage : nextPageNumber;
+      const int totalPages = section ? section->estimatedTotalPages() : cachedChapterTotalPageCount;
+      std::optional<uint16_t> paragraphIndex;
+      if (section && currentPage >= 0 && currentPage < section->pageCount) {
+        const uint16_t paragraphPage = currentPage > 0 ? static_cast<uint16_t>(currentPage - 1)
+                                                       : static_cast<uint16_t>(currentPage);
+        if (const auto pIdx = section->getParagraphIndexForPage(paragraphPage)) paragraphIndex = *pIdx;
+      }
+      CrossPointPosition localPosition = getCurrentPosition();
+      SavedProgressPosition localSavedPosition = ProgressMapper::toSavedProgress(epub, localPosition);
+      if (!saveProgress(currentSpineIndex, currentPage, totalPages)) {
+        LOG_ERR("NPSYNC", "Aborting nearby sync because current progress could not be saved");
+        pendingSyncSaveError = true;
+        requestUpdate();
+        break;
+      }
+      auto nearby = makeUniqueNoThrow<NearbyPositionSyncActivity>(
+          renderer, mappedInput, epub, epub->getPath(), currentSpineIndex, currentPage, totalPages,
+          std::move(localSavedPosition), paragraphIndex.value_or(0), paragraphIndex.has_value());
+      if (!nearby) {
+        requestUpdate();
+        break;
+      }
+      startActivityForResult(std::move(nearby), progressChangeResultHandler);
       break;
     }
 #if FREEINK_CAP_BLE_HID_HOST

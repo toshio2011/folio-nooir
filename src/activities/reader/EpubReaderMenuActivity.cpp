@@ -38,8 +38,8 @@ std::vector<EpubReaderMenuActivity::MenuItem> EpubReaderMenuActivity::buildMenuI
                                                                                      bool hasChapters,
                                                                                      bool hasKoReaderCredentials) {
   std::vector<MenuItem> items;
-  items.reserve(18);
   if (xtcMode) {
+    items.reserve(16);
     if (hasChapters) items.push_back({MenuAction::SELECT_CHAPTER, StrId::STR_SELECT_CHAPTER});
     items.push_back({MenuAction::READING_DIRECTION, StrId::STR_READING_DIRECTION});
     items.push_back({MenuAction::PAGE_FIT, StrId::STR_PAGE_FIT});
@@ -61,7 +61,7 @@ std::vector<EpubReaderMenuActivity::MenuItem> EpubReaderMenuActivity::buildMenuI
     return items;
   }
 
-  items.reserve(16);
+  items.reserve(20);
   items.push_back({MenuAction::SELECT_CHAPTER, StrId::STR_SELECT_CHAPTER});
   items.push_back({MenuAction::READER_OPTIONS, StrId::STR_READER_OPTIONS});
   if (hasFootnotes) {
@@ -83,6 +83,7 @@ std::vector<EpubReaderMenuActivity::MenuItem> EpubReaderMenuActivity::buildMenuI
   items.push_back({MenuAction::DISPLAY_QR, StrId::STR_DISPLAY_QR});
   items.push_back({MenuAction::GO_HOME, StrId::STR_GO_HOME_BUTTON});
   items.push_back({MenuAction::SYNC, StrId::STR_SYNC_PROGRESS});
+  items.push_back({MenuAction::NEARBY_POSITION_SYNC, StrId::STR_NEARBY_POSITION_SYNC});
   items.push_back({MenuAction::DELETE_CACHE, StrId::STR_DELETE_CACHE});
   items.push_back({MenuAction::QUICK_ACTIONS, StrId::STR_QUICK_ACTIONS});
   items.push_back({MenuAction::READER_PRESETS, StrId::STR_READER_PRESETS});

@@ -184,6 +184,7 @@ add_subdirectory(sync_ids)
 add_subdirectory(sync_parked)
 add_subdirectory(sync_progress_changes)
 add_subdirectory(nearby_transfer)
+add_subdirectory(nearby_sync)
 
 # CrossInk v2.0.0 portable resource-pack core (MIT; see licenses/CrossInk-MIT.txt).
 add_subdirectory(asset_catalog)
