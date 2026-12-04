@@ -8,6 +8,11 @@
 
 #include <string>
 #include <cstring>
+#include <cstdio>
+
+#if defined(ARDUINO_ARCH_ESP32) && !defined(SIMULATOR)
+#include <esp_mac.h>
+#endif
 
 #include "KOReaderCredentialStore.h"
 #include "ProgressChangeFeed.h"
@@ -19,9 +24,24 @@
 int KOReaderSyncClient::lastHttpCode = 0;
 
 namespace {
-// Keep the identifier stable for existing sync records; the display name is
-// user-editable in KOReader settings.
-constexpr char DEVICE_ID[] = "crosspoint-reader";
+// CrossPoint keeps one row per (document, device_id), and its change feed
+// excludes the calling reader by this id. Derive a stable id from the factory
+// MAC so two Nooir readers never overwrite or suppress each other's changes.
+const std::string& syncDeviceId() {
+#if defined(ARDUINO_ARCH_ESP32) && !defined(SIMULATOR)
+  static const std::string id = [] {
+    uint8_t mac[6]{};
+    if (esp_efuse_mac_get_default(mac) != ESP_OK) return std::string("crosspoint-reader");
+    char formatted[20]{};
+    snprintf(formatted, sizeof(formatted), "nooir-%02x%02x%02x%02x%02x%02x", mac[0], mac[1], mac[2], mac[3], mac[4],
+             mac[5]);
+    return std::string(formatted);
+  }();
+#else
+  static const std::string id = "nooir-simulator";
+#endif
+  return id;
+}
 
 // KOSync's TLS-1.3 servers can't be reached through the precompiled system
 // mbedTLS (TLS 1.3 is stubbed out), so requests run over wolfSSL via
@@ -333,7 +353,7 @@ KOReaderSyncClient::Error KOReaderSyncClient::getProgressChanges(const uint32_t 
 
   const std::string url = KOREADER_STORE.getBaseUrl() + "/api/v1/progress/changes?since=" + std::to_string(since) +
                           "&limit=" + std::to_string(KOReaderProgressChangeFeed::MAX_CHANGES_PER_PAGE) +
-                          "&device=" + DEVICE_ID;
+                          "&device=" + syncDeviceId();
   LOG_DBG("KOSync", "Getting CrossPoint progress changes from cursor %u (heap: %u)", static_cast<unsigned>(since),
           static_cast<unsigned>(ESP.getFreeHeap()));
   if (insufficientHeap()) return LOW_MEMORY;
@@ -434,7 +454,7 @@ KOReaderSyncClient::Error KOReaderSyncClient::updateProgress(const KOReaderProgr
   doc["progress"] = progress.progress;
   doc["percentage"] = progress.percentage;
   doc["device"] = KOREADER_STORE.getDeviceName();
-  doc["device_id"] = DEVICE_ID;
+  doc["device_id"] = syncDeviceId();
   if (progress.position.has_value() && KOREADER_STORE.usesCrossPointSyncServer()) {
     // Extended CrossPoint field. Do not send it to generic KOReader servers;
     // some self-hosted implementations reject unknown payload fields.
