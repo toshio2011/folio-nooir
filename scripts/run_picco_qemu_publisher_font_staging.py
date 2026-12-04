@@ -150,22 +150,30 @@ def main() -> int:
 
     steps = [
         "heap-on-log:publisher-reader-exit=stage=after_activity_destroyed",
+        "timeout:60",
         "wait-log:Hardware detect: Picco",
+        "timeout:60",
         "wait-log:Entering activity: (Home|RecentBooks)",
         "touch:80,32:500",
         "wait:3",
         "touch:120,330:500",
+        "timeout:60",
         "wait-log:Entering activity: EpubReader",
+        "timeout:60",
         f"wait-log:Loaded publisher family={selected_id}",
+        "timeout:60",
         "wait-log:Page render",
         "shot:publisher-font-page-1",
         "heap:publisher-font-page-1",
         "press:down",
+        "timeout:60",
         "wait-log:Page render",
         "shot:publisher-font-page-2",
         "heap:publisher-font-page-2",
         "swipe:240,760,240,360:500",
+        "timeout:60",
         "wait-log:Exiting activity: EpubReader",
+        "timeout:60",
         "wait-log:Entering activity: RecentBooks",
         "heap:publisher-font-reader-exit",
         "expect-no-log:Could not remove staged face",
@@ -175,12 +183,20 @@ def main() -> int:
     steps_path = out / "publisher-font-steps.txt"
     steps_path.write_text("\n".join(steps) + "\n", encoding="utf-8")
     qemu_version = run([str(qemu), "--version"], out, "qemu-version")
-    stdout = run([
-        str(qemu), "run", str(build), "--machine", "picco",
-        "--partitions", "partitions_picco.csv", "--sleep", "off", "--timeout", "900",
-        "--sd", str(card), "--sd-in-place", "--out", str(out / "guest"),
-        "--script", str(steps_path),
-    ], out, "guest")
+    try:
+        stdout = run([
+            str(qemu), "run", str(build), "--machine", "picco",
+            "--partitions", "partitions_picco.csv", "--sleep", "off", "--timeout", "900",
+            "--sd", str(card), "--sd-in-place", "--out", str(out / "guest"),
+            "--script", str(steps_path),
+        ], out, "guest")
+    except RuntimeError:
+        guest_log = out / "guest" / "log.txt"
+        if guest_log.is_file():
+            lines = guest_log.read_text(encoding="utf-8", errors="replace").splitlines()
+            print("[picco-publisher-font] guest log tail:", file=sys.stderr)
+            sys.stderr.write("\n".join(lines[-200:]) + "\n")
+        raise
     records = [json.loads(line) for line in stdout.splitlines() if line.startswith("{")]
     start = next((record for record in records if record.get("type") == "start"), None)
     end = next((record for record in reversed(records) if record.get("type") == "end"), None)
