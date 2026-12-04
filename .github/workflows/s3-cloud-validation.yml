@@ -142,6 +142,13 @@ jobs:
             --output "$PWD/.cloud/evidence/classic-cff-${GITHUB_RUN_ID}" \
             2>&1 | tee classic-sdl2-cff.log
 
+      - name: Run Classic native UI font and fallback coverage
+        run: |
+          set -o pipefail
+          xvfb-run -a python scripts/run_classic_sdl2_native_ui_font.py \
+            --output "$PWD/.cloud/evidence/classic-native-ui-font-${GITHUB_RUN_ID}" \
+            2>&1 | tee classic-sdl2-native-ui-font.log
+
       - name: Preserve SDL2 logs and screenshots
         if: always()
         uses: actions/upload-artifact@v6
@@ -165,5 +172,9 @@ jobs:
             classic-sdl2-cff.log
             .cloud/evidence/classic-cff-*/report.json
             .cloud/evidence/classic-cff-*/**
+            classic-sdl2-native-ui-font.log
+            .cloud/evidence/classic-native-ui-font-*/report.json
+            .cloud/evidence/classic-native-ui-font-*/logs/*.log
+            .cloud/evidence/classic-native-ui-font-*/screenshots/*.bmp
           if-no-files-found: warn
           retention-days: 30
