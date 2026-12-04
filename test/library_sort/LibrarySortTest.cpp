@@ -3,6 +3,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <random>
 #include <string>
 #include <vector>
 
@@ -61,4 +62,51 @@ TEST(LibrarySortTest, ScratchCacheRejectsOverflowingEntryCounts) {
   const LibrarySortScratchPlan plan = planLibrarySortScratch(static_cast<size_t>(-1), 0, 10000, 8000);
 
   EXPECT_FALSE(plan.cacheable);
+}
+
+TEST(LibrarySortTest, LargeCatalogUsesSortCacheOnlyWithinMeasuredHeapEnvelope) {
+  const LibrarySortScratchPlan bounded = planLibrarySortScratch(120, 20, 320 * 1024, 64 * 1024);
+  EXPECT_TRUE(bounded.cacheable);
+  EXPECT_LE(bounded.fixedBytes, bounded.budget);
+
+  const LibrarySortScratchPlan large = planLibrarySortScratch(10000, 1000, 320 * 1024, 24 * 1024);
+  EXPECT_FALSE(large.cacheable);
+  EXPECT_GT(large.fixedBytes, large.budget);
+  EXPECT_LE(large.budget, 12 * 1024u);
+}
+
+TEST(LibrarySortTest, LargeCatalogSortIsStableAcrossInputOrdersAndKeepsFoldersFirst) {
+  constexpr size_t kCount = 4096;
+  std::vector<std::string> names;
+  std::vector<LibrarySortEntry> entries;
+  names.reserve(kCount);
+  entries.reserve(kCount);
+  for (size_t i = 0; i < kCount; ++i) {
+    const std::string number = std::to_string(10000 + i);
+    const bool directory = i % 97 == 0;
+    names.push_back(directory ? "Shelf " + number + "/" : "Book " + number + ".epub");
+    entries.push_back({i, "Author " + std::to_string((i * 17) % 31)});
+  }
+
+  const auto less = [&](const LibrarySortEntry& left, const LibrarySortEntry& right) {
+    return libraryGroupSortEntryLess(left, right, names);
+  };
+  std::sort(entries.begin(), entries.end(), less);
+  ASSERT_TRUE(std::is_sorted(entries.begin(), entries.end(), less));
+  const auto firstBook = std::find_if(entries.begin(), entries.end(), [&](const LibrarySortEntry& entry) {
+    return names[entry.fileIndex].empty() || names[entry.fileIndex].back() != '/';
+  });
+  ASSERT_NE(firstBook, entries.begin());
+  EXPECT_TRUE(std::all_of(entries.begin(), firstBook, [&](const LibrarySortEntry& entry) {
+    return !names[entry.fileIndex].empty() && names[entry.fileIndex].back() == '/';
+  }));
+  std::vector<size_t> expectedOrder;
+  expectedOrder.reserve(entries.size());
+  for (const LibrarySortEntry& entry : entries) expectedOrder.push_back(entry.fileIndex);
+
+  std::mt19937 generator(0x1b68u);
+  std::shuffle(entries.begin(), entries.end(), generator);
+  std::sort(entries.begin(), entries.end(), less);
+  ASSERT_EQ(entries.size(), kCount);
+  for (size_t i = 0; i < entries.size(); ++i) EXPECT_EQ(entries[i].fileIndex, expectedOrder[i]);
 }
