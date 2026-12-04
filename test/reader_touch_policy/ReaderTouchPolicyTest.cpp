@@ -1,4 +1,5 @@
 #include "util/ReaderTouchGesturePolicy.h"
+#include "util/ReaderTouchTransitionGate.h"
 
 #include <gtest/gtest.h>
 
