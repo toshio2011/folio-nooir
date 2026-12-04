@@ -606,6 +606,9 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint8_t pageNumberMode = CURRENT_PAGES;
   // Language setting (Language enum index, default 0 = EN)
   uint8_t language = 0;
+  // Stable external language code and SD-cache generation for shared resource packs.
+  char languageCode[32] = "EN";
+  uint64_t languageCacheGeneration = 0;
   // Quick Resume: keep current content visible with moon icon instead of showing a static sleep screen.
   uint8_t quickResumeSleepScreen = QUICK_RESUME_NEVER;
 

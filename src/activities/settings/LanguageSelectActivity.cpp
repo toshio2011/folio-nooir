@@ -1,41 +1,76 @@
 #include "LanguageSelectActivity.h"
 
 #include <GfxRenderer.h>
+#include <HalStorage.h>
 #include <I18n.h>
+#include <Logging.h>
 
 #include <algorithm>
-#include <iterator>
+#include <cstring>
 
 #include "CrossPointSettings.h"
 #include "I18nKeys.h"
 #include "MappedInputManager.h"
+#include "components/OptionPopup.h"
 #include "fontIds.h"
 
 void LanguageSelectActivity::onEnter() {
   Activity::onEnter();
-
-  // Set current selection based on current language
-  const auto currentLang = static_cast<uint8_t>(I18N.getLanguage());
-  const auto* begin = std::begin(SORTED_LANGUAGE_INDICES);
-  const auto* end = std::end(SORTED_LANGUAGE_INDICES);
-  const auto* it = std::find(begin, end, currentLang);
-  selectedIndex = (it != end) ? std::distance(begin, it) : 0;
-
+  catalog.reset();
+  const auto result = I18N.discover(catalog);
+  if (result != language_cache::Result::Ok) {
+    LOG_ERR("LANG", "Language picker discovery failed: %s", language_cache::resultName(result));
+    catalog.reset();
+    catalog.add("EN", "English", "");
+    if (std::strcmp(I18N.getCode(), "EN") != 0) catalog.add(I18N.getCode(), I18N.getName(), "", true);
+  }
+  totalItems = static_cast<int>(catalog.count);
+  selectedIndex = 0;
+  for (int i = 0; i < totalItems; ++i) {
+    if (std::strcmp(catalog.code(static_cast<size_t>(i)), SETTINGS.languageCode) == 0) {
+      selectedIndex = i;
+      break;
+    }
+  }
   requestUpdate();
 }
 
-void LanguageSelectActivity::onExit() { Activity::onExit(); }
+void LanguageSelectActivity::onExit() {
+  popup_.clear();
+  catalog.reset();
+  Activity::onExit();
+}
 
 void LanguageSelectActivity::loop() {
-  auto activateSelected = [this] { handleSelection(); };
-
+  const PendingAction pending = pendingAction_;
+  pendingAction_ = PendingAction::None;
+  if (pending == PendingAction::UseOrUpdate) {
+    applyRequested_ = true;
+    handleSelection();
+    return;
+  }
+  if (pending == PendingAction::ConfirmRemove) {
+    const StrId options[] = {StrId::STR_DELETE, StrId::STR_CANCEL};
+    popup_.show(StrId::STR_LANGUAGE_REMOVE_CONFIRM, options, 2, 1, [this](int index) {
+      if (index == 0) pendingAction_ = PendingAction::Remove;
+    });
+    requestUpdate();
+    return;
+  }
+  if (pending == PendingAction::Remove) {
+    removeSelectedPack();
+    return;
+  }
+  if (popup_.isActive()) {
+    popup_.handleInput(mappedInput, [this] { requestUpdate(); });
+    return;
+  }
   if (mappedInput.wasPressed(MappedInputManager::Button::Back)) {
     onBack();
     return;
   }
-
   if (mappedInput.wasPressed(MappedInputManager::Button::Confirm)) {
-    activateSelected();
+    handleSelection();
     return;
   }
 
@@ -45,7 +80,7 @@ void LanguageSelectActivity::loop() {
       renderer.getScreenHeight() - contentTop - metrics.buttonHintsHeight - metrics.verticalSpacing;
   switch (handleListTouch(selectedIndex, totalItems, contentTop, contentHeight, false)) {
     case ListTouchResult::Activated:
-      activateSelected();
+      handleSelection();
       return;
     case ListTouchResult::Consumed:
       return;
@@ -56,76 +91,195 @@ void LanguageSelectActivity::loop() {
   const int pageItems = UITheme::getNumberOfItemsPerPage(renderer, true, false, true, false);
   const auto swipe = mappedInput.wasSwipe();
   if (swipe == MappedInputManager::SwipeDir::Up) {
-    selectedIndex = ButtonNavigator::nextPageIndex(static_cast<int>(selectedIndex), totalItems, pageItems);
+    selectedIndex = ButtonNavigator::nextPageIndex(selectedIndex, totalItems, pageItems);
     requestUpdate();
     return;
   }
   if (swipe == MappedInputManager::SwipeDir::Down) {
-    selectedIndex = ButtonNavigator::previousPageIndex(static_cast<int>(selectedIndex), totalItems, pageItems);
+    selectedIndex = ButtonNavigator::previousPageIndex(selectedIndex, totalItems, pageItems);
     requestUpdate();
     return;
   }
-
-  // Handle navigation
   buttonNavigator.onNextRelease([this] {
-    selectedIndex = ButtonNavigator::nextIndex(static_cast<int>(selectedIndex), totalItems);
+    selectedIndex = ButtonNavigator::nextIndex(selectedIndex, totalItems);
     requestUpdate();
   });
-
   buttonNavigator.onPreviousRelease([this] {
-    selectedIndex = ButtonNavigator::previousIndex(static_cast<int>(selectedIndex), totalItems);
+    selectedIndex = ButtonNavigator::previousIndex(selectedIndex, totalItems);
     requestUpdate();
   });
-
   buttonNavigator.onNextContinuous([this, pageItems] {
-    selectedIndex = ButtonNavigator::nextPageIndex(static_cast<int>(selectedIndex), totalItems, pageItems);
+    selectedIndex = ButtonNavigator::nextPageIndex(selectedIndex, totalItems, pageItems);
     requestUpdate();
   });
-
   buttonNavigator.onPreviousContinuous([this, pageItems] {
-    selectedIndex = ButtonNavigator::previousPageIndex(static_cast<int>(selectedIndex), totalItems, pageItems);
+    selectedIndex = ButtonNavigator::previousPageIndex(selectedIndex, totalItems, pageItems);
     requestUpdate();
   });
 }
 
 void LanguageSelectActivity::handleSelection() {
-  const uint8_t langIndex = SORTED_LANGUAGE_INDICES[selectedIndex];
-
-  {
-    RenderLock lock(*this);
-    I18N.setLanguage(static_cast<Language>(langIndex));
+  if (selectedIndex < 0 || selectedIndex >= totalItems) return;
+  I18n::Option selected{};
+  catalog.select(static_cast<size_t>(selectedIndex), selected);
+  if (selected.duplicate) return;
+  if (selected.path[0] && !std::strcmp(selected.code, "EN")) {
+    onBack();
+    return;
+  }
+  if (selected.path[0] && !applyRequested_) {
+    selectedPack = selected;
+    showPackActions();
+    return;
+  }
+  applyRequested_ = false;
+  if (!selected.path[0] && std::strcmp(selected.code, SETTINGS.languageCode) == 0 &&
+      (!selected.generation || selected.generation == SETTINGS.languageCacheGeneration)) {
+    onBack();
+    return;
   }
 
-  SETTINGS.language = langIndex;
-  SETTINGS.saveToFile();
+  if (selected.path[0]) {
+    {
+      RenderLock lock(*this);
+      GUI.drawPopup(renderer, tr(STR_LOADING));
+      renderer.displayBuffer();
+    }
+    language_cache::Installed installed{};
+    const auto status = I18N.prepare(selected.path, installed);
+    if (status != language_cache::Result::Ok && status != language_cache::Result::Unchanged) {
+      LOG_ERR("LANG", "Could not install %s: %s", selected.code, language_cache::resultName(status));
+      {
+        RenderLock lock(*this);
+        GUI.drawPopup(renderer, language_cache::resultName(status));
+        renderer.displayBuffer();
+      }
+      requestUpdate();
+      return;
+    }
+    if (status == language_cache::Result::Unchanged) installed.generation = selected.generation;
+    std::strcpy(installed.metadata.code, selected.code);
+    const char* previousCode = SETTINGS.languageCode;
+    char savedCode[sizeof(SETTINGS.languageCode)];
+    std::strcpy(savedCode, previousCode);
+    const uint64_t previousGeneration = SETTINGS.languageCacheGeneration;
+    const uint8_t previousLanguage = SETTINGS.language;
+    std::strncpy(SETTINGS.languageCode, selected.code, sizeof(SETTINGS.languageCode) - 1);
+    SETTINGS.languageCode[sizeof(SETTINGS.languageCode) - 1] = '\0';
+    SETTINGS.language = static_cast<uint8_t>(I18N.languageFromCode(selected.code));
+    SETTINGS.languageCacheGeneration = installed.generation;
+    if (!SETTINGS.saveToFile()) {
+      std::strcpy(SETTINGS.languageCode, savedCode);
+      SETTINGS.languageCacheGeneration = previousGeneration;
+      SETTINGS.language = previousLanguage;
+      LOG_ERR("LANG", "Could not save selected locale %s", selected.code);
+      requestUpdate();
+      return;
+    }
+    restartRequired = true;
+    requestUpdate();
+    return;
+  }
 
-  // Return to previous page
+  // English is the embedded fallback. Other pathless entries are the active cache.
+  char savedCode[sizeof(SETTINGS.languageCode)];
+  std::strcpy(savedCode, SETTINGS.languageCode);
+  const uint8_t savedLanguage = SETTINGS.language;
+  const uint64_t savedGeneration = SETTINGS.languageCacheGeneration;
+  std::strncpy(SETTINGS.languageCode, selected.code, sizeof(SETTINGS.languageCode) - 1);
+  SETTINGS.languageCode[sizeof(SETTINGS.languageCode) - 1] = '\0';
+  SETTINGS.language = static_cast<uint8_t>(I18N.languageFromCode(selected.code));
+  SETTINGS.languageCacheGeneration = selected.generation;
+  if (!SETTINGS.saveToFile()) {
+    std::strcpy(SETTINGS.languageCode, savedCode);
+    SETTINGS.language = savedLanguage;
+    SETTINGS.languageCacheGeneration = savedGeneration;
+    LOG_ERR("LANG", "Could not save selected locale %s", selected.code);
+    return;
+  }
+  if (std::strcmp(selected.code, "EN") == 0) I18N.setLanguage(Language::EN);
   onBack();
 }
 
-void LanguageSelectActivity::render(RenderLock&&) {
-  renderer.clearScreen();
+void LanguageSelectActivity::showPackActions() {
+  const StrId options[] = {StrId::STR_LANGUAGE_USE_UPDATE, StrId::STR_DELETE, StrId::STR_CANCEL};
+  popup_.show(StrId::STR_LANGUAGE, options, 3, 0, [this](int index) {
+    if (index == 0)
+      pendingAction_ = PendingAction::UseOrUpdate;
+    else if (index == 1)
+      pendingAction_ = PendingAction::ConfirmRemove;
+  });
+  requestUpdate();
+}
 
+void LanguageSelectActivity::removeSelectedPack() {
+  if (!selectedPack.path[0] || !std::strcmp(selectedPack.code, "EN")) return;
+  const bool active = std::strcmp(selectedPack.code, SETTINGS.languageCode) == 0;
+  char oldCode[sizeof(SETTINGS.languageCode)];
+  std::strcpy(oldCode, SETTINGS.languageCode);
+  const uint8_t oldLanguage = SETTINGS.language;
+  const uint64_t oldGeneration = SETTINGS.languageCacheGeneration;
+  if (active) {
+    std::strcpy(SETTINGS.languageCode, "EN");
+    SETTINGS.language = static_cast<uint8_t>(I18N.languageFromCode("EN"));
+    SETTINGS.languageCacheGeneration = 0;
+    if (!SETTINGS.saveToFile()) {
+      std::strcpy(SETTINGS.languageCode, oldCode);
+      SETTINGS.language = oldLanguage;
+      SETTINGS.languageCacheGeneration = oldGeneration;
+      LOG_ERR("LANG", "Could not persist English fallback before removing %s", selectedPack.code);
+      return;
+    }
+  }
+  if (!Storage.remove(selectedPack.path)) {
+    if (active) {
+      std::strcpy(SETTINGS.languageCode, oldCode);
+      SETTINGS.language = oldLanguage;
+      SETTINGS.languageCacheGeneration = oldGeneration;
+      if (!SETTINGS.saveToFile()) LOG_ERR("LANG", "Could not restore language preference after remove failure");
+    }
+    LOG_ERR("LANG", "Could not remove language pack %s", selectedPack.code);
+    requestUpdate();
+    return;
+  }
+  if (active) I18N.setLanguage(Language::EN);
+  restartRequired = active;
+  LOG_INF("LANG", "Removed SD language source %s; English remains the built-in fallback", selectedPack.code);
+  catalog.reset();
+  const auto result = I18N.discover(catalog);
+  totalItems = static_cast<int>(catalog.count);
+  selectedIndex = 0;
+  if (result != language_cache::Result::Ok) LOG_ERR("LANG", "Language list refresh failed: %s", language_cache::resultName(result));
+  requestUpdate();
+}
+
+void LanguageSelectActivity::render(RenderLock&&) {
+  if (popup_.isActive()) {
+    renderer.clearScreen();
+    popup_.processRender(renderer, mappedInput);
+    return;
+  }
+  renderer.clearScreen();
   const auto pageWidth = renderer.getScreenWidth();
   const auto pageHeight = renderer.getScreenHeight();
-  auto metrics = UITheme::getInstance().getMetrics();
-
+  const auto metrics = UITheme::getInstance().getMetrics();
   GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight}, tr(STR_LANGUAGE));
-
-  // Current language marker
   const int contentTop = metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing;
   const int contentHeight = pageHeight - contentTop - metrics.buttonHintsHeight - metrics.verticalSpacing;
-  const auto currentLang = static_cast<uint8_t>(I18N.getLanguage());
   GUI.drawList(
       renderer, Rect{0, contentTop, pageWidth, contentHeight}, totalItems, selectedIndex,
-      [this](int index) { return I18N.getLanguageName(static_cast<Language>(SORTED_LANGUAGE_INDICES[index])); },
-      nullptr, nullptr,
-      [this, currentLang](int index) { return SORTED_LANGUAGE_INDICES[index] == currentLang ? tr(STR_SELECTED) : ""; },
+      [this](int index) { return catalog.name(static_cast<size_t>(index)); }, nullptr, nullptr,
+      [this](int index) {
+        const auto row = static_cast<size_t>(index);
+        if (std::strcmp(catalog.code(row), SETTINGS.languageCode) == 0) return tr(STR_SELECTED);
+        return *catalog.file(row) ? tr(STR_INSTALLED) : "";
+      },
       true);
-
-  // Button hints
-  const auto labels = mappedInput.mapLabels(tr(STR_BACK), tr(STR_SELECT), tr(STR_DIR_UP), tr(STR_DIR_DOWN));
-  GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
-
+  if (restartRequired) {
+    renderer.drawCenteredText(UI_10_FONT_ID, pageHeight - metrics.buttonHintsHeight / 2, tr(STR_LANGUAGE_PACK_RESTART));
+  } else {
+    const auto labels = mappedInput.mapLabels(tr(STR_BACK), tr(STR_SELECT), tr(STR_DIR_UP), tr(STR_DIR_DOWN));
+    GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
+  }
   renderer.displayBuffer();
 }

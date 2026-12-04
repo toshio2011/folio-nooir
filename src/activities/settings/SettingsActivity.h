@@ -27,6 +27,7 @@ enum class SettingAction {
   CheckForUpdates,
   SdFirmwareUpdate,
   Language,
+  HyphenationPacks,
   DownloadFonts,
   TextSettings,
   DictionarySettings,

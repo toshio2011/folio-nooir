@@ -288,6 +288,8 @@ void CrossPointSettings::toJson(JsonDocument& doc) const {
   // Language -- managed by LanguageSelectActivity, not in SettingsList.
   // Stored as ISO code string ("EN", "DE", ...) for stability across enum reorders.
   doc["language"] = (language < getLanguageCount()) ? LANGUAGE_CODES[language] : "EN";
+  doc["languageCode"] = languageCode[0] ? languageCode : ((language < getLanguageCount()) ? LANGUAGE_CODES[language] : "EN");
+  doc["languageCacheGeneration"] = languageCacheGeneration;
   // Sleep modes 8+ were simplified in Folio Nooir 1.5.2. Keep a small
   // layout marker so settings written by this firmware are not mistaken for
   // legacy values during the next boot.
@@ -755,8 +757,19 @@ bool CrossPointSettings::fromJsonForProfile(JsonVariantConst doc, const bool pre
 
   // Language -- stored as code string for stability across enum reorders.
   if (doc["language"].is<const char*>()) {
-    language = static_cast<uint8_t>(I18n::languageFromCode(doc["language"].as<const char*>()));
+    const char* legacyCode = doc["language"].as<const char*>();
+    language = static_cast<uint8_t>(I18n::languageFromCode(legacyCode));
+    if (!doc["languageCode"].is<const char*>()) {
+      std::strncpy(languageCode, legacyCode, sizeof(languageCode) - 1);
+      languageCode[sizeof(languageCode) - 1] = '\0';
+    }
   }
+  if (doc["languageCode"].is<const char*>()) {
+    const char* code = doc["languageCode"].as<const char*>();
+    std::strncpy(languageCode, code, sizeof(languageCode) - 1);
+    languageCode[sizeof(languageCode) - 1] = '\0';
+  }
+  languageCacheGeneration = doc["languageCacheGeneration"] | uint64_t{0};
 
   // Optional MangaNooir reader preferences use stable integer values. Older
   // settings and profiles omit them, so settings loads retain their designed

@@ -29,6 +29,7 @@
 #include "BleInput.h"
 #include "ClockWeatherSyncService.h"
 #include "CrossPointSettings.h"
+#include "HyphenationPackStore.h"
 #include "CrossPointState.h"
 #include "KOReaderCredentialStore.h"
 #include "MappedInputManager.h"
@@ -541,7 +542,8 @@ void setup() {
     // useful immediately after boot; an explicit Sync now can refresh it.
     halClock.restoreFromEpoch(WEATHER_STORE.lastClockSyncEpoch);
   }
-  I18N.setLanguage(static_cast<Language>(SETTINGS.language));
+  I18N.begin(SETTINGS.languageCode, SETTINGS.languageCacheGeneration);
+  HyphenationPackStore::begin();
   KOREADER_STORE.loadFromFile();
   OPDS_STORE.loadFromFile();
   UITheme::getInstance().reload();

@@ -108,3 +108,31 @@ add_subdirectory(book_cache_utils)
 add_subdirectory(sd_advance_table)
 add_subdirectory(sd_font_interval_registry)
 add_subdirectory(heap_lifetime_trace)
+
+
+# Shared C3 language/hyphenation regression for Picco's SD/PSRAM adapter.
+# CrossInk v2.0.0 portable resource-pack core (MIT; see licenses/CrossInk-MIT.txt).
+add_subdirectory(asset_catalog)
+add_subdirectory(asset_companion_index)
+add_subdirectory(asset_cache_storage)
+
+add_executable(HyphenationPackCoreTest
+  hyphenation_pack/HyphenationPackTest.cpp
+  ${REPO_ROOT}/lib/HyphenationPack/Crc32.cpp
+  ${REPO_ROOT}/lib/HyphenationPack/HyphenationPack.cpp)
+target_include_directories(HyphenationPackCoreTest PRIVATE
+  ${REPO_ROOT}/lib/HyphenationPack
+  ${REPO_ROOT}/lib/Memory)
+target_compile_features(HyphenationPackCoreTest PRIVATE cxx_std_20)
+target_compile_options(HyphenationPackCoreTest PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+add_test(NAME HyphenationPackCoreTest COMMAND HyphenationPackCoreTest)
+
+add_executable(LanguageCacheCoreTest
+  language_cache/LanguageCacheTest.cpp
+  ${REPO_ROOT}/lib/LanguageCache/LanguageCache.cpp)
+target_include_directories(LanguageCacheCoreTest PRIVATE
+  ${REPO_ROOT}/lib/LanguageCache
+  ${REPO_ROOT}/lib/Memory)
+target_compile_features(LanguageCacheCoreTest PRIVATE cxx_std_20)
+target_compile_options(LanguageCacheCoreTest PRIVATE -Wall -Wextra -Werror)
+add_test(NAME LanguageCacheCoreTest COMMAND LanguageCacheCoreTest)
