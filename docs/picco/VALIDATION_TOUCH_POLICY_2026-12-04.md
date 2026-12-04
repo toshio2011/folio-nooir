@@ -13,7 +13,7 @@ Picco consumes the C3 shared Reader touch policy from `32e04ef75ecd7f4a1b01de27b
 - Picco firmware and SDL2 simulator builds passed with pinned Espressif32 55.03.37 and secure system CA verification.
 - Focused SDK host tests passed for TMA525C touch/power-on and Picco toggle-switch behavior.
 - The five-format SDL2 host run passed EPUB, TXT, XTC, XTCH and CBZ. In every format, the scripted touch left the page unchanged while locked; GPIO6 function-switch activation unlocked touch and allowed page change; swipe-down entered the shared frontlight panel; Reader exit/reopen and page turning passed. The panel calls `HalDisplay::FAST_REFRESH`.
-- The runner places XDG config, data, cache, state and runtime paths under its disposable output directory. Picco SDL2 does not expose a dedicated Back key. The test uses existing touch gestures for panel dismissal and Reader lifecycle; it does not add a production workaround.
+- The runner places XDG config, data, cache, state and runtime paths under its disposable output directory. Picco SDL2 has no dedicated Back key; scripted Back/Home key routes did not exit the Reader. The validated runner uses existing touch gestures for panel dismissal and Reader lifecycle, without adding a production workaround.
 
 Firmware resource report: application flash `5,942,742/15,138,816` bytes (39.3%); static RAM `93,216/327,680` (28.4%); DIRAM `160,298/341,760` (46.9%); dedicated IRAM `16,384/16,384` (100%). Firmware BIN, ELF and linker map SHA-256 values are in the private archive manifest.
 
