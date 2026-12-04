@@ -85,6 +85,10 @@ jobs:
             picco-build.log
             picco-toolchain.log
             picco-SHA256SUMS
+            artifacts/*Picco*.bin
+            artifacts/*Picco*.bin.manifest.json
+            .pio/build/nooir167_picco_exp/firmware.elf
+            .pio/build/nooir167_picco_exp/firmware.map
             picco-sdl2.log
             picco-sdl2-input.txt
             picco-home.bmp
