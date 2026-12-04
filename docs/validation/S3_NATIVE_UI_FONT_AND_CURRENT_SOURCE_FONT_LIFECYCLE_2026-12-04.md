@@ -3,7 +3,7 @@
 ## Source and build provenance
 
 - Branch: `codex/nooir-crosspoint-hardware-foundation-feasibility-20261127`.
-- Firmware sources are the S3 checkout at `ac24b935b59d10d3021664a72aa904bc36be6531` plus the native UI scalable-family changes in the source checkpoint referenced by this report.
+- Firmware source commit: `91aa1dab7c387cf0b006d1b9fe3d9f7d15a8eea8`.
 - SDK gitlinks: `freeink-sdk` `958720659ea289ae325e83db20049d0ea844800d`; `freeink-sdk-s3` `4d01f71ec5f322987cad4a309684ae2f6f6dc047`.
 - Toolchain: Python 3.12.14, pioarduino 6.2.0.post1, semantic-version 2.10.0, Espressif32 55.03.37, Arduino-ESP32 3.3.7 / ESP-IDF 5.5.2, esptool 5.1.2 and Xtensa 14.2.0+20251107.
 - PlatformIO downloads used the verified system CA bundle; TLS checking stayed enabled. All build outputs and temporary simulator state stayed under the Cloud workspace.
@@ -12,10 +12,12 @@
 
 | Target | BIN SHA-256 | ELF SHA-256 | Application slot | Static RAM |
 |---|---|---|---:|---:|
-| Pro `nooir167_x4pro_ble_exp` | `91431876731959d65e4a102e058b23fa17c897dce106aefd67af83c30b140169` | `80a4b279b1e50d2027731d20e50632c81f8a46f53d4ac838108692a58fa7f181` | 6,209,074 / 6,553,600 B (94.7%); 344,526 B free | 99,164 / 327,680 B (30.3%) |
-| Classic `nooir167_x4classic_ble_exp` | `f322c4ba0b7d66aa826086af8a68e20120bb3802c50136fd9850808cb2c2d9d4` | `c079880b49c41dfa661a5b3781a9fcc01f58a2b4b6f0cdaedd3948198239157a` | 6,198,899 / 6,553,600 B (94.6%); 354,701 B free | 99,004 / 327,680 B (30.2%) |
+| Pro `nooir167_x4pro_ble_exp` | `f55089b9cf6c6928b907973e62b169c5330eb4cc3e09026dc4ee7c8bb7927367` | `35dff96edb3a01929a2be95dfac0c4faf9665459d6d3d9620ef9fb15275743ab` | 6,209,074 / 6,553,600 B (94.7%); 344,526 B free | 99,164 / 327,680 B (30.3%) |
+| Classic `nooir167_x4classic_ble_exp` | `547c0f5aa6e82a739634b2685c10d6dc9933fa6c1ee45137a9c2b7ca826a9dd8` | `8805817eb5a115a4a2b5f1e1322b48571fa8225a5db10a7b0a740d54c17bf43a` | 6,198,899 / 6,553,600 B (94.6%); 354,701 B free | 99,004 / 327,680 B (30.2%) |
 
 Dedicated linker IRAM is 16,384 / 16,384 B in each profile. This is the dedicated IRAM region, not total IRAM/DIRAM attribution. The application partitions were unchanged. Full BIN/ELF pairs, linker maps, build logs, tool metadata and checksums are preserved in the private archive bundle listed in `docs/S3_ARTIFACT_ARCHIVE.md`.
+
+Linker-map SHA-256: Pro `2537ea01b33b721910e223e7fa18fc76d14ae65335e601b39bd65a5c7f92843a`; Classic `479da378b42aac039ea7787a513584750f12ff88bcbacfa852bdd15620299420`.
 
 ## Implemented S3 native UI path
 
@@ -27,7 +29,7 @@ The separate CMake/CTest host suite passed 733/733, including the new S3-only co
 
 ## Current Pro firmware-QEMU regression
 
-The current Pro BIN/ELF pair passed UI-driven switching OpenDyslexic static OTF/CFF → DejaVuSans TTF → OpenDyslexic static OTF/CFF. Both settings changes passed temporary-file validation and promotion. Rendered page pixels distinguished the selected faces; stale section-cache entries were invalidated and rebuilt. After a cold guest restart, the selected CFF family, 16 pt size and spine/page position were restored. The page-body SHA-256 was identical before shutdown and after restart: `7d601cc6d561e21ea3d997f752ec3efe5e322fd6c012423e2c6485ab3cd2e787`. Two expected stale-cache invalidations were observed. Full sanitized run data is in the private artifact bundle.
+The exact Pro BIN/ELF pair above passed UI-driven switching OpenDyslexic static OTF/CFF → DejaVuSans TTF → OpenDyslexic static OTF/CFF. Both settings changes passed temporary-file validation and promotion. Rendered page pixels distinguished the selected faces; stale section-cache entries were invalidated and rebuilt. After a cold guest restart, the selected CFF family, 16 pt size and spine/page position were restored. The page-body SHA-256 was identical before shutdown and after restart: `7d601cc6d561e21ea3d997f752ec3efe5e322fd6c012423e2c6485ab3cd2e787`. Two expected stale-cache invalidations were observed. Full sanitized run data is in the private artifact bundle.
 
 This is firmware QEMU evidence, not a physical Pro display, touch, SD, PSRAM or power result. Classic UI/font evidence is SDL2 host simulation, not Classic firmware QEMU or physical validation.
 
