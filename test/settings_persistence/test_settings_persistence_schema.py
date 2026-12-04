@@ -55,11 +55,23 @@ def test_device_visibility_is_applied_only_through_the_shared_policy() -> None:
     assert not re.search(r"BoardConfig::hasTouch\(\).*STR_SUNLIGHT_FADING_FIX", settings_list)
 
 
+def test_publisher_font_family_selection_round_trips_in_settings_profile() -> None:
+    settings_cpp = (ROOT / "src/CrossPointSettings.cpp").read_text()
+    settings_h = (ROOT / "src/CrossPointSettings.h").read_text()
+    to_json = function_body(settings_cpp, "void CrossPointSettings::toJson(")
+    from_json = function_body(settings_cpp, "bool CrossPointSettings::fromJsonForProfile(")
+    assert "uint64_t epubPublisherFontFamilyId = 0;" in settings_h
+    assert 'doc["epubPublisherFontFamilyId"] = epubPublisherFontFamilyId;' in to_json
+    assert 'doc["epubPublisherFontFamilyId"]' in from_json
+    assert "publisherFontValue.is<uint64_t>()" in from_json
+
+
 if __name__ == "__main__":
     for test in (
         test_settings_serializer_uses_unfiltered_persisted_catalog,
         test_every_capability_filtered_model_field_is_in_the_static_catalog,
         test_device_visibility_is_applied_only_through_the_shared_policy,
+        test_publisher_font_family_selection_round_trips_in_settings_profile,
     ):
         test()
-    print("settings persistence schema contract: 3 passed")
+    print("settings persistence schema contract: 4 passed")

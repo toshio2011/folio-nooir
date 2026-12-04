@@ -107,6 +107,8 @@ add_subdirectory(progress_file)
 add_subdirectory(book_cache_utils)
 add_subdirectory(sd_advance_table)
 add_subdirectory(sd_font_interval_registry)
+add_subdirectory(epub_publisher_font_catalog)
+add_subdirectory(s3_publisher_font_staging)
 add_subdirectory(heap_lifetime_trace)
 
 

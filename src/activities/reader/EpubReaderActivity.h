@@ -18,11 +18,15 @@
 #include "ProgressMapper.h"
 #include "activities/Activity.h"
 #include "components/LongOperationIndicator.h"
+#include "util/S3PublisherFontSession.h"
 
 struct ReaderHighlightWord;
 
 class EpubReaderActivity final : public Activity {
   std::shared_ptr<Epub> epub;
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+  S3PublisherFontSession publisherFontSession;
+#endif
   // Optional position supplied by the home bookmark list.  It is consumed on
   // entry after the normal progress cache is loaded, so ordinary reader opens
   // remain unchanged.
@@ -229,6 +233,8 @@ class EpubReaderActivity final : public Activity {
                       int orientedMarginBottom, int orientedMarginLeft);
   void requestPageRender(bool immediate = false);
   void renderSavedHighlights(const Page& page, int fontId, std::span<const ReaderHighlightWord> words);
+  int readerFontId() const;
+  void updatePublisherFont();
   void renderStatusBar() const;
   // Pages laid out per incremental-build pump: on the render path (catching up to the page
   // being shown) and per loop() tick (background build of a large chapter). Kept small so a

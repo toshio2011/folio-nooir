@@ -521,6 +521,8 @@ void EpubReaderActivity::onEnter() {
 
   epub->setupCacheDir();
 
+  updatePublisherFont();
+
   HalFile f;
   if (ProgressFile::openForRead("ERS", epub->getCachePath(), f)) {
     uint8_t data[6];
@@ -704,6 +706,9 @@ void EpubReaderActivity::onExit() {
     logReaderHeapShape(stage);
   };
   logExitHeap("before_section_release");
+#endif
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+  publisherFontSession.release(renderer);
 #endif
   Activity::onExit();
   firstStableRenderComplete.store(false, std::memory_order_release);
@@ -1542,6 +1547,7 @@ void EpubReaderActivity::openReaderOptions() {
 }
 
 void EpubReaderActivity::refreshAfterReaderSettings() {
+  updatePublisherFont();
   pendingPageTurns.clear();
   // Typography, margins, line spacing, alignment, and embedded-style options
   // are part of ReaderRenderSpec. Drop the live section so render() reloads or
@@ -2105,7 +2111,7 @@ void EpubReaderActivity::loop() {
           if (auto* fcm = renderer.getFontCacheManager()) {
             const auto t0 = millis();
             auto scope = fcm->createPrewarmScope();
-            p->render(renderer, SETTINGS.getReaderFontId(), 0, 0);  // scan only, no pixels
+            p->render(renderer, readerFontId(), 0, 0);  // scan only, no pixels
             scope.endScanAndPrewarm();
             LOG_DBG("ERS", "Idle prewarm: page %d in %lums", nextPage, millis() - t0);
           }
@@ -2547,6 +2553,7 @@ void EpubReaderActivity::loop() {
     pendingPageTurns.clear();
     SETTINGS.fontSize = static_cast<uint8_t>((SETTINGS.fontSize + 1) % CrossPointSettings::FONT_SIZE_COUNT);
     SETTINGS.saveToFile();
+    updatePublisherFont();
     // Rebuild the current chapter with the new typography while retaining the
     // approximate page position. The normal cached-position reconciliation in
     // render() corrects the page when the new pagination is known.
@@ -2567,6 +2574,7 @@ void EpubReaderActivity::loop() {
     pendingPageTurns.clear();
     SETTINGS.fontSize = static_cast<uint8_t>((SETTINGS.fontSize + 1) % CrossPointSettings::FONT_SIZE_COUNT);
     SETTINGS.saveToFile();
+    updatePublisherFont();
     nextPageNumber = section ? section->currentPage : nextPageNumber;
     cachedChapterTotalPageCount = section ? section->estimatedTotalPages() : cachedChapterTotalPageCount;
     section.reset();
@@ -4351,6 +4359,27 @@ bool EpubReaderActivity::applyDeferredReposition() {
 bool EpubReaderActivity::saveProgress(int spineIndex, int currentPage, int pageCount) {
   return EpubReaderUtils::saveProgress(*epub, spineIndex, currentPage, pageCount);
 }
+
+int EpubReaderActivity::readerFontId() const {
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+  if (publisherFontSession.fontId() > 0) return publisherFontSession.fontId();
+#endif
+  return SETTINGS.getReaderFontId();
+}
+
+void EpubReaderActivity::updatePublisherFont() {
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+  if (!epub || SETTINGS.epubPublisherFontFamilyId == 0) {
+    publisherFontSession.release(renderer);
+    return;
+  }
+  static constexpr uint8_t readerPointSizes[] = {12, 14, 16, 18};
+  const uint8_t sizeIndex = SETTINGS.fontSize < 4 ? SETTINGS.fontSize : 1;
+  publisherFontSession.load(*epub, renderer, SETTINGS.epubPublisherFontFamilyId,
+                            readerPointSizes[sizeIndex], SETTINGS.getReaderFontId());
+#endif
+}
+
 bool EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int orientedMarginTop,
                                         const int orientedMarginRight, const int orientedMarginBottom,
                                         const int orientedMarginLeft) {
@@ -4359,7 +4388,7 @@ bool EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int or
   const int diagnosticPage = section ? section->currentPage : -1;
   EpubDiagnostics::Scope renderContentsDiagnostics("render_contents_entry", "render_cleanup", diagnosticSpine,
                                                    diagnosticPage);
-  const int fontId = SETTINGS.getReaderFontId();
+  const int fontId = readerFontId();
   const bool guideDots = SETTINGS.guideDots != 0;
   const bool pageNeedsImageDecode = page->hasImagesNeedingDecode();
   readerRenderImageOrGrayWork = pageNeedsImageDecode || page->hasImages() || SETTINGS.textAntiAliasing;

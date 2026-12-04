@@ -270,6 +270,7 @@ class GfxRenderer {
   // Register/clear size-matched CJK UI fallbacks (see fallbackFontMap_).
   // setFallbackFont maps a primary UI font id to an SD font id of the same size.
   void setFallbackFont(int primaryFontId, int fallbackFontId) { fallbackFontMap_[primaryFontId] = fallbackFontId; }
+  void removeFallbackFont(int primaryFontId) { fallbackFontMap_.erase(primaryFontId); }
   void clearFallbackFonts() { fallbackFontMap_.clear(); }
   void setUiFontOverride(int builtinFontId, int sdFontId, int arabicFallbackFontId = 0,
                          uint8_t sdStyleMask = 0x0F) {

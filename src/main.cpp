@@ -59,6 +59,9 @@
 #include "util/SleepScreenMode.h"
 #include "activities/reader/ReaderUtils.h"
 #include "util/MemoryPressureReclaimer.h"
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+#include "util/S3PublisherFontStaging.h"
+#endif
 #if FREEINK_DEVICE_PICCO
 #include "util/SlideSwitchToggle.h"
 #endif
@@ -507,6 +510,11 @@ void setup() {
     activityManager.goToFullScreenMessage("SD card error", EpdFontFamily::BOLD);
     return;
   }
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+  if (!S3PublisherFontStaging::cleanupOrphanedFiles()) {
+    LOG_ERR("MAIN", "Orphaned publisher-font staging cleanup incomplete; native publisher faces may fall back");
+  }
+#endif
   EpubDiagnostics::phaseRecord("boot_sd_ready");
 
   HalSystem::checkPanic();
