@@ -73,10 +73,18 @@ def main() -> int:
     }) + "\n", encoding="utf-8")
 
     run([str(qemu), "sd", "new", "--size", "2050", str(card)], out, "card-create")
-    run([str(qemu), "sd", "mkdir", str(card), "/.fonts"], out, "font-root-directory")
-    run([str(qemu), "sd", "mkdir", str(card), f"/.fonts/{args.family}"], out, "font-directory")
+    # QEMU's pinned `sd put --to` creates missing destination directories.
+    # Avoid a separate nested mkdir that has returned 3 on the disposable card.
+    font_destination = f"/.fonts/{args.family}/{font.name}"
     run([str(qemu), "sd", "put", str(card), str(font), "--to",
          f"/.fonts/{args.family}"], out, "font-stage")
+    staged_font = out / f"staged-font-roundtrip{font.suffix.lower()}"
+    run([str(qemu), "sd", "get", str(card), font_destination, str(staged_font)],
+        out, "font-roundtrip")
+    if sha256(staged_font) != sha256(font):
+        raise RuntimeError(
+            f"SD font staging mismatch: expected {sha256(font)}, got {sha256(staged_font)}"
+        )
     run([str(qemu), "sd", "put", str(card), str(book)], out, "book-stage")
     run([str(qemu), "sd", "mkdir", str(card), "/.crosspoint"], out, "settings-directory")
     run([str(qemu), "sd", "put", str(card), str(settings), "--to",
