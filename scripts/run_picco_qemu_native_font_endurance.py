@@ -141,6 +141,12 @@ def main() -> int:
         raise RuntimeError(f"native glyph-cache activity missing: {len(cache)} teardown reports")
     if pages < 66 or len(heaps) < 66:
         raise RuntimeError(f"insufficient rendering/heap evidence: pages={pages}, heaps={len(heaps)}")
+    if len(render_ms) < 66:
+        raise RuntimeError(f"render-latency samples missing: {len(render_ms)}")
+    if len(internal_heap) < 33:
+        raise RuntimeError(f"Reader-exit internal heap samples missing: {len(internal_heap)}")
+    if not heap_summary:
+        raise RuntimeError("QEMU PSRAM heap snapshots missing")
     if "Guru Meditation" in log or "abort()" in log:
         raise RuntimeError("guest reported a crash")
 
