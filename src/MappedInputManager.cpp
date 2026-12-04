@@ -2,6 +2,8 @@
 
 #include <HalGPIO.h>
 #include <GfxRenderer.h>
+#include <HalTiltSensor.h>
+#include <HalFrontlight.h>
 #include <Logging.h>
 
 #include <algorithm>
@@ -29,6 +31,7 @@ static_assert(static_cast<uint8_t>(MappedInputManager::Button::Down) + 1 ==
 
 void MappedInputManager::update() const {
   gpio.update();
+  readerShortcutConsumedThisFrame = false;
   swipeDecoded = false;
   swipeAvailable = false;
   swipeClaimed = false;
@@ -111,6 +114,7 @@ bool MappedInputManager::mapButton(const Button button, bool (HalGPIO::*fn)(uint
 namespace {
 constexpr float LEFT_EDGE_BACK_GESTURE_FRAC_X = 0.25f;
 constexpr float BOTTOM_EDGE_BACK_GESTURE_FRAC_Y = 0.14f;
+constexpr float TOP_EDGE_MENU_GESTURE_FRAC_Y = 0.14f;
 constexpr unsigned long TOUCH_DOWN_SELECT_DELAY_MS = 90;
 constexpr unsigned long TOUCH_HELD_OVERRIDE_WINDOW_MS = 250;
 }  // namespace
@@ -305,16 +309,8 @@ bool MappedInputManager::wasMenuGesture() const {
   int ex = 0;
   int ey = 0;
   if (!decodeSwipe(sx, sy, ex, ey)) return false;
-  const auto action = reader_touch_policy::classify(
-      sx, sy, ex, ey, renderer.getScreenWidth(), renderer.getScreenHeight(),
-      {hasTouch(), SETTINGS.touchReaderControls == CrossPointSettings::TOUCH_READER_ON,
-#if defined(FREEINK_CAP_FRONTLIGHT) && FREEINK_CAP_FRONTLIGHT
-       true,
-#else
-       false,
-#endif
-       true, false, false}, readerTouchBindings);
-  const bool hit = action == reader_touch_policy::Action::OpenReaderMenu;
+  const int topEdgeBottom = static_cast<int>(renderer.getScreenHeight() * TOP_EDGE_MENU_GESTURE_FRAC_Y);
+  const bool hit = sy <= topEdgeBottom && ey > sy && std::abs(ey - sy) > std::abs(ex - sx);
   if (hit) {
     claimSwipe();
     rememberTouchHeldTime();
@@ -322,26 +318,35 @@ bool MappedInputManager::wasMenuGesture() const {
   return hit;
 }
 
-bool MappedInputManager::wasFrontlightGesture() const {
-  if (!readerTouchEnabled()) return false;
+ReaderTouchGesturePolicy::Action MappedInputManager::takeReaderTouchGesture(const bool modalOwnsInput,
+                                                                            const bool preserveTopEdgeMenu) const {
+  if (readerShortcutConsumedThisFrame || !readerMappingMode || !hasTouch() || !readerTouchEnabled() ||
+      SETTINGS.touchReaderControls != CrossPointSettings::TOUCH_READER_ON ||
+      (SETTINGS.tiltPageTurn && halTiltSensor.hasPendingPageTurnEvent())) {
+    return ReaderTouchGesturePolicy::Action::None;
+  }
+
   int sx = 0;
   int sy = 0;
   int ex = 0;
   int ey = 0;
-  if (!decodeSwipe(sx, sy, ex, ey)) return false;
-  const auto action = reader_touch_policy::classify(
-      sx, sy, ex, ey, renderer.getScreenWidth(), renderer.getScreenHeight(),
-      {hasTouch(), SETTINGS.touchReaderControls == CrossPointSettings::TOUCH_READER_ON,
-#if defined(FREEINK_CAP_FRONTLIGHT) && FREEINK_CAP_FRONTLIGHT
-       true,
-#else
-       false,
+  if (!decodeSwipe(sx, sy, ex, ey)) return ReaderTouchGesturePolicy::Action::None;
+
+  bool frontlightAvailable = false;
+#if NOOIR_FRONTLIGHT_UI_ENABLED
+  frontlightAvailable = Frontlight.present();
 #endif
-       true, false, false}, readerTouchBindings);
-  if (action != reader_touch_policy::Action::OpenFrontlightPanel) return false;
-  claimSwipe();
-  rememberTouchHeldTime();
-  return true;
+  const bool physicalInputThisFrame = gpio.wasAnyPressed() || gpio.wasAnyReleased();
+  const auto action = ReaderTouchGesturePolicy::classify(
+      hasTouch(), readerTouchEnabled(), modalOwnsInput, physicalInputThisFrame, preserveTopEdgeMenu,
+      SETTINGS.readerSwipeDownFrontlight != 0 && frontlightAvailable, SETTINGS.readerSwipeUpMenu != 0, sx, sy, ex,
+      ey, renderer.getScreenWidth(), renderer.getScreenHeight());
+  if (action != ReaderTouchGesturePolicy::Action::None) {
+    claimSwipe();
+    readerShortcutConsumedThisFrame = true;
+    rememberTouchHeldTime();
+  }
+  return action;
 }
 
 bool MappedInputManager::wasHomeGesture() const {

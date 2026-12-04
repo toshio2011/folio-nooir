@@ -1,6 +1,19 @@
 #pragma once
 
-#if defined(NOOIR_S3_SDK_COMPAT) && NOOIR_S3_SDK_COMPAT && defined(FREEINK_CAP_FRONTLIGHT) && FREEINK_CAP_FRONTLIGHT
+#include <BoardConfig.h>
+
+#if (defined(NOOIR_S3_SDK_COMPAT) && NOOIR_S3_SDK_COMPAT) || \
+    (defined(NOOIR_SIM_FRONTLIGHT) && NOOIR_SIM_FRONTLIGHT)
+#if defined(FREEINK_CAP_FRONTLIGHT) && FREEINK_CAP_FRONTLIGHT
+#define NOOIR_FRONTLIGHT_UI_ENABLED 1
+#else
+#define NOOIR_FRONTLIGHT_UI_ENABLED 0
+#endif
+#else
+#define NOOIR_FRONTLIGHT_UI_ENABLED 0
+#endif
+
+#if NOOIR_FRONTLIGHT_UI_ENABLED
 
 #include <FrontlightManager.h>
 

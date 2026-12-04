@@ -90,7 +90,8 @@ inline SettingsGroupId settingsGroupIdForSettingKey(const char* key) {
   if (settingsKeyIn(key, homeKeys)) return SettingsGroupId::HomeAppearance;
 
   static constexpr const char* controlsKeys[] = {
-      "sideButtonLayout",          "touchReaderControls", "frontButtonFollowOrientation", "longPressButtonBehavior",
+      "sideButtonLayout",          "touchReaderControls", "readerSwipeDownFrontlight", "readerSwipeUpMenu",
+      "frontButtonFollowOrientation", "longPressButtonBehavior",
       "sideLongPressAction",       "longPressMenuFunction", "shortPwrBtn",                  "longPwrBtn",
       "pwrBtnFootnoteBack",        "backShortToFileBrowser", "tiltPageTurn", "frontButtonBack",
       "frontButtonConfirm",        "frontButtonLeft",       "frontButtonRight", "readerFrontButtonBack",

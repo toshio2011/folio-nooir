@@ -192,9 +192,14 @@ void TxtReaderActivity::loop() {
     return;
   }
 
+  const auto touchGesture = mappedInput.takeReaderTouchGesture(hasModalOverlay());
+  if (touchGesture == ReaderTouchGesturePolicy::Action::FrontlightPanel) {
+    openFrontlightPanel();
+    return;
+  }
   // TXT has no EPUB chapter-menu model; route the common Reader-menu gesture
-  // to its existing shared Reader typography/settings screen.
-  if (ReaderUtils::isTouchMenuGesture(mappedInput)) {
+  // to its existing Reader typography/settings screen.
+  if (touchGesture == ReaderTouchGesturePolicy::Action::ReaderMenu || ReaderUtils::isTouchMenuGesture(mappedInput)) {
     startActivityForResult(std::make_unique<TextSettingsActivity>(renderer, mappedInput, &sdFontSystem.registry(),
                                                                   TextSettingsActivity::Tab::Size),
                            [this](const ActivityResult&) {
@@ -210,8 +215,7 @@ void TxtReaderActivity::loop() {
 
   const auto touch = ReaderUtils::detectTouchPageTurn(renderer, mappedInput);
   auto [prevTriggered, nextTriggered, fromTilt, fromSide] = ReaderUtils::detectPageTurn(mappedInput);
-  prevTriggered = prevTriggered || touch.prev;
-  nextTriggered = nextTriggered || touch.next;
+  ReaderUtils::coalesceTouchPageTurn(prevTriggered, nextTriggered, touch);
   if (!prevTriggered && !nextTriggered) {
     return;
   }

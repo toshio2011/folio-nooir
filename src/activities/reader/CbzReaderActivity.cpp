@@ -1863,10 +1863,13 @@ void CbzReaderActivity::loop() {
     return;
   }
 
-  // CBZ uses its existing shared view-mode popup for image-specific Reader
-  // options; the touch shortcut is routed here only after active end-screen
-  // overlays and Back navigation have had first refusal.
-  if (ReaderUtils::isTouchMenuGesture(mappedInput)) {
+  const auto touchGesture = mappedInput.takeReaderTouchGesture(hasModalOverlay());
+  if (touchGesture == ReaderTouchGesturePolicy::Action::FrontlightPanel) {
+    openFrontlightPanel();
+    return;
+  }
+  // CBZ uses its existing view-mode popup for image-specific Reader options.
+  if (touchGesture == ReaderTouchGesturePolicy::Action::ReaderMenu || ReaderUtils::isTouchMenuGesture(mappedInput)) {
     openViewModePopup();
     return;
   }
@@ -1876,8 +1879,7 @@ void CbzReaderActivity::loop() {
     auto [prevTriggered, nextTriggered, fromTilt, fromSide] = ReaderUtils::detectPageTurn(mappedInput);
     (void)fromTilt;
     (void)fromSide;
-    prevTriggered = prevTriggered || touch.prev;
-    nextTriggered = nextTriggered || touch.next;
+    ReaderUtils::coalesceTouchPageTurn(prevTriggered, nextTriggered, touch);
     switch (mappedInput.wasSwipe()) {
       case MappedInputManager::SwipeDir::Up:
       case MappedInputManager::SwipeDir::Right:

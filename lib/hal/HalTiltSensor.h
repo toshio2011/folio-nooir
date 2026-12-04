@@ -64,6 +64,9 @@ class HalTiltSensor {
   // Consumed on read.
   bool wasTiltedBack();
 
+  // Non-consuming arbitration when a touch shortcut arrives in the same frame.
+  bool hasPendingPageTurnEvent() const { return _tiltForwardEvent || _tiltBackEvent; }
+
   // Non-consuming: true if any tilt activity occurred since last call.
   // Used to reset the auto-sleep inactivity timer.
   bool hadActivity();

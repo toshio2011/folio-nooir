@@ -5,9 +5,7 @@
 #include <HalTiltSensor.h>
 #include <I18n.h>
 #include <SdCardFontRegistry.h>
-#if defined(NOOIR_S3_SDK_COMPAT) && NOOIR_S3_SDK_COMPAT && defined(FREEINK_CAP_FRONTLIGHT) && FREEINK_CAP_FRONTLIGHT
 #include <HalFrontlight.h>
-#endif
 
 #include <algorithm>
 #include <cstring>
@@ -415,6 +413,10 @@ inline const std::vector<SettingInfo>& getBaseSettingsList() {
                           StrId::STR_CAT_CONTROLS),
         SettingInfo::Enum(StrId::STR_TOUCH_READER_CONTROLS, &CrossPointSettings::touchReaderControls,
                           {StrId::STR_STATE_OFF, StrId::STR_STATE_ON}, "touchReaderControls", StrId::STR_CAT_CONTROLS),
+        SettingInfo::Toggle(StrId::STR_READER_SWIPE_DOWN_FRONTLIGHT, &CrossPointSettings::readerSwipeDownFrontlight,
+                            "readerSwipeDownFrontlight", StrId::STR_CAT_CONTROLS),
+        SettingInfo::Toggle(StrId::STR_READER_SWIPE_UP_MENU, &CrossPointSettings::readerSwipeUpMenu,
+                            "readerSwipeUpMenu", StrId::STR_CAT_CONTROLS),
         SettingInfo::Toggle(StrId::STR_FRONT_BTN_FOLLOW_ORIENTATION, &CrossPointSettings::frontButtonFollowOrientation,
                             "frontButtonFollowOrientation", StrId::STR_CAT_CONTROLS),
         SettingInfo::Enum(StrId::STR_LONG_PRESS_BEHAVIOR, &CrossPointSettings::longPressButtonBehavior,
@@ -651,6 +653,13 @@ inline bool isSettingControlAvailableOnDevice(const SettingInfo& setting) {
   Control control = Control::Common;
   switch (setting.nameId) {
     case StrId::STR_TOUCH_READER_CONTROLS: control = Control::TouchReaderControls; break;
+    case StrId::STR_READER_SWIPE_UP_MENU: control = Control::TouchReaderGestures; break;
+    case StrId::STR_READER_SWIPE_DOWN_FRONTLIGHT:
+#if NOOIR_FRONTLIGHT_UI_ENABLED
+      return BoardConfig::hasTouch() && Frontlight.present();
+#else
+      return false;
+#endif
     case StrId::STR_FRONT_BTN_FOLLOW_ORIENTATION: control = Control::FrontButtonFollowOrientation; break;
     case StrId::STR_SUNLIGHT_FADING_FIX: control = Control::SunlightFadingFix; break;
     case StrId::STR_TILT_PAGE_TURN: control = Control::TiltPageTurn; break;

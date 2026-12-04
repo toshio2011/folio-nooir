@@ -146,6 +146,8 @@ def main() -> int:
     parser.add_argument("--build-dir", type=Path, default=DEFAULT_BUILD)
     parser.add_argument("--output", type=Path, help="new directory under .cloud/qemu/runs")
     parser.add_argument("--formats", nargs="+", choices=[item[0] for item in FORMATS], help="run a subset, mainly for focused reruns")
+    parser.add_argument("--verify-touch-lock", action="store_true",
+                        help="persist touchReaderControls=0 and verify touch is inert while physical navigation works")
     parser.add_argument("--firmware-source-commit", default="30fd6f7b34f2aa8b58824ede5247d751c3b668dc")
     args = parser.parse_args()
     qemu_path, build = args.qemu.resolve(), args.build_dir.resolve()
@@ -175,6 +177,32 @@ def main() -> int:
             card = output / f"{format_name}.img"
             qemu.call(f"{format_name}-card-create", ["sd", "new", "--size", "2050", str(card)])
             qemu.call(f"{format_name}-stage-book", ["sd", "put", str(card), str(source), "--to", "/"])
+            if args.verify_touch_lock:
+                settings_root = output / "fixtures" / "touch-lock" / ".crosspoint"
+                settings_root.mkdir(parents=True, exist_ok=True)
+                (settings_root / "settings.json").write_text(
+                    json.dumps({"touchReaderControls": 0}) + "\n", encoding="utf-8"
+                )
+                qemu.call(f"{format_name}-stage-touch-lock", ["sd", "put", str(card), str(settings_root), "--to", "/"])
+
+            navigation_steps = [
+                "press:down",
+                *wait_for_page(format_name, page=2),
+                "shot:after-page-turn",
+            ]
+            if args.verify_touch_lock:
+                navigation_steps = [
+                    "hmp:qom-set /machine/gt911 touch 240,300",
+                    "wait:0.15",
+                    "hmp:qom-set /machine/gt911 touch 240,600",
+                    "wait:0.15",
+                    "hmp:qom-set /machine/gt911 touch up",
+                    "wait:2",
+                    "hmp:qom-set /machine/gt911 tap 240,500",
+                    "wait:2",
+                    "shot:after-touch-locked",
+                    *navigation_steps,
+                ]
             first_run, first_records = qemu.guest(f"{format_name}-reader", card, build, [
                 "wait:51",
                 "expect-log:Hardware detect: X4 Pro",
@@ -184,9 +212,7 @@ def main() -> int:
                 f"wait-log:Entering activity: {activity}",
                 *wait_for_page(format_name, page=1),
                 "shot:first-page",
-                "press:down",
-                *wait_for_page(format_name, page=2),
-                "shot:after-page-turn",
+                *navigation_steps,
                 "press:home",
                 "wait-log:Entering activity: RecentBooks",
             ])
@@ -195,6 +221,11 @@ def main() -> int:
             turned_hash = shot_hash(first_run, first_records, "after-page-turn", reading_area_only=cropped_cbz)
             if first_hash == turned_hash:
                 raise RuntimeError(f"{format_name}: page-turn screenshot did not change")
+            locked_hash = None
+            if args.verify_touch_lock:
+                locked_hash = shot_hash(first_run, first_records, "after-touch-locked", reading_area_only=cropped_cbz)
+                if first_hash != locked_hash:
+                    raise RuntimeError(f"{format_name}: touch changed the page while Reader touch lock was enabled")
             first_log = (first_run / "log.txt").read_text(encoding="utf-8", errors="replace")
             if f"Entering activity: {activity}" not in first_log:
                 raise RuntimeError(f"{format_name}: firmware did not enter {activity}")
@@ -223,8 +254,10 @@ def main() -> int:
                 "activity": activity,
                 "page_turn_changed_pixels": True,
                 "position_restored_after_guest_cold_restart": True,
+                "touch_lock_inert_and_physical_page_turn_available": bool(args.verify_touch_lock),
                 "pixel_hash_method": "reading-area crop y=32..739; excludes CBZ prefetch banner and footer" if cropped_cbz else "full screenshot pixels",
                 "page_pixels_sha256": {"first": first_hash, "after_turn": turned_hash, "after_restart": restored_hash},
+                "touch_locked_page_sha256": locked_hash,
                 "first_run": first_run.name,
                 "restart_run": restart_run.name,
             })

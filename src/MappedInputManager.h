@@ -3,7 +3,7 @@
 #include <cstdint>
 
 #include "util/BleKeyMapping.h"
-#include "activities/reader/ReaderTouchPolicy.h"
+#include "util/ReaderTouchGesturePolicy.h"
 
 #ifndef NOOIR_BLE_DIAGNOSTICS
 #define NOOIR_BLE_DIAGNOSTICS 0
@@ -79,8 +79,6 @@ class MappedInputManager {
   void update() const;
   void setReaderTouchLocked(bool locked) { readerTouchLocked = locked; }
   bool readerTouchIsLocked() const { return readerTouchLocked; }
-  void setReaderTouchBindings(reader_touch_policy::Bindings bindings) { readerTouchBindings = bindings; }
-  const reader_touch_policy::Bindings& getReaderTouchBindings() const { return readerTouchBindings; }
   bool takeSwipeCoordinates(SwipeCoordinates& swipe) const;
   bool wasPressed(Button button) const;
   bool wasReleased(Button button) const;
@@ -127,7 +125,8 @@ class MappedInputManager {
   SwipeDir wasSwipe() const;
   bool wasHomeGesture() const;
   bool wasMenuGesture() const;
-  bool wasFrontlightGesture() const;
+  ReaderTouchGesturePolicy::Action takeReaderTouchGesture(bool modalOwnsInput = false,
+                                                           bool preserveTopEdgeMenu = true) const;
   bool wasAnyPressed() const;
   bool wasAnyReleased() const;
   unsigned long getHeldTime() const;
@@ -172,7 +171,7 @@ class MappedInputManager {
   const GfxRenderer& renderer;
   bool readerMappingMode = false;
   bool readerTouchLocked = false;
-  reader_touch_policy::Bindings readerTouchBindings{};
+  mutable bool readerShortcutConsumedThisFrame = false;
   mutable bool swipeDecoded = false;
   mutable bool swipeAvailable = false;
   mutable bool swipeClaimed = false;

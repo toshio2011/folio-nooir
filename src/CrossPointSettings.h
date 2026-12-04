@@ -591,6 +591,10 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   // Reader touchscreen enable/lock; physical buttons and dedicated recovery
   // keys remain available while the panel's touch surface is locked.
   uint8_t touchReaderControls = TOUCH_READER_ON;
+  // Reader swipe shortcuts are independently configurable; the top-edge menu
+  // and bottom-edge Home gestures retain their existing behavior.
+  uint8_t readerSwipeDownFrontlight = 1;
+  uint8_t readerSwipeUpMenu = 1;
   uint8_t pageNumberMode = CURRENT_PAGES;
   // Language setting (Language enum index, default 0 = EN)
   uint8_t language = 0;
