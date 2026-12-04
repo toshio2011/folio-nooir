@@ -20,7 +20,7 @@ AssetCacheStorage flash;
 AssetCacheStorage::Mapping mapping;
 hyphenation_pack::Store store;
 bool initialized = false;
-bool closeIfOpen(HalFile& file) { return !file || closeIfOpen(file); }
+bool closeIfOpen(HalFile& file) { return !file || file.close(); }
 
 // Same partition, separate ownership: the last two slots belong to UI I18n.
 size_t capacity() {

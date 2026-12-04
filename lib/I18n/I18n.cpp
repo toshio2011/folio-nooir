@@ -21,7 +21,7 @@ using namespace language_cache;
 constexpr size_t KEY_COUNT = static_cast<size_t>(StrId::_COUNT);
 static_assert(KEY_COUNT <= MAX_KEYS);
 constexpr size_t MAX_FILENAME = 128;
-bool closeIfOpen(HalFile& file) { return !file || closeIfOpen(file); }
+bool closeIfOpen(HalFile& file) { return !file || file.close(); }
 
 Key keyAt(size_t i) {
   const auto& entry = TRANSLATION_KEYS[i];

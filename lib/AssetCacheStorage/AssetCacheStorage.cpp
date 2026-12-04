@@ -15,7 +15,7 @@
 #include <mutex>
 
 namespace {
-bool closeIfOpen(HalFile& file) { return !file || closeIfOpen(file); }
+bool closeIfOpen(HalFile& file) { return !file || file.close(); }
 template <typename File>
 bool flushFile(File& file) {
   if constexpr (requires(File& candidate) { candidate.sync(); }) {
