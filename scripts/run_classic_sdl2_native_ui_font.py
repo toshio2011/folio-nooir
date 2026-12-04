@@ -28,14 +28,15 @@ def sha256(path: Path) -> str:
     return h.hexdigest()
 
 
-def run_case(simulator: Path, output: Path, use_native: bool) -> tuple[str, str]:
-    label = "native" if use_native else "builtin"
+def run_case(simulator: Path, output: Path, use_native: bool, language: str = "EN") -> tuple[str, str]:
+    label = "arabic-native" if use_native and language == "AR" else "native" if use_native else "builtin"
     sd = output / "sd" / label
     state = sd / ".crosspoint"
     state.mkdir(parents=True)
     settings = {
         "fontFamily": 0,
         "fontSize": 1,
+        "language": language,
         "orientation": 0,
         "fadingFix": 1,
         "sleepScreen": 3,
@@ -88,8 +89,11 @@ def main() -> int:
     output.mkdir(parents=True, exist_ok=False)
     builtin_log, builtin_hash = run_case(simulator, output, False)
     native_log, native_hash = run_case(simulator, output, True)
+    arabic_log, arabic_hash = run_case(simulator, output, True, "AR")
     if builtin_hash == native_hash:
         raise RuntimeError("native UI family produced pixels identical to the built-in UI")
+    if "source=custom" not in arabic_log or "[GFX] No glyph for codepoint" in arabic_log:
+        raise RuntimeError("Arabic localized UI did not retain custom font plus existing glyph fallback")
     report = {
         "validation_level": "X4 Classic SDL2 host simulator; not firmware QEMU or physical hardware",
         "simulator_sha256": sha256(simulator),
@@ -97,11 +101,13 @@ def main() -> int:
         "static_otf_cff_sha256": sha256(FONT),
         "builtin_home_screenshot_sha256": builtin_hash,
         "native_home_screenshot_sha256": native_hash,
+        "arabic_native_home_screenshot_sha256": arabic_hash,
         "checks": {
             "native_ui_family_discovered_and_loaded": True,
             "custom_ui_roles_activated": True,
             "native_ui_glyph_bitmap_cache_disabled": True,
             "render_differs_from_builtin": True,
+            "arabic_localization_rendered_without_missing_glyphs": True,
         },
         "built_in_log_bytes": len(builtin_log.encode()),
         "native_log_bytes": len(native_log.encode()),
