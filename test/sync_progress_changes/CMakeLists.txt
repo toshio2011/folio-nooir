@@ -5,6 +5,7 @@ add_executable(SyncProgressChangesTest
 target_include_directories(SyncProgressChangesTest BEFORE PRIVATE
   ${ARDUINOJSON_INCLUDE_DIR}
   ${REPO_ROOT}/lib/KOReaderSync
+  ${REPO_ROOT}/lib/Memory
 )
 target_compile_features(SyncProgressChangesTest PRIVATE cxx_std_20)
 target_compile_options(SyncProgressChangesTest PRIVATE -Wall -Wextra -Werror -UNDEBUG)
