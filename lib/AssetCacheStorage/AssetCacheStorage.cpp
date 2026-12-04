@@ -15,6 +15,15 @@
 #include <mutex>
 
 namespace {
+template <typename File>
+bool flushFile(File& file) {
+  if constexpr (requires(File& candidate) { candidate.sync(); }) {
+    return flushFile(file);
+  }
+  // Some SDK HALs flush on close and expose no explicit sync operation.
+  return true;
+}
+
 bool hasPsram() {
 #if defined(SIMULATOR) && (defined(SIMULATOR_DEVICE_X4_PRO) || defined(SIMULATOR_DEVICE_X4_CLASSIC) || \
                            defined(SIMULATOR_DEVICE_STICKY) || defined(CROSSINK_ASSET_CACHE_TEST_PSRAM))
@@ -118,7 +127,7 @@ bool AssetCacheStorage::beginSd(bool create) {
     if (offset % 4096 == 0) delay(1);
 #endif
   }
-  ok = ok && file.sync();
+  ok = ok && flushFile(file);
   ok = file.close() && ok;
   ok = ok && Storage.rename(staging, SD_PATH);
   if (!ok) {
@@ -173,7 +182,7 @@ bool AssetCacheStorage::write(size_t offset, const void* bytes, size_t length) {
   if (!sd_) return flash_.write(offset, bytes, length);
   if (!contains(offset, length)) return false;
   auto file = Storage.open(SD_PATH, O_RDWR);
-  const bool ok = file && file.seek(offset) && file.write(bytes, length) == length && file.sync();
+  const bool ok = file && file.seek(offset) && file.write(bytes, length) == length && flushFile(file);
   const bool closed = file.close();
   if (!ok || !closed) LOG_ERR("ASSET", "Cannot write SD asset cache");
   return ok && closed;
@@ -191,7 +200,7 @@ bool AssetCacheStorage::erase(size_t offset, size_t length) {
   std::memset(erased, 0xff, sizeof(erased));
   for (size_t done = 0; ok && done < length; done += sizeof(erased))
     ok = file.write(erased, sizeof(erased)) == sizeof(erased);
-  ok = ok && file.sync();
+  ok = ok && flushFile(file);
   ok = file.close() && ok;
   if (!ok) LOG_ERR("ASSET", "Cannot erase SD asset cache region");
   return ok;
