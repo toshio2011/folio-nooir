@@ -6,11 +6,59 @@
 #include <Logging.h>
 
 #include <algorithm>
-#include <cstring>
 #include <limits>
 #include <new>
+#include <string>
+#include <utility>
 
 #include "FreeInkFontMemory.h"
+
+namespace {
+class HalStorageFontSource final : public S3NativeFontSource {
+ public:
+  explicit HalStorageFontSource(const char* path) : path_(path ? path : "") {
+    if (path_.empty()) return;
+    file_.reset(new (std::nothrow) HalFile(Storage.open(path_.c_str())));
+    if (!file_ || !file_->isOpen()) {
+      file_.reset();
+      return;
+    }
+    size_ = file_->fileSize64();
+    uint16_t modifiedDate = 0;
+    uint16_t modifiedTime = 0;
+    file_->getModifyDateTime(&modifiedDate, &modifiedTime);
+    identity_ = 2166136261u;
+    const auto hashBytes = [this](const uint8_t* bytes, const size_t count) {
+      for (size_t i = 0; i < count; ++i) {
+        identity_ ^= bytes[i];
+        identity_ *= 16777619u;
+      }
+    };
+    hashBytes(reinterpret_cast<const uint8_t*>(path_.data()), path_.size());
+    hashBytes(reinterpret_cast<const uint8_t*>(&size_), sizeof(size_));
+    hashBytes(reinterpret_cast<const uint8_t*>(&modifiedDate), sizeof(modifiedDate));
+    hashBytes(reinterpret_cast<const uint8_t*>(&modifiedTime), sizeof(modifiedTime));
+  }
+
+  bool valid() const { return file_ && file_->isOpen(); }
+  uint64_t size() const override { return size_; }
+  uint32_t stableIdentity() const override { return identity_; }
+  unsigned long readAt(const unsigned long offset, unsigned char* buffer, const unsigned long count) override {
+    if (!valid() || !buffer || offset >= size_) return 0;
+    const unsigned long remaining = static_cast<unsigned long>(size_ - offset);
+    const unsigned long boundedCount = count < remaining ? count : remaining;
+    if (!file_->seek64(offset)) return 0;
+    const int bytesRead = file_->read(buffer, boundedCount);
+    return bytesRead > 0 ? static_cast<unsigned long>(bytesRead) : 0;
+  }
+
+ private:
+  std::string path_;
+  std::unique_ptr<HalFile> file_;
+  uint64_t size_ = 0;
+  uint32_t identity_ = 0;
+};
+}  // namespace
 
 S3NativeFontFamily::~S3NativeFontFamily() {
   ready_ = false;
@@ -29,18 +77,13 @@ S3NativeFontFamily::~S3NativeFontFamily() {
   glyphCache_.reset();
   freeink_memory::releaseGlyphBitmapCache(glyphCacheArena_);
   glyphCacheArena_ = nullptr;
-  if (source_) source_->close();
 }
 
 unsigned long S3NativeFontFamily::readAt(void* context, const unsigned long offset, unsigned char* buffer,
                                         const unsigned long count) {
   auto* self = static_cast<S3NativeFontFamily*>(context);
-  if (!self || !self->source_ || !self->source_->isOpen() || !buffer || offset >= self->fileSize_) return 0;
-  const unsigned long remaining = self->fileSize_ - offset;
-  const unsigned long boundedCount = count < remaining ? count : remaining;
-  if (!self->source_->seek64(offset)) return 0;
-  const int bytesRead = self->source_->read(buffer, boundedCount);
-  return bytesRead > 0 ? static_cast<unsigned long>(bytesRead) : 0;
+  if (!self || !self->source_) return 0;
+  return self->source_->readAt(offset, buffer, count);
 }
 
 bool S3NativeFontFamily::loadGlyphMetrics(void*, freeink::font::RasterFont& font, const uint32_t codepoint,
@@ -68,17 +111,22 @@ bool S3NativeFontFamily::loadGlyphMetrics(void*, freeink::font::RasterFont& font
   return true;
 }
 
-bool S3NativeFontFamily::load(const char* path, const uint8_t pointSize) {
-  ready_ = false;
-  if (!path || !*path || pointSize == 0 || !freeink_memory::reserveAwareAllocatorInstalled()) return false;
-
-  source_.reset(new (std::nothrow) HalFile(Storage.open(path)));
-  if (!source_ || !source_->isOpen()) {
+bool S3NativeFontFamily::load(const char* path, const uint8_t pointSize, const bool enableGlyphCache) {
+  auto source = std::unique_ptr<HalStorageFontSource>(new (std::nothrow) HalStorageFontSource(path));
+  if (!source || !source->valid()) {
     LOG_ERR("NATFONT", "Unable to open native font file");
     return false;
   }
+  return load(std::move(source), pointSize, enableGlyphCache);
+}
 
-  const uint64_t size64 = source_->fileSize64();
+bool S3NativeFontFamily::load(std::unique_ptr<S3NativeFontSource> source, const uint8_t pointSize,
+                              const bool enableGlyphCache) {
+  ready_ = false;
+  if (!source || pointSize == 0 || !freeink_memory::reserveAwareAllocatorInstalled()) return false;
+  glyphCacheRequested_ = enableGlyphCache;
+  source_ = std::move(source);
+  const uint64_t size64 = source_->size();
   if (size64 < 12 || size64 > kMaximumFontFileBytes ||
       size64 > std::numeric_limits<unsigned long>::max()) {
     LOG_ERR("NATFONT", "Rejected native font size=%llu max=%llu", static_cast<unsigned long long>(size64),
@@ -98,9 +146,6 @@ bool S3NativeFontFamily::load(const char* path, const uint8_t pointSize) {
 
   // Cheap stable cache identity: include the family path, file size, FAT time,
   // and both ends of the file without rescanning a potentially large CJK font.
-  uint16_t modifiedDate = 0;
-  uint16_t modifiedTime = 0;
-  source_->getModifyDateTime(&modifiedDate, &modifiedTime);
   uint8_t sample[512]{};
   uint32_t hash = 2166136261u;
   const auto hashBytes = [&hash](const uint8_t* bytes, const size_t count) {
@@ -109,17 +154,15 @@ bool S3NativeFontFamily::load(const char* path, const uint8_t pointSize) {
       hash *= 16777619u;
     }
   };
-  hashBytes(reinterpret_cast<const uint8_t*>(path), std::strlen(path));
+  const uint32_t sourceIdentity = source_->stableIdentity();
+  hashBytes(reinterpret_cast<const uint8_t*>(&sourceIdentity), sizeof(sourceIdentity));
   hashBytes(reinterpret_cast<const uint8_t*>(&size64), sizeof(size64));
-  hashBytes(reinterpret_cast<const uint8_t*>(&modifiedDate), sizeof(modifiedDate));
-  hashBytes(reinterpret_cast<const uint8_t*>(&modifiedTime), sizeof(modifiedTime));
-  if (source_->seek64(0)) {
-    const int bytes = source_->read(sample, sizeof(sample));
-    if (bytes > 0) hashBytes(sample, static_cast<size_t>(bytes));
-  }
-  if (size64 > sizeof(sample) && source_->seek64(size64 - sizeof(sample))) {
-    const int bytes = source_->read(sample, sizeof(sample));
-    if (bytes > 0) hashBytes(sample, static_cast<size_t>(bytes));
+  const unsigned long startBytes = source_->readAt(0, sample, sizeof(sample));
+  if (startBytes > 0) hashBytes(sample, static_cast<size_t>(startBytes));
+  if (size64 > sizeof(sample)) {
+    const unsigned long endBytes = source_->readAt(static_cast<unsigned long>(size64 - sizeof(sample)), sample,
+                                                   sizeof(sample));
+    if (endBytes > 0) hashBytes(sample, static_cast<size_t>(endBytes));
   }
   contentFingerprint_ = hash;
 
@@ -152,14 +195,18 @@ bool S3NativeFontFamily::load(const char* path, const uint8_t pointSize) {
     }
   }
 
-  glyphCacheArena_ = static_cast<uint8_t*>(freeink_memory::allocateGlyphBitmapCache(S3NativeGlyphCache::kArenaBytes));
+  glyphCacheArena_ = glyphCacheRequested_
+      ? static_cast<uint8_t*>(freeink_memory::allocateGlyphBitmapCache(S3NativeGlyphCache::kArenaBytes))
+      : nullptr;
   glyphCache_.reset(glyphCacheArena_, glyphCacheArena_ ? S3NativeGlyphCache::kArenaBytes : 0);
   if (glyphCache_.enabled()) {
     LOG_INF("NATFONT", "glyph_cache enabled bytes=%u slots=%u",
             static_cast<unsigned>(S3NativeGlyphCache::kArenaBytes),
             static_cast<unsigned>(glyphCache_.capacity()));
-  } else {
+  } else if (glyphCacheRequested_) {
     LOG_INF("NATFONT", "glyph_cache disabled reason=psram_reserve_unavailable");
+  } else {
+    LOG_INF("NATFONT", "glyph_cache disabled reason=low_frequency_ui_role");
   }
 
   for (size_t i = 0; i < adapters_.size(); ++i) {
