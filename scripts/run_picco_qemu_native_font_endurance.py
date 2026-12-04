@@ -116,7 +116,7 @@ def main() -> int:
     runner_hash = sha256(qemu)
     stdout = run([
         str(qemu), "run", str(build), "--machine", "picco",
-        "--partitions", "partitions_picco.csv", "--power-hold", "50000",
+        "--partitions", "partitions_picco.csv",
         "--sleep", "off", "--timeout", "900", "--sd", str(card),
         "--sd-in-place", "--out", str(out / "guest"), "--script", str(script),
     ], out, "guest")
