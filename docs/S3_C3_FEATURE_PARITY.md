@@ -65,6 +65,10 @@ The multi-device target is now five devices: XTEINK X3, original X4, X4 Pro, X4 
 ## Cross-workstream read-only refresh — 2026-12-04
 
 C3 continuation branch remains at `d4588f0aa6c1be23fbb9eef573eb89232ed59a31`; its shared serializer correction stays integrated and C3-owned. Picco's published parity/docs branch is `db66287840aeceec955742d924ec4025e97b09af`, which reconciles recent CI and archive evidence. Picco reports five-format firmware-QEMU Reader entry/reopen, cold-QEMU EPUB position/settings restore and a 15-session switch stress run; switch/frontlight GPIO and charging remain physical acceptance items. These results do not certify Pro or Classic. S3's new current-source font-family and settings persistence results are separately documented in the 2026-12-04 validation report. Metalio remains C3-owned and was not re-investigated.
+
+### Published source refresh — 2026-12-04
+
+Read-only branch heads advanced to C3 `2557dfb5ad7678ff69584199736eb62aa6f188a4` and Picco `8da4f6d2e8db62b67025835ce17e19ad2bc91c76`. The C3 adoption matrix continues to defer its own native TTF/OTF firmware runtime based on C3 flash/RAM limits, assigns native TTF/CFF/publisher-font and PSRAM policy to S3-specific adapters, and says not to introduce a competing shared font catalog. Its current EPUB CSS research still lists `@font-face`-style rules among unsupported rules. No stable shared publisher-font catalog or per-book native-face selection contract is published at this head. Therefore publisher-font integration remains blocked on the shared contract: C3 owns CSS/resource metadata and per-book preferences; S3 owns streamed faces and hardware resource/cache lifecycle. The Picco parity still lists publisher EPUB font rendering as pending and asks its workstream to reuse validated C3/S3 improvements; no Picco implementation or research was copied. This is a documentation refresh only; no external issue/PR was published and no branch was merged.
 # 2026-12-03 validation update
 
 | Feature | X4 Classic status | Evidence level |
