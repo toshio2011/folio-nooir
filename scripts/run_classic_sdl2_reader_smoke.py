@@ -66,6 +66,24 @@ def check_fixture(name: str, filename: str, activity: str, output: Path, program
     card.mkdir(parents=True, exist_ok=False)
     book = card / filename
     shutil.copyfile(source, book)
+    switch_settings = card / ".crosspoint" / "settings.json"
+    if picco and name == "epub":
+        switch_settings.parent.mkdir(parents=True, exist_ok=True)
+        switch_settings.write_text(
+            json.dumps({
+                "fontFamily": 0,
+                "fontSize": 2,
+                "sleepScreen": 3,
+                "sleepTimeout": 2,
+                "orientation": 0,
+                "fadingFix": 1,
+                "touchReaderControls": 0,
+                "readerSwipeDownFrontlight": 1,
+                "readerSwipeUpMenu": 1,
+                "slideSwitchAction": 3,
+            }) + "\n",
+            encoding="utf-8",
+        )
 
     screenshots = output / "screenshots"
     screenshots.mkdir(parents=True, exist_ok=True)
@@ -76,6 +94,7 @@ def check_fixture(name: str, filename: str, activity: str, output: Path, program
     log_path.parent.mkdir(parents=True, exist_ok=True)
 
     touch_page = screenshots / f"{name}-after-touch-turn.bmp"
+    switch_unlock_page = screenshots / "after-switch-unlock.bmp"
     cbz_page_hashes: set[str] | None = None
     cbz_page_count: int | None = None
     if name == "cbz":
@@ -89,7 +108,19 @@ def check_fixture(name: str, filename: str, activity: str, output: Path, program
         if cbz_page_count < 2 or len(cbz_page_hashes) < 2:
             raise RuntimeError(f"{name}: fixture must contain at least two distinct page images")
 
-    if picco and name == "cbz":
+    if picco and name == "epub":
+        input_script = (
+            "6500:TAP:0.16,0.04,150;8500:TAP:0.16,0.04,150;10000:ENTER;15000:DOWN;"
+            "20000:TAP:0.80,0.50,150;24000:SWITCH_ON;27000:TAP:0.80,0.50,150;"
+            "34000:SWIPE:0.50,0.55,0.50,0.98;37000:BACK;"
+            "39000:SWIPE:0.50,0.98,0.50,0.55;45000:ENTER;"
+            "57000:SWIPE:0.50,0.98,0.50,0.55;62000:QUIT"
+        )
+        screenshot_script = (
+            f"14000:{first_page};18000:{next_page};22000:{touch_page};"
+            f"30000:{switch_unlock_page};36000:{screenshots / 'frontlight-panel.bmp'};55000:{reopened}"
+        )
+    elif picco and name == "cbz":
         input_script = (
             # The first tab touch can arrive during the simulator's idle-wake
             # transition. Repeat this idempotent Library-tab tap before the
@@ -171,6 +202,8 @@ def check_fixture(name: str, filename: str, activity: str, output: Path, program
 
     frontlight_panel = screenshots / "frontlight-panel.bmp"
     traces = (first_page, next_page, touch_page, frontlight_panel, reopened) if picco else (first_page, next_page, reopened)
+    if picco and name == "epub":
+        traces = (first_page, next_page, touch_page, switch_unlock_page, frontlight_panel, reopened)
     for screenshot in traces:
         if not screenshot.is_file() or screenshot.stat().st_size < 1024:
             raise RuntimeError(f"{name}: missing or empty screenshot {screenshot.name}; see {log_path}")
@@ -179,7 +212,16 @@ def check_fixture(name: str, filename: str, activity: str, output: Path, program
     if first_hash == next_hash:
         raise RuntimeError(f"{name}: page-turn screenshots are byte-identical; see {log_path}")
     touch_hash = sha256(touch_page) if picco else None
+    switch_unlock_hash = sha256(switch_unlock_page) if picco and name == "epub" else None
     frontlight_panel_hash = sha256(frontlight_panel) if picco else None
+    if picco and name == "epub":
+        if touch_hash != next_hash:
+            raise RuntimeError("Picco GPIO6 setup failed: touch remained active while Reader lock was off")
+        if switch_unlock_hash == touch_hash:
+            raise RuntimeError("Picco GPIO6 switch did not unlock Reader touch navigation")
+        persisted = json.loads(switch_settings.read_text(encoding="utf-8"))
+        if persisted.get("touchReaderControls") != 1 or persisted.get("slideSwitchAction") != 3:
+            raise RuntimeError(f"Picco GPIO6 unlock was not persisted: {persisted}")
     if picco:
         if "Entering activity: FrontlightPanel" not in result.stdout:
             raise RuntimeError(f"{name}: swipe-down did not open the frontlight panel; see {log_path}")
@@ -224,6 +266,8 @@ def check_fixture(name: str, filename: str, activity: str, output: Path, program
         ),
         "frontlight_panel_opened_by_swipe_down": picco,
         "frontlight_panel_screenshot_sha256": frontlight_panel_hash,
+        "switch_lock_inert_then_gpio6_unlock_persisted": bool(picco and name == "epub"),
+        "switch_unlock_page_sha256": switch_unlock_hash,
         "frontlight_panel_uses_fast_refresh": picco,
         "touch_input_diagnostic": "CBZUI input_accepted source=touch button=Next" if picco and name == "cbz" else None,
         "page_ready_signals": (
