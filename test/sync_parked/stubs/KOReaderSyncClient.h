@@ -103,6 +103,20 @@ class KOReaderSyncClient {
   inline static std::string lastSessionBody;
   inline static Error sessionUploadError = OK;
 
+  static std::vector<std::string> sessionIdsFromBody(const std::string& body) {
+    static constexpr std::string_view marker = "\"session_id\":\"";
+    std::vector<std::string> ids;
+    size_t position = 0;
+    while ((position = body.find(marker, position)) != std::string::npos) {
+      position += marker.size();
+      const size_t end = body.find('"', position);
+      if (end == std::string::npos || end - position > 64) break;
+      ids.emplace_back(body, position, end - position);
+      position = end + 1;
+    }
+    return ids;
+  }
+
   static std::string getDeviceId() { return "nooir-host-test"; }
 
   static Error putReadingSessions(const std::string& body, std::vector<std::string>& acknowledged,
@@ -111,26 +125,16 @@ class KOReaderSyncClient {
     acknowledged.clear();
     rejected.clear();
     if (sessionUploadError != OK) return sessionUploadError;
+    const auto sentIds = sessionIdsFromBody(body);
     if (!ackAllSessions) {
       if (ackFirstSession) {
-        JsonDocument payload;
-        if (deserializeJson(payload, body)) return JSON_ERROR;
-        JsonArrayConst items = payload["items"].as<JsonArrayConst>();
-        if (!items.isNull() && items.size() > 0) {
-          const char* id = items[0]["session_id"] | nullptr;
-          if (id) acknowledged.emplace_back(id);
-        }
+        if (!sentIds.empty()) acknowledged.push_back(sentIds.front());
       } else {
         acknowledged = sessionAckIds;
       }
       return OK;
     }
-    JsonDocument payload;
-    if (deserializeJson(payload, body)) return JSON_ERROR;
-    for (JsonObjectConst item : payload["items"].as<JsonArrayConst>()) {
-      const char* id = item["session_id"] | nullptr;
-      if (id) acknowledged.emplace_back(id);
-    }
+    acknowledged = sentIds;
     return OK;
   }
 

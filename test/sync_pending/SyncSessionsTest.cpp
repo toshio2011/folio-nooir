@@ -49,6 +49,7 @@ TEST_F(SyncSessionsTest, PartialAcknowledgmentClearsOnlyNamedIdsAndRetriesTheRes
   KOReaderSyncClient::ackFirstSession = true;
   EXPECT_EQ(SyncSessions::uploadPending(), KOReaderSyncClient::SERVER_ERROR);
   EXPECT_EQ(SyncSessions::pendingCount(), 2u);
+  EXPECT_NE(KOReaderSyncClient::lastSessionBody.find("\"session_id\":\""), std::string::npos);
   EXPECT_NE(KOReaderSyncClient::lastSessionBody.find("\"utc_offset_minutes\""), std::string::npos);
 
   KOReaderSyncClient::ackAllSessions = true;
