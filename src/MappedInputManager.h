@@ -4,6 +4,7 @@
 
 #include "util/BleKeyMapping.h"
 #include "util/ReaderTouchGesturePolicy.h"
+#include "util/ReaderTouchTransitionGate.h"
 
 #ifndef NOOIR_BLE_DIAGNOSTICS
 #define NOOIR_BLE_DIAGNOSTICS 0
@@ -77,7 +78,11 @@ class MappedInputManager {
   MappedInputManager(HalGPIO& gpio, const GfxRenderer& renderer) : gpio(gpio), renderer(renderer) {}
 
   void update() const;
-  void setReaderTouchLocked(bool locked) { readerTouchLocked = locked; }
+  void setReaderTouchLocked(bool locked) {
+    if (readerTouchLocked == locked) return;
+    readerTouchLocked = locked;
+    readerTouchTransitionGate.arm();
+  }
   bool readerTouchIsLocked() const { return readerTouchLocked; }
   bool takeSwipeCoordinates(SwipeCoordinates& swipe) const;
   bool wasPressed(Button button) const;
@@ -171,6 +176,7 @@ class MappedInputManager {
   const GfxRenderer& renderer;
   bool readerMappingMode = false;
   bool readerTouchLocked = false;
+  mutable ReaderTouchTransitionGate readerTouchTransitionGate;
   mutable bool readerShortcutConsumedThisFrame = false;
   mutable bool swipeDecoded = false;
   mutable bool swipeAvailable = false;
@@ -183,7 +189,7 @@ class MappedInputManager {
   bool wasBackGesture() const;
   // Fetch the pending swipe (if any) and map both endpoints to logical screen coords
   bool decodeSwipe(int& sx, int& sy, int& ex, int& ey) const;
-  bool readerTouchEnabled() const { return !readerTouchLocked; }
+  bool readerTouchEnabled() const { return !readerTouchLocked && readerTouchTransitionGate.allowsTouch(); }
   void claimSwipe() const { swipeClaimed = true; }
   bool listItemFromPoint(int x, int y, int& index, int itemCount, int selectedIndex, int listTop, int listHeight,
                          bool hasSubtitle) const;

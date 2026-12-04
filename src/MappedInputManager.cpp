@@ -51,6 +51,7 @@ static_assert(static_cast<uint8_t>(MappedInputManager::Button::Down) + 1 ==
 
 void MappedInputManager::update() const {
   gpio.update();
+  readerTouchTransitionGate.update(gpio.wasTouchActivity());
   readerShortcutConsumedThisFrame = false;
   swipeDecoded = false;
   swipeAvailable = false;
