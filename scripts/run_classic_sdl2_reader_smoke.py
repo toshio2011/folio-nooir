@@ -67,23 +67,9 @@ def check_fixture(name: str, filename: str, activity: str, output: Path, program
     book = card / filename
     shutil.copyfile(source, book)
     switch_settings = card / ".crosspoint" / "settings.json"
-    if picco and name == "epub":
+    if picco:
         switch_settings.parent.mkdir(parents=True, exist_ok=True)
-        switch_settings.write_text(
-            json.dumps({
-                "fontFamily": 0,
-                "fontSize": 2,
-                "sleepScreen": 3,
-                "sleepTimeout": 2,
-                "orientation": 0,
-                "fadingFix": 1,
-                "touchReaderControls": 0,
-                "readerSwipeDownFrontlight": 1,
-                "readerSwipeUpMenu": 1,
-                "slideSwitchAction": 3,
-            }) + "\n",
-            encoding="utf-8",
-        )
+        switch_settings.write_text(json.dumps({"sleepTimeoutMinutes": 31, "slideSwitchAction": 3, "touchReaderControls": 0}) + "\n", encoding="utf-8")
 
     screenshots = output / "screenshots"
     screenshots.mkdir(parents=True, exist_ok=True)
@@ -93,8 +79,9 @@ def check_fixture(name: str, filename: str, activity: str, output: Path, program
     log_path = output / "logs" / f"{name}.log"
     log_path.parent.mkdir(parents=True, exist_ok=True)
 
-    touch_page = screenshots / f"{name}-after-touch-turn.bmp"
-    switch_unlock_page = screenshots / "after-switch-unlock.bmp"
+    touch_page = screenshots / f"{name}-while-touch-locked.bmp"
+    unlocked_page = screenshots / f"{name}-after-switch-unlock.bmp"
+    frontlight_panel = screenshots / "frontlight-panel.bmp"
     cbz_page_hashes: set[str] | None = None
     cbz_page_count: int | None = None
     if name == "cbz":
@@ -108,59 +95,37 @@ def check_fixture(name: str, filename: str, activity: str, output: Path, program
         if cbz_page_count < 2 or len(cbz_page_hashes) < 2:
             raise RuntimeError(f"{name}: fixture must contain at least two distinct page images")
 
-    if picco and name == "epub":
-        input_script = (
-            "6500:TAP:0.16,0.04,150;8500:TAP:0.16,0.04,150;10000:ENTER;15000:DOWN;"
-            "20000:TAP:0.80,0.50,150;24000:SWITCH_ON;27000:TAP:0.80,0.50,150;"
-            "34000:SWIPE:0.50,0.55,0.50,0.98;37000:BACK;"
-            "39000:SWIPE:0.50,0.98,0.50,0.55;45000:ENTER;"
-            "57000:SWIPE:0.50,0.98,0.50,0.55;62000:QUIT"
-        )
-        screenshot_script = (
-            f"14000:{first_page};18000:{next_page};22000:{touch_page};"
-            f"30000:{switch_unlock_page};36000:{screenshots / 'frontlight-panel.bmp'};55000:{reopened}"
-        )
-    elif picco and name == "cbz":
+    if picco and name == "cbz":
         input_script = (
             # The first tab touch can arrive during the simulator's idle-wake
             # transition. Repeat this idempotent Library-tab tap before the
             # Confirm so a missed first touch does not strand the case on Home.
-            "6500:TAP:0.16,0.04,150;8500:TAP:0.16,0.04,150;10000:ENTER;15000:DOWN;"
-            "20000:TAP:0.80,0.50,150;"
-            "34000:SWIPE:0.50,0.55,0.50,0.98;37000:BACK;"
+            "4500:SWITCH_OFF;6500:TAP:0.16,0.04,150;8500:TAP:0.16,0.04,150;10000:ENTER;15000:DOWN;"
+            "20000:TAP:0.80,0.50,150;27000:SWITCH_ON;31000:TAP:0.80,0.50,150;"
+            "35000:SWIPE:0.50,0.55,0.50,0.98;37000:BACK;"
             "39000:SWIPE:0.50,0.98,0.50,0.55;45000:ENTER;"
-            "57000:SWIPE:0.50,0.98,0.50,0.55;62000:QUIT"
+            "51000:TAP:0.80,0.50,150;63000:SWIPE:0.50,0.98,0.50,0.55;70000:QUIT"
         )
-        screenshot_script = f"14000:{first_page};18000:{next_page};22000:{touch_page};36000:{screenshots / 'frontlight-panel.bmp'};55000:{reopened}"
+        screenshot_script = f"14000:{first_page};18000:{next_page};23000:{touch_page};34000:{unlocked_page};36000:{frontlight_panel};56000:{reopened}"
     elif picco:
         input_script = (
             # The first tab touch can arrive during the simulator's idle-wake
             # transition. Repeat this idempotent Library-tab tap before the
             # Confirm so a missed first touch does not strand the case on Home.
-            "6500:TAP:0.16,0.04,150;8500:TAP:0.16,0.04,150;10000:ENTER;15000:DOWN;"
-            "20000:TAP:0.80,0.50,150;31000:TAP:0.80,0.50,150;"
-            "34000:SWIPE:0.50,0.55,0.50,0.98;37000:BACK;"
+            "4500:SWITCH_OFF;6500:TAP:0.16,0.04,150;8500:TAP:0.16,0.04,150;10000:ENTER;15000:DOWN;"
+            "20000:TAP:0.80,0.50,150;27000:SWITCH_ON;31000:TAP:0.80,0.50,150;"
+            "35000:SWIPE:0.50,0.55,0.50,0.98;37000:BACK;"
             "39000:SWIPE:0.50,0.98,0.50,0.55;45000:ENTER;"
-            "57000:SWIPE:0.50,0.98,0.50,0.55;62000:QUIT"
+            "51000:TAP:0.80,0.50,150;63000:SWIPE:0.50,0.98,0.50,0.55;70000:QUIT"
         )
-        screenshot_script = f"14000:{first_page};18000:{next_page};22000:{touch_page};36000:{screenshots / 'frontlight-panel.bmp'};55000:{reopened}"
+        screenshot_script = f"14000:{first_page};18000:{next_page};23000:{touch_page};34000:{unlocked_page};36000:{frontlight_panel};56000:{reopened}"
     else:
         input_script = "3000:LEFT;4200:ENTER;11500:DOWN;17500:BACK;20500:ENTER;25500:BACK;28500:QUIT"
         screenshot_script = f"9500:{first_page};15000:{next_page};24000:{reopened}"
 
     environment = os.environ.copy()
-    xdg_root = output / "xdg" / name
-    xdg_config = xdg_root / "config"
-    xdg_data = xdg_root / "data"
-    xdg_cache = xdg_root / "cache"
-    for state_dir in (xdg_config, xdg_data, xdg_cache / "mesa"):
-        state_dir.mkdir(parents=True, exist_ok=True)
     environment.update(
         {
-            "XDG_CONFIG_HOME": str(xdg_config),
-            "XDG_DATA_HOME": str(xdg_data),
-            "XDG_CACHE_HOME": str(xdg_cache),
-            "MESA_SHADER_CACHE_DIR": str(xdg_cache / "mesa"),
             "CROSSPOINT_SIM_SD": str(card),
             "CROSSPOINT_SIM_INPUT_SCRIPT": input_script,
             "CROSSPOINT_SIM_SCREENSHOTS": screenshot_script,
@@ -200,10 +165,7 @@ def check_fixture(name: str, filename: str, activity: str, output: Path, program
             f"see {log_path}"
         )
 
-    frontlight_panel = screenshots / "frontlight-panel.bmp"
-    traces = (first_page, next_page, touch_page, frontlight_panel, reopened) if picco else (first_page, next_page, reopened)
-    if picco and name == "epub":
-        traces = (first_page, next_page, touch_page, switch_unlock_page, frontlight_panel, reopened)
+    traces = (first_page, next_page, touch_page, unlocked_page, frontlight_panel, reopened) if picco else (first_page, next_page, reopened)
     for screenshot in traces:
         if not screenshot.is_file() or screenshot.stat().st_size < 1024:
             raise RuntimeError(f"{name}: missing or empty screenshot {screenshot.name}; see {log_path}")
@@ -212,22 +174,22 @@ def check_fixture(name: str, filename: str, activity: str, output: Path, program
     if first_hash == next_hash:
         raise RuntimeError(f"{name}: page-turn screenshots are byte-identical; see {log_path}")
     touch_hash = sha256(touch_page) if picco else None
-    switch_unlock_hash = sha256(switch_unlock_page) if picco and name == "epub" else None
-    frontlight_panel_hash = sha256(frontlight_panel) if picco else None
-    if picco and name == "epub":
-        if touch_hash != next_hash:
-            raise RuntimeError("Picco GPIO6 setup failed: touch remained active while Reader lock was off")
-        if switch_unlock_hash == touch_hash:
-            raise RuntimeError("Picco GPIO6 switch did not unlock Reader touch navigation")
-        persisted = json.loads(switch_settings.read_text(encoding="utf-8"))
-        if persisted.get("touchReaderControls") != 1 or persisted.get("slideSwitchAction") != 3:
-            raise RuntimeError(f"Picco GPIO6 unlock was not persisted: {persisted}")
+    unlocked_hash = sha256(unlocked_page) if picco else None
+    switch_state = None
     if picco:
+        persisted = json.loads(switch_settings.read_text(encoding="utf-8"))
+        if persisted.get("slideSwitchAction") != 3 or persisted.get("touchReaderControls") != 1:
+            raise RuntimeError(f"{name}: GPIO6 touchscreen unlock was not persisted; see {log_path}")
+        if touch_hash != next_hash:
+            raise RuntimeError(f"{name}: touchscreen changed the page while locked; see {log_path}")
+        if unlocked_hash == touch_hash:
+            raise RuntimeError(f"{name}: GPIO6 switch did not unlock touch page turning; see {log_path}")
+        switch_state = {"slideSwitchAction": persisted["slideSwitchAction"], "touchReaderControls": persisted["touchReaderControls"]}
         if "Entering activity: FrontlightPanel" not in result.stdout:
-            raise RuntimeError(f"{name}: swipe-down did not open the frontlight panel; see {log_path}")
+            raise RuntimeError(f"{name}: swipe-down did not open the shared frontlight panel; see {log_path}")
         panel_source = (ROOT / "src/activities/reader/FrontlightPanelActivity.cpp").read_text(encoding="utf-8")
         if "renderer.displayBuffer(HalDisplay::FAST_REFRESH)" not in panel_source:
-            raise RuntimeError("frontlight panel no longer selects the fast refresh path")
+            raise RuntimeError("frontlight panel no longer dispatches the fast refresh path")
     if picco and name == "cbz":
         required_diagnostics = (
             "input_accepted button=Next",
@@ -238,12 +200,12 @@ def check_fixture(name: str, filename: str, activity: str, output: Path, program
         missing = [marker for marker in required_diagnostics if marker not in result.stdout]
         if missing:
             raise RuntimeError(f"{name}: missing input/page-ready diagnostics {missing}; see {log_path}")
-        if touch_hash == next_hash:
-            raise RuntimeError(f"{name}: touch turn did not change the distinct next-page capture; see {log_path}")
+        if unlocked_hash == touch_hash:
+            raise RuntimeError(f"{name}: unlocked touch turn did not change the page capture; see {log_path}")
         physical_ready = result.stdout.find("page_ready page=2")
         physical_capture = result.stdout.find(f"Saved screenshot: {next_page}")
         touch_ready = result.stdout.find("page_ready page=3")
-        touch_capture = result.stdout.find(f"Saved screenshot: {touch_page}")
+        touch_capture = result.stdout.find(f"Saved screenshot: {unlocked_page}")
         if min(physical_ready, physical_capture, touch_ready, touch_capture) < 0 or not (
             physical_ready < physical_capture and touch_ready < touch_capture
         ):
@@ -261,13 +223,10 @@ def check_fixture(name: str, filename: str, activity: str, output: Path, program
         "page_turn_screenshots_differ": True,
         "input_script": input_script,
         "touch_event_injected": picco,
-        "touch_page_visual_change": (
-            touch_hash != next_hash if picco else None
-        ),
+        "touch_locked_no_page_turn": (touch_hash == next_hash if picco else None),
+        "switch_unlocked_touch_page_change": (unlocked_hash != touch_hash if picco else None),
+        "switch_settings_after_run": switch_state,
         "frontlight_panel_opened_by_swipe_down": picco,
-        "frontlight_panel_screenshot_sha256": frontlight_panel_hash,
-        "switch_lock_inert_then_gpio6_unlock_persisted": bool(picco and name == "epub"),
-        "switch_unlock_page_sha256": switch_unlock_hash,
         "frontlight_panel_uses_fast_refresh": picco,
         "touch_input_diagnostic": "CBZUI input_accepted source=touch button=Next" if picco and name == "cbz" else None,
         "page_ready_signals": (
@@ -283,12 +242,22 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--picco", action="store_true")
+    parser.add_argument("--pro", action="store_true")
     parser.add_argument("--only-format", choices=[item[0] for item in FORMATS])
     arguments = parser.parse_args()
 
     output = arguments.output.resolve()
-    program = ROOT / ".pio/build/simulator_nooir167_picco/program" if arguments.picco else SIMULATOR
-    device = "Picco" if arguments.picco else "Classic"
+    if arguments.picco and arguments.pro:
+        parser.error("--picco and --pro cannot be combined")
+    if arguments.picco:
+        program = ROOT / ".pio/build/simulator_nooir167_picco/program"
+        device = "Picco"
+    elif arguments.pro:
+        program = ROOT / ".pio/build/simulator_nooir167_x4pro/program"
+        device = "Pro"
+    else:
+        program = SIMULATOR
+        device = "Classic"
     label = device.lower() + "-sdl2"
     if not program.is_file() or not os.access(program, os.X_OK):
         parser.error(f"{device} SDL2 simulator executable is missing: {program}")

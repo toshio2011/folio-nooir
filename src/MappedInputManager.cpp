@@ -32,6 +32,10 @@ static_assert(static_cast<uint8_t>(MappedInputManager::Button::Down) + 1 ==
 }  // namespace
 
 void MappedInputManager::update() const {
+  const bool touchControlsEnabled = SETTINGS.touchReaderControls == CrossPointSettings::TOUCH_READER_ON;
+  if (touchControlsStateKnown && touchControlsEnabled != touchControlsEnabledLast) readerTouchTransitionGate.arm();
+  touchControlsStateKnown = true;
+  touchControlsEnabledLast = touchControlsEnabled;
   gpio.update();
   readerShortcutConsumedThisFrame = false;
 }

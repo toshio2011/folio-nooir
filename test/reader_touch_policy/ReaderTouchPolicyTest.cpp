@@ -1,6 +1,7 @@
 #include "util/ReaderTouchGesturePolicy.h"
 #include "util/PiccoFunctionSwitchPolicy.h"
 #include "util/ReaderTouchTransitionGate.h"
+#include "util/ReaderTouchTransitionGate.h"
 
 #include <gtest/gtest.h>
 
@@ -92,4 +93,18 @@ TEST(ReaderTouchGesturePolicy, CoalescesMatchingDirectionsAndCancelsOpposingInpu
             ReaderTouchGesturePolicy::coalescePageTurn(true, false, false, true));
   EXPECT_EQ((ReaderTouchGesturePolicy::Directions{false, false}),
             ReaderTouchGesturePolicy::coalescePageTurn(true, true, false, false));
+}
+
+
+TEST(ReaderTouchTransitionGate, RequiresNeutralFrameAfterReaderAndLockTransitions) {
+  ReaderTouchTransitionGate gate;
+  EXPECT_TRUE(gate.allowsTouch());
+  gate.arm();
+  EXPECT_FALSE(gate.allowsTouch());
+  gate.update(true);
+  EXPECT_FALSE(gate.allowsTouch());
+  gate.update(true);
+  EXPECT_FALSE(gate.allowsTouch());
+  gate.update(false);
+  EXPECT_TRUE(gate.allowsTouch());
 }

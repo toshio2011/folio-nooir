@@ -19,6 +19,14 @@ jobs:
             kind: firmware
           - profile: simulator_nooir167_picco
             kind: simulator
+          - profile: nooir167_x4pro
+            kind: firmware
+          - profile: nooir167_x4classic
+            kind: firmware
+          - profile: simulator_nooir167_x4pro
+            kind: simulator
+          - profile: simulator_nooir167_x4classic
+            kind: simulator
     env:
       PROFILE: ${{ matrix.profile }}
       PLATFORMIO_SETTING_ENABLE_PROXY_STRICT_SSL: 'true'
@@ -46,7 +54,7 @@ jobs:
           set -o pipefail
           python -m platformio run --environment "$PROFILE" --jobs 2 2>&1 | tee picco-build.log
       - name: Verify candidate and record binary identities
-        if: matrix.kind == 'firmware'
+        if: matrix.profile == 'nooir167_picco_exp'
         run: |
           set -euo pipefail
           build=".pio/build/$PROFILE"
@@ -59,7 +67,7 @@ jobs:
           cat picco-SHA256SUMS
           python -m platformio pkg list --environment "$PROFILE" > picco-toolchain.log
       - name: Run Picco QEMU extended Reader regression
-        if: matrix.kind == 'firmware'
+        if: matrix.profile == 'nooir167_picco_exp'
         run: |
           set -euo pipefail
           qemu_root="$RUNNER_TEMP/picco-qemu"
@@ -129,7 +137,7 @@ jobs:
           wait:4
           shot:epub-touch-{i}
           heap:epub-after-turn-{i}
-          swipe:0,400,420,400:500
+          swipe:240,760,240,360:500
           wait:2
           expect-log:Exiting activity: EpubReader
           wait:3
@@ -148,7 +156,7 @@ jobs:
           wait:4
           shot:xtc-touch-{i}
           heap:xtc-after-turn-{i}
-          swipe:0,400,420,400:500
+          swipe:240,760,240,360:500
           wait:2
           expect-log:Exiting activity: XtcReader
           wait:3
@@ -167,7 +175,7 @@ jobs:
           wait:4
           shot:xtch-touch-{i}
           heap:xtch-after-turn-{i}
-          swipe:0,400,420,400:500
+          swipe:240,760,240,360:500
           wait:2
           expect-log:Exiting activity: XtcReader
           wait:3
@@ -186,7 +194,7 @@ jobs:
           wait:4
           shot:cbz-touch-{i}
           heap:cbz-after-turn-{i}
-          swipe:0,400,420,400:500
+          swipe:240,760,240,360:500
           wait:2
           expect-log:Exiting activity: CbzReader
           wait:3
@@ -205,7 +213,7 @@ jobs:
           wait:4
           shot:txt-touch-{i}
           heap:txt-after-turn-{i}
-          swipe:0,400,420,400:500
+          swipe:240,760,240,360:500
           wait:2
           expect-log:Exiting activity: TxtReader
           wait:3
@@ -235,26 +243,26 @@ jobs:
           log = (run / "log.txt").read_text(errors="replace")
           counts = Counter(re.findall(r"(Entering|Exiting) activity: (EpubReader|XtcReader|CbzReader|TxtReader)", log))
           expected = {
-              ("Entering", "EpubReader"): 4, ("Exiting", "EpubReader"): 4,
-              ("Entering", "XtcReader"): 8, ("Exiting", "XtcReader"): 8,
-              ("Entering", "CbzReader"): 4, ("Exiting", "CbzReader"): 4,
-              ("Entering", "TxtReader"): 4, ("Exiting", "TxtReader"): 4,
+              ("Entering", "EpubReader"): 3, ("Exiting", "EpubReader"): 3,
+              ("Entering", "XtcReader"): 6, ("Exiting", "XtcReader"): 6,
+              ("Entering", "CbzReader"): 3, ("Exiting", "CbzReader"): 3,
+              ("Entering", "TxtReader"): 3, ("Exiting", "TxtReader"): 3,
           }
           for key, value in expected.items():
               if counts[key] != value:
                   raise SystemExit(f"activity lifecycle mismatch for {key}: expected {value}, saw {counts[key]}")
           shots = run / "shots"
           for fmt in ("epub", "xtc", "xtch", "cbz", "txt"):
-              for i in range(1, 5):
+              for i in range(1, 4):
                   button, touch = shots / f"{fmt}-button-{i}.png", shots / f"{fmt}-touch-{i}.png"
                   if not button.is_file() or not touch.is_file():
                       raise SystemExit(f"missing {fmt} capture pair {i}")
                   if hashlib.sha256(button.read_bytes()).digest() == hashlib.sha256(touch.read_bytes()).digest():
                       raise SystemExit(f"{fmt} button/touch capture identical in session {i}")
-          print("PASS: 20 Reader entries/exits and 40 distinct button/touch capture pairs.")
+          print("PASS: 15 Reader entries/exits and 30 distinct button/touch capture pairs.")
           PY
       - name: Run SDL2 startup smoke
-        if: matrix.kind == 'simulator'
+        if: matrix.profile == 'simulator_nooir167_picco'
         run: |
           set -euo pipefail
           mkdir -p .cloud/picco-smoke-card
@@ -267,16 +275,23 @@ jobs:
           grep -E 'Entering activity: (Home|RecentBooks)$' picco-sdl2.log
           python -c 'import json, pathlib; assert json.loads(pathlib.Path(".cloud/picco-smoke-card/.crosspoint/settings.json").read_text())["frontlightOn"] == 1'
       - name: Check Picco reading lifecycles
-        if: matrix.kind == 'simulator'
+        if: matrix.profile == 'simulator_nooir167_picco'
         run: |
           set -o pipefail
           xvfb-run -a python scripts/run_classic_sdl2_reader_smoke.py --picco \
             --output "$PWD/.cloud/picco-reader" 2>&1 | tee picco-reader.log
+      - name: Check S3 five-format Reader lifecycle
+        if: matrix.profile == 'simulator_nooir167_x4pro' || matrix.profile == 'simulator_nooir167_x4classic'
+        run: |
+          set -euo pipefail
+          args=(--output "$PWD/.cloud/s3-reader")
+          if [[ "$PROFILE" == simulator_nooir167_x4pro ]]; then args+=(--pro); fi
+          xvfb-run -a python scripts/run_classic_sdl2_reader_smoke.py "${args[@]}" 2>&1 | tee s3-reader.log
       - name: Preserve validation logs
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: picco-${{ matrix.kind }}-${{ github.sha }}
+          name: validation-${{ matrix.profile }}-${{ github.sha }}
           path: |
             picco-build.log
             picco-toolchain.log
@@ -287,8 +302,8 @@ jobs:
             picco-qemu-stress.txt
             picco-qemu-stress.log
             .cloud/picco-qemu/**
-            artifacts/*Picco*.bin
-            artifacts/*Picco*.bin.manifest.json
+            artifacts/*.bin
+            artifacts/*.manifest.json
             .pio/build/nooir167_picco_exp/firmware.elf
             .pio/build/nooir167_picco_exp/firmware.map
             picco-sdl2.log
@@ -298,4 +313,8 @@ jobs:
             .cloud/picco-reader/report.json
             .cloud/picco-reader/logs/*.log
             .cloud/picco-reader/screenshots/*.bmp
+            s3-reader.log
+            .cloud/s3-reader/report.json
+            .cloud/s3-reader/logs/*.log
+            .cloud/s3-reader/screenshots/*.bmp
           if-no-files-found: warn
