@@ -1,9 +1,13 @@
 add_executable(SyncPendingTest
  SyncPendingTest.cpp
  SyncProgressFeedTest.cpp
+ SyncSessionsTest.cpp
+ SyncSessionAckParserTest.cpp
  ${REPO_ROOT}/src/sync/SyncFiles.cpp
  ${REPO_ROOT}/src/sync/SyncPending.cpp
  ${REPO_ROOT}/src/sync/SyncProgressFeed.cpp
+ ${REPO_ROOT}/src/sync/SyncSessions.cpp
+ ${REPO_ROOT}/lib/KOReaderSync/SessionAckParser.cpp
  ${REPO_ROOT}/src/sync/SyncState.cpp
  ${REPO_ROOT}/src/sync/SyncParked.cpp
  ${REPO_ROOT}/lib/HyphenationPack/Crc32.cpp

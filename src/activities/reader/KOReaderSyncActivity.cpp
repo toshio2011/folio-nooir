@@ -22,6 +22,7 @@
 #include "sync/SyncPending.h"
 #include "sync/SyncParked.h"
 #include "sync/SyncProgressFeed.h"
+#include "sync/SyncSessions.h"
 #include "sync/SyncStatistics.h"
 #include "activities/ActivityManager.h"
 #include "activities/network/WifiSelectionActivity.h"
@@ -222,6 +223,9 @@ void KOReaderSyncActivity::performSync() {
     const auto statsResult = SyncStatistics::uploadGlobalSnapshot();
     if (statsResult != KOReaderSyncClient::OK)
       LOG_ERR("KOSync", "Global stats upload failed: %s", KOReaderSyncClient::errorString(statsResult));
+    const auto sessionsResult = SyncSessions::uploadPending();
+    if (sessionsResult != KOReaderSyncClient::OK)
+      LOG_ERR("KOSync", "Reading-session upload failed: %s", KOReaderSyncClient::errorString(sessionsResult));
   }
 
   if (KOREADER_STORE.usesCrossPointSyncServer()) {

@@ -4,6 +4,21 @@ These formats describe the SD-card cache files under `/.crosspoint/epub_<hash>/`
 All POD fields are written in the ESP32 little-endian representation used by
 `Serialization.h`; strings are length-prefixed UTF-8.
 
+## CrossPoint reading-session outbox
+
+`/.crosspoint/sync_sessions.bin` holds up to 64 measured reading sessions for
+the configured CrossPoint account. Its versioned header stores the base URL and
+username, then a one-byte record count. Each record stores a stable ASCII
+session ID, the 32-character KOReader document ID, UTC start/end seconds,
+measured seconds, and the local UTC offset in minutes. POD fields use the
+little-endian representation used by `Serialization.h`.
+
+The outbox uses `SyncFiles` CRC validation and `.tmp`/`.bak` atomic replacement.
+Uploads are batched in groups of at most 20. A record leaves the outbox only
+after the server explicitly acknowledges its ID and the updated queue is
+durably saved. The stored account identity prevents retries from leaking
+sessions to another account.
+
 ## CBZ reader limits
 
 The CBZ reader keeps a bounded page-name index for the physical X3 heap: at

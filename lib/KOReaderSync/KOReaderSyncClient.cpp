@@ -6,6 +6,7 @@
 #include <SecureHttpClient.h>
 #include <base64.h>
 
+#include <algorithm>
 #include <string>
 #include <cstring>
 #include <cstdio>
@@ -16,6 +17,7 @@
 
 #include "KOReaderCredentialStore.h"
 #include "ProgressChangeFeed.h"
+#include "SessionAckParser.h"
 
 #ifndef NOOIR_KOSYNC_FONT_DIAGNOSTICS
 #define NOOIR_KOSYNC_FONT_DIAGNOSTICS 0
@@ -175,6 +177,79 @@ KOReaderSyncClient::Error KOReaderSyncClient::putGlobalStats(const std::string& 
           static_cast<unsigned>(millis() - startedAt), static_cast<unsigned>(freeAtStart),
           static_cast<unsigned>(ESP.getFreeHeap()), static_cast<unsigned>(largestAtStart),
           static_cast<unsigned>(ESP.getMaxAllocHeap()), static_cast<unsigned>(ESP.getMinFreeHeap()));
+  return OK;
+#endif
+}
+
+KOReaderSyncClient::Error KOReaderSyncClient::putReadingSessions(const std::string& jsonBody,
+                                                                  std::vector<std::string>& acknowledgedIds,
+                                                                  std::vector<KOReaderRejectedSession>& rejected) {
+  acknowledgedIds.clear();
+  rejected.clear();
+#if defined(SIMULATOR)
+  (void)jsonBody;
+  return UNSUPPORTED;
+#else
+  lastHttpCode = 0;
+  if (!KOREADER_STORE.usesCrossPointSyncServer()) return UNSUPPORTED;
+  if (!KOREADER_STORE.hasCredentials()) return NO_CREDENTIALS;
+  constexpr size_t MAX_BODY_BYTES = 4096;
+  constexpr size_t MAX_ACK_BYTES = KOReaderSessionAckParser::MAX_RESPONSE_BYTES;
+  if (jsonBody.empty() || jsonBody.size() > MAX_BODY_BYTES) return JSON_ERROR;
+
+  const uint32_t startedAt = millis();
+  const uint32_t freeAtStart = ESP.getFreeHeap();
+  const uint32_t largestAtStart = ESP.getMaxAllocHeap();
+  if (insufficientHeap()) return LOW_MEMORY;
+
+  const std::string url = KOREADER_STORE.getBaseUrl() + "/api/v1/stats/sessions";
+  freeink::SecureHttpClient http;
+  http.setInsecure();
+  if (!http.begin(url)) return NETWORK_ERROR;
+  applyAuthHeaders(http);
+  http.addHeader("Content-Type", "application/json");
+  auto responseBuffer = makeUniqueNoThrow<char[]>(MAX_ACK_BYTES + 1);
+  if (!responseBuffer) {
+    http.end();
+    return LOW_MEMORY;
+  }
+
+  size_t responseBytes = 0;
+  bool oversized = false;
+  const int httpCode = http.sendRequest(
+      "PUT", reinterpret_cast<const uint8_t*>(jsonBody.data()), jsonBody.size(),
+      [&](const uint8_t* data, const size_t length) {
+        if ((http.hasContentLength() && http.getContentLength() > MAX_ACK_BYTES) ||
+            length > MAX_ACK_BYTES - responseBytes) {
+          oversized = true;
+          return false;
+        }
+        std::memcpy(responseBuffer.get() + responseBytes, data, length);
+        responseBytes += length;
+        return true;
+      });
+  if (http.hasContentLength() && http.getContentLength() > MAX_ACK_BYTES) oversized = true;
+  const bool complete = http.responseComplete();
+  const bool callbackAborted = http.callbackAborted();
+  http.end();
+  lastHttpCode = httpCode;
+
+  if (httpCode <= 0) return NETWORK_ERROR;
+  if (httpCode == 401) return AUTH_FAILED;
+  if (httpCode == 404) return UNSUPPORTED;
+  if (!isHttpSuccess(httpCode)) return SERVER_ERROR;
+  if (oversized || callbackAborted || !complete || responseBytes == 0) return JSON_ERROR;
+
+  responseBuffer[responseBytes] = '\0';
+  const auto parsed = KOReaderSessionAckParser::parse(responseBuffer.get(), responseBytes, acknowledgedIds, rejected);
+  if (parsed != KOReaderSessionAckParser::Result::OK) return JSON_ERROR;
+
+  LOG_INF("KOSync", "Session result=ok http=%d request_bytes=%u response_bytes=%u ack=%u elapsed_ms=%u free=%u->%u largest=%u->%u min=%u",
+          httpCode, static_cast<unsigned>(jsonBody.size()), static_cast<unsigned>(responseBytes),
+          static_cast<unsigned>(acknowledgedIds.size()), static_cast<unsigned>(millis() - startedAt),
+          static_cast<unsigned>(freeAtStart), static_cast<unsigned>(ESP.getFreeHeap()),
+          static_cast<unsigned>(largestAtStart), static_cast<unsigned>(ESP.getMaxAllocHeap()),
+          static_cast<unsigned>(ESP.getMinFreeHeap()));
   return OK;
 #endif
 }
@@ -596,6 +671,8 @@ const char* KOReaderSyncClient::errorString(Error error) {
       return "This sync server does not support the CrossPoint Sync API";
     case CANCELLED:
       return "Sync stopped before saving the change cursor";
+    case ACCOUNT_MISMATCH:
+      return "Queued reading sessions belong to another sync account";
     default:
       return "Unknown error";
   }

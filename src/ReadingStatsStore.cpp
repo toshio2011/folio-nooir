@@ -38,11 +38,13 @@ std::string newCounterId() {
     byte = static_cast<uint8_t>(state);
   }
 #endif
-  static constexpr char HEX[] = "0123456789abcdef";
+  // `HEX` is an ESP32 Arduino Print format macro, so keep this identifier
+  // distinct in firmware builds.
+  static constexpr char kHexDigits[] = "0123456789abcdef";
   std::string id(32, '0');
   for (size_t i = 0; i < sizeof(bytes); ++i) {
-    id[i * 2] = HEX[bytes[i] >> 4];
-    id[i * 2 + 1] = HEX[bytes[i] & 0x0f];
+    id[i * 2] = kHexDigits[bytes[i] >> 4];
+    id[i * 2 + 1] = kHexDigits[bytes[i] & 0x0f];
   }
   return id;
 }

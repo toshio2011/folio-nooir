@@ -8,6 +8,9 @@
 #include "BookReviewStore.h"
 #include "util/StatisticsDate.h"
 #include "sync/SyncPending.h"
+#if defined(ARDUINO_ARCH_ESP32)
+#include "sync/SyncSessions.h"
+#endif
 
 namespace {
 std::string boundedReview(const std::string& review) {
@@ -191,6 +194,12 @@ void BookStateStore::recordReading(const std::string& path, const uint8_t progre
     } else {
       // Stats enter the outbox only after the local book state is durable.
       SyncPending::mark(path, SyncPending::STATS_BIT);
+#if defined(ARDUINO_ARCH_ESP32)
+      // Measured sessions share this common reader-exit path across EPUB, TXT,
+      // XTC/XTCH, and CBZ. The aggregate above remains authoritative if the
+      // clock or bounded session outbox cannot accept this record.
+      SyncSessions::recordBookSession(path, elapsedSeconds);
+#endif
     }
   }
 }

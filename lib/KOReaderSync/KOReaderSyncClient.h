@@ -5,6 +5,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 /**
  * Optional document metadata sent alongside progress sync requests.
@@ -91,6 +92,11 @@ struct KOReaderProgressChangesPage {
   uint8_t count = 0;
 };
 
+struct KOReaderRejectedSession {
+  std::string id;
+  std::string reason;
+};
+
 using KOReaderProgressChangeVisitor = bool (*)(const KOReaderProgressChangeView&, void* context);
 
 /**
@@ -120,7 +126,8 @@ class KOReaderSyncClient {
     LOW_MEMORY,
     USER_EXISTS,
     UNSUPPORTED,
-    CANCELLED
+    CANCELLED,
+    ACCOUNT_MISMATCH
   };
 
   /**
@@ -158,6 +165,13 @@ class KOReaderSyncClient {
    * counter_ids capability acknowledgment.
    */
   static Error putGlobalStats(const std::string& jsonBody);
+
+  /**
+   * Upload one bounded batch of CrossPoint measured reading sessions. The
+   * output contains only IDs explicitly acknowledged by the server.
+   */
+  static Error putReadingSessions(const std::string& jsonBody, std::vector<std::string>& acknowledgedIds,
+                                  std::vector<KOReaderRejectedSession>& rejected);
 
   /** Stable per-reader identity sent with progress, feed and stats requests. */
   static std::string getDeviceId();

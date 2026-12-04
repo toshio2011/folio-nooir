@@ -7,6 +7,8 @@
 #include <string_view>
 #include <vector>
 
+#include <ArduinoJson.h>
+
 // Just the progress shapes SyncParked stores and returns.
 struct KOReaderRichPosition {
   uint32_t pctQ = 0;
@@ -66,6 +68,11 @@ struct KOReaderProgressChangesPage {
   uint8_t count = 0;
 };
 
+struct KOReaderRejectedSession {
+  std::string id;
+  std::string reason;
+};
+
 using KOReaderProgressChangeVisitor = bool (*)(const KOReaderProgressChangeView&, void* context);
 
 class KOReaderSyncClient {
@@ -82,6 +89,7 @@ class KOReaderSyncClient {
     USER_EXISTS,
     UNSUPPORTED,
     CANCELLED,
+    ACCOUNT_MISMATCH,
   };
 
   inline static Error testError = OK;
@@ -89,6 +97,42 @@ class KOReaderSyncClient {
   inline static bool testMore = false;
   inline static uint32_t lastSince = 0;
   inline static std::vector<KOReaderProgressChangeView> testChanges;
+  inline static bool ackAllSessions = true;
+  inline static bool ackFirstSession = false;
+  inline static std::vector<std::string> sessionAckIds;
+  inline static std::string lastSessionBody;
+  inline static Error sessionUploadError = OK;
+
+  static std::string getDeviceId() { return "nooir-host-test"; }
+
+  static Error putReadingSessions(const std::string& body, std::vector<std::string>& acknowledged,
+                                  std::vector<KOReaderRejectedSession>& rejected) {
+    lastSessionBody = body;
+    acknowledged.clear();
+    rejected.clear();
+    if (sessionUploadError != OK) return sessionUploadError;
+    if (!ackAllSessions) {
+      if (ackFirstSession) {
+        JsonDocument payload;
+        if (deserializeJson(payload, body)) return JSON_ERROR;
+        JsonArrayConst items = payload["items"].as<JsonArrayConst>();
+        if (!items.isNull() && items.size() > 0) {
+          const char* id = items[0]["session_id"] | nullptr;
+          if (id) acknowledged.emplace_back(id);
+        }
+      } else {
+        acknowledged = sessionAckIds;
+      }
+      return OK;
+    }
+    JsonDocument payload;
+    if (deserializeJson(payload, body)) return JSON_ERROR;
+    for (JsonObjectConst item : payload["items"].as<JsonArrayConst>()) {
+      const char* id = item["session_id"] | nullptr;
+      if (id) acknowledged.emplace_back(id);
+    }
+    return OK;
+  }
 
   static Error getProgressChanges(const uint32_t since, KOReaderProgressChangeVisitor visitor, void* context,
                                   KOReaderProgressChangesPage& outPage) {
