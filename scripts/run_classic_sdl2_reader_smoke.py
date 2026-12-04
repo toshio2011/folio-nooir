@@ -115,7 +115,7 @@ def check_fixture(name: str, filename: str, activity: str, output: Path, program
             "39000:SWIPE:0.50,0.98,0.50,0.55;45000:ENTER;"
             "51000:TAP:0.80,0.50,150;63000:SWIPE:0.50,0.98,0.50,0.55;70000:QUIT"
         )
-        screenshot_script = f"14000:{first_page};18000:{next_page};22000:{touch_page};55000:{reopened}"
+        screenshot_script = f"14000:{first_page};18000:{next_page};23000:{touch_page};34000:{unlocked_page};56000:{reopened}"
     else:
         input_script = "3000:LEFT;4200:ENTER;11500:DOWN;17500:BACK;20500:ENTER;25500:BACK;28500:QUIT"
         screenshot_script = f"9500:{first_page};15000:{next_page};24000:{reopened}"
