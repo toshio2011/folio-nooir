@@ -75,6 +75,14 @@ bool equal(const Snapshot& lhs, const Snapshot& rhs) {
 }
 }  // namespace
 
+bool ackRetryDue(const uint32_t now, const uint32_t lastAckAt) {
+  return now - lastAckAt >= ACK_RETRY_INTERVAL_MS;
+}
+
+bool ackListenWindowExpired(const uint32_t now, const uint32_t stopAt) {
+  return static_cast<int32_t>(now - stopAt) >= 0;
+}
+
 bool valid(const Snapshot& snapshot) {
   return safeSourceId(snapshot.sourceId) &&
          safeText(snapshot.device, MAX_DEVICE_NAME_BYTES) && validCounterId(snapshot.counterId) &&

@@ -34,7 +34,6 @@ class NearbyStatsSyncActivity final : public Activity {
   static constexpr uint32_t DISCOVERY_INTERVAL_MS = 900;
   static constexpr uint32_t DISCOVERY_TIMEOUT_MS = 12000;
   static constexpr uint32_t RETRY_INTERVAL_MS = 900;
-  static constexpr uint32_t ACK_LISTEN_WINDOW_MS = RETRY_INTERVAL_MS + 150;
   static constexpr uint8_t MAX_RETRIES = 12;
 
   State state = State::READY;
@@ -56,6 +55,7 @@ class NearbyStatsSyncActivity final : public Activity {
   uint32_t startedAtMs = 0;
   uint32_t lastActionMs = 0;
   uint32_t radioStopAtMs = 0;
+  uint32_t lastDrainAckAtMs = 0;
   uint8_t retryCount = 0;
   int selectedIndex = 0;
   size_t selectedSnapshotIndex = 0;

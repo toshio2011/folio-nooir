@@ -195,9 +195,10 @@ void NearbyStatsSyncActivity::sendFinalAck(const uint8_t status) {
     retryCount = 0;
     // ESP-NOW send() only queues the packet. Keep listening through one peer
     // retry interval so a lost ACK can be retransmitted after a duplicate
-    // snapshot, then deinitialize the radio.
+    // snapshot. The deadline stays fixed even if the peer keeps retrying.
     radioStopPending = true;
-    radioStopAtMs = millis() + ACK_LISTEN_WINDOW_MS;
+    lastDrainAckAtMs = millis();
+    radioStopAtMs = lastDrainAckAtMs + policy::ACK_LISTEN_WINDOW_MS;
   }
 }
 
@@ -263,7 +264,15 @@ void NearbyStatsSyncActivity::handlePacket(const nearby::EspNowTransport::Event&
     if ((state == State::COMPLETE || state == State::ERROR) && (ackPending || radioStopPending) &&
         packetSession == sessionId &&
         sameMac(peerMac, event.sourceMac.data())) {
-      sendFinalAck(pendingAckStatus);
+      if (radioStopPending) {
+        const uint32_t now = millis();
+        if (policy::ackRetryDue(now, lastDrainAckAtMs)) {
+          (void)sendAck(pendingAckStatus);
+          lastDrainAckAtMs = now;
+        }
+      } else {
+        sendFinalAck(pendingAckStatus);
+      }
       return;
     }
     if (state != State::DISCOVERING || packetSession != sessionId || (peerSelected && !sameMac(peerMac, event.sourceMac.data())))
@@ -394,7 +403,7 @@ void NearbyStatsSyncActivity::completeReview(const bool save) {
 void NearbyStatsSyncActivity::updateTimers() {
   const uint32_t now = millis();
   if (radioStopPending) {
-    if (static_cast<int32_t>(now - radioStopAtMs) >= 0) stopRadio();
+    if (policy::ackListenWindowExpired(now, radioStopAtMs)) stopRadio();
   } else if (ackPending && now - lastActionMs >= RETRY_INTERVAL_MS) {
     if (++retryCount > MAX_RETRIES) {
       ackPending = false;

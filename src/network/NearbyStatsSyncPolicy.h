@@ -11,6 +11,14 @@ constexpr size_t COUNTER_ID_BYTES = 32;
 constexpr size_t HEADER_BYTES = 26;
 constexpr size_t MAX_PAYLOAD_BYTES = HEADER_BYTES + MAX_SOURCE_ID_BYTES + MAX_DEVICE_NAME_BYTES +
                                      COUNTER_ID_BYTES + sizeof(uint32_t);
+constexpr uint32_t ACK_RETRY_INTERVAL_MS = 900;
+constexpr uint32_t ACK_LISTEN_WINDOW_MS = ACK_RETRY_INTERVAL_MS + 150;
+
+// The receiver listens for one sender retry after its final ACK. Duplicate
+// snapshots may trigger a rate-limited ACK resend, but must never extend this
+// fixed shutdown deadline.
+bool ackRetryDue(uint32_t now, uint32_t lastAckAt);
+bool ackListenWindowExpired(uint32_t now, uint32_t stopAt);
 
 // A bounded lifetime-summary snapshot. It is kept under the source device's
 // identity and never added to the local ReadingStatsStore totals.

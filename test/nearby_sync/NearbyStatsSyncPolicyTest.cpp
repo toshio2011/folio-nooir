@@ -77,3 +77,16 @@ TEST(NearbyStatsSyncPolicy, RejectsInvalidIdentityNamesAndStreaks) {
   snapshot.currentStreak = 13;
   EXPECT_FALSE(NearbyStatsSyncPolicy::valid(snapshot));
 }
+
+TEST(NearbyStatsSyncPolicy, FinalAckRetryIsRateLimitedAcrossMillisWrap) {
+  constexpr uint32_t lastAck = UINT32_MAX - 400u;
+  EXPECT_FALSE(NearbyStatsSyncPolicy::ackRetryDue(lastAck + 899u, lastAck));
+  EXPECT_TRUE(NearbyStatsSyncPolicy::ackRetryDue(lastAck + 900u, lastAck));
+}
+
+TEST(NearbyStatsSyncPolicy, AckListenDeadlineExpiresOnceWithoutExtension) {
+  constexpr uint32_t stopAt = UINT32_MAX - 25u;
+  EXPECT_FALSE(NearbyStatsSyncPolicy::ackListenWindowExpired(stopAt - 1u, stopAt));
+  EXPECT_TRUE(NearbyStatsSyncPolicy::ackListenWindowExpired(stopAt, stopAt));
+  EXPECT_TRUE(NearbyStatsSyncPolicy::ackListenWindowExpired(stopAt + 400u, stopAt));
+}
