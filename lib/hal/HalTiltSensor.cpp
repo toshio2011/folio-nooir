@@ -18,11 +18,13 @@ void HalTiltSensor::begin() {
     LOG_ERR("GYR", "SDK IMU not found");
     return;
   }
+#if FREEINK_DEVICE_PICCO
   if (!_sdkImu.hasGyroscope()) {
     _sdkImu.sleep();
     LOG_INF("GYR", "IMU has no gyroscope");
     return;
   }
+#endif
   _available = true;
   _initMs = millis();
   _lastPollMs = millis();
