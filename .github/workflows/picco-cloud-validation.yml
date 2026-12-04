@@ -321,23 +321,41 @@ jobs:
           dyslexic="$(find /usr/share/fonts -type f -iname 'OpenDyslexic-Regular.otf' -print -quit)"
           test -s "$dejavu" && test -s "$dyslexic"
           sha256sum "$dejavu" "$dyslexic" > picco-native-font-fixtures.sha256
-          python scripts/run_picco_qemu_native_font_endurance.py \
+          if python scripts/run_picco_qemu_native_font_endurance.py \
             --qemu "$RUNNER_TEMP/qemu/bin/eink-qemu" \
             --build-dir .pio/build/nooir167_picco_exp \
             --font "$dejavu" --family DejaVuSans \
             --book .cloud/picco-qemu/001-archive.epub \
             --source-commit "$GITHUB_SHA" \
-            --output picco-native-font/DejaVuSans
-          python scripts/run_picco_qemu_native_font_endurance.py \
+            --output picco-native-font/DejaVuSans; then
+            ttf_status=0
+          else
+            ttf_status=$?
+          fi
+          if python scripts/run_picco_qemu_native_font_endurance.py \
             --qemu "$RUNNER_TEMP/qemu/bin/eink-qemu" \
             --build-dir .pio/build/nooir167_picco_exp \
             --font "$dyslexic" --family OpenDyslexic \
             --book .cloud/picco-qemu/001-archive.epub \
             --source-commit "$GITHUB_SHA" \
-            --output picco-native-font/OpenDyslexic
-          sha256sum picco-native-font-fixtures.sha256 \
-            picco-native-font/*/evidence.json > picco-native-font-evidence.sha256
+            --output picco-native-font/OpenDyslexic; then
+            cff_status=0
+          else
+            cff_status=$?
+          fi
+          printf 'TTF=%s\nCFF=%s\n' "$ttf_status" "$cff_status" > picco-native-font-test-status.txt
+          evidence_files=()
+          for evidence in picco-native-font/*/evidence.json; do
+            [[ -s "$evidence" ]] && evidence_files+=("$evidence")
+          done
+          if ((${#evidence_files[@]})); then
+            sha256sum picco-native-font-fixtures.sha256 "${evidence_files[@]}" > picco-native-font-evidence.sha256
+          fi
           find picco-native-font -type f ! -name disposable-card.img -print0 | sort -z | xargs -0 -r sha256sum > picco-native-font-SHA256SUMS
+          if ((ttf_status != 0 || cff_status != 0)); then
+            echo "Native-font endurance failures: TTF=$ttf_status CFF=$cff_status" >&2
+            exit 1
+          fi
 
       - name: Run SDL2 startup smoke
         if: matrix.profile == 'simulator_nooir167_picco'
