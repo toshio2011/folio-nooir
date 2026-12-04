@@ -621,6 +621,16 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint8_t tiltPageTurn = TILT_OFF;
   // Touch screen reader zones/gestures on boards with a touch controller.
   uint8_t touchReaderControls = TOUCH_READER_ON;
+  // Reader swipe shortcuts are independently configurable on touch devices.
+  // Top-edge menu and bottom-edge Home gestures remain available when enabled.
+  uint8_t readerSwipeDownFrontlight = 1;
+  uint8_t readerSwipeUpMenu = 1;
+#if (defined(NOOIR_S3_SDK_COMPAT) && NOOIR_S3_SDK_COMPAT) || \
+    (defined(NOOIR_SIM_FRONTLIGHT) && NOOIR_SIM_FRONTLIGHT)
+  uint8_t frontlightOn = 0;
+  uint8_t frontlightBrightness = 60;
+  uint8_t frontlightWarmth = 50;
+#endif
   uint8_t pageNumberMode = CURRENT_PAGES;
   // Locale identity remains a stable code; language is the matching legacy enum for existing UI paths.
   uint8_t language = 0;

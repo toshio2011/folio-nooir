@@ -5,6 +5,7 @@
 #include <FontDecompressor.h>
 #include <GfxRenderer.h>
 #include <HalClock.h>
+#include <HalFrontlight.h>
 #include <HalDisplay.h>
 #include <HalGPIO.h>
 #include <HalPowerManager.h>
@@ -443,6 +444,9 @@ void setup() {
       LOG_INF("MAIN", "No settings file found; using first-boot defaults");
     }
   }
+#if NOOIR_FRONTLIGHT_UI_ENABLED
+  Frontlight.begin(SETTINGS.frontlightBrightness, SETTINGS.frontlightWarmth, SETTINGS.frontlightOn != 0);
+#endif
   renderer.setUiScalePercent(SETTINGS.uiScalePercent);
   APP_STATE.loadFromFile();
   BOOK_METADATA_OVERRIDES.loadFromFile();

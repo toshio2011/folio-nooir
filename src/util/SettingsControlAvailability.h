@@ -8,6 +8,7 @@ namespace SettingsControlAvailability {
 enum class Control {
   Common,
   TouchReaderControls,
+  TouchReaderGestures,
   FrontButtonFollowOrientation,
   SunlightFadingFix,
   TiltPageTurn,
@@ -21,6 +22,7 @@ struct DeviceCapabilities {
 constexpr bool isAvailable(const Control control, const DeviceCapabilities device) {
   switch (control) {
     case Control::TouchReaderControls: return device.touch;
+    case Control::TouchReaderGestures: return device.touch;
     case Control::FrontButtonFollowOrientation:
     case Control::SunlightFadingFix: return !device.touch;
     case Control::TiltPageTurn: return device.tiltSensor;

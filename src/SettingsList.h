@@ -3,6 +3,7 @@
 #include <BoardConfig.h>
 #include <HalClock.h>
 #include <HalTiltSensor.h>
+#include <HalFrontlight.h>
 #include <I18n.h>
 #include <SdCardFontRegistry.h>
 
@@ -444,6 +445,10 @@ inline const std::vector<SettingInfo>& getBaseSettingsList() {
                           StrId::STR_CAT_CONTROLS),
         SettingInfo::Enum(StrId::STR_TOUCH_READER_CONTROLS, &CrossPointSettings::touchReaderControls,
                           {StrId::STR_STATE_OFF, StrId::STR_STATE_ON}, "touchReaderControls", StrId::STR_CAT_CONTROLS),
+        SettingInfo::Toggle(StrId::STR_READER_SWIPE_DOWN_FRONTLIGHT, &CrossPointSettings::readerSwipeDownFrontlight,
+                            "readerSwipeDownFrontlight", StrId::STR_CAT_CONTROLS),
+        SettingInfo::Toggle(StrId::STR_READER_SWIPE_UP_MENU, &CrossPointSettings::readerSwipeUpMenu,
+                            "readerSwipeUpMenu", StrId::STR_CAT_CONTROLS),
         SettingInfo::Toggle(StrId::STR_FRONT_BTN_FOLLOW_ORIENTATION, &CrossPointSettings::frontButtonFollowOrientation,
                             "frontButtonFollowOrientation", StrId::STR_CAT_CONTROLS),
         SettingInfo::Enum(StrId::STR_LONG_PRESS_BEHAVIOR, &CrossPointSettings::longPressButtonBehavior,
@@ -637,6 +642,16 @@ inline const std::vector<SettingInfo>& getBaseSettingsList() {
         SettingInfo::Toggle(StrId::STR_CLOCK_SYNCED, &CrossPointSettings::clockHasBeenSynced, "clockHasBeenSynced",
                             StrId::STR_CUSTOMISE_STATUS_BAR),
     };
+#if NOOIR_FRONTLIGHT_UI_ENABLED
+    if (Frontlight.present()) {
+      v.insert(v.begin(), {SettingInfo::Toggle(StrId::STR_FRONTLIGHT, &CrossPointSettings::frontlightOn, "frontlightOn",
+                                               StrId::STR_CAT_DISPLAY),
+                           SettingInfo::Value(StrId::STR_BRIGHTNESS, &CrossPointSettings::frontlightBrightness,
+                                              {0, 100, 5}, "frontlightBrightness", StrId::STR_CAT_DISPLAY),
+                           SettingInfo::Value(StrId::STR_WARMTH, &CrossPointSettings::frontlightWarmth, {0, 100, 5},
+                                              "frontlightWarmth", StrId::STR_CAT_DISPLAY)});
+    }
+#endif
     return v;
   }();
 
@@ -710,6 +725,13 @@ inline bool isSettingControlAvailableOnDevice(const SettingInfo& setting) {
   Control control = Control::Common;
   switch (setting.nameId) {
     case StrId::STR_TOUCH_READER_CONTROLS: control = Control::TouchReaderControls; break;
+    case StrId::STR_READER_SWIPE_UP_MENU: control = Control::TouchReaderGestures; break;
+    case StrId::STR_READER_SWIPE_DOWN_FRONTLIGHT:
+#if NOOIR_FRONTLIGHT_UI_ENABLED
+      return BoardConfig::hasTouch() && Frontlight.present();
+#else
+      return false;
+#endif
     case StrId::STR_FRONT_BTN_FOLLOW_ORIENTATION: control = Control::FrontButtonFollowOrientation; break;
     case StrId::STR_SUNLIGHT_FADING_FIX: control = Control::SunlightFadingFix; break;
     case StrId::STR_TILT_PAGE_TURN: control = Control::TiltPageTurn; break;

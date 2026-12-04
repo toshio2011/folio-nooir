@@ -85,12 +85,13 @@ inline SettingsGroupId settingsGroupIdForSettingKey(const char* key) {
       "featuredShowFileType",   "featuredShowAuthor",    "featuredShowSynopsis",    "featuredShowStatus",
       "featuredShowProgress",   "featuredShowStartedDate", "featuredShowFinishedDate", "featuredShowReadingTime",
       "featuredShowSessions",   "spineDecorationStyle",  "spineAppearanceMode",     "uiScalePercent",
-      "fadingFix",
+      "fadingFix", "frontlightOn", "frontlightBrightness", "frontlightWarmth",
   };
   if (settingsKeyIn(key, homeKeys)) return SettingsGroupId::HomeAppearance;
 
   static constexpr const char* controlsKeys[] = {
-      "sideButtonLayout",          "touchReaderControls", "frontButtonFollowOrientation", "longPressButtonBehavior",
+      "sideButtonLayout",          "touchReaderControls", "readerSwipeDownFrontlight", "readerSwipeUpMenu",
+      "frontButtonFollowOrientation", "longPressButtonBehavior",
       "sideLongPressAction",       "longPressMenuFunction", "shortPwrBtn",                  "longPwrBtn",
       "pwrBtnFootnoteBack",        "backShortToFileBrowser", "tiltPageTurn", "frontButtonBack",
       "frontButtonConfirm",        "frontButtonLeft",       "frontButtonRight", "readerFrontButtonBack",

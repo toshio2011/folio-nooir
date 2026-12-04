@@ -132,17 +132,21 @@ if (touch != MappedInputManager::RowTouch::None) {
 
 The `Down` state exists because e-ink repaints are slow: highlight on touch-down gives immediate feedback, activation happens on release.
 
-### Global gestures: do not reimplement these
+### Mapped gestures: keep one owner and one priority order
 
-Three gestures are handled once, for every screen. Activities must not add their own edge-swipe handling:
+`MappedInputManager` converts raw endpoints into renderer-normalized logical coordinates. Keep gesture classification in the shared policy and let the active activity route it only after its drawer or popup handles input.
 
 | Gesture | Trigger | Where it is handled |
 |---|---|---|
-| Back | Right-swipe starting in the left 25% of the screen | Folded into `Button::Back`, so the existing `wasPressed(Button::Back)` in your activity already fires |
-| Home | Up-swipe starting in the bottom 14% | `ActivityManager::loop()`; pops to Home (activities can override via `handleHomeGesture()`) |
-| Menu | Down-swipe starting in the top 14% | Activities that have a menu check `wasMenuGesture()` themselves (the reader does this) |
+| Back | Right-swipe starting in the left 25% | Folded into `Button::Back`; suppressed by the Reader touch lock |
+| Home | Up-swipe starting in the bottom 14% | `ActivityManager::loop()` after modal overlays; Reader children and menus retain ownership |
+| Existing Reader menu | Down-swipe starting in the top 14% | EPUB/XTC keep the existing `wasMenuGesture()` behavior; the Reader touch lock gates it |
+| Frontlight panel | Down-swipe from the body of a Reader page | Shared reader gesture policy opens the common panel when touch and frontlight hardware are available; setting is configurable |
+| Reader menu shortcut | Up-swipe from the body of a Reader page | Shared reader gesture policy routes to the format's existing Reader menu/drawer action; setting is configurable |
 
-Because the back gesture arrives as `Button::Back`, most button-era activities gain back-swipe support with zero changes. That is the bar to aim for: bridge helpers should make touch an additive layer over the button flow, not a second input state machine.
+When `touchReaderControls` is off during Reader, all mapped touch queries are gated, including taps, held touches, and swipes. Hardware buttons and a hardware function switch that changes this setting remain available as unlock routes. X3, Original X4, and Classic stay button-only.
+
+Same-direction button/touch/tilt page turns coalesce to one action; opposing directions cancel for that frame. A physical button event takes priority over a simultaneous swipe shortcut, and a pending tilt event is left to the Reader page-turn path.
 
 ### Bridge rules
 

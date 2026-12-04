@@ -3,6 +3,7 @@
 #include <cstdint>
 
 #include "util/BleKeyMapping.h"
+#include "util/ReaderTouchGesturePolicy.h"
 
 #ifndef NOOIR_BLE_DIAGNOSTICS
 #define NOOIR_BLE_DIAGNOSTICS 0
@@ -115,6 +116,7 @@ class MappedInputManager {
   SwipeDir wasSwipe() const;
   bool wasHomeGesture() const;
   bool wasMenuGesture() const;
+  ReaderTouchGesturePolicy::Action takeReaderTouchGesture(bool preserveTopEdgeMenu = true) const;
   bool wasAnyPressed() const;
   bool wasAnyReleased() const;
   unsigned long getHeldTime() const;
@@ -163,6 +165,7 @@ class MappedInputManager {
   bool bleEdge(const bool* edges, Button button) const;
   bool bleNavigationAlias(const bool* edges, Button button) const;
   bool wasBackGesture() const;
+  bool readerTouchEnabled() const;
   // Fetch the pending swipe (if any) and map both endpoints to logical screen coords
   bool decodeSwipe(int& sx, int& sy, int& ex, int& ey) const;
   bool listItemFromPoint(int x, int y, int& index, int itemCount, int selectedIndex, int listTop, int listHeight,
@@ -172,6 +175,7 @@ class MappedInputManager {
   mutable bool touchHeldOverrideValid = false;
   mutable unsigned long touchHeldOverrideMs = 0;
   mutable unsigned long touchHeldOverrideAt = 0;
+  mutable bool readerShortcutConsumedThisFrame = false;
   bool blePressEdge[kButtonCount] = {};
   bool bleReleaseEdge[kButtonCount] = {};
   bool bleHeld[kButtonCount] = {};

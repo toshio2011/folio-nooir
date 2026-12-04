@@ -2056,8 +2056,7 @@ void CbzReaderActivity::loop() {
     auto [prevTriggered, nextTriggered, fromTilt, fromSide] = ReaderUtils::detectPageTurn(mappedInput);
     (void)fromTilt;
     (void)fromSide;
-    prevTriggered = prevTriggered || touch.prev;
-    nextTriggered = nextTriggered || touch.next;
+    ReaderUtils::coalesceTouchPageTurn(prevTriggered, nextTriggered, touch);
     switch (mappedInput.wasSwipe()) {
       case MappedInputManager::SwipeDir::Up:
       case MappedInputManager::SwipeDir::Right:
@@ -2076,6 +2075,16 @@ void CbzReaderActivity::loop() {
       currentPage = cbz->getPageCount() > 0 ? cbz->getPageCount() - 1 : 0;
       requestUpdate();
     }
+    return;
+  }
+
+  const auto touchGesture = mappedInput.takeReaderTouchGesture(false);
+  if (touchGesture == ReaderTouchGesturePolicy::Action::FrontlightPanel) {
+    openFrontlightPanel();
+    return;
+  }
+  if (touchGesture == ReaderTouchGesturePolicy::Action::ReaderMenu) {
+    openViewModePopup();
     return;
   }
 

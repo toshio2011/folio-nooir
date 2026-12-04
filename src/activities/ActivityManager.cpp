@@ -447,12 +447,18 @@ void ActivityManager::loop() {
 #endif
 
   if (currentActivity && !sleepTransitionPending) {
-    if (!currentActivity->isHomeActivity() && mappedInput.wasHomeGesture()) {
+    if (!currentActivity->isHomeActivity() && !currentActivity->hasModalOverlay() && mappedInput.wasHomeGesture()) {
       if (currentActivity->handleHomeGesture()) {
         return;
       }
-      goHome();
-      return;
+      // Reader child menus and dialogs keep the reader's touch map active.
+      // Let the active child own its gesture routing so a Home-edge swipe does
+      // not escape a popup or drawer. The main Reader routes Home after its
+      // own modal controls have had the first opportunity to consume input.
+      if (!(mappedInput.isReaderMappingMode() && !currentActivity->isReaderActivity())) {
+        goHome();
+        return;
+      }
     }
 
     // Note: do not hold a lock here, the loop() method must be responsible for acquire one if needed

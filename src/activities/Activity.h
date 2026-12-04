@@ -71,6 +71,9 @@ class Activity {
   // Note: requestUpdate() will be invoked automatically once resultHandler finishes
   void startActivityForResult(std::unique_ptr<Activity>&& activity, ActivityResultHandler resultHandler);
 
+  // Shared frontlight panel action, capability-gated by the S3 HAL adapter.
+  void openFrontlightPanel();
+
   // Set the result to be passed back to the previous activity when this activity finishes
   void setResult(ActivityResult&& result);
 

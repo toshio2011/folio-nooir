@@ -202,5 +202,9 @@ class CbzReaderActivity final : public Activity {
   void loop() override;
   void render(RenderLock&&) override;
   bool isReaderActivity() const override { return true; }
+  bool hasModalOverlay() const override {
+    return viewModePopup.isActive() || directionPopup.isActive() || autoPageTurnPopup.isActive() || pagePickerActive ||
+           bookmarksActive || endOfBookOptions.menuActive();
+  }
   ScreenshotInfo getScreenshotInfo() const override;
 };

@@ -151,6 +151,14 @@ The reusable Cloud spec records this task's missing packages and proxy failure. 
 
 The private archive still needs a scoped `FOLIO_NOOIR_ARTIFACT_READ_TOKEN` Actions secret. The parameterized archival workflow template and exact artifact IDs/hashes are in the sanitized Cloud handoff; no C3 payload has been written to the private archive yet. Do not claim LFS durability until a fresh-clone retrieval and all checksum gates pass.
 
+### Shared touch-control follow-up — 2026-12-04
+
+The common Reader touch policy now gives X4 Pro and Picco configurable body swipe shortcuts for the frontlight panel and Reader menu. The existing EPUB/XTC top-edge menu and bottom-edge Home bands keep priority. The master Reader touch setting gates taps, held touches, and all swipe paths. Physical buttons and the device function-switch adapter remain outside that gate so they can unlock Reader touch. X3, Original X4, and Classic retain button-only navigation.
+
+The shared frontlight panel uses the S3 `HalFrontlight` adapter and checks that the board reports frontlight capability. It uses the active Reader orientation for touch coordinates, debounces persistence while a slider is moving, and uses the panel's fast partial refresh path. Drawers, menu popups, and end-of-book overlays keep first input ownership. Same-direction page-turn inputs coalesce; opposing directions cancel; simultaneous physical button input suppresses the touch shortcut.
+
+The policy is wired into EPUB, TXT, XTC/XTCH, and CBZ Reader activities. TXT routes the menu shortcut to its existing settings drawer, CBZ to its existing view-mode menu, and EPUB/XTC to their shared Reader menu action. The function-switch integration remains owned by the S3/Picco adapter. Host policy tests pass 5/5 and the full CTest suite passes 896/896. Local C3 PlatformIO stopped during dependency acquisition because the configured proxy returned an HTTP client error before compilation; exact-branch Cloud firmware and SDL2 validation is still required. Physical gesture direction, touch lock/unlock, frontlight controls, and refresh behavior remain for consolidated acceptance.
+
 
 ### Cloud configure finding — 2026-12-02
 

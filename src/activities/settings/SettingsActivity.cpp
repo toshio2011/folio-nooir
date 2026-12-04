@@ -550,7 +550,8 @@ void SettingsActivity::rebuildSettingsLists() {
                                      StrId::STR_FRONT_BTN_FOLLOW_ORIENTATION, StrId::STR_SIDE_BTN_LAYOUT,
                                      StrId::STR_SIDE_LONG_PRESS_ACTION, StrId::STR_LONG_PRESS_BEHAVIOR,
                                      StrId::STR_SHORT_PWR_BTN, StrId::STR_LONG_PWR_BTN, StrId::STR_LONG_PRESS_MENU,
-                                     StrId::STR_TOUCH_READER_CONTROLS, StrId::STR_TILT_PAGE_TURN,
+                                     StrId::STR_TOUCH_READER_CONTROLS, StrId::STR_READER_SWIPE_DOWN_FRONTLIGHT,
+                                     StrId::STR_READER_SWIPE_UP_MENU, StrId::STR_TILT_PAGE_TURN,
                                      StrId::STR_PWR_BTN_FOOTNOTE_BACK, StrId::STR_BACK_SHORT_TO_FILE_BROWSER,
                                      StrId::STR_QUICK_ACTIONS});
       break;

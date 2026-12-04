@@ -2743,6 +2743,16 @@ void EpubReaderActivity::loop() {
     }
   }
 
+  const auto touchGesture = mappedInput.takeReaderTouchGesture();
+  if (touchGesture == ReaderTouchGesturePolicy::Action::FrontlightPanel) {
+    openFrontlightPanel();
+    return;
+  }
+  if (touchGesture == ReaderTouchGesturePolicy::Action::ReaderMenu) {
+    openReaderMenu();
+    return;
+  }
+
   // Enter reader menu activity on short-press Confirm or a downward swipe from the top edge. A long-press
   // that fired a bound function (bookmark or KOReader sync) sets ignoreNextConfirmRelease so the release
   // following the hold does not also open the menu.
@@ -2904,8 +2914,7 @@ void EpubReaderActivity::loop() {
   const bool fromBlePrev = ReaderUtils::blePageTurnInput(mappedInput, false);
   const bool fromBleNext = ReaderUtils::blePageTurnInput(mappedInput, true);
 #endif
-  prevTriggered = prevTriggered || touch.prev;
-  nextTriggered = nextTriggered || touch.next;
+  ReaderUtils::coalesceTouchPageTurn(prevTriggered, nextTriggered, touch);
   if (!prevTriggered && !nextTriggered) {
     if (processPendingPageTurn()) return;
     return;

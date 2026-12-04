@@ -55,6 +55,7 @@ class EpubReaderMenuActivity final : public Activity {
   // still blocks it while a Section/render is resource-sensitive.
   bool bluetoothRenderSafe() const override { return true; }
   bool handleHomeGesture() override;
+  bool hasModalOverlay() const override { return optionPopup.isActive() || quickActionPopup; }
 
  private:
   struct MenuItem {

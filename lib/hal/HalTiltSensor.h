@@ -64,6 +64,10 @@ class HalTiltSensor {
   // Consumed on read.
   bool wasTiltedBack();
 
+  // Non-consuming query for arbitration when another input gesture arrives in
+  // the same frame. The normal reader dispatcher still owns and consumes it.
+  bool hasPendingPageTurnEvent() const { return _tiltForwardEvent || _tiltBackEvent; }
+
   // Non-consuming: true if any tilt activity occurred since last call.
   // Used to reset the auto-sleep inactivity timer.
   bool hadActivity();
