@@ -107,10 +107,11 @@ def check_fixture(name: str, filename: str, activity: str, output: Path, program
             # Confirm so a missed first touch does not strand the case on Home.
             "6500:TAP:0.16,0.04,150;8500:TAP:0.16,0.04,150;10000:ENTER;15000:DOWN;"
             "20000:TAP:0.80,0.50,150;31000:TAP:0.80,0.50,150;"
+            "34000:SWIPE:0.50,0.55,0.50,0.98;37000:BACK;"
             "39000:SWIPE:0.50,0.98,0.50,0.55;45000:ENTER;"
             "57000:SWIPE:0.50,0.98,0.50,0.55;62000:QUIT"
         )
-        screenshot_script = f"14000:{first_page};18000:{next_page};22000:{touch_page};55000:{reopened}"
+        screenshot_script = f"14000:{first_page};18000:{next_page};22000:{touch_page};36000:{screenshots / 'frontlight-panel.bmp'};55000:{reopened}"
     else:
         input_script = "3000:LEFT;4200:ENTER;11500:DOWN;17500:BACK;20500:ENTER;25500:BACK;28500:QUIT"
         screenshot_script = f"9500:{first_page};15000:{next_page};24000:{reopened}"
@@ -157,7 +158,8 @@ def check_fixture(name: str, filename: str, activity: str, output: Path, program
             f"see {log_path}"
         )
 
-    traces = (first_page, next_page, touch_page, reopened) if picco else (first_page, next_page, reopened)
+    frontlight_panel = screenshots / "frontlight-panel.bmp"
+    traces = (first_page, next_page, touch_page, frontlight_panel, reopened) if picco else (first_page, next_page, reopened)
     for screenshot in traces:
         if not screenshot.is_file() or screenshot.stat().st_size < 1024:
             raise RuntimeError(f"{name}: missing or empty screenshot {screenshot.name}; see {log_path}")
@@ -166,6 +168,13 @@ def check_fixture(name: str, filename: str, activity: str, output: Path, program
     if first_hash == next_hash:
         raise RuntimeError(f"{name}: page-turn screenshots are byte-identical; see {log_path}")
     touch_hash = sha256(touch_page) if picco else None
+    frontlight_panel_hash = sha256(frontlight_panel) if picco else None
+    if picco:
+        if "Entering activity: FrontlightPanel" not in result.stdout:
+            raise RuntimeError(f"{name}: swipe-down did not open the frontlight panel; see {log_path}")
+        panel_source = (ROOT / "src/activities/reader/FrontlightPanelActivity.cpp").read_text(encoding="utf-8")
+        if "renderer.displayBuffer(HalDisplay::FAST_REFRESH)" not in panel_source:
+            raise RuntimeError("frontlight panel no longer selects the fast refresh path")
     if picco and name == "cbz":
         required_diagnostics = (
             "input_accepted button=Next",
@@ -202,6 +211,9 @@ def check_fixture(name: str, filename: str, activity: str, output: Path, program
         "touch_page_visual_change": (
             touch_hash != next_hash if picco else None
         ),
+        "frontlight_panel_opened_by_swipe_down": picco,
+        "frontlight_panel_screenshot_sha256": frontlight_panel_hash,
+        "frontlight_panel_uses_fast_refresh": picco,
         "touch_input_diagnostic": "CBZUI input_accepted source=touch button=Next" if picco and name == "cbz" else None,
         "page_ready_signals": (
             ["CBZUI page_ready page=1", "CBZUI page_ready page=2", "CBZUI page_ready page=3"]
