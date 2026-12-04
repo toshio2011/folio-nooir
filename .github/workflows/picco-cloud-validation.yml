@@ -19,6 +19,14 @@ jobs:
             kind: firmware
           - profile: simulator_nooir167_picco
             kind: simulator
+          - profile: nooir167_x4pro
+            kind: firmware
+          - profile: nooir167_x4classic
+            kind: firmware
+          - profile: simulator_nooir167_x4pro
+            kind: simulator
+          - profile: simulator_nooir167_x4classic
+            kind: simulator
     env:
       PROFILE: ${{ matrix.profile }}
       PLATFORMIO_SETTING_ENABLE_PROXY_STRICT_SSL: 'true'
@@ -46,7 +54,7 @@ jobs:
           set -o pipefail
           python -m platformio run --environment "$PROFILE" --jobs 2 2>&1 | tee picco-build.log
       - name: Verify candidate and record binary identities
-        if: matrix.kind == 'firmware'
+        if: matrix.profile == 'nooir167_picco_exp'
         run: |
           set -euo pipefail
           build=".pio/build/$PROFILE"
@@ -59,7 +67,7 @@ jobs:
           cat picco-SHA256SUMS
           python -m platformio pkg list --environment "$PROFILE" > picco-toolchain.log
       - name: Run Picco QEMU extended Reader regression
-        if: matrix.kind == 'firmware'
+        if: matrix.profile == 'nooir167_picco_exp'
         run: |
           set -euo pipefail
           qemu_root="$RUNNER_TEMP/picco-qemu"
@@ -254,7 +262,7 @@ jobs:
           print("PASS: 15 Reader entries/exits and 30 distinct button/touch capture pairs.")
           PY
       - name: Run SDL2 startup smoke
-        if: matrix.kind == 'simulator'
+        if: matrix.profile == 'simulator_nooir167_picco'
         run: |
           set -euo pipefail
           mkdir -p .cloud/picco-smoke-card
@@ -267,16 +275,23 @@ jobs:
           grep -E 'Entering activity: (Home|RecentBooks)$' picco-sdl2.log
           python -c 'import json, pathlib; assert json.loads(pathlib.Path(".cloud/picco-smoke-card/.crosspoint/settings.json").read_text())["frontlightOn"] == 1'
       - name: Check Picco reading lifecycles
-        if: matrix.kind == 'simulator'
+        if: matrix.profile == 'simulator_nooir167_picco'
         run: |
           set -o pipefail
           xvfb-run -a python scripts/run_classic_sdl2_reader_smoke.py --picco \
             --output "$PWD/.cloud/picco-reader" 2>&1 | tee picco-reader.log
+      - name: Check S3 five-format Reader lifecycle
+        if: matrix.profile == 'simulator_nooir167_x4pro' || matrix.profile == 'simulator_nooir167_x4classic'
+        run: |
+          set -euo pipefail
+          args=(--output "$PWD/.cloud/s3-reader")
+          if [[ "$PROFILE" == simulator_nooir167_x4pro ]]; then args+=(--pro); fi
+          xvfb-run -a python scripts/run_classic_sdl2_reader_smoke.py "${args[@]}" 2>&1 | tee s3-reader.log
       - name: Preserve validation logs
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: picco-${{ matrix.kind }}-${{ github.sha }}
+          name: validation-${{ matrix.profile }}-${{ github.sha }}
           path: |
             picco-build.log
             picco-toolchain.log
@@ -287,8 +302,8 @@ jobs:
             picco-qemu-stress.txt
             picco-qemu-stress.log
             .cloud/picco-qemu/**
-            artifacts/*Picco*.bin
-            artifacts/*Picco*.bin.manifest.json
+            artifacts/*.bin
+            artifacts/*.manifest.json
             .pio/build/nooir167_picco_exp/firmware.elf
             .pio/build/nooir167_picco_exp/firmware.map
             picco-sdl2.log
@@ -298,4 +313,8 @@ jobs:
             .cloud/picco-reader/report.json
             .cloud/picco-reader/logs/*.log
             .cloud/picco-reader/screenshots/*.bmp
+            s3-reader.log
+            .cloud/s3-reader/report.json
+            .cloud/s3-reader/logs/*.log
+            .cloud/s3-reader/screenshots/*.bmp
           if-no-files-found: warn
