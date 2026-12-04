@@ -66,8 +66,8 @@ jobs:
           mkdir -p "$qemu_root" .cloud/picco-qemu
           cli="$RUNNER_TEMP/eink-qemu-cli-0.9.3-x86_64-unknown-linux-gnu.tar.xz"
           xtensa="$RUNNER_TEMP/eink-qemu-xtensa-softmmu-0.9.3-x86_64-linux-gnu.tar.xz"
-          curl --fail --location --retry 3 --proto '=https' --tlsv1.2 --output "$cli" https://github.com/toshio2011/eink-qemu/releases/download/v0.9.3/eink-qemu-cli-0.9.3-x86_64-unknown-linux-gnu.tar.xz
-          curl --fail --location --retry 3 --proto '=https' --tlsv1.2 --output "$xtensa" https://github.com/toshio2011/eink-qemu/releases/download/v0.9.3/eink-qemu-xtensa-softmmu-0.9.3-x86_64-linux-gnu.tar.xz
+          curl --fail --location --retry 3 --proto '=https' --tlsv1.2 --output "$cli" https://github.com/serialx/eink-qemu/releases/download/0.9.3/eink-qemu-cli-0.9.3-x86_64-unknown-linux-gnu.tar.xz
+          curl --fail --location --retry 3 --proto '=https' --tlsv1.2 --output "$xtensa" https://github.com/serialx/eink-qemu/releases/download/0.9.3/eink-qemu-xtensa-softmmu-0.9.3-x86_64-linux-gnu.tar.xz
           printf '%s  %s\n' \
             '29655f106f70af7c3219fa7bce74e2fdbe00724eca5755608adde1b26a49db3f' "$cli" \
             '50e5255e276e1842ed86265f783e48271f01b901af5f9d140e57e15a6211692b' "$xtensa" > picco-qemu-downloads.sha256
