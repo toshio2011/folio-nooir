@@ -1,0 +1,32 @@
+# S3 publisher-embedded EPUB font integration boundary — 2026-12-04
+
+## Current capability
+
+The current S3 profile loads one native TTF or static OTF/CFF file selected from an SD font-family directory. `SdCardFontRegistry::scanDirectory()` picks one preferred native path per directory; `S3NativeFontFamily` owns one `HalFile`, opens one `FtFont` file as four requested style instances, and registers its `FontChain` with the existing renderer. The Pro current-source QEMU run validates external SD fonts only. `.cpfont` loading remains the compatible path.
+
+Publisher-embedded EPUB fonts are not yet wired into this path:
+
+- `lib/Epub/Epub/css/CssParser.h` explicitly lists `@font-face` among ignored rules. `CssStyle` and `BlockStyle` currently retain publisher font size/line-height but no resolved family/face identity.
+- `Epub::extractItemToFile()` and `readItemContentsToStream()` can stream package items to storage, but no manifest-bound font catalog resolves CSS `src` values to OPF resources or enforces a cache-size/lifecycle policy.
+- S3's SD family registry represents one selected native face path, not a set of publisher regular/bold/italic/fallback faces. `S3NativeFontFamily` has one source handle; adding publisher faces needs bounded multi-source ownership and per-glyph fallback, not a synthetic SD family name.
+- Existing section/CSS cache serialization has explicit versions. Any new resolved face references must be either stable per-book catalog IDs with a bumped cache version, or rebuilt when the font catalog fingerprint changes. A path or temporary renderer font ID cannot be persisted into section caches.
+
+## Ownership and integration seam
+
+The common EPUB parser/catalog and persisted per-book preference contract belong to the C3/1.6.8 application owner. S3 should expose a renderer-facing provider that accepts a validated per-book font catalog, maps bounded style/face references to streamed native `FtFont` instances, and falls back to the selected reader family / built-in fonts when a publisher face is missing or rejected. Preserve `.cpfont` and C3 behavior. Coordinate this model before changing common CSS or settings; do not create a second S3 parser or per-book settings store.
+
+The S3 provider should own: bounded open-file count, maximum embedded-font bytes, path normalization beneath the EPUB container/cache root, supported TTF/static OTF/CFF inspection, PSRAM glyph-cache quotas, and cleanup on Reader exit, standby, USB ownership, SD remount, book switch and failed font load. Keep file extraction and cache promotion verified and atomic; a malformed face should be discarded without losing the current reader font or page.
+
+## Next implementation sequence
+
+1. Agree on a small shared catalog record: family alias, OPF resource ID/normalized path, weight/style, source kind and stable catalog fingerprint. Keep book-selected family preference in the shared per-book settings model.
+2. Add host parser fixtures for relative OPF paths, multiple `@font-face` rules, unsupported URL schemes, missing resources, duplicate aliases, path traversal, IDPF/Adobe-obfuscated resources and malformed font data. Verify old section caches invalidate when the catalog contract changes.
+3. Implement the S3 streamed font-set provider behind the catalog interface. Bound open faces and file descriptors; select a face by style/coverage and use a deterministic fallback chain. Retain existing selected SD fonts and `.cpfont`.
+4. Validate Pro firmware QEMU and Classic SDL2 with embedded TTF and static CFF bodies, multiple styles, missing glyphs, malformed faces, CJK/Latin fallback, reflow and saved position. Capture cold/warm render time, heap largest block, PSRAM cache occupancy/eviction and cleanup after switching books and exiting Reader.
+5. Exercise sleep/wake, USB storage ownership and SD removal/remount in mocked/host lifecycle tests; defer physical storage and PSRAM acceptance to the consolidated hardware session.
+
+## Current-source baseline and limits
+
+Pro source `3faf4da184ea234276bcb5a8136676b8e16daa16` now passes UI switching between external DejaVuSans TTF and OpenDyslexic static OTF/CFF, setting promotion and cold-restart family/size/page restoration. Font changes safely invalidate and rebuild stale section caches. The separate Pro glyph-cache saturation and long-session results remain tied to their recorded older firmware candidates and are not substitutes for multi-family embedded-font stress. Classic static OTF/CFF is SDL2 host-tested; no Classic firmware-QEMU model exists.
+
+This document records the code boundary and implementation plan; it does not claim publisher-embedded font support is implemented. Shared parser/per-book model work requires the C3 owner contract. No production behavior, partition, firmware-write safeguard or Cloud configuration was changed for this investigation.
