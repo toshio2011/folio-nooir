@@ -38,8 +38,13 @@ class StagedPublisherFontSource final : public S3NativeFontSource {
       : file_(std::move(file)), path_(std::move(path)), size_(size), identity_(identity) {}
   ~StagedPublisherFontSource() override {
     if (file_.isOpen()) file_.close();
-    if (!path_.empty() && Storage.exists(path_.c_str()) && !Storage.remove(path_.c_str()))
-      LOG_ERR("PUBFONT", "Could not remove staged face after renderer release");
+    if (!path_.empty() && Storage.exists(path_.c_str())) {
+      if (!Storage.remove(path_.c_str())) {
+        LOG_ERR("PUBFONT", "Could not remove staged face after renderer release");
+      } else {
+        LOG_INF("PUBFONT", "Removed staged publisher face");
+      }
+    }
   }
 
   uint64_t size() const override { return size_; }
