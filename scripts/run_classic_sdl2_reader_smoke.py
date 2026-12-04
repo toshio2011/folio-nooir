@@ -96,10 +96,10 @@ def check_fixture(name: str, filename: str, activity: str, output: Path, program
             # Confirm so a missed first touch does not strand the case on Home.
             "6500:TAP:0.16,0.04,150;8500:TAP:0.16,0.04,150;10000:ENTER;15000:DOWN;"
             "20000:TAP:0.80,0.50,150;"
-            "39000:SWIPE:0.50,0.98,0.50,0.55;45000:ENTER;"
-            "57000:SWIPE:0.50,0.98,0.50,0.55;62000:QUIT"
+            "39000:SWIPE:0.50,0.98,0.50,0.55;45000:BACK;51000:ENTER;"
+            "57000:SWIPE:0.50,0.98,0.50,0.55;63000:BACK;70000:QUIT"
         )
-        screenshot_script = f"14000:{first_page};18000:{next_page};22000:{touch_page};55000:{reopened}"
+        screenshot_script = f"14000:{first_page};18000:{next_page};22000:{touch_page};56000:{reopened}"
     elif picco:
         input_script = (
             # The first tab touch can arrive during the simulator's idle-wake
@@ -107,8 +107,8 @@ def check_fixture(name: str, filename: str, activity: str, output: Path, program
             # Confirm so a missed first touch does not strand the case on Home.
             "6500:TAP:0.16,0.04,150;8500:TAP:0.16,0.04,150;10000:ENTER;15000:DOWN;"
             "20000:TAP:0.80,0.50,150;31000:TAP:0.80,0.50,150;"
-            "39000:SWIPE:0.50,0.98,0.50,0.55;45000:ENTER;"
-            "57000:SWIPE:0.50,0.98,0.50,0.55;62000:QUIT"
+            "39000:SWIPE:0.50,0.98,0.50,0.55;45000:BACK;51000:ENTER;"
+            "57000:SWIPE:0.50,0.98,0.50,0.55;63000:BACK;70000:QUIT"
         )
         screenshot_script = f"14000:{first_page};18000:{next_page};22000:{touch_page};55000:{reopened}"
     else:
