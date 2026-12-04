@@ -299,13 +299,15 @@ jobs:
             --build-dir .pio/build/nooir167_picco_exp \
             --font "$dejavu" --family "Nooir Bridge Fixture" \
             --source-commit "$GITHUB_SHA" \
-            --output .cloud/picco-publisher-font/DejaVuSans
+            --output picco-publisher-font/DejaVuSans
           python scripts/run_picco_qemu_publisher_font_staging.py \
             --qemu "$RUNNER_TEMP/qemu/bin/eink-qemu" \
             --build-dir .pio/build/nooir167_picco_exp \
             --font "$dyslexic" --family "Nooir Bridge Fixture" \
             --source-commit "$GITHUB_SHA" \
-            --output .cloud/picco-publisher-font/OpenDyslexic
+            --output picco-publisher-font/OpenDyslexic
+
+          find picco-publisher-font -type f ! -name disposable-publisher-font-card.img -print0 | sort -z | xargs -0 -r sha256sum > picco-publisher-font-SHA256SUMS
 
       - name: Run Picco native TTF and CFF endurance
         if: matrix.profile == 'nooir167_picco_exp'
@@ -396,4 +398,7 @@ jobs:
             .cloud/s3-reader/report.json
             .cloud/s3-reader/logs/*.log
             .cloud/s3-reader/screenshots/*.bmp
+            picco-publisher-font/**
+            !picco-publisher-font/**/disposable-publisher-font-card.img
+            picco-publisher-font-SHA256SUMS
           if-no-files-found: warn
