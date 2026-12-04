@@ -57,6 +57,9 @@
 #include "util/SleepScreenMode.h"
 #include "activities/reader/ReaderUtils.h"
 #include "util/MemoryPressureReclaimer.h"
+#if FREEINK_DEVICE_PICCO
+#include "util/SlideSwitchToggle.h"
+#endif
 
 GfxRenderer renderer(display);
 MappedInputManager mappedInputManager(gpio, renderer);
@@ -65,6 +68,47 @@ FontDecompressor fontDecompressor;
 SdCardFontSystem sdFontSystem;
 FontCacheManager fontCacheManager(renderer.getFontMap(), renderer.getSdCardFonts(), &renderer);
 static unsigned long allowSleepAt = 0;
+#if FREEINK_DEVICE_PICCO
+static SlideSwitchToggle piccoSlideSwitch;
+
+static void handlePiccoFunctionSwitch() {
+  if (!gpio.hasToggleSwitch() || !piccoSlideSwitch.update(gpio.isToggleSwitchOn())) return;
+
+  switch (static_cast<CrossPointSettings::SLIDE_SWITCH_ACTION>(SETTINGS.slideSwitchAction)) {
+    case CrossPointSettings::SLIDE_SWITCH_OFF:
+      return;
+    case CrossPointSettings::SLIDE_SWITCH_FRONTLIGHT:
+#if FREEINK_CAP_FRONTLIGHT
+      if (!Frontlight.present()) return;
+      SETTINGS.frontlightOn = !SETTINGS.frontlightOn;
+      Frontlight.setOn(SETTINGS.frontlightOn != 0);
+#else
+      return;
+#endif
+      break;
+    case CrossPointSettings::SLIDE_SWITCH_DARK_MODE:
+      SETTINGS.readerDarkMode = SETTINGS.readerDarkMode ? 0 : 1;
+      break;
+    case CrossPointSettings::SLIDE_SWITCH_TOUCH_CONTROLS:
+      SETTINGS.touchReaderControls = SETTINGS.touchReaderControls == CrossPointSettings::TOUCH_READER_ON
+                                         ? CrossPointSettings::TOUCH_READER_OFF
+                                         : CrossPointSettings::TOUCH_READER_ON;
+      break;
+    case CrossPointSettings::SLIDE_SWITCH_TILT_PAGE_TURN:
+      if (!halTiltSensor.isAvailable()) return;
+      SETTINGS.tiltPageTurn = SETTINGS.tiltPageTurn == CrossPointSettings::TILT_OFF
+                                  ? CrossPointSettings::TILT_NORMAL
+                                  : CrossPointSettings::TILT_OFF;
+      halTiltSensor.clearPendingEvents();
+      break;
+    default:
+      LOG_ERR("SWITCH", "Unknown Picco function-switch action");
+      return;
+  }
+  SETTINGS.saveToFile();
+  activityManager.requestUpdate();
+}
+#endif
 
 // Fonts
 EpdFont notoserif14RegularFont(&notoserif_14_regular);
@@ -963,7 +1007,9 @@ void loop() {
     delay(10);
     return;
   }
-#if NOOIR_CAP_FRONTLIGHT_SWITCH && FREEINK_CAP_FRONTLIGHT
+#if FREEINK_DEVICE_PICCO
+  handlePiccoFunctionSwitch();
+#elif NOOIR_CAP_FRONTLIGHT_SWITCH && FREEINK_CAP_FRONTLIGHT
   if (gpio.hasToggleSwitch()) {
     const bool switchOn = gpio.isToggleSwitchOn();
     static bool previousSwitchOn = switchOn;

@@ -37,6 +37,7 @@ def test_every_capability_filtered_model_field_is_in_the_static_catalog() -> Non
         '"frontButtonFollowOrientation"',
         '"fadingFix"',
         '"tiltPageTurn"',
+        '"slideSwitchAction"',
     ):
         assert key in catalog, f"missing model descriptor: {key}"
     assert "getPersistedSettingsList() { return getBaseSettingsList(); }" in settings_list

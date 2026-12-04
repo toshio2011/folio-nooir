@@ -440,6 +440,12 @@ inline const std::vector<SettingInfo>& getBaseSettingsList() {
         SettingInfo::Enum(StrId::STR_TILT_PAGE_TURN, &CrossPointSettings::tiltPageTurn,
                           {StrId::STR_STATE_OFF, StrId::STR_NORMAL, StrId::STR_INVERTED}, "tiltPageTurn",
                           StrId::STR_CAT_CONTROLS),
+#if FREEINK_DEVICE_PICCO
+        SettingInfo::Enum(StrId::STR_FUNCTION_SWITCH_ACTION, &CrossPointSettings::slideSwitchAction,
+                          {StrId::STR_STATE_OFF, StrId::STR_FRONTLIGHT, StrId::STR_DARK,
+                           StrId::STR_TOUCH_READER_CONTROLS, StrId::STR_TILT_PAGE_TURN},
+                          "slideSwitchAction", StrId::STR_CAT_CONTROLS),
+#endif
         SettingInfo::Enum(StrId::STR_LONG_PWR_BTN, &CrossPointSettings::longPwrBtn,
                           {StrId::STR_LONG_PWR_SLEEP, StrId::STR_LONG_PWR_READER_OPTIONS,
                            StrId::STR_LONG_PWR_READING_STATS, StrId::STR_LONG_PWR_SCREENSHOT, StrId::STR_LONG_PWR_IGNORE,

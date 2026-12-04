@@ -33,6 +33,13 @@
 
 No shared Cloud configuration changed. This handoff authorizes no physical flash, protected-partition write, OTA/SD firmware update, stable merge or public release.
 
+## Picco tilt and GPIO6 input update
+
+- CrossInk `d53849e1` confirms gyro-based page turning, orientation mapping, neutral rearm/cooldown, and reader-scoped sensor wake. Nooir now keeps the IMU asleep outside Reader, rejects accelerometer-only parts, and has deterministic mocked tests added for all four orientations, one-shot delivery, neutral rearm and sleep/wake; CI execution is pending.
+- Picco settings now persist GPIO6 function-switch assignment: Off, Frontlight (default), Dark Mode, Touch Reader Controls, or Tilt Page Turn. The FreeInk SDK supplies the debounced state; the boot position is ignored as a baseline. Existing touch zones and physical-button routes remain in the common Reader dispatch.
+- The QEMU model exposes QMI8658 identity only, with no gyro injection or GPIO6 control. Host mocks cover the software policy; physical axis calibration, repeated physical gestures, switch debounce, touch/button/tilt simultaneity and sleep/wake remain in the consolidated acceptance session. CrossInk's selectable tilt axis and sensitivity presets are deferred for Classic S3 owner coordination.
+- Extended QEMU attempt at the exact existing BIN/ELF identity completed four full five-format loops and entered the fifth: 22 Reader entries, 21 exits, 285 panel refreshes, no guest crash. The fifth XTC exit swipe did not leave Reader. This remains partial evidence and does not replace the earlier clean 15-session pass.
+
 ## Latest cross-device evidence
 
 - Generic Actions run 47233964119 passed the default/sticky firmware build and 734 host tests; strict cppcheck and clang-format remain failures on the classified shared-code findings. The generic artifact and Picco run 47233964142 are archived together at `folio-nooir/cross-device/validation/2026-12-04-actions-47233964119/`, outer SHA-256/LFS OID `b6440bb847abe91ac8e2e04ec2ab843ea274c7693e2fd13a7d4e77b2fd27c6d0`. Fresh-clone retrieval at `810716c28ba51a240b72c94fbe80cffd9616f99e` passed.

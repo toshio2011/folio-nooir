@@ -354,6 +354,14 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   enum TILT_PAGE_TURN { TILT_OFF = 0, TILT_NORMAL = 1, TILT_NVERTED = 2, TILT_PAGE_TURN_COUNT };
 
   enum TOUCH_READER_CONTROLS { TOUCH_READER_OFF = 0, TOUCH_READER_ON = 1, TOUCH_READER_CONTROLS_COUNT };
+  enum SLIDE_SWITCH_ACTION : uint8_t {
+    SLIDE_SWITCH_OFF = 0,
+    SLIDE_SWITCH_FRONTLIGHT = 1,
+    SLIDE_SWITCH_DARK_MODE = 2,
+    SLIDE_SWITCH_TOUCH_CONTROLS = 3,
+    SLIDE_SWITCH_TILT_PAGE_TURN = 4,
+    SLIDE_SWITCH_ACTION_COUNT
+  };
 
   // Reader page-number display. Current Pages is the existing rendered chapter
   // count. Stable Pages is an opt-in, font-independent text estimate cached per
@@ -590,6 +598,8 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint8_t tiltPageTurn = TILT_OFF;
   // Touch screen reader zones/gestures on boards with a touch controller.
   uint8_t touchReaderControls = TOUCH_READER_ON;
+  // Picco GPIO6 function-switch assignment. Frontlight preserves the hardware default.
+  uint8_t slideSwitchAction = SLIDE_SWITCH_FRONTLIGHT;
   uint8_t pageNumberMode = CURRENT_PAGES;
   // Language setting (Language enum index, default 0 = EN)
   uint8_t language = 0;
