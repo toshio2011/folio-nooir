@@ -91,7 +91,9 @@ def main() -> int:
         card = out / "font-switch-card.img"
         call("card-create", ["sd", "new", "--size", "2050", str(card)])
         call("card-crosspoint-dir", ["sd", "mkdir", str(card), "/.crosspoint"])
-        call("card-settings", ["sd", "put", str(card), str(SETTINGS), "--to", "/.crosspoint"])
+        settings_path = out / "settings-input.json"
+        settings_path.write_text(SETTINGS.read_text(encoding="utf-8"), encoding="utf-8")
+        call("card-settings", ["sd", "put", str(card), str(settings_path), "--to", "/.crosspoint"])
         call("card-ttf", ["sd", "put", str(card), str(TTF), "--to", "/.fonts/DejaVuSans"])
         call("card-cff", ["sd", "put", str(card), str(CFF), "--to", "/.fonts/OpenDyslexic"])
         call("card-book", ["sd", "put", str(card), str(EPUB), "--to", "/"])
@@ -100,8 +102,19 @@ def main() -> int:
             "wait:51", "expect-log:Hardware detect: X4 Pro",
             "expect-log:Found family: DejaVuSans", "expect-log:Found family: OpenDyslexic",
             "touch:17%,4%", "wait-screen:15", "touch:20%,40%",
-            "wait-log:Entering activity: EpubReader", "expect-log:Loaded scalable family=OpenDyslexic",
-            "wait-log:Page render", "shot:cff-before-switch",
+            "wait-log:Entering activity: EpubReader", "wait-log:Page render",
+            # XDG state is disposable, so establish the starting face in this
+            # guest instead of relying on a settings file from an older run.
+            "hmp:qom-set /machine/gt911 touch 240,20", "wait:0.15",
+            "hmp:qom-set /machine/gt911 touch 240,180", "wait:0.15",
+            "hmp:qom-set /machine/gt911 touch up", "wait-log:Entering activity: EpubReaderMenu",
+            "wait:2", "hmp:qom-set /machine/gt911 tap 240,205",
+            "wait-log:Entering activity: TextSettings", "wait:2",
+            "hmp:qom-set /machine/gt911 tap 50,325", "wait:2",
+            "hmp:qom-set /machine/gt911 tap 240,465", "wait-log:Loaded scalable family=OpenDyslexic",
+            "wait:2", "hmp:qom-set /machine/gt911 tap 110,325", "wait:2",
+            "hmp:qom-set /machine/gt911 tap 240,470", "wait:2",
+            "wait:2", "press:home", "wait:8", "shot:cff-before-switch",
             "hmp:qom-set /machine/gt911 touch 240,20", "wait:0.15",
             "hmp:qom-set /machine/gt911 touch 240,180", "wait:0.15",
             "hmp:qom-set /machine/gt911 touch up", "wait-log:Entering activity: EpubReaderMenu",
@@ -135,7 +148,6 @@ def main() -> int:
             raise RuntimeError("both family selections must pass settings temporary-file validation")
         if log.count("save_result=written") < 2:
             raise RuntimeError("both family selections must be durably promoted")
-
         restart = guest("cold-restart", card, [
             "wait:51", "expect-log:Hardware detect: X4 Pro",
             "expect-log:Found family: DejaVuSans", "expect-log:Found family: OpenDyslexic",
