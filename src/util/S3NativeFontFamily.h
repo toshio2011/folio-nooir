@@ -29,7 +29,7 @@ class S3NativeFontFamily {
   S3NativeFontFamily(const S3NativeFontFamily&) = delete;
   S3NativeFontFamily& operator=(const S3NativeFontFamily&) = delete;
 
-  bool load(const char* path, uint8_t pointSize);
+  bool load(const char* path, uint8_t pointSize, bool enableGlyphCache = true);
   bool ready() const { return ready_; }
   uint8_t pointSize() const { return pointSize_; }
   uint16_t pixelSize() const { return pixelSize_; }
@@ -60,6 +60,7 @@ class S3NativeFontFamily {
   uint8_t pointSize_ = 0;
   uint16_t pixelSize_ = 0;
   uint32_t contentFingerprint_ = 0;
+  bool glyphCacheRequested_ = true;
   bool ready_ = false;
 };
 

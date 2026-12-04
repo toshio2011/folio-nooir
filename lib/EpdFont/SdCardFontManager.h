@@ -101,6 +101,8 @@ class SdCardFontManager {
                 int& fontId, uint8_t* loadedStyleMask = nullptr);
 #if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
   bool loadNativeFamily(const SdCardFontFamilyInfo& family, GfxRenderer& renderer, uint8_t fontSizeEnum);
+  bool loadNativeSize(const SdCardFontFamilyInfo& family, GfxRenderer& renderer, uint8_t pointSize,
+                      bool enableGlyphCache);
 #endif
 
   std::string loadedFamilyName_;

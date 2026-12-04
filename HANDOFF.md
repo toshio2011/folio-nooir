@@ -1,5 +1,15 @@
 # Folio Nooir Handoff
 
+## S3 continuation handoff — 2026-12-04
+
+Resume S3 on `codex/nooir-crosspoint-hardware-foundation-feasibility-20261127` from the latest source checkpoint following `ac24b935b59d10d3021664a72aa904bc36be6531`. The current step adds S3 native scalable font families to 8/10/12 pt UI roles without consuming a separate 64-KiB glyph bitmap arena per low-frequency role. Legacy `.cpfont` selection and C3 capability gating remain intact. Both Pro and Classic firmware profiles compiled; isolated CMake/CTest passed 733/733; Classic SDL2 rendered the OpenDyslexic static OTF/CFF UI family; Pro firmware QEMU passed CFF→TTF→CFF family switching, validated settings promotion, stale section-cache rebuild, and cold-restart family/size/page restoration. Exact firmware hashes, memory use, screenshots and evidence level are in [`docs/validation/S3_NATIVE_UI_FONT_AND_CURRENT_SOURCE_FONT_LIFECYCLE_2026-12-04.md`](docs/validation/S3_NATIVE_UI_FONT_AND_CURRENT_SOURCE_FONT_LIFECYCLE_2026-12-04.md). Private archive retrieval is tracked in [`docs/S3_ARTIFACT_ARCHIVE.md`](docs/S3_ARTIFACT_ARCHIVE.md).
+
+Publisher-embedded EPUB fonts are **not implemented yet**. The shared CSS parser still ignores `@font-face`; C3 owns the common resource catalog, family metadata and per-book preference contract. S3 owns the streamed native face renderer, PSRAM cache and Reader/sleep/USB/SD resource lifecycle after that contract is available. Continue mixed-script/malformed-font handling, publisher catalog integration and cache/lifecycle tests without creating a duplicate parser or settings model. Current app-slot free space: Pro 344,526 B and Classic 354,701 B; partitions remain unchanged. C3 Metalio work and Picco port remain owned by their respective workstreams.
+
+There was no physical flashing, stable merge, public release, firmware-write safeguard change or shared Cloud configuration change. Defer physical panel/touch/storage/PSRAM/power acceptance to the consolidated hardware session.
+
+---
+
 ## CURRENT — 2026-11-20 cumulative integration and protected _04 milestone
 
 The protected _04 BIN/ELF remain unchanged. The owner reports physical repeated EPUB BLE recovery on the original X4; the detailed results and provenance boundary are recorded in [the _04 milestone](docs/milestones/FOLIO_NOOIR_1.6.7_X4_BLE_MILESTONE_2026-11-20.md). The raw COM3 file currently saved in the _04 archive is the earlier pre-fix capture with runtime-floor faults; it is not the post-fix _04 capture. Do not conflate those records.

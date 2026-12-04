@@ -183,8 +183,15 @@ void SdCardFontSystem::ensureLoaded(GfxRenderer& renderer) {
 
 void SdCardFontSystem::ensureUiLoaded(GfxRenderer& renderer) {
   const bool familySelected = SETTINGS.uiFontFamilyName[0] != '\0';
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+  const auto* selectedFamily = familySelected ? registry_.findFamily(SETTINGS.uiFontFamilyName) : nullptr;
+  const bool selectedNativeFamily = selectedFamily != nullptr && !selectedFamily->nativeFontPath.empty();
+#else
+  const bool selectedNativeFamily = false;
+#endif
   if (!InterfaceFontSelection::mayApplyCustomUiFont(
-          InterfaceFontSelection::kCustomUiFontsEnabledForCurrentRelease, familySelected)) {
+          InterfaceFontSelection::kCustomUiFontsEnabledForCurrentRelease || selectedNativeFamily,
+          familySelected)) {
     const bool customAssetsResident = !uiManager_.currentFamilyName().empty() || uiLoadInProgress_;
     if (customAssetsResident) {
       renderer.clearUiFontOverrides();

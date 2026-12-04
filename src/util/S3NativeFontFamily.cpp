@@ -68,9 +68,10 @@ bool S3NativeFontFamily::loadGlyphMetrics(void*, freeink::font::RasterFont& font
   return true;
 }
 
-bool S3NativeFontFamily::load(const char* path, const uint8_t pointSize) {
+bool S3NativeFontFamily::load(const char* path, const uint8_t pointSize, const bool enableGlyphCache) {
   ready_ = false;
   if (!path || !*path || pointSize == 0 || !freeink_memory::reserveAwareAllocatorInstalled()) return false;
+  glyphCacheRequested_ = enableGlyphCache;
 
   source_.reset(new (std::nothrow) HalFile(Storage.open(path)));
   if (!source_ || !source_->isOpen()) {
@@ -152,14 +153,18 @@ bool S3NativeFontFamily::load(const char* path, const uint8_t pointSize) {
     }
   }
 
-  glyphCacheArena_ = static_cast<uint8_t*>(freeink_memory::allocateGlyphBitmapCache(S3NativeGlyphCache::kArenaBytes));
+  glyphCacheArena_ = glyphCacheRequested_
+      ? static_cast<uint8_t*>(freeink_memory::allocateGlyphBitmapCache(S3NativeGlyphCache::kArenaBytes))
+      : nullptr;
   glyphCache_.reset(glyphCacheArena_, glyphCacheArena_ ? S3NativeGlyphCache::kArenaBytes : 0);
   if (glyphCache_.enabled()) {
     LOG_INF("NATFONT", "glyph_cache enabled bytes=%u slots=%u",
             static_cast<unsigned>(S3NativeGlyphCache::kArenaBytes),
             static_cast<unsigned>(glyphCache_.capacity()));
-  } else {
+  } else if (glyphCacheRequested_) {
     LOG_INF("NATFONT", "glyph_cache disabled reason=psram_reserve_unavailable");
+  } else {
+    LOG_INF("NATFONT", "glyph_cache disabled reason=low_frequency_ui_role");
   }
 
   for (size_t i = 0; i < adapters_.size(); ++i) {

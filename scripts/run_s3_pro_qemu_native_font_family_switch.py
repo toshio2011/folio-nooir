@@ -41,14 +41,16 @@ def main() -> int:
     ap.add_argument("--qemu", type=Path, default=DEFAULT_QEMU)
     ap.add_argument("--build-dir", type=Path, default=DEFAULT_BUILD)
     ap.add_argument("--firmware-source-commit", default=EXPECTED_FIRMWARE_SOURCE)
+    ap.add_argument("--firmware-bin-sha256", default=EXPECTED_BIN,
+                    help="expected firmware BIN SHA-256 (defaults to the preserved review candidate)")
     ap.add_argument("--output", type=Path)
     args = ap.parse_args()
     qemu, build = args.qemu.resolve(), args.build_dir.resolve()
     for path in (qemu, build / "firmware.bin", build / "firmware.elf", EPUB, TTF, CFF, SETTINGS):
         if not path.is_file():
             ap.error(f"required input is missing: {path}")
-    if sha256(build / "firmware.bin") != EXPECTED_BIN:
-        ap.error("firmware BIN does not match the reviewed current-source Pro candidate")
+    if sha256(build / "firmware.bin") != args.firmware_bin_sha256:
+        ap.error("firmware BIN does not match --firmware-bin-sha256")
 
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     out = (args.output or ROOT / ".cloud/qemu/runs" / f"pro-native-font-family-switch-{stamp}").resolve()

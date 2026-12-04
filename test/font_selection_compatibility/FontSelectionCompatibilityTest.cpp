@@ -180,4 +180,20 @@ TEST(FontSelectionCompatibility, MissingOrUnpersistableInterfaceFamilyFallsBack)
   EXPECT_FALSE(InterfaceFontSelection::isCompatibleFamily(&family, 32));
 }
 
+TEST(FontSelectionCompatibility, ScalableNativeFamilyCanSupplyUIRolesWithoutCpfontSizePack) {
+  SdCardFontFamilyInfo family;
+  family.name = "PublisherSans";
+  family.nativeFontPath = "/.fonts/PublisherSans/PublisherSans-Regular.ttf";
+  EXPECT_FALSE(family.hasInterfaceSizes());
+  EXPECT_TRUE(InterfaceFontSelection::isCompatibleFamily(&family, 32));
+
+  // Keep legacy .cpfont UI packs deferred while allowing the explicitly
+  // selected S3 native family through the same staged loader.
+  const bool selectedNativeFamily = !family.nativeFontPath.empty();
+  EXPECT_TRUE(InterfaceFontSelection::mayApplyCustomUiFont(
+      InterfaceFontSelection::kCustomUiFontsEnabledForCurrentRelease || selectedNativeFamily, true));
+  EXPECT_FALSE(InterfaceFontSelection::mayApplyCustomUiFont(
+      InterfaceFontSelection::kCustomUiFontsEnabledForCurrentRelease, true));
+}
+
 }  // namespace

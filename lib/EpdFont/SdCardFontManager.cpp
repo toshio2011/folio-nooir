@@ -146,11 +146,16 @@ bool SdCardFontManager::loadNativeFamily(const SdCardFontFamilyInfo& family, Gfx
                                          const uint8_t fontSizeEnum) {
   static constexpr uint8_t kReaderPointSizes[] = {12, 14, 16, 18};
   const uint8_t sizeIndex = fontSizeEnum < 4 ? fontSizeEnum : 1;
-  const uint8_t pointSize = kReaderPointSizes[sizeIndex];
+  return loadNativeSize(family, renderer, kReaderPointSizes[sizeIndex], true);
+}
+
+bool SdCardFontManager::loadNativeSize(const SdCardFontFamilyInfo& family, GfxRenderer& renderer,
+                                       const uint8_t pointSize, const bool enableGlyphCache) {
+  if (family.nativeFontPath.empty() || pointSize == 0) return false;
 
   auto* native = new (std::nothrow) S3NativeFontFamily();
   if (!native) return false;
-  if (!native->load(family.nativeFontPath.c_str(), pointSize)) {
+  if (!native->load(family.nativeFontPath.c_str(), pointSize, enableGlyphCache)) {
     delete native;
     return false;
   }
@@ -169,8 +174,8 @@ bool SdCardFontManager::loadNativeFamily(const SdCardFontFamilyInfo& family, Gfx
 
   renderer.bindArabicFallbackForPointSize(fontId, pointSize);
   loaded_.push_back({nullptr, fontId, pointSize, native});
-  loadedFamilyName_ = family.name;
-  loadedPointSize_ = pointSize;
+  if (loadedFamilyName_.empty()) loadedFamilyName_ = family.name;
+  if (loadedPointSize_ == 0 || loadedPointSize_ == pointSize) loadedPointSize_ = pointSize;
   LOG_INF("SDMGR", "Loaded scalable family=%s path=%s point=%u id=%d", family.name.c_str(),
           family.nativeFontPath.c_str(), static_cast<unsigned>(pointSize), fontId);
   return true;
@@ -194,7 +199,11 @@ bool SdCardFontManager::loadFamilyUiSizes(const SdCardFontFamilyInfo& family, Gf
 
 bool SdCardFontManager::beginFamilyUiSizes(const SdCardFontFamilyInfo& family, GfxRenderer& renderer) {
   unloadAll(renderer, false);
-  if (!family.hasInterfaceSizes()) return false;
+  if (!family.hasInterfaceSizes()
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+      && family.nativeFontPath.empty()
+#endif
+  ) return false;
   loadedFamilyName_ = family.name;
   loadedPointSize_ = 0;
   return true;
@@ -203,7 +212,13 @@ bool SdCardFontManager::beginFamilyUiSizes(const SdCardFontFamilyInfo& family, G
 bool SdCardFontManager::loadFamilyUiSize(const SdCardFontFamilyInfo& family, GfxRenderer& renderer,
                                          const uint8_t pointSize, const uint8_t styleMask) {
   const SdCardFontFileInfo* file = family.findFile(pointSize);
-  if (!file) return false;
+  if (!file) {
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+    return !family.nativeFontPath.empty() && loadNativeSize(family, renderer, pointSize, false);
+#else
+    return false;
+#endif
+  }
   int fontId = 0;
   return loadFile(*file, family.name.c_str(), renderer, styleMask, fontId);
 }
@@ -211,7 +226,15 @@ bool SdCardFontManager::loadFamilyUiSize(const SdCardFontFamilyInfo& family, Gfx
 int SdCardFontManager::loadFamilyExtraSize(const SdCardFontFamilyInfo& family, GfxRenderer& renderer,
                                            uint8_t pointSize) {
   const SdCardFontFileInfo* file = family.findFile(pointSize);
-  if (!file) return 0;  // family has no .cpfont at this exact size
+  if (!file) {
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+    if (!family.nativeFontPath.empty()) {
+      for (const auto& lf : loaded_) if (lf.size == pointSize) return lf.fontId;
+      return loadNativeSize(family, renderer, pointSize, false) ? getFontIdForPointSize(pointSize) : 0;
+    }
+#endif
+    return 0;  // family has no .cpfont at this exact size
+  }
 
   // Reuse an already-loaded font of the same size (e.g. when a reader size
   // happens to match a UI size) instead of double-loading the file.

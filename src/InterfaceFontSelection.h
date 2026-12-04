@@ -50,8 +50,15 @@ constexpr bool mayLoadUiFontsNow(const bool readerActive, const bool webExclusiv
 // provides every size-matched UI face, and fits the persisted family field.
 // The caller can safely fall back to built-in UI when this predicate fails.
 inline bool isCompatibleFamily(const SdCardFontFamilyInfo* family, const size_t selectionCapacity) {
-  return family != nullptr && !family->name.empty() && family->name.size() < selectionCapacity &&
-         family->hasInterfaceSizes();
+  if (family == nullptr || family->name.empty() || family->name.size() >= selectionCapacity) return false;
+  if (family->hasInterfaceSizes()) return true;
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+  // S3 can render one streamed native face at all UI point sizes. The legacy
+  // C3/stock .cpfont compatibility rule remains an exact 8/10/12 pt pack.
+  return !family->nativeFontPath.empty();
+#else
+  return false;
+#endif
 }
 
 }  // namespace InterfaceFontSelection
