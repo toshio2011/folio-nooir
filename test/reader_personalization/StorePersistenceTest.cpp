@@ -46,7 +46,10 @@ void installFixture(const char* filename, const std::string& bookPath) {
 }
 
 bool readProfile(const std::string& path, JsonDocument& document) {
-  return PersistableStoreBase::readDocFromFile(path.c_str(), document, nullptr, nullptr, kMaxProfileBytes);
+  String contents;
+  if (Storage.readFileChecked(path.c_str(), contents, kMaxProfileBytes) != HalStorageReadStatus::Success) return false;
+  document.clear();
+  return !deserializeJson(document, contents);
 }
 
 void clearActiveBook() {

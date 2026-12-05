@@ -8,15 +8,19 @@
 #include <stdexcept>
 #include <string>
 #include <unordered_map>
+#include <utility>
+#include <vector>
 
 enum class HalStorageReadStatus : uint8_t { Success, NotFound, ParentMissing, Unavailable, IoError, TooLarge };
 
 class HalFile {
  public:
-  void bind(const std::string* data) {
+  void bind(const std::string* data, std::string entryName = {}) {
     data_ = data;
     writeData_ = nullptr;
     offset_ = 0;
+    entryName_ = std::move(entryName);
+    directory_ = false;
   }
   void bindWrite(std::string* data, const size_t writeLimit) {
     data_ = nullptr;
@@ -46,15 +50,51 @@ class HalFile {
   bool close() {
     data_ = nullptr;
     writeData_ = nullptr;
+    directoryFiles_ = nullptr;
+    directoryEntries_.clear();
+    entryName_.clear();
+    directory_ = false;
     offset_ = 0;
     return true;
+  }
+  explicit operator bool() const { return directory_ || data_ != nullptr || writeData_ != nullptr; }
+  bool isDirectory() const { return directory_; }
+  size_t getName(char* name, const size_t length) const {
+    if (!name || length == 0 || entryName_.empty()) return 0;
+    const size_t count = std::min(length - 1, entryName_.size());
+    std::memcpy(name, entryName_.data(), count);
+    name[count] = '\0';
+    return count;
+  }
+  HalFile openNextFile() {
+    if (!directory_ || !directoryFiles_ || directoryIndex_ >= directoryEntries_.size()) return {};
+    const std::string path = directoryEntries_[directoryIndex_++];
+    const auto found = directoryFiles_->find(path);
+    if (found == directoryFiles_->end()) return {};
+    const size_t separator = path.find_last_of("/\\");
+    HalFile entry;
+    entry.bind(&found->second, separator == std::string::npos ? path : path.substr(separator + 1));
+    return entry;
+  }
+  void bindDirectory(const std::unordered_map<std::string, std::string>* files,
+                     std::vector<std::string> entries) {
+    close();
+    directoryFiles_ = files;
+    directoryEntries_ = std::move(entries);
+    directoryIndex_ = 0;
+    directory_ = true;
   }
 
  private:
   const std::string* data_ = nullptr;
   std::string* writeData_ = nullptr;
+  const std::unordered_map<std::string, std::string>* directoryFiles_ = nullptr;
+  std::vector<std::string> directoryEntries_;
+  std::string entryName_;
+  size_t directoryIndex_ = 0;
   size_t offset_ = 0;
   size_t writeLimit_ = static_cast<size_t>(-1);
+  bool directory_ = false;
 };
 
 class SimulatedPowerLoss : public std::runtime_error {
@@ -67,6 +107,19 @@ class TestStorage {
   enum class CrashPoint { None, DuringTempWrite, AfterFirstRename, AfterSecondRename };
 
   bool mkdir(const char*) { return true; }
+  HalFile open(const char* path) const {
+    const std::string prefix = std::string(path ? path : "") + "/";
+    std::vector<std::string> entries;
+    for (const auto& [name, value] : files) {
+      (void)value;
+      if (name.compare(0, prefix.size(), prefix) == 0 && name.find('/', prefix.size()) == std::string::npos) {
+        entries.push_back(name);
+      }
+    }
+    HalFile directory;
+    directory.bindDirectory(&files, std::move(entries));
+    return directory;
+  }
   bool openFileForRead(const char*, const char* path, HalFile& file) {
     const auto it = files.find(path ? path : "");
     if (!ready || failRead || failReadPaths.find(path ? path : "") != failReadPaths.end() || it == files.end()) {
@@ -104,6 +157,8 @@ class TestStorage {
     if (truncateTempWrite && name.ends_with(".tmp")) files[name].resize(files[name].size() / 2);
     return true;
   }
+
+  void inject(const std::string& path, const String& value) { files[path] = value.c_str(); }
 
   String readFile(const char* path) const {
     const auto it = files.find(path ? path : "");

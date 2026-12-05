@@ -95,32 +95,33 @@ def build_endurance_steps(family: str) -> list[str]:
         # waiting for a second load event that will never occur.
         f"expect-log:Loaded scalable family={family}",
         "wait-log:Page render", "heap:first-reader-enter",
-        # Use a real navigation event as the readiness probe. The firmware has
-        # no `section_build_complete` log marker; waiting for one would leave
-        # QEMU idle until its sleep timer. The rendered page index proves the
-        # first turn was accepted and the requested page is ready.
-        "press:down", "wait-log:reader_quiescent reason=render_complete spine=0 page=1",
+        # The first page can come from a partial cache while EPUB pagination
+        # continues asynchronously. Wait for the Section's existing completion
+        # diagnostic before injecting the measured turn.
+        "wait-log:section_build_complete",
+        "press:down", "wait-log:Page render",
         "heap:first-reader-turn",
         "repeat:32",
         "swipe:240,760,240,360:500",
         "wait-log:Exiting activity: EpubReader",
-        # Reader exit includes the sleep/reset transition. RecentBooks may be
-        # logged before the next action checkpoint, so consume the existing
-        # line instead of waiting for a duplicate activity entry.
+        # Wait for RecentBooks' model load after the activity transition. The
+        # previous harness tapped the shelf after a fixed delay, which could
+        # race storage restoration and drop the reopen input.
         "expect-log:Entering activity: RecentBooks",
+        "wait-log:SHELF stage=onEnter_ready",
         "heap:reader-exit-{i}",
-        "touch:80,32:500", "wait:3",
+        "touch:80,32:500", "wait-log:SHELF render_ready .*reason=selection",
         "touch:120,330:500", "wait-log:Entering activity: EpubReader",
         f"expect-log:Loaded scalable family={family}",
         "wait-log:Page render", "heap:reader-enter-{i}",
-        # Render completion can be logged between the input and the next
-        # wait-log. QEMU's expect-log consumes an already-emitted render while
-        # the aggregate 66-page assertion below verifies sustained rendering.
-        "press:down", "expect-log:Page render", "heap:reader-turn-{i}",
+        # Require a new completed Reader render after the input. wait-log is
+        # cursor-based, so an earlier page render cannot satisfy this step.
+        "press:down", "wait-log:Page render", "heap:reader-turn-{i}",
         "end",
         "swipe:240,760,240,360:500",
         "wait-log:Exiting activity: EpubReader",
         "expect-log:Entering activity: RecentBooks",
+        "wait-log:SHELF stage=onEnter_ready",
         "heap:final-reader-exit", "wait:2",
         "expect-no-log:Guru Meditation", "expect-no-log:abort()",
     ]

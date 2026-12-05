@@ -227,11 +227,30 @@ bool validProfileDocument(JsonDocument& document, const char* expectedBookPath, 
   return true;
 }
 
+bool readBoundedProfileDocument(const std::string& path, JsonDocument& document) {
+  const std::string candidates[] = {path, path + ".bak", path + ".tmp"};
+  for (size_t candidateIndex = 0; candidateIndex < 3; ++candidateIndex) {
+    const auto& candidate = candidates[candidateIndex];
+    String json;
+    const HalStorageReadStatus status = Storage.readFileChecked(candidate.c_str(), json, MAX_PROFILE_BYTES);
+    if (status == HalStorageReadStatus::NotFound || status == HalStorageReadStatus::ParentMissing) continue;
+    if (status != HalStorageReadStatus::Success) {
+      LOG_ERR("RSET", "profile_read=unavailable candidate=%u status=%u", static_cast<unsigned>(candidateIndex),
+              static_cast<unsigned>(status));
+      continue;
+    }
+    document.clear();
+    if (!deserializeJson(document, json)) return true;
+    document.clear();
+    LOG_ERR("RSET", "profile_read=malformed candidate=%u", static_cast<unsigned>(candidateIndex));
+  }
+  return false;
+}
+
 bool readProfile(const std::string& path, ReaderSettingsSnapshot& snapshot, const char* expectedBookPath = nullptr,
                  bool* pathCollision = nullptr) {
   JsonDocument document;
-  if (!PersistableStoreBase::readDocFromFile(path.c_str(), document, nullptr, nullptr, MAX_PROFILE_BYTES) ||
-      !document.is<JsonObject>() || !document["schema"].is<uint8_t>() ||
+  if (!readBoundedProfileDocument(path, document) || !document.is<JsonObject>() || !document["schema"].is<uint8_t>() ||
       document["schema"].as<uint8_t>() != ReaderPersonalizationStore::SCHEMA_VERSION) {
     return false;
   }
@@ -251,9 +270,10 @@ bool writeProfile(const std::string& path, const ReaderSettingsSnapshot& snapsho
   JsonDocument document;
   if (profileCandidatesExist(path)) {
     // Merge into the last valid candidate so device extensions and fields
-    // from newer firmware survive a compatible save. readDocFromFile keeps
-    // the existing primary/backup/temp recovery ordering.
-    if (!PersistableStoreBase::readDocFromFile(path.c_str(), document, nullptr, nullptr, MAX_PROFILE_BYTES)) {
+    // from newer firmware survive a compatible save. Bounded reads preserve
+    // the primary/backup/temp recovery order without relying on an SDK-only
+    // maxBytes overload that is absent from this Picco baseline.
+    if (!readBoundedProfileDocument(path, document)) {
       LOG_ERR("RSET", "profile_save=read_failed path=%s", path.c_str());
       return false;
     }

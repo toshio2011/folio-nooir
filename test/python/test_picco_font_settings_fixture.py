@@ -90,21 +90,24 @@ class PiccoFontSettingsFixtureTest(unittest.TestCase):
                 self.assertGreaterEqual(chapter.count(b"<p>"), 1200)
                 self.assertGreaterEqual(path.stat().st_size, 500_000)
 
-    def test_endurance_uses_render_completion_as_page_turn_readiness(self) -> None:
+    def test_endurance_waits_for_section_and_fresh_render_signals(self) -> None:
         steps = build_endurance_steps("DejaVuSans")
         first_render = steps.index("wait-log:Page render")
+        section_ready = steps.index("wait-log:section_build_complete")
         first_turn = steps.index("press:down")
-        page_ready = steps.index("wait-log:reader_quiescent reason=render_complete spine=0 page=1")
         self.assertLess(first_render, first_turn)
-        self.assertLess(first_turn, page_ready)
+        self.assertLess(first_render, section_ready)
+        self.assertLess(section_ready, first_turn)
+        self.assertEqual(steps[first_turn + 1], "wait-log:Page render")
         repeat = steps.index("repeat:32")
         repeat_page_turn = steps.index("press:down", repeat)
-        repeat_page_render = steps.index("expect-log:Page render", repeat_page_turn)
+        repeat_page_render = steps.index("wait-log:Page render", repeat_page_turn)
         self.assertLess(repeat_page_turn, repeat_page_render)
-        self.assertEqual(steps[repeat_page_turn + 1], "expect-log:Page render")
+        self.assertEqual(steps[repeat_page_turn + 1], steps[repeat_page_render])
         self.assertEqual(steps.count("expect-log:Entering activity: RecentBooks"), 2)
+        self.assertEqual(steps.count("wait-log:SHELF stage=onEnter_ready"), 2)
+        self.assertIn("wait-log:SHELF render_ready .*reason=selection", steps)
         self.assertNotIn("wait-log:Entering activity: RecentBooks", steps)
-        self.assertNotIn("wait-log:section_build_complete", steps)
 
     def test_publisher_chooser_smoke_uses_shared_profile_and_cold_restart(self) -> None:
         source = (ROOT / "scripts/run_picco_qemu_publisher_font_staging.py").read_text(encoding="utf-8")
