@@ -65,11 +65,12 @@ jobs:
           set -o pipefail
           python -m platformio run --environment "${{ matrix.environment }}" --jobs 2 2>&1 | tee .cloud/evidence/firmware/build.log
           mkdir -p ".cloud/evidence/firmware/${{ matrix.environment }}"
-          cp ".pio/build/${{ matrix.environment }}/firmware.bin" ".cloud/evidence/firmware/${{ matrix.environment }}/firmware.bin"
-          cp ".pio/build/${{ matrix.environment }}/firmware.elf" ".cloud/evidence/firmware/${{ matrix.environment }}/firmware.elf"
-          cp ".pio/build/${{ matrix.environment }}/firmware.map" ".cloud/evidence/firmware/${{ matrix.environment }}/firmware.map"
+          for artifact in bootloader.bin partitions.bin firmware.bin firmware.elf firmware.map; do
+            test -s ".pio/build/${{ matrix.environment }}/$artifact"
+            cp ".pio/build/${{ matrix.environment }}/$artifact" ".cloud/evidence/firmware/${{ matrix.environment }}/$artifact"
+          done
           grep -E '^RAM:|^Flash:' .cloud/evidence/firmware/build.log > ".cloud/evidence/firmware/${{ matrix.environment }}/memory-report.txt"
-          sha256sum ".cloud/evidence/firmware/${{ matrix.environment }}"/firmware.{bin,elf,map} > ".cloud/evidence/firmware/${{ matrix.environment }}/SHA256SUMS.txt"
+          (cd ".cloud/evidence/firmware/${{ matrix.environment }}" && sha256sum bootloader.bin partitions.bin firmware.bin firmware.elf firmware.map > SHA256SUMS.txt)
           printf 'source_commit=%s\nbase_sdk=%s\ns3_sdk=%s\npython=%s\npioarduino=6.2.0.post1\nsemantic-version=2.10.0\nenvironment=%s\n' \
             "$GITHUB_SHA" "$(git -C freeink-sdk rev-parse HEAD)" "$(git -C freeink-sdk-s3 rev-parse HEAD)" \
             "$(python --version 2>&1)" "${{ matrix.environment }}" > ".cloud/evidence/firmware/${{ matrix.environment }}/SOURCE.txt"
