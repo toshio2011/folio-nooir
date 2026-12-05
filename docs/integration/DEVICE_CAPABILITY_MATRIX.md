@@ -32,6 +32,19 @@ The compile-time `NooirDeviceProfile` model records MCU family, runtime selectio
 
 This is a source/design matrix. Cloud host, C3, QEMU and SDL2 results are tracked separately in [PROGRESS.md](PROGRESS.md); no physical acceptance is claimed.
 
+## Shared-source build targets
+
+Integration commit `0e33056cd02d93a9aa6bd7482fe2551214eea499` adds separate build profiles without merging the device branches or changing the SDK pins:
+
+| Product output | PlatformIO environment | SDK / partition | Validation at first attempt |
+| --- | --- | --- | --- |
+| X3 + Original X4 | `gh_release_nooir168_dev_x4` (runtime C3 model selection) | `freeink-sdk@9587206`; `partitions.csv` | Existing exact C3 source passed at `411c166`; exact profile rerun is part of integration workflow `47496156586`. |
+| X4 Pro | `unified_x4pro_s3` | `freeink-sdk-s3@4d01f71`; `partitions.csv` | First shared-source attempt failed on missing S3 checked-read compatibility and build-version macro. Bounded follow-up is in progress. |
+| X4 Classic | `unified_x4classic_s3` | `freeink-sdk-s3@4d01f71`; `partitions.csv` | Same first-attempt failures as Pro; follow-up is in progress. |
+| BOOX Picco | `unified_picco_s3` | `freeink-sdk-s3@4d01f71`; stock `partitions_picco.csv` | Same first-attempt failures as Pro; follow-up is in progress. |
+
+All S3-family profiles set `NOOIR_DISABLE_FIRMWARE_FLASHING` and use the S3 SDK without C3 core-rebuild configuration. The current first attempt exposed an API gap: the pinned S3 SDK lacks `SDCardManager::readFileChecked`; its compatibility implementation uses a 256-byte bounded read under the existing storage lock and preserves the C3 missing/I/O distinction. This is an adapter compatibility layer, not a settings reset or file-format change. All build and QEMU checks must pass on a single integration source SHA before the matrix calls this a unified firmware candidate.
+
 ## Evidence basis
 
 - `src/util/NooirDeviceProfile.h` at integration source `411c16681164cac1b65a1e2fb045aafb655c65fd` records the five models, MCU family, runtime selection, memory/rendering capabilities and app-facing input traits; `test/device_profile/NooirDeviceProfileTest.cpp` covers the five-model table.

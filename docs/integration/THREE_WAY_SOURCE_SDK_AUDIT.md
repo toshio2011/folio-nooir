@@ -52,3 +52,26 @@ The C3 FreeInk SDK's `BoardConfig` already separates board data from generic dri
 - No SDK version was changed and no new firmware profile has been built yet.
 - Runtime memory, stack, equivalent-book latency, CBZ prefetch, 400+ library, BLE/Web/sleep and power baselines remain pending on matched device/profile setups. Do not set hard performance regression thresholds from the current flash/static-RAM records.
 - CrossPoint/CrossInk and SDK patterns are reference material only; Nooir provenance and behavior remain authoritative.
+
+## Refreshed implementation checkpoints
+
+The immutable audit above remains the frozen baseline. A second exhaustive path comparison was generated at the latest implementation/report checkpoints and is stored in [CURRENT_THREE_WAY_AUDIT.json](CURRENT_THREE_WAY_AUDIT.json): C3 shared source `411c16681164cac1b65a1e2fb045aafb655c65fd`, S3 active docs head `18f71dcbb1fd40c459f0d555dc39d47635e60318` (last validated firmware source `433440dcb361b14f43d4cbab79e7b7fef1e68751`), and Picco active source `a36bf2ea58602ff07d0d86ad0a02343b8c83129b` (with `2c11f23` chooser/store forward-port). The integration report checkpoint `c5d0178` carries the C3 997/997 host result.
+
+| Pair at refreshed checkpoints | Merge base | Changed paths between heads | Paths unique from base (left / right) | Main overlapping boundaries |
+| --- | --- | ---: | ---: | --- |
+| C3 / S3 | `5696a555f9f741e8b80c7360d26a74129750610d` | 583 | 430 / 364 | `platformio.ini`, `.gitmodules`, `main.cpp`, `HalStorage.cpp`, `ReaderPersonalizationStore`, Reader activity, profile identity/input, native font/renderer, tests and reports |
+| C3 / Picco | `5696a555f9f741e8b80c7360d26a74129750610d` | 562 | 430 / 334 | The same shared Reader/settings/HAL boundaries plus Picco partition and Picco hardware lifecycle |
+| S3 / Picco | `b3abc55c796ed64bd7efa778b4e445eb3aa4b869` | 204 | 223 / 189 | Picco build target/partition, Reader chooser/store forwarding, input and HAL lifecycle |
+
+These are complete path-set comparisons with add/modify/delete counts and a family label for every changed path; see the JSON for the exact inventory. They do not certify every hunk. Keep the existing overlap review as the semantic intake gate. Current active refs retain the same SDK gitlinks as the frozen audit: C3 `freeink-sdk@958720659ea289ae325e83db20049d0ea844800d`; S3 and Picco `freeink-sdk-s3@4d01f71ec5f322987cad4a309684ae2f6f6dc047`. They share ancestor `a485dc46ef5fb2283e4bdb674002ddbef97a9268`; there is 1 C3-only commit and 671 S3/Picco-only commits. Do not collapse the pins.
+
+Current semantic reconciliation supersedes several stale statements in earlier intake notes:
+
+- C3 and S3 `ReaderPersonalizationStore` schema-v1 snapshots are nearly aligned, including publisher-font family, darkness, word/character spacing, top/bottom bars, page turn and CBZ settings. S3's corresponding store delta is currently the WordSpacing include/clamp (`8`). Its profile `CrossPointSettings` fields/defaults still differ and need the S-1 matrix.
+- Picco's current forward-port consumes the shared store and chooser, keeps its old profile-wide font-family ID as fallback for books without a profile, and uses the S3 streamed native-font session. Exact-head Picco Actions are still pending; the integration branch must not call this accepted until the corrected Picco selection/reload smoke passes.
+- S3/Picco styling remains a real shared dependency: the session currently selects a single 400/normal resource and synthesizes styles. The bounded common catalog already tracks separate CSS face weights/styles, but session staging must reconcile those faces without unbounded memory. Optional S3 `EpdFont` glyph metric/bitmap/kerning/ligature callbacks and missing-glyph fallback remain mandatory adapter capabilities; C3 must stay on its bitmap/null-provider path.
+- Website branch `codex/nooir-tools-parity` (`174afa740490dcb813a87cf1d222baf8db98ea37`) has mock-only companion UI and a transport proposal (`539d75f8847c29819fa325014fdde172c5a7745f`); WebKit CI passed at `47490442608`. It does not call firmware. Pairing transport/key lifecycle ownership is still a master decision; legacy HTTP/WS is not trusted pairing.
+
+## Shared-source profile build increment
+
+Integration commit `0e33056cd02d93a9aa6bd7482fe2551214eea499` adds a second, exact S3 SDK gitlink and independent Pro, Classic and Picco PlatformIO profiles on the same integration source revision. The Picco profile imports the stock `partitions_picco.csv`; all three S3 profiles use upload/erase guards. Workflow run `47496156586` launched independent C3/Pro/Classic/Picco jobs. At audit refresh the S3-family compiler outcomes were pending, so this is build infrastructure, not yet a four-profile firmware candidate. The first compiler diagnostics are the next bounded adaptation input.
