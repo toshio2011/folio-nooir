@@ -103,6 +103,7 @@ No shared Cloud configuration changed. This handoff authorizes no physical flash
 - Generic run `47527325665` passed the general firmware build and all configured host tests; strict cppcheck and clang-format failed on the previously observed shared-tree findings. No blanket suppression or broad reformat was added.
 - Continue with focused TTF/CFF endurance first, then resume shared integration and the Picco storage, lifecycle and performance backlog. Physical acceptance remains deferred; no firmware-write restriction changed.
 - Superseding result: exact-source run `47542386566` at `ac78c6e7` passed firmware build and the five-format QEMU Reader regression. DejaVu TTF completed selection, two renders, cold restart and host profile readback. OpenDyslexic OTF rendered, then the QEMU 0.9.3 host SD utility rejected profile readback due to mismatched FAT mirrors. This integrity signal remains unattributed; the raw image is excluded from the artifact. Harness changes now capture read-only mirror diagnostics and reach cold restart before host extraction. Local fixture tests passed 13/13. Neither 33-entry endurance test ran.
+- Follow-up `dd7a69bc` run `47544670129` failed before the guest because the new diagnostic parser did not handle the MBR on QEMU-created FAT32 cards. This is test-only; no firmware was run. The parser now locates the single FAT32 partition and tests the same MBR layout. Local tests remain 13/13; exact-source validation is pending.
 
 ## 2026-12-04 shared resources and native-font continuation
 

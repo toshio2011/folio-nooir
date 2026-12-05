@@ -33,6 +33,25 @@ def sha256(path: Path) -> str:
 def inspect_fat_mirrors(card: Path) -> dict[str, object]:
     """Read FAT geometry and compare mirrored FAT bytes without modifying the card."""
     with card.open("rb") as image:
+        mbr = image.read(512)
+        partition_offset = 0
+        partition_sectors = 0
+        if mbr[510:512] == b"\x55\xaa":
+            partitions = []
+            for index in range(4):
+                entry = mbr[446 + index * 16:462 + index * 16]
+                if entry[4] in {0x0B, 0x0C}:
+                    start = int.from_bytes(entry[8:12], "little")
+                    sectors = int.from_bytes(entry[12:16], "little")
+                    if start and sectors:
+                        partitions.append((start, sectors))
+            if len(partitions) != 1:
+                raise RuntimeError("disposable SD image must have exactly one FAT32 partition")
+            partition_offset = partitions[0][0] * 512
+            partition_sectors = partitions[0][1]
+            image.seek(partition_offset)
+        else:
+            image.seek(0)
         boot = image.read(512)
         bytes_per_sector = int.from_bytes(boot[11:13], "little")
         reserved_sectors = int.from_bytes(boot[14:16], "little")
@@ -43,8 +62,10 @@ def inspect_fat_mirrors(card: Path) -> dict[str, object]:
                 fat_count < 2 or fat_sectors == 0):
             raise RuntimeError("disposable SD card has unsupported FAT geometry")
         fat_bytes = fat_sectors * bytes_per_sector
-        fat_start = reserved_sectors * bytes_per_sector
-        if fat_start + fat_bytes * fat_count > card.stat().st_size:
+        fat_start = partition_offset + reserved_sectors * bytes_per_sector
+        fat_end = fat_start + fat_bytes * fat_count
+        if (fat_end > card.stat().st_size or
+                partition_sectors and fat_end > partition_offset + partition_sectors * 512):
             raise RuntimeError("FAT geometry extends beyond the disposable SD image")
         image.seek(fat_start)
         reference = image.read(fat_bytes)
@@ -86,6 +107,8 @@ def inspect_fat_mirrors(card: Path) -> dict[str, object]:
         "bytes_per_sector": bytes_per_sector,
         "fat_count": fat_count,
         "fat_bytes": fat_bytes,
+        "partition_offset_bytes": partition_offset,
+        "partition_sectors": partition_sectors,
         "fat0_sha256": first,
         "mirrors": results,
         "matches": all(result["matches_fat0"] for result in results),

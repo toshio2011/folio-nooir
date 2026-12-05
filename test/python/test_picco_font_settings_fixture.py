@@ -149,7 +149,13 @@ class PiccoFontSettingsFixtureTest(unittest.TestCase):
             boot[14:16] = (2).to_bytes(2, "little")
             boot[16] = 2
             boot[22:24] = (2).to_bytes(2, "little")
-            card.write_bytes(boot + bytes(1024) + bytes(1024) + bytes(512))
+            mbr = bytearray(512)
+            entry = 446
+            mbr[entry + 4] = 0x0C
+            mbr[entry + 8:entry + 12] = (1).to_bytes(4, "little")
+            mbr[entry + 12:entry + 16] = (7).to_bytes(4, "little")
+            mbr[510:512] = b"\x55\xaa"
+            card.write_bytes(mbr + boot + bytes(512) + bytes(1024) + bytes(1024) + bytes(512))
             before = card.read_bytes()
 
             healthy = inspect_fat_mirrors(card)
@@ -157,7 +163,7 @@ class PiccoFontSettingsFixtureTest(unittest.TestCase):
             self.assertEqual(card.read_bytes(), before)
 
             with card.open("r+b") as image:
-                image.seek(2 * 512 + 2 * 512 + 3)
+                image.seek(512 + 2 * 512 + 2 * 512 + 3)
                 image.write(b"\x01")
             damaged = inspect_fat_mirrors(card)
             self.assertFalse(damaged["matches"])
