@@ -843,7 +843,7 @@ void PersistableStoreBase::invalidateSettingsValidationCache() {
 
 bool PersistableStoreBase::readDocFromFile(const char* path, JsonDocument& doc,
                                            persistable::SettingsLoadReport* settingsReport,
-                                           bool* primaryCandidateSelected) {
+                                           bool* primaryCandidateSelected, const size_t maxBytes) {
   const bool settingsPath = isSettingsPath(path);
   const String backupPath = String(path) + ".bak";
   const String tmpPath = String(path) + ".tmp";
@@ -855,16 +855,10 @@ bool PersistableStoreBase::readDocFromFile(const char* path, JsonDocument& doc,
   for (size_t i = 0; i < (sizeof(candidates) / sizeof(candidates[0])); ++i) {
     const String& candidate = candidates[i];
     String json;
-    HalStorageReadStatus readStatus = HalStorageReadStatus::Success;
-    if (settingsPath) {
-      readStatus = Storage.readFileChecked(candidate.c_str(), json, 65536);
-    } else {
-      if (!Storage.exists(candidate.c_str())) {
-        readStatus = HalStorageReadStatus::NotFound;
-      } else {
-        json = Storage.readFile(candidate.c_str());
-        readStatus = json.isEmpty() ? HalStorageReadStatus::IoError : HalStorageReadStatus::Success;
-      }
+    const size_t readLimit = maxBytes != 0 ? maxBytes : (settingsPath ? 65536 : static_cast<size_t>(-1));
+    HalStorageReadStatus readStatus = Storage.readFileChecked(candidate.c_str(), json, readLimit);
+    if (!settingsPath && readStatus == HalStorageReadStatus::Success && json.isEmpty()) {
+      readStatus = HalStorageReadStatus::IoError;
     }
 
     if (readStatus == HalStorageReadStatus::NotFound || readStatus == HalStorageReadStatus::ParentMissing) {
