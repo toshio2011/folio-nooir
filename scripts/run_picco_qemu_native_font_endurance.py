@@ -104,11 +104,12 @@ def build_endurance_steps(family: str) -> list[str]:
         "repeat:32",
         "swipe:240,760,240,360:500",
         "wait-log:Exiting activity: EpubReader",
-        # Wait for RecentBooks' model load after the activity transition. The
-        # previous harness tapped the shelf after a fixed delay, which could
-        # race storage restoration and drop the reopen input.
+        # The runner can consume RecentBooks entry and shelf readiness in the
+        # same console batch as Reader exit. Assert those already-emitted lines
+        # instead of waiting on a cursor that has advanced past them. The
+        # selection render below is a fresh post-touch readiness signal.
         "expect-log:Entering activity: RecentBooks",
-        "wait-log:SHELF stage=onEnter_ready",
+        "expect-log:SHELF stage=onEnter_ready",
         "heap:reader-exit-{i}",
         "touch:80,32:500", "wait-log:SHELF render_ready .*reason=selection",
         "touch:120,330:500", "wait-log:Entering activity: EpubReader",
@@ -121,7 +122,7 @@ def build_endurance_steps(family: str) -> list[str]:
         "swipe:240,760,240,360:500",
         "wait-log:Exiting activity: EpubReader",
         "expect-log:Entering activity: RecentBooks",
-        "wait-log:SHELF stage=onEnter_ready",
+        "expect-log:SHELF stage=onEnter_ready",
         "heap:final-reader-exit", "wait:2",
         "expect-no-log:Guru Meditation", "expect-no-log:abort()",
     ]

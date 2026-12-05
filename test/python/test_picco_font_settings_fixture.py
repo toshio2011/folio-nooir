@@ -103,7 +103,8 @@ class PiccoFontSettingsFixtureTest(unittest.TestCase):
         self.assertLess(repeat_page_turn, repeat_page_render)
         self.assertEqual(steps[repeat_page_turn + 1], steps[repeat_page_render])
         self.assertEqual(steps.count("expect-log:Entering activity: RecentBooks"), 2)
-        self.assertEqual(steps.count("wait-log:SHELF stage=onEnter_ready"), 2)
+        self.assertEqual(steps.count("expect-log:SHELF stage=onEnter_ready"), 2)
+        self.assertNotIn("wait-log:SHELF stage=onEnter_ready", steps)
         self.assertIn("wait-log:SHELF render_ready .*reason=selection", steps)
         self.assertNotIn("wait-log:Entering activity: RecentBooks", steps)
 
