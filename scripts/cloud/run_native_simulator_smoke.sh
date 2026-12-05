@@ -187,12 +187,43 @@ assert_reader_drawer_visual() {
   sample_y="$((height - 65))"
   panel_sample="$(convert "$image" -crop "1x1+${sample_x}+${sample_y}" -format '%[fx:mean]' info:)"
   local expected_polarity="light"
-  selected_sample_y=47
+  local dark_mode_scan=0
   if [[ "$stage" == *"dark_mode_on"* ]]; then
     expected_polarity="dark"
-    selected_sample_y=319
+    dark_mode_scan=1
   fi
-  selected_sample="$(convert "$image" -crop "1x1+12+${selected_sample_y}" -format '%[fx:mean]' info:)"
+  # Find the middle of the longest selected-color run through the drawer's
+  # empty center column. This follows the real row geometry across panel
+  # heights and scroll positions instead of assuming a single Y coordinate.
+  selected_sample_y="$(convert "$image" -crop "1x${height}+${sample_x}+0" -depth 8 txt:- | awk \
+    -v dark="$dark_mode_scan" -v height="$height" '
+      NR == 1 { next }
+      {
+        split($1, point, ",")
+        y = point[2] + 0
+        if (y > height * 7 / 8) next
+        pixel = $0
+        sub(/^.*gray\(/, "", pixel)
+        sub(/\).*$/, "", pixel)
+        value = (pixel + 0) / 255
+        selected = dark ? value > 0.88 : value < 0.12
+        if (selected) {
+          if (run == 0) start = y
+          run++
+        } else {
+          if (run > best) { best = run; best_start = start }
+          run = 0
+        }
+      }
+      END {
+        if (run > best) { best = run; best_start = start }
+        if (best < 12) exit 1
+        printf "%d", best_start + int(best / 2)
+      }')" || {
+    echo "Reader drawer selected row is not visible in $stage." >&2
+    exit 1
+  }
+  selected_sample="$(convert "$image" -crop "1x1+${sample_x}+${selected_sample_y}" -format '%[fx:mean]' info:)"
   header_sample="$(convert "$image" -crop '1x1+12+10' -format '%[fx:mean]' info:)"
   footer_sample="$(convert "$image" -crop "1x1+12+$((height - 10))" -format '%[fx:mean]' info:)"
   if [[ "$expected_polarity" == "dark" ]]; then

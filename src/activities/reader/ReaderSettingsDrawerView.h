@@ -58,6 +58,18 @@ inline void render(GfxRenderer& renderer, const Geometry& geometry, const int bo
   const fui::Color paper = dark ? fui::Color::Black : fui::Color::White;
   const fui::Color selectedPaper = dark ? fui::Color::White : fui::Color::Black;
   const fui::Color selectedInk = dark ? fui::Color::Black : fui::Color::White;
+  // GfxRenderer's BW reader path inverts glyph pixels for dark pages. FUI
+  // foreground paints become TextStyle colors in SettingRow/TabBar, so feed
+  // those components the inverse text polarity to preserve the requested
+  // foreground after GfxRenderer applies its page inversion. Surface paints
+  // stay in the requested palette because solid fills are not page-inverted.
+  const bool darkTextInversion = dark && renderer.isDarkMode() && renderer.getRenderMode() == GfxRenderer::BW;
+  const auto textForeground = [darkTextInversion](const fui::Color color) {
+    if (!darkTextInversion) return fui::Paint::solid(color);
+    if (color == fui::Color::White) return fui::Paint::solid(fui::Color::Black);
+    if (color == fui::Color::Black) return fui::Paint::solid(fui::Color::White);
+    return fui::Paint::solid(color);
+  };
   const fui::Rect panel{0, static_cast<int16_t>(geometry.top), width,
                         static_cast<int16_t>(geometry.panelHeight)};
   const uint8_t panelRadius = touch ? 12 : 0;
@@ -90,11 +102,11 @@ inline void render(GfxRenderer& renderer, const Geometry& geometry, const int bo
     props.text.font = fui::GfxRendererTarget::FONT_SMALL;
     props.tabStyles = fui::plainStyles(fui::Paint::solid(ink));
     props.tabStyles.normal.background = fui::Paint::solid(paper);
-    props.tabStyles.normal.foreground = fui::Paint::solid(ink);
+    props.tabStyles.normal.foreground = textForeground(ink);
     props.tabStyles.normal.border = fui::Paint::solid(ink);
     props.tabStyles.normal.borderWidth = 1;
     props.tabStyles.selected.background = fui::Paint::solid(selectedPaper);
-    props.tabStyles.selected.foreground = fui::Paint::solid(selectedInk);
+    props.tabStyles.selected.foreground = textForeground(selectedInk);
     props.tabStyles.selected.radius = 5;
     props.tabStyles.selected.border = fui::Paint::solid(selectedPaper);
     props.tabStyles.selected.borderWidth = 1;
@@ -127,10 +139,10 @@ inline void render(GfxRenderer& renderer, const Geometry& geometry, const int bo
 
   fui::StyleSet rowStyles = fui::defaultListRowStyles();
   rowStyles.normal.background = fui::Paint::solid(paper);
-  rowStyles.normal.foreground = fui::Paint::solid(ink);
+  rowStyles.normal.foreground = textForeground(ink);
   rowStyles.normal.border = fui::Paint::none();
   rowStyles.selected.background = fui::Paint::solid(selectedPaper);
-  rowStyles.selected.foreground = fui::Paint::solid(selectedInk);
+  rowStyles.selected.foreground = textForeground(selectedInk);
   rowStyles.selected.border = fui::Paint::solid(ink);
   rowStyles.selected.borderWidth = 1;
   rowStyles.selected.radius = 5;
