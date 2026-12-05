@@ -1,8 +1,8 @@
 {
-  "source_commit": "89c76b514d16ab9289eab1d88bb0bf3e8bdc21ba",
-  "workflow_run_id": 47499778842,
-  "artifact_id": 15924641992,
-  "artifact_sha256": "f0a3d7bacd10921ec63d2316ae101fb9e778941136ed10f44cccaf4e251a5d9b",
+  "source_commit": "a0778d0b4071a4a17acd6db321f188fcd1104a3c",
+  "workflow_run_id": 47502417913,
+  "artifact_id": 15925507041,
+  "artifact_sha256": "8b84d4378a733cedb0bf03d747a0f42025602e474a89374571ba0e63e7aaf982",
   "simulator": "native SDL2 host HAL; not ESP32 firmware emulation",
   "simulator_commit": "2b5806df5fbf07389c182540faa7efcf0b2c5b44",
   "freeink_sdk_commit": "958720659ea289ae325e83db20049d0ea844800d",
@@ -23,697 +23,697 @@
       "path": "X3/home.png",
       "width": 528,
       "height": 792,
-      "sha256": "e22eb6f620fa24363977fb7dfba2f98e1f3786142c372d4992e064bfee468b8f"
+      "sha256": "820213621003d54f6352136fbb4f163438611a46b9dcde201155ecee4b91ba80"
     },
     {
       "path": "X3/home_after_CBZ.png",
       "width": 528,
       "height": 792,
-      "sha256": "48dc381e3474465f73357721da30cc5678352de75bc7bac89d2c5ea7fdd245f9"
+      "sha256": "320a94410443bff17d26c61f40562d782491ec3b6b930928a9078d91c77950c3"
     },
     {
       "path": "X3/home_after_EPUB.png",
       "width": 528,
       "height": 792,
-      "sha256": "33c4789f38549b2910dff19f5099aa57fe841105a6ce23eb78d12cc6bf8dca93"
+      "sha256": "7911247f86a0675b90509ef158b51da2be85057a839b05a6294f115604e3c191"
     },
     {
       "path": "X3/home_after_TXT.png",
       "width": 528,
       "height": 792,
-      "sha256": "c7bf66f7f8f3ef65805ec1a93c9e22cd4d2976128e792669e5ae50ba27d39c49"
+      "sha256": "268f49ef08fb3087a07371dc9bf1859a778b0f73b2ea4003378f99f533703392"
     },
     {
       "path": "X3/home_after_XTC.png",
       "width": 528,
       "height": 792,
-      "sha256": "d71256be6d991a8ff6dd482e2496172e02975951e867b1938a8450cd68607d32"
+      "sha256": "16cccc61782b790dd251f85a167dff03c38039f3ea3d325ee66a5d57e69b5739"
     },
     {
       "path": "X3/home_after_XTCH.png",
       "width": 528,
       "height": 792,
-      "sha256": "d7059ba40da8319774ac5c2dedf99cdf6604c98b0a8804c25da1960373fc78ef"
+      "sha256": "2766f6bff7a3554d68f21d14541085a9ce8c894b5ad801c89492812b7606ad36"
     },
     {
       "path": "X3/home_bookish_shelf.png",
       "width": 528,
       "height": 792,
-      "sha256": "33c4789f38549b2910dff19f5099aa57fe841105a6ce23eb78d12cc6bf8dca93"
+      "sha256": "7911247f86a0675b90509ef158b51da2be85057a839b05a6294f115604e3c191"
     },
     {
       "path": "X3/library.png",
       "width": 528,
       "height": 792,
-      "sha256": "56a53c2ce7f3a7bf817655610c77705e536a8b001b2a5194f67cade6f3294671"
+      "sha256": "2c6e0df3dc6d8750f02b71186f76369b220b5eac4c3024f9a56f7634c0d3bc1f"
     },
     {
       "path": "X3/library_before_CBZ.png",
       "width": 528,
       "height": 792,
-      "sha256": "7a6a5bf2a42fa1fc74a6f2f93d68feece8b8b30e3931699ecb018db16be63ca2"
+      "sha256": "342529d7917592c054419db6f4a36b64ef25e6e37d91b19315a52e90e6b45fcf"
     },
     {
       "path": "X3/library_before_TXT.png",
       "width": 528,
       "height": 792,
-      "sha256": "810a8e69a1d79204f6d69528083b6727727acbdafe9c7875e1e41aeec025d8d1"
+      "sha256": "2ef4c7e99651bd13e0499dbf00bb71b033232b6135701534ce89d15b5ebee60b"
     },
     {
       "path": "X3/library_before_XTC.png",
       "width": 528,
       "height": 792,
-      "sha256": "4ecbd8182c636e93116fe9068bd57dc5a82e64b5f6902ffdeb744e5d35f41997"
+      "sha256": "cb9bbca28cb72ad8c4704da5bd73c6d2828aa0c6563d3ac353aa13f6b0e24fab"
     },
     {
       "path": "X3/library_before_XTCH.png",
       "width": 528,
       "height": 792,
-      "sha256": "ff0aa04144334574ec6c85c381a2147aabc0f345131c34cc7a0a87b987f140af"
+      "sha256": "4014c53e4a1d2a217fe8e5c984b62f6b752ba1a86f8613da227b68cf0f69658a"
     },
     {
       "path": "X3/library_next.png",
       "width": 528,
       "height": 792,
-      "sha256": "9c40bcdab544caadb812f6bdec20ead209bea54f36a96c0ee18ac58b1d581c05"
+      "sha256": "7d23af2bae24f9bd24f1e8104006e66676eba8170b7b12c64eafed0868326f31"
     },
     {
       "path": "X3/library_previous.png",
       "width": 528,
       "height": 792,
-      "sha256": "69b1731b8c640698bc75a5e1c6c760e1a68a8e1995fdee46c8d3790568ca8d68"
+      "sha256": "aa22f4b3f8a0f25b0a0662be33b08835290474e65b194125ffa5c9e25c501594"
     },
     {
       "path": "X3/library_selection_CBZ_0.png",
       "width": 528,
       "height": 792,
-      "sha256": "7c8e978ebd1a415dc51877e58b994aed00e9b5036613a8fd9e69da08dcd18c9d"
+      "sha256": "342529d7917592c054419db6f4a36b64ef25e6e37d91b19315a52e90e6b45fcf"
     },
     {
       "path": "X3/library_selection_CBZ_1.png",
       "width": 528,
       "height": 792,
-      "sha256": "db9dbdfd59e644641c60617b531163b8c8d18ebbc8834d12e00e54c5bc27781e"
+      "sha256": "0984e374097908c6291404f31f1ec21f53e72515ccaae13b51f619ed30f1e809"
     },
     {
       "path": "X3/library_selection_CBZ_2.png",
       "width": 528,
       "height": 792,
-      "sha256": "0580832ed79c1eadfee160e351754fb3828f451a8b09123928efcf1bc7ee1153"
+      "sha256": "4bf991ba9634e238b935e8f42464b64bfc672a2e47ac405d584bcc71baea176c"
     },
     {
       "path": "X3/library_selection_EPUB_0.png",
       "width": 528,
       "height": 792,
-      "sha256": "69b1731b8c640698bc75a5e1c6c760e1a68a8e1995fdee46c8d3790568ca8d68"
+      "sha256": "aa22f4b3f8a0f25b0a0662be33b08835290474e65b194125ffa5c9e25c501594"
     },
     {
       "path": "X3/library_selection_TXT_0.png",
       "width": 528,
       "height": 792,
-      "sha256": "3c01843ed6cca3846c33b1a186df4ed01e5223a2b147fc8b7978770c944c1015"
+      "sha256": "f1f9048fe4b6f4d311cb70ddf33695bc7ea53aa776ece736e4dd20c369d50a38"
     },
     {
       "path": "X3/library_selection_TXT_1.png",
       "width": 528,
       "height": 792,
-      "sha256": "96968ca32d1325655d79d3f1bde0732e59313a906c5de784da3535110bec2a69"
+      "sha256": "76724c00f90c63a74dab078c126b879c4613d6d16dd34ef3b686ef3b0cebf826"
     },
     {
       "path": "X3/library_selection_XTCH_0.png",
       "width": 528,
       "height": 792,
-      "sha256": "311efbc4720d3790ef4682b3350ecdf7e0d991e3596c39f5c2b669111ac796c6"
+      "sha256": "4014c53e4a1d2a217fe8e5c984b62f6b752ba1a86f8613da227b68cf0f69658a"
     },
     {
       "path": "X3/library_selection_XTCH_1.png",
       "width": 528,
       "height": 792,
-      "sha256": "9884bdb9f2b357addd9928142f6b28ddcd6f4d29393dbdef8495d438cfa09805"
+      "sha256": "349bcb43132071295c0a7a128b767a53cbfa88a05b252b0c9a599f16cc1ad783"
     },
     {
       "path": "X3/library_selection_XTCH_2.png",
       "width": 528,
       "height": 792,
-      "sha256": "a7bdb6bef23c9b6f34ac2f0513e6bf1d4490952f61e4c59e03a5c5ca14a8928a"
+      "sha256": "1997a40d9c5a5cae87ca31d72fc31fc9ae6f61581a455c4e811edf373f728f6f"
     },
     {
       "path": "X3/library_selection_XTCH_3.png",
       "width": 528,
       "height": 792,
-      "sha256": "10890c20884adedba3e168380398759599044e4df0b92cbb3eec00097fb33b8d"
+      "sha256": "084ee8ec3613dbee2096e24764d09ae0f753b57bf28bf5eef4a6145cf4d815ce"
     },
     {
       "path": "X3/library_selection_XTCH_4.png",
       "width": 528,
       "height": 792,
-      "sha256": "083be5c6add948a1a0cb7d5184ef816fb00e810d66f47cb0da3db073efa8cbf5"
+      "sha256": "5b51eeb529054a43caee19c13913d598aad487bac73112e910b96ef20a1b0d57"
     },
     {
       "path": "X3/library_selection_XTC_0.png",
       "width": 528,
       "height": 792,
-      "sha256": "fefe6f4a95f4440a1cb73367de2122fe750070925cbbd7c0f3e784f8f5476f26"
+      "sha256": "cb9bbca28cb72ad8c4704da5bd73c6d2828aa0c6563d3ac353aa13f6b0e24fab"
     },
     {
       "path": "X3/library_selection_XTC_1.png",
       "width": 528,
       "height": 792,
-      "sha256": "bc8ee7cf1be90bf8e11fc86dc4a388ed322bad34eef951b7501442dcaf32e831"
+      "sha256": "3494f81bd084d304afe826aecfb51a8897f60e4cb932ab33892d00d4b67aaa91"
     },
     {
       "path": "X3/library_selection_XTC_2.png",
       "width": 528,
       "height": 792,
-      "sha256": "dd4d2b5131fedbd7e52cd505e09384b73e3b5c3cc918dbe4c35d539521eb9540"
+      "sha256": "e62aa811053a40d62c4e6c0e2888bb10ced616ce86af815ef8020345853db900"
     },
     {
       "path": "X3/library_selection_XTC_3.png",
       "width": 528,
       "height": 792,
-      "sha256": "9e8a23344cf4acc79ec14ca46d36864bcc9413fed6badc2960c5a4a2aae29204"
+      "sha256": "6de0c2f4c14188e22f5321da6a016021ec5a8317dcd529a5cfbe328bca0fc893"
     },
     {
       "path": "X3/reader_CBZ_page1.png",
       "width": 528,
       "height": 792,
-      "sha256": "13ddef339531e14d45de7ed7821b7f226d6ab06de43032d2d8588dd17e55ab78"
+      "sha256": "c330c277812d8b0d6efd7c21334185e949966a7da5dfbd337a86a9d9c3db3801"
     },
     {
       "path": "X3/reader_CBZ_page2.png",
       "width": 528,
       "height": 792,
-      "sha256": "92c0f6c62ce435b36e3ad224bde2e7c22187a16e9554964d65518be26b667241"
+      "sha256": "5bc1a3ba6238b5c0e9f49697fb4435f026d3f9a22676fff1c3009aedeb3799fc"
     },
     {
       "path": "X3/reader_CBZ_page_back.png",
       "width": 528,
       "height": 792,
-      "sha256": "b9b32aaf37ba999248d8a72991b457c08ec0f7874574472e9e5945fee9b20adc"
+      "sha256": "d7161032cc3c49096568774fa8491b4a4512d4c35a64a4ebaf847c31a8d7b769"
     },
     {
       "path": "X3/reader_EPUB_after_drawer.png",
       "width": 528,
       "height": 792,
-      "sha256": "5fd64042f6fceb66b424f52f4dd7d8a00188457917e257ee6f422d323cbb3ee6"
+      "sha256": "a699f5993b1cfe4c23d9813b15788fdb9aef1ba335e00be461de262ab61f341c"
     },
     {
       "path": "X3/reader_EPUB_bottom_status_off.png",
       "width": 528,
       "height": 792,
-      "sha256": "cf388d1516a04971be81161a220fc12f683f8dedf5c21cce02eda39a81b1b4e0"
+      "sha256": "9363f5e88ee35b4d525782819573425606dee2c98ae7179ca6ac51c5fa7d7886"
     },
     {
       "path": "X3/reader_EPUB_bottom_status_on.png",
       "width": 528,
       "height": 792,
-      "sha256": "d924d3f0fdafda15b2ab8493d47724d0a64636431d344443dd222aebbc94589c"
+      "sha256": "484e5d57e6a9ea99007be22c49b43c00bd7ad2d72e5a98db31692130b2abaecf"
     },
     {
       "path": "X3/reader_EPUB_dark_mode_off.png",
       "width": 528,
       "height": 792,
-      "sha256": "d95c77a66d5c14f711944bf409720437abef0c1dc602d79931cdde273bf31436"
+      "sha256": "c9a5d8c41d430ae678a2dcaea5696f625d48bf49c120764850f397fd0bd676b4"
     },
     {
       "path": "X3/reader_EPUB_dark_mode_on.png",
       "width": 528,
       "height": 792,
-      "sha256": "4ebc6e4318386d698e4bd344a1c883d5e006572740f20787d4ee653789b92472"
+      "sha256": "fb93a147b21044490cf5f4b10638fae8965b21bc519657cb8034b6b371882047"
     },
     {
       "path": "X3/reader_EPUB_drawer_open.png",
       "width": 528,
       "height": 792,
-      "sha256": "77e5a8016b772fdebefeee900b18b298d7ada4f3e13dacac3c594c2bb30f7271"
+      "sha256": "ae534977c516be9f33aa0f32a10a86d82d90612d23b6f9b9761cc89cef383206"
     },
     {
       "path": "X3/reader_EPUB_font_size_changed.png",
       "width": 528,
       "height": 792,
-      "sha256": "c140547990e0c850646f4d71f3e2dbf87fb7d22b5f50e1e6b185c58c22164878"
+      "sha256": "5205916f82bc5e15b4268fe048cd60b9189822372f9caecd082a2904da2fd937"
     },
     {
       "path": "X3/reader_EPUB_font_size_restored.png",
       "width": 528,
       "height": 792,
-      "sha256": "f87f2ab298fb766b7d6af4139b6acb8b501993875440ee71bca82938219aa9df"
+      "sha256": "d6f095925021705862cb7762b128054de694400d09cf475343ac18092aece6aa"
     },
     {
       "path": "X3/reader_EPUB_page1.png",
       "width": 528,
       "height": 792,
-      "sha256": "526881c903b9ec09bee98fe1013b110c514ac03367480f3973836e080f172f57"
+      "sha256": "f93a8e16ebb961581deb77b7452ba043aff2912f9b9d8af9912d8b080f928a39"
     },
     {
       "path": "X3/reader_EPUB_page2.png",
       "width": 528,
       "height": 792,
-      "sha256": "eedf2ffdb6b791935db4d1313760144e219b8f5a6aa31ade9df92a985f030f31"
+      "sha256": "252456f120d3030fb7c468b92015e3624e4b95dfdc12a517a56100a3b8cc7824"
     },
     {
       "path": "X3/reader_EPUB_page_back.png",
       "width": 528,
       "height": 792,
-      "sha256": "e8cafecb746f3819edf42550e4f126e71f2576c780dd273f8c617eda1ad76e50"
+      "sha256": "c1d151de8b491a24bd46c7cfc349e019fecd140959c4d8f450ddff3015828cdd"
     },
     {
       "path": "X3/reader_EPUB_top_status_off.png",
       "width": 528,
       "height": 792,
-      "sha256": "e83e95c1b63a97ede7a65adbe5407ab8a029b5a1ef3d21936a6fabe58e64077d"
+      "sha256": "7b91698cc6d135863f469f1bb7acea80830b5d57b8b0e01175b332f47a00820e"
     },
     {
       "path": "X3/reader_EPUB_top_status_on.png",
       "width": 528,
       "height": 792,
-      "sha256": "b42fcba0d68c00734b6b556fc73d483db3addebda707ca7e94a461730c86f3e8"
+      "sha256": "e6fa25e9343f9cd81419c9bd295fa87cc259d541e6ec4e9147c0b6c5391088ed"
     },
     {
       "path": "X3/reader_EPUB_x3_tilt_back.png",
       "width": 528,
       "height": 792,
-      "sha256": "aa16f0635bdfa1a26621c6d98bbc651bf954727fdb7af44c220619bad5bbd075"
+      "sha256": "a1d479e91651d0292ad854c726c4fabd0b6d08d9bc1405a349f63b3800afa829"
     },
     {
       "path": "X3/reader_EPUB_x3_tilt_forward.png",
       "width": 528,
       "height": 792,
-      "sha256": "4e8e37e58ccd8a3c10470eaad06b981630b9ce8f3fe9772fc1083701b65f7bb7"
+      "sha256": "cd2c40cc2b78ccc6ba2c687e424ad19342bb3d7c2f33339ba4741d8521ee7354"
     },
     {
       "path": "X3/reader_TXT_page1.png",
       "width": 528,
       "height": 792,
-      "sha256": "9ac6e405d67cb063aab7e61f42278e833098c80644f7fc1d2dcfaa740df1c1fa"
+      "sha256": "2936224c44d089a6cdfbb1e15f933b52aefb4a0b3529a022ce9d0c790f53c415"
     },
     {
       "path": "X3/reader_TXT_page2.png",
       "width": 528,
       "height": 792,
-      "sha256": "4d788fdeafea2a464109e31ecf2278325091d436d20304aad15030b34a68c024"
+      "sha256": "853e4e4959659ccc3a6e7eb36d16674396089ce5df5ab222d8ef31d37d7cea60"
     },
     {
       "path": "X3/reader_TXT_page_back.png",
       "width": 528,
       "height": 792,
-      "sha256": "d05ed4cbcf634a5ec0d29293b325acb1c7278fe60f22f75c4dbf3879f83713f1"
+      "sha256": "9b85c4b3b0d8415aa56a897461795bd88111149e1bc6808e78411325e17ec95a"
     },
     {
       "path": "X3/reader_XTCH_page1.png",
       "width": 528,
       "height": 792,
-      "sha256": "2e826d5cba5fd58438d87b87e9431ebb57f4307f00345c1dfc7687dc3933ecbe"
+      "sha256": "5c88fa64b70be4d53d0566ae4b3dc82ecd7d89896c0564f55cc52bb9cbb3b3df"
     },
     {
       "path": "X3/reader_XTCH_page2.png",
       "width": 528,
       "height": 792,
-      "sha256": "80323609cbf797f460169e6e2f0ac00d6fbb7100752a434bfc40a469f59584f8"
+      "sha256": "44db30b33ac360b9ebff2b0284d3bcf676e625b338fa6abc68d1fc9c125ff9b3"
     },
     {
       "path": "X3/reader_XTCH_page_back.png",
       "width": 528,
       "height": 792,
-      "sha256": "2329cfb979bf8932fcf708a69dce31362614291c0849cbc686516ac8ba153f87"
+      "sha256": "a09a602c951f442df7ac38fe9e7f57bcef5368844890b1992d2b5d3ebbed5f49"
     },
     {
       "path": "X3/reader_XTC_page1.png",
       "width": 528,
       "height": 792,
-      "sha256": "79af87eab6c81a74757e8b6d3875d7785a7db058e403c4d75e93f2a6bdd6eb3f"
+      "sha256": "a6ab6ca0e5babba5b0597c0aa8c728e076a6859dada61b0161ad4bb178df29dd"
     },
     {
       "path": "X3/reader_XTC_page2.png",
       "width": 528,
       "height": 792,
-      "sha256": "804305420b1c5d62d1bbfe8bdb505edf27db987bfe5bc2f73c27662b74205af3"
+      "sha256": "43c3844d1c3abddb47d6d406f36e9c383a0c3a3639bb8237628ae59d7087b6ad"
     },
     {
       "path": "X3/reader_XTC_page_back.png",
       "width": 528,
       "height": 792,
-      "sha256": "c986c12541929815160fbbab5c28b477914ce8915cd5ee024ca8b0861148aa47"
+      "sha256": "be679924d48921bf82824184004ac215ebc73780df27735c3ee6a8490e265d2f"
     },
     {
       "path": "X3/settings.png",
       "width": 528,
       "height": 792,
-      "sha256": "4ad05525faf68ab1ff5f73969ca421cab0bd975d878f9d958e0b6e8255752876"
+      "sha256": "a5ab58243bf9af5a7e22c3db897cce5e7275f4aa65d2fd384ed133706a22c016"
     },
     {
       "path": "X3/settings_reader_section.png",
       "width": 528,
       "height": 792,
-      "sha256": "ec1123ddbfb27ccb2ba6616654a301812ed80008a6b007afa90fa715a4362a90"
+      "sha256": "b584e86aa5c69b4c6da2e05a4d634e6a20162e7e81c3c135f6de93b14e2d2129"
     },
     {
       "path": "X3/settings_reader_tab.png",
       "width": 528,
       "height": 792,
-      "sha256": "c93b6f2afa958bddb7061cad3afd69d87d4005972231f4a7e25a21ca8a24f4d8"
+      "sha256": "e2230d8d0d1a11eae14cb7927b12099217ddc95b519364c372b5329c4ce4381a"
     },
     {
       "path": "X4/home.png",
       "width": 480,
       "height": 800,
-      "sha256": "68aefb706fdef3e70df9059940327f37a3cff8d0a870091bc15a9d55bd712863"
+      "sha256": "c927a598cb79c4fb3ba628435661b425a1127d0f21174b6007a2de8e4dcc46d0"
     },
     {
       "path": "X4/home_after_CBZ.png",
       "width": 480,
       "height": 800,
-      "sha256": "77acf23305346096244d9a8e11a488fe5f91d0683e6d1f8a7c0a7f046118d4fb"
+      "sha256": "00348da304cf0034cb3ce9f2247d2e9be8757adeb7969151ac9a09f9f15d0278"
     },
     {
       "path": "X4/home_after_EPUB.png",
       "width": 480,
       "height": 800,
-      "sha256": "1b30ba267c398f9b363e8a2818ed29189f34541451c6d3852d6101f2ac8084fd"
+      "sha256": "e46e52a09fd856fdbceb7f5cd30383c3f6e0ce37530c585e8dba3e1d75e7f218"
     },
     {
       "path": "X4/home_after_TXT.png",
       "width": 480,
       "height": 800,
-      "sha256": "0476fba936428ff1fe8ac733feaa78359079d3c05058f459b4cdc0594a470df9"
+      "sha256": "79c8dc446e14267e4326ad1f276073545c821a5cccd978f998bda3c1f85ab59b"
     },
     {
       "path": "X4/home_after_XTC.png",
       "width": 480,
       "height": 800,
-      "sha256": "f37836483475587bfc8bd59a01c716b23b34722965a232971b43ecab4a1c9610"
+      "sha256": "3d43e087d517957283c562d2e10000e6d9de5030bfe074b476a97f282c8f570f"
     },
     {
       "path": "X4/home_after_XTCH.png",
       "width": 480,
       "height": 800,
-      "sha256": "9d747dbe0da48d1dbdd4ed2e7e591c50568abcee839775fc7a958695ff001fed"
+      "sha256": "f427eaff138e467e109483184fe01fb30f26f13e1cac06ff5fd4eeb3a0e8764a"
     },
     {
       "path": "X4/home_bookish_shelf.png",
       "width": 480,
       "height": 800,
-      "sha256": "1b30ba267c398f9b363e8a2818ed29189f34541451c6d3852d6101f2ac8084fd"
+      "sha256": "e46e52a09fd856fdbceb7f5cd30383c3f6e0ce37530c585e8dba3e1d75e7f218"
     },
     {
       "path": "X4/library.png",
       "width": 480,
       "height": 800,
-      "sha256": "a5cd0b5ca4906c1873713514a974c763dc64501275069918a6a6450d273ef53c"
+      "sha256": "ae5de4b15a8bed23c34115f23b17a38c04f0f9413f5c5e8b66352014de61ac49"
     },
     {
       "path": "X4/library_before_CBZ.png",
       "width": 480,
       "height": 800,
-      "sha256": "2bed5d93974f0b98a23972b3ef71754e2bf6a77c80a3b2cf41745a1d382ef8e8"
+      "sha256": "3241e5d6f83a4f533af5e6b1f47ece6600276689fdfc27607889158481721837"
     },
     {
       "path": "X4/library_before_TXT.png",
       "width": 480,
       "height": 800,
-      "sha256": "fd7315121e276456d34148bf05846c9032995893fe35043a8614861afcfbad73"
+      "sha256": "a603c9b35eaf262470300ea37a8491085bff40c19d0d0298716a9dff9c367c4a"
     },
     {
       "path": "X4/library_before_XTC.png",
       "width": 480,
       "height": 800,
-      "sha256": "210d2e9a925ae83383d598d3fd74361b8d24613055fd938430598a5e49a893f0"
+      "sha256": "549583dcb9a4b411c16f9ebc6279088fbb2add495541d248f956d7623014f183"
     },
     {
       "path": "X4/library_before_XTCH.png",
       "width": 480,
       "height": 800,
-      "sha256": "08b45f4325199eef617c72d358b1eeb47ee293fae77cde4ade501848cddee1e0"
+      "sha256": "c6a11349ebd7a7893f483e58d164be1b146005d913a07bbe1bf46ca99605e556"
     },
     {
       "path": "X4/library_next.png",
       "width": 480,
       "height": 800,
-      "sha256": "27b7fd2507ac1972ee92d40c1a4d51bfdc763f2df6304c4826c7017c277d851d"
+      "sha256": "ec8d07ee9cbebfb5e90d4f6313c47c2896a800bf0c6836724f486dec5e0ae752"
     },
     {
       "path": "X4/library_previous.png",
       "width": 480,
       "height": 800,
-      "sha256": "33144f49d6dc535aef35014269457b5fe39353cf0a035f75519af4397bc0d1fd"
+      "sha256": "f56581016af3f559443a199a4904dd6822959aa67945a994627cfad5297452e4"
     },
     {
       "path": "X4/library_selection_CBZ_0.png",
       "width": 480,
       "height": 800,
-      "sha256": "c4f5267e91d18701a5decd473063aa2f5ee67e0b7e302861e222a94994bc4b3c"
+      "sha256": "3241e5d6f83a4f533af5e6b1f47ece6600276689fdfc27607889158481721837"
     },
     {
       "path": "X4/library_selection_CBZ_1.png",
       "width": 480,
       "height": 800,
-      "sha256": "66281cf7198a33f5ef403b97435ea569d8a7a865054a421fd07bf00be521cedf"
+      "sha256": "dff684c387698a2b4cb30958c1f2132195f7685947e74b9d8195a9b9029acd4b"
     },
     {
       "path": "X4/library_selection_CBZ_2.png",
       "width": 480,
       "height": 800,
-      "sha256": "9764cbca14e01df7a90f10d2bebb8f684d952cb2481a4bdc598fbbe672a4ea72"
+      "sha256": "c50d4a40f5115c92b4a16fec2679add0b4ce0533f0ef72bda2896552369f31d5"
     },
     {
       "path": "X4/library_selection_EPUB_0.png",
       "width": 480,
       "height": 800,
-      "sha256": "33144f49d6dc535aef35014269457b5fe39353cf0a035f75519af4397bc0d1fd"
+      "sha256": "6b80dcd0e7763acde00deca2e67eed99aea2a02de0dcf2adbff2939f13df1a99"
     },
     {
       "path": "X4/library_selection_TXT_0.png",
       "width": 480,
       "height": 800,
-      "sha256": "fd7315121e276456d34148bf05846c9032995893fe35043a8614861afcfbad73"
+      "sha256": "38e3fef3498f815eac52b0d5c344aa2ddcd956d961cf8da3a3da439b8fe04240"
     },
     {
       "path": "X4/library_selection_TXT_1.png",
       "width": 480,
       "height": 800,
-      "sha256": "4fb8c85e9209dcca53e6b18c77bb8fc51aee6fe2c333a91dd9aa2130c7976ca4"
+      "sha256": "18ca64f20d2f346e4e651bc019beab59372f143580179ae2db2292b096f6baec"
     },
     {
       "path": "X4/library_selection_XTCH_0.png",
       "width": 480,
       "height": 800,
-      "sha256": "c9319045f9abf73497b163dc0bea50a2006341306409209a15b3cf5780c94f2a"
+      "sha256": "c6a11349ebd7a7893f483e58d164be1b146005d913a07bbe1bf46ca99605e556"
     },
     {
       "path": "X4/library_selection_XTCH_1.png",
       "width": 480,
       "height": 800,
-      "sha256": "11e48496cf9c64f9066102ae0495ce8c0f679f77787f5de847e1a395030f9e5e"
+      "sha256": "c16f9364896fce3d7e2cfd7fe19fedec49e9d7c23b3633b5d2f171e75c80c9c6"
     },
     {
       "path": "X4/library_selection_XTCH_2.png",
       "width": 480,
       "height": 800,
-      "sha256": "4ab0cb167291d77a6edee13c61138450224b5358ba859e91927870000b6196ee"
+      "sha256": "0cf5d193b9661d1e1eaac062c29bba938c470ffd3679a3874737ed26c338cabf"
     },
     {
       "path": "X4/library_selection_XTCH_3.png",
       "width": 480,
       "height": 800,
-      "sha256": "e98a7ebf0335da98704ae9a1d964c2328b25cbc1459dd5afde4d2d00efb6492a"
+      "sha256": "937ecadbc371ae086456f3908354dc166b630881df687f2a3312f438a2f67da8"
     },
     {
       "path": "X4/library_selection_XTCH_4.png",
       "width": 480,
       "height": 800,
-      "sha256": "528879a6e1f90bfd42dad496029c06d2f3874764c2e9ed09534429ef733a5c9a"
+      "sha256": "caf7229996ef2a7c5dd684907fe68d4db9b77bad3769d27fbadb29238321b279"
     },
     {
       "path": "X4/library_selection_XTC_0.png",
       "width": 480,
       "height": 800,
-      "sha256": "64d7908fa7d89bc89124ea29a1128cf256cca7f88c3a63a0abc135210a944099"
+      "sha256": "549583dcb9a4b411c16f9ebc6279088fbb2add495541d248f956d7623014f183"
     },
     {
       "path": "X4/library_selection_XTC_1.png",
       "width": 480,
       "height": 800,
-      "sha256": "3f8294ca947b388725a27f949d6445366666dc99b59590290996833602a85fde"
+      "sha256": "a2177f901c95014cba8082b510d6377dd5e399a66630f572bf921af0f208299d"
     },
     {
       "path": "X4/library_selection_XTC_2.png",
       "width": 480,
       "height": 800,
-      "sha256": "194eb817a2b150eb51609bc45690bde5dc7be2d1a5515bf3703a7e2c1f65c6c2"
+      "sha256": "907e0deff92835bb1bfd20d45476d6526f5e5185631731edbd82f4a743ed78ea"
     },
     {
       "path": "X4/library_selection_XTC_3.png",
       "width": 480,
       "height": 800,
-      "sha256": "1301e9ab827acb29c46b39410414b324427c4a154ac3799d39c63adc152bae69"
+      "sha256": "b28d9123b0b7f62414e420de1eef710607c51767dca26742275fd0eba721b602"
     },
     {
       "path": "X4/reader_CBZ_page1.png",
       "width": 480,
       "height": 800,
-      "sha256": "6744307386f4bb0e32f4433ce2a9ea1ab811c233d2e50046341cde9419ef81a7"
+      "sha256": "bf6169895bc3647cb87801813cca50d26897e4e5fa8bc4ce699813235b16bd4e"
     },
     {
       "path": "X4/reader_CBZ_page2.png",
       "width": 480,
       "height": 800,
-      "sha256": "0d5b42a36bffd917e4c2d4de1ca43bf1f58d98b5f4dd0aaa64a2341bd6baea4e"
+      "sha256": "9ac4b49887b44faf2e3e20bc138bab41ba291981147306192a10e640976217d7"
     },
     {
       "path": "X4/reader_CBZ_page_back.png",
       "width": 480,
       "height": 800,
-      "sha256": "deaf0a17ba1b83f60cf8dfbc198327b5601b65843dc77a684724ca7287f3450b"
+      "sha256": "eb2ba2a1771e3834bb3293cf32aa1dda17f19f70bc0acdc794f97de44f3447c6"
     },
     {
       "path": "X4/reader_EPUB_after_drawer.png",
       "width": 480,
       "height": 800,
-      "sha256": "90701537d6c04fd138629d0a4828d4cf84ba099b9e3611e348b12da0f720575d"
+      "sha256": "f2098ec81aea17d9419bccf1f6f1ea845b92afad733a4234de7e6d3c21394971"
     },
     {
       "path": "X4/reader_EPUB_bottom_status_off.png",
       "width": 480,
       "height": 800,
-      "sha256": "c1c62f54f78b1474831cd95c3fd4485229c45dd9ccdd00cdddb88928fc64bde0"
+      "sha256": "49e13e6fe8b48def94af78a4ab473a60f0055fa9a9642116e1cc8f4db45eb26d"
     },
     {
       "path": "X4/reader_EPUB_bottom_status_on.png",
       "width": 480,
       "height": 800,
-      "sha256": "e5f16695fb26ec278c0ba880b8e6c0fac38e57c0a5839e1145b0c18dc9893bf2"
+      "sha256": "fd97b9779b1ee6fca56ea327168d309122ad397072203f4c988d6d56fa477ad9"
     },
     {
       "path": "X4/reader_EPUB_dark_mode_off.png",
       "width": 480,
       "height": 800,
-      "sha256": "cfebf9650a0dca6f165024e257dc5eeb9bb3188906fb75c74c23a7eb2ac53309"
+      "sha256": "b0c974357ea4e08f445796cac0b9a938db8c0418bde1811b965bd2872540ac23"
     },
     {
       "path": "X4/reader_EPUB_dark_mode_on.png",
       "width": 480,
       "height": 800,
-      "sha256": "a5c8c646a115bfb2750b4566c1e1bf53d5e8756c3ee4329edcbcc774f81a10a9"
+      "sha256": "0a1a62bc36b79079675749d8fb89d719b4099d8e038cb625cfa8bc8ec292ee02"
     },
     {
       "path": "X4/reader_EPUB_drawer_open.png",
       "width": 480,
       "height": 800,
-      "sha256": "241583b9f34b10cd37edb3c2b91e5b09dac26ce973cd07bde097fbf130af4f5c"
+      "sha256": "753d06fa06ea9a84c6db4ece4acc13a94ba8168515aeddf7cb7db30eed3b7d76"
     },
     {
       "path": "X4/reader_EPUB_font_size_changed.png",
       "width": 480,
       "height": 800,
-      "sha256": "7d564b13c166ef47079ccdb78f0ad9df99e59583e724fc09d8e65d2d64a9d3ae"
+      "sha256": "94283167b741c14957ba6f00e47940a9393bc7cd9442139a4694d789d97530ed"
     },
     {
       "path": "X4/reader_EPUB_font_size_restored.png",
       "width": 480,
       "height": 800,
-      "sha256": "53226df7446b1a6439179cb38ad41c8543aaae63459c05d783b3dafdf541129d"
+      "sha256": "9dee1e9c549cb704c2ffe163e0381ddaaec1026d2913f6453122c5fc1039be49"
     },
     {
       "path": "X4/reader_EPUB_page1.png",
       "width": 480,
       "height": 800,
-      "sha256": "cb9cbe34ad9ec4ff24d597b97d3137cf083290a3608b72a5d833b6b936042ddc"
+      "sha256": "1dae4b653f012af86ceb61061bf3c4ba718ebb0c96657665e5e06dc699d23c70"
     },
     {
       "path": "X4/reader_EPUB_page2.png",
       "width": 480,
       "height": 800,
-      "sha256": "dba4dd0d3fb1295d42aead781a4a69d6e49d040899378fd50b3ae9de2225f0fc"
+      "sha256": "76a0a257b4d7f05a8a9198143feed9243919d6f4c76618371558ee4a591112ad"
     },
     {
       "path": "X4/reader_EPUB_page_back.png",
       "width": 480,
       "height": 800,
-      "sha256": "21fff83a08f3206e0071330e3a6d5d4a366734955827df5a95f7986f46487fde"
+      "sha256": "5a67312f0eeb249542f0f6566bbe14c65e4d323029325fec19dd3dee62e55e9a"
     },
     {
       "path": "X4/reader_EPUB_top_status_off.png",
       "width": 480,
       "height": 800,
-      "sha256": "8fa0f676e5ee572c40e3c2f153122c57fb26a2fa6eba3e709f9a4902e9961078"
+      "sha256": "d1494989677f3bbf600d3bb0326703d970137aed5869043d383f9980a8621652"
     },
     {
       "path": "X4/reader_EPUB_top_status_on.png",
       "width": 480,
       "height": 800,
-      "sha256": "5c62acb111d2bebed9f57e4d57badfbb5989af98821d2e77ef05db490f52917d"
+      "sha256": "6092a98b6d313633bd9e5947cbd14a0d100aaa36097d115efabc26e2ab032859"
     },
     {
       "path": "X4/reader_TXT_page1.png",
       "width": 480,
       "height": 800,
-      "sha256": "70f2144bfbafb978e0c124268830de2a3ad8c096e6a2b85046240af12b2c8a89"
+      "sha256": "4208377f560703162b48be368a4114276fa0a66692d3082e642d74e43d8b1269"
     },
     {
       "path": "X4/reader_TXT_page2.png",
       "width": 480,
       "height": 800,
-      "sha256": "39f42564b25c1338731a687ef55485714c436ac2aa7f806ba637adeef599775c"
+      "sha256": "da4f8a02c0533ad0d67731878f4589811ef6a67e596f736be745c5fd1fda530d"
     },
     {
       "path": "X4/reader_TXT_page_back.png",
       "width": 480,
       "height": 800,
-      "sha256": "4ff23bad9a6055c6a37bc1a182c1f3414a224b1cd6883ac591ae1ac884a73d52"
+      "sha256": "3cfa5e14c940b01dcf60c784cd5420aeb3dbcdff415a2efd86bd17616ac35443"
     },
     {
       "path": "X4/reader_XTCH_page1.png",
       "width": 480,
       "height": 800,
-      "sha256": "804656116b2db48ff2edfe06b676bc4ab4f6941c03fc0ecaa0bf9721dee1a25d"
+      "sha256": "1b846b90eaf5d2c16231d6700e9cde646a0427e9416ceb1544171606c389e76c"
     },
     {
       "path": "X4/reader_XTCH_page2.png",
       "width": 480,
       "height": 800,
-      "sha256": "fb5dbed5b99e5992643454f6a86a0b25f304c09b65f2061e45ed8234624e3d62"
+      "sha256": "07cd3fa9062c2dcfe93040680b93346538fb1c7870fa078984cdd322a54056ad"
     },
     {
       "path": "X4/reader_XTCH_page_back.png",
       "width": 480,
       "height": 800,
-      "sha256": "025d0aac3f6a1f97bb8a5b137dce60fcb4c5186224ac9701db61442b8a6be495"
+      "sha256": "ffa1a576decc21b3c346f483747a5d130c7da37ff915c3ad4a8cbefff837ea64"
     },
     {
       "path": "X4/reader_XTC_page1.png",
       "width": 480,
       "height": 800,
-      "sha256": "6b3094ada6380d23838f85a1e25bd6b203623f6e2738ca2836cbf3534205e950"
+      "sha256": "3bbe99f738f7a438dab4433b65e4b75080aff6a6e19627ee6ad75fffe23806d0"
     },
     {
       "path": "X4/reader_XTC_page2.png",
       "width": 480,
       "height": 800,
-      "sha256": "4fadfc17d97020abea4a716305f988908e0bab740f8b7894f590cc5cbefbccc6"
+      "sha256": "81b4cfd145ee4fa6e417a398e238ec8d56cf5cf7289eacc9be73d3f5c31e9701"
     },
     {
       "path": "X4/reader_XTC_page_back.png",
       "width": 480,
       "height": 800,
-      "sha256": "70b7efc65e4db6c1cad5be8342296be1ff9a91181404430780545e2bea9fa869"
+      "sha256": "eddb26cf2f8cb6ad72ce1bb45f40d19c819c81cfa2b186b75dd5880206f55b10"
     },
     {
       "path": "X4/settings.png",
       "width": 480,
       "height": 800,
-      "sha256": "e9552537196d10ce710da1dcbb3bf967d608461f4837d054f8faacadf138bbaf"
+      "sha256": "39a54b9e3dc3e524670f481da9528801b314f430a6039a2c173cb4ebe6378fa5"
     },
     {
       "path": "X4/settings_reader_section.png",
       "width": 480,
       "height": 800,
-      "sha256": "46b0a0e46afd7a6b90a58f721294ec0418fa60c190490d89584cb94042c0a659"
+      "sha256": "8b19303a0fd89ff13751b217f5d44b9cda146fb9f3ab7797569f36eb56034a43"
     },
     {
       "path": "X4/settings_reader_tab.png",
       "width": 480,
       "height": 800,
-      "sha256": "6a71e6a1c0289d4ebc9fe0a76ddc08f950b5b420008f12c9f461c2f03ac54176"
+      "sha256": "7d14f7542b0e0781e27586635e21ecb92cb9f49c11d8bcdb0a336d088fdbd6d5"
     }
   ]
 }
