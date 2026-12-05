@@ -105,14 +105,16 @@ def main() -> int:
         simulator, card, output, "chooser-selection",
         # Open seeded Reader; down twice from Select Chapter/Reader Options to
         # the shared font action; select the first publisher family.
-        "5000:LEFT;6200:ENTER;11000:DOWN;11700:DOWN;12700:ENTER;"
-        "15000:DOWN;15700:ENTER;23000:QUIT",
-        {10000: before, 14000: options, 20500: after}, 32,
+        "5000:LEFT;6200:ENTER;11000:DOWN;14000:DOWN;15500:DOWN;17000:ENTER;"
+        "20000:DOWN;22000:ENTER;30000:BACK;35000:QUIT",
+        {10000: before, 19000: options, 27000: after}, 40,
     )
     if "Entering activity: EpubPublisherFontChooser" not in first_log:
         raise RuntimeError("Classic Reader did not reach the shared publisher-font chooser")
     if "Loaded publisher family=" not in first_log:
         raise RuntimeError("S3 streamed renderer callback did not load the selected publisher font")
+    if first_log.count("Removed staged publisher face") != 1:
+        raise RuntimeError("Reader exit did not release exactly one staged publisher font")
     profile_dir = card / ".crosspoint" / "reader-books"
     profiles = sorted(profile_dir.glob("*.json")) if profile_dir.is_dir() else []
     if len(profiles) != 1:
@@ -128,10 +130,12 @@ def main() -> int:
         raise RuntimeError("publisher font selection did not change rendered Reader pixels")
 
     restarted = screenshots / "reader-after-process-restart.bmp"
-    restart_log = run(simulator, card, output, "cold-process-restart", "9000:ENTER;18000:QUIT",
-                      {14000: restarted}, 24)
+    restart_log = run(simulator, card, output, "cold-process-restart",
+                      "5000:LEFT;6200:ENTER;18000:BACK;22000:QUIT", {14000: restarted}, 28)
     if "Entering activity: EpubReader" not in restart_log or "Loaded publisher family=" not in restart_log:
         raise RuntimeError("a new simulator process did not restore the per-book publisher font")
+    if restart_log.count("Removed staged publisher face") != 1:
+        raise RuntimeError("Reader exit after process restart did not release its staged publisher font")
 
     report = {
         "validation_level": "X4 Classic SDL2 host simulator; not firmware emulation or physical acceptance",
