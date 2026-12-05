@@ -297,7 +297,7 @@ def main() -> int:
         # Bluetooth resources are still sensitive. A completed Page render
         # followed by the same settle interval used by the first guest proves
         # the cold-restart view is ready without waiting on BLE admission.
-        "wait-log:Page render", "wait:2",
+        "wait-log:Page render", "wait:2", "heap:publisher-font-cold-restart-page",
         "swipe:240,760,240,360:500",
         "wait-log:Exiting activity: EpubReader",
         "expect-no-log:Could not remove staged face",

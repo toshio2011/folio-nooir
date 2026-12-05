@@ -121,10 +121,12 @@ class PiccoFontSettingsFixtureTest(unittest.TestCase):
         cold_steps = source.split("cold_steps = [", 1)[1].split("]", 1)[0]
         page_render = cold_steps.index('"wait-log:Page render"')
         settle = cold_steps.index('"wait:2"', page_render)
-        exit_swipe = cold_steps.index('"swipe:240,760,240,360:500"', settle)
+        heap_capture = cold_steps.index('"heap:publisher-font-cold-restart-page"', settle)
+        exit_swipe = cold_steps.index('"swipe:240,760,240,360:500"', heap_capture)
         self.assertNotIn("reader_quiescent reason=render_complete", cold_steps)
         self.assertLess(page_render, settle)
-        self.assertLess(settle, exit_swipe)
+        self.assertLess(settle, heap_capture)
+        self.assertLess(heap_capture, exit_swipe)
 
     def test_shared_book_settings_path_matches_fnv1a_contract(self) -> None:
         self.assertEqual(
