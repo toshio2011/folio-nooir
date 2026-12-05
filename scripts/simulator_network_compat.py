@@ -13,7 +13,12 @@ def add_after(text, anchor, addition, description):
     return text.replace(anchor, anchor + addition, 1)
 
 
-if str(env.get("PIOENV") or "") in ("simulator_x4", "simulator_x3"):
+if str(env.get("PIOENV") or "") in (
+    "simulator_x4",
+    "simulator_x3",
+    "simulator_x4pro_touch",
+    "simulator_picco_touch",
+):
     project_dir = Path(env.subst("$PROJECT_DIR"))
     simulator_dir = project_dir / ".pio" / "libdeps" / str(env.get("PIOENV")) / "simulator" / "src"
     client_header = simulator_dir / "NetworkClient.h"

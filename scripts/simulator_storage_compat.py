@@ -5,7 +5,12 @@ from pathlib import Path
 Import("env")  # noqa: F821 -- provided by PlatformIO
 
 
-if str(env.get("PIOENV") or "") in ("simulator_x4", "simulator_x3"):
+if str(env.get("PIOENV") or "") in (
+    "simulator_x4",
+    "simulator_x3",
+    "simulator_x4pro_touch",
+    "simulator_picco_touch",
+):
     project_dir = Path(env.subst("$PROJECT_DIR"))
     simulator_dir = project_dir / ".pio" / "libdeps" / str(env.get("PIOENV")) / "simulator"
     header_path = simulator_dir / "src" / "HalStorage.h"

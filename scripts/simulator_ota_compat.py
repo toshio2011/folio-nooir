@@ -6,8 +6,18 @@ Import("env")  # noqa: F821 -- provided by PlatformIO
 
 
 simulator_env = str(env.get("PIOENV") or "")
-if simulator_env in ("simulator_x4", "simulator_x3"):
-    simulator_model = "X3" if simulator_env == "simulator_x3" else "Original X4"
+if simulator_env in (
+    "simulator_x4",
+    "simulator_x3",
+    "simulator_x4pro_touch",
+    "simulator_picco_touch",
+):
+    simulator_model = {
+        "simulator_x4": "Original X4",
+        "simulator_x3": "X3",
+        "simulator_x4pro_touch": "X4 Pro",
+        "simulator_picco_touch": "BOOX Picco",
+    }[simulator_env]
     project_dir = Path(env.subst("$PROJECT_DIR"))
     ota_path = (
         project_dir
