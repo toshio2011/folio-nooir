@@ -28,6 +28,67 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  s3-profiles:
+    name: ${{ matrix.display }} firmware profile
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - profile: unified_x4pro_s3
+            display: X4 Pro
+          - profile: unified_x4classic_s3
+            display: X4 Classic
+          - profile: unified_picco_s3
+            display: Picco
+    env:
+      PYTHONUTF8: "1"
+      PYTHONIOENCODING: utf-8
+      LC_ALL: C.UTF-8
+      PLATFORMIO_CORE_DIR: ${{ github.workspace }}/.platformio
+    steps:
+      - name: Check out the shared tested source and separately pinned SDKs
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          submodules: recursive
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12.10"
+      - name: Install pinned pioarduino PlatformIO Core
+        run: python -m pip install --disable-pip-version-check https://github.com/pioarduino/platformio-core/archive/refs/tags/v6.1.19.zip
+      - name: Record source, profile and SDK identities
+        run: |
+          {
+            echo "Source commit: $GITHUB_SHA"
+            echo "Profile: ${{ matrix.profile }}"
+            python --version
+            pio --version
+            git -C freeink-sdk rev-parse HEAD
+            git -C freeink-sdk-s3 rev-parse HEAD
+          } | tee "${{ matrix.profile }}-toolchain.log"
+      - name: Compile profile only (no upload/erase)
+        run: |
+          set -euo pipefail
+          pio run -e "${{ matrix.profile }}" -j 2 2>&1 | tee "${{ matrix.profile }}-build.log"
+        env:
+          NOOIR_FIRMWARE_OUTPUT: ${{ github.workspace }}/cloud-output/${{ matrix.profile }}/firmware-${{ github.sha }}.bin
+      - name: Preserve profile firmware and build evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: nooir-1.6.8-${{ matrix.profile }}-${{ github.sha }}
+          path: |
+            .pio/build/${{ matrix.profile }}/firmware.bin
+            .pio/build/${{ matrix.profile }}/firmware.elf
+            cloud-output/${{ matrix.profile }}/firmware-${{ github.sha }}.bin
+            ${{ matrix.profile }}-toolchain.log
+            ${{ matrix.profile }}-build.log
+          if-no-files-found: warn
+          retention-days: 90
+
   host-regression:
     name: Host regression
     runs-on: ubuntu-24.04
