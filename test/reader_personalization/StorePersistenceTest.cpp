@@ -226,9 +226,9 @@ TEST_F(ReaderPersonalizationStorePersistenceTest, OversizedUnknownProfileIsRejec
   const std::string profilePath = profilePathFor(bookPath);
   std::string oversized = R"json({"schema":1,"bookPath":")json";
   oversized += bookPath;
-  oversized += "\\",\\"reader\\":{},\\"future\\":\\"";
+  oversized += R"json(","reader":{},"future":")json";
   oversized.append(kMaxProfileBytes + 64, 'x');
-  oversized += "\\"}";
+  oversized += R"json("})json";
   Storage.inject(profilePath, oversized);
   SETTINGS.orientation = 3;
 
