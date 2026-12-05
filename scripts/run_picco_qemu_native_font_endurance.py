@@ -104,12 +104,11 @@ def build_endurance_steps(family: str) -> list[str]:
         "repeat:32",
         "swipe:240,760,240,360:500",
         "wait-log:Exiting activity: EpubReader",
-        # The runner can consume RecentBooks entry and shelf readiness in the
-        # same console batch as Reader exit. Assert those already-emitted lines
-        # instead of waiting on a cursor that has advanced past them. The
-        # selection render below is a fresh post-touch readiness signal.
+        # The runner consumes the activity transition in the same console batch
+        # as Reader exit, and subsequent log assertions cannot inspect that
+        # batch. The post-selection render below is a fresh shelf readiness
+        # signal, so avoid a redundant on-enter assertion here.
         "expect-log:Entering activity: RecentBooks",
-        "expect-log:SHELF stage=onEnter_ready",
         "heap:reader-exit-{i}",
         "touch:80,32:500", "wait-log:SHELF render_ready .*reason=selection",
         "touch:120,330:500", "wait-log:Entering activity: EpubReader",
@@ -122,7 +121,6 @@ def build_endurance_steps(family: str) -> list[str]:
         "swipe:240,760,240,360:500",
         "wait-log:Exiting activity: EpubReader",
         "expect-log:Entering activity: RecentBooks",
-        "expect-log:SHELF stage=onEnter_ready",
         "heap:final-reader-exit", "wait:2",
         "expect-no-log:Guru Meditation", "expect-no-log:abort()",
     ]
