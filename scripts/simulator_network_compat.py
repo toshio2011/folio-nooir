@@ -1,6 +1,7 @@
 """Fill the small current-network API gaps in the native simulator HAL."""
 
 from pathlib import Path
+import re
 
 Import("env")  # noqa: F821 -- provided by PlatformIO
 
@@ -53,12 +54,18 @@ if str(env.get("PIOENV") or "") in (
             "  int fd() const;\n",
             "NetworkClient::connected",
         )
-        client_cpp = add_after(
-            client_cpp,
-            "uint8_t NetworkClient::connected() { return (impl_ && impl_->fd >= 0) ? 1 : 0; }\n",
-            "\nint NetworkClient::fd() const { return impl_ ? impl_->fd : -1; }\n",
-            "NetworkClient::connected definition",
-        )
+        if "int NetworkClient::fd() const" not in client_cpp:
+            connected_definition = re.search(
+                r"(?m)^uint8_t NetworkClient::connected\(\)\s*\{.*?^\}", client_cpp, re.DOTALL
+            )
+            if not connected_definition:
+                raise RuntimeError("Simulator network compatibility: NetworkClient::connected definition missing")
+            fd_definition = (
+                "\nint NetworkClient::fd() const {\n"
+                "  return impl_ && simSocketValid(impl_->fd) ? impl_->fd : -1;\n"
+                "}\n"
+            )
+            client_cpp = client_cpp[:connected_definition.end()] + fd_definition + client_cpp[connected_definition.end():]
         server_h = add_after(
             server_h,
             "  NetworkClient client();\n",
