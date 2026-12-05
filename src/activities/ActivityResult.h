@@ -70,9 +70,16 @@ struct FilePathResult {
   std::string path;
 };
 
+// Shared Reader settings subactivities return whether a persisted typography
+// preference changed, so the Reader can perform one reflow after dismissal.
+struct ReaderSettingsResult {
+  bool changed = false;
+};
+
 using ResultVariant =
     std::variant<std::monostate, WifiResult, KeyboardResult, MenuResult, ChapterResult, PercentResult, IntervalResult,
-                 PageResult, ProgressChangeResult, NetworkModeResult, FootnoteResult, FilePathResult>;
+                 PageResult, ProgressChangeResult, NetworkModeResult, FootnoteResult, FilePathResult,
+                 ReaderSettingsResult>;
 
 struct ActivityResult {
   bool isCancelled = false;
