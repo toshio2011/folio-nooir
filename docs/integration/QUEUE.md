@@ -38,6 +38,18 @@ C3 owns shared UI implementation. Master owns source convergence, cross-device c
 
 Screenshot evidence required by UI-R/UI-B/UI-T is collected under UI-V; these rows define shared gates and do not duplicate implementation ownership.
 
+### Separate completion stages
+
+| Item | Implementation | Integration | Simulator validation | Physical acceptance |
+| --- | --- | --- | --- | --- |
+| UI-R Reader drawer | C3 fix pending; baseline defect confirmed. | Awaiting bounded C3 source and shared intake. | Corrected pixel/OCR suite and screenshots pending; existing X3/X4 captures are defect references only. | Pending; simulator does not establish refresh behavior. |
+| UI-B Bookish | Existing planner/rendering; grayscale enhancement pending C3. | Awaiting bounded C3 source and five-profile compatibility review. | 1/5/10/20 synthetic-book captures and performance evidence pending. | Pending; panel refresh/performance not established. |
+| UI-T Pro/Picco touch | Existing mapped routes; complete shared-screen work pending C3. Baseline S3/Picco adapter audits completed at `bb232062`; exact C3 revision recheck pending. | S3/Picco owner validation against exact shared revision pending. | Pro/Picco interaction tests/screenshots pending. | Separate board-level touch, hint, gesture, refresh and hardware coexistence acceptance pending. |
+| UI-V gallery | Existing X3/X4 gallery; new acceptance harness/captures pending. | Master curates exact-source captures after C3 integration. | Current gallery has no Pro/Picco touch captures or corrected UI; new screenshots pending. | Gallery intentionally does not claim physical acceptance. |
+| U-1 upstream | Permanent ledger active; bounded adoption only after review. | Per-device source/SDK comparison is incomplete; no pin upgrades. | Tests are required per applicable change, not a substitute for hardware evidence. | High-risk display/power/charge/input/storage/OTA/recovery evidence remains open per device. |
+| C-1/W-1 Website Toolkit | Website audit/proposal exist; connected API/tool integration remains mock/read-only; firmware writes disabled. | Trusted transport/identity and per-device tool safety review open; comment [7437240317](https://github.com/toshio2011/nooir-website/issues/2#issuecomment-7437240317) records coordination. | Browser contract/tool tests and supported-browser evidence pending. | Per-board backup/restore/write/readback/recovery validation pending; operations remain locked. |
+
+
 
 ## Intake rules
 
