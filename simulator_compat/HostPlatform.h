@@ -2,6 +2,15 @@
 
 #include <stdint.h>
 
+// The touch simulator profiles include real frontlight-capable boards. Enable
+// the shared frontlight adapter there so the reader shortcut and its panel can
+// be exercised; button-only/native C3 profiles keep the feature compiled out.
+#if defined(SIMULATOR_DEVICE_X4_PRO) || defined(SIMULATOR_DEVICE_PICCO)
+#ifndef NOOIR_SIM_FRONTLIGHT
+#define NOOIR_SIM_FRONTLIGHT 1
+#endif
+#endif
+
 // The simulator's ESP system header uses <cstdint> and is not on every
 // PlatformIO library include path. Use it only for C++ translation units that
 // can actually resolve it; the native JPEG decoder compiles this preinclude as
