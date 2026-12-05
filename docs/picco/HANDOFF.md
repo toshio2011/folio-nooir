@@ -102,6 +102,7 @@ No shared Cloud configuration changed. This handoff authorizes no physical flash
 - The endurance sequence now taps `(240,180)` on the visible main cover. Local fixture tests passed 12/12, Python compilation passed, and `git diff --check` passed. The new exact-source Picco run is pending.
 - Generic run `47527325665` passed the general firmware build and all configured host tests; strict cppcheck and clang-format failed on the previously observed shared-tree findings. No blanket suppression or broad reformat was added.
 - Continue with focused TTF/CFF endurance first, then resume shared integration and the Picco storage, lifecycle and performance backlog. Physical acceptance remains deferred; no firmware-write restriction changed.
+- Superseding result: exact-source run `47542386566` at `ac78c6e7` passed firmware build and the five-format QEMU Reader regression. DejaVu TTF completed selection, two renders, cold restart and host profile readback. OpenDyslexic OTF rendered, then the QEMU 0.9.3 host SD utility rejected profile readback due to mismatched FAT mirrors. This integrity signal remains unattributed; the raw image is excluded from the artifact. Harness changes now capture read-only mirror diagnostics and reach cold restart before host extraction. Local fixture tests passed 13/13. Neither 33-entry endurance test ran.
 
 ## 2026-12-04 shared resources and native-font continuation
 

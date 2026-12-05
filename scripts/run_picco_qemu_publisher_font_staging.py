@@ -30,6 +30,77 @@ def sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def inspect_fat_mirrors(card: Path) -> dict[str, object]:
+    """Read FAT geometry and compare mirrored FAT bytes without modifying the card."""
+    with card.open("rb") as image:
+        boot = image.read(512)
+        bytes_per_sector = int.from_bytes(boot[11:13], "little")
+        reserved_sectors = int.from_bytes(boot[14:16], "little")
+        fat_count = boot[16]
+        fat16_sectors = int.from_bytes(boot[22:24], "little")
+        fat_sectors = fat16_sectors or int.from_bytes(boot[36:40], "little")
+        if (bytes_per_sector not in {512, 1024, 2048, 4096} or reserved_sectors == 0 or
+                fat_count < 2 or fat_sectors == 0):
+            raise RuntimeError("disposable SD card has unsupported FAT geometry")
+        fat_bytes = fat_sectors * bytes_per_sector
+        fat_start = reserved_sectors * bytes_per_sector
+        if fat_start + fat_bytes * fat_count > card.stat().st_size:
+            raise RuntimeError("FAT geometry extends beyond the disposable SD image")
+        image.seek(fat_start)
+        reference = image.read(fat_bytes)
+        if len(reference) != fat_bytes:
+            raise RuntimeError("could not read the first FAT copy")
+        first = hashlib.sha256(reference).hexdigest()
+        results = []
+        for copy_index in range(1, fat_count):
+            image.seek(fat_start + copy_index * fat_bytes)
+            candidate_hash = hashlib.sha256()
+            mismatches = 0
+            first_differences = []
+            compared = 0
+            while compared < fat_bytes:
+                size = min(1024 * 1024, fat_bytes - compared)
+                candidate = image.read(size)
+                baseline = reference[compared:compared + size]
+                if len(candidate) != size:
+                    raise RuntimeError(f"could not read FAT copy {copy_index + 1}")
+                candidate_hash.update(candidate)
+                for offset, (left, right) in enumerate(zip(baseline, candidate)):
+                    if left != right:
+                        mismatches += 1
+                        if len(first_differences) < 8:
+                            first_differences.append({
+                                "offset": compared + offset,
+                                "fat0": left,
+                                f"fat{copy_index}": right,
+                            })
+                compared += size
+            results.append({
+                "copy": copy_index,
+                "sha256": candidate_hash.hexdigest(),
+                "matches_fat0": mismatches == 0,
+                "mismatched_bytes": mismatches,
+                "first_differences": first_differences,
+            })
+    return {
+        "bytes_per_sector": bytes_per_sector,
+        "fat_count": fat_count,
+        "fat_bytes": fat_bytes,
+        "fat0_sha256": first,
+        "mirrors": results,
+        "matches": all(result["matches_fat0"] for result in results),
+    }
+
+
+def save_fat_mirror_report(card: Path, output: Path, label: str) -> dict[str, object]:
+    report = inspect_fat_mirrors(card)
+    path = output / f"{label}.json"
+    path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    if not report["matches"]:
+        print(f"[picco-publisher-font] FAT mirror mismatch report: {path}", file=sys.stderr)
+    return report
+
+
 def rendered_page_captures(guest_dir: Path) -> list[Path]:
     """Return page screenshots emitted by the pinned eink-qemu 0.9.3 runner."""
     return sorted((guest_dir / "shots").glob("publisher-font-page-*.png"))
@@ -185,6 +256,7 @@ def main() -> int:
     if settings_roundtrip.read_bytes() != settings.read_bytes():
         raise RuntimeError("publisher font settings did not round-trip from the SD card")
     run([str(qemu), "sd", "put", str(card), str(fixture)], out, "book-stage")
+    save_fat_mirror_report(card, out, "fat-mirrors-before-guest")
 
     steps = [
         "heap-on-log:publisher-reader-exit=stage=after_activity_destroyed",
@@ -274,15 +346,7 @@ def main() -> int:
         raise RuntimeError("expected default, selected-family, and turned-page render evidence")
     if "Could not remove staged face" in log or "Guru Meditation" in log or "abort()" in log:
         raise RuntimeError("publisher font session reported cleanup failure or a guest crash")
-
-    profile_path = out / "reader-book-settings-roundtrip.json"
-    run([str(qemu), "sd", "get", str(card), per_book_path, str(profile_path)],
-        out, "reader-book-settings-roundtrip")
-    profile = json.loads(profile_path.read_text(encoding="utf-8"))
-    if profile.get("schema") != 1 or profile.get("bookPath") != reader_book_path:
-        raise RuntimeError("shared Reader personalization profile has the wrong schema or book identity")
-    if profile.get("reader", {}).get("epubPublisherFontFamilyId") != selected_id:
-        raise RuntimeError("confirmed publisher family was not committed to the per-book settings file")
+    save_fat_mirror_report(card, out, "fat-mirrors-after-selection")
 
     cold_steps = [
         "heap-on-log:publisher-reader-exit=stage=after_activity_destroyed",
@@ -329,6 +393,16 @@ def main() -> int:
     cold_log = (out / "guest-cold-restart" / "log.txt").read_text(encoding="utf-8", errors="replace")
     require_semantic_settings_load(cold_log)
     require_publisher_font_loaded(cold_log, selected_id)
+    save_fat_mirror_report(card, out, "fat-mirrors-after-cold-restart")
+
+    profile_path = out / "reader-book-settings-roundtrip.json"
+    run([str(qemu), "sd", "get", str(card), per_book_path, str(profile_path)],
+        out, "reader-book-settings-roundtrip")
+    profile = json.loads(profile_path.read_text(encoding="utf-8"))
+    if profile.get("schema") != 1 or profile.get("bookPath") != reader_book_path:
+        raise RuntimeError("shared Reader personalization profile has the wrong schema or book identity")
+    if profile.get("reader", {}).get("epubPublisherFontFamilyId") != selected_id:
+        raise RuntimeError("confirmed publisher family was not committed to the per-book settings file")
     # eink-qemu 0.9.3 writes `shot:` captures as PNGs under each guest's shots.
     # Keep this tied to the pinned runner's output contract so a successful
     # render is not misreported because of a stale BMP path from an older runner.

@@ -12,7 +12,11 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from picco_font_settings_fixture import make_settings, require_semantic_settings_load
 from run_picco_qemu_native_font_endurance import build_endurance_steps, write_reader_fixture
-from run_picco_qemu_publisher_font_staging import book_settings_path, require_publisher_font_loaded
+from run_picco_qemu_publisher_font_staging import (
+    book_settings_path,
+    inspect_fat_mirrors,
+    require_publisher_font_loaded,
+)
 
 
 class PiccoFontSettingsFixtureTest(unittest.TestCase):
@@ -120,9 +124,9 @@ class PiccoFontSettingsFixtureTest(unittest.TestCase):
         chooser_open = source.index('"wait-log:Entering activity: EpubPublisherFontChooser"')
         chooser_selection = source.index('"touch:240,450:300"', chooser_open)
         selected_family = source.index('f"wait-log:Loaded publisher family={selected_id}"', chooser_selection)
-        profile_readback = source.index('"reader-book-settings-roundtrip.json"', selected_family)
-        cold_restart = source.index('"guest-cold-restart"', profile_readback)
-        cold_steps_start = source.index("cold_steps = [", profile_readback)
+        cold_steps_start = source.index("cold_steps = [", selected_family)
+        cold_restart = source.index('"guest-cold-restart"', cold_steps_start)
+        profile_readback = source.index('"reader-book-settings-roundtrip.json"', cold_restart)
         cold_steps_end = source.index("cold_steps_path", cold_steps_start)
         cold_steps = source[cold_steps_start:cold_steps_end]
         self.assertLess(chooser_open, chooser_selection)
@@ -130,12 +134,36 @@ class PiccoFontSettingsFixtureTest(unittest.TestCase):
         self.assertIn('"swipe:270,32,270,330:500"', source)
         self.assertIn('"touch:270,245:300"', source)
         self.assertNotIn('"press:confirm"', source)
-        self.assertLess(selected_family, profile_readback)
-        self.assertLess(profile_readback, cold_restart)
+        self.assertLess(selected_family, cold_steps_start)
+        self.assertLess(cold_restart, profile_readback)
         self.assertIn('"wait-log:Page render"', cold_steps)
         self.assertNotIn("reader_quiescent", cold_steps)
         self.assertIn('"schema") != 1', source)
         self.assertIn('"epubPublisherFontFamilyId") != selected_id', source)
+
+    def test_fat_mirror_inspection_is_read_only_and_reports_differences(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            card = Path(temp_dir) / "card.img"
+            boot = bytearray(512)
+            boot[11:13] = (512).to_bytes(2, "little")
+            boot[14:16] = (2).to_bytes(2, "little")
+            boot[16] = 2
+            boot[22:24] = (2).to_bytes(2, "little")
+            card.write_bytes(boot + bytes(1024) + bytes(1024) + bytes(512))
+            before = card.read_bytes()
+
+            healthy = inspect_fat_mirrors(card)
+            self.assertTrue(healthy["matches"])
+            self.assertEqual(card.read_bytes(), before)
+
+            with card.open("r+b") as image:
+                image.seek(2 * 512 + 2 * 512 + 3)
+                image.write(b"\x01")
+            damaged = inspect_fat_mirrors(card)
+            self.assertFalse(damaged["matches"])
+            mirror = damaged["mirrors"][0]
+            self.assertEqual(mirror["mismatched_bytes"], 1)
+            self.assertEqual(mirror["first_differences"][0]["offset"], 3)
 
     def test_cold_restart_waits_for_render_without_ble_quiescent_marker(self) -> None:
         source = (ROOT / "scripts/run_picco_qemu_publisher_font_staging.py").read_text(encoding="utf-8")
