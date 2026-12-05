@@ -15,7 +15,7 @@ Recover the workspace safely and establish exact-source regression, firmware, QE
 - Enabled branch-specific pushes in the existing C3 workflow. Added the unified branch to the existing SDL2 workflow; it runs separately and the C3 workflow excludes simulator-only files.
 - The first exact C3 and SDL2 builds found two issues in shared Reader wiring: a missing adapter include, then construction with `shared_ptr<Epub>` where the adapter requires `Epub&`. Fixed these in `63f5a64` and `f028c42`; exact-source reruns are in progress.
 - Preserved the existing dirty checkout and SDK changes. Removed only the reproducible 1.1 GiB SCons object cache at `.cache/build-20261120_04_fresh`; the original WIP snapshot checksum still matches and the workspace now has about 1.1 GiB free.
-- Archived the WIP snapshot to the approved private LFS repository and verified the corrected immutable v2 package from a fresh clone. See [private archive v2](https://github.com/toshio2011/nooir-artifact-archive/tree/main/folio-nooir/c3/checkpoints/2026-12-05-7f4d3f4-recovery-v2). The archived payload SHA-256 is `0c54f0784c351c946db7b125361c7817c2fe0b80fcd86424e1623f282d472e68`; it contains the original 92-file snapshot with SHA-256 `8edf9b1cf460098220ddd246517eaabd0f6e1025dde46655528e3257ecad5b72`. Fresh-clone verification checked the LFS object, ZIP, inner checksum and all 92 manifest hashes. Archive workflow and credential scope were unchanged.
+- Preserved the dirty WIP snapshot in approved private recovery storage and verified its fresh-clone retrieval, checksums and complete file manifest. The archive workflow and credential scope were unchanged; private archive identifiers and hashes are intentionally omitted from this public integration report.
 - Added [DEVICE_CAPABILITY_MATRIX.md](DEVICE_CAPABILITY_MATRIX.md) to reconcile the five model profiles, touch policy, renderer capability and hardware ownership. It marks remaining profile and adapter adoption as pending.
 - Current local checkout is the stale dirty `/workspace/folio-nooir`; the previously reported isolated path `/workspace/folio-nooir-unified-integration` is absent in this environment. Local CMake, Ninja and PlatformIO remain unavailable; use branch-triggered Cloud Actions.
 
@@ -32,7 +32,7 @@ Recover the workspace safely and establish exact-source regression, firmware, QE
 ## Unpublished changes and recovery
 
 - The integration branch has no uncommitted source changes; the Reader include fix is published at `63f5a64`.
-- The stale checkout still contains dirty/untracked work including four SDK paths. It was preserved in `/workspace/folio-nooir-unpublished-wip-2026-12-05.tar.xz` with sidecar SHA-256 `8edf9b1cf460098220ddd246517eaabd0f6e1025dde46655528e3257ecad5b72`, and now has a fresh-clone-verified private recovery copy. No source cleanup was done.
+- The stale checkout still contains dirty/untracked work including four SDK paths. A checksummed local snapshot and verified private recovery copy are retained; no source cleanup was done.
 
 ## Blockers and dependencies
 
