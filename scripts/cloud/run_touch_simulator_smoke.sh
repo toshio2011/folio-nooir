@@ -139,19 +139,108 @@ assert_reader_drawer_surface() {
   printf 'PASS Reader sheet %s polarity sample=%s\n' "$expected" "$sample" >> "$ASSERTIONS"
 }
 
+assert_touch_screenshot_resolution() {
+  local name="$1" image="$TOUR_DIR/$1.png" dimensions
+  dimensions="$(identify -format '%wx%h' "$image")"
+  if [[ "$dimensions" != '480x800' ]]; then
+    echo "Unexpected touch Reader screenshot dimensions for $name: $dimensions." >&2
+    exit 1
+  fi
+  printf 'PASS touch Reader screenshot geometry %s=%s\n' "$name" "$dimensions" >> "$ASSERTIONS"
+}
+
 assert_reader_drawer_surface reader-menu-display-touch light
 assert_reader_drawer_surface reader-menu-dark-touch dark
-if ! grep -Fqi 'READER OPTIONS' "$TOUR_DIR/reader-menu-touch.txt" ||
-   ! grep -Fqi 'READER OPTIONS' "$TOUR_DIR/reader-menu-display-touch.txt"; then
-  echo "Touch Reader sheet title was not readable in both category states." >&2
+assert_touch_screenshot_resolution reader-menu-touch
+assert_touch_screenshot_resolution reader-menu-display-touch
+assert_touch_screenshot_resolution reader-menu-dark-touch
+
+# OCR the actual sheet in a contrast-normalized crop. In the normal screenshot
+# path the display category's black selected row and dark-mode white lettering
+# are reverse-video; OCR on the full e-ink frame alone often drops their text.
+normalize_sheet_ocr() {
+  local name="$1" image="$TOUR_DIR/$1.png" normalized="$TOUR_DIR/$1-ocr.png"
+  convert "$image" -crop 480x400+0+400 -colorspace Gray -resize 200% -contrast-stretch 2%x2% "$normalized"
+  tesseract "$normalized" "$TOUR_DIR/$name-ocr" --psm 6 2>/dev/null
+  rm -f "$normalized"
+}
+
+normalize_sheet_ocr reader-menu-touch
+normalize_sheet_ocr reader-menu-display-touch
+normalize_sheet_ocr reader-menu-dark-touch
+if ! grep -Fqi 'OPTIONS' "$TOUR_DIR/reader-menu-touch-ocr.txt" ||
+   ! grep -Fqi 'OPTIONS' "$TOUR_DIR/reader-menu-display-touch-ocr.txt" ||
+   ! grep -Fqi 'OPTIONS' "$TOUR_DIR/reader-menu-dark-touch-ocr.txt" ||
+   ! grep -Fqi 'FONT SIZE' "$TOUR_DIR/reader-menu-touch-ocr.txt" ||
+   ! grep -Fqi 'SCREEN MARGIN' "$TOUR_DIR/reader-menu-display-touch-ocr.txt" ||
+   ! grep -Fqi 'SCREEN MARGIN' "$TOUR_DIR/reader-menu-dark-touch-ocr.txt"; then
+  echo "Normalized touch sheet OCR could not read its title or representative category rows." >&2
   exit 1
 fi
 if ! grep -Fqi 'READER OPTIONS' "$TOUR_DIR/reader-main-menu-touch.txt" ||
-   ! grep -Fqi 'SCREEN MARGIN' "$TOUR_DIR/reader-menu-display-touch.txt" ||
-   ! grep -Fqi 'DARK MODE' "$TOUR_DIR/reader-menu-dark-touch.txt"; then
-  echo "Touch menu or Reader Options category text was not readable." >&2
+   ! grep -Fqi 'TAP ROW TO SELECT' "$TOUR_DIR/reader-menu-display-touch-ocr.txt" ||
+   ! grep -Fqi 'SWIPE TO SCROLL' "$TOUR_DIR/reader-menu-dark-touch-ocr.txt"; then
+  echo "Touch menu or sheet navigation hints were not readable." >&2
   exit 1
 fi
+printf 'PASS normalized sheet OCR: title, Reader/Display rows, and touch hints\n' >> "$ASSERTIONS"
+
+assert_full_width_rule() {
+  local image="$TOUR_DIR/$1.png" expected="$2" region_top="$3" region_height="$4" rule_y
+  rule_y="$(convert "$image" -colorspace Gray -crop "464x${region_height}+8+${region_top}" -depth 8 txt:- |
+    awk -v expected="$expected" -v offset="$region_top" -v required=408 '
+      NR == 1 { next }
+      {
+        split($1, point, ",")
+        y = point[2] + offset
+        value = $NF
+        sub(/^.*gray\(/, "", value)
+        sub(/\).*$/, "", value)
+        if ((expected == "light" && value + 0 < 40) || (expected == "dark" && value + 0 > 215)) count[y]++
+      }
+      END {
+        for (y = offset; y < offset + region_height; ++y) {
+          if (count[y] >= required) { print y; exit 0 }
+        }
+        exit 1
+      }')" || {
+    echo "Reader sheet $expected header/footer rule is missing from $image." >&2
+    exit 1
+  }
+  printf 'PASS Reader sheet %s rule at y=%s\n' "$1" "$rule_y" >> "$ASSERTIONS"
+}
+
+assert_selected_row_band() {
+  local image="$TOUR_DIR/$1.png" expected="$2" width height x best
+  width="$(identify -format '%w' "$image")"
+  height="$(identify -format '%h' "$image")"
+  x="$((width / 2))"
+  best="$(convert "$image" -colorspace Gray -crop "1x${height}+${x}+0" -depth 8 txt:- |
+    awk -v expected="$expected" '
+      NR == 1 { next }
+      {
+        split($1, point, ",")
+        y = point[2] + 0
+        value = $NF
+        sub(/^.*gray\(/, "", value)
+        sub(/\).*$/, "", value)
+        selected = (expected == "light") ? value + 0 < 32 : value + 0 > 223
+        if (selected && y > 400 && y < 740) { if (run == 0) start = y; run++ }
+        else { if (run > best) best = run; run = 0 }
+      }
+      END { if (run > best) best = run; if (best < 32 || best > 65) exit 1; print best }')" || {
+    echo "Reader sheet selected row does not occupy one bounded row in $image." >&2
+    exit 1
+  }
+  printf 'PASS Reader sheet %s selected row height=%s px\n' "$expected" "$best" >> "$ASSERTIONS"
+}
+
+assert_full_width_rule reader-menu-display-touch light 500 100
+assert_full_width_rule reader-menu-display-touch light 700 90
+assert_selected_row_band reader-menu-display-touch light
+assert_full_width_rule reader-menu-dark-touch dark 500 100
+assert_full_width_rule reader-menu-dark-touch dark 700 90
+assert_selected_row_band reader-menu-dark-touch dark
 for token in 'BOOK ACTIONS' 'Reader Font'; do
   if ! grep -Fqi "$token" "$TOUR_DIR/library-long-press.txt" "$TOUR_DIR/reader-menu-touch.txt" 2>/dev/null; then
     echo "Touch UI screenshot set did not show expected interaction label: $token" >&2
