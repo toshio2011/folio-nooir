@@ -142,8 +142,7 @@ bool readSettings(JsonVariantConst object, ReaderSettingsSnapshot& s) {
   // or hand-edited SD card file falls back to a safe value.
   value.orientation = value.orientation < CrossPointSettings::ORIENTATION_COUNT ? value.orientation : 0;
   value.fontSize = value.fontSize < CrossPointSettings::FONT_SIZE_COUNT ? value.fontSize : CrossPointSettings::MEDIUM;
-  value.lineSpacingPercent = std::clamp<uint8_t>(value.lineSpacingPercent,
-                                                 CrossPointSettings::LINE_SPACING_MIN_PERCENT,
+  value.lineSpacingPercent = std::clamp<uint8_t>(value.lineSpacingPercent, CrossPointSettings::LINE_SPACING_MIN_PERCENT,
                                                  CrossPointSettings::LINE_SPACING_MAX_PERCENT);
   value.paragraphAlignment = value.paragraphAlignment < CrossPointSettings::PARAGRAPH_ALIGNMENT_COUNT
                                  ? value.paragraphAlignment
@@ -200,8 +199,7 @@ bool profileCandidatesExist(const std::string& path) {
   return false;
 }
 
-bool validProfileDocument(JsonDocument& document, const char* expectedBookPath,
-                          ReaderSettingsSnapshot& snapshot) {
+bool validProfileDocument(JsonDocument& document, const char* expectedBookPath, ReaderSettingsSnapshot& snapshot) {
   if (!document.is<JsonObject>()) {
     LOG_ERR("RSET", "profile_validate=root_not_object");
     return false;
@@ -219,8 +217,7 @@ bool validProfileDocument(JsonDocument& document, const char* expectedBookPath,
     }
     const char* storedPath = storedPathValue.as<const char*>();
     if (std::strcmp(storedPath, expectedBookPath) != 0) {
-      LOG_ERR("RSET", "profile_validate=book_path_mismatch stored=%s expected=%s", storedPath,
-              expectedBookPath);
+      LOG_ERR("RSET", "profile_validate=book_path_mismatch stored=%s expected=%s", storedPath, expectedBookPath);
       return false;
     }
   }
@@ -491,10 +488,9 @@ std::vector<std::string> ReaderPersonalizationStore::listPresets() {
   }
   directory.close();
   std::sort(names.begin(), names.end(), [](const std::string& a, const std::string& b) {
-    return std::lexicographical_compare(a.begin(), a.end(), b.begin(), b.end(),
-                                        [](const unsigned char lhs, const unsigned char rhs) {
-                                          return std::tolower(lhs) < std::tolower(rhs);
-                                        });
+    return std::lexicographical_compare(
+        a.begin(), a.end(), b.begin(), b.end(),
+        [](const unsigned char lhs, const unsigned char rhs) { return std::tolower(lhs) < std::tolower(rhs); });
   });
   names.erase(std::unique(names.begin(), names.end()), names.end());
   return names;
