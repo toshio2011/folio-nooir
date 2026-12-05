@@ -112,7 +112,7 @@ fi
 printf 'PASS touch long-press opened Book Actions (%s changed pixels)\n' "$longpress_metric" >> "$ASSERTIONS"
 
 # A fresh 20-book fixture exercises paginated shelf swipes, direct-touch
-Reader entry, page taps, and the shared frontlight/menu gestures.
+# Reader entry, page taps, and the shared frontlight/menu gestures.
 TOUR_DIR="$OUTPUT_DIR/touch-tour"
 FIXTURE_ROOT="$TOUR_DIR/virtual-sd"
 mkdir -p "$TOUR_DIR" "$FIXTURE_ROOT"
