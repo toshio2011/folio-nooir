@@ -136,20 +136,24 @@ def check_fixture(name: str, filename: str, activity: str, output: Path, program
         )
         screenshot_script = f"14000:{first_page};18000:{next_page};23000:{touch_page};34000:{unlocked_page};36000:{frontlight_panel};56000:{reopened}"
     else:
+        render_ready = {
+            "epub": "Page render",
+            "txt": "Stored BW buffer in",
+            "xtc": "Rendered page",
+            "xtch": "Rendered page",
+            "cbz": "page_ready page=",
+        }[name]
+        page_turn_ready = "page_ready page=2" if name == "cbz" else render_ready
         # Synchronize every action and capture to observed activity/render logs.
         # Boot is an input-gated splash on these simulator profiles: send the
         # baseline LEFT transition after observing Boot, then wait for the
         # library before opening a book.
         input_script = (
             "0:WAIT:Entering activity: Boot;300:LEFT;0:WAIT:Entering activity: (Home|RecentBooks);300:ENTER;"
-            # Keep startup synchronized on observed states. After the first
-            # rendered page, wait a bounded render interval after DOWN before
-            # capturing: repeated WAIT:Page render tokens can both match the
-            # same already-printed line, which produced identical captures.
-            f"0:WAIT:Entering activity: {activity};0:WAIT:Page render;"
-            f"0:SHOT:{first_page};300:DOWN;500:SHOT:{next_page};"
+            f"0:WAIT:Entering activity: {activity};0:WAIT:{render_ready};"
+            f"0:SHOT:{first_page};300:DOWN;500:WAIT:{page_turn_ready};0:SHOT:{next_page};"
             "300:BACK;0:WAIT:Entering activity: RecentBooks;300:ENTER;"
-            f"0:WAIT:Entering activity: {activity};0:WAIT:Page render;0:SHOT:{reopened};"
+            f"0:WAIT:Entering activity: {activity};0:WAIT:{render_ready};0:SHOT:{reopened};"
             f"300:BACK;0:WAIT:Exiting activity: {activity};300:QUIT"
         )
         screenshot_script = ""
