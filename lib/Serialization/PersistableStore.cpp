@@ -895,7 +895,7 @@ bool PersistableStoreBase::readDocFromFile(const char* path, JsonDocument& doc,
         settingsReport->anyExisting = true;
         settingsReport->candidates[i] = candidateResults[i];
       }
-      LOG_ERR("PERSIST", "Settings candidate exceeds safe read limit: %s", candidate.c_str());
+      LOG_ERR("PERSIST", "Document candidate exceeds safe read limit: %s", candidate.c_str());
       continue;
     }
 
