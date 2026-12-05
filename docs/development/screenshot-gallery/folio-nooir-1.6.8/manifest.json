@@ -1,0 +1,719 @@
+{
+  "source_commit": "89c76b514d16ab9289eab1d88bb0bf3e8bdc21ba",
+  "workflow_run_id": 47499778842,
+  "artifact_id": 15924641992,
+  "artifact_sha256": "f0a3d7bacd10921ec63d2316ae101fb9e778941136ed10f44cccaf4e251a5d9b",
+  "simulator": "native SDL2 host HAL; not ESP32 firmware emulation",
+  "simulator_commit": "2b5806df5fbf07389c182540faa7efcf0b2c5b44",
+  "freeink_sdk_commit": "958720659ea289ae325e83db20049d0ea844800d",
+  "toolchain": {
+    "python": "3.12.10",
+    "platformio_core": "6.1.19",
+    "sdl2": "2.30.0"
+  },
+  "synthetic_formats": [
+    "EPUB",
+    "TXT",
+    "CBZ",
+    "XTC",
+    "XTCH"
+  ],
+  "screenshots": [
+    {
+      "path": "X3/home.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "e22eb6f620fa24363977fb7dfba2f98e1f3786142c372d4992e064bfee468b8f"
+    },
+    {
+      "path": "X3/home_after_CBZ.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "48dc381e3474465f73357721da30cc5678352de75bc7bac89d2c5ea7fdd245f9"
+    },
+    {
+      "path": "X3/home_after_EPUB.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "33c4789f38549b2910dff19f5099aa57fe841105a6ce23eb78d12cc6bf8dca93"
+    },
+    {
+      "path": "X3/home_after_TXT.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "c7bf66f7f8f3ef65805ec1a93c9e22cd4d2976128e792669e5ae50ba27d39c49"
+    },
+    {
+      "path": "X3/home_after_XTC.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "d71256be6d991a8ff6dd482e2496172e02975951e867b1938a8450cd68607d32"
+    },
+    {
+      "path": "X3/home_after_XTCH.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "d7059ba40da8319774ac5c2dedf99cdf6604c98b0a8804c25da1960373fc78ef"
+    },
+    {
+      "path": "X3/home_bookish_shelf.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "33c4789f38549b2910dff19f5099aa57fe841105a6ce23eb78d12cc6bf8dca93"
+    },
+    {
+      "path": "X3/library.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "56a53c2ce7f3a7bf817655610c77705e536a8b001b2a5194f67cade6f3294671"
+    },
+    {
+      "path": "X3/library_before_CBZ.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "7a6a5bf2a42fa1fc74a6f2f93d68feece8b8b30e3931699ecb018db16be63ca2"
+    },
+    {
+      "path": "X3/library_before_TXT.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "810a8e69a1d79204f6d69528083b6727727acbdafe9c7875e1e41aeec025d8d1"
+    },
+    {
+      "path": "X3/library_before_XTC.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "4ecbd8182c636e93116fe9068bd57dc5a82e64b5f6902ffdeb744e5d35f41997"
+    },
+    {
+      "path": "X3/library_before_XTCH.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "ff0aa04144334574ec6c85c381a2147aabc0f345131c34cc7a0a87b987f140af"
+    },
+    {
+      "path": "X3/library_next.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "9c40bcdab544caadb812f6bdec20ead209bea54f36a96c0ee18ac58b1d581c05"
+    },
+    {
+      "path": "X3/library_previous.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "69b1731b8c640698bc75a5e1c6c760e1a68a8e1995fdee46c8d3790568ca8d68"
+    },
+    {
+      "path": "X3/library_selection_CBZ_0.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "7c8e978ebd1a415dc51877e58b994aed00e9b5036613a8fd9e69da08dcd18c9d"
+    },
+    {
+      "path": "X3/library_selection_CBZ_1.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "db9dbdfd59e644641c60617b531163b8c8d18ebbc8834d12e00e54c5bc27781e"
+    },
+    {
+      "path": "X3/library_selection_CBZ_2.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "0580832ed79c1eadfee160e351754fb3828f451a8b09123928efcf1bc7ee1153"
+    },
+    {
+      "path": "X3/library_selection_EPUB_0.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "69b1731b8c640698bc75a5e1c6c760e1a68a8e1995fdee46c8d3790568ca8d68"
+    },
+    {
+      "path": "X3/library_selection_TXT_0.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "3c01843ed6cca3846c33b1a186df4ed01e5223a2b147fc8b7978770c944c1015"
+    },
+    {
+      "path": "X3/library_selection_TXT_1.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "96968ca32d1325655d79d3f1bde0732e59313a906c5de784da3535110bec2a69"
+    },
+    {
+      "path": "X3/library_selection_XTCH_0.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "311efbc4720d3790ef4682b3350ecdf7e0d991e3596c39f5c2b669111ac796c6"
+    },
+    {
+      "path": "X3/library_selection_XTCH_1.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "9884bdb9f2b357addd9928142f6b28ddcd6f4d29393dbdef8495d438cfa09805"
+    },
+    {
+      "path": "X3/library_selection_XTCH_2.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "a7bdb6bef23c9b6f34ac2f0513e6bf1d4490952f61e4c59e03a5c5ca14a8928a"
+    },
+    {
+      "path": "X3/library_selection_XTCH_3.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "10890c20884adedba3e168380398759599044e4df0b92cbb3eec00097fb33b8d"
+    },
+    {
+      "path": "X3/library_selection_XTCH_4.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "083be5c6add948a1a0cb7d5184ef816fb00e810d66f47cb0da3db073efa8cbf5"
+    },
+    {
+      "path": "X3/library_selection_XTC_0.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "fefe6f4a95f4440a1cb73367de2122fe750070925cbbd7c0f3e784f8f5476f26"
+    },
+    {
+      "path": "X3/library_selection_XTC_1.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "bc8ee7cf1be90bf8e11fc86dc4a388ed322bad34eef951b7501442dcaf32e831"
+    },
+    {
+      "path": "X3/library_selection_XTC_2.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "dd4d2b5131fedbd7e52cd505e09384b73e3b5c3cc918dbe4c35d539521eb9540"
+    },
+    {
+      "path": "X3/library_selection_XTC_3.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "9e8a23344cf4acc79ec14ca46d36864bcc9413fed6badc2960c5a4a2aae29204"
+    },
+    {
+      "path": "X3/reader_CBZ_page1.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "13ddef339531e14d45de7ed7821b7f226d6ab06de43032d2d8588dd17e55ab78"
+    },
+    {
+      "path": "X3/reader_CBZ_page2.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "92c0f6c62ce435b36e3ad224bde2e7c22187a16e9554964d65518be26b667241"
+    },
+    {
+      "path": "X3/reader_CBZ_page_back.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "b9b32aaf37ba999248d8a72991b457c08ec0f7874574472e9e5945fee9b20adc"
+    },
+    {
+      "path": "X3/reader_EPUB_after_drawer.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "5fd64042f6fceb66b424f52f4dd7d8a00188457917e257ee6f422d323cbb3ee6"
+    },
+    {
+      "path": "X3/reader_EPUB_bottom_status_off.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "cf388d1516a04971be81161a220fc12f683f8dedf5c21cce02eda39a81b1b4e0"
+    },
+    {
+      "path": "X3/reader_EPUB_bottom_status_on.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "d924d3f0fdafda15b2ab8493d47724d0a64636431d344443dd222aebbc94589c"
+    },
+    {
+      "path": "X3/reader_EPUB_dark_mode_off.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "d95c77a66d5c14f711944bf409720437abef0c1dc602d79931cdde273bf31436"
+    },
+    {
+      "path": "X3/reader_EPUB_dark_mode_on.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "4ebc6e4318386d698e4bd344a1c883d5e006572740f20787d4ee653789b92472"
+    },
+    {
+      "path": "X3/reader_EPUB_drawer_open.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "77e5a8016b772fdebefeee900b18b298d7ada4f3e13dacac3c594c2bb30f7271"
+    },
+    {
+      "path": "X3/reader_EPUB_font_size_changed.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "c140547990e0c850646f4d71f3e2dbf87fb7d22b5f50e1e6b185c58c22164878"
+    },
+    {
+      "path": "X3/reader_EPUB_font_size_restored.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "f87f2ab298fb766b7d6af4139b6acb8b501993875440ee71bca82938219aa9df"
+    },
+    {
+      "path": "X3/reader_EPUB_page1.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "526881c903b9ec09bee98fe1013b110c514ac03367480f3973836e080f172f57"
+    },
+    {
+      "path": "X3/reader_EPUB_page2.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "eedf2ffdb6b791935db4d1313760144e219b8f5a6aa31ade9df92a985f030f31"
+    },
+    {
+      "path": "X3/reader_EPUB_page_back.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "e8cafecb746f3819edf42550e4f126e71f2576c780dd273f8c617eda1ad76e50"
+    },
+    {
+      "path": "X3/reader_EPUB_top_status_off.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "e83e95c1b63a97ede7a65adbe5407ab8a029b5a1ef3d21936a6fabe58e64077d"
+    },
+    {
+      "path": "X3/reader_EPUB_top_status_on.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "b42fcba0d68c00734b6b556fc73d483db3addebda707ca7e94a461730c86f3e8"
+    },
+    {
+      "path": "X3/reader_EPUB_x3_tilt_back.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "aa16f0635bdfa1a26621c6d98bbc651bf954727fdb7af44c220619bad5bbd075"
+    },
+    {
+      "path": "X3/reader_EPUB_x3_tilt_forward.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "4e8e37e58ccd8a3c10470eaad06b981630b9ce8f3fe9772fc1083701b65f7bb7"
+    },
+    {
+      "path": "X3/reader_TXT_page1.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "9ac6e405d67cb063aab7e61f42278e833098c80644f7fc1d2dcfaa740df1c1fa"
+    },
+    {
+      "path": "X3/reader_TXT_page2.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "4d788fdeafea2a464109e31ecf2278325091d436d20304aad15030b34a68c024"
+    },
+    {
+      "path": "X3/reader_TXT_page_back.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "d05ed4cbcf634a5ec0d29293b325acb1c7278fe60f22f75c4dbf3879f83713f1"
+    },
+    {
+      "path": "X3/reader_XTCH_page1.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "2e826d5cba5fd58438d87b87e9431ebb57f4307f00345c1dfc7687dc3933ecbe"
+    },
+    {
+      "path": "X3/reader_XTCH_page2.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "80323609cbf797f460169e6e2f0ac00d6fbb7100752a434bfc40a469f59584f8"
+    },
+    {
+      "path": "X3/reader_XTCH_page_back.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "2329cfb979bf8932fcf708a69dce31362614291c0849cbc686516ac8ba153f87"
+    },
+    {
+      "path": "X3/reader_XTC_page1.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "79af87eab6c81a74757e8b6d3875d7785a7db058e403c4d75e93f2a6bdd6eb3f"
+    },
+    {
+      "path": "X3/reader_XTC_page2.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "804305420b1c5d62d1bbfe8bdb505edf27db987bfe5bc2f73c27662b74205af3"
+    },
+    {
+      "path": "X3/reader_XTC_page_back.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "c986c12541929815160fbbab5c28b477914ce8915cd5ee024ca8b0861148aa47"
+    },
+    {
+      "path": "X3/settings.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "4ad05525faf68ab1ff5f73969ca421cab0bd975d878f9d958e0b6e8255752876"
+    },
+    {
+      "path": "X3/settings_reader_section.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "ec1123ddbfb27ccb2ba6616654a301812ed80008a6b007afa90fa715a4362a90"
+    },
+    {
+      "path": "X3/settings_reader_tab.png",
+      "width": 528,
+      "height": 792,
+      "sha256": "c93b6f2afa958bddb7061cad3afd69d87d4005972231f4a7e25a21ca8a24f4d8"
+    },
+    {
+      "path": "X4/home.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "68aefb706fdef3e70df9059940327f37a3cff8d0a870091bc15a9d55bd712863"
+    },
+    {
+      "path": "X4/home_after_CBZ.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "77acf23305346096244d9a8e11a488fe5f91d0683e6d1f8a7c0a7f046118d4fb"
+    },
+    {
+      "path": "X4/home_after_EPUB.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "1b30ba267c398f9b363e8a2818ed29189f34541451c6d3852d6101f2ac8084fd"
+    },
+    {
+      "path": "X4/home_after_TXT.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "0476fba936428ff1fe8ac733feaa78359079d3c05058f459b4cdc0594a470df9"
+    },
+    {
+      "path": "X4/home_after_XTC.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "f37836483475587bfc8bd59a01c716b23b34722965a232971b43ecab4a1c9610"
+    },
+    {
+      "path": "X4/home_after_XTCH.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "9d747dbe0da48d1dbdd4ed2e7e591c50568abcee839775fc7a958695ff001fed"
+    },
+    {
+      "path": "X4/home_bookish_shelf.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "1b30ba267c398f9b363e8a2818ed29189f34541451c6d3852d6101f2ac8084fd"
+    },
+    {
+      "path": "X4/library.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "a5cd0b5ca4906c1873713514a974c763dc64501275069918a6a6450d273ef53c"
+    },
+    {
+      "path": "X4/library_before_CBZ.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "2bed5d93974f0b98a23972b3ef71754e2bf6a77c80a3b2cf41745a1d382ef8e8"
+    },
+    {
+      "path": "X4/library_before_TXT.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "fd7315121e276456d34148bf05846c9032995893fe35043a8614861afcfbad73"
+    },
+    {
+      "path": "X4/library_before_XTC.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "210d2e9a925ae83383d598d3fd74361b8d24613055fd938430598a5e49a893f0"
+    },
+    {
+      "path": "X4/library_before_XTCH.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "08b45f4325199eef617c72d358b1eeb47ee293fae77cde4ade501848cddee1e0"
+    },
+    {
+      "path": "X4/library_next.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "27b7fd2507ac1972ee92d40c1a4d51bfdc763f2df6304c4826c7017c277d851d"
+    },
+    {
+      "path": "X4/library_previous.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "33144f49d6dc535aef35014269457b5fe39353cf0a035f75519af4397bc0d1fd"
+    },
+    {
+      "path": "X4/library_selection_CBZ_0.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "c4f5267e91d18701a5decd473063aa2f5ee67e0b7e302861e222a94994bc4b3c"
+    },
+    {
+      "path": "X4/library_selection_CBZ_1.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "66281cf7198a33f5ef403b97435ea569d8a7a865054a421fd07bf00be521cedf"
+    },
+    {
+      "path": "X4/library_selection_CBZ_2.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "9764cbca14e01df7a90f10d2bebb8f684d952cb2481a4bdc598fbbe672a4ea72"
+    },
+    {
+      "path": "X4/library_selection_EPUB_0.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "33144f49d6dc535aef35014269457b5fe39353cf0a035f75519af4397bc0d1fd"
+    },
+    {
+      "path": "X4/library_selection_TXT_0.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "fd7315121e276456d34148bf05846c9032995893fe35043a8614861afcfbad73"
+    },
+    {
+      "path": "X4/library_selection_TXT_1.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "4fb8c85e9209dcca53e6b18c77bb8fc51aee6fe2c333a91dd9aa2130c7976ca4"
+    },
+    {
+      "path": "X4/library_selection_XTCH_0.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "c9319045f9abf73497b163dc0bea50a2006341306409209a15b3cf5780c94f2a"
+    },
+    {
+      "path": "X4/library_selection_XTCH_1.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "11e48496cf9c64f9066102ae0495ce8c0f679f77787f5de847e1a395030f9e5e"
+    },
+    {
+      "path": "X4/library_selection_XTCH_2.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "4ab0cb167291d77a6edee13c61138450224b5358ba859e91927870000b6196ee"
+    },
+    {
+      "path": "X4/library_selection_XTCH_3.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "e98a7ebf0335da98704ae9a1d964c2328b25cbc1459dd5afde4d2d00efb6492a"
+    },
+    {
+      "path": "X4/library_selection_XTCH_4.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "528879a6e1f90bfd42dad496029c06d2f3874764c2e9ed09534429ef733a5c9a"
+    },
+    {
+      "path": "X4/library_selection_XTC_0.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "64d7908fa7d89bc89124ea29a1128cf256cca7f88c3a63a0abc135210a944099"
+    },
+    {
+      "path": "X4/library_selection_XTC_1.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "3f8294ca947b388725a27f949d6445366666dc99b59590290996833602a85fde"
+    },
+    {
+      "path": "X4/library_selection_XTC_2.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "194eb817a2b150eb51609bc45690bde5dc7be2d1a5515bf3703a7e2c1f65c6c2"
+    },
+    {
+      "path": "X4/library_selection_XTC_3.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "1301e9ab827acb29c46b39410414b324427c4a154ac3799d39c63adc152bae69"
+    },
+    {
+      "path": "X4/reader_CBZ_page1.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "6744307386f4bb0e32f4433ce2a9ea1ab811c233d2e50046341cde9419ef81a7"
+    },
+    {
+      "path": "X4/reader_CBZ_page2.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "0d5b42a36bffd917e4c2d4de1ca43bf1f58d98b5f4dd0aaa64a2341bd6baea4e"
+    },
+    {
+      "path": "X4/reader_CBZ_page_back.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "deaf0a17ba1b83f60cf8dfbc198327b5601b65843dc77a684724ca7287f3450b"
+    },
+    {
+      "path": "X4/reader_EPUB_after_drawer.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "90701537d6c04fd138629d0a4828d4cf84ba099b9e3611e348b12da0f720575d"
+    },
+    {
+      "path": "X4/reader_EPUB_bottom_status_off.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "c1c62f54f78b1474831cd95c3fd4485229c45dd9ccdd00cdddb88928fc64bde0"
+    },
+    {
+      "path": "X4/reader_EPUB_bottom_status_on.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "e5f16695fb26ec278c0ba880b8e6c0fac38e57c0a5839e1145b0c18dc9893bf2"
+    },
+    {
+      "path": "X4/reader_EPUB_dark_mode_off.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "cfebf9650a0dca6f165024e257dc5eeb9bb3188906fb75c74c23a7eb2ac53309"
+    },
+    {
+      "path": "X4/reader_EPUB_dark_mode_on.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "a5c8c646a115bfb2750b4566c1e1bf53d5e8756c3ee4329edcbcc774f81a10a9"
+    },
+    {
+      "path": "X4/reader_EPUB_drawer_open.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "241583b9f34b10cd37edb3c2b91e5b09dac26ce973cd07bde097fbf130af4f5c"
+    },
+    {
+      "path": "X4/reader_EPUB_font_size_changed.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "7d564b13c166ef47079ccdb78f0ad9df99e59583e724fc09d8e65d2d64a9d3ae"
+    },
+    {
+      "path": "X4/reader_EPUB_font_size_restored.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "53226df7446b1a6439179cb38ad41c8543aaae63459c05d783b3dafdf541129d"
+    },
+    {
+      "path": "X4/reader_EPUB_page1.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "cb9cbe34ad9ec4ff24d597b97d3137cf083290a3608b72a5d833b6b936042ddc"
+    },
+    {
+      "path": "X4/reader_EPUB_page2.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "dba4dd0d3fb1295d42aead781a4a69d6e49d040899378fd50b3ae9de2225f0fc"
+    },
+    {
+      "path": "X4/reader_EPUB_page_back.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "21fff83a08f3206e0071330e3a6d5d4a366734955827df5a95f7986f46487fde"
+    },
+    {
+      "path": "X4/reader_EPUB_top_status_off.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "8fa0f676e5ee572c40e3c2f153122c57fb26a2fa6eba3e709f9a4902e9961078"
+    },
+    {
+      "path": "X4/reader_EPUB_top_status_on.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "5c62acb111d2bebed9f57e4d57badfbb5989af98821d2e77ef05db490f52917d"
+    },
+    {
+      "path": "X4/reader_TXT_page1.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "70f2144bfbafb978e0c124268830de2a3ad8c096e6a2b85046240af12b2c8a89"
+    },
+    {
+      "path": "X4/reader_TXT_page2.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "39f42564b25c1338731a687ef55485714c436ac2aa7f806ba637adeef599775c"
+    },
+    {
+      "path": "X4/reader_TXT_page_back.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "4ff23bad9a6055c6a37bc1a182c1f3414a224b1cd6883ac591ae1ac884a73d52"
+    },
+    {
+      "path": "X4/reader_XTCH_page1.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "804656116b2db48ff2edfe06b676bc4ab4f6941c03fc0ecaa0bf9721dee1a25d"
+    },
+    {
+      "path": "X4/reader_XTCH_page2.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "fb5dbed5b99e5992643454f6a86a0b25f304c09b65f2061e45ed8234624e3d62"
+    },
+    {
+      "path": "X4/reader_XTCH_page_back.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "025d0aac3f6a1f97bb8a5b137dce60fcb4c5186224ac9701db61442b8a6be495"
+    },
+    {
+      "path": "X4/reader_XTC_page1.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "6b3094ada6380d23838f85a1e25bd6b203623f6e2738ca2836cbf3534205e950"
+    },
+    {
+      "path": "X4/reader_XTC_page2.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "4fadfc17d97020abea4a716305f988908e0bab740f8b7894f590cc5cbefbccc6"
+    },
+    {
+      "path": "X4/reader_XTC_page_back.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "70b7efc65e4db6c1cad5be8342296be1ff9a91181404430780545e2bea9fa869"
+    },
+    {
+      "path": "X4/settings.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "e9552537196d10ce710da1dcbb3bf967d608461f4837d054f8faacadf138bbaf"
+    },
+    {
+      "path": "X4/settings_reader_section.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "46b0a0e46afd7a6b90a58f721294ec0418fa60c190490d89584cb94042c0a659"
+    },
+    {
+      "path": "X4/settings_reader_tab.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "6a71e6a1c0289d4ebc9fe0a76ddc08f950b5b420008f12c9f461c2f03ac54176"
+    }
+  ]
+}
