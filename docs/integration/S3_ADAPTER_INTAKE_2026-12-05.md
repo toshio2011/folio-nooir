@@ -20,7 +20,7 @@ The following shared files at S3 firmware source `433440dc` are byte-identical t
 
 ## Storage shim already present on unified integration
 
-Unified integration commit `33840b4` adds `lib/hal/HalStorage.cpp` checked-read compatibility (`readFileChecked`) and removes one obsolete PlatformIO platform version define to match the S3 storage API. Review this shim against the pinned S3 `HalStorage` implementation and SDK API at the current integration head. Preserve bounded reads, error return behavior and the checked-read host tests. Do not copy the S3 diagnostics-heavy `HalStorage.cpp` wholesale or overwrite newer master work.
+Unified integration commit `33840b4` adds `lib/hal/HalStorage.cpp` checked-read compatibility (`readFileChecked`) and removes one obsolete PlatformIO platform version define to match the S3 storage API. The later shared-source commit `6ec8bd3` fixes two per-book persistence cases and adds production-backed host fixtures: omitted optional `sdFontFamilyName` inherits the global value, and explicit publisher-family ID `0` survives save/cold reload. These are currently missing from the S3 `ReaderPersonalizationStore`; the exact four-profile host/firmware run `47499416095` is pending. Review and consume the master-owned changes only after that exact-source gate passes. Review the storage shim against the pinned S3 `HalStorage` implementation and SDK API at the current integration head. Preserve bounded reads, error return behavior and the checked-read host tests. Do not copy the S3 diagnostics-heavy `HalStorage.cpp` wholesale or overwrite newer master work.
 
 ## Do not intake from historical commits wholesale
 
@@ -28,7 +28,7 @@ S3 commits `f8678f7d` and `49324555` each include substantial shared parser/cata
 
 ## Review sequence and gates
 
-1. Confirm current master contract API for chooser callback, CSS face weight/style request and generic script fallback through PR #5; retain stable `FamilyId` as the per-book key.
+1. Track master code `6ec8bd3` validation run `47499416095`. If it passes, consume its narrowly tested `ReaderPersonalizationStore` behavior and production-backed cases. Confirm the chooser callback, CSS face weight/style request and generic script fallback contract through PR #5; retain stable `FamilyId` as the per-book key.
 2. Intake the bounded renderer/source and staging pieces against that API; keep the master `readFileChecked` shim and S3 ownership/error semantics intact.
 3. Run focused host tests, complete CTest, exact-source Pro/Classic firmware builds, Classic SDL2 and Pro firmware QEMU on the candidate integration commit. Keep each result tied to BIN/ELF/MAP hashes and SDK pins.
 4. Measure profile flash, static RAM, runtime internal heap/largest block, PSRAM, cache saturation/eviction and reader lifecycle. Do not enlarge partitions or lower safety budgets without reviewed evidence.
