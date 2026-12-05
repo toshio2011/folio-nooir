@@ -1,6 +1,7 @@
-"""Fill the small current-network API gaps in the native simulator HAL."""
+"""Fill small application API gaps in the native simulator HAL."""
 
 from pathlib import Path
+import re
 
 Import("env")  # noqa: F821 -- provided by PlatformIO
 
@@ -13,7 +14,12 @@ def add_after(text, anchor, addition, description):
     return text.replace(anchor, anchor + addition, 1)
 
 
-if str(env.get("PIOENV") or "") in ("simulator_x4", "simulator_x3"):
+if str(env.get("PIOENV") or "") in (
+    "simulator_x4",
+    "simulator_x3",
+    "simulator_x4pro_touch",
+    "simulator_picco_touch",
+):
     project_dir = Path(env.subst("$PROJECT_DIR"))
     simulator_dir = project_dir / ".pio" / "libdeps" / str(env.get("PIOENV")) / "simulator" / "src"
     client_header = simulator_dir / "NetworkClient.h"
@@ -21,8 +27,9 @@ if str(env.get("PIOENV") or "") in ("simulator_x4", "simulator_x3"):
     server_header = simulator_dir / "WebServer.h"
     wifi_header = simulator_dir / "WiFi.h"
     serial_header = simulator_dir / "HardwareSerial.h"
+    gpio_header = simulator_dir / "HalGPIO.h"
     stubs_source = simulator_dir / "firmware_link_stubs.cpp"
-    paths = (client_header, client_source, server_header, wifi_header, serial_header, stubs_source)
+    paths = (client_header, client_source, server_header, wifi_header, serial_header, gpio_header, stubs_source)
 
     if not all(path.is_file() for path in paths):
         print("Simulator network compatibility: simulator dependency not installed yet")
@@ -32,6 +39,7 @@ if str(env.get("PIOENV") or "") in ("simulator_x4", "simulator_x3"):
         server_h = server_header.read_text(encoding="utf-8")
         wifi_h = wifi_header.read_text(encoding="utf-8")
         serial_h = serial_header.read_text(encoding="utf-8")
+        gpio_h = gpio_header.read_text(encoding="utf-8")
         stubs_cpp = stubs_source.read_text(encoding="utf-8")
 
         client_h = add_after(
@@ -48,12 +56,22 @@ if str(env.get("PIOENV") or "") in ("simulator_x4", "simulator_x3"):
             "  int fd() const;\n",
             "NetworkClient::connected",
         )
-        client_cpp = add_after(
-            client_cpp,
-            "uint8_t NetworkClient::connected() { return (impl_ && impl_->fd >= 0) ? 1 : 0; }\n",
-            "\nint NetworkClient::fd() const { return impl_ ? impl_->fd : -1; }\n",
-            "NetworkClient::connected definition",
-        )
+        if "int NetworkClient::fd() const" not in client_cpp:
+            connected_definition = re.search(
+                r"(?m)^uint8_t NetworkClient::connected\(\)\s*\{[^\n]*\}", client_cpp
+            )
+            if not connected_definition:
+                connected_definition = re.search(
+                    r"(?m)^uint8_t NetworkClient::connected\(\)\s*\{.*?^\}", client_cpp, re.DOTALL
+                )
+            if not connected_definition:
+                raise RuntimeError("Simulator network compatibility: NetworkClient::connected definition missing")
+            fd_definition = (
+                "\nint NetworkClient::fd() const {\n"
+                "  return impl_ && simSocketValid(impl_->fd) ? impl_->fd : -1;\n"
+                "}\n"
+            )
+            client_cpp = client_cpp[:connected_definition.end()] + fd_definition + client_cpp[connected_definition.end():]
         server_h = add_after(
             server_h,
             "  NetworkClient client();\n",
@@ -95,9 +113,21 @@ if str(env.get("PIOENV") or "") in ("simulator_x4", "simulator_x3"):
             "    (void)eventId;\n"
             "  }\n"
         )
-        if "void onEvent(Callback callback" not in wifi_h:
+        if not re.search(r"\bvoid\s+onEvent\s*\(", wifi_h):
             insert_at = public_index + len("public:\n")
             wifi_h = wifi_h[:insert_at] + event_method + wifi_h[insert_at:]
+
+        if "verifyPowerButtonWakeup(uint16_t requiredDurationMs, bool shortPressAllowed)" not in gpio_h:
+            gpio_h = add_after(
+                gpio_h,
+                "  bool verifyPowerButtonWakeup();\n",
+                "  bool verifyPowerButtonWakeup(uint16_t requiredDurationMs, bool shortPressAllowed) {\n"
+                "    (void)requiredDurationMs;\n"
+                "    (void)shortPressAllowed;\n"
+                "    return verifyPowerButtonWakeup();\n"
+                "  }\n",
+                "HalGPIO power-button verification overload",
+            )
 
         serial_h = add_after(
             serial_h,
@@ -118,6 +148,33 @@ if str(env.get("PIOENV") or "") in ("simulator_x4", "simulator_x3"):
             "HardwareSerial boolean conversion",
         )
 
+        # The pinned simulator link stub also contains optional LCP symbols,
+        # but the C3 SDK profile can lack both headers. Keep those definitions
+        # when the profile provides them and leave the generic protected-book
+        # fallback below available in either case.
+        if "NOOIR_SIM_HAS_LCP_LICENSE" not in stubs_cpp:
+            lcp_headers = "#include <Crypto.h>\n#include <LcpLicense.h>\n"
+            namespace_start = "namespace freeink::content {\n"
+            namespace_end = "}  // namespace freeink::content\n"
+            if (
+                lcp_headers not in stubs_cpp
+                or namespace_start not in stubs_cpp
+                or namespace_end not in stubs_cpp
+            ):
+                raise RuntimeError("Simulator LCP link-stub anchors missing")
+            guarded_headers = (
+                "#if defined(__has_include) && __has_include(<Crypto.h>) && __has_include(<LcpLicense.h>)\n"
+                "#define NOOIR_SIM_HAS_LCP_LICENSE\n"
+                "#include <Crypto.h>\n"
+                "#include <LcpLicense.h>\n"
+                "#endif\n"
+            )
+            stubs_cpp = stubs_cpp.replace(lcp_headers, guarded_headers, 1)
+            stubs_cpp = stubs_cpp.replace(
+                namespace_start, "#ifdef NOOIR_SIM_HAS_LCP_LICENSE\n" + namespace_start, 1
+            )
+            stubs_cpp = stubs_cpp.replace(namespace_end, namespace_end + "#endif\n", 1)
+
         serial_stub_start = "// ---------------------------------------------------------------------------\n// MySerialImpl\n"
         serial_stub_end = "// ---------------------------------------------------------------------------\n// uzlib checksum stubs\n"
         if serial_stub_start in stubs_cpp:
@@ -132,5 +189,6 @@ if str(env.get("PIOENV") or "") in ("simulator_x4", "simulator_x3"):
         server_header.write_text(server_h, encoding="utf-8", newline="")
         wifi_header.write_text(wifi_h, encoding="utf-8", newline="")
         serial_header.write_text(serial_h, encoding="utf-8", newline="")
+        gpio_header.write_text(gpio_h, encoding="utf-8", newline="")
         stubs_source.write_text(stubs_cpp, encoding="utf-8", newline="")
-        print("Patched simulator Wi-Fi, TCP, chunked-response, and serial APIs")
+        print("Patched simulator Wi-Fi, GPIO, LCP, TCP, chunked-response, and serial APIs")

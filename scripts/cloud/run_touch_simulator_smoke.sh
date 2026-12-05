@@ -1,0 +1,174 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
+PROFILE="${1:-}"
+OUTPUT_DIR="${2:-}"
+case "$PROFILE" in
+  simulator_x4pro_touch|simulator_picco_touch) ;;
+  *) echo "usage: run_touch_simulator_smoke.sh simulator_x4pro_touch|simulator_picco_touch OUTPUT_DIR" >&2; exit 2 ;;
+esac
+if [[ -z "$OUTPUT_DIR" ]]; then
+  echo "An isolated output directory is required." >&2
+  exit 2
+fi
+for tool in convert identify compare tesseract; do
+  if ! command -v "$tool" >/dev/null 2>&1; then
+    echo "Missing touch simulator smoke tool: $tool" >&2
+    exit 2
+  fi
+done
+
+PROGRAM="${NOOIR_SIMULATOR_PROGRAM:-$ROOT/.pio/build/$PROFILE/program}"
+UI_SCALE="${NOOIR_SIM_UI_SCALE:-100}"
+if [[ ! "$UI_SCALE" =~ ^(80|90|100|110|120)$ ]]; then
+  echo "NOOIR_SIM_UI_SCALE must be one of 80, 90, 100, 110, or 120." >&2
+  exit 2
+fi
+if [[ ! -x "$PROGRAM" ]]; then
+  echo "Simulator binary not found: $PROGRAM" >&2
+  exit 2
+fi
+mkdir -p "$OUTPUT_DIR"
+if [[ -n "$(find "$OUTPUT_DIR" -mindepth 1 -maxdepth 1 -print -quit)" ]]; then
+  echo "Refusing to overwrite touch simulator output: $OUTPUT_DIR" >&2
+  exit 2
+fi
+
+ASSERTIONS="$OUTPUT_DIR/assertions.txt"
+printf 'profile=%s\ninput=simulator-scripted-capacitive-touch\n' "$PROFILE" > "$ASSERTIONS"
+
+write_settings() {
+  local state_dir="$1"
+  mkdir -p "$state_dir"
+  printf '{"fontFamily":0,"fontSize":1,"uiScalePercent":%s,"sleepScreen":0,"sleepTimeoutMinutes":10,"orientation":0,"fadingFix":0,"sideButtonLayout":0,"longPressMenuFunction":5,"uiTheme":4,"recentBookLayout":4,"finishedBookLayout":4,"spineDecorationStyle":3,"readerDarkMode":0,"readerStatusBarTop":0,"readerStatusBarBottom":1,"touchReaderControls":1,"readerSwipeDownFrontlight":1,"readerSwipeUpMenu":1}\n' \
+    "$UI_SCALE" \
+    > "$state_dir/settings.json"
+}
+
+run_simulator_script() {
+  local sd_books="$1" input_script="$2" log_path="$3"
+  CROSSPOINT_SIM_SD="$sd_books" CROSSPOINT_SIM_SCREEN_TEXT=1 CROSSPOINT_SIM_INPUT_SCRIPT="$input_script" \
+    "$PROGRAM" >"$log_path" 2>&1
+}
+
+for count in 1 5 10 20; do
+  count_dir="$OUTPUT_DIR/bookish-$count"
+  fixture_root="$count_dir/virtual-sd"
+  mkdir -p "$count_dir" "$fixture_root"
+  "${PYTHON:-python}" "$ROOT/scripts/cloud/create_simulator_fixtures.py" "$fixture_root" \
+    >"$count_dir/fixture.log" 2>&1
+  "${PYTHON:-python}" "$ROOT/scripts/cloud/seed_bookish_simulator.py" "$fixture_root/books" --count "$count" \
+    >>"$count_dir/fixture.log" 2>&1
+  write_settings "$fixture_root/books/.crosspoint"
+  fixture_count="$("${PYTHON:-python}" -c 'import json,sys; print(len(json.load(open(sys.argv[1], encoding="utf-8"))["books"]))' \
+    "$fixture_root/books/.crosspoint/recent.json")"
+  if [[ "$fixture_count" != "$count" ]]; then
+    echo "Expected $count seeded Bookish identities, found $fixture_count." >&2
+    exit 1
+  fi
+  shot="$count_dir/bookish-$count.bmp"
+  input_script="0:WAIT:Entering activity: RecentBooks;100:SHOT:$shot;500:QUIT"
+  run_simulator_script "$fixture_root/books" "$input_script" "$count_dir/simulator.log"
+  test -s "$shot"
+  convert "$shot" "$count_dir/bookish-$count.png"
+  identify "$count_dir/bookish-$count.png" >> "$OUTPUT_DIR/screenshot-dimensions.txt"
+  if [[ "$(identify -format '%wx%h' "$count_dir/bookish-$count.png")" != '480x800' ]]; then
+    echo "Unexpected logical simulator screenshot geometry for $count books." >&2
+    exit 1
+  fi
+  tesseract "$count_dir/bookish-$count.png" "$count_dir/bookish-$count" --psm 6 2>/dev/null
+  printf 'PASS Bookish shelf screenshot generated at 480x800 with %s seeded identities\n' "$count" >> "$ASSERTIONS"
+done
+
+# A 20-book fixture exercises paginated shelf swipes, touch selection and
+# long-press context actions, then the Reader's shared frontlight/menu gestures.
+TOUR_DIR="$OUTPUT_DIR/touch-tour"
+FIXTURE_ROOT="$TOUR_DIR/virtual-sd"
+mkdir -p "$TOUR_DIR" "$FIXTURE_ROOT"
+"${PYTHON:-python}" "$ROOT/scripts/cloud/create_simulator_fixtures.py" "$FIXTURE_ROOT" \
+  >"$TOUR_DIR/fixture.log" 2>&1
+"${PYTHON:-python}" "$ROOT/scripts/cloud/seed_bookish_simulator.py" "$FIXTURE_ROOT/books" --count 20 \
+  >>"$TOUR_DIR/fixture.log" 2>&1
+write_settings "$FIXTURE_ROOT/books/.crosspoint"
+
+input_script="0:WAIT:Entering activity: RecentBooks;100:SHOT:$TOUR_DIR/home-touch.bmp;300:SWIPE:240,650,240,240,250;700:SHOT:$TOUR_DIR/home-page2-touch.bmp;1000:TAP:80,35;1100:WAIT:Entering activity: FolioLibrary;100:SHOT:$TOUR_DIR/library-touch.bmp;350:TAP:210,550,800;1200:SHOT:$TOUR_DIR/library-long-press.bmp;1450:BACK;1700:TAP:210,550;1800:WAIT:Entering activity: EpubReader;1200:SHOT:$TOUR_DIR/reader-page1-touch.bmp;1450:TAP:390,420;2600:SHOT:$TOUR_DIR/reader-page2-touch.bmp;2900:SWIPE:240,300,240,500,250;3100:WAIT:Entering activity: FrontlightPanel;200:SHOT:$TOUR_DIR/frontlight-panel-touch.bmp;400:BACK;650:SWIPE:240,520,240,300,250;850:SHOT:$TOUR_DIR/reader-menu-touch.bmp;1050:SWIPE:240,670,240,340,250;1400:SHOT:$TOUR_DIR/reader-menu-scroll-touch.bmp;1550:TAP:240,485;1750:SHOT:$TOUR_DIR/reader-menu-display-touch.bmp;1950:TAP:430,635;2150:SHOT:$TOUR_DIR/reader-menu-dark-touch.bmp;2450:QUIT"
+run_simulator_script "$FIXTURE_ROOT/books" "$input_script" "$TOUR_DIR/simulator.log"
+
+for bmp in "$TOUR_DIR"/*.bmp; do
+  [[ -e "$bmp" ]] || continue
+  png="${bmp%.bmp}.png"
+  convert "$bmp" "$png"
+  identify "$png" >> "$OUTPUT_DIR/screenshot-dimensions.txt"
+  tesseract "$png" "${png%.png}" --psm 6 2>/dev/null
+done
+
+assert_changed() {
+  local before="$1" after="$2" metric
+  metric="$(compare -metric AE "$TOUR_DIR/$before.png" "$TOUR_DIR/$after.png" null: 2>&1 || true)"
+  metric="${metric%% *}"
+  if [[ ! "$metric" =~ ^[0-9]+$ ]] || (( metric == 0 )); then
+    echo "Touch interaction did not change the simulator screen: $before -> $after ($metric pixels)." >&2
+    exit 1
+  fi
+  printf 'PASS touch screen changed: %s -> %s (%s pixels)\n' "$before" "$after" "$metric" >> "$ASSERTIONS"
+}
+
+assert_changed home-touch home-page2-touch
+assert_changed library-touch library-long-press
+assert_changed reader-page1-touch reader-page2-touch
+assert_changed reader-menu-touch reader-menu-scroll-touch
+assert_changed reader-menu-display-touch reader-menu-dark-touch
+
+assert_reader_drawer_surface() {
+  local image="$TOUR_DIR/$1.png" expected="$2" sample
+  sample="$(convert "$image" -crop "1x1+3+740" -format '%[fx:mean]' info:)"
+  if [[ "$expected" == "dark" ]]; then
+    if ! awk -v sample="$sample" 'BEGIN { exit !(sample < 0.12) }'; then
+      echo "Dark touch Reader sheet has a light patch at the blank margin ($sample)." >&2
+      exit 1
+    fi
+  elif ! awk -v sample="$sample" 'BEGIN { exit !(sample > 0.88) }'; then
+    echo "Light touch Reader sheet has an unexpected dark patch at the blank margin ($sample)." >&2
+    exit 1
+  fi
+  printf 'PASS Reader sheet %s polarity sample=%s\n' "$expected" "$sample" >> "$ASSERTIONS"
+}
+
+assert_reader_drawer_surface reader-menu-display-touch light
+assert_reader_drawer_surface reader-menu-dark-touch dark
+if ! grep -Fqi 'READER OPTIONS' "$TOUR_DIR/reader-menu-touch.txt" ||
+   ! grep -Fqi 'READER OPTIONS' "$TOUR_DIR/reader-menu-display-touch.txt"; then
+  echo "Touch Reader sheet title was not readable in both category states." >&2
+  exit 1
+fi
+for token in 'BOOK ACTIONS' 'Reader Font'; do
+  if ! grep -Fqi "$token" "$TOUR_DIR/library-long-press.txt" "$TOUR_DIR/reader-menu-touch.txt" 2>/dev/null; then
+    echo "Touch UI screenshot set did not show expected interaction label: $token" >&2
+    exit 1
+  fi
+done
+if ! grep -Fq 'Entering activity: FrontlightPanel' "$TOUR_DIR/simulator.log"; then
+  echo "Swipe-down did not open the shared frontlight panel." >&2
+  tail -n 80 "$TOUR_DIR/simulator.log" >&2
+  exit 1
+fi
+printf 'PASS X4 Pro/Picco touch navigation: shelf paging, Library tap/hold, Reader page tap, frontlight swipe, Reader menu swipe\n' \
+  >> "$ASSERTIONS"
+
+cat > "$OUTPUT_DIR/report.txt" <<EOF
+profile=$PROFILE
+native_touch_simulation=yes
+hardware_source=upstream BoardConfig touch-capability profile
+ui_scale_percent=$UI_SCALE
+screenshots_bookish_counts=1,5,10,20
+touch_tour=Home,Bookshelf,Library,long-press actions,Reader page,frontlight shortcut,Reader menu
+physical_acceptance=not performed
+assertions=$(grep -c '^PASS ' "$ASSERTIONS")
+EOF
+find "$OUTPUT_DIR" -type f -name '*.bmp' -delete
+(
+  cd "$OUTPUT_DIR"
+  find . -type f -name '*.png' -print0 | sort -z | xargs -0 sha256sum > screenshots.sha256
+  sha256sum --check screenshots.sha256 >/dev/null
+)

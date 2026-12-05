@@ -17,7 +17,12 @@ Import("env")  # noqa: F821 -- provided by PlatformIO
 
 
 simulator_profile = str(env.get("PIOENV") or "")
-if simulator_profile in ("simulator_x4", "simulator_x3"):
+if simulator_profile in (
+    "simulator_x4",
+    "simulator_x3",
+    "simulator_x4pro_touch",
+    "simulator_picco_touch",
+):
     project_dir = Path(env.subst("$PROJECT_DIR"))
     simulator_dir = project_dir / ".pio" / "libdeps" / simulator_profile / "simulator"
     tilt_path = simulator_dir / "src" / "HalTiltSensor.h"

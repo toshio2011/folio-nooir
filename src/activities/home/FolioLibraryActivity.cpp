@@ -2058,6 +2058,15 @@ void FolioLibraryActivity::loop() {
     return;
   }
 
+  int touchLongPressSelection = static_cast<int>(selectorIndex);
+  if (mappedInput.wasListItemLongPressed(touchLongPressSelection, static_cast<int>(files.size()),
+                                         static_cast<int>(selectorIndex), listTop, listHeight, false)) {
+    selectorIndex = static_cast<size_t>(touchLongPressSelection);
+    if ((selectorIndex / PAGE_SIZE) * PAGE_SIZE != previewPageStart) resetPreviews();
+    showBookActions();
+    return;
+  }
+
   int touchX = 0;
   int touchY = 0;
   if (mappedInput.wasScreenTouchDown(touchX, touchY)) {

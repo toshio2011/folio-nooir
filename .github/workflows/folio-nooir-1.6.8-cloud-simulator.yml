@@ -5,6 +5,7 @@ on:
     branches:
       - codex/folio-nooir-1.6.8-cloud-continuation-2026-12-02
       - codex/nooir-1.6.8-unified-integration
+      - codex/nooir-reader-drawer-visual-fix-2026-12-05
     paths:
       - '.github/workflows/folio-nooir-1.6.8-cloud-simulator.yml'
       - 'platformio.ini'
@@ -57,8 +58,8 @@ jobs:
             sdl2-config --version
             git -C freeink-sdk rev-parse HEAD
           } | tee "$RUNNER_TEMP/nooir-simulator-toolchain.log"
-      - name: Build X4 and X3 native simulator profiles
-        run: pio run -e simulator_x4 -e simulator_x3 -j 2
+      - name: Build X4, X3, X4 Pro, and Picco native simulator profiles
+        run: pio run -e simulator_x4 -e simulator_x3 -e simulator_x4pro_touch -e simulator_picco_touch -j 2
       - name: Record pinned simulator revision
         run: git -C .pio/libdeps/simulator_x4/simulator rev-parse HEAD | tee -a "$RUNNER_TEMP/nooir-simulator-toolchain.log"
       - name: Assert headless SDL2 navigation and reader formats
@@ -69,6 +70,13 @@ jobs:
           for profile in simulator_x4 simulator_x3; do
             xvfb-run -a -s '-screen 0 1600x1600x24' \
               bash scripts/cloud/run_native_simulator_smoke.sh "$profile" "$output/$profile"
+          done
+          for profile in simulator_x4pro_touch simulator_picco_touch; do
+            scale=80
+            if [[ "$profile" == simulator_picco_touch ]]; then scale=120; fi
+            xvfb-run -a -s '-screen 0 1600x1600x24' \
+              env NOOIR_SIM_UI_SCALE="$scale" \
+              bash scripts/cloud/run_touch_simulator_smoke.sh "$profile" "$output/$profile"
           done
           cp "$RUNNER_TEMP/nooir-simulator-toolchain.log" "$output/toolchain.log"
       - name: Preserve screenshots, logs, and host measurements
