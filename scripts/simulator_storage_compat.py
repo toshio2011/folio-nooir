@@ -1,6 +1,7 @@
 """Patch the downloaded native simulator storage HAL with the device checked-read API."""
 
 from pathlib import Path
+import re
 
 Import("env")  # noqa: F821 -- provided by PlatformIO
 
@@ -88,23 +89,22 @@ if str(env.get("PIOENV") or "") in (
         # The pinned simulator's openFileForWrite() used O_WRONLY, unlike the
         # production SdCardManager's O_RDWR handle, so its read-after-write
         # path failed with EBADF and surfaced as a truncated page record.
-        write_open_anchor = (
-            "bool HalStorage::openFileForWrite(const char *moduleName, const char *path,\n"
-            "                                  HalFile &file) {\n"
-            "  file = open(path, O_WRONLY | O_CREAT | O_TRUNC);\n"
-            "  return file.isOpen();\n"
-            "}"
+        # Accept both the older uncommented host body and current simulator
+        # revisions that document the already-correct O_RDWR behavior inline.
+        write_open = re.search(
+            r"bool HalStorage::openFileForWrite\(const char \*moduleName, const char \*path,"
+            r"\s*HalFile &file\)\s*\{.*?\n\}",
+            source,
+            re.DOTALL,
         )
-        write_open_compatible = (
-            "bool HalStorage::openFileForWrite(const char *moduleName, const char *path,\n"
-            "                                  HalFile &file) {\n"
-            "  file = open(path, O_RDWR | O_CREAT | O_TRUNC);\n"
-            "  return file.isOpen();\n"
-            "}"
-        )
-        if write_open_anchor in source:
-            source = source.replace(write_open_anchor, write_open_compatible, 1)
-        elif write_open_compatible not in source:
+        if not write_open:
+            raise RuntimeError("Simulator HalStorage.cpp changed: openFileForWrite body missing")
+        write_body = write_open.group(0)
+        if "O_WRONLY | O_CREAT | O_TRUNC" in write_body:
+            source = source[:write_open.start()] + write_body.replace(
+                "O_WRONLY | O_CREAT | O_TRUNC", "O_RDWR | O_CREAT | O_TRUNC", 1
+            ) + source[write_open.end():]
+        elif "O_RDWR | O_CREAT | O_TRUNC" not in write_body:
             raise RuntimeError("Simulator HalStorage.cpp changed: write mode anchor missing")
 
         if "HalStorage::readFileChecked(" not in source:
