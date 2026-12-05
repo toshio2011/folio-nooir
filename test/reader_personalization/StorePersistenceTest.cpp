@@ -1,15 +1,14 @@
-#include <gtest/gtest.h>
-
 #include <ArduinoJson.h>
-#include <cstring>
-#include <cstdio>
-#include <fstream>
-#include <sstream>
-#include <string>
-
 #include <CrossPointSettings.h>
 #include <HalStorage.h>
 #include <PersistableStore.h>
+#include <gtest/gtest.h>
+
+#include <cstdio>
+#include <cstring>
+#include <fstream>
+#include <sstream>
+#include <string>
 
 #include "src/ReaderPersonalizationStore.h"
 
