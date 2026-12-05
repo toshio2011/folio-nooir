@@ -104,14 +104,12 @@ def build_endurance_steps(family: str) -> list[str]:
         "repeat:32",
         "swipe:240,760,240,360:500",
         "wait-log:Exiting activity: EpubReader",
-        # The runner consumes the activity transition in the same console batch
-        # as Reader exit, so later assertions cannot inspect that batch. This
-        # single-book fixture is already selected when the shelf returns. Tap
-        # its visible center cover, not the edge of a background stack card,
-        # and require fresh Reader-entry/render logs.
+        # The selected recent-book cover is the same target used on first open.
+        # Tapping the detail text area did not reopen it in the 480x800 model.
+        # Require fresh Reader-entry and page-render logs after the cover tap.
         "expect-log:Entering activity: RecentBooks",
         "heap:reader-exit-{i}",
-        "touch:240,180:500", "wait-log:Entering activity: EpubReader",
+        "touch:120,330:500", "wait-log:Entering activity: EpubReader",
         f"expect-log:Loaded scalable family={family}",
         "wait-log:Page render", "heap:reader-enter-{i}",
         # Require a new completed Reader render after the input. wait-log is
