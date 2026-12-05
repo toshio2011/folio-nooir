@@ -186,12 +186,19 @@ assert_reader_drawer_visual() {
   sample_x="$((width / 2))"
   sample_y="$((height - 65))"
   panel_sample="$(convert "$image" -crop "1x1+${sample_x}+${sample_y}" -format '%[fx:mean]' info:)"
-  if ! awk -v sample="$panel_sample" 'BEGIN { exit !(sample < 0.12) }'; then
-    echo "Reader drawer surface is not consistently dark at $sample_x,$sample_y ($panel_sample)." >&2
+  local expected_polarity="light"
+  if [[ "$stage" == *"dark_mode_on"* ]]; then expected_polarity="dark"; fi
+  if [[ "$expected_polarity" == "dark" ]]; then
+    if ! awk -v sample="$panel_sample" 'BEGIN { exit !(sample < 0.12) }'; then
+      echo "Dark Reader drawer surface is not dark at $sample_x,$sample_y ($panel_sample)." >&2
+      exit 1
+    fi
+  elif ! awk -v sample="$panel_sample" 'BEGIN { exit !(sample > 0.88) }'; then
+    echo "Light Reader drawer surface is not light at $sample_x,$sample_y ($panel_sample)." >&2
     exit 1
   fi
   normalized="$(tr -cd '[:alnum:]' < "$text_file" | tr '[:lower:]' '[:upper:]')"
-  local expected_rows=(READEROPTIONS)
+  local expected_rows=()
   if [[ "$stage" == "reader_EPUB_drawer_open" ]]; then
     expected_rows+=(READERFONT FONTSIZE LINESPACING SCREENMARGIN)
   else
@@ -203,12 +210,16 @@ assert_reader_drawer_visual() {
       exit 1
     fi
   done
-  if [[ "$normalized" != *"ADJUST"* || ( "$normalized" != *"UPDOWN"* && "$normalized" != *"SWIPE"* ) ]]; then
+  if [[ "$normalized" != *"CHANGE"* || ( "$normalized" != *"UPDOWN"* && "$normalized" != *"SWIPE"* ) ]]; then
     echo "Reader drawer navigation hint is clipped or unreadable in $stage." >&2
     exit 1
   fi
-  printf 'PASS drawer visual: %s readable rows, fitted navigation, dark surface sample=%s\n' \
-    "$stage" "$panel_sample" >> "$ASSERTIONS"
+  if [[ "$normalized" != *"READEROPTIONS"* ]]; then
+    echo "Reader drawer title is not readable in $stage." >&2
+    exit 1
+  fi
+  printf 'PASS drawer visual: %s readable rows, fitted navigation, %s surface sample=%s\n' \
+    "$stage" "$expected_polarity" "$panel_sample" >> "$ASSERTIONS"
 }
 
 assert_ocr_text() {
@@ -317,7 +328,7 @@ exercise_epub_reader_controls() {
   capture reader_EPUB_font_size_restored
   assert_changed reader_EPUB_font_size_changed reader_EPUB_font_size_restored
 
-  for _ in 1 2 3 4 5 6 7; do press Down epub_drawer_select_next_control; done
+  for _ in 1 2 3 4 5 6 7 8; do press Down epub_drawer_select_next_control; done
   press Right epub_drawer_enable_dark_mode
   capture reader_EPUB_dark_mode_on
   assert_reader_drawer_visual reader_EPUB_dark_mode_on

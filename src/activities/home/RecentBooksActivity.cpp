@@ -638,27 +638,50 @@ void drawBookishPaperTop(const GfxRenderer& renderer,
   }
 }
 
+Color bookishColor(const SpineShelfPlanner::BookishTone tone) {
+  switch (tone) {
+    case SpineShelfPlanner::BookishTone::LightGray: return Color::LightGray;
+    case SpineShelfPlanner::BookishTone::DarkGray: return Color::DarkGray;
+    case SpineShelfPlanner::BookishTone::Black: return Color::Black;
+    case SpineShelfPlanner::BookishTone::White:
+    default: return Color::White;
+  }
+}
+
+bool bookishToneIsDark(const SpineShelfPlanner::BookishTone tone) {
+  return tone == SpineShelfPlanner::BookishTone::DarkGray || tone == SpineShelfPlanner::BookishTone::Black;
+}
+
 void drawBookishSpineDetails(const GfxRenderer& renderer, const SpineShelfPlanner::Rect& rect,
                              const SpineShelfPlanner::BookishSpineGeometry& geometry,
-                             const bool darkFill) {
+                             const SpineShelfPlanner::BookishPalette& palette) {
   if (!geometry.valid() || rect.width < 28 || rect.height < 48) return;
   const int right = rect.x + rect.width - 1;
   const int bottom = rect.y + rect.height - 1;
-  const bool ink = !darkFill;
+  const bool titleInk = !bookishToneIsDark(palette.titleFace);
   const int seamTop = geometry.paperTop.y + geometry.paperTop.height + 3;
   const int seamBottom = bottom - 7;
   // One light shoulder and one narrow hinge groove suggest a bound cover;
   // the right edge stays open so it does not become a stack of nested boxes.
-  drawSpineVerticalRule(renderer, rect.x + 2, seamTop, seamBottom, !ink);
-  drawSpineVerticalRule(renderer, rect.x + 4, seamTop + 1, seamBottom - 1, ink);
+  renderer.fillRectDither(rect.x + 2, seamTop, 2, std::max(1, seamBottom - seamTop + 1),
+                          bookishColor(palette.highlight));
+  renderer.fillRectDither(rect.x + 4, seamTop + 1, 1, std::max(1, seamBottom - seamTop - 1),
+                          bookishColor(palette.interior));
+
+  // A contrasting title panel adds a second stable gray level and keeps the
+  // rotated title legible on both light and dark reader polarity.
+  renderer.fillRectDither(geometry.titleFace.x, geometry.titleFace.y, geometry.titleFace.width,
+                          geometry.titleFace.height, bookishColor(palette.titleFace));
 
   const int bandY = geometry.paperTop.y + geometry.paperTop.height + 4;
   const int bandLeft = geometry.titleFace.x;
   const int bandRight = std::min(right - 3, bandLeft + geometry.titleFace.width - 1);
   if (bandRight - bandLeft >= 8) {
-    drawSpineHorizontalRule(renderer, bandLeft, bandRight, bandY, ink);
+    renderer.fillRectDither(bandLeft, bandY, bandRight - bandLeft + 1, 2, bookishColor(palette.highlight));
+    drawSpineHorizontalRule(renderer, bandLeft + 2, bandRight - 2, bandY + 1, titleInk);
     if (geometry.ornamentVariant == 1 && bandRight - bandLeft >= 16) {
-      drawSpineHorizontalRule(renderer, bandLeft + 3, bandRight - 3, bandY + 2, !ink);
+      renderer.fillRectDither(bandLeft + 3, bandY + 3, bandRight - bandLeft - 5, 1,
+                              bookishColor(palette.interior));
     }
   }
 
@@ -666,29 +689,30 @@ void drawBookishSpineDetails(const GfxRenderer& renderer, const SpineShelfPlanne
   const int ornamentY = bottom - 9;
   switch (geometry.ornamentVariant) {
     case 0:
-      renderer.drawLine(centerX, ornamentY - 3, centerX + 3, ornamentY, ink);
-      renderer.drawLine(centerX + 3, ornamentY, centerX, ornamentY + 3, ink);
-      renderer.drawLine(centerX, ornamentY + 3, centerX - 3, ornamentY, ink);
-      renderer.drawLine(centerX - 3, ornamentY, centerX, ornamentY - 3, ink);
+      renderer.drawLine(centerX, ornamentY - 3, centerX + 3, ornamentY, titleInk);
+      renderer.drawLine(centerX + 3, ornamentY, centerX, ornamentY + 3, titleInk);
+      renderer.drawLine(centerX, ornamentY + 3, centerX - 3, ornamentY, titleInk);
+      renderer.drawLine(centerX - 3, ornamentY, centerX, ornamentY - 3, titleInk);
       break;
     case 1:
-      drawSpineHorizontalRule(renderer, centerX - 5, centerX - 2, ornamentY, ink);
-      drawSpineHorizontalRule(renderer, centerX + 2, centerX + 5, ornamentY, ink);
-      renderer.drawLine(centerX, ornamentY - 2, centerX, ornamentY + 2, ink);
+      drawSpineHorizontalRule(renderer, centerX - 5, centerX - 2, ornamentY, titleInk);
+      drawSpineHorizontalRule(renderer, centerX + 2, centerX + 5, ornamentY, titleInk);
+      renderer.drawLine(centerX, ornamentY - 2, centerX, ornamentY + 2, titleInk);
       break;
     default:
-      renderer.drawLine(centerX - 3, ornamentY + 2, centerX, ornamentY - 2, ink);
-      renderer.drawLine(centerX, ornamentY - 2, centerX + 3, ornamentY + 2, ink);
-      drawSpineHorizontalRule(renderer, centerX - 4, centerX + 4, ornamentY + 2, ink);
+      renderer.drawLine(centerX - 3, ornamentY + 2, centerX, ornamentY - 2, titleInk);
+      renderer.drawLine(centerX, ornamentY - 2, centerX + 3, ornamentY + 2, titleInk);
+      drawSpineHorizontalRule(renderer, centerX - 4, centerX + 4, ornamentY + 2, titleInk);
       break;
   }
 }
 
 void drawBookishSpineBody(const GfxRenderer& renderer, const SpineShelfPlanner::Rect& rect,
-                          const bool darkFill, const int8_t requestedLean) {
+                          const SpineShelfPlanner::BookishPalette& palette, const int8_t requestedLean) {
   const int right = rect.x + rect.width - 1;
   const int bottom = rect.y + rect.height - 1;
   const int lean = std::clamp<int>(requestedLean, -3, 3);
+  const bool darkFill = bookishToneIsDark(palette.body);
   int xPoints[4] = {rect.x, right, right, rect.x};
   const int yPoints[4] = {rect.y, rect.y, bottom, bottom};
   if (lean > 0) {
@@ -698,9 +722,19 @@ void drawBookishSpineBody(const GfxRenderer& renderer, const SpineShelfPlanner::
     xPoints[1] += lean;
     xPoints[3] -= lean;
   }
-  // A hard black/white silhouette gives Bookish cleaner contrast than a
-  // full-face dither, while the page leaves and shelf shadow retain gray.
+  // Keep the original silhouette and its bounds. A small inset uses one
+  // identity-derived body shade, with a narrow highlight strip; the margins
+  // remain outside the lean so the dither never bleeds into the shelf gutter.
   renderer.fillPolygon(xPoints, yPoints, 4, darkFill);
+  if (rect.width >= 20 && rect.height >= 40) {
+    const int inset = 5;
+    const Color bodyShade = (palette.body == SpineShelfPlanner::BookishTone::White ||
+                             palette.body == SpineShelfPlanner::BookishTone::Black)
+                                ? bookishColor(palette.interior)
+                                : bookishColor(palette.body);
+    renderer.fillRectDither(rect.x + inset, rect.y + 4, rect.width - inset * 2, rect.height - 8, bodyShade);
+    renderer.fillRectDither(rect.x + inset, rect.y + 4, 2, rect.height - 8, bookishColor(palette.highlight));
+  }
   const bool outline = !darkFill;
   for (size_t edge = 0; edge < 4; ++edge) {
     const size_t next = (edge + 1) % 4;
@@ -1096,21 +1130,23 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
   }
 
   const auto tone = SpineShelfPlanner::toneFor(book);
-  const bool darkFill = tone == SpineShelfPlanner::SpineTone::DarkGray;
+  const auto bookishPalette = SpineShelfPlanner::bookishPaletteFor(book);
+  const bool darkFill = bookish ? bookishToneIsDark(bookishPalette.body)
+                                : tone == SpineShelfPlanner::SpineTone::DarkGray;
   const Color fillColor = darkFill ? Color::DarkGray
                                    : (tone == SpineShelfPlanner::SpineTone::LightGray ? Color::LightGray : Color::White);
   // Existing Nooir UI uses DarkGray with normal black text. Keep that proven
   // contrast treatment on Original Spine. Bookish uses its own binary ink.
-  const bool blackDetailsAndText = bookish ? !darkFill : true;
+  const bool blackDetailsAndText = bookish ? !bookishToneIsDark(bookishPalette.titleFace) : true;
   const auto pageEdgeGeometry = SpineShelfPlanner::pageEdgeGeometryFor(book, rect);
   if (detailedBookish) {
     drawSpineBookShadow(renderer, rect);
-    drawBookishSpineBody(renderer, rect, darkFill, bookishGeometry.leanTopOffset);
+    drawBookishSpineBody(renderer, rect, bookishPalette, bookishGeometry.leanTopOffset);
     drawBookishPaperTop(renderer, bookishGeometry);
-    drawBookishSpineDetails(renderer, rect, bookishGeometry, darkFill);
+    drawBookishSpineDetails(renderer, rect, bookishGeometry, bookishPalette);
   } else if (bookish) {
     drawSpineBookShadow(renderer, rect);
-    drawBookishSpineBody(renderer, rect, darkFill, pageEdgeGeometry.leanTopOffset);
+    drawBookishSpineBody(renderer, rect, bookishPalette, pageEdgeGeometry.leanTopOffset);
   } else {
     drawSpineBookShadow(renderer, rect);
     renderer.fillRectDither(rect.x, rect.y, rect.width, rect.height, fillColor);
@@ -1129,7 +1165,8 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
   const uint8_t progressPercent = book.progressPercent;
   if (progressPercent > 0 && progressPercent < 100) {
     const int progressWidth = std::max(2, (rect.width - 8) * progressPercent / 100);
-    renderer.fillRect(rect.x + 4, rect.y + rect.height - 5, progressWidth, 2, blackDetailsAndText);
+    const bool progressInk = bookish ? !darkFill : blackDetailsAndText;
+    renderer.fillRect(rect.x + 4, rect.y + rect.height - 5, progressWidth, 2, progressInk);
   }
 
   titleLength = titleSupported ? titleLength : 0;
@@ -4079,6 +4116,18 @@ void RecentBooksActivity::loop() {
       mappedInput.getHeldTime() >= 1000 && !longPressActionShown) {
     longPressActionShown = true;
     swallowBookConfirmRelease = true;
+    showBookActions();
+    return;
+  }
+
+  // A sustained touch on the shelf opens the same book-action popup as the
+  // existing Confirm hold. Selection is updated on touch-down by the layout
+  // handlers below; the release tap is consumed by MappedInputManager.
+  int touchLongPressX = 0;
+  int touchLongPressY = 0;
+  if (visibleBookCount > 0 && !menuPopup.isActive() && mappedInput.wasScreenLongPressed(touchLongPressX, touchLongPressY) &&
+      touchLongPressY >= layout.contentTop && touchLongPressY < layout.contentTop + layout.contentHeight) {
+    longPressActionShown = true;
     showBookActions();
     return;
   }

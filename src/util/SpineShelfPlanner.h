@@ -217,6 +217,18 @@ enum class SpineStyle : uint8_t {
 };
 enum class SpineTone : uint8_t { White = 0, LightGray = 1, DarkGray = 2 };
 
+// Stable Bookish-only grayscale roles. The renderer maps these to its bounded
+// four-level dither palette; no persistent palette state or heap storage is
+// needed, and each role is derived from the book's existing visual identity.
+enum class BookishTone : uint8_t { White = 0, LightGray = 1, DarkGray = 2, Black = 3 };
+
+struct BookishPalette {
+  BookishTone body = BookishTone::White;
+  BookishTone interior = BookishTone::LightGray;
+  BookishTone titleFace = BookishTone::DarkGray;
+  BookishTone highlight = BookishTone::White;
+};
+
 struct Page {
   size_t firstIndex = 0;
   uint8_t itemCount = 0;
@@ -253,6 +265,7 @@ struct ThreeRowPage {
 uint32_t stableHash(const Book& book, size_t itemIndex = 0);
 SpineStyle styleFor(const Book& book);
 SpineTone toneFor(const Book& book);
+BookishPalette bookishPaletteFor(const Book& book);
 bool isBookish(const Book& book);
 PageEdgeGeometry pageEdgeGeometryFor(const Book& book, const Rect& spine);
 BookishSpineGeometry bookishSpineGeometryFor(const Book& book, const Rect& spine);

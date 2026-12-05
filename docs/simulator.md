@@ -7,18 +7,17 @@ firmware flashing is required.
 
 The simulator dependency is pinned independently from the Nooir application
 version at CrossPoint Simulator commit
-`2b5806df5fbf07389c182540faa7efcf0b2c5b44`. The application version still
+`20ded4de6e6573f03b53f60b88e08b4c1059ce4d`. The application version still
 comes from the top-level `crosspoint.version` value, so simulator and physical
 builds identify the same Nooir release. The simulator profile, host shims, and
 dependency revision are infrastructure details, not firmware release versions.
 
-The current validated WSL mirror is `/home/fatiha/side-wsl` on branch
-`safety/wsl-cbz-before-carousel-merge-20260824`; both `simulator_x4` and
-`simulator_x3` build and reach RecentBooks with the current Spine source. The
-authoritative Windows checkout remains the source of truth. There is no X4 Pro
-simulator target. In the current Windows environment, simulator validation is
-blocked before compilation when `sdl2-config` is unavailable; use WSL/Linux for
-the supported simulator workflow.
+The pinned simulator provides separate `simulator_x4pro_touch` and
+`simulator_picco_touch` profiles for exercising shared touch paths. The Linux
+Actions workflow builds those alongside the X3 and Original X4 profiles and
+uses scripted taps, holds, swipes and screenshots. This validates the shared
+application and simulator capability gates; it does not replace physical
+acceptance by the S3 and Picco owners.
 
 The simulator replaces `lib/hal` with its host HAL. Nooir-specific clock,
 checked storage-read, ESP heap, PNG, String, and X3 input compatibility is
@@ -35,10 +34,13 @@ layer.
 | --- | --- | --- |
 | X4 | `simulator_x4` | 480 × 800 |
 | X3 | `simulator_x3` | 528 × 792 (792 × 528 panel) |
+| X4 Pro | `simulator_x4pro_touch` | 480 × 800 |
+| BOOX Picco | `simulator_picco_touch` | 480 × 800 |
 
 The X3 environment extends the X4 simulator configuration and selects the
 upstream X3 board, display, orientation, button, RTC, battery metadata, and
-tilt-capability profile. Only the X3 and X4 profiles are covered by this guide.
+tilt-capability profile. The Pro and Picco environments select their upstream
+touch-capable BoardConfig profiles without changing production HAL code.
 
 ## Windows and WSL
 

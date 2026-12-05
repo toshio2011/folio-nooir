@@ -40,6 +40,7 @@
 #include "EpubReaderClippingListActivity.h"
 #include "activities/util/KeyboardEntryActivity.h"
 #include "ReaderPresetsActivity.h"
+#include "ReaderSettingsDrawerView.h"
 #include "XtcReaderBookmarksActivity.h"
 #include "EpubReaderPercentSelectionActivity.h"
 #include "components/UITheme.h"
@@ -181,6 +182,7 @@ void XtcReaderActivity::openReaderSettingsDrawer() {
   readerSettingsDrawerOpen = true;
   readerSettingsDrawerOnlyRedraw = false;
   readerSettingsDrawerSelected = 0;
+  readerSettingsDrawerCategory = static_cast<uint8_t>(reader_settings_drawer::Category::Reader);
   // A modal overlay must not let an unattended raster page turn behind it.
   nextAutoTurnMs = 0;
   requestUpdate();
@@ -320,8 +322,20 @@ bool XtcReaderActivity::adjustReaderSettingsDrawerValue(const int direction) {
 
 bool XtcReaderActivity::handleReaderSettingsDrawerInput() {
   if (!readerSettingsDrawerOpen) return false;
+  const bool touch = mappedInput.hasTouch();
+  const auto category = static_cast<reader_settings_drawer::Category>(
+      std::min<uint8_t>(readerSettingsDrawerCategory, reader_settings_drawer::CATEGORY_COUNT - 1));
+  auto rowList = touch ? xtc_reader_settings_drawer::rowsForCategory(category)
+                       : xtc_reader_settings_drawer::allRows();
+  int selectedLocal = reader_settings_drawer::localRowFor(
+      rowList, xtc_reader_settings_drawer::clampSelection(readerSettingsDrawerSelected));
+  if (selectedLocal < 0) {
+    selectedLocal = 0;
+    readerSettingsDrawerSelected = reader_settings_drawer::globalRowAt(rowList, selectedLocal);
+  }
   const auto geometry = reader_settings_drawer::geometryFor(
-      renderer.getScreenHeight(), renderer.getLineHeight(UI_10_FONT_ID), renderer.getLineHeight(SMALL_FONT_ID));
+      renderer.getScreenHeight(), renderer.getLineHeight(UI_10_FONT_ID), renderer.getLineHeight(SMALL_FONT_ID),
+      touch, rowList.count);
   const auto rowForSelection = [this] {
     return static_cast<XtcDrawerRow>(
         xtc_reader_settings_drawer::clampSelection(readerSettingsDrawerSelected));
@@ -352,7 +366,10 @@ bool XtcReaderActivity::handleReaderSettingsDrawerInput() {
     return true;
   }
   if (mappedInput.wasPressed(MappedInputManager::Button::Confirm)) {
-    if (!openSelectedAction()) closeReaderSettingsDrawer();
+    if (!openSelectedAction()) {
+      if (rowForSelection() == XtcDrawerRow::DarkMode) adjustReaderSettingsDrawerValue(1);
+      else closeReaderSettingsDrawer();
+    }
     return true;
   }
   int touchX = 0;
@@ -362,10 +379,23 @@ bool XtcReaderActivity::handleReaderSettingsDrawerInput() {
       closeReaderSettingsDrawer();
       return true;
     }
+    if (touch && touchY >= geometry.top + geometry.handleHeight &&
+        touchY < geometry.top + geometry.handleHeight + geometry.tabHeight) {
+      const auto nextCategory = reader_settings_drawer::categoryTabAt(touchX, renderer.getScreenWidth());
+      if (nextCategory != readerSettingsDrawerCategory) {
+        readerSettingsDrawerCategory = static_cast<uint8_t>(nextCategory);
+        rowList = xtc_reader_settings_drawer::rowsForCategory(static_cast<reader_settings_drawer::Category>(nextCategory));
+        readerSettingsDrawerSelected = reader_settings_drawer::globalRowAt(rowList, 0);
+        readerSettingsDrawerOnlyRedraw = true;
+        requestUpdate();
+      }
+      return true;
+    }
     const int visible = geometry.visibleRowAt(touchY);
     if (visible < 0) return true;
-    readerSettingsDrawerSelected = xtc_reader_settings_drawer::clampSelection(
-        xtc_reader_settings_drawer::firstVisibleRow(readerSettingsDrawerSelected) + visible);
+    selectedLocal = reader_settings_drawer::firstVisibleRow(selectedLocal, rowList.count, geometry.visibleRows) + visible;
+    selectedLocal = std::clamp(selectedLocal, 0, static_cast<int>(rowList.count) - 1);
+    readerSettingsDrawerSelected = reader_settings_drawer::globalRowAt(rowList, selectedLocal);
     const auto selectedRow = rowForSelection();
     if (selectedRow == XtcDrawerRow::Presets || selectedRow == XtcDrawerRow::MoreSettings) {
       openSelectedAction();
@@ -378,22 +408,35 @@ bool XtcReaderActivity::handleReaderSettingsDrawerInput() {
     return true;
   }
   const auto swipe = mappedInput.wasSwipe();
+  if (touch && (swipe == MappedInputManager::SwipeDir::Left || swipe == MappedInputManager::SwipeDir::Right)) {
+    const int next = (static_cast<int>(readerSettingsDrawerCategory) +
+                      (swipe == MappedInputManager::SwipeDir::Right ? 1 : 2)) %
+                     reader_settings_drawer::CATEGORY_COUNT;
+    readerSettingsDrawerCategory = static_cast<uint8_t>(next);
+    rowList = xtc_reader_settings_drawer::rowsForCategory(static_cast<reader_settings_drawer::Category>(next));
+    readerSettingsDrawerSelected = reader_settings_drawer::globalRowAt(rowList, 0);
+    readerSettingsDrawerOnlyRedraw = true;
+    requestUpdate();
+    return true;
+  }
   if (swipe == MappedInputManager::SwipeDir::Up || swipe == MappedInputManager::SwipeDir::Down) {
     const int direction = swipe == MappedInputManager::SwipeDir::Up ? 1 : -1;
-    readerSettingsDrawerSelected = xtc_reader_settings_drawer::clampSelection(readerSettingsDrawerSelected + direction);
+    selectedLocal = std::clamp(selectedLocal + direction, 0, static_cast<int>(rowList.count) - 1);
+    readerSettingsDrawerSelected = reader_settings_drawer::globalRowAt(rowList, selectedLocal);
     readerSettingsDrawerOnlyRedraw = true;
     requestUpdate();
     return true;
   }
   if (mappedInput.wasPressed(MappedInputManager::Button::Up)) {
-    readerSettingsDrawerSelected = std::max(0, readerSettingsDrawerSelected - 1);
+    selectedLocal = std::max(0, selectedLocal - 1);
+    readerSettingsDrawerSelected = reader_settings_drawer::globalRowAt(rowList, selectedLocal);
     readerSettingsDrawerOnlyRedraw = true;
     requestUpdate();
     return true;
   }
   if (mappedInput.wasPressed(MappedInputManager::Button::Down)) {
-    readerSettingsDrawerSelected = std::min(xtc_reader_settings_drawer::ROW_COUNT - 1,
-                                             readerSettingsDrawerSelected + 1);
+    selectedLocal = std::min(static_cast<int>(rowList.count) - 1, selectedLocal + 1);
+    readerSettingsDrawerSelected = reader_settings_drawer::globalRowAt(rowList, selectedLocal);
     readerSettingsDrawerOnlyRedraw = true;
     requestUpdate();
     return true;
@@ -421,32 +464,30 @@ void XtcReaderActivity::renderReaderSettingsDrawer() const {
   renderer.setUiScaleTextEnabled(true);
   const int uiLineHeight = renderer.getLineHeight(UI_10_FONT_ID);
   const int hintLineHeight = renderer.getLineHeight(SMALL_FONT_ID);
-  const auto geometry = reader_settings_drawer::geometryFor(renderer.getScreenHeight(), uiLineHeight, hintLineHeight);
-  const int width = renderer.getScreenWidth();
-  const int top = geometry.top;
-  const bool inverted = SETTINGS.readerDarkMode != 0 && renderer.getRenderMode() == GfxRenderer::BW;
-  const bool black = !inverted;
-  const bool white = inverted;
-  const int selected = xtc_reader_settings_drawer::clampSelection(readerSettingsDrawerSelected);
-  const int firstRow = xtc_reader_settings_drawer::firstVisibleRow(selected);
-  renderer.fillRect(0, top, width, geometry.panelHeight, black);
-  renderer.drawRect(0, top, width, geometry.panelHeight, white);
-  renderer.drawText(UI_10_FONT_ID, 7, top + (geometry.headerHeight - uiLineHeight) / 2,
-                    I18N.get(StrId::STR_READER_OPTIONS), white);
-  renderer.drawLine(1, top + geometry.headerHeight, width - 2, top + geometry.headerHeight, white);
+  const bool touch = mappedInput.hasTouch();
+  const auto category = static_cast<reader_settings_drawer::Category>(
+      std::min<uint8_t>(readerSettingsDrawerCategory, reader_settings_drawer::CATEGORY_COUNT - 1));
+  const auto rowList = touch ? xtc_reader_settings_drawer::rowsForCategory(category)
+                             : xtc_reader_settings_drawer::allRows();
+  const auto geometry = reader_settings_drawer::geometryFor(renderer.getScreenHeight(), uiLineHeight,
+                                                              hintLineHeight, touch, rowList.count);
+  const int selected = std::max(0, reader_settings_drawer::localRowFor(
+                                      rowList, xtc_reader_settings_drawer::clampSelection(readerSettingsDrawerSelected)));
+  const int firstRow = reader_settings_drawer::firstVisibleRow(selected, rowList.count, geometry.visibleRows);
+  const bool dark = SETTINGS.readerDarkMode != 0 && renderer.getRenderMode() == GfxRenderer::BW;
   char valueBuffer[24] = {};
-  for (int visible = 0; visible < xtc_reader_settings_drawer::VISIBLE_ROWS; ++visible) {
-    const int rowIndex = firstRow + visible;
-    if (rowIndex >= xtc_reader_settings_drawer::ROW_COUNT) break;
+  std::string valueStorage;
+  auto resolveRow = [&](const int localIndex) {
+    const int rowIndex = reader_settings_drawer::globalRowAt(rowList, localIndex);
     const auto row = static_cast<XtcDrawerRow>(rowIndex);
-    const int rowTop = geometry.rowTop(visible);
-    const bool focused = rowIndex == selected;
-    if (focused) renderer.fillRect(1, rowTop, width - 2, geometry.rowHeight, white);
-    const bool textBlack = focused ? black : white;
     const char* value = "";
+    bool toggle = false;
+    bool checked = false;
+    bool navigate = false;
     switch (row) {
       case XtcDrawerRow::DarkMode:
-        value = I18N.get(SETTINGS.readerDarkMode ? StrId::STR_STATE_ON : StrId::STR_STATE_OFF);
+        toggle = true;
+        checked = SETTINGS.readerDarkMode != 0;
         break;
       case XtcDrawerRow::PageFit:
         value = I18N.get(SETTINGS.xtcPageFitMode == CrossPointSettings::XTC_CROP_FILL ? StrId::STR_CROP
@@ -480,25 +521,22 @@ void XtcReaderActivity::renderReaderSettingsDrawer() const {
       case XtcDrawerRow::Presets:
       case XtcDrawerRow::MoreSettings:
         value = I18N.get(StrId::STR_SELECT);
+        navigate = true;
         break;
       case XtcDrawerRow::Count:
         break;
     }
-    const int valueX = width * 2 / 3;
-    const int textY = rowTop + (geometry.rowHeight - uiLineHeight) / 2;
-    const auto label = renderer.truncatedText(UI_10_FONT_ID, I18N.get(XTC_DRAWER_ROW_LABELS[rowIndex]), valueX - 16);
-    const auto fittedValue = renderer.truncatedText(UI_10_FONT_ID, value, std::max(1, width - valueX - 8));
-    renderer.drawText(UI_10_FONT_ID, 7, textY, label.c_str(), textBlack);
-    renderer.drawText(UI_10_FONT_ID, valueX, textY, fittedValue.c_str(), textBlack);
-  }
-  const int footerTop = top + geometry.headerHeight + xtc_reader_settings_drawer::VISIBLE_ROWS * geometry.rowHeight;
-  renderer.drawLine(1, footerTop, width - 2, footerTop, white);
-  const char* navigationHint = mappedInput.hasTouch()
-                                   ? "Tap Row Select  Tap Value Adjust  Swipe Up/Down Scroll"
-                                   : "Up/Down Select  Left/Right Adjust  OK Open  Back Close";
-  const auto fittedHint = renderer.truncatedText(SMALL_FONT_ID, navigationHint, std::max(1, width - 14));
-  const int hintY = footerTop + (geometry.hintHeight - hintLineHeight) / 2 + 1;
-  renderer.drawText(SMALL_FONT_ID, 7, hintY, fittedHint.c_str(), white);
+    valueStorage = renderer.truncatedText(UI_10_FONT_ID, value, std::max(1, renderer.getScreenWidth() / 2 - 26));
+    return reader_settings_drawer::view::Row{I18N.get(XTC_DRAWER_ROW_LABELS[rowIndex]),
+                                             toggle ? nullptr : valueStorage.c_str(), true, toggle, checked, navigate};
+  };
+  const auto* categories = reader_settings_drawer::view::defaultCategories();
+  const char* categoryTitle = categories[static_cast<uint8_t>(category)].label;
+  reader_settings_drawer::view::render(
+      renderer, geometry, UI_10_FONT_ID, SMALL_FONT_ID, I18N.get(StrId::STR_READER_OPTIONS), categoryTitle,
+      categories, readerSettingsDrawerCategory, rowList.count, selected, firstRow, touch, dark,
+      touch ? "Tap row to select · tap value to change" : "Up/Down select · Left/Right change",
+      touch ? "Swipe to scroll · tap outside to close" : "OK open · Back close", resolveRow);
 }
 
 void XtcReaderActivity::onEnter() {
