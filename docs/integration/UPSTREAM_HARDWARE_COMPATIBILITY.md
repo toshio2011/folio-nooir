@@ -88,5 +88,6 @@ For each device profile, attach the revision, board/controller identity, firmwar
 - [ ] Settings and reading data: legacy migration, unknown compatible keys, annotations, progress, journal/statistics, library metadata, atomic replacement and backup recovery.
 - [ ] Equivalent runtime measurements on comparable books/settings: flash and static RAM; peak internal/external heap and largest block; task stack high-water; first/cached page latency; library scan/sort time; repeated Reader enter/exit; BLE/Wi-Fi/sleep coexistence.
 - [ ] Report compile, host/QEMU, simulator, bench and physical results separately. No source or simulator result is a substitute for high-risk physical checks.
+- [ ] Device Toolkit flashing/backup/debug/recovery plan for the exact board revision: identity and flash bounds, protected/user regions, backup/restore scope and checksum, signed image/target identity, post-write readback, serial debug evidence, and stock/recovery entry/rollback. Do not enable browser write/restore actions from a simulator or a different board revision.
 
 Keep the full feature completion gates in the frozen [1.6.8 integration queue](QUEUE.md) and [roadmap matrix](../roadmaps/FOLIO_NOOIR_1.6.8_CROSSINK_ENHANCEMENT_CHECKLIST.md). This ledger adds ongoing hardware compatibility evidence; it does not add features or authorize SDK upgrades.
