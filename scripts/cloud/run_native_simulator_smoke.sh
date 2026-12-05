@@ -253,7 +253,7 @@ assert_reader_drawer_visual() {
   if [[ "$stage" == "reader_EPUB_drawer_open" ]]; then
     expected_rows+=(READERFONT FONTSIZE LINESPACING SCREENMARGIN)
   else
-    expected_rows+=(TEXTDARKNESS HYPHENATION DARKMODE)
+    expected_rows+=(TEXTDARKNESS HYPHENATION DARK)
   fi
   for token in "${expected_rows[@]}"; do
     if [[ "$normalized" != *"$token"* ]]; then
