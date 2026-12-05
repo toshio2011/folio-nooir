@@ -81,8 +81,38 @@ for count in 1 5 10 20; do
   printf 'PASS Bookish shelf screenshot generated at 480x800 with %s seeded identities\n' "$count" >> "$ASSERTIONS"
 done
 
-# A 20-book fixture exercises paginated shelf swipes, touch selection and
-# long-press context actions, then the Reader's shared frontlight/menu gestures.
+# A separate long-press fixture keeps the context-menu release from changing
+# the EPUB's completion state before the direct-tap Reader smoke tour.
+LONGPRESS_DIR="$OUTPUT_DIR/library-long-press"
+LONGPRESS_FIXTURE="$LONGPRESS_DIR/virtual-sd"
+mkdir -p "$LONGPRESS_DIR" "$LONGPRESS_FIXTURE"
+"${PYTHON:-python}" "$ROOT/scripts/cloud/create_simulator_fixtures.py" "$LONGPRESS_FIXTURE" \
+  >"$LONGPRESS_DIR/fixture.log" 2>&1
+"${PYTHON:-python}" "$ROOT/scripts/cloud/seed_bookish_simulator.py" "$LONGPRESS_FIXTURE/books" --count 20 \
+  >>"$LONGPRESS_DIR/fixture.log" 2>&1
+write_settings "$LONGPRESS_FIXTURE/books/.crosspoint"
+longpress_script="0:WAIT:Entering activity: RecentBooks;100:TAP:80,35;200:WAIT:Entering activity: FolioLibrary;100:SHOT:$LONGPRESS_DIR/library.bmp;350:TAP:210,325,800;1200:SHOT:$LONGPRESS_DIR/book-actions.bmp;1600:QUIT"
+run_simulator_script "$LONGPRESS_FIXTURE/books" "$longpress_script" "$LONGPRESS_DIR/simulator.log"
+for name in library book-actions; do
+  convert "$LONGPRESS_DIR/$name.bmp" "$LONGPRESS_DIR/$name.png"
+  identify "$LONGPRESS_DIR/$name.png" >> "$OUTPUT_DIR/screenshot-dimensions.txt"
+  tesseract "$LONGPRESS_DIR/$name.png" "$LONGPRESS_DIR/$name" --psm 6 2>/dev/null
+done
+if ! grep -Fqi 'BOOK ACTIONS' "$LONGPRESS_DIR/book-actions.txt" ||
+   ! grep -Fqi 'OPEN' "$LONGPRESS_DIR/book-actions.txt"; then
+  echo "Touch long-press did not show the Book Actions menu." >&2
+  exit 1
+fi
+longpress_metric="$(compare -metric AE "$LONGPRESS_DIR/library.png" "$LONGPRESS_DIR/book-actions.png" null: 2>&1 || true)"
+longpress_metric="${longpress_metric%% *}"
+if [[ ! "$longpress_metric" =~ ^[0-9]+$ ]] || (( longpress_metric == 0 )); then
+  echo "Touch long-press did not change the Library screen ($longpress_metric pixels)." >&2
+  exit 1
+fi
+printf 'PASS touch long-press opened Book Actions (%s changed pixels)\n' "$longpress_metric" >> "$ASSERTIONS"
+
+# A fresh 20-book fixture exercises paginated shelf swipes, direct-touch
+Reader entry, page taps, and the shared frontlight/menu gestures.
 TOUR_DIR="$OUTPUT_DIR/touch-tour"
 FIXTURE_ROOT="$TOUR_DIR/virtual-sd"
 mkdir -p "$TOUR_DIR" "$FIXTURE_ROOT"
@@ -92,10 +122,9 @@ mkdir -p "$TOUR_DIR" "$FIXTURE_ROOT"
   >>"$TOUR_DIR/fixture.log" 2>&1
 write_settings "$FIXTURE_ROOT/books/.crosspoint"
 
-# The Library's first list row starts at logical y≈305 on the 480x800
-# touch profiles; keep the tap on the EPUB row rather than the later Bookish
-# fixtures so the Reader portion exercises the intended EPUB drawer.
-input_script="0:WAIT:Entering activity: RecentBooks;100:SHOT:$TOUR_DIR/home-touch.bmp;300:SWIPE:240,650,240,240,250;700:SHOT:$TOUR_DIR/home-page2-touch.bmp;1000:TAP:80,35;1100:WAIT:Entering activity: FolioLibrary;100:SHOT:$TOUR_DIR/library-touch.bmp;350:TAP:210,325,800;1200:SHOT:$TOUR_DIR/library-long-press.bmp;1450:BACK;1700:TAP:210,325;1800:WAIT:Entering activity: EpubReader;1200:SHOT:$TOUR_DIR/reader-page1-touch.bmp;1450:TAP:390,420;2600:SHOT:$TOUR_DIR/reader-page2-touch.bmp;2900:SWIPE:240,300,240,500,250;3100:WAIT:Entering activity: FrontlightPanel;200:SHOT:$TOUR_DIR/frontlight-panel-touch.bmp;400:BACK;650:SWIPE:240,520,240,300,250;1000:WAIT:Entering activity: EpubReaderMenu;100:SHOT:$TOUR_DIR/reader-main-menu-touch.bmp;250:DOWN;450:ENTER;600:WAIT:Exiting activity: EpubReaderMenu;200:SHOT:$TOUR_DIR/reader-menu-touch.bmp;450:SWIPE:240,670,240,340,250;700:SHOT:$TOUR_DIR/reader-menu-scroll-touch.bmp;900:TAP:240,475;1100:SHOT:$TOUR_DIR/reader-menu-display-touch.bmp;1300:TAP:430,620;1500:SHOT:$TOUR_DIR/reader-menu-dark-touch.bmp;2000:QUIT"
+# The first Library list row starts at logical y≈305 on both touch profiles;
+# use a short tap so the tour checks direct entry into the synthetic EPUB.
+input_script="0:WAIT:Entering activity: RecentBooks;100:SHOT:$TOUR_DIR/home-touch.bmp;300:SWIPE:240,650,240,240,250;700:SHOT:$TOUR_DIR/home-page2-touch.bmp;1000:TAP:80,35;1100:WAIT:Entering activity: FolioLibrary;100:SHOT:$TOUR_DIR/library-touch.bmp;350:TAP:210,325;1800:WAIT:Entering activity: EpubReader;1200:SHOT:$TOUR_DIR/reader-page1-touch.bmp;1450:TAP:390,420;2600:SHOT:$TOUR_DIR/reader-page2-touch.bmp;2900:SWIPE:240,300,240,500,250;3100:WAIT:Entering activity: FrontlightPanel;200:SHOT:$TOUR_DIR/frontlight-panel-touch.bmp;400:BACK;650:SWIPE:240,520,240,300,250;1000:WAIT:Entering activity: EpubReaderMenu;100:SHOT:$TOUR_DIR/reader-main-menu-touch.bmp;250:DOWN;450:ENTER;600:WAIT:Exiting activity: EpubReaderMenu;200:SHOT:$TOUR_DIR/reader-menu-touch.bmp;450:SWIPE:240,670,240,340,250;700:SHOT:$TOUR_DIR/reader-menu-scroll-touch.bmp;900:TAP:240,475;1100:SHOT:$TOUR_DIR/reader-menu-display-touch.bmp;1300:TAP:430,620;1500:SHOT:$TOUR_DIR/reader-menu-dark-touch.bmp;2000:QUIT"
 run_simulator_script "$FIXTURE_ROOT/books" "$input_script" "$TOUR_DIR/simulator.log"
 
 for bmp in "$TOUR_DIR"/*.bmp; do
@@ -118,7 +147,6 @@ assert_changed() {
 }
 
 assert_changed home-touch home-page2-touch
-assert_changed library-touch library-long-press
 assert_changed reader-page1-touch reader-page2-touch
 assert_changed reader-main-menu-touch reader-menu-touch
 assert_changed reader-menu-touch reader-menu-scroll-touch
@@ -241,12 +269,10 @@ assert_selected_row_band reader-menu-display-touch light
 assert_full_width_rule reader-menu-dark-touch dark 500 100
 assert_full_width_rule reader-menu-dark-touch dark 700 90
 assert_selected_row_band reader-menu-dark-touch dark
-for token in 'BOOK ACTIONS' 'Reader Font'; do
-  if ! grep -Fqi "$token" "$TOUR_DIR/library-long-press.txt" "$TOUR_DIR/reader-menu-touch.txt" 2>/dev/null; then
-    echo "Touch UI screenshot set did not show expected interaction label: $token" >&2
-    exit 1
-  fi
-done
+if ! grep -Fqi 'Reader Font' "$TOUR_DIR/reader-menu-touch.txt"; then
+  echo "Touch UI screenshot set did not show the Reader Font row." >&2
+  exit 1
+fi
 if ! grep -Fq 'Entering activity: FrontlightPanel' "$TOUR_DIR/simulator.log"; then
   echo "Swipe-down did not open the shared frontlight panel." >&2
   tail -n 80 "$TOUR_DIR/simulator.log" >&2
