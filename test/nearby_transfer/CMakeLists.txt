@@ -1,6 +1,8 @@
 add_executable(NearbyTransferTest
   NearbyTransferPolicyTest.cpp
+  NearbyResumePolicyTest.cpp
   ${REPO_ROOT}/src/network/NearbyTransferPolicy.cpp
+  ${REPO_ROOT}/src/network/NearbyResumePolicy.cpp
   ${REPO_ROOT}/freeink-sdk/libs/network/NearbyTransfer/src/NearbyTransfer.cpp
 )
 target_include_directories(NearbyTransferTest PRIVATE

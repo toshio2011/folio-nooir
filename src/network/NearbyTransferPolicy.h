@@ -14,6 +14,7 @@ constexpr uint64_t MAX_TRANSFER_BYTES = UINT32_MAX;
 struct Offer {
   uint64_t totalBytes = 0;
   uint16_t chunkBytes = 0;
+  bool resumeCapable = false;
   char deviceName[MAX_DEVICE_NAME_BYTES + 1]{};
   std::string fileName;
 };
@@ -26,5 +27,6 @@ bool safeFolderPath(std::string_view path);
 bool buildDestinationPath(std::string_view folder, std::string_view name, std::string& output);
 bool buildKeepBothPath(std::string_view path, uint16_t copyNumber, std::string& output);
 bool buildTemporaryPath(std::string_view path, std::string& output);
+bool buildResumePath(std::string_view path, std::string& output);
 Result decodeOffer(const uint8_t* payload, size_t payloadLength, Offer& output);
 }  // namespace NearbyTransferPolicy

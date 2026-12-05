@@ -21,11 +21,13 @@
 #include "activities/home/FileBrowserActivity.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
+#include "network/NearbyResumePolicy.h"
 #include "network/NearbyTransferPolicy.h"
 #include "util/BookCacheUtils.h"
 
 namespace nearby = freeink::nearby;
 namespace policy = NearbyTransferPolicy;
+namespace resumePolicy = NearbyResumePolicy;
 
 namespace {
 constexpr const char* LOG_TAG = "NEARBY";
@@ -60,8 +62,8 @@ void NearbyBookTransferActivity::onEnter() {
 
 void NearbyBookTransferActivity::onExit() {
   cancelTransfer();
-  sourceFile.close();
-  receiveFile.close();
+  if (sourceFile.isOpen()) sourceFile.close();
+  if (receiveFile.isOpen()) receiveFile.close();
   stopRadio();
   Activity::onExit();
 }
@@ -114,6 +116,12 @@ void NearbyBookTransferActivity::startListening() {
   senderName.clear();
   finalPath.clear();
   tempPath.clear();
+  resumePath.clear();
+  offeredFileCrc = 0;
+  resumeOffset = 0;
+  resumePrefixCrc = 0;
+  resumeCapable = false;
+  resumeCheckpointSaved = false;
   acceptPending = false;
   retryCount = 0;
   setState(State::Listening);
@@ -157,17 +165,40 @@ bool NearbyBookTransferActivity::prepareSource(const std::string& path) {
     setError(tr(STR_NEARBY_UNSUPPORTED));
     return false;
   }
+  const uint32_t fingerprintStarted = millis();
   HalFile probe;
   if (!Storage.openFileForRead(LOG_TAG, path, probe)) {
     setError(tr(STR_NEARBY_SOURCE_FAILED));
     return false;
   }
   offeredFileSize = probe.fileSize64();
-  probe.close();
   if (!offeredFileSize || offeredFileSize > policy::MAX_TRANSFER_BYTES) {
+    probe.close();
     setError(tr(STR_NEARBY_SOURCE_FAILED));
     return false;
   }
+  uint32_t crc = 0xFFFFFFFFu;
+  uint64_t bytesRead = 0;
+  while (bytesRead < offeredFileSize) {
+    const size_t requested = static_cast<size_t>(std::min<uint64_t>(chunkBuffer.size(), offeredFileSize - bytesRead));
+    const int count = probe.read(chunkBuffer.data(), requested);
+    if (count <= 0 || static_cast<size_t>(count) != requested) {
+      probe.close();
+      setError(tr(STR_NEARBY_SOURCE_FAILED));
+      return false;
+    }
+    crc = nearby::crc32Update(crc, chunkBuffer.data(), static_cast<size_t>(count));
+    bytesRead += static_cast<size_t>(count);
+  }
+  if (!probe.close()) {
+    setError(tr(STR_NEARBY_SOURCE_FAILED));
+    return false;
+  }
+  offeredFileCrc = crc ^ 0xFFFFFFFFu;
+  LOG_INF(LOG_TAG, "source_fingerprint bytes=%llu elapsed_ms=%u free=%u largest=%u crc=%08x",
+          static_cast<unsigned long long>(offeredFileSize), static_cast<unsigned>(millis() - fingerprintStarted),
+          static_cast<unsigned>(ESP.getFreeHeap()), static_cast<unsigned>(ESP.getMaxAllocHeap()),
+          static_cast<unsigned>(offeredFileCrc));
   sourcePath = path;
   offeredFileName.assign(fileNameOf(path));
   return true;
@@ -209,13 +240,15 @@ bool NearbyBookTransferActivity::sendOffer() {
   if (!safeDeviceName(deviceName) || !senderLength || offeredFileName.size() > policy::MAX_FILE_NAME_BYTES) return false;
   std::array<uint8_t, 12 + policy::MAX_DEVICE_NAME_BYTES + policy::MAX_FILE_NAME_BYTES> payload{};
   nearby::writeU64(payload.data(), offeredFileSize);
-  nearby::writeU16(payload.data() + 8, nearby::V2_CHUNK_BYTES);
+  nearby::writeU16(payload.data() + 8, static_cast<uint16_t>(nearby::V2_CHUNK_BYTES | 0x8000u));
   payload[10] = static_cast<uint8_t>(senderLength);
   payload[11] = static_cast<uint8_t>(offeredFileName.size());
   memcpy(payload.data() + 12, deviceName.data(), senderLength);
   memcpy(payload.data() + 12 + senderLength, offeredFileName.data(), offeredFileName.size());
   lastActionMs = millis();
-  return sendPacket(nearby::PacketType::Offer, peerMac.data(), 0, payload.data(),
+  // Older peers ignore the sequence field. New receivers use it as the whole
+  // file fingerprint before offering a resumable offset.
+  return sendPacket(nearby::PacketType::Offer, peerMac.data(), offeredFileCrc, payload.data(),
                     static_cast<uint16_t>(12 + senderLength + offeredFileName.size()));
 }
 
@@ -257,18 +290,40 @@ void NearbyBookTransferActivity::handlePacket(const nearby::EspNowTransport::Eve
 
   if (state == State::WaitingForApproval) {
     if (!sameMac(peerMac, event.sourceMac.data()) || packet.sessionId != sessionId) return;
-    if (packet.type == nearby::PacketType::Accept && packet.payloadLength == 2) {
-      negotiatedChunkBytes = std::clamp<uint16_t>(nearby::readU16(packet.payload), nearby::COMPAT_CHUNK_BYTES,
-                                                  nearby::V2_CHUNK_BYTES);
+    if (packet.type == nearby::PacketType::Accept && (packet.payloadLength == 2 ||
+                                                       packet.payloadLength == resumePolicy::ACCEPT_BYTES)) {
+      uint64_t acceptedOffset = 0;
+      uint32_t acceptedPrefixCrc = 0;
+      if (packet.payloadLength == resumePolicy::ACCEPT_BYTES) {
+        if (!resumePolicy::decodeAccept(packet.payload, packet.payloadLength, negotiatedChunkBytes, acceptedOffset,
+                                        acceptedPrefixCrc) ||
+            !resumePolicy::validOffset(offeredFileSize, acceptedOffset, negotiatedChunkBytes)) {
+          setError(tr(STR_NEARBY_FAILED));
+          return;
+        }
+      } else {
+        negotiatedChunkBytes = std::clamp<uint16_t>(nearby::readU16(packet.payload), nearby::COMPAT_CHUNK_BYTES,
+                                                    nearby::V2_CHUNK_BYTES);
+      }
       if (!Storage.openFileForRead(LOG_TAG, sourcePath, sourceFile)) {
         setError(tr(STR_NEARBY_SOURCE_FAILED));
         return;
       }
       session.begin(nearby::ReliableTransferSession::Role::Sender, sessionId, offeredFileSize, negotiatedChunkBytes);
+      if (!seedSessionFromPrefix(sourceFile, acceptedOffset, acceptedPrefixCrc) ||
+          !sourceFile.seek64(acceptedOffset)) {
+        sourceFile.close();
+        setError(tr(STR_NEARBY_SOURCE_FAILED));
+        return;
+      }
       transferStartedMs = millis();
       retryCount = 0;
       setState(State::Sending);
-      if (!sendNextChunk()) setError(tr(STR_NEARBY_SOURCE_FAILED));
+      if (acceptedOffset == offeredFileSize) {
+        if (!sendComplete()) setError(tr(STR_NEARBY_RADIO_FAILED));
+      } else if (!sendNextChunk()) {
+        setError(tr(STR_NEARBY_SOURCE_FAILED));
+      }
     } else if (packet.type == nearby::PacketType::Reject) {
       setError(tr(STR_NEARBY_DECLINED));
     } else if (packet.type == nearby::PacketType::Cancel) {
@@ -319,6 +374,10 @@ void NearbyBookTransferActivity::handlePacket(const nearby::EspNowTransport::Eve
     peerMac = event.sourceMac;
     offeredFileSize = offer.totalBytes;
     negotiatedChunkBytes = offer.chunkBytes;
+    offeredFileCrc = packet.sequence;
+    resumeCapable = offer.resumeCapable && offeredFileCrc != 0;
+    resumeOffset = 0;
+    resumePrefixCrc = 0;
     offeredFileName = std::move(offer.fileName);
     senderName = offer.deviceName;
     if (!policy::buildDestinationPath("/", offeredFileName, finalPath)) {
@@ -326,15 +385,23 @@ void NearbyBookTransferActivity::handlePacket(const nearby::EspNowTransport::Eve
       setError(tr(STR_NEARBY_UNSUPPORTED));
       return;
     }
+    if (!Storage.exists(finalPath.c_str()) && resumeCapable && policy::buildTemporaryPath(finalPath, tempPath) &&
+        policy::buildResumePath(finalPath, resumePath)) {
+      if (!inspectResumeCandidate()) {
+        resumeOffset = 0;
+        resumePrefixCrc = 0;
+      }
+    }
     setState(Storage.exists(finalPath.c_str()) ? State::CollisionPrompt : State::OfferPrompt);
     return;
   }
 
   if (packet.sessionId != sessionId || !sameMac(peerMac, event.sourceMac.data())) return;
   if (packet.type == nearby::PacketType::Offer && state == State::Receiving) {
-    uint8_t payload[2];
-    nearby::writeU16(payload, negotiatedChunkBytes);
-    sendPacket(nearby::PacketType::Accept, peerMac.data(), 0, payload, sizeof(payload));
+    resumeOffset = session.transferredBytes();
+    resumePrefixCrc = session.crc32();
+    acceptPending = true;
+    sendPendingAccept();
     return;
   }
   if (packet.type == nearby::PacketType::Data && state == State::Receiving) {
@@ -350,11 +417,18 @@ void NearbyBookTransferActivity::handlePacket(const nearby::EspNowTransport::Eve
     if (receiveFile.write(packet.payload, packet.payloadLength) != packet.payloadLength ||
         !session.acceptReceivedChunk(packet.sequence, packet.payloadLength)) {
       sendPacket(nearby::PacketType::Result, peerMac.data(), 0, &RESULT_FAILED, 1);
-      setError(tr(STR_NEARBY_WRITE_FAILED));
+      setError(tr(STR_NEARBY_WRITE_FAILED), false);
       return;
     }
     session.includeBytes(packet.payload, packet.payloadLength);
     lastActionMs = millis();
+    if (resumeCapable && (++chunksSinceCheckpoint >= 32 || session.transferredBytes() == session.totalBytes())) {
+      if (!writeResumeCheckpoint()) {
+        setError(tr(STR_NEARBY_WRITE_FAILED), false);
+        return;
+      }
+      chunksSinceCheckpoint = 0;
+    }
     sendAck();
     maybeRefreshProgress();
     return;
@@ -395,18 +469,59 @@ bool NearbyBookTransferActivity::acceptOffer() {
     setError(tr(STR_NEARBY_NAME_CONFLICT));
     return false;
   }
-  if (Storage.exists(tempPath.c_str()) && !Storage.remove(tempPath.c_str())) {
-    setError(tr(STR_NEARBY_WRITE_FAILED));
-    return false;
+  resumePath.clear();
+  const bool resumePathValid = policy::buildResumePath(finalPath, resumePath);
+  const bool resumeCandidate = resumePathValid && inspectResumeCandidate() && resumeOffset > 0;
+  if (!resumeCandidate) {
+    discardResumeFiles();
+    if (!Storage.openFileForWrite(LOG_TAG, tempPath, receiveFile)) {
+      setError(tr(STR_NEARBY_WRITE_FAILED), false);
+      return false;
+    }
+    resumeOffset = 0;
+    resumePrefixCrc = 0;
+  } else {
+    receiveFile = Storage.open(tempPath.c_str(), O_RDWR);
+    if (!receiveFile.isOpen() || receiveFile.fileSize64() != resumeOffset ||
+        !receiveFile.seek64(0)) {
+      receiveFile.close();
+      discardResumeFiles();
+      if (!Storage.openFileForWrite(LOG_TAG, tempPath, receiveFile)) {
+        setError(tr(STR_NEARBY_WRITE_FAILED), false);
+        return false;
+      }
+      resumeOffset = 0;
+      resumePrefixCrc = 0;
+    }
   }
-  if (!Storage.openFileForWrite(LOG_TAG, tempPath, receiveFile)) {
-    setError(tr(STR_NEARBY_WRITE_FAILED));
+  if (!receiveFile.isOpen()) {
+    setError(tr(STR_NEARBY_WRITE_FAILED), false);
     return false;
   }
   session.begin(nearby::ReliableTransferSession::Role::Receiver, sessionId, offeredFileSize, negotiatedChunkBytes);
+  if (resumeOffset &&
+      (!seedSessionFromPrefix(receiveFile, resumeOffset, resumePrefixCrc) || !receiveFile.seek64(resumeOffset))) {
+    receiveFile.close();
+    discardResumeFiles();
+    if (!Storage.openFileForWrite(LOG_TAG, tempPath, receiveFile)) {
+      setError(tr(STR_NEARBY_WRITE_FAILED), false);
+      return false;
+    }
+    resumeOffset = 0;
+    resumePrefixCrc = 0;
+    session.begin(nearby::ReliableTransferSession::Role::Receiver, sessionId, offeredFileSize, negotiatedChunkBytes);
+  }
   transferStartedMs = millis();
   retryCount = 0;
   lastActionMs = millis();
+  chunksSinceCheckpoint = 0;
+  resumeCapable = resumeCapable && resumePathValid;
+  if (resumeCapable && resumeOffset == 0 && !writeResumeCheckpoint()) {
+    receiveFile.close();
+    discardResumeFiles();
+    setError(tr(STR_NEARBY_WRITE_FAILED), false);
+    return false;
+  }
   acceptPending = true;
   setState(State::Receiving);
   sendPendingAccept();
@@ -420,9 +535,14 @@ void NearbyBookTransferActivity::rejectOffer() {
 
 void NearbyBookTransferActivity::sendPendingAccept() {
   if (!acceptPending) return;
-  uint8_t payload[2];
+  uint8_t payload[resumePolicy::ACCEPT_BYTES]{};
+  uint16_t payloadLength = 2;
   nearby::writeU16(payload, negotiatedChunkBytes);
-  if (!sendPacket(nearby::PacketType::Accept, peerMac.data(), 0, payload, sizeof(payload))) {
+  if (resumeCapable) {
+    resumePolicy::encodeAccept(payload, negotiatedChunkBytes, resumeOffset, resumePrefixCrc);
+    payloadLength = static_cast<uint16_t>(resumePolicy::ACCEPT_BYTES);
+  }
+  if (!sendPacket(nearby::PacketType::Accept, peerMac.data(), 0, payload, payloadLength)) {
     setError(tr(STR_NEARBY_RADIO_FAILED));
     return;
   }
@@ -462,27 +582,140 @@ bool NearbyBookTransferActivity::sendComplete() {
   return sendPacket(nearby::PacketType::Complete, peerMac.data(), 0, payload, sizeof(payload));
 }
 
+bool NearbyBookTransferActivity::inspectResumeCandidate() {
+  resumeOffset = 0;
+  resumePrefixCrc = 0;
+  resumeCheckpointSaved = false;
+  if (!resumeCapable || resumePath.empty() || !Storage.exists(tempPath.c_str()) || !Storage.exists(resumePath.c_str()))
+    return false;
+
+  HalFile metadataFile;
+  if (!Storage.openFileForRead(LOG_TAG, resumePath, metadataFile)) return false;
+  const uint64_t metadataSize = metadataFile.fileSize64();
+  if (metadataSize > resumePolicy::MAX_CHECKPOINT_BYTES || metadataSize == 0) {
+    metadataFile.close();
+    return false;
+  }
+  std::array<uint8_t, resumePolicy::MAX_CHECKPOINT_BYTES> bytes{};
+  const int metadataBytes = metadataFile.read(bytes.data(), static_cast<size_t>(metadataSize));
+  const bool metadataClosed = metadataFile.close();
+  if (!metadataClosed || metadataBytes <= 0 || static_cast<uint64_t>(metadataBytes) != metadataSize) return false;
+
+  resumePolicy::Checkpoint checkpoint;
+  if (!resumePolicy::decodeCheckpoint(bytes.data(), metadataSize, checkpoint)) return false;
+  HalFile partialInfo;
+  if (!Storage.openFileForRead(LOG_TAG, tempPath, partialInfo)) return false;
+  const uint64_t partialSize = partialInfo.fileSize64();
+  const bool infoClosed = partialInfo.close();
+  if (!infoClosed || !resumePolicy::canResume(checkpoint, offeredFileName, offeredFileSize, offeredFileCrc,
+                                               negotiatedChunkBytes, partialSize))
+    return false;
+
+  HalFile partial;
+  if (!Storage.openFileForRead(LOG_TAG, tempPath, partial)) return false;
+  uint64_t scanned = 0;
+  uint32_t crc = 0xFFFFFFFFu;
+  while (scanned < checkpoint.committedBytes) {
+    const size_t requested = static_cast<size_t>(std::min<uint64_t>(chunkBuffer.size(), checkpoint.committedBytes - scanned));
+    const int count = partial.read(chunkBuffer.data(), requested);
+    if (count <= 0 || static_cast<size_t>(count) != requested) {
+      partial.close();
+      return false;
+    }
+    crc = nearby::crc32Update(crc, chunkBuffer.data(), static_cast<size_t>(count));
+    scanned += static_cast<size_t>(count);
+  }
+  const bool partialClosed = partial.close();
+  if (!partialClosed || (crc ^ 0xFFFFFFFFu) != checkpoint.prefixCrc) return false;
+  resumeOffset = checkpoint.committedBytes;
+  resumePrefixCrc = checkpoint.prefixCrc;
+  resumeCheckpointSaved = true;
+  return true;
+}
+
+bool NearbyBookTransferActivity::seedSessionFromPrefix(HalFile& file, const uint64_t offset,
+                                                        const uint32_t expectedCrc) {
+  if (!resumePolicy::validOffset(offeredFileSize, offset, negotiatedChunkBytes) || !file.seek64(0)) return false;
+  if (offset == 0) return expectedCrc == 0;
+  uint64_t consumed = 0;
+  uint32_t sequence = 0;
+  uint32_t crc = 0xFFFFFFFFu;
+  const auto role = session.role();
+  while (consumed < offset) {
+    const size_t requested = static_cast<size_t>(std::min<uint64_t>(negotiatedChunkBytes, offset - consumed));
+    const int count = file.read(chunkBuffer.data(), requested);
+    if (count <= 0 || static_cast<size_t>(count) != requested) return false;
+    if (role == nearby::ReliableTransferSession::Role::Receiver) {
+      if (!session.acceptReceivedChunk(sequence, requested)) return false;
+    } else if (role == nearby::ReliableTransferSession::Role::Sender) {
+      if (!session.acceptAcknowledgement(sequence + 1)) return false;
+      session.advanceSentBytes(requested);
+    } else {
+      return false;
+    }
+    session.includeBytes(chunkBuffer.data(), requested);
+    crc = nearby::crc32Update(crc, chunkBuffer.data(), requested);
+    consumed += requested;
+    ++sequence;
+  }
+  if ((crc ^ 0xFFFFFFFFu) != expectedCrc) return false;
+  return file.seek64(offset);
+}
+
+bool NearbyBookTransferActivity::writeResumeCheckpoint() {
+  if (!resumeCapable || resumePath.empty() || !receiveFile.isOpen() ||
+      session.role() != nearby::ReliableTransferSession::Role::Receiver)
+    return false;
+  receiveFile.flush();
+  if (!receiveFile.sync()) return false;
+
+  resumePolicy::Checkpoint checkpoint;
+  checkpoint.totalBytes = offeredFileSize;
+  checkpoint.committedBytes = session.transferredBytes();
+  checkpoint.fullCrc = offeredFileCrc;
+  checkpoint.prefixCrc = session.crc32();
+  checkpoint.chunkBytes = negotiatedChunkBytes;
+  checkpoint.fileName = offeredFileName;
+  std::array<uint8_t, resumePolicy::MAX_CHECKPOINT_BYTES> encoded{};
+  size_t encodedLength = 0;
+  if (!resumePolicy::encodeCheckpoint(checkpoint, encoded.data(), encoded.size(), encodedLength)) return false;
+
+  HalFile metadata = Storage.open(resumePath.c_str(), O_RDWR | O_CREAT | O_TRUNC);
+  if (!metadata.isOpen()) return false;
+  const size_t written = metadata.write(encoded.data(), encodedLength);
+  const bool synced = written == encodedLength && metadata.sync();
+  const bool closed = metadata.close();
+  resumeCheckpointSaved = synced && closed;
+  return resumeCheckpointSaved;
+}
+
+void NearbyBookTransferActivity::discardResumeFiles() {
+  if (!tempPath.empty() && Storage.exists(tempPath.c_str())) Storage.remove(tempPath.c_str());
+  if (!resumePath.empty() && Storage.exists(resumePath.c_str())) Storage.remove(resumePath.c_str());
+  resumeCheckpointSaved = false;
+}
+
 bool NearbyBookTransferActivity::finishReceivedFile(const uint64_t expectedBytes, const uint32_t expectedCrc) {
   if (expectedBytes != session.totalBytes() || expectedBytes != session.transferredBytes() ||
-      expectedCrc != session.crc32()) {
-    setError(tr(STR_NEARBY_VERIFY_FAILED));
+      expectedCrc != session.crc32() || (resumeCapable && expectedCrc != offeredFileCrc)) {
+    setError(tr(STR_NEARBY_VERIFY_FAILED), false);
     return false;
   }
   receiveFile.flush();
   const bool synced = receiveFile.sync();
   const bool closed = receiveFile.close();
   if (!synced || !closed) {
-    setError(tr(STR_NEARBY_WRITE_FAILED));
+    setError(tr(STR_NEARBY_WRITE_FAILED), false);
     return false;
   }
   HalFile verifyFile;
   if (!Storage.openFileForRead(LOG_TAG, tempPath, verifyFile)) {
-    setError(tr(STR_NEARBY_VERIFY_FAILED));
+    setError(tr(STR_NEARBY_VERIFY_FAILED), false);
     return false;
   }
   if (verifyFile.fileSize64() != expectedBytes) {
     verifyFile.close();
-    setError(tr(STR_NEARBY_VERIFY_FAILED));
+    setError(tr(STR_NEARBY_VERIFY_FAILED), false);
     return false;
   }
   uint64_t verifiedBytes = 0;
@@ -492,7 +725,7 @@ bool NearbyBookTransferActivity::finishReceivedFile(const uint64_t expectedBytes
     const int count = verifyFile.read(chunkBuffer.data(), requested);
     if (count <= 0 || static_cast<size_t>(count) != requested) {
       verifyFile.close();
-      setError(tr(STR_NEARBY_VERIFY_FAILED));
+      setError(tr(STR_NEARBY_VERIFY_FAILED), false);
       return false;
     }
     crc = nearby::crc32Update(crc, chunkBuffer.data(), static_cast<size_t>(count));
@@ -500,13 +733,15 @@ bool NearbyBookTransferActivity::finishReceivedFile(const uint64_t expectedBytes
   }
   const bool verifyClosed = verifyFile.close();
   if (!verifyClosed || verifiedBytes != expectedBytes || (crc ^ 0xFFFFFFFFu) != expectedCrc) {
-    setError(tr(STR_NEARBY_VERIFY_FAILED));
+    setError(tr(STR_NEARBY_VERIFY_FAILED), false);
     return false;
   }
   if (!publishReceivedFile()) {
-    setError(tr(STR_NEARBY_WRITE_FAILED));
+    setError(tr(STR_NEARBY_WRITE_FAILED), false);
     return false;
   }
+  if (!resumePath.empty() && Storage.exists(resumePath.c_str())) Storage.remove(resumePath.c_str());
+  resumePath.clear();
   clearBookCache(finalPath);
   LOG_INF(LOG_TAG, "receive_complete bytes=%llu elapsed_ms=%u free=%u largest=%u",
           static_cast<unsigned long long>(expectedBytes), static_cast<unsigned>(millis() - transferStartedMs),
@@ -524,15 +759,18 @@ bool NearbyBookTransferActivity::publishReceivedFile() {
   return true;
 }
 
-void NearbyBookTransferActivity::cancelTransfer() {
+void NearbyBookTransferActivity::cancelTransfer(const bool preserveResume) {
   acceptPending = false;
   const bool active = state == State::WaitingForApproval || state == State::Sending || state == State::Receiving;
   if (active && transport.started() && peerMac != std::array<uint8_t, nearby::MAC_BYTES>{})
     sendPacket(nearby::PacketType::Cancel, peerMac.data());
-  sourceFile.close();
-  receiveFile.close();
-  if (!tempPath.empty() && Storage.exists(tempPath.c_str())) Storage.remove(tempPath.c_str());
-  tempPath.clear();
+
+  bool keepPartial = preserveResume && resumeCapable && !tempPath.empty() && !resumePath.empty() &&
+                     (resumeCheckpointSaved || state == State::Receiving);
+  if (keepPartial && state == State::Receiving && receiveFile.isOpen() && !writeResumeCheckpoint()) keepPartial = false;
+  if (sourceFile.isOpen()) sourceFile.close();
+  if (receiveFile.isOpen()) receiveFile.close();
+  if (!keepPartial) discardResumeFiles();
 }
 
 void NearbyBookTransferActivity::setState(const State next) {
@@ -541,11 +779,11 @@ void NearbyBookTransferActivity::setState(const State next) {
   requestUpdate();
 }
 
-void NearbyBookTransferActivity::setError(const char* message) {
+void NearbyBookTransferActivity::setError(const char* message, const bool preserveResume) {
   if (state == State::Error) return;
   errorMessage = message ? message : tr(STR_NEARBY_FAILED);
   LOG_ERR(LOG_TAG, "%s", errorMessage.c_str());
-  cancelTransfer();
+  cancelTransfer(preserveResume);
   setState(State::Error);
 }
 
@@ -708,9 +946,15 @@ void NearbyBookTransferActivity::render(RenderLock&&) {
     if (!headerText.empty()) renderer.drawCenteredText(SMALL_FONT_ID, top + metrics.verticalSpacing, headerText.c_str());
     int listTop = top + (headerText.empty() ? 0 : renderer.getLineHeight(SMALL_FONT_ID) + metrics.verticalSpacing);
     if (state == State::OfferPrompt || state == State::CollisionPrompt) {
-      char details[220];
-      snprintf(details, sizeof(details), "%s\n%s · %u KB", senderName.c_str(), offeredFileName.c_str(),
-               static_cast<unsigned>((offeredFileSize + 1023) / 1024));
+      char details[240];
+      if (resumeOffset) {
+        const unsigned percent = offeredFileSize ? static_cast<unsigned>(resumeOffset * 100 / offeredFileSize) : 0;
+        snprintf(details, sizeof(details), "%s\n%s · %u KB\nResume at %u%%", senderName.c_str(),
+                 offeredFileName.c_str(), static_cast<unsigned>((offeredFileSize + 1023) / 1024), percent);
+      } else {
+        snprintf(details, sizeof(details), "%s\n%s · %u KB", senderName.c_str(), offeredFileName.c_str(),
+                 static_cast<unsigned>((offeredFileSize + 1023) / 1024));
+      }
       const int detailHeight = std::min(contentHeight / 2, renderer.getLineHeight(SMALL_FONT_ID) * 3 +
                                                                metrics.verticalSpacing * 2);
       UITheme::drawCenteredWrappedText(renderer,

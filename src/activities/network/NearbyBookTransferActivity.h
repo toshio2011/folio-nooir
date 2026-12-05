@@ -67,6 +67,10 @@ class NearbyBookTransferActivity final : public Activity {
   size_t pendingChunkLength = 0;
   uint64_t offeredFileSize = 0;
   uint16_t negotiatedChunkBytes = freeink::nearby::COMPAT_CHUNK_BYTES;
+  uint32_t offeredFileCrc = 0;
+  uint64_t resumeOffset = 0;
+  uint32_t resumePrefixCrc = 0;
+  uint8_t chunksSinceCheckpoint = 0;
   uint32_t sessionId = 0;
   uint32_t lastActionMs = 0;
   uint32_t discoveryStartedMs = 0;
@@ -78,7 +82,10 @@ class NearbyBookTransferActivity final : public Activity {
   std::string senderName;
   std::string finalPath;
   std::string tempPath;
+  std::string resumePath;
   std::string errorMessage;
+  bool resumeCapable = false;
+  bool resumeCheckpointSaved = false;
   bool acceptPending = false;
 
   ButtonNavigator buttonNavigator;
@@ -105,11 +112,15 @@ class NearbyBookTransferActivity final : public Activity {
   bool resendPending();
   bool sendAck();
   bool sendComplete();
+  bool inspectResumeCandidate();
+  bool seedSessionFromPrefix(HalFile& file, uint64_t offset, uint32_t expectedCrc);
+  bool writeResumeCheckpoint();
+  void discardResumeFiles();
   bool finishReceivedFile(uint64_t expectedBytes, uint32_t expectedCrc);
   bool publishReceivedFile();
-  void cancelTransfer();
+  void cancelTransfer(bool preserveResume = true);
   void setState(State next);
-  void setError(const char* message);
+  void setError(const char* message, bool preserveResume = true);
   void updateTimers();
   void maybeRefreshProgress();
   int menuItemCount() const;

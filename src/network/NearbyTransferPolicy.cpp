@@ -109,6 +109,17 @@ bool buildTemporaryPath(const std::string_view path, std::string& output) {
   return true;
 }
 
+bool buildResumePath(const std::string_view path, std::string& output) {
+  constexpr std::string_view suffix = ".nearby.resume";
+  if (!validPathComponents(path) || !safeFileName(path.substr(path.find_last_of('/') + 1)) ||
+      path.size() + suffix.size() > MAX_PATH_BYTES)
+    return false;
+  std::string candidate(path);
+  candidate.append(suffix.data(), suffix.size());
+  output.swap(candidate);
+  return true;
+}
+
 Result decodeOffer(const uint8_t* payload, const size_t payloadLength, Offer& output) {
   constexpr size_t HEADER_BYTES = 12;
   constexpr uint16_t MIN_CHUNK_BYTES = 224;
@@ -130,12 +141,15 @@ Result decodeOffer(const uint8_t* payload, const size_t payloadLength, Offer& ou
                               (static_cast<uint64_t>(payload[4]) << 32) | (static_cast<uint64_t>(payload[5]) << 40) |
                               (static_cast<uint64_t>(payload[6]) << 48) | (static_cast<uint64_t>(payload[7]) << 56);
   if (!totalBytes || totalBytes > MAX_TRANSFER_BYTES) return Result::INVALID_SIZE;
-  const uint16_t requestedChunk = static_cast<uint16_t>(payload[8]) | (static_cast<uint16_t>(payload[9]) << 8);
+  const uint16_t requestedRaw = static_cast<uint16_t>(payload[8]) | (static_cast<uint16_t>(payload[9]) << 8);
+  const bool resumeCapable = (requestedRaw & 0x8000u) != 0;
+  const uint16_t requestedChunk = requestedRaw & 0x7FFFu;
   if (!requestedChunk) return Result::INVALID_PAYLOAD;
 
   Offer parsed;
   parsed.totalBytes = totalBytes;
   parsed.chunkBytes = std::clamp<uint16_t>(requestedChunk, MIN_CHUNK_BYTES, MAX_CHUNK_BYTES);
+  parsed.resumeCapable = resumeCapable;
   memcpy(parsed.deviceName, sender.data(), sender.size());
   parsed.deviceName[sender.size()] = '\0';
   parsed.fileName.assign(name.data(), name.size());

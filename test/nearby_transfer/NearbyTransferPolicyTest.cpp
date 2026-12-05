@@ -46,6 +46,8 @@ TEST(NearbyTransferPolicy, BuildsBoundedPathsAndKeepBothNames) {
   EXPECT_FALSE(policy::buildKeepBothPath(path, 1, copy));
   ASSERT_TRUE(policy::buildTemporaryPath(path, copy));
   EXPECT_EQ(copy, "/Books/Series/volume 1.epub.nearby.tmp");
+  ASSERT_TRUE(policy::buildResumePath(path, copy));
+  EXPECT_EQ(copy, "/Books/Series/volume 1.epub.nearby.resume");
 }
 
 TEST(NearbyTransferPolicy, ParsesOneBoundedOfferAndClampsChunkNegotiation) {
@@ -60,6 +62,10 @@ TEST(NearbyTransferPolicy, ParsesOneBoundedOfferAndClampsChunkNegotiation) {
   const auto oldPeer = offer("X4", "story.cbz", 100, 224);
   EXPECT_EQ(policy::decodeOffer(oldPeer.data(), oldPeer.size(), decoded), policy::Result::OK);
   EXPECT_EQ(decoded.chunkBytes, nearby::COMPAT_CHUNK_BYTES);
+  const auto resumable = offer("X4", "resume.epub", 100, static_cast<uint16_t>(nearby::V2_CHUNK_BYTES | 0x8000u));
+  ASSERT_EQ(policy::decodeOffer(resumable.data(), resumable.size(), decoded), policy::Result::OK);
+  EXPECT_EQ(decoded.chunkBytes, nearby::V2_CHUNK_BYTES);
+  EXPECT_TRUE(decoded.resumeCapable);
 }
 
 TEST(NearbyTransferPolicy, RejectsUnsafeOrUnboundedOffersWithoutChangingOutput) {
