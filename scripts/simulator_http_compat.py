@@ -1,6 +1,7 @@
 """Add the small redirect/header API gap to the downloaded native HTTP shim."""
 
 from pathlib import Path
+import re
 
 Import("env")  # noqa: F821 -- provided by PlatformIO
 
@@ -72,17 +73,16 @@ inline esp_err_t esp_http_client_delete_header(esp_http_client_handle_t handle,
                 1,
             )
 
-        if "using DataCallback = std::function<bool(const uint8_t* data, size_t len)>;" not in secure_header:
-            anchor = "class SecureHttpClient {\npublic:\n"
-            if anchor not in secure_header:
+        if "using DataCallback =" not in secure_header or "using AbortCallback =" not in secure_header:
+            class_public = re.search(r"class SecureHttpClient\s*\{\s*\n\s*public:\s*\n", secure_header)
+            if not class_public:
                 raise RuntimeError("Simulator SecureHttpClient class anchor missing")
-            secure_header = secure_header.replace(
-                anchor,
-                anchor
-                + "  using DataCallback = std::function<bool(const uint8_t* data, size_t len)>;\n"
-                + "  using AbortCallback = std::function<bool()>;\n",
-                1,
-            )
+            aliases = ""
+            if "using DataCallback =" not in secure_header:
+                aliases += "  using DataCallback = std::function<bool(const uint8_t*, size_t)>;\n"
+            if "using AbortCallback =" not in secure_header:
+                aliases += "  using AbortCallback = std::function<bool()>;\n"
+            secure_header = secure_header[:class_public.end()] + aliases + secure_header[class_public.end():]
 
         if "int GET(const DataCallback& onData" not in secure_header:
             anchor = "  int GET() { return http_.GET(); }\n"
@@ -125,9 +125,9 @@ inline esp_err_t esp_http_client_delete_header(esp_http_client_handle_t handle,
 """
             secure_header = secure_header.replace(anchor, anchor + getters, 1)
 
-        if "bool responseComplete_ = false;" not in secure_header:
-            anchor = "private:\n  NetworkClientSecure client_;\n"
-            if anchor not in secure_header:
+        if "bool callbackStopped_ = false;" not in secure_header and "bool callbackAborted_ = false;" not in secure_header:
+            private_section = re.search(r"(?m)^[ \t]*private:\s*\n", secure_header)
+            if not private_section:
                 raise RuntimeError("Simulator SecureHttpClient member anchor missing")
             members = """private:
   bool responseComplete_ = false;
@@ -136,7 +136,23 @@ inline esp_err_t esp_http_client_delete_header(esp_http_client_handle_t handle,
   size_t contentLength_ = 0;
   NetworkClientSecure client_;
 """
-            secure_header = secure_header.replace(anchor, members, 1)
+            secure_header = secure_header[:private_section.start()] + members + secure_header[private_section.end():]
+
+        if "bool callbackAborted() const" not in secure_header:
+            if "bool callbackStopped_ = false;" in secure_header:
+                getter = "  bool callbackAborted() const { return callbackStopped_; }\n"
+            elif "bool callbackAborted_ = false;" in secure_header:
+                getter = "  bool callbackAborted() const { return callbackAborted_; }\n"
+            else:
+                raise RuntimeError("Simulator SecureHttpClient callback state is missing")
+            response_getter = re.search(r"(?m)^[ \t]*bool responseComplete\(\) const", secure_header)
+            if response_getter:
+                secure_header = secure_header[:response_getter.start()] + getter + secure_header[response_getter.start():]
+            else:
+                size_getter = re.search(r"(?m)^[ \t]*int getSize\(\)", secure_header)
+                if not size_getter:
+                    raise RuntimeError("Simulator SecureHttpClient response getter anchor missing")
+                secure_header = secure_header[:size_getter.start()] + getter + secure_header[size_getter.start():]
 
         header_path.write_text(header, encoding="utf-8", newline="")
         secure_header_path.write_text(secure_header, encoding="utf-8", newline="")
