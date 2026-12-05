@@ -21,7 +21,7 @@ No new integration source diff is unpublished: the chooser slice is on the branc
 ## Latest validation
 
 - Exact source checkpoint `f3003eb`: no Actions run exists. The C3 cloud workflow does not push-trigger on this branch; it requires manual dispatch.
-- Parent validation at `13ec6a5`: host regression passed 991/991; Original X4 C3 production and QEMU-visible profiles compiled; QEMU boot reached the app marker. Baseline was 5,865,647 / 6,553,600 app-flash bytes (89.5%) and 69,524 / 327,680 static RAM bytes (21.2%). These figures predate `f3003eb`; its flash, runtime heap, largest block and performance delta are unmeasured.
+- Parent validation at `13ec6a5` ([Actions run 47476056607](https://github.com/toshio2011/folio-nooir/actions/runs/47476056607)): host regression passed 991/991; Original X4 C3 production and QEMU-visible profiles compiled; QEMU boot reached the app marker. Baseline was 5,865,647 / 6,553,600 app-flash bytes (89.5%) and 69,524 / 327,680 static RAM bytes (21.2%). These figures predate `f3003eb`; its flash, runtime heap, largest block and performance delta are unmeasured.
 - No physical-device acceptance is claimed.
 
 ## Blockers and workspace
