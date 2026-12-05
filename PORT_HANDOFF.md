@@ -1,5 +1,11 @@
 # S3 continuation — 2026-12-04
 
+## Latest handoff — 2026-12-05 current-source native-font validation
+
+S3 source `433440dcb361b14f43d4cbab79e7b7fef1e68751` passed Actions `47479830906` (Pro/Classic builds, 826/826 host CTest, Classic SDL2). The OpenDyslexic CFF Pro QEMU render was repeated on this chooser-forward-port source; its screenshot matches the accepted `4eae0d35` post-fix capture pixel-for-pixel and current render/cold restart both recorded zero out-of-range draws. Current-source Pro QEMU also covered a full 64-slot glyph-cache saturation/eviction case, a narrow external-font Arabic fallback page, and malformed embedded CFF rejection/fallback/stage cleanup across restart. The private evidence bundle was freshly LFS-recovered and verified at archive commit `ae69661` (recovery/index update `f06845a`). Details and boundaries are in [`docs/S3_1.6.8_PROGRESS.md`](docs/S3_1.6.8_PROGRESS.md), [`docs/validation/S3_PRO_NATIVE_FONT_QEMU_2026-12-05.md`](docs/validation/S3_PRO_NATIVE_FONT_QEMU_2026-12-05.md), and [`docs/integration/S3_ADAPTER_INVENTORY_1_6_8.md`](docs/integration/S3_ADAPTER_INVENTORY_1_6_8.md).
+
+Current open items: broader script and lifecycle qualification; shared C3 chooser UI/runtime style selection; Classic firmware-level Reader font rendering; SD/USB/sleep coexistence and board hardware acceptance; and bounded-slice integration review with the master owner. The local PlatformIO nested bootstrap still has a certificate-chain issue, so Actions remains the secure build route. No physical test, flash, partition change, stable merge or public release occurred.
+
 ## 2026-12-05 — unified integration and CFF correction checkpoint
 
 Assigned development branch: `codex/nooir-crosspoint-hardware-foundation-feasibility-20261127`. Source checkpoint `433440dcb361b14f43d4cbab79e7b7fef1e68751` is published and passed exact-source Actions `47479830906`: Pro/Classic builds, 826/826 host CTest tests, and the full Classic SDL2 job. It includes the C3 publisher-font chooser contract forward-port, host tests, QEMU runner adjustments and post-fix CFF evidence documentation. See the concise live report [`docs/S3_1.6.8_PROGRESS.md`](docs/S3_1.6.8_PROGRESS.md) and reusable device/SDK migration inventory [`docs/integration/S3_ADAPTER_INVENTORY_1_6_8.md`](docs/integration/S3_ADAPTER_INVENTORY_1_6_8.md).

@@ -1,5 +1,13 @@
 # Folio Nooir centralized artifact archive
 
+## Current-source Pro native-font QEMU evidence — 2026-12-05
+
+- Source `433440dcb361b14f43d4cbab79e7b7fef1e68751`; Actions `47479830906` supplies the exact app pairs/maps in a separate checkpoint bundle.
+- The sanitized QEMU evidence is at `folio-nooir/s3/validation/2026-12-05-pro-native-fonts-433440dc/evidence.zip`, 104,521 bytes, SHA-256 `8bfcf75ea0723dec8f75c5c63f8477124a807bdc6359981509c7993f3c8d2772`. It contains current-source CFF and cold-restart logs, cache saturation, Arabic fallback, malformed CFF fallback/cleanup, screenshots, provenance, and 19 inner payload hashes. Reproducible 2 GiB SD images and font bytes are excluded.
+- The archive payload commit was rebased normally after a concurrent update; there was no force-push. Fresh depth-one clone at archive commit `ae69661` pulled LFS, verified the outer checksum and ZIP, and passed all 19 inner hashes. The recovery/index update is `f06845a`.
+- CFF screenshot is pixel-identical to the accepted `4eae0d35` post-fix screenshot; both current render and cold restart have zero out-of-range draws. Cache stress filled 64 slots and evicted 2,326 glyphs. The malformed publisher CFF test rejected the face, rendered fallback and removed the staged file through cold restart. These are QEMU results only.
+- See [`S3_PRO_NATIVE_FONT_QEMU_2026-12-05.md`](validation/S3_PRO_NATIVE_FONT_QEMU_2026-12-05.md) for exact measurements and limitations.
+
 ## S3 integrated external resources and publisher fonts — 2026-12-04
 
 - Exact source `fbcba9c2bb3ada2f7f7952bbb92b39337ef81d38`; Actions `47354386390` passed CTest, Pro and Classic app-only builds and Classic SDL2. Base/S3 SDK pins and Python/PlatformIO versions are embedded in the bundle manifest.
