@@ -1,5 +1,11 @@
 # Folio Nooir centralized artifact archive
 
+## S3 PR #6 settings adoption checkpoint — 2026-12-05
+
+- Source `aecd8fb66503550cc8026b38dc94e9a9db9ad371`, Actions `47513244324`; Pro and Classic app-only BIN/ELF/MAP, CTest 834/834, Classic SDL2 five-format/settings/font evidence, and Pro settings/recovery QEMU evidence.
+- Private LFS path: `folio-nooir/s3/checkpoints/2026-12-05-reader-settings-pr6-aecd8fb/bundle.zip`; 107,923,975 bytes; SHA-256/OID `275bb3368a99022305ca31218b6726c0fc7ec811875a3bcb3f223eef14666f5e`. Archive pointer was checked by `scripts/verify_git_lfs_staging.py`; fresh depth-one clone at payload commit `945c7fda79c2ae92f15eb88baf29629df229ca46` verified LFS retrieval, outer checksum, ZIP integrity and all 141 inner hashes.
+- Recovery record and central index: archive main commits `91727f3` and `995ba1e`.
+
 ## Pinned S3 hardware-host follow-up — 2026-12-05
 
 - Evidence: `folio-nooir/s3/validation/2026-12-05-hardware-host-followup/evidence.zip`, 4,126 bytes, SHA-256/LFS OID `05d74372cbc0d3b475b089bebcdffc041b77e765f3747a0c93c97d3464bbb430`.

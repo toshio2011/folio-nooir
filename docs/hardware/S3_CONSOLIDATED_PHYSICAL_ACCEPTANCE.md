@@ -2,6 +2,11 @@
 
 ## Cloud evidence baseline — 2026-12-05
 
+### Latest Pro/Classic candidate baseline
+
+Source candidate `aecd8fb66503550cc8026b38dc94e9a9db9ad371`; exact Actions run `47513244324`; private LFS checkpoint `2026-12-05-reader-settings-pr6-aecd8fb` is freshly retrievable and includes matching Pro/Classic BIN/ELF/MAP, checksums, build/memory reports, CTest 834/834, Classic SDL2 evidence and Pro QEMU settings recovery evidence. Pro flash use is 86.7%, Classic is 86.7%; partitions were not changed. This candidate is app-only and not for flashing; it has no physical acceptance. Detailed hashes and scope are in [`S3_SETTINGS_PR6_ADOPTION_2026-12-05.md`](../validation/S3_SETTINGS_PR6_ADOPTION_2026-12-05.md).
+
+
 This checklist remains a physical-device gate; the following Cloud evidence narrows what needs repeating later but does not check off hardware items:
 
 - Pro/Classic firmware and map provenance: source `433440dcb361b14f43d4cbab79e7b7fef1e68751`, Actions `47479830906`; both target builds, CTest 826/826, Classic SDL2; exact pairs/maps are privately recoverable from archive commit `acba8e1`.

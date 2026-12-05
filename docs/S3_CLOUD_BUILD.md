@@ -2,7 +2,7 @@
 
 ## Current reproducible checkpoint
 
-The active S3 source branch is `codex/nooir-crosspoint-hardware-foundation-feasibility-20261127`. Current-source Pro and Classic firmware pairs were built from S3 source commit `3faf4da184ea234276bcb5a8136676b8e16daa16`, which includes the integrated C3 shared settings fix. The user-designated firmware baseline remains `2756113f2ebd9e8c05cf33e817655f1883fa338f`; S3-only CFF profile change: `e0f24c22fdf4ce9199f43bb400f16065dac80909`. Exact hashes and linker evidence for the new pair are recorded in `PORT_HANDOFF.md` and `S3_ARTIFACT_ARCHIVE.md`. Keep firmware bundles in the private Git LFS archive, not ordinary source history or public releases.
+The active S3 source branch is `codex/nooir-crosspoint-hardware-foundation-feasibility-20261127`. The latest exact-source Pro and Classic firmware pairs were built from S3 source commit `aecd8fb66503550cc8026b38dc94e9a9db9ad371`; Actions `47513244324` passed both builds, CTest 834/834, and Classic SDL2. Pro firmware-QEMU passed settings migration, backup-only recovery and cold restart. Exact hashes, linker reports and validation scope are in [`validation/S3_SETTINGS_PR6_ADOPTION_2026-12-05.md`](validation/S3_SETTINGS_PR6_ADOPTION_2026-12-05.md). Matching artifacts are privately archived at `folio-nooir/s3/checkpoints/2026-12-05-reader-settings-pr6-aecd8fb/`. The user-designated firmware baseline remains `2756113f2ebd9e8c05cf33e817655f1883fa338f`; retain separate CFF candidates and never commit large firmware bundles into ordinary source history or public releases.
 
 Python 3.12.14, pioarduino 6.2.0.post1, semantic-version 2.10.0, SDK gitlinks `958720659ea289ae325e83db20049d0ea844800d` and `4d01f71ec5f322987cad4a309684ae2f6f6dc047` are the inputs for the recorded S3 pairs. The current task's published network policy is unrestricted and enforced; TLS verification is enabled using the system CA trust store. The saved configuration draft still requires owner review/publication and is not active configuration. This Cloud image does not have root/sudo, CMake or SDL2 development headers; use GitHub Actions for CTest and Classic SDL2 coverage until these dependencies are available.
 
@@ -14,7 +14,7 @@ This document is the Linux build and restart guide for the isolated S3 workstrea
 
 - Repository: https://github.com/toshio2011/folio-nooir
 - Development branch: codex/nooir-crosspoint-hardware-foundation-feasibility-20261127
-- Check out the exact Cloud handoff commit `2d1516db9c052af68b691d742a15cc5da0591945` when reproducing this documented environment; record a new immutable source pin for later work rather than silently substituting a branch tip.
+- Reproduce the current validation from exact S3 source `aecd8fb66503550cc8026b38dc94e9a9db9ad371`. For future work, record each immutable source pin rather than silently substituting a branch tip.
 - Previous root commit before this publication: a813188726288d2efb28e78e099cd5c49eae55aa
 - The parent repository pins the S3 SDK as a gitlink. Do not advance the submodule to its branch tip.
 - Base SDK gitlink: 958720659ea289ae325e83db20049d0ea844800d.
