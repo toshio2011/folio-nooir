@@ -15,7 +15,7 @@ This matrix separates shared application behavior from hardware-specific capabil
 
 ## Shared application boundary
 
-The shared application owns Reader actions, settings and stable per-book font-family IDs, release/resource metadata, updater UI, Sync/Nearby flows, and feature visibility. A device exposes publisher-font choices only when both its capability and selection callback are present. The chooser persists the stable family ID before invoking that callback.
+The shared application owns Reader actions, settings and stable per-book font-family IDs, release/resource metadata, updater UI, Sync/Nearby flows, and feature visibility. A device exposes publisher-font choices only when both its capability and selection callback are present. The chooser persists the stable family ID before invoking that callback. The current profile table records physical buttons on all five models, touch on X4 Pro and Picco, and tilt/function-switch only on Picco; these flags do not initialize hardware or replace adapter routing.
 
 C3 supplies no publisher-font callback and advertises the capability as disabled. Its Reader keeps bitmap rendering; the S3 native renderer is not part of the C3 hardware adapter. The shared bounded EPUB CSS/catalog/resource interfaces do not themselves render TTF/OTF data.
 
@@ -28,12 +28,12 @@ C3 supplies no publisher-font callback and advertises the capability as disabled
 
 ## Matrix limits and next reconciliation
 
-The compile-time `NooirDeviceProfile` model currently records MCU family, runtime selection, PSRAM and native-font capability. Touch/input and lifecycle rows above are cross-checked against the accepted shared touch policy and frozen adapter audit; the profile API does not yet encode every hardware trait. Each adapter adoption should add only confirmed capability bits, with tests against the five model rows. Storage, BLE coexistence, display, power, OTA compatibility and partition/output identity need explicit per-model review before they are consumed by a unified build.
+The compile-time `NooirDeviceProfile` model records MCU family, runtime selection, PSRAM, native-font capability, physical buttons, touchscreen, tilt sensor and function switch. Tests keep X3, Original X4 and Classic button-only, Pro touch-capable, and Picco touch/tilt/function-switch capable. These are profile facts, not physical acceptance. Storage, BLE coexistence, display, power, OTA compatibility and partition/output identity still need explicit per-model review before a unified build consumes them.
 
 This is a source/design matrix. Cloud host, C3, QEMU and SDL2 results are tracked separately in [PROGRESS.md](PROGRESS.md); no physical acceptance is claimed.
 
 ## Evidence basis
 
-- `src/util/NooirDeviceProfile.h` at integration source `178ddc6a7ce3611aa0870ae6025f55e663380754` records the five models, MCU family, runtime selection, PSRAM and native-font traits.
+- `src/util/NooirDeviceProfile.h` at integration source `411c16681164cac1b65a1e2fb045aafb655c65fd` records the five models, MCU family, runtime selection, memory/rendering capabilities and app-facing input traits; `test/device_profile/NooirDeviceProfileTest.cpp` covers the five-model table.
 - [Three-way source and SDK audit](THREE_WAY_SOURCE_SDK_AUDIT.md) records the separate C3 and S3/Picco SDK pins, startup/storage boundaries, Picco GPIO6 and IMU lifecycle, and separate partition contracts.
 - Reader interaction and capability policy reflects the accepted shared touch-control milestone and the product constraint to preserve button-only navigation on X3, Original X4 and X4 Classic.
