@@ -91,6 +91,8 @@ xdotool keydown --clearmodifiers Return
 sleep 0.8
 xdotool keyup Return
 sleep 0.45
+# Leave Font Size unselected for OCR; selection contrast is checked from pixels below.
+press Down
 press Down
 capture reader-drawer-raw
 
