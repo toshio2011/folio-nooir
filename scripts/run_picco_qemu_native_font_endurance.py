@@ -110,7 +110,10 @@ def build_endurance_steps(family: str) -> list[str]:
         "touch:120,330:500", "wait-log:Entering activity: EpubReader",
         f"expect-log:Loaded scalable family={family}",
         "wait-log:Page render", "heap:reader-enter-{i}",
-        "press:down", "wait-log:Page render", "heap:reader-turn-{i}",
+        # Render completion can be logged between the input and the next
+        # wait-log. QEMU's expect-log consumes an already-emitted render while
+        # the aggregate 66-page assertion below verifies sustained rendering.
+        "press:down", "expect-log:Page render", "heap:reader-turn-{i}",
         "end",
         "swipe:240,760,240,360:500",
         "wait-log:Exiting activity: EpubReader",

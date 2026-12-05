@@ -97,6 +97,11 @@ class PiccoFontSettingsFixtureTest(unittest.TestCase):
         page_ready = steps.index("wait-log:reader_quiescent reason=render_complete spine=0 page=1")
         self.assertLess(first_render, first_turn)
         self.assertLess(first_turn, page_ready)
+        repeat = steps.index("repeat:32")
+        repeat_page_turn = steps.index("press:down", repeat)
+        repeat_page_render = steps.index("expect-log:Page render", repeat_page_turn)
+        self.assertLess(repeat_page_turn, repeat_page_render)
+        self.assertEqual(steps[repeat_page_turn + 1], "expect-log:Page render")
         self.assertNotIn("wait-log:section_build_complete", steps)
 
     def test_publisher_chooser_smoke_uses_shared_profile_and_cold_restart(self) -> None:
@@ -106,6 +111,9 @@ class PiccoFontSettingsFixtureTest(unittest.TestCase):
         selected_family = source.index('f"wait-log:Loaded publisher family={selected_id}"', chooser_selection)
         profile_readback = source.index('"reader-book-settings-roundtrip.json"', selected_family)
         cold_restart = source.index('"guest-cold-restart"', profile_readback)
+        cold_steps_start = source.index("cold_steps = [", profile_readback)
+        cold_steps_end = source.index("cold_steps_path", cold_steps_start)
+        cold_steps = source[cold_steps_start:cold_steps_end]
         self.assertLess(chooser_open, chooser_selection)
         self.assertLess(chooser_selection, selected_family)
         self.assertIn('"swipe:270,32,270,330:500"', source)
@@ -113,6 +121,8 @@ class PiccoFontSettingsFixtureTest(unittest.TestCase):
         self.assertNotIn('"press:confirm"', source)
         self.assertLess(selected_family, profile_readback)
         self.assertLess(profile_readback, cold_restart)
+        self.assertIn('"wait-log:Page render"', cold_steps)
+        self.assertNotIn("reader_quiescent", cold_steps)
         self.assertIn('"schema") != 1', source)
         self.assertIn('"epubPublisherFontFamilyId") != selected_id', source)
 
