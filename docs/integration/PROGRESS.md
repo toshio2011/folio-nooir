@@ -2,14 +2,21 @@
 
 Updated: 2026-12-05
 Branch: `codex/nooir-1.6.8-unified-integration`
-Integration implementation checkpoint: `6ec8bd3f7c2f9c2682c3ae48cd26e58e73ab315d`
+Integration base before this candidate: `89c76b514d16ab9289eab1d88bb0bf3e8bdc21ba`
+Settings compatibility candidate: `85deb6daacce422b4d27e458234d6c9427594c38` on `codex/nooir-reader-settings-compat-2026-12-05` (exact-source Actions pending)
 Latest C3 implementation checkpoint: `411c16681164cac1b65a1e2afb045aafb655c65fd`
 Latest C3 report checkpoint: `c5d0178ecdc9765927721ee511ee970aa821ea92`
 Feature scope: frozen to the approved 1.6.8 roadmap. No stable merge or release is authorized.
 
 ## Current milestone
 
-Build one exact-source candidate with independently compiling C3/X3+Original X4, X4 Pro, X4 Classic and BOOX Picco profiles. Shared profile targets and separate SDK pins are in place. The first exact-source build exposed two S3 compatibility issues; a bounded S3 storage adapter correction has been pushed for exact-source validation. This milestone is not yet complete.
+Shared settings compatibility and migration fixtures. The candidate preserves absent Reader fields from the seeded profile, writes explicit defaults including publisher-family ID zero, merges compatible profiles to retain unknown fields, and bounds profile files to 4 KiB while keeping the existing atomic writer and primary/backup/temp recovery order. C3/S3/Picco incomplete fixtures, fresh installs, explicit defaults, malformed/oversized files, repeated reloads, atomic write failure and backup recovery now exercise the production store. Exact Actions at candidate `85deb6d` are pending.
+
+The first exact-source run exposed test-harness issues: a test-only `PersistableStore.h` shadowed the production API and an oversized JSON literal was malformed. Both were corrected before the current run. The same earlier run also had a Picco linker failure for missing `HalFrontlight` symbols; Pro was still running and C3 was skipped because host regression failed. This is a separate multi-profile integration blocker. No physical acceptance is claimed.
+
+## Workspace and local validation
+
+The stale checkout remains dirty (83 changed/untracked paths); its checksummed recovery snapshot and four SDK changes remain preserved. `dependencies.lock` is unchanged. The workspace has 1.1 GiB free. Local CMake, Ninja and PlatformIO commands are unavailable. The generated build trees (289 MiB), pinned PlatformIO package cache (416 MiB), `.pio` packages (68 MiB), and saved host build (102 MiB) include reusable packages or validation evidence; no cleanup was performed. No generated `.sconsign.dblite` cache remains.
 
 ## Source and SDK audit
 
