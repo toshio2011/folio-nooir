@@ -10,7 +10,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from picco_font_settings_fixture import make_settings
+from picco_font_settings_fixture import make_settings, require_semantic_settings_load
 from run_picco_qemu_native_font_endurance import write_reader_fixture
 
 
@@ -46,6 +46,21 @@ class PiccoFontSettingsFixtureTest(unittest.TestCase):
         self.assertEqual(settings["fontSize"], 2)
         for key in ("fontFamily", "sleepScreen", "sleepTimeout", "orientation", "fadingFix"):
             self.assertIn(key, settings)
+
+    def test_settings_log_must_report_successful_semantic_validation(self) -> None:
+        require_semantic_settings_load(
+            "settings_candidate=main exists=1 read=1 parse=1 validation=1\n"
+            "Settings loaded from file publisher_font_family_id=123"
+        )
+
+    def test_settings_log_rejects_missing_validation_or_default_fallback(self) -> None:
+        with self.assertRaisesRegex(RuntimeError, "semantic validation"):
+            require_semantic_settings_load("Settings loaded from file publisher_font_family_id=123")
+        with self.assertRaisesRegex(RuntimeError, "fell back"):
+            require_semantic_settings_load(
+                "settings_candidate=main exists=0 read=0 parse=0 validation=0\n"
+                "settings_source=defaults"
+            )
 
     def test_native_reader_fixture_is_a_multipage_epub(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:

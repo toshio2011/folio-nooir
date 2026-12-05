@@ -18,7 +18,7 @@ import statistics
 import sys
 import zipfile
 
-from picco_font_settings_fixture import make_settings
+from picco_font_settings_fixture import make_settings, require_semantic_settings_load
 
 
 def sha256(path: Path) -> str:
@@ -189,8 +189,7 @@ def main() -> int:
 
     log_path = out / "guest" / "log.txt"
     log = log_path.read_text(encoding="utf-8", errors="replace")
-    if "settings_source=defaults" in log or "Settings could not be loaded" in log:
-        raise RuntimeError("semantic settings load fell back to built-in defaults")
+    require_semantic_settings_load(log)
     if "Settings loaded from file publisher_font_family_id=0" not in log:
         raise RuntimeError("settings did not pass semantic validation")
     if f"Loaded scalable family={args.family}" not in log:

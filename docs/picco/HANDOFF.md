@@ -1,5 +1,60 @@
 # Picco foundation handoff
 
+## Current progress report — 2026-12-05
+
+- **Task/phase:** BOOX Picco owner work for Folio Nooir 1.6.8; focused font
+  harness correction and device-boundary documentation, followed by lifecycle
+  regressions. PR #4 remains draft.
+- **Completed:** Corrected publisher-font smoke has passed in Actions run
+  `47476466805`; semantic fixture uses the authoritative legacy settings
+  shape. New host checks require the firmware validation marker, reject
+  default-settings fallback, and check family selection, native loading and
+  rendered pages. Seven focused Python tests and `py_compile` pass.
+- **Ongoing:** Independent TTF/CFF endurance in run `47476466805` is still
+  running. Picco-specific board/capability ownership is inventoried in
+  [`DEVICE_ADAPTER_INVENTORY_2026-12-05.md`](DEVICE_ADAPTER_INVENTORY_2026-12-05.md).
+- **Unpublished changes:** The inventory, semantic-settings assertion helper
+  and its tests are local and not yet pushed. Pro/Classic failure evidence is
+  retained at `/workspace/scratch/s3-sdl2-failure-474771/` with verified
+  SHA-256 `157f05e541a47201dc88b1b7a9ea5e4af088bd23a4ab91a1ad8431e346be6202`.
+- **SDL2 blocker/remedy:** Run `47477163819` failed Pro and Classic before
+  Reader entry. Logs stop at `Boot`. The accepted S3 simulator pin
+  `4c78f3ff51b5b1e5d2f69f595dba79bc159c4c1f` does not implement `WAIT` input
+  events; the new harness tokens were ignored and timed keys ran before
+  startup. The local branch now points the Pro/Classic host simulator at
+  `20ded4de6e6573f03b53f60b88e08b4c1059ce4d`, already used by Picco and
+  verified to implement `WAIT`. Pro/Classic readiness now accepts either
+  shared Home activity. Focused SDL2 Actions validation is pending; no
+  production firmware behavior changed.
+- **Workspace:** Only generated Python bytecode caches were removed from
+  `/workspace/scratch/picco-pio`: 836 files / 11,359,113 bytes. Pinned
+  toolchains and packages remain intact; free workspace is about 1.06 GB.
+  Firmware builds and QEMU remain Actions-first.
+- **Dependencies:** C3's shared publisher-font discovery contract on
+  `codex/nooir-1.6.8-unified-integration` owns family IDs and per-book
+  persistence. The current integration branch contains the C3 application
+  work; the Picco/S3 hardware adapter remains in this port until S3 lands its
+  shared implementation. Do not create a parallel reader, parser or settings
+  model.
+- **Next:** Finish the current TTF/CFF run; publish this checkpoint with the
+  focused host results; validate the updated Pro/Classic simulator pin; then
+  continue Picco Reader, SD/USB, sleep/wake, display,
+  touch, tilt, frontlight and common-feature integration.
+- **Approval:** None requested. Physical flash/update, partition writes,
+  stable merge and public release remain disabled.
+
+## Unified integration boundary — 2026-12-05
+
+The Picco-specific board and capability inventory is documented in
+[`DEVICE_ADAPTER_INVENTORY_2026-12-05.md`](DEVICE_ADAPTER_INVENTORY_2026-12-05.md).
+It maps reusable C3/S3 Reader, renderer, font-provider and resource-store
+contracts separately from Picco's SDMMC, PSRAM, touch, tilt, GPIO6,
+frontlight, charging, power and protected partition requirements. The shared
+1.6.8 publisher-font discovery interface on
+`codex/nooir-1.6.8-unified-integration` is the authority for family IDs and
+the later per-book chooser; no Picco parser or competing settings model is
+being added.
+
 ## Latest reusable S3 adapter update — 2026-12-04
 
 Picco's development branch now includes the S3-owned `S3NativeFontSource` streamed read-only font adapter at commit `678d6438`; exact build checkout `8db9dade137cd62268a500cd869f64f50b606d77`. The `nooir167_picco_exp` profile compiled with SDK gitlinks `958720659ea289ae325e83db20049d0ea844800d` / `4d01f71ec5f322987cad4a309684ae2f6f6dc047`; BIN SHA-256 is `5c3d30c2a4fbeee02fddb8d2e493918c43b6347bde78770c93d10900b5110321`, with matching ELF/map hashes in [`VALIDATION_STREAMED_FONT_SOURCE_2026-12-04.md`](VALIDATION_STREAMED_FONT_SOURCE_2026-12-04.md). This is compilation only, not Picco runtime rendering evidence. The adapter provides an owned resource seam but does not add a publisher-font parser/catalog or preferences model; wait for C3's validated provider. No flash or recovery operation was performed. The existing PR #4 remains draft.

@@ -15,7 +15,7 @@ import sys
 import zipfile
 from xml.sax.saxutils import escape
 
-from picco_font_settings_fixture import make_settings
+from picco_font_settings_fixture import make_settings, require_semantic_settings_load
 
 
 FAMILY = "Nooir Bridge Fixture"
@@ -146,6 +146,9 @@ def main() -> int:
         fontSize=2,
         epubPublisherFontFamilyId=selected_id,
     )) + "\n", encoding="utf-8")
+    settings_doc = json.loads(settings.read_text(encoding="utf-8"))
+    if settings_doc.get("epubPublisherFontFamilyId") != selected_id:
+        raise RuntimeError("publisher-font settings fixture lost the intended family selection")
 
     card = out / "disposable-publisher-font-card.img"
     run([str(qemu), "sd", "new", "--size", "2050", str(card)], out, "card-create")
@@ -226,8 +229,7 @@ def main() -> int:
 
     guest_log = out / "guest" / "log.txt"
     log = guest_log.read_text(encoding="utf-8", errors="replace")
-    if "settings_source=defaults" in log or "Settings could not be loaded" in log:
-        raise RuntimeError("semantic settings load fell back to built-in defaults")
+    require_semantic_settings_load(log)
     if f"Settings loaded from file publisher_font_family_id={selected_id}" not in log:
         raise RuntimeError("settings were not semantically loaded with the requested publisher family")
     if "Reader publisher font selection is disabled" in log:

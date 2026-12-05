@@ -32,3 +32,12 @@ def make_settings(**overrides: Any) -> dict[str, Any]:
             raise ValueError(f"semantic-valid settings fixture is missing identity fields: {group}")
     settings.update(overrides)
     return settings
+
+
+def require_semantic_settings_load(log: str) -> None:
+    """Fail unless firmware selected and semantically validated the SD JSON."""
+    if "settings_source=defaults" in log or "Settings could not be loaded" in log:
+        raise RuntimeError("semantic settings load fell back to built-in defaults")
+    validation = "settings_candidate=main exists=1 read=1 parse=1 validation=1"
+    if validation not in log:
+        raise RuntimeError("firmware did not report semantic validation of the staged settings")

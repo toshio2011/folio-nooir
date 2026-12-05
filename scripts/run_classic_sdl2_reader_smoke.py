@@ -141,7 +141,7 @@ def check_fixture(name: str, filename: str, activity: str, output: Path, program
         # baseline LEFT transition after observing Boot, then wait for the
         # library before opening a book.
         input_script = (
-            "0:WAIT:Entering activity: Boot;300:LEFT;0:WAIT:Entering activity: RecentBooks;300:ENTER;"
+            "0:WAIT:Entering activity: Boot;300:LEFT;0:WAIT:Entering activity: (Home|RecentBooks);300:ENTER;"
             f"0:WAIT:Entering activity: {activity};0:WAIT:Page render;"
             f"0:SHOT:{first_page};300:DOWN;0:WAIT:Page render;0:SHOT:{next_page};"
             "300:BACK;0:WAIT:Entering activity: RecentBooks;300:ENTER;"
