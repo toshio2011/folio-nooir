@@ -43,6 +43,7 @@
 #include "KOReaderSyncActivity.h"
 #include "NearbyPositionSyncActivity.h"
 #include "EpubPublisherFontChooserActivity.h"
+#include "util/EpubPublisherFontEpubAdapter.h"
 #include "sync/SyncIds.h"
 #include "sync/SyncPending.h"
 #include "MappedInputManager.h"
