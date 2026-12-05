@@ -1,6 +1,7 @@
 #pragma once
 #include <Epub.h>
 #include <Epub/FootnoteEntry.h>
+#include <Epub/ReaderRenderSpec.h>
 #include <Epub/Section.h>
 
 #include <atomic>
@@ -234,6 +235,7 @@ class EpubReaderActivity final : public Activity {
   void requestPageRender(bool immediate = false);
   void renderSavedHighlights(const Page& page, int fontId, std::span<const ReaderHighlightWord> words);
   int readerFontId() const;
+  ReaderRenderSpec readerRenderSpec(uint16_t viewportWidth, uint16_t viewportHeight) const;
   void updatePublisherFont();
   void renderStatusBar() const;
   // Pages laid out per incremental-build pump: on the render path (catching up to the page

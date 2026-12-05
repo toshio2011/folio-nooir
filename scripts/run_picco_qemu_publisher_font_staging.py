@@ -30,6 +30,11 @@ def sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def rendered_page_captures(guest_dir: Path) -> list[Path]:
+    """Return page screenshots emitted by the pinned eink-qemu 0.9.3 runner."""
+    return sorted((guest_dir / "shots").glob("publisher-font-page-*.png"))
+
+
 def family_id(name: str) -> int:
     value = " ".join(name.strip().split())
     result = 14695981039346656037
@@ -227,7 +232,11 @@ def main() -> int:
         raise RuntimeError("expected two publisher-font page renders")
     if "Could not remove staged face" in log or "Guru Meditation" in log or "abort()" in log:
         raise RuntimeError("publisher font session reported cleanup failure or a guest crash")
-    screenshots = sorted((out / "guest" / "screenshots").glob("publisher-font-page-*.bmp"))
+    # eink-qemu 0.9.3 writes `shot:` captures as PNGs under `guest/shots`.
+    # Keep this tied to the pinned runner's actual output contract so a
+    # successful render is not misreported as missing because of a stale BMP
+    # path from an earlier runner version.
+    screenshots = rendered_page_captures(out / "guest")
     if len(screenshots) != 2:
         raise RuntimeError(f"expected two rendered captures, found {len(screenshots)}")
     heaps = sorted((out / "guest" / "heaps").glob("*.json"))
