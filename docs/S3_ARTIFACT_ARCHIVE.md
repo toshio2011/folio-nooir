@@ -2,8 +2,8 @@
 
 ## Pro multiscript font fallback/cache evidence — 2026-12-05
 
-- The bundle at `folio-nooir/s3/validation/2026-12-05-pro-font-multiscript-433440dc/evidence.zip` is 161,865 bytes, SHA-256/LFS OID `d521c925a463fdcdf5f3051680829fd016056db7786caaefe05c7c37f2ee151a`.
-- Payload commit `d256a326e5ca8c55a8720c6cd8fc8cd23870b4a3`; fresh depth-one clone retrieved LFS and verified the outer hash, ZIP integrity and all 45 embedded hashes. Archive index/recovery update `9723956`.
+- The bundle at `folio-nooir/s3/validation/2026-12-05-pro-font-multiscript-433440dc/evidence.zip` is 161,879 bytes, SHA-256/LFS OID `ea5288196f4852449296028f0b2bf67ac336c4c944794d93942b46fc7e3816c9`.
+- Corrected sanitized payload commit `16e56144ae745e746f9011430d6bba1f00dc401b`; fresh depth-one clone retrieved LFS and verified the outer hash, ZIP integrity, all 45 embedded hashes, and absence of absolute checkout paths. Archive index/recovery update `118eafc`. The earlier object remains in archive history.
 - This supplements the exact-source Pro QEMU typography report with Greek, Cyrillic and interleaved mixed-script logs, screenshots, heap/cache data and reusable runner source. Sparse virtual SD images are excluded. Generic non-Arabic fallback and CSS weight/style face mapping remain shared integration requirements; this is not physical-device validation.
 
 ## Current-source Pro native-font QEMU evidence — 2026-12-05
