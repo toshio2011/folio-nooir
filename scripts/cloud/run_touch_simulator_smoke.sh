@@ -188,7 +188,7 @@ printf 'PASS normalized sheet OCR: title, Reader/Display rows, and touch hints\n
 assert_full_width_rule() {
   local image="$TOUR_DIR/$1.png" expected="$2" region_top="$3" region_height="$4" rule_y
   rule_y="$(convert "$image" -colorspace Gray -crop "464x${region_height}+8+${region_top}" -depth 8 txt:- |
-    awk -v expected="$expected" -v offset="$region_top" -v required=408 '
+    awk -v expected="$expected" -v offset="$region_top" -v region_height="$region_height" -v required=408 '
       NR == 1 { next }
       {
         split($1, point, ",")
