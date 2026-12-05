@@ -9,13 +9,13 @@ This matrix separates shared application behavior from hardware-specific capabil
 | --- | --- | --- | --- | --- | --- |
 | X3 | ESP32-C3; runtime-selected with Original X4 | No | Button-only | Disabled; retain bitmap rendering | C3 adapter |
 | Original X4 | ESP32-C3; runtime-selected with X3 | No | Button-only | Disabled; retain bitmap rendering | C3 adapter |
-| X4 Pro | ESP32-S3; separate build profile | Yes | Touch gestures and hardware buttons through the shared touch policy | S3 native adapter; shared chooser callback adoption remains pending | S3 adapter |
+| X4 Pro | ESP32-S3; separate build profile | Yes | Touch gestures and hardware buttons through the shared touch policy | S3 native adapter; shared chooser menu wiring remains pending | S3 adapter |
 | X4 Classic | ESP32-S3; separate build profile | Yes | Button-only | S3 native adapter; shared chooser callback adoption remains pending | S3 adapter |
-| BOOX Picco | ESP32-S3; separate build profile | Yes | Touch gestures, tilt and hardware function-switch route through the shared touch policy | S3 native adapter; shared chooser callback adoption remains pending | Picco adapter |
+| BOOX Picco | ESP32-S3; separate build profile | Yes | Touch gestures, tilt and hardware function-switch route through the shared touch policy | Shared chooser/store forward-port is provisional; exact QEMU selection smoke and S-1 settings review remain open | Picco adapter |
 
 ## Shared application boundary
 
-The shared application owns Reader actions, settings and stable per-book font-family IDs, release/resource metadata, updater UI, Sync/Nearby flows, and feature visibility. A device exposes publisher-font choices only when both its capability and selection callback are present. The chooser persists the stable family ID before invoking that callback. The current profile table records physical buttons on all five models, touch on X4 Pro and Picco, and tilt/function-switch only on Picco; these flags do not initialize hardware or replace adapter routing.
+The shared application owns Reader actions, settings and stable per-book font-family IDs, release/resource metadata, updater UI, Sync/Nearby flows, and feature visibility. A device exposes publisher-font choices only when both its capability and selection callback are present. The chooser persists the stable family ID before invoking that callback. Picco's `2c11f23` forward-port uses its existing streamed-font session, pending QEMU selection-smoke and settings-schema review; S3 menu wiring remains pending. The current profile table records physical buttons on all five models, touch on X4 Pro and Picco, and tilt/function-switch only on Picco; these flags do not initialize hardware or replace adapter routing.
 
 C3 supplies no publisher-font callback and advertises the capability as disabled. Its Reader keeps bitmap rendering; the S3 native renderer is not part of the C3 hardware adapter. The shared bounded EPUB CSS/catalog/resource interfaces do not themselves render TTF/OTF data.
 
