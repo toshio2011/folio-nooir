@@ -133,6 +133,20 @@ This matrix links the existing roadmap items to their current owners and complet
 | Nooir Website Device Toolkit and secure device compatibility | Website owns browser tools; master coordinates integration; C3/S3/Picco own firmware adapters | Website toolkit audit and communication-contract proposal exist. Device view remains mock/read-only; firmware contract and pairing direction remain open. | Existing Website issue #2, U-1 compatibility ledger, device safety row above; no legacy unauthenticated HTTP/WebSocket path. | Browser contract tests on Android Chromium and iOS WebKit; trusted pairing/revocation, challenge-bound identity, versioned capabilities, bounded operations and no private-data caching; browser tooling tests and device-specific safety validation. | Blocks network-connected device operations and all write tooling only; does not pause independent browser/converter or firmware work. |
 
 
+### Stage tracking at the current checkpoint
+
+Implementation, integration, simulator validation and physical acceptance are independent states. Do not advance one based on evidence from another. This table complements the owner/dependency/release-gate matrix above and the live [integration queue](../integration/QUEUE.md).
+
+| Item | Implementation | Integration | Simulator validation | Physical acceptance |
+| --- | --- | --- | --- | --- |
+| Reader drawer fix | C3 shared fix pending; confirmed geometry and Dark Mode regression on baseline. | Await exact C3 source for bounded review. | Corrected pixel/OCR assertions and screenshots pending; current X3/X4 images are defect references. | Pending; display refresh behavior is unverified. |
+| Bookish grayscale | Existing planner/rendering and geometry tests remain; requested multi-shade enhancement pending. | Await exact C3 source and five-profile compatibility check. | 1/5/10/20 synthetic-book gallery plus rerender/performance evidence pending. | Pending; grayscale refresh/performance not established. |
+| X4 Pro/Picco touch | Existing input bridge and Reader routes are partial; complete screen coverage, target/long-press/hint behavior pending. | Baseline S3/Picco adapter reviews completed at `bb232062`; exact C3 revision integration and adapter recheck pending. | Pro/Picco simulator interaction tests/screenshots pending. | Pending, and explicitly separate from simulator results. |
+| Visual gallery | Existing X3/X4 gallery only; acceptance harness updates pending. | Master curates only after exact-source UI intake. | No corrected drawer, grayscale-enhanced, or Pro/Picco touch captures yet. | Gallery evidence does not establish physical acceptance. |
+| Upstream compatibility | Permanent ledger active with exact upstream/pinned refs; per-device comparison incomplete. | Reviewed bounded changes only; do not upgrade pins automatically. | Applicable host/profile/simulator regressions required for each accepted change. | Safety-critical hardware evidence remains open per device. |
+| Device Toolkit safety | Website audit exists; device-write tooling remains disabled. | Device-specific policy and trusted transport integration open; read-only diagnostics remain separate. | Browser contract/tool tests pending. | Exact-board backup/restore, signed image, bounds, readback, debug and recovery evidence pending before enabling writes. |
+
+
 ## Immediate implementation order
 
 1. Continue broader Reader Dark Mode polish and the CrossPoint-compatible sync/Nearby foundation, then the bounded plugin runtime. Keep Nooir storage/API and BLE behavior intact; do not add S3-only work.
