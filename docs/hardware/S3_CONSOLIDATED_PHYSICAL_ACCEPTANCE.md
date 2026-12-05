@@ -1,5 +1,15 @@
 # X4 Pro and X4 Classic physical acceptance checklist
 
+## Cloud evidence baseline — 2026-12-05
+
+This checklist remains a physical-device gate; the following Cloud evidence narrows what needs repeating later but does not check off hardware items:
+
+- Pro/Classic firmware and map provenance: source `433440dcb361b14f43d4cbab79e7b7fef1e68751`, Actions `47479830906`; both target builds, CTest 826/826, Classic SDL2; exact pairs/maps are privately recoverable from archive commit `acba8e1`.
+- Pro firmware-QEMU: OpenDyslexic CFF post-fix comparison against archived pre-fix frames, zero out-of-range draws, native CFF/cache/malformed-font paths, and an 11-open/exit memory workload. Separate evidence is in [`S3_PRO_NATIVE_FONT_QEMU_2026-12-05.md`](../validation/S3_PRO_NATIVE_FONT_QEMU_2026-12-05.md) and [`S3_PRO_QEMU_REPEAT_FRAGMENTATION_2026-12-05.md`](../validation/S3_PRO_QEMU_REPEAT_FRAGMENTATION_2026-12-05.md).
+- SDK host/mock: SD/SDMMC, USB MSC, IMU sleep/wake, BLE HID, Nearby Wi-Fi/ESP-NOW and input suites passed; Pro display/UC8279 and RTC/PMIC suites also passed. Evidence is privately archived at `6711c0be9b30d10305a1c5b89030382c43dd7a17` and `ef2d309fbcfdb35cb1437d0b9c62e26467f7afd8`. These runs do not verify physical peripherals.
+- Remaining physical scope: actual Pro touch/frontlight/charging/RTC/radio/storage/PSRAM/display/power; Classic physical buttons/tilt/radio/storage/RTC/display/power; external publisher-font SD/USB/sleep ownership; device-specific update/recovery acceptance. See the unchecked steps below.
+
+
 This is a deferred acceptance plan for a sufficiently integrated S3 candidate. Host simulation and firmware QEMU do not satisfy any physical item below. No device has been flashed as part of this work. Firmware installation, OTA, SD update and recovery-write trials require separate authorization and independently reviewed safeguards.
 
 ## Candidate and safety preflight
