@@ -285,7 +285,7 @@ TEST_F(ReaderPersonalizationStorePersistenceTest, ValidBackupRecoversAfterMalfor
   const std::string bookPath = "/books/backup-recovery.epub";
   const std::string profilePath = profilePathFor(bookPath);
   const std::string valid = readFixture("c3_incomplete_v1.json", bookPath);
-  Storage.inject(profilePath, "{\\"schema\\":");
+  Storage.inject(profilePath, R"json({"schema":)json");
   Storage.inject(profilePath + ".bak", valid);
   SETTINGS.wordSpacing = 6;
   std::strncpy(SETTINGS.sdFontFamilyName, "Backup Inherited Serif", sizeof(SETTINGS.sdFontFamilyName) - 1);
