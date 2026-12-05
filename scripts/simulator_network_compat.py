@@ -56,8 +56,12 @@ if str(env.get("PIOENV") or "") in (
         )
         if "int NetworkClient::fd() const" not in client_cpp:
             connected_definition = re.search(
-                r"(?m)^uint8_t NetworkClient::connected\(\)\s*\{.*?^\}", client_cpp, re.DOTALL
+                r"(?m)^uint8_t NetworkClient::connected\(\)\s*\{[^\n]*\}", client_cpp
             )
+            if not connected_definition:
+                connected_definition = re.search(
+                    r"(?m)^uint8_t NetworkClient::connected\(\)\s*\{.*?^\}", client_cpp, re.DOTALL
+                )
             if not connected_definition:
                 raise RuntimeError("Simulator network compatibility: NetworkClient::connected definition missing")
             fd_definition = (
