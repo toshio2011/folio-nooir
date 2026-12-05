@@ -14,6 +14,7 @@ struct ReaderSettingsSnapshot {
   uint8_t orientation = 0;
   uint8_t fontFamily = 0;
   uint8_t fontSize = 0;
+  // Stable normalized EPUB CSS family ID; zero selects the Reader default.
   uint64_t epubPublisherFontFamilyId = 0;
   uint8_t lineSpacingPercent = 100;
   uint8_t paragraphAlignment = 0;

@@ -22,6 +22,7 @@ inline constexpr uint16_t kVariableWeightBit = 1u << 9;
 
 using FamilyId = uint64_t;
 using FaceId = uint64_t;
+inline constexpr uint8_t kFamilyIdAlgorithmVersion = 1;
 
 enum class FontFormat : uint8_t { TrueType, OpenType };
 
@@ -305,8 +306,10 @@ inline bool canSelect(const Capabilities capabilities, const Catalog& catalog, c
 }
 
 // Pass a decoded CSS family name (quotes removed). CSS family names are
-// compared case-insensitively for ASCII; non-ASCII UTF-8 bytes remain intact.
-// The ID is publication-local because each book has its own preference record.
+// compared case-insensitively for ASCII; ASCII whitespace is collapsed and
+// non-ASCII UTF-8 bytes remain intact. The resulting ID is stable for that
+// normalized label across publications; it is not a global font identity or
+// proof that two EPUB resources contain the same font. Persist it per book.
 inline FamilyId stableFamilyId(std::string_view decodedFamilyName) {
   size_t first = 0;
   size_t last = decodedFamilyName.size();

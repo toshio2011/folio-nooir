@@ -1,0 +1,60 @@
+# S3 adapter inventory for Folio Nooir 1.6.8 integration
+
+Status: inventory and migration guide, based on S3 source checkpoint `4eae0d356ed1875c52c9666497bd3fa9ec0a2afc`, C3 shared-contract checkpoint `13ec6a5103ba819690e6c80f69c19031da567e13`, and the integration branch's phase-0 plan at `aee44b7f21f0adbfdf1556661d900958e0e80011`. It is an implementation map, not a claim that these adapters have passed physical acceptance.
+
+## Pinned build and safety boundary
+
+| Item | S3 value | Integration note |
+| --- | --- | --- |
+| Base FreeInk SDK | `freeink-sdk` gitlink `958720659ea289ae325e83db20049d0ea844800d` | Preserve the pinned gitlink and the patch manifest below; do not replace with C3's pin by filename. |
+| S3 FreeInk SDK | `freeink-sdk-s3` gitlink `4d01f71ec5f322987cad4a309684ae2f6f6dc047` | S3/Picco hardware drivers; audit API and gitlink compatibility before any common pin change. |
+| Platform/tooling | pioarduino `6.2.0.post1`; Python `3.12.14`; semantic-version `2.10.0`; Espressif32 platform release `55.03.37` | Actions are the validated build path while local dependency bootstrap certificate errors remain. TLS verification must stay enabled. |
+| Board/build | ESP32-S3 DevKitC-1 N16R8, `dio_opi`, 16 MiB flash, 8 MiB OPI PSRAM | Keep Pro and Classic outputs separate. Their target names are `nooir167_x4pro_ble_exp` and `nooir167_x4classic_ble_exp`. |
+| Partition/write policy | Existing `partitions.csv`; app maximum `6,553,600` bytes; no partition modifications | `NOOIR_DISABLE_FIRMWARE_FLASHING=1`, `NOOIR_EXPERIMENTAL_DEVICE_BUILD=1`, and upload guard remain active. Never choose generic C3 firmware for S3. |
+| Common S3 flags | `BOARD_HAS_PSRAM`, `USE_BLOCK_DEVICE_INTERFACE=1`, `FREEINK_FB_PSRAM=1`, `FREEINK_CAP_NATIVE_FONTS=1`, `FREEINK_FONT_ENABLE_CFF=1`, `NOOIR_S3_SDK_COMPAT=1` | Keep capability-gated and absent from C3 builds. |
+| Per-device flags | Pro: `FREEINK_CAP_TOUCH=1`, `FREEINK_CAP_USB_MSC=1`, `FREEINK_CAP_FRONTLIGHT=1`, `FREEINK_CAP_WARMLIGHT=1`; Classic: touch/frontlight/warm-light off, USB MSC on | Capability flags describe different hardware; do not normalize them into one all-on S3 profile. |
+| BLE | `NimBLE-Arduino 2.5.1`, `FREEINK_CAP_BLE_HID_HOST=1`, `NOOIR_BLE_READER_COEXISTENCE=1` | S3 firmware is a BLE HID central/client; preserve one active connection and explicit Wi-Fi/Reader lifecycle admission. |
+| Font/network packages | FreeInkFont from the S3 SDK (FreeType-backed TTF/CFF), ArduinoJson `7.4.2`, wolfSSL `5.7.2`; JPEGDEC pinned Git commit `86282979224c8a32fd51e091ed5a35b0c699a52b` | Retain exact pins and verify downloads. Font parsing/rasterizing is not duplicated in Nooir. |
+
+The source integration delta is enforced by `scripts/apply_nooir_freeink_patch.py`, `patches/freeink-sdk/nooir-1.6.7_20261120_04.patch`, and its README. The build also applies idempotent dependency patches through `scripts/patch_nooir_usb_msc_watchdog.py`, `scripts/patch_wolfssl.py`, `scripts/patch_jpegdec.py`, and `scripts/patch_sdfat_alloc_hint.py`. These are source/build integration patches, not separate SDK releases; retain their checks and do not commit generated `.pio` dependency edits into the SDK gitlink.
+
+## Component ownership and portability
+
+| Component | Reusable S3 implementation | Board-specific portion | Integration owner / status |
+| --- | --- | --- | --- |
+| Shared Reader actions, settings, menus and persistence | C3 `ReaderPersonalizationStore`, stable publisher-family IDs, shared Reader touch policy and shared chooser model | S3 supplies capability data and hardware events; it must not add another preference schema or Reader menu | C3 owns models/UI; S3 forwards adapter hooks. C3 chooser contract at `13ec6a5`; menu action remains C3-owned. |
+| Reader layout and native draw identity | `EpubReaderActivity::readerRenderSpec()` selects the same native face ID for section layout/cache and page draw | None in the font-ID correction; compile-gated to native-font capable S3 builds | S3 fix at `4eae0d35`; Pro firmware-QEMU visual validation passed. Forward same small adapter fix to Picco if its matching path exists. |
+| TTF / static OTF-CFF rendering | `S3NativeFontSource`, `S3NativeFontFamily`, `FreeInkFontMemory`, `S3NativeGlyphCache`, `S3PublisherFontSession`, staging and resource-provider adapters | SD/file provider and capability gating are device/runtime dependent; the renderer and source interface can be reused by Picco | S3 owns native source/render adapter; C3 owns EPUB catalog/parser and per-book selection. `S3NativeFontFamily` streams random reads, has 16 KiB glyph workspace, 24 MiB file cap, bounded GSUB/GPOS budgets; glyph cache has 64 × 1 KiB slots. |
+| Memory placement | `S3MemoryPolicy` and `FreeInkFontMemory` allocate eligible frame/font/transient buffers in PSRAM with free-block checks and bounded internal fallback; font allocations preserve a 24 KiB internal reserve | Actual heap sizes, admission floors and external-memory presence differ by chip/board | Reuse policy code across S3, set budgets per device. Do not apply S3 PSRAM assumptions or reserves to C3. |
+| Touch and gestures | C3 owns gesture/action classification. `MappedInputManager`, orientation transform, duplicate-input coalescing and neutral transition handling bridge device events to shared actions | Pro has GT911 capacitive touch and capacitive Home; Classic has no touch; Picco has a different touch controller/switch wiring | S3 owns Pro hardware adapter. Keep Classic button-only. Picco owns its input driver adapter and can reuse arbitration contracts, not Pro pins. |
+| Physical buttons | Common `MappedInputManager` maps SDK events to Reader actions | Pro: two side page keys plus power; Classic: two side and four lower navigation keys plus power. GPIO identity/polarity is profile data | Generic mapping is reusable; pin maps and recovery/unlock routes are board-specific. Preserve Classic's six-key navigation. |
+| Tilt / IMU | `HalTiltSensor` state machine and SDK `Imu` interface can be shared where supported; it arbitrates against simultaneous touch | Sensor model, I2C address, availability and wake timing come from each `BoardProfile` (Classic profile identifies QMI8658; Picco uses its own profile) | Reuse implementation only behind capability checks; validate no duplicate page-turn action. Hardware calibration/acceptance remains open. |
+| Frontlight | `HalFrontlight` and `FrontlightManager` interface with shared Reader action | Pro: dual warm/cool PWM channels; Classic: no frontlight; Picco: its own dual-channel I2C driver | Reuse manager API and lifecycle. Keep PWM/I2C transport, channel mix and sleep rails board-specific. |
+| SD and font storage | `HalStorage`, `SDCardManager`, `SdmmcBlockDevice`, block interface, streamed font source and bounded publisher-font stage | Pro SD power gate GPIO5 active-low; Classic gate GPIO6 active-low; bus timing, pinout and ownership differ on Picco | Reuse block ownership and random-access source APIs; use board profile for pins/rails. Test SDMMC, reader cache and publisher staging on each device. |
+| USB MSC | SDK `UsbMassStorage` and Nooir `UsbDriveActivity` storage release/reacquire protocol | USB/VBUS detection and disconnect behavior vary; Pro and Classic compile USB MSC capability | Common ownership/state transitions; board-specific cable detection and host timing. SDL2 exposes the UI only and does not emulate MSC transport. |
+| BLE HID | SDK `BleKeyboardHost`, `BleInput`, connection and teardown policy; common HID action mapping | Controller resource budgets and antenna/radio performance are hardware-specific | Reusable protocol/controller integration with per-device heap admission. Build and host tests do not prove radio coexistence on hardware. |
+| Wi-Fi and Nearby | Shared Nooir network UI, `NearbyTransfer` and `WifiRadioPolicy` lifecycle | Radio resource/antenna and wake behavior can vary by board | Reuse common services and radio admission; do not fork protocols or mix Wi-Fi modes without policy. Physical throughput/coexistence is pending. |
+| RTC, charging and power | `HalPowerManager`, `SleepActivity`, `Rtc`, gauge interfaces and resource-quiescence order | Pro profile: BM8563 RTC, CW2017 gauge, GPIO21 charge status; Classic has its own confirmed/recovered board map, panel/peripheral rail and status pins; Picco has separate PMIC/gauge | Common state contracts; device-specific sensor/PMIC and rail controls remain in board profiles. Validate wake paths on hardware. |
+| E-paper display | `HalDisplay`, `FreeInkDisplay`, refresh ownership and common render policy | Pro and Classic are 800×480, with profile/controller selection (SSD1677 default, UC8179/UC8279 variants); waveform, mount/orientation and partial-window support are board/panel-specific | Reuse API and refresh decisions; retain board/panel-specific pins, controller quirks and waveform settings. QEMU/SDL2 are not physical ghosting acceptance. |
+
+## Pro/Classic configuration differences
+
+The S3 `BoardProfile` definitions are in the pinned SDK `BoardConfig.h`. X4 Pro and Classic share the ESP32-S3 family and 800×480 display class but are not one feature profile:
+
+- **Pro:** GT911 touch, Home touch key, warm/cold frontlight, two side page buttons, SDMMC with GPIO5 active-low card enable, BM8563 RTC and CW2017 fuel gauge. Its panel controller/profile and touch transforms are separate board data.
+- **Classic:** no touch and no frontlight; six physical navigation keys plus power; tilt sensor capability in the board profile; SDMMC with GPIO6 active-low card enable; same broad display class but distinct panel/power pin mapping. Button-only menus and page turns are acceptance requirements.
+- **Picco:** consumes reusable S3 font source/cache/resource lifecycle and S3 SDK interfaces after owner review. It has separate board identity, GPIO switch mapping, touch, tilt, frontlight/charger transport, storage/power profile and partition/write safeguards. Do not implement a Picco port from this inventory.
+
+## Incremental integration plan
+
+1. Keep C3's shared chooser and per-book settings contract as the only application model. Port S3 adapters and CFF layout/draw identity as small diffs; preserve `cpfont` paths and C3 compile-out behavior.
+2. Compare full S3/C3/Picco source deltas three-way on the unified integration branch. Do not replace overlapping files wholesale. Preserve each SDK gitlink and all source patch digests until reviewed against actual API changes.
+3. Establish per-profile flash, map, internal heap, largest-block, PSRAM, and render-time baselines before adding shared resources; re-check C3 heap admission with native S3 code compiled out.
+4. Integrate Pro and Classic as separate profiles and outputs. Keep Classic touch/frontlight capabilities false and retain physical button routes. Forward only validated generic S3 code to Picco; its pin and storage behavior stays in its adapter.
+5. Record host, SDL2, firmware-QEMU, and physical checks separately. Current validation is Actions compile/host/Classic SDL2 plus Pro firmware-QEMU CFF; no S3 physical acceptance is claimed.
+
+## Validation and open acceptance
+
+Actions run `47474769165` passed both S3 target builds, applicable host CTest, and Classic SDL2 reading/settings/static OTF-CFF/native UI coverage. Its memory reports show Pro flash use 86.7%, Classic 86.7%, and static RAM about 31% each. The Pro OpenDyslexic CFF post-fix firmware-QEMU comparison passed with zero out-of-range records, per-book cold-restart restoration and staged-font cleanup; see [`S3_PUBLISHER_CFF_POSTFIX_QEMU_2026-12-05.md`](../validation/S3_PUBLISHER_CFF_POSTFIX_QEMU_2026-12-05.md).
+
+Still pending: current-branch CTest/Actions after chooser forward-port; C3 shared Reader menu wiring; malformed/missing-glyph and mixed-script firmware fallback; font weight/style chooser interaction; publisher resources across USB/SD/sleep transitions; Classic firmware-level rendering; hardware radio/storage/touch/tilt/frontlight/power/display acceptance; and integration-branch migration review. No physical device was flashed and no partition layout was changed.

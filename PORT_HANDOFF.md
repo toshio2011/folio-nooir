@@ -1,5 +1,15 @@
 # S3 continuation — 2026-12-04
 
+## 2026-12-05 — unified integration and CFF correction checkpoint
+
+Assigned development branch: `codex/nooir-crosspoint-hardware-foundation-feasibility-20261127`. Current source parent: `4eae0d356ed1875c52c9666497bd3fa9ec0a2afc`. The working tree contains an unpublished C3 publisher-font chooser contract forward-port, host tests, QEMU runner adjustments and post-fix CFF evidence documentation. See the concise live report [`docs/S3_1.6.8_PROGRESS.md`](docs/S3_1.6.8_PROGRESS.md) and reusable device/SDK migration inventory [`docs/integration/S3_ADAPTER_INVENTORY_1_6_8.md`](docs/integration/S3_ADAPTER_INVENTORY_1_6_8.md).
+
+The Pro OpenDyslexic CFF layout/draw identity defect is fixed in `4eae0d35`. Exact-source firmware-QEMU comparison of the same fixture improved from 1,336 out-of-range draw records to zero; the text page rendered with normal spacing and no visible clipping, and the per-book family preference survived cold restart. Build, ELF, map, logs, frames, manifests and checksums are preserved in private LFS at `folio-nooir/s3/validation/2026-12-05-pro-opendyslexic-cff-postfix-4eae0d35/evidence.zip`, outer SHA-256 `8f4f58f85dfe84acabad3008060313115466805dee3271ee91a8ae7be49c121f`. A fresh clone verified the outer hash, ZIP and all 55 embedded hashes. Actions `47474769165` passed both S3 firmware builds, applicable host CTest and Classic SDL2, but predates the current uncommitted chooser/runner changes; those require exact-source Actions after publication.
+
+C3 owns the shared publisher-font catalog, per-book preferences and Reader chooser/UI; S3 adds renderer and hardware adapters without a separate settings model. C3 contract reference: `13ec6a5103ba819690e6c80f69c19031da567e13`. The unified integration branch phase-0 plan is `aee44b7f21f0adbfdf1556661d900958e0e80011`; migrate components incrementally after master-owner review. Local nested PlatformIO setup has a certificate-chain issue, so TLS remains enabled and Actions is the build path. Workspace storage is nearly full; unique artifacts are archived and build outputs have not been cleaned. No physical device was written, no partition changed, and no stable merge or public release occurred.
+
+---
+
 ## Current follow-up — 2026-12-05 publisher CFF rendering
 
 The latest checked source parent is `69c12d0c47de2bff33660dbd9d1d297af0044033`. A fresh visual/raw-evidence diagnosis of the fbcba9c2 Pro CFF fixture is archived privately at `folio-nooir/s3/validation/2026-12-05-pro-publisher-cff-renderer-diagnosis/evidence.zip` (SHA-256 `a656e39550973445c8bef3a598b1bfe9ed742b6c0fe0bbdfdf3b05582c722e89`); fresh LFS recovery and all inner hashes passed. Source inspection finds a likely S3 integration mismatch: section layout/cache identity used the profile font ID, while page drawing used the active publisher font ID. A narrow S3 helper now aligns both initial and incremental layout with the selected face. Its current-source compile and Pro QEMU visual result remain pending; see `docs/validation/S3_PUBLISHER_CFF_SPACING_DIAGNOSIS_2026-12-05.md`.

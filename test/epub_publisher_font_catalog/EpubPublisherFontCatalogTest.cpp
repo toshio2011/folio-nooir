@@ -7,7 +7,9 @@
 using namespace epub_publisher_font_catalog;
 
 TEST(EpubPublisherFontCatalog, StableFamilyIdsNormalizeAsciiCaseAndWhitespace) {
+  EXPECT_EQ(kFamilyIdAlgorithmVersion, static_cast<uint8_t>(1));
   EXPECT_EQ(stableFamilyId("  Reader   Serif\t"), stableFamilyId("reader serif"));
+  EXPECT_EQ(stableFamilyId("Book Serif"), UINT64_C(0xfa00f702261106bd));
   EXPECT_NE(stableFamilyId("Reader Serif"), stableFamilyId("Reader Sans"));
   EXPECT_EQ(stableFamilyId("   "), 0u);
 }

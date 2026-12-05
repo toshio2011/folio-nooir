@@ -63,17 +63,36 @@ def main() -> int:
     parser.add_argument("--build-dir", type=Path, default=DEFAULT_BUILD)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--face", choices=("ttf", "cff"), help="Run one face while debugging a fixture")
+    parser.add_argument("--cff-font", type=Path,
+                        help="Replace the CFF fixture face bytes with this font before booting")
     parser.add_argument("--isolation-only", action="store_true", help="Exercise two distinct per-book records")
     args = parser.parse_args()
     for path in (args.qemu, args.build_dir / "firmware.bin", args.build_dir / "firmware.elf", FIXTURE):
         if not path.is_file():
             parser.error(f"required input is missing: {path}")
+    if args.cff_font and not args.cff_font.is_file():
+        parser.error(f"CFF font input is missing: {args.cff_font}")
 
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     output = (args.output or ROOT / ".cloud/qemu/runs" / f"pro-publisher-fonts-{stamp}").resolve()
     if output.exists():
         parser.error(f"output already exists: {output}")
     output.mkdir(parents=True)
+    fixture = FIXTURE
+    cff_font_sha256 = None
+    if args.cff_font:
+        # Preserve BOOK_PATH so the per-book preference seed resolves to this EPUB.
+        fixture = output / "publisher-font-fixture.epub"
+        with zipfile.ZipFile(FIXTURE) as source, zipfile.ZipFile(
+            fixture, "w", compression=zipfile.ZIP_DEFLATED
+        ) as destination:
+            for item in source.infolist():
+                data = args.cff_font.read_bytes() if item.filename == "OEBPS/Fonts/Publisher.otf" else source.read(item)
+                destination.writestr(item, data)
+        with zipfile.ZipFile(fixture) as check:
+            if check.read("OEBPS/Fonts/Publisher.otf") != args.cff_font.read_bytes():
+                raise RuntimeError("CFF font override did not match the embedded EPUB resource")
+        cff_font_sha256 = sha256(args.cff_font)
     env = os.environ.copy()
     env.update(configure_qemu_xdg(ROOT))
     invocations: list[dict] = []
@@ -97,7 +116,7 @@ def main() -> int:
         settings_file(per_book, family_id)
         call(f"{face}-seed-book-settings",
              ["sd", "put", str(card), str(per_book), "--to", book_settings_path(BOOK_PATH).rsplit("/", 1)[0]])
-        call(f"{face}-seed-epub", ["sd", "put", str(card), str(FIXTURE), "--to", "/"])
+        call(f"{face}-seed-epub", ["sd", "put", str(card), str(fixture), "--to", "/"])
 
         run_dir = output / face
         run_dir.mkdir()
@@ -105,7 +124,8 @@ def main() -> int:
         steps.write_text("\n".join([
             "wait:51", "expect-log:Hardware detect: X4 Pro", "touch:17%,4%", "wait-screen:15",
             "touch:20%,40%", "wait-log:Entering activity: EpubReader", "wait-log:Page render",
-            f"expect-log:Loaded publisher family={family_id}", "press:down", "wait:5", "shot:publisher-font",
+            f"expect-log:Loaded publisher family={family_id}",
+            "press:down", "wait-log:Page render", "wait:5", "shot:publisher-font",
             "press:home", "wait-log:Removed staged publisher face", "wait:4",
             "expect-no-log:Guru Meditation", "expect-no-log:abort()",
         ]) + "\n")
@@ -126,13 +146,15 @@ def main() -> int:
         removed = log.count("Removed staged publisher face")
         if removed != 1:
             raise RuntimeError(f"{face} Reader exit should remove one staged font, saw {removed}")
+        outside_range_draws = log.count("[ERR] [GFX] !! Outside range")
         restart_dir = output / f"{face}-cold-restart"
         restart_dir.mkdir()
         restart_steps = restart_dir / "steps.txt"
         restart_steps.write_text("\n".join([
             "wait:51", "expect-log:Hardware detect: X4 Pro", "touch:20%,40%",
             "wait-log:Entering activity: EpubReader", "wait-log:Page render",
-            f"expect-log:Loaded publisher family={family_id}", "press:down", "wait:4", "press:home",
+            f"expect-log:Loaded publisher family={family_id}", "press:down", "wait-log:Page render",
+            "wait:4", "press:home",
             "wait-log:Removed staged publisher face", "wait:3",
             "expect-no-log:Guru Meditation", "expect-no-log:abort()",
         ]) + "\n")
@@ -155,6 +177,7 @@ def main() -> int:
             raise RuntimeError(f"{face} cold Reader exit should remove one staged font, saw {restart_removed}")
         return {"familyId": family_id, "family": FAMILIES[face][1], "cardSha256": sha256(card),
                 "stagedFilesRemoved": removed, "coldRestartStagedFilesRemoved": restart_removed,
+                "outsideRangeDrawRecords": outside_range_draws,
                 "logSha256": sha256(run_dir / "run/log.txt"), "log": str(run_dir / "run/log.txt"),
                 "coldRestartLogSha256": sha256(restart_dir / "run/log.txt"),
                 "coldRestartLog": str(restart_dir / "run/log.txt")}
@@ -172,7 +195,7 @@ def main() -> int:
         for filename, family_id in books:
             book_path = "/" + filename
             local_book = output / filename
-            shutil.copyfile(FIXTURE, local_book)
+            shutil.copyfile(fixture, local_book)
             call(f"isolation-seed-{filename}", ["sd", "put", str(card), str(local_book), "--to", "/"])
             local_settings = output / book_settings_path(book_path).rsplit("/", 1)[-1]
             settings_file(local_settings, family_id, book_path)
@@ -223,7 +246,7 @@ def main() -> int:
 
     try:
         call("qemu-version", ["--version"])
-        with zipfile.ZipFile(FIXTURE) as archive:
+        with zipfile.ZipFile(fixture) as archive:
             names = set(archive.namelist())
             if not {"OEBPS/Fonts/Publisher.ttf", "OEBPS/Fonts/Publisher.otf"}.issubset(names):
                 raise RuntimeError("fixture is missing embedded TTF/CFF resources")
@@ -237,7 +260,8 @@ def main() -> int:
             "createdUtc": datetime.now(timezone.utc).isoformat(),
             "firmwareBinSha256": sha256(args.build_dir / "firmware.bin"),
             "firmwareElfSha256": sha256(args.build_dir / "firmware.elf"),
-            "fixtureSha256": sha256(FIXTURE),
+            "fixtureSha256": sha256(fixture),
+            "cffFontSha256": cff_font_sha256,
             "bookPath": BOOK_PATH,
             "readerSettingsPath": book_settings_path(BOOK_PATH),
             "faces": faces,

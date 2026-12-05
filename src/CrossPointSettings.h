@@ -476,9 +476,9 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   // Reader font settings
   uint8_t fontFamily = NOTOSERIF;
   uint8_t fontSize = MEDIUM;
-  // Shared C3 publisher-font preference contract. Zero keeps the regular
-  // Nooir/SD reader font selection active. A nonzero ID is scoped to EPUB
-  // @font-face discovery and is persisted with the ordinary settings profile.
+  // Stable normalized EPUB CSS family-name ID supplied by a capable adapter.
+  // ReaderPersonalizationStore persists it per book. Zero selects the Reader
+  // default; unavailable IDs remain saved while the adapter falls back.
   uint64_t epubPublisherFontFamilyId = 0;
   // Legacy three-way value retained for migration from older settings files.
   uint8_t lineSpacing = NORMAL;
