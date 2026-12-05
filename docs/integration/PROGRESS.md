@@ -2,7 +2,7 @@
 
 Updated: 2026-12-05
 Branch: `codex/nooir-1.6.8-unified-integration`
-Integration implementation checkpoint: `6ec8bd3f7c2f9c2682c3ae48cd26e58e73ab315d`
+Integration implementation checkpoint: `89c76b514d16ab9289eab1d88bb0bf3e8bdc21ba`
 Latest C3 implementation checkpoint: `411c16681164cac1b65a1e2afb045aafb655c65fd`
 Latest C3 report checkpoint: `c5d0178ecdc9765927721ee511ee970aa821ea92`
 Feature scope: frozen to the approved 1.6.8 roadmap. No stable merge or release is authorized.
