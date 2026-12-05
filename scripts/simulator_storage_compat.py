@@ -75,7 +75,7 @@ if str(env.get("PIOENV") or "") in (
             if method_anchor not in source:
                 raise RuntimeError("Simulator HalStorage.cpp changed: ready definition missing")
             method = """uint64_t HalStorage::cardCapacityBytes() const {
-  const std::string root = configuredStorageRoot();
+  const std::string root = storageRoot();
   struct statvfs info {};
   if (statvfs(root.c_str(), &info) != 0)
     return 0;
