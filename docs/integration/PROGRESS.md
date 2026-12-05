@@ -2,29 +2,47 @@
 
 Updated: 2026-12-05
 Branch: `codex/nooir-1.6.8-unified-integration`
+Implementation checkpoint: `63f5a64e75640c4da9278fe1fdf886dcc18e16d1`
 Scope: one shared application foundation with distinct C3/S3 hardware adapters. This is development source, not a firmware candidate or release authorization.
 
-## Current checkpoint
+## Current task and phase
 
-- Isolated checkout created at `/workspace/folio-nooir-unified-integration`; the mounted continuation checkout was left unchanged.
-- Completed exact frozen-revision ancestry/count checks and a local pairwise path audit for C3, S3 and Picco. Detailed results and overlap decisions are in [THREE_WAY_SOURCE_SDK_AUDIT.md](THREE_WAY_SOURCE_SDK_AUDIT.md); the machine-readable file inventory is [THREE_WAY_AUDIT_MANIFEST.json](THREE_WAY_AUDIT_MANIFEST.json).
-- Added an evidence-backed source queue in [QUEUE.md](QUEUE.md). C3 remains the provisional base.
-- Started the first shared hardware boundary: a small compile-time model table records MCU family, runtime selection, PSRAM and native-font availability. Pin, input, display and power behavior remain adapter-owned. Host coverage is added for the five-model table.
-- Kept C3's SDK pin separate from the S3/Picco SDK pin; no SDK revision is collapsed or replaced.
-- Confirmed the isolated workspace is not ENOSPC-blocked. The original mounted checkout remains unchanged. The local image has `g++` but no CMake, Ninja or PlatformIO; the standalone C++20 profile smoke check passes, while the repository host suite cannot run here.
-- Inspected the Actions workflow through GitHub: it supports `workflow_dispatch`, but the available GitHub connector exposes only Actions reads and reruns, not dispatch. To restore exact-source validation without desktop dispatch, the existing C3 validation workflow now includes the integration branch in its push filter.
+Recover the workspace safely and establish exact-source regression, firmware, QEMU and SDL2 validation for the shared Reader publisher-font chooser, while advancing the five-device hardware boundary and three-way audit.
 
-## Validation and baseline status
+## Completed and ongoing work
 
-- Parent C3 baseline at `13ec6a5`: Actions 47476056607 passed host regression 991/991, Original X4 production and QEMU-visible profile compilation, and QEMU boot smoke. Reported flash is 5,865,647 / 6,553,600 B; static RAM 69,524 / 327,680 B.
-- S3 and Picco evidence is indexed in [QUEUE.md](QUEUE.md), including exact source checkpoints and run limits.
-- Current S3 tip `0101b36` is two documentation-only commits beyond validated source `1fb48c6` (Actions 47479897489 passed). Current Picco tip `5bfcded` is two documentation-only commits beyond `5ac7aa1` (Picco Actions 47482185516 passed); the generic CI run was still in progress and newer runs were cancelled. These are source-level intake findings, not validation of this integration branch.
-- The above are historical source baselines, not measurements of this integration change. Runtime internal/external heap, largest block, stack, page timings, library/CBZ timings and power have not been measured on matched devices. No strict device-specific regression budgets are set until those baselines are captured.
-- Local CMake/Ninja host build passed; CTest passed 995/995 with 10 evaluation cases skipped by their existing policy. The profile header also passed a standalone `g++ -std=c++20 -Wall -Wextra -Werror -pedantic` smoke compile. The new integration commit has not yet completed Actions validation or a firmware build. No physical test is claimed; no device was flashed and no release was published.
+- Added the shared Reader menu and device callback boundary at `f3003eb`; the branch tip also adds a compile-time five-model hardware profile and source audit at `178ddc6`.
+- Enabled branch-specific pushes in the existing C3 workflow. Added the unified branch to the existing SDL2 workflow; it runs separately and the C3 workflow excludes simulator-only files.
+- The first exact C3 and SDL2 builds found a missing include for `EpubPublicationFontAdapter`. Added that include in `63f5a64`; fresh exact-source validation is running.
+- Preserved the existing dirty checkout and SDK changes. Removed only the reproducible 1.1 GiB SCons object cache at `.cache/build-20261120_04_fresh`; the original WIP snapshot checksum still matches and the workspace now has about 1.1 GiB free.
+- Archived the WIP snapshot to the approved private LFS repository and verified the corrected immutable v2 package from a fresh clone. See [private archive v2](https://github.com/toshio2011/nooir-artifact-archive/tree/main/folio-nooir/c3/checkpoints/2026-12-05-7f4d3f4-recovery-v2). The archived payload SHA-256 is `0c54f0784c351c946db7b125361c7817c2fe0b80fcd86424e1623f282d472e68`; it contains the original 92-file snapshot with SHA-256 `8edf9b1cf460098220ddd246517eaabd0f6e1025dde46655528e3257ecad5b72`. Fresh-clone verification checked the LFS object, ZIP, inner checksum and all 92 manifest hashes. Archive workflow and credential scope were unchanged.
+- Current local checkout is the stale dirty `/workspace/folio-nooir`; the previously reported isolated path `/workspace/folio-nooir-unified-integration` is absent in this environment. Local CMake, Ninja and PlatformIO remain unavailable; use branch-triggered Cloud Actions.
 
-## Next integration increments
+## Latest validation
 
-1. Consume reviewed X4 Pro, X4 Classic and Picco build profiles while retaining two SDK gitlinks, C3 source exclusions/toolchain and all three partition/output identities.
-2. Adapt board initialization, display, input, storage and power at HAL boundaries; keep C3 runtime X3/X4 detection and preserve each S3/Picco lifecycle path.
-3. Continue the original 1.6.8 roadmap as small shared slices: sync/Nearby, plugins/resources/OTA, Home/Spine/Bookish, reader customization, annotations/journal/statistics, library performance, BLE/UI and native-font feasibility.
-4. Record exact-source host, compile, simulator and physical results independently at each checkpoint; do not promote mock/emulator evidence to physical acceptance.
+- Pre-fix exact source `178ddc6`, Actions run [47483761897](https://github.com/toshio2011/folio-nooir/actions/runs/47483761897): host regression passed 995/995 (10 existing evaluation tests were skipped); the C3 compile failed because the Reader omitted the adapter header, so QEMU did not run. No firmware memory result was produced.
+- The SDL2 run on the pre-fix tree [47484814733](https://github.com/toshio2011/folio-nooir/actions/runs/47484814733) failed the X3 and X4 simulator builds on the same missing declaration.
+- Exact-source runs for `63f5a64` are in progress: C3 workflow [47484955201](https://github.com/toshio2011/folio-nooir/actions/runs/47484955201) and SDL2 workflow [47484955230](https://github.com/toshio2011/folio-nooir/actions/runs/47484955230). Results are pending; the previous failures are not counted as validation of the fix.
+- The C3 chooser memory delta and ELF symbol evidence for native-font compile-out remain unmeasured pending a successful firmware artifact. C3 still passes no publisher-font callback and has `publisherFonts == false`; no physical acceptance is claimed.
+
+## Unpublished changes and recovery
+
+- The integration branch has no uncommitted source changes; the Reader include fix is published at `63f5a64`.
+- The stale checkout still contains dirty/untracked work including four SDK paths. It was preserved in `/workspace/folio-nooir-unpublished-wip-2026-12-05.tar.xz` with sidecar SHA-256 `8edf9b1cf460098220ddd246517eaabd0f6e1025dde46655528e3257ecad5b72`, and now has a fresh-clone-verified private recovery copy. No source cleanup was done.
+
+## Blockers and dependencies
+
+- Await exact `63f5a64` host, C3 production/QEMU and SDL2 results. If successful, compare flash/static RAM with the matched C3 baseline at `13ec6a5` and inspect the ELF for unsupported native-font symbols.
+- S3/Picco still need to consume the shared chooser callback through their existing streamed adapters; coordination remains on [PR #4](https://github.com/toshio2011/folio-nooir/pull/4).
+- Workstream E owns public resource distribution. Signing, trust anchors, approved origins and rollback remain coordination items; online installation stays disabled.
+
+## Remaining roadmap and next steps
+
+1. Complete the C3/S3/Picco source and SDK audit and reconcile the machine-readable device capability matrix with the five-model profile boundary.
+2. Record exact-source build and memory results; make a minimal follow-up only if the adapter include reveals another compile/link issue.
+3. Continue shared Sync/Nearby, Plugin Hub, resource/OTA trust and release notes, journal/statistics/annotations, Dark Mode consistency, library performance and BLE/UI work.
+4. Keep S3/Picco adapters and SDK pins separate; no wholesale workstream merge. Preserve C3 bitmap rendering, settings/SD compatibility and all existing evidence.
+
+## Decisions requiring approval
+
+None currently. Physical acceptance, stable merge and public release remain outside this checkpoint.
