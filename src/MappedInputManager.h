@@ -179,7 +179,6 @@ class MappedInputManager {
   mutable bool touchHeldOverrideValid = false;
   mutable unsigned long touchHeldOverrideMs = 0;
   mutable unsigned long touchHeldOverrideAt = 0;
-  mutable bool readerShortcutConsumedThisFrame = false;
   mutable mappedinput::TouchLongPressLatch touchLongPressLatch;
   bool blePressEdge[kButtonCount] = {};
   bool bleReleaseEdge[kButtonCount] = {};

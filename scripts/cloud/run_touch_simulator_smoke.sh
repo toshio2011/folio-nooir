@@ -95,7 +95,7 @@ write_settings "$FIXTURE_ROOT/books/.crosspoint"
 # The Library's first list row starts at logical y≈305 on the 480x800
 # touch profiles; keep the tap on the EPUB row rather than the later Bookish
 # fixtures so the Reader portion exercises the intended EPUB drawer.
-input_script="0:WAIT:Entering activity: RecentBooks;100:SHOT:$TOUR_DIR/home-touch.bmp;300:SWIPE:240,650,240,240,250;700:SHOT:$TOUR_DIR/home-page2-touch.bmp;1000:TAP:80,35;1100:WAIT:Entering activity: FolioLibrary;100:SHOT:$TOUR_DIR/library-touch.bmp;350:TAP:210,325,800;1200:SHOT:$TOUR_DIR/library-long-press.bmp;1450:BACK;1700:TAP:210,325;1800:WAIT:Entering activity: EpubReader;1200:SHOT:$TOUR_DIR/reader-page1-touch.bmp;1450:TAP:390,420;2600:SHOT:$TOUR_DIR/reader-page2-touch.bmp;2900:SWIPE:240,300,240,500,250;3100:WAIT:Entering activity: FrontlightPanel;200:SHOT:$TOUR_DIR/frontlight-panel-touch.bmp;400:BACK;650:SWIPE:240,520,240,300,250;WAIT:Entering activity: EpubReaderMenu;100:SHOT:$TOUR_DIR/reader-main-menu-touch.bmp;250:DOWN;450:ENTER;WAIT:Exiting activity: EpubReaderMenu;200:SHOT:$TOUR_DIR/reader-menu-touch.bmp;450:SWIPE:240,670,240,340,250;700:SHOT:$TOUR_DIR/reader-menu-scroll-touch.bmp;900:TAP:240,425;1100:SHOT:$TOUR_DIR/reader-menu-display-touch.bmp;1300:TAP:430,600;1500:SHOT:$TOUR_DIR/reader-menu-dark-touch.bmp;2000:QUIT"
+input_script="0:WAIT:Entering activity: RecentBooks;100:SHOT:$TOUR_DIR/home-touch.bmp;300:SWIPE:240,650,240,240,250;700:SHOT:$TOUR_DIR/home-page2-touch.bmp;1000:TAP:80,35;1100:WAIT:Entering activity: FolioLibrary;100:SHOT:$TOUR_DIR/library-touch.bmp;350:TAP:210,325,800;1200:SHOT:$TOUR_DIR/library-long-press.bmp;1450:BACK;1700:TAP:210,325;1800:WAIT:Entering activity: EpubReader;1200:SHOT:$TOUR_DIR/reader-page1-touch.bmp;1450:TAP:390,420;2600:SHOT:$TOUR_DIR/reader-page2-touch.bmp;2900:SWIPE:240,300,240,500,250;3100:WAIT:Entering activity: FrontlightPanel;200:SHOT:$TOUR_DIR/frontlight-panel-touch.bmp;400:BACK;650:SWIPE:240,520,240,300,250;1000:WAIT:Entering activity: EpubReaderMenu;100:SHOT:$TOUR_DIR/reader-main-menu-touch.bmp;250:DOWN;450:ENTER;600:WAIT:Exiting activity: EpubReaderMenu;200:SHOT:$TOUR_DIR/reader-menu-touch.bmp;450:SWIPE:240,670,240,340,250;700:SHOT:$TOUR_DIR/reader-menu-scroll-touch.bmp;900:TAP:240,475;1100:SHOT:$TOUR_DIR/reader-menu-display-touch.bmp;1300:TAP:430,620;1500:SHOT:$TOUR_DIR/reader-menu-dark-touch.bmp;2000:QUIT"
 run_simulator_script "$FIXTURE_ROOT/books" "$input_script" "$TOUR_DIR/simulator.log"
 
 for bmp in "$TOUR_DIR"/*.bmp; do
@@ -120,6 +120,7 @@ assert_changed() {
 assert_changed home-touch home-page2-touch
 assert_changed library-touch library-long-press
 assert_changed reader-page1-touch reader-page2-touch
+assert_changed reader-main-menu-touch reader-menu-touch
 assert_changed reader-menu-touch reader-menu-scroll-touch
 assert_changed reader-menu-display-touch reader-menu-dark-touch
 
@@ -143,6 +144,12 @@ assert_reader_drawer_surface reader-menu-dark-touch dark
 if ! grep -Fqi 'READER OPTIONS' "$TOUR_DIR/reader-menu-touch.txt" ||
    ! grep -Fqi 'READER OPTIONS' "$TOUR_DIR/reader-menu-display-touch.txt"; then
   echo "Touch Reader sheet title was not readable in both category states." >&2
+  exit 1
+fi
+if ! grep -Fqi 'READER OPTIONS' "$TOUR_DIR/reader-main-menu-touch.txt" ||
+   ! grep -Fqi 'SCREEN MARGIN' "$TOUR_DIR/reader-menu-display-touch.txt" ||
+   ! grep -Fqi 'DARK MODE' "$TOUR_DIR/reader-menu-dark-touch.txt"; then
+  echo "Touch menu or Reader Options category text was not readable." >&2
   exit 1
 fi
 for token in 'BOOK ACTIONS' 'Reader Font'; do

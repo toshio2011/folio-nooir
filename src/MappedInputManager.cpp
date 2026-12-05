@@ -30,7 +30,6 @@ static_assert(static_cast<uint8_t>(MappedInputManager::Button::Down) + 1 ==
 }  // namespace
 
 void MappedInputManager::update() const {
-  readerShortcutConsumedThisFrame = false;
   gpio.update();
   float nx = 0.0f;
   float ny = 0.0f;
@@ -328,14 +327,12 @@ ReaderTouchGesturePolicy::Action MappedInputManager::takeReaderTouchGesture(cons
 #if defined(SIMULATOR)
   const bool touchReleased = gpio.wasTouchReleased();
 #endif
-  if (readerShortcutConsumedThisFrame || !readerMappingMode || !hasTouch() ||
-      SETTINGS.touchReaderControls != CrossPointSettings::TOUCH_READER_ON ||
+  if (!readerMappingMode || !hasTouch() || SETTINGS.touchReaderControls != CrossPointSettings::TOUCH_READER_ON ||
       (SETTINGS.tiltPageTurn && halTiltSensor.hasPendingPageTurnEvent())) {
 #if defined(SIMULATOR)
     if (touchReleased) {
-      LOG_INF("TOUCH", "reader_swipe rejected shortcut=%d mapping=%d capability=%d controls=%u tilt=%d",
-              readerShortcutConsumedThisFrame, readerMappingMode, hasTouch(),
-              static_cast<unsigned>(SETTINGS.touchReaderControls),
+      LOG_INF("TOUCH", "reader_swipe rejected mapping=%d capability=%d controls=%u tilt=%d", readerMappingMode,
+              hasTouch(), static_cast<unsigned>(SETTINGS.touchReaderControls),
               SETTINGS.tiltPageTurn && halTiltSensor.hasPendingPageTurnEvent());
     }
 #endif
@@ -372,7 +369,6 @@ ReaderTouchGesturePolicy::Action MappedInputManager::takeReaderTouchGesture(cons
           SETTINGS.readerSwipeUpMenu, gpio.wasAnyPressed() || gpio.wasAnyReleased());
 #endif
   if (action != ReaderTouchGesturePolicy::Action::None) {
-    readerShortcutConsumedThisFrame = true;
     rememberTouchHeldTime();
   }
   return action;
