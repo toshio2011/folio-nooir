@@ -3,10 +3,9 @@
 #include <array>
 #include <cstdint>
 
-// Shared application identity for the five supported hardware models. This
-// table intentionally describes only MCU and memory/rendering boundaries that
-// are stable across the audited source trees. Pin, input, power, and display
-// policy remain owned by the corresponding hardware adapter.
+// Shared application identity and app-facing capabilities for the five
+// supported hardware models. Capability values are product traits; pin
+// assignments, initialization, and resource ownership remain adapter-owned.
 namespace NooirDeviceProfile {
 
 enum class Model : uint8_t { X3, OriginalX4, X4Pro, X4Classic, BooxPicco };
@@ -18,14 +17,20 @@ struct Profile {
   bool runtimeSelectable;
   bool hasPsram;
   bool nativeFonts;
+  bool hasPhysicalButtons;
+  bool hasTouchscreen;
+  bool hasTiltSensor;
+  bool hasFunctionSwitch;
 };
 
 inline constexpr std::array<Profile, 5> kProfiles{{
-    {Model::X3, Mcu::Esp32C3, true, false, false},
-    {Model::OriginalX4, Mcu::Esp32C3, true, false, false},
-    {Model::X4Pro, Mcu::Esp32S3, false, true, true},
-    {Model::X4Classic, Mcu::Esp32S3, false, true, true},
-    {Model::BooxPicco, Mcu::Esp32S3, false, true, true},
+    {Model::X3, Mcu::Esp32C3, true, false, false, true, false, false, false},
+    {Model::OriginalX4, Mcu::Esp32C3, true, false, false, true, false, false,
+     false},
+    {Model::X4Pro, Mcu::Esp32S3, false, true, true, true, true, false, false},
+    {Model::X4Classic, Mcu::Esp32S3, false, true, true, true, false, false,
+     false},
+    {Model::BooxPicco, Mcu::Esp32S3, false, true, true, true, true, true, true},
 }};
 
 constexpr const Profile& forModel(const Model model) {
@@ -37,11 +42,31 @@ constexpr const Profile& forModel(const Model model) {
   return kProfiles[0];
 }
 
-constexpr bool isC3(const Model model) { return forModel(model).mcu == Mcu::Esp32C3; }
+constexpr bool isC3(const Model model) {
+  return forModel(model).mcu == Mcu::Esp32C3;
+}
 
-static_assert(!forModel(Model::X3).hasPsram && !forModel(Model::OriginalX4).hasPsram);
-static_assert(!forModel(Model::X3).nativeFonts && !forModel(Model::OriginalX4).nativeFonts);
-static_assert(forModel(Model::X4Pro).hasPsram && forModel(Model::X4Classic).hasPsram &&
+static_assert(!forModel(Model::X3).hasPsram &&
+              !forModel(Model::OriginalX4).hasPsram);
+static_assert(!forModel(Model::X3).nativeFonts &&
+              !forModel(Model::OriginalX4).nativeFonts);
+static_assert(forModel(Model::X4Pro).hasPsram &&
+              forModel(Model::X4Classic).hasPsram &&
               forModel(Model::BooxPicco).hasPsram);
+static_assert(!forModel(Model::X3).hasTouchscreen &&
+              !forModel(Model::OriginalX4).hasTouchscreen &&
+              forModel(Model::X4Pro).hasTouchscreen &&
+              !forModel(Model::X4Classic).hasTouchscreen &&
+              forModel(Model::BooxPicco).hasTouchscreen);
+static_assert(!forModel(Model::X3).hasTiltSensor &&
+              !forModel(Model::OriginalX4).hasTiltSensor &&
+              !forModel(Model::X4Pro).hasTiltSensor &&
+              !forModel(Model::X4Classic).hasTiltSensor &&
+              forModel(Model::BooxPicco).hasTiltSensor);
+static_assert(!forModel(Model::X3).hasFunctionSwitch &&
+              !forModel(Model::OriginalX4).hasFunctionSwitch &&
+              !forModel(Model::X4Pro).hasFunctionSwitch &&
+              !forModel(Model::X4Classic).hasFunctionSwitch &&
+              forModel(Model::BooxPicco).hasFunctionSwitch);
 
 }  // namespace NooirDeviceProfile

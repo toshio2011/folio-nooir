@@ -31,3 +31,24 @@ TEST(NooirDeviceProfile, EnablesS3OnlyMemoryAndNativeFontAdapters) {
     EXPECT_FALSE(profile.runtimeSelectable);
   }
 }
+
+TEST(NooirDeviceProfile, KeepsPhysicalButtonNavigationAcrossAllModels) {
+  for (const auto& profile : NooirDeviceProfile::kProfiles) {
+    EXPECT_TRUE(profile.hasPhysicalButtons);
+  }
+
+  for (const auto model : {Model::X3, Model::OriginalX4, Model::X4Classic}) {
+    EXPECT_FALSE(NooirDeviceProfile::forModel(model).hasTouchscreen);
+  }
+}
+
+TEST(NooirDeviceProfile, ExposesOnlyAuditedTouchAndPiccoSensorCapabilities) {
+  EXPECT_TRUE(NooirDeviceProfile::forModel(Model::X4Pro).hasTouchscreen);
+  EXPECT_FALSE(NooirDeviceProfile::forModel(Model::X4Pro).hasTiltSensor);
+  EXPECT_FALSE(NooirDeviceProfile::forModel(Model::X4Pro).hasFunctionSwitch);
+
+  const auto& picco = NooirDeviceProfile::forModel(Model::BooxPicco);
+  EXPECT_TRUE(picco.hasTouchscreen);
+  EXPECT_TRUE(picco.hasTiltSensor);
+  EXPECT_TRUE(picco.hasFunctionSwitch);
+}
