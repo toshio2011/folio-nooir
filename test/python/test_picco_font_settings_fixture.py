@@ -14,6 +14,7 @@ from picco_font_settings_fixture import make_settings, require_semantic_settings
 from run_picco_qemu_native_font_endurance import (
     FIRST_OPEN_TOUCH,
     RECENT_REOPEN_TOUCH,
+    analyze_reader_log,
     build_endurance_steps,
     write_reader_fixture,
 )
@@ -25,6 +26,26 @@ from run_picco_qemu_publisher_font_staging import (
 
 
 class PiccoFontSettingsFixtureTest(unittest.TestCase):
+    def test_reader_metrics_use_current_exit_and_tiled_render_diagnostics(self) -> None:
+        log = "\n".join([
+            "[1] [DBG] [ACT] Entering activity: EpubReader",
+            "[2] [INF] [NATFONT] Loaded scalable family=DejaVuSans",
+            "[3] [DBG] [ERS] Page render (tiled): total=1492ms",
+            "[4] [INF] [MEM] reader_exit stage=pressure_state_reset scan_capacity=17 free=220000 largest=163000",
+            "[5] [DBG] [ACT] Exiting activity: EpubReader",
+            "[6] [INF] [NATFONT] glyph_cache bytes=65536 slots=64 occupied=2 hits=8 misses=2 inserts=2 evictions=0",
+        ])
+        metrics = analyze_reader_log(log, "DejaVuSans")
+        self.assertEqual(metrics["reader_entries"], 1)
+        self.assertEqual(metrics["reader_exits"], 1)
+        self.assertEqual(metrics["native_family_loads"], 1)
+        self.assertEqual(metrics["page_render_completions"], 1)
+        self.assertEqual(metrics["page_render_latency_ms"], [1492])
+        self.assertEqual(metrics["reader_exit_internal_heap_samples"], [
+            {"free_internal": 220000, "largest_internal_block": 163000}
+        ])
+        self.assertEqual(len(metrics["glyph_cache_reports"]), 1)
+
     def test_seed_matches_settings_persistence_valid_legacy_shape(self) -> None:
         fixture_path = ROOT / "test/settings_persistence/fixtures/semantic-valid-reader-settings.json"
         fixture = json.loads(fixture_path.read_text(encoding="utf-8"))
@@ -101,6 +122,7 @@ class PiccoFontSettingsFixtureTest(unittest.TestCase):
 
     def test_endurance_advances_partial_pages_before_long_session(self) -> None:
         steps = build_endurance_steps("DejaVuSans")
+        self.assertEqual(steps[0], "heap-on-log:reader-exit=stage=pressure_state_reset")
         first_render = steps.index("wait-log:Page render")
         first_turn = steps.index("press:down")
         self.assertLess(first_render, first_turn)
@@ -141,6 +163,7 @@ class PiccoFontSettingsFixtureTest(unittest.TestCase):
 
     def test_publisher_chooser_smoke_uses_shared_profile_and_cold_restart(self) -> None:
         source = (ROOT / "scripts/run_picco_qemu_publisher_font_staging.py").read_text(encoding="utf-8")
+        self.assertEqual(source.count("heap-on-log:publisher-reader-exit=stage=pressure_state_reset"), 2)
         chooser_open = source.index('"wait-log:Entering activity: EpubPublisherFontChooser"')
         chooser_selection = source.index('"touch:240,450:300"', chooser_open)
         selected_family = source.index('f"wait-log:Loaded publisher family={selected_id}"', chooser_selection)

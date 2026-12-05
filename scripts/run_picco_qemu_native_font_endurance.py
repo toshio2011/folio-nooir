@@ -116,7 +116,7 @@ def build_endurance_steps(family: str) -> list[str]:
         return steps
 
     steps = [
-        "heap-on-log:reader-exit=stage=after_activity_destroyed",
+        "heap-on-log:reader-exit=stage=pressure_state_reset",
         "wait-log:Hardware detect: Picco",
         "wait-log:Settings loaded from file publisher_font_family_id=0",
         "expect-no-log:settings_source=defaults",
@@ -162,6 +162,40 @@ def build_endurance_steps(family: str) -> list[str]:
         "expect-no-log:Guru Meditation", "expect-no-log:abort()",
     ]
     return steps
+
+
+def analyze_reader_log(log: str, family: str) -> dict[str, object]:
+    """Extract Reader lifecycle and rendering evidence from current Picco logs."""
+    return {
+        "reader_entries": len(re.findall(r"Entering activity: EpubReader\b", log)),
+        "reader_exits": len(re.findall(r"Exiting activity: EpubReader\b", log)),
+        "native_family_loads": len(
+            re.findall(rf"Loaded scalable family={re.escape(family)}\b", log)
+        ),
+        "glyph_cache_reports": [
+            tuple(map(int, row))
+            for row in re.findall(
+                r"glyph_cache bytes=(\d+) slots=(\d+) occupied=(\d+) hits=(\d+) "
+                r"misses=(\d+) inserts=(\d+) evictions=(\d+)",
+                log,
+            )
+        ],
+        "page_render_completions": len(re.findall(r"Page render", log)),
+        "page_render_latency_ms": [
+            int(value)
+            for value in re.findall(r"Page render.*?total=(\d+)ms", log)
+        ],
+        "reader_exit_internal_heap_samples": [
+            {
+                "free_internal": int(free),
+                "largest_internal_block": int(largest),
+            }
+            for free, largest in re.findall(
+                r"reader_exit stage=pressure_state_reset .*? free=(\d+) largest=(\d+)",
+                log,
+            )
+        ],
+    }
 
 
 def main() -> int:
@@ -252,27 +286,36 @@ def main() -> int:
         raise RuntimeError("settings did not pass semantic validation")
     if f"Loaded scalable family={args.family}" not in log:
         raise RuntimeError(f"native font was not loaded: {args.family}")
-    opens = len(re.findall(r"Entering activity: EpubReader\b", log))
-    exits = len(re.findall(r"stage=after_activity_destroyed\b", log))
-    native_loads = len(re.findall(rf"Loaded scalable family={re.escape(args.family)}\b", log))
-    cache = [tuple(map(int, row)) for row in re.findall(
-        r"glyph_cache bytes=(\d+) slots=(\d+) occupied=(\d+) hits=(\d+) "
-        r"misses=(\d+) inserts=(\d+) evictions=(\d+)", log)]
-    pages = len(re.findall(r"Page render", log))
-    render_ms = [int(value) for value in re.findall(r"Page render:.*?total=(\d+)ms", log)]
-    internal_heap = [
-        {"free_internal": int(free), "largest_internal_block": int(largest), "minimum_internal_free": int(minimum)}
-        for free, largest, minimum in re.findall(
-            r"stage=after_activity_destroyed .*? free=(\d+) largest=(\d+) min=(\d+)", log)
-    ]
+    analysis = analyze_reader_log(log, args.family)
+    opens = analysis["reader_entries"]
+    exits = analysis["reader_exits"]
+    native_loads = analysis["native_family_loads"]
+    cache = analysis["glyph_cache_reports"]
+    pages = analysis["page_render_completions"]
+    render_ms = analysis["page_render_latency_ms"]
+    internal_heap = analysis["reader_exit_internal_heap_samples"]
     heap_summary = {}
+    internal_heap_summary = {}
     for path in sorted((out / "guest" / "heaps").glob("*.json")):
         snapshot = json.loads(path.read_text(encoding="utf-8"))
-        psram = next((heap for heap in snapshot.get("heaps", []) if heap.get("name") == "PSRAM"), None)
+        heaps_in_snapshot = snapshot.get("heaps", [])
+        psram = next((heap for heap in heaps_in_snapshot if heap.get("name") == "PSRAM"), None)
         if psram:
             heap_summary[path.stem] = {
                 "free": psram.get("free"), "minimum_free": psram.get("infoMinFree"),
                 "largest_block": psram.get("largest"), "free_blocks": psram.get("nfree"),
+            }
+        internal_regions = [
+            heap for heap in heaps_in_snapshot
+            if heap.get("name") == "DRAM"
+            and {"INTERNAL", "DEFAULT"} <= set(heap.get("caps", []))
+        ]
+        if internal_regions:
+            internal = max(internal_regions, key=lambda heap: heap.get("free", 0))
+            internal_heap_summary[path.stem] = {
+                "free": internal.get("free"),
+                "minimum_free": internal.get("infoMinFree"),
+                "largest_block": internal.get("largest"),
             }
     heaps = list((out / "guest" / "heaps").glob("*.json"))
     if opens != 33 or exits != 33:
@@ -289,6 +332,10 @@ def main() -> int:
         raise RuntimeError(f"render-latency samples missing: {len(render_ms)}")
     if len(internal_heap) < 33:
         raise RuntimeError(f"Reader-exit internal heap samples missing: {len(internal_heap)}")
+    if len(internal_heap_summary) < 33:
+        raise RuntimeError(
+            f"Reader-exit internal capability snapshots missing: {len(internal_heap_summary)}"
+        )
     if not heap_summary:
         raise RuntimeError("QEMU PSRAM heap snapshots missing")
     if "Guru Meditation" in log or "abort()" in log:
@@ -324,6 +371,7 @@ def main() -> int:
                                    "median": statistics.median(render_ms) if render_ms else None,
                                    "max": max(render_ms) if render_ms else None},
         "reader_exit_internal_heap_samples": internal_heap,
+        "reader_exit_internal_heap_snapshots": internal_heap_summary,
         "heap_fragmentation_samples": [1.0 - sample["largest_internal_block"] / sample["free_internal"]
                                        for sample in internal_heap if sample["free_internal"]],
         "psram_heap_snapshots": heap_summary,

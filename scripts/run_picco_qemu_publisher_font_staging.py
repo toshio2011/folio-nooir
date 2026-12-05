@@ -282,7 +282,7 @@ def main() -> int:
     save_fat_mirror_report(card, out, "fat-mirrors-before-guest")
 
     steps = [
-        "heap-on-log:publisher-reader-exit=stage=after_activity_destroyed",
+        "heap-on-log:publisher-reader-exit=stage=pressure_state_reset",
         "timeout:60",
         "wait-log:Hardware detect: Picco",
         "timeout:60",
@@ -372,7 +372,7 @@ def main() -> int:
     save_fat_mirror_report(card, out, "fat-mirrors-after-selection")
 
     cold_steps = [
-        "heap-on-log:publisher-reader-exit=stage=after_activity_destroyed",
+        "heap-on-log:publisher-reader-exit=stage=pressure_state_reset",
         "wait-log:Hardware detect: Picco",
         "wait-log:Settings loaded from file publisher_font_family_id=0",
         "expect-no-log:settings_source=defaults",
