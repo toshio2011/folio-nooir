@@ -1,7 +1,7 @@
 # Folio Nooir 1.6.8 — progress
 
 Updated: 2026-12-05  
-Current integration head: `f3003eb9acda7989ea0ed58388a0a69155474937`  
+Implementation source checkpoint: `f3003eb9acda7989ea0ed58388a0a69155474937`  
 Scope: shared application features and C3 memory optimization. This is an integration checkpoint, not a firmware candidate or release authorization. The initial convergence plan is in [FOLIO_NOOIR_1.6.8_UNIFIED_INTEGRATION.md](FOLIO_NOOIR_1.6.8_UNIFIED_INTEGRATION.md).
 
 ## Current task and phase
@@ -20,7 +20,7 @@ No new integration source diff is unpublished: the chooser slice is on the branc
 
 ## Latest validation
 
-- Exact head `f3003eb`: no Actions run exists. The C3 cloud workflow does not push-trigger on this branch; it requires manual dispatch.
+- Exact source checkpoint `f3003eb`: no Actions run exists. The C3 cloud workflow does not push-trigger on this branch; it requires manual dispatch.
 - Parent validation at `13ec6a5`: host regression passed 991/991; Original X4 C3 production and QEMU-visible profiles compiled; QEMU boot reached the app marker. Baseline was 5,865,647 / 6,553,600 app-flash bytes (89.5%) and 69,524 / 327,680 static RAM bytes (21.2%). These figures predate `f3003eb`; its flash, runtime heap, largest block and performance delta are unmeasured.
 - No physical-device acceptance is claimed.
 
