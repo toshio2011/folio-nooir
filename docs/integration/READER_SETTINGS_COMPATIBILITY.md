@@ -1,6 +1,6 @@
 # Reader settings compatibility audit
 
-Status: exact-source audit and contract review. No setting schema change is accepted by this document.
+Status: schema-v1 reader-profile compatibility implementation is in candidate 85deb6daacce422b4d27e458234d6c9427594c38. The schema number and device-global serializers are unchanged; exact-source validation is pending.
 
 ## Reviewed sources
 
@@ -26,36 +26,36 @@ Compatibility behavior that must remain intact:
 
 The field set and keys match at the three reviewed source commits. Picco adds `WORD_SPACING_MAX = 8`; this matches the shared C3/S3 `WordSpacing::MAX_VALUE` bound.
 
-Required keys (18): `orientation`, `fontFamily`, `fontSize`, `lineSpacingPercent`, `paragraphAlignment`, `extraParagraphSpacing`, `forceParagraphIndents`, `screenMargin`, `hyphenationEnabled`, `embeddedStyle`, `readerDarkMode`, `textAntiAliasing`, `focusReadingEnabled`, `guideDots`, `highlightColor`, `imageRendering`, `xtcReadingDirection`, `xtcPageFitMode`.
+Historical core keys (18): `orientation`, `fontFamily`, `fontSize`, `lineSpacingPercent`, `paragraphAlignment`, `extraParagraphSpacing`, `forceParagraphIndents`, `screenMargin`, `hyphenationEnabled`, `embeddedStyle`, `readerDarkMode`, `textAntiAliasing`, `focusReadingEnabled`, `guideDots`, `highlightColor`, `imageRendering`, `xtcReadingDirection`, `xtcPageFitMode`.
 
-Optional keys (12): `autoPageTurnOption`, `textDarkness`, `wordSpacing`, `characterSpacing`, `epubPublisherFontFamilyId`, `xtcStatusBarMode`, `readerStatusBarTop`, `readerStatusBarBottom`, `cbzViewMode`, `cbzZoomLevel`, `cbzReadingDirection`, `sdFontFamilyName`.
+Later/optional keys (12): `autoPageTurnOption`, `textDarkness`, `wordSpacing`, `characterSpacing`, `epubPublisherFontFamilyId`, `xtcStatusBarMode`, `readerStatusBarTop`, `readerStatusBarBottom`, `cbzViewMode`, `cbzZoomLevel`, `cbzReadingDirection`, `sdFontFamilyName`.
 
-Snapshot construction defaults are `orientation/fontFamily/fontSize/paragraphAlignment/extraParagraphSpacing/forceParagraphIndents/hyphenationEnabled/textAntiAliasing/focusReadingEnabled/guideDots/highlightColor/imageRendering/xtcReadingDirection/xtcPageFitMode/xtcStatusBarMode/readerStatusBarTop/autoPageTurnOption/cbzViewMode/cbzZoomLevel/cbzReadingDirection = 0`; `lineSpacingPercent = 100`; `screenMargin = 5`; `embeddedStyle = 1`; `readerDarkMode = 0`; `textDarkness = 0`; `wordSpacing = 4`; `characterSpacing = 5`; `readerStatusBarBottom = 1`; publisher family ID `0`; SD family name empty. These are object defaults only. `enterBook()` seeds a snapshot from current global settings before reading an existing profile, so missing required keys invalidate that profile instead of silently applying object defaults.
+All 30 recognized values are optional when reading a schema-v1 profile. The root must be an object with schema 1; a book profile must include the matching `bookPath`, and `reader` must be an object. The decoder starts from the current global snapshot, leaves absent keys unchanged, and rejects a present known key with the wrong JSON type before applying any field. Explicit `0`, `false`, and an empty string remain values and override inherited settings. New writes emit every recognized field, including publisher-family ID zero.
 
-On a schema-v1 load, the parser requires all 18 required keys with unsigned-byte types. Optional numeric fields inherit the seeded global snapshot when absent and reject a present value of the wrong type. It clamps or normalizes several out-of-range values before applying them. Invalid profiles and book-path collisions are ignored and marked corrupt so a later save cannot overwrite the source file.
+Snapshot object defaults are `orientation/fontFamily/fontSize/paragraphAlignment/extraParagraphSpacing/forceParagraphIndents/hyphenationEnabled/textAntiAliasing/focusReadingEnabled/guideDots/highlightColor/imageRendering/xtcReadingDirection/xtcPageFitMode/xtcStatusBarMode/readerStatusBarTop/autoPageTurnOption/cbzViewMode/cbzZoomLevel/cbzReadingDirection = 0`; `lineSpacingPercent = 100`; `screenMargin = 5`; `embeddedStyle = 1`; `readerDarkMode = 0`; `textDarkness = 0`; `wordSpacing = 4`; `characterSpacing = 5`; `readerStatusBarBottom = 1`; publisher family ID `0`; SD family name empty. These defaults initialize a new snapshot; when loading an existing profile, the store seeds from the current global settings first so every missing key inherits.
 
-## Concrete compatibility defects and source status
+The parser normalizes out-of-range enum/range values before applying them. Malformed JSON, unsupported schema, malformed known fields, path collisions and over-limit profile files are ignored without partial live mutation. The shared reader-profile reader/writer caps each file at 4 KiB. Compatible saves merge known values into the existing document, retaining unknown root and `reader` keys. If the source or resulting document exceeds the cap, the write fails without truncating it. The existing `PersistableStoreBase::writeDocToFile()` atomic temp/backup/recovery path remains in use. This key-preservation rule applies to per-book profiles and presets; device-global `CrossPointSettings` serializers remain device-owned.
+## Compatibility fixes and validation status
 
-1. `sdFontFamilyName` is optional in the schema, but `readSettings()` unconditionally reads it with an empty-string fallback. A legacy profile that omits this field clears the seeded global SD font, despite the store comment promising inheritance for newly added optional fields. The field type is also not rejected when malformed.
-2. `writeSettings()` omits `epubPublisherFontFamilyId` when its value is zero. Zero means Reader Default, but Picco may seed a missing old per-book value from a non-zero global family ID. If a book explicitly selects Reader Default, the next save omits the key and reopening that profile inherits the global family again. Preserve the distinction by writing explicit zero and treating an absent key as legacy inheritance.
-3. `writeProfile()` constructs a fresh JSON document from known fields. Unknown future keys are ignored on read and dropped on the next changed-profile save. Global `CrossPointSettings::toJson()` also writes the current profile key set. The shared owner needs to decide whether forward unknown-key preservation is required before promising it; a buffer-free policy is important on C3.
+1. Missing `sdFontFamilyName` now inherits the seeded global value; a present non-string value rejects the complete profile.
+2. Publisher-family ID zero is always serialized. When a key is absent, its value remains inherited from the current global snapshot.
+3. Compatible profile writes load the bounded existing document and update recognized keys in place, preserving unknown root and reader fields. The file-size cap is 4 KiB; over-limit input or output fails without replacing the original.
 
-The first two fixes are published in Picco source `63d36467b7a2b7f73193b313e3b91ad5e06fb4c3`: absent optional SD font values now preserve the seeded snapshot and present non-string values are rejected; publisher family ID is always serialized, including explicit zero. Its new host tests compile the production store and passed locally (2/2), with exact Actions pending at `afe450b824d3237809b568118f512a73debe8bd8`. The same narrow behavior is now in the unified C3-based source at `6ec8bd3f`, with production-backed tests added to the shared host suite; exact-source validation is pending. Unknown-key preservation remains unresolved and is not claimed.
+The first two behaviors were already carried from Picco source `63d36467b7a2b7f73193b313e3b91ad5e06fb4c3` into shared source `6ec8bd3f`. Candidate `85deb6d` extends the contract to all missing known fields, explicit default handling, unknown-key preservation and bounded recovery. Production-backed fixtures now cover C3/S3/Picco incomplete profiles, fresh profiles, explicit defaults, malformed and unsupported files, repeated save/reload cycles, oversized input, atomic write failure and valid backup recovery. Exact host/C3/QEMU validation at Actions run [47501329312](https://github.com/toshio2011/folio-nooir/actions/runs/47501329312) is pending. The earlier run [47500877074](https://github.com/toshio2011/folio-nooir/actions/runs/47500877074) failed while compiling an earlier harness revision and does not validate the current candidate.
 
-These behaviors are source findings, not device observations. The integration tree's `test/reader_personalization/ReaderPersonalizationTest.cpp` still tests snapshot equality only until the production-backed fixtures are integrated. Cross-device global migration, full roundtrip, corruption/collision, atomic recovery and storage-preservation fixtures remain outstanding.
+These are source and host-fixture claims only. No physical-device acceptance is claimed. Global settings remain encoded by each device's existing serializer; the shared reader-profile change does not rewrite those files or discard their device-only fields.
+## Migration and recovery fixtures
 
-## Required migration fixtures
+The candidate host target exercises the production ReaderPersonalizationStore and production atomic PersistableStore code with fixture files for C3, S3 and Picco:
 
-Add host fixtures and exercise the production reader against them before calling S-1 complete:
+- Fresh installation and full profile save/reload.
+- Incomplete schema-v1 profiles with inherited global values, including SD font name and publisher-family ID.
+- Explicit default values over non-default globals, including publisher-family ID zero, empty SD family and zero-valued Reader fields.
+- Unknown device/root and future Reader fields retained over changed saves and repeated reloads.
+- Malformed JSON, wrong known-field type, unsupported schema, over-limit input, and unchanged source files after rejection.
+- Failed atomic replacement retaining the previous primary, plus recovery from a valid backup after malformed primary content.
 
-- Legacy C3, S3 and Picco global settings: preserve all available common values, device-only keys, `lineSpacing` legacy index/percentage conversion, sleep-layout migration, OpenDyslexic remap, and Picco global publisher-family fallback.
-- Schema-v1 Reader profiles with all required keys and no optional keys: retain every optional seeded global value, including SD family name and publisher family ID.
-- Explicit per-book publisher-family ID zero over a non-zero Picco global default; save, reload and keep Reader Default.
-- Full profile roundtrip with non-default values for all 30 fields; check field equality and stable family IDs.
-- Missing required key, wrong JSON type, unsupported schema, out-of-range values, and colliding `bookPath`: reject safely without replacing the prior file.
-- Atomic write interruption/recovery and changed-profile save/reload, with checks that storage state remains intact.
-- Unknown-key behavior according to the agreed versioning policy; do not silently claim preservation.
-
+The shared global settings audit remains as summarized above: common fields and migration behaviors are compared at each workstream's own serializer. These device-global files are not a common wire schema, so their platform-owned migration fixtures must stay with the matching device profile; this candidate does not alter or replace them.
 ## Publisher-font handoff
 
 The shared bounded catalog already carries normalized stable `FamilyId` and `FaceId`, canonical publication-relative resource paths, CSS face weight ranges, style, and format. The chooser persists only a family ID, which is the right per-book setting. CSS discovery accepts `font-weight` values/ranges through 1000 and normal/italic/oblique styles.
