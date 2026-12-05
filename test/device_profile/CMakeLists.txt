@@ -1,0 +1,3 @@
+add_executable(NooirDeviceProfileTest NooirDeviceProfileTest.cpp)
+target_link_libraries(NooirDeviceProfileTest PRIVATE crosspoint_test_common GTest::gtest_main)
+gtest_discover_tests(NooirDeviceProfileTest)
