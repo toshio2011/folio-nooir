@@ -104,7 +104,10 @@ def build_endurance_steps(family: str) -> list[str]:
         "repeat:32",
         "swipe:240,760,240,360:500",
         "wait-log:Exiting activity: EpubReader",
-        "wait-log:Entering activity: RecentBooks",
+        # Reader exit includes the sleep/reset transition. RecentBooks may be
+        # logged before the next action checkpoint, so consume the existing
+        # line instead of waiting for a duplicate activity entry.
+        "expect-log:Entering activity: RecentBooks",
         "heap:reader-exit-{i}",
         "touch:80,32:500", "wait:3",
         "touch:120,330:500", "wait-log:Entering activity: EpubReader",
@@ -117,7 +120,7 @@ def build_endurance_steps(family: str) -> list[str]:
         "end",
         "swipe:240,760,240,360:500",
         "wait-log:Exiting activity: EpubReader",
-        "wait-log:Entering activity: RecentBooks",
+        "expect-log:Entering activity: RecentBooks",
         "heap:final-reader-exit", "wait:2",
         "expect-no-log:Guru Meditation", "expect-no-log:abort()",
     ]

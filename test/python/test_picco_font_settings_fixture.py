@@ -102,6 +102,8 @@ class PiccoFontSettingsFixtureTest(unittest.TestCase):
         repeat_page_render = steps.index("expect-log:Page render", repeat_page_turn)
         self.assertLess(repeat_page_turn, repeat_page_render)
         self.assertEqual(steps[repeat_page_turn + 1], "expect-log:Page render")
+        self.assertEqual(steps.count("expect-log:Entering activity: RecentBooks"), 2)
+        self.assertNotIn("wait-log:Entering activity: RecentBooks", steps)
         self.assertNotIn("wait-log:section_build_complete", steps)
 
     def test_publisher_chooser_smoke_uses_shared_profile_and_cold_restart(self) -> None:
