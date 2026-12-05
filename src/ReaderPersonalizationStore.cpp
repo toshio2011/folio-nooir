@@ -200,19 +200,35 @@ bool profileCandidatesExist(const std::string& path) {
   return false;
 }
 
-bool validProfileDocument(const JsonDocument& document, const char* expectedBookPath,
+bool validProfileDocument(JsonDocument& document, const char* expectedBookPath,
                           ReaderSettingsSnapshot& snapshot) {
-  if (!document.is<JsonObject>() || !document["schema"].is<uint8_t>() ||
-      document["schema"].as<uint8_t>() != ReaderPersonalizationStore::SCHEMA_VERSION) {
+  if (!document.is<JsonObject>()) {
+    LOG_ERR("RSET", "profile_validate=root_not_object");
+    return false;
+  }
+  const JsonVariant schema = document["schema"];
+  if (!schema.is<uint8_t>() || schema.as<uint8_t>() != ReaderPersonalizationStore::SCHEMA_VERSION) {
+    LOG_ERR("RSET", "profile_validate=unsupported_schema");
     return false;
   }
   if (expectedBookPath) {
-    const JsonVariantConst storedPathValue = document["bookPath"];
-    if (!storedPathValue.is<const char*>()) return false;
+    const JsonVariant storedPathValue = document["bookPath"];
+    if (!storedPathValue.is<const char*>()) {
+      LOG_ERR("RSET", "profile_validate=missing_book_path");
+      return false;
+    }
     const char* storedPath = storedPathValue.as<const char*>();
-    if (std::strcmp(storedPath, expectedBookPath) != 0) return false;
+    if (std::strcmp(storedPath, expectedBookPath) != 0) {
+      LOG_ERR("RSET", "profile_validate=book_path_mismatch stored=%s expected=%s", storedPath,
+              expectedBookPath);
+      return false;
+    }
   }
-  return readSettings(document["reader"], snapshot);
+  if (!readSettings(document["reader"], snapshot)) {
+    LOG_ERR("RSET", "profile_validate=reader_fields_invalid");
+    return false;
+  }
+  return true;
 }
 
 bool readProfile(const std::string& path, ReaderSettingsSnapshot& snapshot, const char* expectedBookPath = nullptr,
