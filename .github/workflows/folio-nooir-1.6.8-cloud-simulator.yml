@@ -5,6 +5,7 @@ on:
     branches:
       - codex/folio-nooir-1.6.8-cloud-continuation-2026-12-02
       - codex/nooir-1.6.8-unified-integration
+      - codex/nooir-reader-settings-compat-2026-12-05
     paths:
       - '.github/workflows/folio-nooir-1.6.8-cloud-simulator.yml'
       - 'platformio.ini'
