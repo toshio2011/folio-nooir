@@ -9,6 +9,7 @@
 #include <algorithm>
 
 #include "CrossPointSettings.h"
+#include "components/UITheme.h"
 #include "fontIds.h"
 
 namespace {
