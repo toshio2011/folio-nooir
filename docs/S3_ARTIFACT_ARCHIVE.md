@@ -1,5 +1,12 @@
 # Folio Nooir centralized artifact archive
 
+## Pro repeated font-session fragmentation evidence — 2026-12-05
+
+- Payload `folio-nooir/s3/validation/2026-12-05-pro-font-fragmentation-433440dc/evidence.zip`: 1,387,938 bytes, SHA-256/LFS OID `7167efa4958596b876f3aa9411dfed350d6c14300b0ab5eab9e46de81fcca304`.
+- Payload commit `4dcc52a113919abb6b4bd7a0a20f6c8c7c92f204`; fresh depth-one clone verified LFS retrieval, sidecar checksum, ZIP integrity and all 167 inner hashes. Archive index/recovery commit `ec95e62`.
+- Eleven Pro firmware-QEMU Reader lifecycles on exact source `433440dc`: after warm-up, ten exit heap samples varied 4 B, largest internal free block remained 139,252 B, and emulator PSRAM free recovered to the same 7,669,516 B. No physical memory claim.
+- The local run's sparse disposable SD image was removed only after archive retrieval and verification. Logs, frames, memory snapshots and runner remain archived and locally available.
+
 ## Pro multiscript font fallback/cache evidence — 2026-12-05
 
 - The bundle at `folio-nooir/s3/validation/2026-12-05-pro-font-multiscript-433440dc/evidence.zip` is 161,879 bytes, SHA-256/LFS OID `ea5288196f4852449296028f0b2bf67ac336c4c944794d93942b46fc7e3816c9`.
