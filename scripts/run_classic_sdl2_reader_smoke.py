@@ -137,9 +137,11 @@ def check_fixture(name: str, filename: str, activity: str, output: Path, program
         screenshot_script = f"14000:{first_page};18000:{next_page};23000:{touch_page};34000:{unlocked_page};36000:{frontlight_panel};56000:{reopened}"
     else:
         # Synchronize every action and capture to observed activity/render logs.
-        # This avoids dropping the first key while Classic is still leaving Boot.
+        # Boot is an input-gated splash on these simulator profiles: send the
+        # baseline LEFT transition after observing Boot, then wait for the
+        # library before opening a book.
         input_script = (
-            "0:WAIT:Entering activity: RecentBooks;300:LEFT;1200:ENTER;"
+            "0:WAIT:Entering activity: Boot;300:LEFT;0:WAIT:Entering activity: RecentBooks;300:ENTER;"
             f"0:WAIT:Entering activity: {activity};0:WAIT:Page render;"
             f"0:SHOT:{first_page};300:DOWN;0:WAIT:Page render;0:SHOT:{next_page};"
             "300:BACK;0:WAIT:Entering activity: RecentBooks;300:ENTER;"
