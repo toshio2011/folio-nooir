@@ -73,3 +73,14 @@ S3/Picco adapter adoption run [47511154889](https://github.com/toshio2011/folio-
 
 
 The same upstream review also logged CrossPoint X3 light-sleep/downclock (`70faa29`), USB-power deep-sleep wake (`86a9510`) and EPUB main-loop contention (`10cb2c3`) deltas, plus FreeInk X4 Pro panel parking before deep sleep (`7f541f3`) and the OTA recovery-boot library (`2f9f73d`). Their per-device applicability remains under source review; none changes Folio Nooir power thresholds, partition maps, recovery policy or SDK pins.
+
+## Shared UI coordination intake
+
+C3 owns shared UI implementation for the Reader drawer visual regression and Bookish bookshelf grayscale polish. Master owns source intake, visual acceptance, five-device compatibility and performance review; do not duplicate UI implementation. This ownership rule applies to future shared UI work.
+
+Both bounded requests are now tracked in [QUEUE.md](QUEUE.md) (queue update commit `78c92c16805fc06f9e9613a7ebdf252cd96ec8f3`) and coordinated on PR #4 in comment [7437100371](https://github.com/toshio2011/folio-nooir/pull/4#issuecomment-7437100371). Current integration source/gallery checkpoints have no C3 fix or updated captures for either request yet.
+
+- **Reader drawer:** The existing simulator captures at the current gallery checkpoint show clipping/overlap at the bottom and a white drawer region in Dark Mode. Source review found fixed 108/19/17 px panel/header/row geometry with four fixed rows despite scaled font metrics, a hard-coded footer baseline, and inverted panel fill. C3 acceptance includes pixel/OCR visual assertions; supported resolutions/orientations, scale and Reader font extremes, Light/Dark, selection/scroll and partial-refresh clearing; corrected actual simulator screenshots with exact provenance; and compatibility across X3, Original X4, X4 Pro, X4 Classic and BOOX Picco. The stable 1.6.7 settings screen and current CrossPoint safe-area/list patterns are references; preserve Folio Nooir identity.
+- **Bookish:** Preserve illustrated spines/proportions/layout, derive deterministic grayscale shades from existing book identity, automatically maintain title contrast, and support Light/Dark and monochrome fallback. Keep Folio Lite fast paths, partial refresh and memory budgets; do not add persistence or avoidable allocations. C3 should provide actual simulator captures at 1, 5, 10 and 20 synthetic books for available simulator profiles and include source/profile/simulator provenance plus rerender stability and render-time/memory evidence. Verify all five profile targets. This remains bounded and must not delay other frozen 1.6.8 roadmap work.
+
+No visual or performance acceptance is claimed until the C3 implementation and exact-source simulator evidence arrive.
