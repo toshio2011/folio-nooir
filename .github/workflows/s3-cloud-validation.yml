@@ -213,6 +213,14 @@ jobs:
             --output "$PWD/.cloud/evidence/classic-cff-${GITHUB_RUN_ID}" \
             2>&1 | tee classic-sdl2-cff.log
 
+      - name: Run shared publisher-font chooser and per-book restart coverage
+        run: |
+          set -o pipefail
+          xvfb-run -a python scripts/run_classic_sdl2_publisher_font_chooser.py \
+            --simulator "$PWD/.pio/build/simulator_nooir167_x4classic_cff/program" \
+            --output "$PWD/.cloud/evidence/classic-publisher-font-${GITHUB_RUN_ID}" \
+            2>&1 | tee classic-sdl2-publisher-font.log
+
       - name: Run Classic native UI font and fallback coverage
         run: |
           set -o pipefail
@@ -243,6 +251,10 @@ jobs:
             classic-sdl2-cff.log
             .cloud/evidence/classic-cff-*/report.json
             .cloud/evidence/classic-cff-*/**
+            classic-sdl2-publisher-font.log
+            .cloud/evidence/classic-publisher-font-*/report.json
+            .cloud/evidence/classic-publisher-font-*/logs/*.log
+            .cloud/evidence/classic-publisher-font-*/screenshots/*.bmp
             classic-sdl2-native-ui-font.log
             .cloud/evidence/classic-native-ui-font-*/report.json
             .cloud/evidence/classic-native-ui-font-*/logs/*.log
