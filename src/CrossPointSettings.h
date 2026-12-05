@@ -504,8 +504,9 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   // Reader font settings
   uint8_t fontFamily = NOTOSERIF;
   uint8_t fontSize = MEDIUM;
-  // Publication-local EPUB @font-face family ID supplied by a capable adapter.
-  // Zero means use the normal reader font choice; C3 leaves this at zero.
+  // Stable normalized EPUB CSS family-name ID supplied by a capable adapter.
+  // ReaderPersonalizationStore persists it per book. Zero selects the Reader
+  // default; unavailable IDs remain saved while the adapter falls back.
   uint64_t epubPublisherFontFamilyId = 0;
   // Reader-menu auto page-turn rate: 0=off, then 1/3/6/12 pages per minute.
   // Reader personalization snapshots override this per book when requested.

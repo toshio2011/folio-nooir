@@ -27,11 +27,34 @@ if (face) {
 }
 ```
 
-`Catalog` family IDs are publication-local hashes of normalized family names.
-Face IDs include the family, exact ZIP resource path, CSS weight range, style,
-and format. IDs are deterministic for the same publication metadata. Hash
-collisions fail closed. Per-book family preferences continue to use the
-existing `epubPublisherFontFamilyId` field.
+`FamilyId` algorithm v1 is a stable 64-bit FNV-1a ID of the decoded CSS family label after
+trimming and collapsing ASCII whitespace and folding ASCII letters to
+lowercase. Non-ASCII UTF-8 bytes remain exact. It is stable across publication
+revisions for the same normalized label, but it is not a global font identity
+or proof that two resources are equivalent. A same-publication collision
+between distinct labels fails closed. UI must persist family IDs, never menu
+indices or face IDs. The per-book JSON key is
+`reader.epubPublisherFontFamilyId`; it is an unsigned 64-bit integer, omitted
+or zero for the Reader default. A saved family that is missing from the
+current catalog remains stored while the renderer falls back to its normal
+font, so a temporary unavailable resource does not erase the user's choice.
+The stable test vector is `Book Serif` → `0xfa00f702261106bd`. Do not change
+algorithm v1 after preferences have shipped without a migration plan.
+
+Face IDs include the family ID, exact case-sensitive ZIP resource path, CSS
+weight range, style, and format. They are transient resource identities, not
+per-book preferences. Any native-font cache must key by publication identity,
+generation, and face ID.
+
+The shared `Chooser` model exposes a default option, bounded available-family
+options, and a disabled row for a saved family missing from the current
+catalog. It is hidden unless `Capabilities.publisherFonts` is true and there
+is at least one available or saved family. Its
+`ChooserSelectionCallback(void*, FamilyId)` runs only for a confirmed,
+validated change. The device callback persists the per-book ID first and
+returns success only after persistence; the caller then applies the choice
+and schedules one page reflow. A failed write leaves the old selection active.
+Moving a highlight through options must not write settings or reflow pages.
 
 The CSS parser resolves `url()` against the stylesheet directory, decodes CSS
 escapes and percent escapes, and rejects network/data URLs, root escapes,
@@ -76,13 +99,15 @@ fallback behavior.
 
 ## Validation coverage
 
-`test/epub_publisher_font_catalog` has 24 focused cases covering CSS parsing
+`test/epub_publisher_font_catalog` covers CSS parsing
 and resolution, stable IDs, weight/style selection, bounds, streamed signature
 validation, CRC failure, missing/oversized resources, consumer abort, generation
 invalidation, and staged-resource lifetime. Three fixture tests compile the
 production Epub adapter against in-memory ZIP/EPUB behavior and cover
 stylesheet-cache discovery, invalidation after open, and unavailable stylesheet
-lists.
+lists. The shared chooser model tests capability gating, default and saved
+family presentation, stale per-book preferences, callback-on-confirm, and
+persistence failure.
 
 Integrated host CTest passed **931/931** at test commit
 `408572556d5828678e6df1275b5fdf5ab07176d1` in Actions run `47306568342`. The

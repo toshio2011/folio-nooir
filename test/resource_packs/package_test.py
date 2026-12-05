@@ -2,6 +2,7 @@
 """Verify Nooir language and hyphenation resource bundles are reproducible."""
 
 import hashlib
+import io
 import json
 from pathlib import Path
 import struct
@@ -14,6 +15,7 @@ import zlib
 root = Path(sys.argv[1]).resolve()
 sys.path.insert(0, str(root / "scripts"))
 import gen_i18n
+import export_resource_distribution
 import package_hyphenation
 import package_offline_resources
 
@@ -114,3 +116,59 @@ with tempfile.TemporaryDirectory(prefix="nooir-resource-packs-") as temporary:
     package_offline_resources.write_zip(output / "offline-two.zip", offline_entries)
     assert (output / "offline-one.zip").read_bytes() == (output / "offline-two.zip").read_bytes()
     print("Verified 9 CPHY packs, 30 external language packs, exact source bytes, CRC/SHA-256, English fallbacks and reproducible ZIPs")
+
+    source_tree = subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD^{tree}"], text=True).strip()
+    distribution_one = export_resource_distribution.build_distribution(
+        root,
+        firmware_version="1.6.8-dev",
+        source_commit=source_commit,
+        source_tree=source_tree,
+        catalog_version="0.0.0",
+        published_at="2026-12-04T00:00:00Z",
+    )
+    distribution_two = export_resource_distribution.build_distribution(
+        root,
+        firmware_version="1.6.8-dev",
+        source_commit=source_commit,
+        source_tree=source_tree,
+        catalog_version="0.0.0",
+        published_at="2026-12-04T00:00:00Z",
+    )
+    assert distribution_one == distribution_two
+    catalog = json.loads(distribution_one["public/resources/catalog.v1.json.draft"])
+    assert len(catalog["resources"]) == 40
+    assert sum(entry["category"] == "language" for entry in catalog["resources"]) == 30
+    assert sum(entry["category"] == "hyphenation" for entry in catalog["resources"]) == 9
+    assert sum(entry["category"] == "offline-bundle" for entry in catalog["resources"]) == 1
+    assert len({f"{entry['id']}@{entry['version']}" for entry in catalog["resources"]}) == 40
+    for entry in catalog["resources"]:
+        asset_path = "public/resources/packs/" + entry["assetPath"]
+        payload = distribution_one[asset_path]
+        assert len(payload) == entry["size"]
+        assert hashlib.sha256(payload).hexdigest() == entry["sha256"]
+        assert entry["compatibleDeviceIds"] == ["x3", "x4"]
+        assert entry["compatibleFirmware"] == ["1.6.8-dev"]
+        assert entry["sha256"] in entry["assetPath"]
+
+    offline_entry = next(entry for entry in catalog["resources"] if entry["category"] == "offline-bundle")
+    offline_payload = distribution_one["public/resources/packs/" + offline_entry["assetPath"]]
+    with zipfile.ZipFile(io.BytesIO(offline_payload)) as archive:
+        offline_manifest = json.loads(archive.read("manifest.json"))
+        assert offline_manifest["complete"] is False
+        assert offline_manifest["pendingKinds"] == ["compatible-font"]
+        assert "licenses/MIT-LICENSE.txt" in archive.namelist()
+        assert "licenses/Typst-Hypher-NOTICE.txt" in archive.namelist()
+        assert "compatibility.json" in archive.namelist()
+        assert len([name for name in archive.namelist() if name.endswith(".yaml")]) == 30
+        assert len([name for name in archive.namelist() if name.endswith(".cphyph")]) == 9
+    inventory = json.loads(distribution_one["package-inventory.json"])
+    tool = inventory["distributionTool"]
+    tool_bytes = distribution_one[tool["path"]]
+    assert hashlib.sha256(tool_bytes).hexdigest() == tool["sha256"]
+    assert tool_bytes == Path(export_resource_distribution.__file__).read_bytes()
+    checksum_rows = distribution_one["SHA256SUMS.txt"].decode("ascii").splitlines()
+    assert len(checksum_rows) == len(distribution_one) - 1
+    for row in checksum_rows:
+        digest, path = row.split("  ", 1)
+        assert hashlib.sha256(distribution_one[path]).hexdigest() == digest
+    print("Verified the Workstream E draft envelope, 40 content-addressed assets, compatibility, notices, checksums, and incomplete offline ZIP")
