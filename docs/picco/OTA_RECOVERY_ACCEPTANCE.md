@@ -46,3 +46,11 @@ Before a future updater integration can be reviewed, use mocks/fakes to prove:
 6. Test doubles record zero protected-partition writes and zero physical/OTA/SD update operations.
 
 The matrix is preparation only; no update is authorized by this document. The C3 owner must publish the shared manifest and updater contract before Picco integration proceeds.
+
+## Public BOOX guidance reviewed — 2026-12-05
+
+BOOX's general firmware article describes cloud and local model-specific firmware updates through **Settings > System Updates**, and warns that a wrong model package can leave a device unbootable. It does not establish that Picco accepts an app-only ESP image, document Picco stock-partition compatibility, or provide a Picco stock-restoration/rollback procedure: [BOOX firmware update guidance](https://help.boox.com/41d97/bc731/2291e).
+
+The official Picco product listing identifies the OS as “N/A” and lists its bundled applications, but it does not publish an app-only installation or recovery procedure: [official Picco product listing](https://shop.boox.com/collections/all-products).
+
+Accordingly, app-only installation, bootloader acceptance, protected-partition preservation, stock restoration and rollback remain **unverified**. Obtain a Picco-specific procedure from BOOX and verify the read-only partition layout on the physical unit before any installation is considered. This public-source review does not authorize firmware writing.
