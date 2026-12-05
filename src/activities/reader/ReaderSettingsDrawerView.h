@@ -40,7 +40,7 @@ inline const Category* defaultCategories() {
 
 template <typename ResolveRow>
 inline void render(GfxRenderer& renderer, const Geometry& geometry, const int bodyFontId, const int smallFontId,
-                   const char* title, const char* subtitle, const Category* categories, const int activeCategory,
+                   const char* title, const char* /*subtitle*/, const Category* categories, const int activeCategory,
                    const int rowCount, const int selectedRow, const int firstVisibleRow, const bool touch,
                    const bool dark, const char* hintPrimary, const char* hintSecondary, ResolveRow resolveRow) {
   if (rowCount <= 0) return;
@@ -121,7 +121,7 @@ inline void render(GfxRenderer& renderer, const Geometry& geometry, const int bo
   const int16_t headerY = static_cast<int16_t>(panel.y + geometry.handleHeight + geometry.tabHeight);
   fui::HeaderProps header;
   header.title = title;
-  header.subtitle = touch ? subtitle : nullptr;
+  header.subtitle = nullptr;
   header.centered = false;
   header.borderEdges = fui::EdgeBottom;
   header.styles = fui::plainStyles(fui::Paint::solid(ink));
