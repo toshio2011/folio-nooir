@@ -1,4 +1,5 @@
 #include "util/EpubPublisherFontChooser.h"
+#include "util/EpubPublisherFontDeviceAdapter.h"
 
 #include <gtest/gtest.h>
 
@@ -112,4 +113,44 @@ TEST(EpubPublisherFontChooser, InvalidFamilyIsNeverSentToPersistenceCallback) {
   EXPECT_EQ(chooser.commit(stableFamilyId("Not in this publication"), onSelection, &callback),
             ChooserCommitResult::UnknownFamily);
   EXPECT_EQ(callback.calls, 0u);
+}
+
+
+namespace {
+struct DeviceCallbackState {
+  size_t calls = 0;
+  FamilyId familyId = 0;
+};
+void onDeviceFamilySelected(void* context, const std::shared_ptr<Epub>&, const Catalog&, const FamilyId familyId) {
+  auto& state = *static_cast<DeviceCallbackState*>(context);
+  ++state.calls;
+  state.familyId = familyId;
+}
+}  // namespace
+
+TEST(EpubPublisherFontChooser, DeviceAdapterCallbackIsCapabilityAndCatalogGated) {
+  Catalog catalog{};
+  ASSERT_TRUE(addFont(catalog, "Book Serif"));
+  const FamilyId familyId = stableFamilyId("Book Serif");
+  auto publication = std::shared_ptr<Epub>(
+      reinterpret_cast<Epub*>(static_cast<std::uintptr_t>(1)), [](Epub*) {});
+  DeviceCallbackState state{};
+  DeviceAdapterCallbacks adapter{};
+  adapter.context = &state;
+  adapter.onFamilySelected = onDeviceFamilySelected;
+
+  EXPECT_FALSE(adapter.available());
+  EXPECT_FALSE(adapter.applyFamilySelection(publication, catalog, familyId));
+  EXPECT_EQ(state.calls, 0u);
+
+  adapter.capabilities.publisherFonts = true;
+  EXPECT_TRUE(adapter.available());
+  EXPECT_FALSE(adapter.applyFamilySelection(publication, catalog, stableFamilyId("Unknown")));
+  EXPECT_EQ(state.calls, 0u);
+  EXPECT_TRUE(adapter.applyFamilySelection(publication, catalog, familyId));
+  EXPECT_EQ(state.calls, 1u);
+  EXPECT_EQ(state.familyId, familyId);
+  EXPECT_TRUE(adapter.applyFamilySelection(publication, catalog, 0));
+  EXPECT_EQ(state.calls, 2u);
+  EXPECT_EQ(state.familyId, 0u);
 }

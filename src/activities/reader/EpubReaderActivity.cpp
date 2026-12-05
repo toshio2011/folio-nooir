@@ -42,6 +42,7 @@
 #include "KOReaderCredentialStore.h"
 #include "KOReaderSyncActivity.h"
 #include "NearbyPositionSyncActivity.h"
+#include "EpubPublisherFontChooserActivity.h"
 #include "sync/SyncIds.h"
 #include "sync/SyncPending.h"
 #include "MappedInputManager.h"
@@ -1535,6 +1536,22 @@ void EpubReaderActivity::openReaderMenu() {
     bookProgress = epub->calculateProgress(currentSpineIndex, chapterProgress) * 100.0f;
   }
   const int bookProgressPercent = clampPercent(static_cast<int>(bookProgress + 0.5f));
+  bool hasPublisherFontFamily = false;
+  if (publisherFontDeviceAdapter.available()) {
+    if (!publisherFontCatalog) {
+      publisherFontCatalog = makeUniqueNoThrow<epub_publisher_font_catalog::Catalog>();
+    }
+    if (publisherFontCatalog && !publisherFontCatalogDiscovered) {
+      epub_publisher_font_catalog::EpubPublicationFontAdapter publicationFonts(epub);
+      publicationFonts.discover(*publisherFontCatalog);
+      publisherFontCatalogDiscovered = true;
+    }
+    if (publisherFontCatalog) {
+      const epub_publisher_font_catalog::Chooser chooser(
+          *publisherFontCatalog, publisherFontDeviceAdapter.capabilities, SETTINGS.epubPublisherFontFamilyId);
+      hasPublisherFontFamily = chooser.visible();
+    }
+  }
   startActivityForResult(std::make_unique<EpubReaderMenuActivity>(
                              renderer, mappedInput, epub->getTitle(), currentPage, totalPages, bookProgressPercent,
                              SETTINGS.orientation, !currentPageFootnotes.empty(), !cachedBookmarks.empty(),
@@ -1542,7 +1559,8 @@ void EpubReaderActivity::openReaderMenu() {
                               QuickActions::Context{section != nullptr, SETTINGS.dictionaryName[0] != '\0',
                                                     KOREADER_STORE.hasCredentials(), false, true,
                                                     FREEINK_CAP_BLE_HID_HOST != 0},
-                             false, true, 0, 0, SETTINGS.autoPageTurnOption),
+                             false, true, 0, 0, SETTINGS.autoPageTurnOption, KOREADER_STORE.hasCredentials(),
+                             hasPublisherFontFamily),
                          [this](const ActivityResult& result) {
                            // Always apply orientation change even if the menu was cancelled
                            const auto& menu = std::get<MenuResult>(result.data);
@@ -3213,6 +3231,35 @@ void EpubReaderActivity::onReaderMenuConfirm(EpubReaderMenuActivity::MenuAction 
     }
     case EpubReaderMenuActivity::MenuAction::READER_OPTIONS: {
       openReaderOptions();
+      break;
+    }
+    case EpubReaderMenuActivity::MenuAction::PUBLISHER_FONT_FAMILY: {
+      if (!publisherFontCatalog || !publisherFontDeviceAdapter.available()) break;
+      const auto persistFamily = [](void* context, const epub_publisher_font_catalog::FamilyId familyId) {
+        auto* reader = static_cast<EpubReaderActivity*>(context);
+        if (!reader || !ReaderPersonalizationStore::isActive()) return false;
+        const uint64_t previousFamilyId = SETTINGS.epubPublisherFontFamilyId;
+        SETTINGS.epubPublisherFontFamilyId = familyId;
+        if (!ReaderPersonalizationStore::saveCurrent()) {
+          SETTINGS.epubPublisherFontFamilyId = previousFamilyId;
+          return false;
+        }
+        return true;
+      };
+      auto chooser = makeUniqueNoThrow<EpubPublisherFontChooserActivity>(
+          renderer, mappedInput, epub, *publisherFontCatalog, publisherFontDeviceAdapter.capabilities,
+          SETTINGS.epubPublisherFontFamilyId, persistFamily, this, publisherFontDeviceAdapter);
+      if (!chooser) {
+        LOG_ERR("EPUBFONT", "Failed to allocate publisher font chooser");
+        break;
+      }
+      startActivityForResult(std::move(chooser), [this](const ActivityResult& result) {
+        if (result.isCancelled || !std::holds_alternative<ReaderSettingsResult>(result.data)) return;
+        if (std::get<ReaderSettingsResult>(result.data).changed) {
+          refreshAfterReaderSettings();
+          requestPageRender();
+        }
+      });
       break;
     }
     case EpubReaderMenuActivity::MenuAction::FOOTNOTES: {

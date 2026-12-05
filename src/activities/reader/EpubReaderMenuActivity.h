@@ -37,7 +37,8 @@ class EpubReaderMenuActivity final : public Activity {
     QUICK_ACTIONS,
     BLUETOOTH,
     READER_PRESETS,
-    NEARBY_POSITION_SYNC
+    NEARBY_POSITION_SYNC,
+    PUBLISHER_FONT_FAMILY
   };
 
   explicit EpubReaderMenuActivity(GfxRenderer& renderer, MappedInputManager& mappedInput, const std::string& title,
@@ -46,7 +47,8 @@ class EpubReaderMenuActivity final : public Activity {
                                   bool hasClippings, QuickActions::Context quickActionContext, bool xtcMode = false,
                                   bool hasChapters = true, uint8_t xtcReadingDirection = 0,
                                   uint8_t xtcPageFitMode = 0, uint8_t pageTurnOption = 0,
-                                  bool hasKoReaderCredentials = false);
+                                  bool hasKoReaderCredentials = false,
+                                  bool hasPublisherFontFamily = false);
 
   void onEnter() override;
   void onExit() override;
@@ -65,7 +67,8 @@ class EpubReaderMenuActivity final : public Activity {
   };
 
   static std::vector<MenuItem> buildMenuItems(bool hasFootnotes, bool hasBookmarks, bool hasClippings, bool xtcMode,
-                                               bool hasChapters, bool hasKoReaderCredentials);
+                                               bool hasChapters, bool hasKoReaderCredentials,
+                                               bool hasPublisherFontFamily);
   void closeCancelled();
 
   // Fixed menu layout

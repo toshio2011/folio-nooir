@@ -120,3 +120,12 @@ exact-head QEMU smoke passed and reached the app hardware-discovery marker.
 SDL2 X3/X4 builds and headless five-format checks passed at unchanged product
 source commit `615b2d954017ef736cf90bb4235a8169c9629fd9` in run `47305376384`.
 These are host/Cloud results, not physical-device acceptance.
+
+
+## Shared Reader menu and device callback boundary — 2026-12-05
+
+The shared EPUB Reader adds **Reader Font Family** only when the device provides a `Capabilities.publisherFonts` capability and a family-selection callback, and the bounded publication catalog has an available or saved family. The shared `EpubPublisherFontChooserActivity` reuses the `Chooser` model and `ReaderPersonalizationStore`: moving through options performs no writes; confirm persists the stable per-book `FamilyId` before notifying the device adapter; a successful change requests one shared page reflow. An unavailable saved family remains stored, is shown as non-committable, and falls back through the existing renderer path.
+
+Device-specific entry points pass `epub_publisher_font_catalog::DeviceAdapterCallbacks` when constructing `EpubReaderActivity`. The callback receives its opaque device context, the active `std::shared_ptr<Epub>`, the borrowed validated catalog, and the confirmed stable family ID. It runs synchronously before reflow so S3/Picco can hand selection to their existing streamed native-font adapters; the shared app owns menu behavior, preference persistence, and reflow. Adapters select faces through the shared weight/style rules and use the validated bounded resource provider; they do not persist menu indices or face IDs.
+
+C3 supplies no callback and retains `Capabilities.publisherFonts == false`. It allocates no catalog, shows no publisher-family action, retains its bitmap renderer, and gains no FreeType dependency. Catalog storage is allocated only when a device advertises capability and provides a callback. The chooser copies only bounded display labels into the existing option popup. No SDK pin, partition, SD path, or resource-pack format changes are required.

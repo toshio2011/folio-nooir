@@ -4,6 +4,7 @@
 #include <Epub/Section.h>
 
 #include <atomic>
+#include <memory>
 #include <optional>
 #include <span>
 
@@ -15,6 +16,7 @@
 #include "EpubPageTurnQueue.h"
 #include "StablePageCache.h"
 #include "EpubReaderMenuActivity.h"
+#include "util/EpubPublisherFontDeviceAdapter.h"
 #include "ReaderSettingsDrawerModel.h"
 #include "ProgressMapper.h"
 #include "activities/Activity.h"
@@ -24,6 +26,11 @@ struct ReaderHighlightWord;
 
 class EpubReaderActivity final : public Activity {
   std::shared_ptr<Epub> epub;
+  // Device rendering is injected at the Reader boundary. C3 keeps the default
+  // bitmap-only capability and therefore allocates no publisher-font catalog.
+  epub_publisher_font_catalog::DeviceAdapterCallbacks publisherFontDeviceAdapter{};
+  std::unique_ptr<epub_publisher_font_catalog::Catalog> publisherFontCatalog;
+  bool publisherFontCatalogDiscovered = false;
   // Optional position supplied by the home bookmark list.  It is consumed on
   // entry after the normal progress cache is loaded, so ordinary reader opens
   // remain unchanged.
@@ -368,9 +375,11 @@ class EpubReaderActivity final : public Activity {
   explicit EpubReaderActivity(GfxRenderer& renderer, MappedInputManager& mappedInput, std::unique_ptr<Epub> epub)
       : Activity("EpubReader", renderer, mappedInput), epub(std::move(epub)), longOperationIndicator(renderer) {}
   EpubReaderActivity(GfxRenderer& renderer, MappedInputManager& mappedInput, std::unique_ptr<Epub> epub,
-                     std::optional<ProgressChangeResult> initialBookmark)
+                     std::optional<ProgressChangeResult> initialBookmark,
+                     epub_publisher_font_catalog::DeviceAdapterCallbacks fontDeviceAdapter = {})
       : Activity("EpubReader", renderer, mappedInput),
         epub(std::move(epub)),
+        publisherFontDeviceAdapter(fontDeviceAdapter),
         initialBookmark(std::move(initialBookmark)),
         longOperationIndicator(renderer) {}
   void onEnter() override;
