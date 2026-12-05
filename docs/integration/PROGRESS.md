@@ -2,7 +2,7 @@
 
 Updated: 2026-12-05
 Branch: `codex/nooir-1.6.8-unified-integration`
-Implementation checkpoint: `63f5a64e75640c4da9278fe1fdf886dcc18e16d1`
+Implementation checkpoint: `f028c42a227cfdf388d185740e6a9b9bd864e6c2`
 Scope: one shared application foundation with distinct C3/S3 hardware adapters. This is development source, not a firmware candidate or release authorization.
 
 ## Current task and phase
@@ -13,17 +13,19 @@ Recover the workspace safely and establish exact-source regression, firmware, QE
 
 - Added the shared Reader menu and device callback boundary at `f3003eb`; the branch tip also adds a compile-time five-model hardware profile and source audit at `178ddc6`.
 - Enabled branch-specific pushes in the existing C3 workflow. Added the unified branch to the existing SDL2 workflow; it runs separately and the C3 workflow excludes simulator-only files.
-- The first exact C3 and SDL2 builds found a missing include for `EpubPublicationFontAdapter`. Added that include in `63f5a64`; fresh exact-source validation is running.
+- The first exact C3 and SDL2 builds found two issues in shared Reader wiring: a missing adapter include, then construction with `shared_ptr<Epub>` where the adapter requires `Epub&`. Fixed these in `63f5a64` and `f028c42`; exact-source reruns are in progress.
 - Preserved the existing dirty checkout and SDK changes. Removed only the reproducible 1.1 GiB SCons object cache at `.cache/build-20261120_04_fresh`; the original WIP snapshot checksum still matches and the workspace now has about 1.1 GiB free.
 - Archived the WIP snapshot to the approved private LFS repository and verified the corrected immutable v2 package from a fresh clone. See [private archive v2](https://github.com/toshio2011/nooir-artifact-archive/tree/main/folio-nooir/c3/checkpoints/2026-12-05-7f4d3f4-recovery-v2). The archived payload SHA-256 is `0c54f0784c351c946db7b125361c7817c2fe0b80fcd86424e1623f282d472e68`; it contains the original 92-file snapshot with SHA-256 `8edf9b1cf460098220ddd246517eaabd0f6e1025dde46655528e3257ecad5b72`. Fresh-clone verification checked the LFS object, ZIP, inner checksum and all 92 manifest hashes. Archive workflow and credential scope were unchanged.
+- Added [DEVICE_CAPABILITY_MATRIX.md](DEVICE_CAPABILITY_MATRIX.md) to reconcile the five model profiles, touch policy, renderer capability and hardware ownership. It marks remaining profile and adapter adoption as pending.
 - Current local checkout is the stale dirty `/workspace/folio-nooir`; the previously reported isolated path `/workspace/folio-nooir-unified-integration` is absent in this environment. Local CMake, Ninja and PlatformIO remain unavailable; use branch-triggered Cloud Actions.
 
 ## Latest validation
 
 - Pre-fix exact source `178ddc6`, Actions run [47483761897](https://github.com/toshio2011/folio-nooir/actions/runs/47483761897): host regression passed 995/995 (10 existing evaluation tests were skipped); the C3 compile failed because the Reader omitted the adapter header, so QEMU did not run. No firmware memory result was produced.
 - The SDL2 run on the pre-fix tree [47484814733](https://github.com/toshio2011/folio-nooir/actions/runs/47484814733) failed the X3 and X4 simulator builds on the same missing declaration.
-- Exact-source runs for `63f5a64` are in progress: C3 workflow [47484955201](https://github.com/toshio2011/folio-nooir/actions/runs/47484955201) and SDL2 workflow [47484955230](https://github.com/toshio2011/folio-nooir/actions/runs/47484955230). Results are pending; the previous failures are not counted as validation of the fix.
-- The C3 chooser memory delta and ELF symbol evidence for native-font compile-out remain unmeasured pending a successful firmware artifact. C3 still passes no publisher-font callback and has `publisherFonts == false`; no physical acceptance is claimed.
+- Exact-source run for `63f5a64`: host regression passed 995/995 (10 existing evals skipped); SDL2 failed both profiles on the `shared_ptr<Epub>` constructor mismatch, so C3/QEMU are not validation of `f028c42`.
+- Exact-source validation for implementation successor `f028c42` is running: C3 workflow [47485411837](https://github.com/toshio2011/folio-nooir/actions/runs/47485411837) and SDL2 workflow [47485411854](https://github.com/toshio2011/folio-nooir/actions/runs/47485411854). No result is counted until the runs complete at that source.
+- The C3 chooser memory delta and ELF symbol evidence for native-font compile-out remain unmeasured pending a successful firmware artifact. C3 still passes no publisher-font callback and has `publisherFonts == false`; the C3 adapter path allocates no catalog when this capability is unavailable. No physical acceptance is claimed.
 
 ## Unpublished changes and recovery
 
