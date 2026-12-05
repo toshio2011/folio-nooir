@@ -148,6 +148,33 @@ if str(env.get("PIOENV") or "") in (
             "HardwareSerial boolean conversion",
         )
 
+        # The pinned simulator link stub also contains optional LCP symbols,
+        # but the C3 SDK profile can lack both headers. Keep those definitions
+        # when the profile provides them and leave the generic protected-book
+        # fallback below available in either case.
+        if "NOOIR_SIM_HAS_LCP_LICENSE" not in stubs_cpp:
+            lcp_headers = "#include <Crypto.h>\n#include <LcpLicense.h>\n"
+            namespace_start = "namespace freeink::content {\n"
+            namespace_end = "}  // namespace freeink::content\n"
+            if (
+                lcp_headers not in stubs_cpp
+                or namespace_start not in stubs_cpp
+                or namespace_end not in stubs_cpp
+            ):
+                raise RuntimeError("Simulator LCP link-stub anchors missing")
+            guarded_headers = (
+                "#if defined(__has_include) && __has_include(<Crypto.h>) && __has_include(<LcpLicense.h>)\n"
+                "#define NOOIR_SIM_HAS_LCP_LICENSE\n"
+                "#include <Crypto.h>\n"
+                "#include <LcpLicense.h>\n"
+                "#endif\n"
+            )
+            stubs_cpp = stubs_cpp.replace(lcp_headers, guarded_headers, 1)
+            stubs_cpp = stubs_cpp.replace(
+                namespace_start, "#ifdef NOOIR_SIM_HAS_LCP_LICENSE\n" + namespace_start, 1
+            )
+            stubs_cpp = stubs_cpp.replace(namespace_end, namespace_end + "#endif\n", 1)
+
         serial_stub_start = "// ---------------------------------------------------------------------------\n// MySerialImpl\n"
         serial_stub_end = "// ---------------------------------------------------------------------------\n// uzlib checksum stubs\n"
         if serial_stub_start in stubs_cpp:
@@ -164,4 +191,4 @@ if str(env.get("PIOENV") or "") in (
         serial_header.write_text(serial_h, encoding="utf-8", newline="")
         gpio_header.write_text(gpio_h, encoding="utf-8", newline="")
         stubs_source.write_text(stubs_cpp, encoding="utf-8", newline="")
-        print("Patched simulator Wi-Fi, GPIO, TCP, chunked-response, and serial APIs")
+        print("Patched simulator Wi-Fi, GPIO, LCP, TCP, chunked-response, and serial APIs")
