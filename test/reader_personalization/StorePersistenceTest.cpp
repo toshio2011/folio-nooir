@@ -212,7 +212,7 @@ TEST_F(ReaderPersonalizationStorePersistenceTest, MalformedAndUnsupportedProfile
 
   const std::string bookPath = "/books/truncated-profile.epub";
   const std::string profilePath = profilePathFor(bookPath);
-  const std::string malformed = "{\\"schema\\":1,\\"reader\\":";
+  const std::string malformed = R"json({"schema":1,"reader":)json";
   Storage.inject(profilePath, malformed);
   SETTINGS = CrossPointSettings{};
   SETTINGS.orientation = 2;
@@ -224,7 +224,7 @@ TEST_F(ReaderPersonalizationStorePersistenceTest, MalformedAndUnsupportedProfile
 TEST_F(ReaderPersonalizationStorePersistenceTest, OversizedUnknownProfileIsRejectedWithoutTruncation) {
   const std::string bookPath = "/books/oversized-profile.epub";
   const std::string profilePath = profilePathFor(bookPath);
-  std::string oversized = "{\\"schema\\":1,\\"bookPath\\":\\"";
+  std::string oversized = R"json({"schema":1,"bookPath":")json";
   oversized += bookPath;
   oversized += "\\",\\"reader\\":{},\\"future\\":\\"";
   oversized.append(kMaxProfileBytes + 64, 'x');
