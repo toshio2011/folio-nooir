@@ -39,11 +39,11 @@ Integration commit `0e33056cd02d93a9aa6bd7482fe2551214eea499` adds separate buil
 | Product output | PlatformIO environment | SDK / partition | Validation at first attempt |
 | --- | --- | --- | --- |
 | X3 + Original X4 | `gh_release_nooir168_dev_x4` (runtime C3 model selection) | `freeink-sdk@9587206`; `partitions.csv` | Existing exact C3 source passed at `411c166`; exact profile rerun is part of integration workflow `47496156586`. |
-| X4 Pro | `unified_x4pro_s3` | `freeink-sdk-s3@4d01f71`; `partitions.csv` | First shared-source attempt failed on missing S3 checked-read compatibility and build-version macro. Bounded follow-up is in progress. |
-| X4 Classic | `unified_x4classic_s3` | `freeink-sdk-s3@4d01f71`; `partitions.csv` | Same first-attempt failures as Pro; follow-up is in progress. |
-| BOOX Picco | `unified_picco_s3` | `freeink-sdk-s3@4d01f71`; stock `partitions_picco.csv` | Same first-attempt failures as Pro; follow-up is in progress. |
+| X4 Pro | `unified_x4pro_s3` | `freeink-sdk-s3@4d01f71`; `partitions.csv` | Run `47497643889` passed host and advanced compilation beyond the initial HAL/version issues, then found `NearbyTransfer` missing from S3 `lib_deps`. S3-only dependency has been added for the next exact-source rerun. |
+| X4 Classic | `unified_x4classic_s3` | `freeink-sdk-s3@4d01f71`; `partitions.csv` | Same missing S3 `NearbyTransfer` dependency in run `47497643889`; S3-only dependency has been added for the next exact-source rerun. |
+| BOOX Picco | `unified_picco_s3` | `freeink-sdk-s3@4d01f71`; stock `partitions_picco.csv` | Same compile seam in run `47497643889`; the next exact-source rerun includes the S3-specific `NearbyTransfer` dependency. |
 
-All S3-family profiles set `NOOIR_DISABLE_FIRMWARE_FLASHING` and use the S3 SDK without C3 core-rebuild configuration. The current first attempt exposed an API gap: the pinned S3 SDK lacks `SDCardManager::readFileChecked`; its compatibility implementation uses a 256-byte bounded read under the existing storage lock and preserves the C3 missing/I/O distinction. This is an adapter compatibility layer, not a settings reset or file-format change. All build and QEMU checks must pass on a single integration source SHA before the matrix calls this a unified firmware candidate.
+All S3-family profiles set `NOOIR_DISABLE_FIRMWARE_FLASHING` and use the S3 SDK without C3 core-rebuild configuration. The pinned S3 SDK lacks C3's `SDCardManager::readFileChecked`; its HAL compatibility implementation uses a 256-byte bounded read under the existing storage lock and preserves the C3 missing/I/O distinction. Removing the redundant version-macro unflag restored `CROSSPOINT_VERSION`. The next build increment adds the matching S3 SDK `NearbyTransfer` library only to S3 profiles. Its implementation preserves active Wi-Fi modes, sharing only a connected STA on the same channel and failing closed otherwise. These are build/API compatibility changes; all four builds must pass on one source SHA before the matrix calls this a unified firmware candidate.
 
 ## Evidence basis
 

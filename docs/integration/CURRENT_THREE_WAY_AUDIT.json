@@ -4,7 +4,7 @@
   "checkpoints": {
     "C3": "411c16681164cac1b65a1e2fb045aafb655c65fd",
     "S3": "18f71dcbb1fd40c459f0d555dc39d47635e60318",
-    "Picco": "a36bf2ea58602ff07d0d86ad0a02343b8c83129b"
+    "Picco": "afe450b824d3237809b568118f512a73debe8bd8"
   },
   "sdk_gitlinks": {
     "C3": {
@@ -2959,11 +2959,11 @@
       "name": "C3_to_Picco",
       "base": "5696a555f9f741e8b80c7360d26a74129750610d",
       "left_unique_paths": 430,
-      "right_unique_paths": 334,
-      "pairwise_changed_path_count": 562,
+      "right_unique_paths": 339,
+      "pairwise_changed_path_count": 568,
       "status_counts": {
-        "A": 156,
-        "M": 206,
+        "A": 161,
+        "M": 207,
         "D": 200,
         "R": 0
       },
@@ -5309,6 +5309,36 @@
           "family": "tests_fixtures"
         },
         {
+          "status": "M",
+          "path": "test/reader_personalization/CMakeLists.txt",
+          "family": "tests_fixtures"
+        },
+        {
+          "status": "A",
+          "path": "test/reader_personalization/StorePersistenceTest.cpp",
+          "family": "tests_fixtures"
+        },
+        {
+          "status": "A",
+          "path": "test/reader_personalization/stubs/CrossPointSettings.h",
+          "family": "tests_fixtures"
+        },
+        {
+          "status": "A",
+          "path": "test/reader_personalization/stubs/HalStorage.h",
+          "family": "tests_fixtures"
+        },
+        {
+          "status": "A",
+          "path": "test/reader_personalization/stubs/Logging.h",
+          "family": "tests_fixtures"
+        },
+        {
+          "status": "A",
+          "path": "test/reader_personalization/stubs/PersistableStore.h",
+          "family": "tests_fixtures"
+        },
+        {
           "status": "D",
           "path": "test/reader_settings_drawer/CMakeLists.txt",
           "family": "tests_fixtures"
@@ -5784,11 +5814,11 @@
       "name": "S3_to_Picco",
       "base": "b3abc55c796ed64bd7efa778b4e445eb3aa4b869",
       "left_unique_paths": 223,
-      "right_unique_paths": 189,
-      "pairwise_changed_path_count": 204,
+      "right_unique_paths": 194,
+      "pairwise_changed_path_count": 210,
       "status_counts": {
-        "A": 35,
-        "M": 100,
+        "A": 40,
+        "M": 101,
         "D": 69,
         "R": 0
       },
@@ -6751,6 +6781,36 @@
         {
           "status": "A",
           "path": "test/python/test_s3_sdl2_harness.py",
+          "family": "tests_fixtures"
+        },
+        {
+          "status": "M",
+          "path": "test/reader_personalization/CMakeLists.txt",
+          "family": "tests_fixtures"
+        },
+        {
+          "status": "A",
+          "path": "test/reader_personalization/StorePersistenceTest.cpp",
+          "family": "tests_fixtures"
+        },
+        {
+          "status": "A",
+          "path": "test/reader_personalization/stubs/CrossPointSettings.h",
+          "family": "tests_fixtures"
+        },
+        {
+          "status": "A",
+          "path": "test/reader_personalization/stubs/HalStorage.h",
+          "family": "tests_fixtures"
+        },
+        {
+          "status": "A",
+          "path": "test/reader_personalization/stubs/Logging.h",
+          "family": "tests_fixtures"
+        },
+        {
+          "status": "A",
+          "path": "test/reader_personalization/stubs/PersistableStore.h",
           "family": "tests_fixtures"
         },
         {

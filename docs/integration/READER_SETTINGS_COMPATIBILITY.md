@@ -6,7 +6,7 @@ Status: exact-source audit and contract review. No setting schema change is acce
 
 - C3 unified integration: `411c16681164cac1b65a1e2fb045aafb655c65fd`.
 - S3: `433440dcb361b14f43d4cbab79e7b7fef1e68751` (the newer `82cf03c95d832a4a00c38663ef73bb9e55d49710` report tip is documentation-only).
-- Picco: provisional source `2c11f23e934612e275f2391a41849ab466f6399b`.
+- Picco: settings fix `63d36467b7a2b7f73193b313e3b91ad5e06fb4c3`; latest cold-restart evidence tip `afe450b824d3237809b568118f512a73debe8bd8`.
 
 ## Persistence domains
 
@@ -34,13 +34,15 @@ Snapshot construction defaults are `orientation/fontFamily/fontSize/paragraphAli
 
 On a schema-v1 load, the parser requires all 18 required keys with unsigned-byte types. Optional numeric fields inherit the seeded global snapshot when absent and reject a present value of the wrong type. It clamps or normalizes several out-of-range values before applying them. Invalid profiles and book-path collisions are ignored and marked corrupt so a later save cannot overwrite the source file.
 
-## Concrete compatibility defects
+## Concrete compatibility defects and source status
 
 1. `sdFontFamilyName` is optional in the schema, but `readSettings()` unconditionally reads it with an empty-string fallback. A legacy profile that omits this field clears the seeded global SD font, despite the store comment promising inheritance for newly added optional fields. The field type is also not rejected when malformed.
 2. `writeSettings()` omits `epubPublisherFontFamilyId` when its value is zero. Zero means Reader Default, but Picco may seed a missing old per-book value from a non-zero global family ID. If a book explicitly selects Reader Default, the next save omits the key and reopening that profile inherits the global family again. Preserve the distinction by writing explicit zero and treating an absent key as legacy inheritance.
 3. `writeProfile()` constructs a fresh JSON document from known fields. Unknown future keys are ignored on read and dropped on the next changed-profile save. Global `CrossPointSettings::toJson()` also writes the current profile key set. The shared owner needs to decide whether forward unknown-key preservation is required before promising it; a buffer-free policy is important on C3.
 
-These behaviors are source findings, not device observations. The current `test/reader_personalization/ReaderPersonalizationTest.cpp` tests snapshot equality only; it contains no JSON fixtures, missing-key migration tests, save/reload tests, corruption recovery tests, or cross-device global-settings fixtures.
+The first two fixes are published in Picco source `63d36467b7a2b7f73193b313e3b91ad5e06fb4c3`: absent optional SD font values now preserve the seeded snapshot and present non-string values are rejected; publisher family ID is always serialized, including explicit zero. Its new host tests compile the production store and passed locally (2/2), with exact Actions pending at `afe450b824d3237809b568118f512a73debe8bd8`. The corresponding narrow behavior still needs to be consumed into the unified C3-based source tree. Unknown-key preservation remains unresolved and is not claimed.
+
+These behaviors are source findings, not device observations. The integration tree's `test/reader_personalization/ReaderPersonalizationTest.cpp` still tests snapshot equality only until the production-backed fixtures are integrated. Cross-device global migration, full roundtrip, corruption/collision, atomic recovery and storage-preservation fixtures remain outstanding.
 
 ## Required migration fixtures
 
@@ -59,6 +61,14 @@ Add host fixtures and exercise the production reader against them before calling
 The shared bounded catalog already carries normalized stable `FamilyId` and `FaceId`, canonical publication-relative resource paths, CSS face weight ranges, style, and format. The chooser persists only a family ID, which is the right per-book setting. CSS discovery accepts `font-weight` values/ranges through 1000 and normal/italic/oblique styles.
 
 The remaining shared interface is face resolution: given a selected family ID and requested CSS weight/style, select a matching catalog face and let the device adapter load that face by `FaceId`/resource path. Do not persist a face-list index. S3 currently resolves the 400/normal face for its streamed session and synthesizes other styles from that single resource; separate CSS face resources for bold/italic therefore need this common resolver. Keep glyph metrics/bitmap/kerning/ligature callbacks nullable, stream-backed and allocation-free where unsupported; C3 continues to advertise native publisher fonts as unavailable and uses the bitmap path. Missing glyphs must fall through to the existing renderer fallback without corrupting metrics or shaping.
+
+## Refreshed field-by-field handoff
+
+The S3 workstream compared the current source trees at C3 `411c16681164cac1b65a1e2fb045aafb655c65fd`, S3 `18f71dcbb1fd40c459f0d555dc39d47635e60318`, and Picco settings source `63d36467b7a2b7f73193b313e3b91ad5e06fb4c3`. The review confirms the 30 per-book fields, defaults and range checks match across the three source implementations. The only `WordSpacing` source-level difference is representation: C3 uses `WordSpacing::MAX_VALUE`, while S3/Picco use literal 8; all resolve to the same upper bound. No common `CrossPointSettings` default-expression differences were found.
+
+The remaining device-global key differences are explicit: C3 persists per-item top/bottom status-bar overrides (default inherit), status-bar layout enable/configuration and zero-valued layout slots; Picco persists `slideSwitchAction` and its publisher-family ID fallback. These fields remain device-owned and must be preserved by device-specific serializers. Unknown JSON keys are not currently round-tripped by either per-book or global serializers; forward preservation remains undecided under C3's bounded-memory requirement. The review and correction that `showTop`/`showBottom` are derived `StatusBarSpec` outputs, not persisted settings fields, are recorded on [PR #4](https://github.com/toshio2011/folio-nooir/pull/4#issuecomment-7434690428) and [its addendum](https://github.com/toshio2011/folio-nooir/pull/4#issuecomment-7434699257).
+
+The coordinated font boundary proposal persists only `FamilyId`. For each text run, shared resolution uses that family plus requested CSS weight/style to choose a transient `FaceId`; the adapter streams/reuses staged data and receives the face/provider generation. Do not preload all faces or persist a face index. S3/Picco retain optional glyph metric/bitmap/kerning/ligature hooks; those stay null and allocation-free on C3's bitmap fast path. This is a coordinated implementation proposal; source-level acceptance still requires fixtures for face ranking, fallback glyphs and metrics.
 
 ## Website trust and C3 budget
 
