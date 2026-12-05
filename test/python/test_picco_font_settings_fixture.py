@@ -70,6 +70,7 @@ class PiccoFontSettingsFixtureTest(unittest.TestCase):
                 self.assertEqual(archive.read("mimetype"), b"application/epub+zip")
                 chapter = archive.read("EPUB/chapter.xhtml")
                 self.assertGreaterEqual(chapter.count(b"<p>"), 1200)
+                self.assertGreaterEqual(path.stat().st_size, 500_000)
 
 
 if __name__ == "__main__":

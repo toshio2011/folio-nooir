@@ -243,6 +243,8 @@ def main() -> int:
         "created_utc": datetime.now(timezone.utc).isoformat(),
         "source_commit": args.source_commit,
         "machine": "Picco",
+        "book_fixture_mode": "provided" if args.book else "generated-1200-paragraph-endurance",
+        "book_bytes": book.stat().st_size,
         "font_family": args.family,
         "font_sha256": sha256(font),
         "font_format": "TTF" if font.suffix.lower() == ".ttf" else "CFF/OTF",

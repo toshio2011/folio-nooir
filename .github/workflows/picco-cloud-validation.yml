@@ -338,9 +338,10 @@ jobs:
               --source-commit "$GITHUB_SHA"
               --output "$output"
             )
-            if [[ -f .cloud/picco-qemu/001-archive.epub ]]; then
-              args+=(--book .cloud/picco-qemu/001-archive.epub)
-            fi
+            # Native-font endurance advances one page on each of 33 Reader
+            # entries. The shared 001-archive fixture is deliberately short
+            # and can leave later entries at end-of-book; let the runner build
+            # its dedicated 1,200-paragraph endurance EPUB instead.
             python scripts/run_picco_qemu_native_font_endurance.py "${args[@]}"
           }
           if run_native_font_test "$dejavu" DejaVuSans picco-native-font/DejaVuSans; then
