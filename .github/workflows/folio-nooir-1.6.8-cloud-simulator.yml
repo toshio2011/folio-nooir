@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - codex/folio-nooir-1.6.8-cloud-continuation-2026-12-02
+      - codex/nooir-1.6.8-unified-integration
     paths:
       - '.github/workflows/folio-nooir-1.6.8-cloud-simulator.yml'
       - 'platformio.ini'
