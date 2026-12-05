@@ -2141,7 +2141,7 @@ void EpubReaderActivity::loop() {
       !partialRebuildStartFailed) {
     RenderLock lock;
     // Reuse the last render's viewport so the extension paginates identically to the partial.
-      const ReaderRenderSpec buildSpec = readerRenderSpec(buildViewportWidth, buildViewportHeight);
+    const ReaderRenderSpec buildSpec = readerRenderSpec(buildViewportWidth, buildViewportHeight);
     if (!section->startBuild(buildSpec)) {
       // Not fatal: the partial keeps serving its pages; crossing the watermark falls back to
       // the blocking extension in render(). Don't retry every tick.
