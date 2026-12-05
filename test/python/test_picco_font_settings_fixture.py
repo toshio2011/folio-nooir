@@ -104,7 +104,12 @@ class PiccoFontSettingsFixtureTest(unittest.TestCase):
         self.assertEqual(steps[repeat_page_turn + 1], steps[repeat_page_render])
         self.assertEqual(steps.count("expect-log:Entering activity: RecentBooks"), 2)
         self.assertNotIn("SHELF stage=onEnter_ready", steps)
-        self.assertIn("wait-log:SHELF render_ready .*reason=selection", steps)
+        repeat_reopen = steps.index("touch:120,330:500", repeat)
+        repeat_reader_entry = steps.index("wait-log:Entering activity: EpubReader", repeat_reopen)
+        self.assertLess(repeat, repeat_reopen)
+        self.assertLess(repeat_reopen, repeat_page_turn)
+        self.assertLess(repeat_reopen, repeat_reader_entry)
+        self.assertNotIn("wait-log:SHELF render_ready .*reason=selection", steps)
         self.assertNotIn("wait-log:Entering activity: RecentBooks", steps)
 
     def test_publisher_chooser_smoke_uses_shared_profile_and_cold_restart(self) -> None:

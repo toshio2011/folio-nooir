@@ -105,12 +105,11 @@ def build_endurance_steps(family: str) -> list[str]:
         "swipe:240,760,240,360:500",
         "wait-log:Exiting activity: EpubReader",
         # The runner consumes the activity transition in the same console batch
-        # as Reader exit, and subsequent log assertions cannot inspect that
-        # batch. The post-selection render below is a fresh shelf readiness
-        # signal, so avoid a redundant on-enter assertion here.
+        # as Reader exit, so later assertions cannot inspect that batch. This
+        # single-book fixture is already selected when the shelf returns; tap
+        # its visible row directly and require fresh Reader-entry/render logs.
         "expect-log:Entering activity: RecentBooks",
         "heap:reader-exit-{i}",
-        "touch:80,32:500", "wait-log:SHELF render_ready .*reason=selection",
         "touch:120,330:500", "wait-log:Entering activity: EpubReader",
         f"expect-log:Loaded scalable family={family}",
         "wait-log:Page render", "heap:reader-enter-{i}",
