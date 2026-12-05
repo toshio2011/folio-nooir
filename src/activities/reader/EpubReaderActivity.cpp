@@ -58,6 +58,11 @@
 #include "util/BleMemoryPolicy.h"
 #include "util/ClipFile.h"
 #include "util/EpubDiagnostics.h"
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+#include "EpubPublisherFontChooserActivity.h"
+#include "util/EpubPublisherFontChooser.h"
+#include "util/EpubPublisherFontEpubAdapter.h"
+#endif
 #include "util/ReaderBuildProgressPolicy.h"
 #include "util/ScreenshotUtil.h"
 
@@ -1514,13 +1519,31 @@ void EpubReaderActivity::openReaderMenu() {
     bookProgress = epub->calculateProgress(currentSpineIndex, chapterProgress) * 100.0f;
   }
   const int bookProgressPercent = clampPercent(static_cast<int>(bookProgress + 0.5f));
+  bool hasPublisherFontFamily = false;
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+  if (epub && publisherFontDeviceAdapter.available()) {
+    if (!publisherFontCatalog) publisherFontCatalog = makeUniqueNoThrow<epub_publisher_font_catalog::Catalog>();
+    if (publisherFontCatalog && !publisherFontCatalogDiscovered) {
+      epub_publisher_font_catalog::EpubPublicationFontAdapter publicationFonts(*epub);
+      publicationFonts.discover(*publisherFontCatalog);
+      publisherFontCatalogDiscovered = true;
+    }
+    if (publisherFontCatalog) {
+      const epub_publisher_font_catalog::Chooser chooser(
+          *publisherFontCatalog, publisherFontDeviceAdapter.capabilities, SETTINGS.epubPublisherFontFamilyId);
+      hasPublisherFontFamily = chooser.visible();
+    }
+  }
+#endif
   startActivityForResult(std::make_unique<EpubReaderMenuActivity>(
                              renderer, mappedInput, epub->getTitle(), currentPage, totalPages, bookProgressPercent,
                              SETTINGS.orientation, !currentPageFootnotes.empty(), !cachedBookmarks.empty(),
                               !cachedClippings.empty(),
                               QuickActions::Context{section != nullptr, SETTINGS.dictionaryName[0] != '\0',
                                                     KOREADER_STORE.hasCredentials(), false, true,
-                                                    FREEINK_CAP_BLE_HID_HOST != 0}),
+                                                    FREEINK_CAP_BLE_HID_HOST != 0}, false, true, 0, 0,
+                             SETTINGS.autoPageTurnOption, KOREADER_STORE.hasCredentials(),
+                             hasPublisherFontFamily),
                          [this](const ActivityResult& result) {
                            // Always apply orientation change even if the menu was cancelled
                            const auto& menu = std::get<MenuResult>(result.data);
@@ -2817,6 +2840,27 @@ void EpubReaderActivity::onReaderMenuConfirm(EpubReaderMenuActivity::MenuAction 
       openReaderOptions();
       break;
     }
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+    case EpubReaderMenuActivity::MenuAction::PUBLISHER_FONT_FAMILY: {
+      if (!epub || !publisherFontCatalog || !publisherFontDeviceAdapter.available()) break;
+      auto chooser = makeUniqueNoThrow<EpubPublisherFontChooserActivity>(
+          renderer, mappedInput, epub, *publisherFontCatalog, publisherFontDeviceAdapter.capabilities,
+          SETTINGS.epubPublisherFontFamilyId, &EpubReaderActivity::persistPublisherFontFamily, this,
+          publisherFontDeviceAdapter);
+      if (!chooser) {
+        LOG_ERR("EPUBFONT", "Failed to allocate publisher font chooser");
+        break;
+      }
+      startActivityForResult(std::move(chooser), [this](const ActivityResult& result) {
+        if (result.isCancelled || !std::holds_alternative<ReaderSettingsResult>(result.data)) return;
+        if (std::get<ReaderSettingsResult>(result.data).changed) {
+          refreshAfterReaderSettings();
+          requestPageRender();
+        }
+      });
+      break;
+    }
+#endif
     case EpubReaderMenuActivity::MenuAction::FOOTNOTES: {
       startActivityForResult(std::make_unique<EpubReaderFootnotesActivity>(renderer, mappedInput, currentPageFootnotes),
                              [this](const ActivityResult& result) {
@@ -4398,6 +4442,25 @@ void EpubReaderActivity::updatePublisherFont() {
                             readerPointSizes[sizeIndex], SETTINGS.getReaderFontId());
 #endif
 }
+
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+bool EpubReaderActivity::persistPublisherFontFamily(void*, const epub_publisher_font_catalog::FamilyId familyId) {
+  if (!ReaderPersonalizationStore::isActive()) return false;
+  const uint64_t previousFamilyId = SETTINGS.epubPublisherFontFamilyId;
+  SETTINGS.epubPublisherFontFamilyId = familyId;
+  if (ReaderPersonalizationStore::saveCurrent()) return true;
+  SETTINGS.epubPublisherFontFamilyId = previousFamilyId;
+  return false;
+}
+
+void EpubReaderActivity::onPublisherFontFamilySelected(
+    void* context, const std::shared_ptr<Epub>& publication, const epub_publisher_font_catalog::Catalog&,
+    const epub_publisher_font_catalog::FamilyId) {
+  auto* reader = static_cast<EpubReaderActivity*>(context);
+  if (!reader || !publication || reader->epub != publication) return;
+  reader->updatePublisherFont();
+}
+#endif
 
 bool EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int orientedMarginTop,
                                         const int orientedMarginRight, const int orientedMarginBottom,

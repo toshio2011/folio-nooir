@@ -16,10 +16,11 @@ EpubReaderMenuActivity::EpubReaderMenuActivity(GfxRenderer& renderer, MappedInpu
                                                QuickActions::Context quickActionContext, const bool xtcMode,
                                                const bool hasChapters, const uint8_t xtcReadingDirection,
                                                const uint8_t xtcPageFitMode, const uint8_t pageTurnOption,
-                                               const bool hasKoReaderCredentials)
+                                               const bool hasKoReaderCredentials,
+                                               const bool hasPublisherFontFamily)
     : Activity("EpubReaderMenu", renderer, mappedInput),
       menuItems(buildMenuItems(hasFootnotes, hasBookmarks, hasClippings, xtcMode, hasChapters,
-                               hasKoReaderCredentials)),
+                               hasKoReaderCredentials, hasPublisherFontFamily)),
       title(title),
       pendingOrientation(currentOrientation),
       selectedPageTurnOption(std::min<uint8_t>(pageTurnOption, 4)),
@@ -36,7 +37,8 @@ std::vector<EpubReaderMenuActivity::MenuItem> EpubReaderMenuActivity::buildMenuI
                                                                                      bool hasClippings,
                                                                                      bool xtcMode,
                                                                                      bool hasChapters,
-                                                                                     bool hasKoReaderCredentials) {
+                                                                                     bool hasKoReaderCredentials,
+                                                                                     bool hasPublisherFontFamily) {
   std::vector<MenuItem> items;
   items.reserve(18);
   if (xtcMode) {
@@ -62,6 +64,7 @@ std::vector<EpubReaderMenuActivity::MenuItem> EpubReaderMenuActivity::buildMenuI
   items.reserve(16);
   items.push_back({MenuAction::SELECT_CHAPTER, StrId::STR_SELECT_CHAPTER});
   items.push_back({MenuAction::READER_OPTIONS, StrId::STR_READER_OPTIONS});
+  if (hasPublisherFontFamily) items.push_back({MenuAction::PUBLISHER_FONT_FAMILY, StrId::STR_FONT_FAMILY});
   if (hasFootnotes) {
     items.push_back({MenuAction::FOOTNOTES, StrId::STR_FOOTNOTES});
   }

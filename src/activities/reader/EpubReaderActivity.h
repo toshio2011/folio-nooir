@@ -19,6 +19,10 @@
 #include "ProgressMapper.h"
 #include "activities/Activity.h"
 #include "components/LongOperationIndicator.h"
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+#include "util/EpubPublisherFontCatalog.h"
+#include "util/EpubPublisherFontDeviceAdapter.h"
+#endif
 #include "util/S3PublisherFontSession.h"
 
 struct ReaderHighlightWord;
@@ -27,6 +31,9 @@ class EpubReaderActivity final : public Activity {
   std::shared_ptr<Epub> epub;
 #if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
   S3PublisherFontSession publisherFontSession;
+  epub_publisher_font_catalog::DeviceAdapterCallbacks publisherFontDeviceAdapter{};
+  std::unique_ptr<epub_publisher_font_catalog::Catalog> publisherFontCatalog;
+  bool publisherFontCatalogDiscovered = false;
 #endif
   // Optional position supplied by the home bookmark list.  It is consumed on
   // entry after the normal progress cache is loaded, so ordinary reader opens
@@ -237,6 +244,12 @@ class EpubReaderActivity final : public Activity {
   int readerFontId() const;
   ReaderRenderSpec readerRenderSpec(uint16_t viewportWidth, uint16_t viewportHeight) const;
   void updatePublisherFont();
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+  static bool persistPublisherFontFamily(void* context, epub_publisher_font_catalog::FamilyId familyId);
+  static void onPublisherFontFamilySelected(void* context, const std::shared_ptr<Epub>& publication,
+                                            const epub_publisher_font_catalog::Catalog& catalog,
+                                            epub_publisher_font_catalog::FamilyId familyId);
+#endif
   void renderStatusBar() const;
   // Pages laid out per incremental-build pump: on the render path (catching up to the page
   // being shown) and per loop() tick (background build of a large chapter). Kept small so a
@@ -354,13 +367,25 @@ class EpubReaderActivity final : public Activity {
 
  public:
   explicit EpubReaderActivity(GfxRenderer& renderer, MappedInputManager& mappedInput, std::unique_ptr<Epub> epub)
-      : Activity("EpubReader", renderer, mappedInput), epub(std::move(epub)), longOperationIndicator(renderer) {}
+      : Activity("EpubReader", renderer, mappedInput), epub(std::move(epub)), longOperationIndicator(renderer) {
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+    publisherFontDeviceAdapter.context = this;
+    publisherFontDeviceAdapter.capabilities.publisherFonts = true;
+    publisherFontDeviceAdapter.onFamilySelected = &EpubReaderActivity::onPublisherFontFamilySelected;
+#endif
+  }
   EpubReaderActivity(GfxRenderer& renderer, MappedInputManager& mappedInput, std::unique_ptr<Epub> epub,
                      std::optional<ProgressChangeResult> initialBookmark)
       : Activity("EpubReader", renderer, mappedInput),
         epub(std::move(epub)),
         initialBookmark(std::move(initialBookmark)),
-        longOperationIndicator(renderer) {}
+        longOperationIndicator(renderer) {
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+    publisherFontDeviceAdapter.context = this;
+    publisherFontDeviceAdapter.capabilities.publisherFonts = true;
+    publisherFontDeviceAdapter.onFamilySelected = &EpubReaderActivity::onPublisherFontFamilySelected;
+#endif
+  }
   void onEnter() override;
   void onExit() override;
   void loop() override;
