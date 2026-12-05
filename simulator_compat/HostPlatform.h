@@ -2,11 +2,14 @@
 
 #include <stdint.h>
 
-// The simulator's ESP system header uses <cstdint>, which is not available to
-// the C translation unit used for the native JPEG decoder. Keep that header
-// available to C++ application code without forcing it into C sources.
+// The simulator's ESP system header uses <cstdint> and is not on every
+// PlatformIO library include path. Use it only for C++ translation units that
+// can actually resolve it; the native JPEG decoder compiles this preinclude as
+// C, and unrelated libraries may not have the simulator header path at all.
 #ifdef __cplusplus
+#if __has_include(<esp_system.h>)
 #include <esp_system.h>
+#endif
 #endif
 
 // The pinned host heap header omits the ESP-IDF DMA flag while shared
