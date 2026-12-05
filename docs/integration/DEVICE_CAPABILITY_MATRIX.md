@@ -3,7 +3,7 @@
 Updated: 2026-12-05  
 Integration branch: `codex/nooir-1.6.8-unified-integration`
 
-This matrix separates shared application behavior from hardware-specific capability. “Supported” describes a software profile or accepted product policy, not physical-device acceptance.
+This matrix separates shared application behavior from hardware-specific capability. “Supported” describes a software profile or accepted product policy, not physical-device acceptance. Ongoing source-level comparisons against CrossPoint, CrossInk and FreeInk SDK, with per-device evidence and a regression checklist, are maintained in [UPSTREAM_HARDWARE_COMPATIBILITY.md](UPSTREAM_HARDWARE_COMPATIBILITY.md).
 
 | Device | MCU / model selection | PSRAM | Reader interaction | Publisher-font rendering | Hardware owner |
 | --- | --- | --- | --- | --- | --- |
@@ -50,3 +50,6 @@ All S3-family profiles set `NOOIR_DISABLE_FIRMWARE_FLASHING` and use the S3 SDK 
 - `src/util/NooirDeviceProfile.h` at integration source `411c16681164cac1b65a1e2fb045aafb655c65fd` records the five models, MCU family, runtime selection, memory/rendering capabilities and app-facing input traits; `test/device_profile/NooirDeviceProfileTest.cpp` covers the five-model table.
 - [Three-way source and SDK audit](THREE_WAY_SOURCE_SDK_AUDIT.md) records the separate C3 and S3/Picco SDK pins, startup/storage boundaries, Picco GPIO6 and IMU lifecycle, and separate partition contracts.
 - Reader interaction and capability policy reflects the accepted shared touch-control milestone and the product constraint to preserve button-only navigation on X3, Original X4 and X4 Classic.
+
+
+Upstream compatibility is a separate acceptance gate from profile compilation. Preserve the distinct C3 and S3/Picco SDK pins; review recent upstream display, power and recovery fixes against each exact panel/board path before adopting bounded patches. The current FreeInk upstream grayscale-window safety delta and its device-specific applicability are recorded in [UPSTREAM_HARDWARE_COMPATIBILITY.md](UPSTREAM_HARDWARE_COMPATIBILITY.md).
