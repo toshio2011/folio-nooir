@@ -27,7 +27,7 @@ These are the latest revisions inspected for this checkpoint, not replacement pi
 
 ### Per-device compatibility matrix
 
-Folio Nooir source references: shared integrated profile checkpoint `a0778d0b4071a4a17acd6db321f188fcd1104a3c`; validated C3 source `411c16681164cac1b65a1e2afb045aafb655c65fd); validated S3 source `433440dcb361b14f43d4cbab79e7b7fef1e68751); Picco adapter `a36bf2ea58602ff07d0d86ad0a02343b8c83129b` and settings/evidence source `afe450b824d3237809b568118f512a73debe8bd8`. Shared settings forward-port `90f28064c7a0f51eb86adfa176f16c9d575f50af) is an independently validated candidate in PR #6.
+Folio Nooir source references: shared integrated profile checkpoint `a0778d0b4071a4a17acd6db321f188fcd1104a3c`; validated C3 source `411c16681164cac1b65a1e2afb045aafb655c65fd); validated S3 source `433440dcb361b14f43d4cbab79e7b7fef1e68751); Picco adapter `a36bf2ea58602ff07d0d86ad0a02343b8c83129b` and settings/evidence source `afe450b824d3237809b568118f512a73debe8bd8`. Shared settings forward-port `90f28064c7a0f51eb86adfa176f16c9d575f50af` is an independently validated candidate in PR #6.
 
 | Device | Nooir owner / profile | Nooir SDK pin | Upstream source cross-check | Current compatibility state |
 | --- | --- | --- | --- | --- |
@@ -37,7 +37,7 @@ Folio Nooir source references: shared integrated profile checkpoint `a0778d0b407
 | X4 Classic | S3 Classic adapter and independent profile | S3 `4d01f71` | CrossPoint `68d2bc0`, CrossInk `d53849e`, FreeInk SDK `fe8d01f` | Full subsystem comparison is open. Confirm exact controller and panel revision, input map, charging/power policy and recovery identity before applying model-specific changes. Preserve button-only policy. |
 | BOOX Picco | Picco adapter, independent profile and stock partition table | S3/Picco `4d01f71` | CrossInk `d53849e`, FreeInk SDK `fe8d01f` | Full subsystem comparison is open. Upstream host tests retain the SSD2677 Picco grayscale-window path and assert fast refresh powers the panel back on; preserve that behavior while checking applicable safety changes. Preserve GPIO6 switch, touch/tilt, SD/HalFile ownership, PSRAM, charger and stock recovery safeguards. |
 
-The recent SDK change is a tracked compatibility delta, not yet a blanket Nooir code change: first confirm the controller and active call path on each profile, then choose a small adapter/SDK patch that disables only the affected UltraChip window refresh and falls back to a normal redraw. Do not disable the separately tested Picco SSD2677 window path. Keep the source change isolated, reviewable and tied to exact-source tests and device evidence.
+The recent SDK change is a tracked compatibility delta, not yet a blanket Nooir code change. A repository-wide source search at the current integration checkout found no Nooir call site for `canUpdateGrayscaleWindow()` or `displayGrayscaleWindow()` outside the SDK itself; confirm the call graph and exact controller selection with the hardware owners before changing behavior. If reachable on X4 Pro, use a small adapter/SDK patch that disables only the affected UltraChip window refresh and falls back to a normal redraw. Do not disable the separately tested Picco SSD2677 window path. Keep any source change isolated, reviewable and tied to exact-source tests and device evidence.
 
 ### Required subsystem review for every device
 
