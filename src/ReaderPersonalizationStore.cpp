@@ -242,10 +242,14 @@ bool writeProfile(const std::string& path, const ReaderSettingsSnapshot& snapsho
     // from newer firmware survive a compatible save. readDocFromFile keeps
     // the existing primary/backup/temp recovery ordering.
     if (!PersistableStoreBase::readDocFromFile(path.c_str(), document, nullptr, nullptr, MAX_PROFILE_BYTES)) {
+      LOG_ERR("RSET", "profile_save=read_failed path=%s", path.c_str());
       return false;
     }
     ReaderSettingsSnapshot validatedSnapshot = snapshot;
-    if (!validProfileDocument(document, bookPath, validatedSnapshot)) return false;
+    if (!validProfileDocument(document, bookPath, validatedSnapshot)) {
+      LOG_ERR("RSET", "profile_save=validation_failed path=%s", path.c_str());
+      return false;
+    }
   } else {
     document["schema"] = ReaderPersonalizationStore::SCHEMA_VERSION;
     if (bookPath) document["bookPath"] = bookPath;
@@ -253,10 +257,20 @@ bool writeProfile(const std::string& path, const ReaderSettingsSnapshot& snapsho
   }
 
   JsonObject reader = document["reader"].as<JsonObject>();
-  if (reader.isNull()) return false;
+  if (reader.isNull()) {
+    LOG_ERR("RSET", "profile_save=reader_object_unavailable path=%s", path.c_str());
+    return false;
+  }
   writeSettings(reader, snapshot);
-  if (measureJson(document) > MAX_PROFILE_BYTES) return false;
-  return PersistableStoreBase::writeDocToFile(path.c_str(), document);
+  const size_t outputBytes = measureJson(document);
+  if (outputBytes > MAX_PROFILE_BYTES) {
+    LOG_ERR("RSET", "profile_save=too_large bytes=%u limit=%u", static_cast<unsigned>(outputBytes),
+            static_cast<unsigned>(MAX_PROFILE_BYTES));
+    return false;
+  }
+  const bool saved = PersistableStoreBase::writeDocToFile(path.c_str(), document);
+  if (!saved) LOG_ERR("RSET", "profile_save=atomic_write_failed path=%s", path.c_str());
+  return saved;
 }
 
 }  // namespace
