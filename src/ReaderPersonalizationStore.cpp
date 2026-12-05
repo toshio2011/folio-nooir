@@ -9,7 +9,11 @@
 #include <cstdio>
 #include <cstring>
 
+#if defined(READER_PERSONALIZATION_HOST_TEST)
+#include <CrossPointSettings.h>
+#else
 #include "CrossPointSettings.h"
+#endif
 
 namespace {
 constexpr const char* BOOK_SETTINGS_DIR = "/.crosspoint/reader-books";
@@ -41,7 +45,9 @@ void writeSettings(JsonObject object, const ReaderSettingsSnapshot& s) {
   object["orientation"] = s.orientation;
   object["fontFamily"] = s.fontFamily;
   object["fontSize"] = s.fontSize;
-  if (s.epubPublisherFontFamilyId != 0) object["epubPublisherFontFamilyId"] = s.epubPublisherFontFamilyId;
+  // Zero is a meaningful per-book choice (Reader default). Always write it so
+  // an explicit reset can override a nonzero global publisher-family choice.
+  object["epubPublisherFontFamilyId"] = s.epubPublisherFontFamilyId;
   object["lineSpacingPercent"] = s.lineSpacingPercent;
   object["paragraphAlignment"] = s.paragraphAlignment;
   object["extraParagraphSpacing"] = s.extraParagraphSpacing;
@@ -136,9 +142,13 @@ bool readSettings(JsonVariantConst object, ReaderSettingsSnapshot& s) {
   if (!cbzZoomLevelValue.isUnbound()) s.cbzZoomLevel = cbzZoomLevelValue.as<uint8_t>();
   if (!cbzReadingDirectionValue.isUnbound()) s.cbzReadingDirection = cbzReadingDirectionValue.as<uint8_t>();
 
-  const char* fontName = object["sdFontFamilyName"] | "";
-  std::strncpy(s.sdFontFamilyName, fontName, sizeof(s.sdFontFamilyName) - 1);
-  s.sdFontFamilyName[sizeof(s.sdFontFamilyName) - 1] = '\0';
+  const JsonVariantConst sdFontFamilyNameValue = object["sdFontFamilyName"];
+  if (!sdFontFamilyNameValue.isUnbound()) {
+    if (!sdFontFamilyNameValue.is<const char*>()) return false;
+    const char* fontName = sdFontFamilyNameValue.as<const char*>();
+    std::strncpy(s.sdFontFamilyName, fontName, sizeof(s.sdFontFamilyName) - 1);
+    s.sdFontFamilyName[sizeof(s.sdFontFamilyName) - 1] = '\0';
+  }
 
   // Validate all enum/range values before they reach the renderer. A damaged
   // or hand-edited SD card file falls back to the current global value.
