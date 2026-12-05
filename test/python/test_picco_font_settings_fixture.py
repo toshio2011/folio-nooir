@@ -104,7 +104,10 @@ class PiccoFontSettingsFixtureTest(unittest.TestCase):
         self.assertEqual(steps[repeat_page_turn + 1], steps[repeat_page_render])
         self.assertEqual(steps.count("expect-log:Entering activity: RecentBooks"), 2)
         self.assertNotIn("SHELF stage=onEnter_ready", steps)
-        repeat_reopen = steps.index("touch:120,330:500", repeat)
+        # RecentBooks returns to the Recent tab in the 480x800 QEMU model.
+        # The main cover occupies this point; x=120,y=330 was on the edge of a
+        # background stack card and did not activate the selected book.
+        repeat_reopen = steps.index("touch:240,180:500", repeat)
         repeat_reader_entry = steps.index("wait-log:Entering activity: EpubReader", repeat_reopen)
         self.assertLess(repeat, repeat_reopen)
         self.assertLess(repeat_reopen, repeat_page_turn)

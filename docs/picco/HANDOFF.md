@@ -96,6 +96,13 @@ No shared Cloud configuration changed. This handoff authorizes no physical flash
 - S3 publisher-font selection/rendering remains coordinated with the S3 owner. Preserve Picco native-font, PSRAM and hardware adapters when taking the shared app contract. BLE HID remains disabled pending shared resource/coexistence evidence.
 - The physical checklist now includes read-only partition inventory/hash comparison and BOOX stock-recovery verification. The 14.44 MiB app-slot number is an upstream retail-derived configuration value, not a measurement of this unit.
 
+## Latest Picco checkpoint — 2026-12-05
+
+- Focused run `47527325475` built firmware and passed the TTF/CFF staging smoke, but both endurance attempts stopped reopening Reader. The retained 480×800 QEMU screenshot and input trace show `(120,330)` hit the exclusive edge of a background Recent shelf card, not the selected center cover. This is a test-harness coordinate issue; no production firmware change is indicated.
+- The endurance sequence now taps `(240,180)` on the visible main cover. Local fixture tests passed 12/12, Python compilation passed, and `git diff --check` passed. The new exact-source Picco run is pending.
+- Generic run `47527325665` passed the general firmware build and all configured host tests; strict cppcheck and clang-format failed on the previously observed shared-tree findings. No blanket suppression or broad reformat was added.
+- Continue with focused TTF/CFF endurance first, then resume shared integration and the Picco storage, lifecycle and performance backlog. Physical acceptance remains deferred; no firmware-write restriction changed.
+
 ## 2026-12-04 shared resources and native-font continuation
 
 - Integrated the C3 shared external language/hyphenation resource architecture from source commit `0637298e3327a220d53c096f90d20993dfe4d904`: bounded catalog and companion-index parsers, flash/SD cache adapters, language cache, hyphenation pack, shared settings keys and activity wiring. Picco keeps its partition table unchanged; the runtime path selects SD storage with bounded RAM/PSRAM snapshots where the C3 implementation detects the small-flash profile. The generic SD adapter flushes before close and retains close as the final persistence boundary on this S3 HAL.
