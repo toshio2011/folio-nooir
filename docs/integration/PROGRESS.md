@@ -59,3 +59,14 @@ These dependencies gate only their affected integration slices. Other frozen 1.6
 ## Decisions requiring approval
 
 None requested currently. Draft PR #6 awaits master integration and S3/Picco adoption review; it remains unmerged. The device-global settings migration audit and runtime C3 measurement plan need continued implementation, not a user decision.
+
+
+## Ongoing upstream compatibility and adapter intake (2026-12-05)
+
+The permanent per-device CrossPoint/CrossInk/FreeInk source matrix and regression checklist are now in [UPSTREAM_HARDWARE_COMPATIBILITY.md](UPSTREAM_HARDWARE_COMPATIBILITY.md), linked from the shared queue and device capability matrix. Current inspected upstream checkpoints: CrossPoint `68d2bc0`, CrossInk `d53849e`, FreeInk SDK `fe8d01f`; Nooir's C3 and S3/Picco pins remain `9587206` and `4d01f71`.
+
+A recent FreeInk fix `fe8d01f` disables UC8179/UC8279 X4 grayscale window refresh because outside pixels may fade. The pinned S3 SDK still exposes that capability, but repository source search found no Nooir call site outside the SDK. We are confirming device/controller reachability before any bounded change; preserve Picco's separate SSD2677 refresh behavior and keep the SDK pins unchanged.
+
+Settings candidate PR [#6](https://github.com/toshio2011/folio-nooir/pull/6), `90f2806`, remains validated at 1,005/1,005 host tests, all four production profile builds and C3 QEMU boot in [47507275983](https://github.com/toshio2011/folio-nooir/actions/runs/47507275983); X3/X4 SDL2 passed in [47507275987](https://github.com/toshio2011/folio-nooir/actions/runs/47507275987). GitHub currently reports the PR draft/non-mergeable and divergent from base `61006c1` (one ahead, six behind), so the integration ref and passing checkpoint were left untouched.
+
+S3/Picco adapter adoption run [47511154889](https://github.com/toshio2011/folio-nooir/actions/runs/47511154889) failed because those workstream branches lack the bounded `readDocFromFile(..., maxBytes)` API added by the shared candidate. A coordination request is on [PR #4 comment 7436961674](https://github.com/toshio2011/folio-nooir/pull/4#issuecomment-7436961674), along with the shared `FamilyId + CSS weight/style -> transient FaceId` contract. The exact integration candidate remains green; profile-specific adapter intake, source-level font/glyph implementation, per-device upstream comparisons and physical regressions remain open.
