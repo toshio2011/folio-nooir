@@ -26,6 +26,7 @@
 #include "BookmarkEntry.h"
 #include "ClippingEntry.h"
 #include "CrossPointSettings.h"
+#include "ReaderPersonalizationStore.h"
 #include "CrossPointState.h"
 #include "ClipSelectionActivity.h"
 #include "DictionaryWordSelectActivity.h"
@@ -33,6 +34,7 @@
 #include "EpubReaderBookmarksActivity.h"
 #include "EpubReaderChapterSelectionActivity.h"
 #include "EpubReaderClippingListActivity.h"
+#include "EpubPublisherFontChooserActivity.h"
 #include "EpubReaderFootnotesActivity.h"
 #include "EpubReaderPercentSelectionActivity.h"
 #include "EpubReaderUtils.h"
@@ -57,6 +59,7 @@
 #include "util/BleMemoryPolicy.h"
 #include "util/ClipFile.h"
 #include "util/EpubDiagnostics.h"
+#include "util/EpubPublisherFontEpubAdapter.h"
 #include "util/ReaderBuildProgressPolicy.h"
 #include "util/ScreenshotUtil.h"
 
@@ -497,6 +500,15 @@ void EpubReaderActivity::onEnter() {
     return;
   }
 
+  if (!ReaderPersonalizationStore::enterBook(epub->getPath())) {
+    LOG_ERR("ERS", "Could not load per-book reader settings; keeping global settings");
+  }
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+  publisherFontDeviceAdapter.context = this;
+  publisherFontDeviceAdapter.capabilities.publisherFonts = true;
+  publisherFontDeviceAdapter.onFamilySelected = &EpubReaderActivity::onPublisherFontFamilySelected;
+#endif
+
   ImageBlock::clearSessionRenderFailures();
   // Lazy image extraction: section builds only header-probe images, so the first
   // render of an image page pulls the file out of the EPUB through this hook.
@@ -889,6 +901,7 @@ void EpubReaderActivity::onExit() {
 #if NOOIR_EPUB_DIAGNOSTICS
   EpubDiagnostics::phaseRecord("reader_exit_cleanup_complete");
 #endif
+  ReaderPersonalizationStore::leaveBook();
 }
 
 void EpubReaderActivity::failSectionEpisode(const SectionFailureKind kind, const char* reason) {
@@ -1505,13 +1518,29 @@ void EpubReaderActivity::openReaderMenu() {
     bookProgress = epub->calculateProgress(currentSpineIndex, chapterProgress) * 100.0f;
   }
   const int bookProgressPercent = clampPercent(static_cast<int>(bookProgress + 0.5f));
+  bool hasPublisherFontFamily = false;
+  if (publisherFontDeviceAdapter.available()) {
+    if (!publisherFontCatalog) publisherFontCatalog = makeUniqueNoThrow<epub_publisher_font_catalog::Catalog>();
+    if (publisherFontCatalog && !publisherFontCatalogDiscovered) {
+      epub_publisher_font_catalog::EpubPublicationFontAdapter publicationFonts(*epub);
+      publicationFonts.discover(*publisherFontCatalog);
+      publisherFontCatalogDiscovered = true;
+    }
+    if (publisherFontCatalog) {
+      const epub_publisher_font_catalog::Chooser chooser(
+          *publisherFontCatalog, publisherFontDeviceAdapter.capabilities, SETTINGS.epubPublisherFontFamilyId);
+      hasPublisherFontFamily = chooser.visible();
+    }
+  }
   startActivityForResult(std::make_unique<EpubReaderMenuActivity>(
                              renderer, mappedInput, epub->getTitle(), currentPage, totalPages, bookProgressPercent,
                              SETTINGS.orientation, !currentPageFootnotes.empty(), !cachedBookmarks.empty(),
                               !cachedClippings.empty(),
                               QuickActions::Context{section != nullptr, SETTINGS.dictionaryName[0] != '\0',
                                                     KOREADER_STORE.hasCredentials(), false, true,
-                                                    FREEINK_CAP_BLE_HID_HOST != 0}),
+                                                    FREEINK_CAP_BLE_HID_HOST != 0},
+                             false, true, 0, 0, SETTINGS.autoPageTurnOption, KOREADER_STORE.hasCredentials(),
+                             hasPublisherFontFamily),
                          [this](const ActivityResult& result) {
                            // Always apply orientation change even if the menu was cancelled
                            const auto& menu = std::get<MenuResult>(result.data);
@@ -1533,7 +1562,7 @@ void EpubReaderActivity::openReaderOptions() {
       std::make_unique<TextSettingsActivity>(renderer, mappedInput, &sdFontSystem.registry(),
                                              TextSettingsActivity::Tab::Size),
       [this](const ActivityResult&) {
-        SETTINGS.saveToFile();
+        ReaderPersonalizationStore::saveCurrent();
         refreshAfterReaderSettings();
         // The Back/Confirm release that closed Text Settings can still be
         // visible on the first reader loop after the child activity pops.
@@ -2034,7 +2063,7 @@ void EpubReaderActivity::loop() {
         break;
       case CrossPointSettings::LP_PWR_DARK_MODE:
         SETTINGS.readerDarkMode = SETTINGS.readerDarkMode ? 0 : 1;
-        SETTINGS.saveToFile();
+        ReaderPersonalizationStore::saveCurrent();
         pagesUntilFullRefresh = 1;
         requestPageRender();
         break;
@@ -2392,7 +2421,7 @@ void EpubReaderActivity::loop() {
         // next render re-paints the page using the grayscale-aware dark path.
         if (mappedInput.getHeldTime() >= ReaderUtils::BOOKMARK_HOLD_MS && !darkShortcutFired) {
           SETTINGS.readerDarkMode = SETTINGS.readerDarkMode ? 0 : 1;
-          SETTINGS.saveToFile();
+          ReaderPersonalizationStore::saveCurrent();
           pagesUntilFullRefresh = 1;
           ignoreNextConfirmRelease = true;
           darkShortcutFired = true;
@@ -2471,7 +2500,7 @@ void EpubReaderActivity::loop() {
     }
     if (SETTINGS.shortPwrBtn == CrossPointSettings::SHORT_PWRBTN::DARK_MODE) {
       SETTINGS.readerDarkMode = SETTINGS.readerDarkMode ? 0 : 1;
-      SETTINGS.saveToFile();
+      ReaderPersonalizationStore::saveCurrent();
       pagesUntilFullRefresh = 1;
       requestUpdate();
       return;
@@ -2552,7 +2581,7 @@ void EpubReaderActivity::loop() {
   if (longPress && fromSide && SETTINGS.sideLongPressAction == CrossPointSettings::SIDE_LONG_FONT_SIZE) {
     pendingPageTurns.clear();
     SETTINGS.fontSize = static_cast<uint8_t>((SETTINGS.fontSize + 1) % CrossPointSettings::FONT_SIZE_COUNT);
-    SETTINGS.saveToFile();
+    ReaderPersonalizationStore::saveCurrent();
     updatePublisherFont();
     // Rebuild the current chapter with the new typography while retaining the
     // approximate page position. The normal cached-position reconciliation in
@@ -2573,7 +2602,7 @@ void EpubReaderActivity::loop() {
   if (longPress && !fromSide && SETTINGS.longPressButtonBehavior == CrossPointSettings::CHANGE_FONT_SIZE) {
     pendingPageTurns.clear();
     SETTINGS.fontSize = static_cast<uint8_t>((SETTINGS.fontSize + 1) % CrossPointSettings::FONT_SIZE_COUNT);
-    SETTINGS.saveToFile();
+    ReaderPersonalizationStore::saveCurrent();
     updatePublisherFont();
     nextPageNumber = section ? section->currentPage : nextPageNumber;
     cachedChapterTotalPageCount = section ? section->estimatedTotalPages() : cachedChapterTotalPageCount;
@@ -2808,6 +2837,33 @@ void EpubReaderActivity::onReaderMenuConfirm(EpubReaderMenuActivity::MenuAction 
       openReaderOptions();
       break;
     }
+    case EpubReaderMenuActivity::MenuAction::PUBLISHER_FONT_FAMILY: {
+      if (!publisherFontCatalog || !publisherFontDeviceAdapter.available()) break;
+      const auto persistFamily = [](void*, const epub_publisher_font_catalog::FamilyId familyId) {
+        const uint64_t previousFamilyId = SETTINGS.epubPublisherFontFamilyId;
+        SETTINGS.epubPublisherFontFamilyId = familyId;
+        if (!ReaderPersonalizationStore::saveCurrent()) {
+          SETTINGS.epubPublisherFontFamilyId = previousFamilyId;
+          return false;
+        }
+        return true;
+      };
+      auto chooser = makeUniqueNoThrow<EpubPublisherFontChooserActivity>(
+          renderer, mappedInput, epub, *publisherFontCatalog, publisherFontDeviceAdapter.capabilities,
+          SETTINGS.epubPublisherFontFamilyId, persistFamily, this, publisherFontDeviceAdapter);
+      if (!chooser) {
+        LOG_ERR("EPUBFONT", "Failed to allocate publisher font chooser");
+        break;
+      }
+      startActivityForResult(std::move(chooser), [this](const ActivityResult& result) {
+        if (result.isCancelled || !std::holds_alternative<ReaderSettingsResult>(result.data)) return;
+        if (std::get<ReaderSettingsResult>(result.data).changed) {
+          refreshAfterReaderSettings();
+          requestPageRender();
+        }
+      });
+      break;
+    }
     case EpubReaderMenuActivity::MenuAction::FOOTNOTES: {
       startActivityForResult(std::make_unique<EpubReaderFootnotesActivity>(renderer, mappedInput, currentPageFootnotes),
                              [this](const ActivityResult& result) {
@@ -2945,7 +3001,7 @@ void EpubReaderActivity::executeQuickAction(const int actionValue) {
       break;
     case QuickActions::ActionId::ToggleDarkMode:
       SETTINGS.readerDarkMode = SETTINGS.readerDarkMode ? 0 : 1;
-      SETTINGS.saveToFile();
+      ReaderPersonalizationStore::saveCurrent();
       pagesUntilFullRefresh = 1;
       requestPageRender();
       break;
@@ -3095,7 +3151,7 @@ void EpubReaderActivity::applyOrientation(const uint8_t orientation) {
 
     // Persist the selection so the reader keeps the new orientation on next launch.
     SETTINGS.orientation = orientation;
-    SETTINGS.saveToFile();
+    ReaderPersonalizationStore::saveCurrent();
 
     // Update renderer orientation to match the new logical coordinate system.
     ReaderUtils::applyOrientation(renderer, SETTINGS.orientation);
@@ -3107,14 +3163,16 @@ void EpubReaderActivity::applyOrientation(const uint8_t orientation) {
 
 void EpubReaderActivity::toggleAutoPageTurn(const uint8_t selectedPageTurnOption) {
   pendingPageTurns.clear();
-  if (selectedPageTurnOption == 0 || selectedPageTurnOption >= std::size(PAGE_TURN_RATES)) {
+  SETTINGS.autoPageTurnOption = selectedPageTurnOption < std::size(PAGE_TURN_RATES) ? selectedPageTurnOption : 0;
+  ReaderPersonalizationStore::saveCurrent();
+  if (SETTINGS.autoPageTurnOption == 0) {
     automaticPageTurnActive = false;
     return;
   }
 
   lastPageTurnTime = millis();
   // calculates page turn duration by dividing by number of pages
-  pageTurnDuration = (1UL * 60 * 1000) / PAGE_TURN_RATES[selectedPageTurnOption];
+  pageTurnDuration = (1UL * 60 * 1000) / PAGE_TURN_RATES[SETTINGS.autoPageTurnOption];
   automaticPageTurnActive = true;
 
   const uint8_t statusBarHeight = UITheme::getInstance().getStatusBarHeight();
@@ -4398,6 +4456,19 @@ void EpubReaderActivity::updatePublisherFont() {
             static_cast<unsigned>(readerPointSizes[sizeIndex]));
   }
 #endif
+}
+
+void EpubReaderActivity::onPublisherFontFamilySelected(
+    void* context, const std::shared_ptr<Epub>& publication,
+    const epub_publisher_font_catalog::Catalog& catalog,
+    const epub_publisher_font_catalog::FamilyId familyId) {
+  (void)catalog;
+  (void)familyId;
+  auto* reader = static_cast<EpubReaderActivity*>(context);
+  if (!reader || !publication || reader->epub.get() != publication.get()) return;
+  // The shared chooser has already persisted the stable per-book family ID.
+  // Reuse Picco's existing SD/PSRAM-backed session to stage and load it.
+  reader->updatePublisherFont();
 }
 
 bool EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int orientedMarginTop,

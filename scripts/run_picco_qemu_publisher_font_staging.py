@@ -45,6 +45,14 @@ def family_id(name: str) -> int:
     return result or 1
 
 
+def book_settings_path(book_path: str) -> str:
+    """Match ReaderPersonalizationStore's case-sensitive FNV-1a path key."""
+    result = 14695981039346656037
+    for byte in book_path.encode("utf-8"):
+        result = ((result ^ byte) * 1099511628211) & _MASK64
+    return f"/.crosspoint/reader-books/{result:016x}.json"
+
+
 def make_epub(path: Path, font: Path, family: str) -> None:
     ext = font.suffix.lower()
     if ext not in {".ttf", ".otf"}:
@@ -141,14 +149,16 @@ def main() -> int:
     fixture = out / "000-publisher-font-fixture.epub"
     make_epub(fixture, font, args.family)
     selected_id = family_id(args.family)
+    reader_book_path = "/000-publisher-font-fixture.epub"
+    per_book_path = book_settings_path(reader_book_path)
     settings = out / "settings.json"
     settings.write_text(json.dumps(make_settings(
         fontSize=2,
-        epubPublisherFontFamilyId=selected_id,
+        epubPublisherFontFamilyId=0,
     )) + "\n", encoding="utf-8")
     settings_doc = json.loads(settings.read_text(encoding="utf-8"))
-    if settings_doc.get("epubPublisherFontFamilyId") != selected_id:
-        raise RuntimeError("publisher-font settings fixture lost the intended family selection")
+    if settings_doc.get("epubPublisherFontFamilyId") != 0:
+        raise RuntimeError("publisher-font chooser fixture must start with the Reader default")
 
     card = out / "disposable-publisher-font-card.img"
     run([str(qemu), "sd", "new", "--size", "2050", str(card)], out, "card-create")
@@ -167,7 +177,7 @@ def main() -> int:
         "timeout:60",
         "wait-log:Hardware detect: Picco",
         "timeout:60",
-        f"wait-log:Settings loaded from file publisher_font_family_id={selected_id}",
+        "wait-log:Settings loaded from file publisher_font_family_id=0",
         "expect-no-log:settings_source=defaults",
         "expect-no-log:Settings could not be loaded",
         "timeout:60",
@@ -177,7 +187,19 @@ def main() -> int:
         "touch:120,330:500",
         "timeout:60",
         "wait-log:Entering activity: EpubReader",
+        "wait-log:Page render",
         "timeout:60",
+        "press:confirm",
+        "timeout:60",
+        "wait-log:Entering activity: EpubReaderMenu",
+        "press:down",
+        "press:down",
+        "wait:1",
+        "press:confirm",
+        "timeout:60",
+        "wait-log:Entering activity: EpubPublisherFontChooser",
+        "press:down",
+        "press:confirm",
         f"wait-log:Loaded publisher family={selected_id}",
         "timeout:60",
         "wait-log:Page render",
@@ -211,11 +233,11 @@ def main() -> int:
         stdout = run([
             str(qemu), "run", str(build), "--machine", "picco",
             "--partitions", "partitions_picco.csv", "--sleep", "off", "--timeout", "900",
-            "--sd", str(card), "--sd-in-place", "--out", str(out / "guest"),
+            "--sd", str(card), "--sd-in-place", "--out", str(out / "guest-select"),
             "--script", str(steps_path),
-        ], out, "guest")
+        ], out, "guest-select")
     except RuntimeError:
-        guest_log = out / "guest" / "log.txt"
+        guest_log = out / "guest-select" / "log.txt"
         if guest_log.is_file():
             lines = guest_log.read_text(encoding="utf-8", errors="replace").splitlines()
             print("[picco-publisher-font] guest log tail:", file=sys.stderr)
@@ -225,29 +247,85 @@ def main() -> int:
     start = next((record for record in records if record.get("type") == "start"), None)
     end = next((record for record in reversed(records) if record.get("type") == "end"), None)
     if not start or not end or not end.get("ok"):
-        raise RuntimeError("QEMU publisher-font session did not report successful start/end")
+        raise RuntimeError("publisher chooser QEMU session did not report successful start/end")
 
-    guest_log = out / "guest" / "log.txt"
+    guest_dir = out / "guest-select"
+    guest_log = guest_dir / "log.txt"
     log = guest_log.read_text(encoding="utf-8", errors="replace")
     require_semantic_settings_load(log)
-    if f"Settings loaded from file publisher_font_family_id={selected_id}" not in log:
-        raise RuntimeError("settings were not semantically loaded with the requested publisher family")
+    if "Settings loaded from file publisher_font_family_id=0" not in log:
+        raise RuntimeError("publisher chooser did not start with the Reader-default family")
     if "Reader publisher font selection is disabled" in log:
         raise RuntimeError("Reader publisher-font selection remained disabled")
     if f"Loaded publisher family={selected_id}" not in log:
-        raise RuntimeError("native publisher family was not loaded from the embedded EPUB face")
-    if len(re.findall(r"Page render", log)) < 2:
-        raise RuntimeError("expected two publisher-font page renders")
+        raise RuntimeError("confirmed chooser selection did not load the embedded EPUB face")
+    if len(re.findall(r"Page render", log)) < 3:
+        raise RuntimeError("expected default, selected-family, and turned-page render evidence")
     if "Could not remove staged face" in log or "Guru Meditation" in log or "abort()" in log:
         raise RuntimeError("publisher font session reported cleanup failure or a guest crash")
-    # eink-qemu 0.9.3 writes `shot:` captures as PNGs under `guest/shots`.
-    # Keep this tied to the pinned runner's actual output contract so a
-    # successful render is not misreported as missing because of a stale BMP
-    # path from an earlier runner version.
-    screenshots = rendered_page_captures(out / "guest")
+
+    profile_path = out / "reader-book-settings-roundtrip.json"
+    run([str(qemu), "sd", "get", str(card), per_book_path, str(profile_path)],
+        out, "reader-book-settings-roundtrip")
+    profile = json.loads(profile_path.read_text(encoding="utf-8"))
+    if profile.get("schema") != 1 or profile.get("bookPath") != reader_book_path:
+        raise RuntimeError("shared Reader personalization profile has the wrong schema or book identity")
+    if profile.get("reader", {}).get("epubPublisherFontFamilyId") != selected_id:
+        raise RuntimeError("confirmed publisher family was not committed to the per-book settings file")
+
+    cold_steps = [
+        "heap-on-log:publisher-reader-exit=stage=after_activity_destroyed",
+        "wait-log:Hardware detect: Picco",
+        "wait-log:Settings loaded from file publisher_font_family_id=0",
+        "expect-no-log:settings_source=defaults",
+        "expect-no-log:Settings could not be loaded",
+        "wait-log:Entering activity: (Home|RecentBooks)",
+        "touch:80,32:500", "wait:3",
+        "touch:120,330:500",
+        "wait-log:Entering activity: EpubReader",
+        f"wait-log:Loaded publisher family={selected_id}",
+        "wait-log:Page render", "wait-log:reader_quiescent reason=render_complete",
+        "swipe:240,760,240,360:500",
+        "wait-log:Exiting activity: EpubReader",
+        "expect-no-log:Could not remove staged face",
+        "expect-no-log:Guru Meditation", "expect-no-log:abort()",
+    ]
+    cold_steps_path = out / "publisher-font-cold-restart-steps.txt"
+    cold_steps_path.write_text("\n".join(cold_steps) + "\n", encoding="utf-8")
+    try:
+        cold_stdout = run([
+            str(qemu), "run", str(build), "--machine", "picco",
+            "--partitions", "partitions_picco.csv", "--sleep", "off", "--timeout", "900",
+            "--sd", str(card), "--sd-in-place", "--out", str(out / "guest-cold-restart"),
+            "--script", str(cold_steps_path),
+        ], out, "guest-cold-restart")
+    except RuntimeError:
+        cold_guest_log = out / "guest-cold-restart" / "log.txt"
+        if cold_guest_log.is_file():
+            lines = cold_guest_log.read_text(encoding="utf-8", errors="replace").splitlines()
+            print("[picco-publisher-font] cold-restart guest log tail:", file=sys.stderr)
+            sys.stderr.write("\n".join(lines[-200:]) + "\n")
+        raise
+    cold_records = [json.loads(line) for line in cold_stdout.splitlines() if line.startswith("{")]
+    cold_start = next((record for record in cold_records if record.get("type") == "start"), None)
+    cold_end = next((record for record in reversed(cold_records) if record.get("type") == "end"), None)
+    if not cold_start or not cold_end or not cold_end.get("ok"):
+        raise RuntimeError("cold-restart QEMU session did not report successful start/end")
+    cold_log = (out / "guest-cold-restart" / "log.txt").read_text(encoding="utf-8", errors="replace")
+    require_semantic_settings_load(cold_log)
+    if f"Loaded publisher family={selected_id}" not in cold_log:
+        raise RuntimeError("per-book publisher family did not restore after QEMU cold restart")
+    # eink-qemu 0.9.3 writes `shot:` captures as PNGs under each guest's shots.
+    # Keep this tied to the pinned runner's output contract so a successful
+    # render is not misreported because of a stale BMP path from an older runner.
+    screenshots = rendered_page_captures(guest_dir)
     if len(screenshots) != 2:
         raise RuntimeError(f"expected two rendered captures, found {len(screenshots)}")
-    heaps = sorted((out / "guest" / "heaps").glob("*.json"))
+    heaps = sorted(
+        path
+        for guest in (guest_dir, out / "guest-cold-restart")
+        for path in (guest / "heaps").glob("*.json")
+    )
     psram = []
     for snapshot_path in heaps:
         snapshot = json.loads(snapshot_path.read_text(encoding="utf-8"))
@@ -259,12 +337,13 @@ def main() -> int:
                 "minimum_free": match.get("infoMinFree"),
                 "largest_block": match.get("largest"),
             })
-    reader_entries = len(re.findall(r"Entering activity: EpubReader\b", log))
-    reader_exits = len(re.findall(r"Exiting activity: EpubReader\b", log))
-    if reader_entries != 1 or reader_exits != 1:
-        raise RuntimeError(f"expected one Reader entry/exit, got {reader_entries}/{reader_exits}")
-    if len(psram) < 3:
-        raise RuntimeError(f"expected at least three PSRAM heap snapshots, found {len(psram)}")
+    combined_log = log + "\n" + cold_log
+    reader_entries = len(re.findall(r"Entering activity: EpubReader\b", combined_log))
+    reader_exits = len(re.findall(r"Exiting activity: EpubReader\b", combined_log))
+    if reader_entries != 2 or reader_exits != 2:
+        raise RuntimeError(f"expected two Reader entry/exit cycles, got {reader_entries}/{reader_exits}")
+    if len(psram) < 4:
+        raise RuntimeError(f"expected at least four combined PSRAM heap snapshots, found {len(psram)}")
     capture_hashes = {path.name: sha256(path) for path in screenshots}
     if len(set(capture_hashes.values())) != 2:
         raise RuntimeError("the two publisher-font page captures are identical")
@@ -280,11 +359,13 @@ def main() -> int:
         "family_id": selected_id,
         "reader_entries": reader_entries,
         "reader_exits": reader_exits,
-        "page_render_records": len(re.findall(r"Page render", log)),
+        "page_render_records": len(re.findall(r"Page render", combined_log)),
         "capture_sha256": capture_hashes,
         "psram_snapshots": psram,
-        "qemu_start": start,
-        "qemu_end": end,
+        "per_book_profile_path": per_book_path,
+        "per_book_profile_sha256": sha256(profile_path),
+        "selection_session": {"start": start, "end": end},
+        "cold_restart_session": {"start": cold_start, "end": cold_end},
     }
     (out / "publisher-font-evidence.json").write_text(
         json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")

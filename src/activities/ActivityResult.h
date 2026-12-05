@@ -70,9 +70,14 @@ struct FilePathResult {
   std::string path;
 };
 
+struct ReaderSettingsResult {
+  bool changed = false;
+};
+
 using ResultVariant =
     std::variant<std::monostate, WifiResult, KeyboardResult, MenuResult, ChapterResult, PercentResult, IntervalResult,
-                 PageResult, ProgressChangeResult, NetworkModeResult, FootnoteResult, FilePathResult>;
+                 PageResult, ProgressChangeResult, NetworkModeResult, FootnoteResult, FilePathResult,
+                 ReaderSettingsResult>;
 
 struct ActivityResult {
   bool isCancelled = false;

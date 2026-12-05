@@ -409,10 +409,20 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint8_t frontlightWarmth = 50;
 #endif
   uint8_t xtcStatusBarMode = XTC_STATUS_BAR_HIDE;
+  // Shared Reader personalization contract. Picco's current Reader UI uses the
+  // existing bottom status bar; these fields keep common per-book snapshots
+  // schema-compatible while the shared edge controls are integrated.
+  uint8_t readerStatusBarTop = 0;
+  uint8_t readerStatusBarBottom = 1;
   // Manga reader preferences are stored separately from generic UI options
   // so old settings files keep the left-to-right, fit-to-screen defaults.
   uint8_t xtcReadingDirection = XTC_LEFT_TO_RIGHT;
   uint8_t xtcPageFitMode = XTC_FIT_CONTAIN;
+  // Persistent Reader modes exclude the diagnostic Source 1:1 view.
+  static constexpr uint8_t CBZ_VIEW_MODE_COUNT = 4;
+  uint8_t cbzViewMode = 0;
+  uint8_t cbzZoomLevel = 0;
+  uint8_t cbzReadingDirection = 0;
   // Clock display in status bar (X3 only, requires DS3231 RTC)
   uint8_t statusBarClock = STATUS_BAR_CLOCK_HIDE;
   // Clock UTC offset in quarter-hour steps, biased by 48 so it fits in uint8_t.
@@ -437,6 +447,10 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   // Text rendering settings
   uint8_t extraParagraphSpacing = 1;
   uint8_t textAntiAliasing = 1;
+  // Shared Reader personalization fields; defaults retain current Picco output.
+  uint8_t textDarkness = 0;
+  uint8_t wordSpacing = 4;
+  uint8_t characterSpacing = 5;
   // Short power button click behaviour
   uint8_t shortPwrBtn = IGNORE;
   // EPUB reading orientation settings
@@ -484,10 +498,11 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   // Reader font settings
   uint8_t fontFamily = NOTOSERIF;
   uint8_t fontSize = MEDIUM;
-  // Shared C3 publisher-font preference contract. Zero keeps the regular
-  // Nooir/SD reader font selection active. A nonzero ID is scoped to EPUB
-  // @font-face discovery and is persisted with the ordinary settings profile.
+  // Stable shared EPUB CSS-family ID. ReaderPersonalizationStore keeps this
+  // preference with the current book; zero selects the regular Reader/SD font.
   uint64_t epubPublisherFontFamilyId = 0;
+  // Reader-menu page-turn rate: 0=off, then 1/3/6/12 pages per minute.
+  uint8_t autoPageTurnOption = 0;
   // Legacy three-way value retained for migration from older settings files.
   uint8_t lineSpacing = NORMAL;
   // Global reader line-height multiplier, expressed as a percentage.

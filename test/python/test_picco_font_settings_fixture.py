@@ -12,6 +12,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from picco_font_settings_fixture import make_settings, require_semantic_settings_load
 from run_picco_qemu_native_font_endurance import build_endurance_steps, write_reader_fixture
+from run_picco_qemu_publisher_font_staging import book_settings_path
 
 
 class PiccoFontSettingsFixtureTest(unittest.TestCase):
@@ -72,13 +73,34 @@ class PiccoFontSettingsFixtureTest(unittest.TestCase):
                 self.assertGreaterEqual(chapter.count(b"<p>"), 1200)
                 self.assertGreaterEqual(path.stat().st_size, 500_000)
 
-    def test_endurance_waits_for_async_section_ready_before_page_turn(self) -> None:
+    def test_endurance_uses_render_completion_as_page_turn_readiness(self) -> None:
         steps = build_endurance_steps("DejaVuSans")
         first_render = steps.index("wait-log:Page render")
-        section_ready = steps.index("wait-log:section_build_complete")
         first_turn = steps.index("press:down")
-        self.assertLess(first_render, section_ready)
-        self.assertLess(section_ready, first_turn)
+        page_ready = steps.index("wait-log:reader_quiescent reason=render_complete spine=0 page=1")
+        self.assertLess(first_render, first_turn)
+        self.assertLess(first_turn, page_ready)
+        self.assertNotIn("wait-log:section_build_complete", steps)
+
+    def test_publisher_chooser_smoke_uses_shared_profile_and_cold_restart(self) -> None:
+        source = (ROOT / "scripts/run_picco_qemu_publisher_font_staging.py").read_text(encoding="utf-8")
+        chooser_open = source.index('"wait-log:Entering activity: EpubPublisherFontChooser"')
+        chooser_confirm = source.index('"press:confirm"', chooser_open)
+        selected_family = source.index('f"wait-log:Loaded publisher family={selected_id}"', chooser_confirm)
+        profile_readback = source.index('"reader-book-settings-roundtrip.json"', selected_family)
+        cold_restart = source.index('"guest-cold-restart"', profile_readback)
+        self.assertLess(chooser_open, chooser_confirm)
+        self.assertLess(chooser_confirm, selected_family)
+        self.assertLess(selected_family, profile_readback)
+        self.assertLess(profile_readback, cold_restart)
+        self.assertIn('"schema") != 1', source)
+        self.assertIn('"epubPublisherFontFamilyId") != selected_id', source)
+
+    def test_shared_book_settings_path_matches_fnv1a_contract(self) -> None:
+        self.assertEqual(
+            book_settings_path("/000-publisher-font-fixture.epub"),
+            "/.crosspoint/reader-books/98cd97c7424fe1b5.json",
+        )
 
 
 if __name__ == "__main__":

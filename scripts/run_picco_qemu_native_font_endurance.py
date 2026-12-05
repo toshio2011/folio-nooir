@@ -95,12 +95,12 @@ def build_endurance_steps(family: str) -> list[str]:
         # waiting for a second load event that will never occur.
         f"expect-log:Loaded scalable family={family}",
         "wait-log:Page render", "heap:first-reader-enter",
-        # Initial display can be rendered from the partial page cache while
-        # the background chapter build is still active. Page-turn injection
-        # during that rebuild can be lost, so wait for the explicit readiness
-        # signal before measuring repeated navigation.
-        "wait-log:section_build_complete",
-        "press:down", "wait-log:Page render", "heap:first-reader-turn",
+        # Use a real navigation event as the readiness probe. The firmware has
+        # no `section_build_complete` log marker; waiting for one would leave
+        # QEMU idle until its sleep timer. The rendered page index proves the
+        # first turn was accepted and the requested page is ready.
+        "press:down", "wait-log:reader_quiescent reason=render_complete spine=0 page=1",
+        "heap:first-reader-turn",
         "repeat:32",
         "swipe:240,760,240,360:500",
         "wait-log:Exiting activity: EpubReader",

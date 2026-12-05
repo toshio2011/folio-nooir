@@ -1,0 +1,6 @@
+add_executable(reader_personalization_test ReaderPersonalizationTest.cpp)
+target_include_directories(reader_personalization_test PRIVATE ${REPO_ROOT})
+target_link_libraries(reader_personalization_test PRIVATE GTest::gtest_main)
+
+include(GoogleTest)
+gtest_discover_tests(reader_personalization_test)

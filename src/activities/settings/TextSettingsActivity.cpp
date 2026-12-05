@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "CrossPointSettings.h"
+#include "ReaderPersonalizationStore.h"
 #include "BleInput.h"
 #include "FontSelectionCompatibility.h"
 #include "MappedInputManager.h"
@@ -671,7 +672,11 @@ void TextSettingsActivity::activateControlRow(const int row) {
     optionPopup_.show(title, options, std::min<int>(current, static_cast<int>(count) - 1),
                       [setter](const int index) {
                         setter(static_cast<uint8_t>(index));
-                        SETTINGS.saveToFile();
+                        if (ReaderPersonalizationStore::isActive()) {
+                          ReaderPersonalizationStore::saveCurrent();
+                        } else {
+                          ReaderPersonalizationStore::saveGlobalSettings();
+                        }
                       });
   };
 

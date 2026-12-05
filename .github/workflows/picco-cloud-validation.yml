@@ -339,9 +339,9 @@ jobs:
               --output "$output"
             )
             # Use the runner's deterministic large EPUB and record its identity.
-            # The guest may render from a partial page cache before its async
-            # chapter build is ready; the runner waits for section_build_complete
-            # before injecting the first measured page turn.
+            # Exercise a real first page turn, then wait for its completed
+            # render before measuring repeated navigation. This avoids a
+            # fixed-delay guess and uses signals the firmware actually emits.
             python scripts/run_picco_qemu_native_font_endurance.py "${args[@]}"
           }
           if run_native_font_test "$dejavu" DejaVuSans picco-native-font/DejaVuSans; then
