@@ -93,8 +93,6 @@ bool readSettings(JsonVariantConst object, ReaderSettingsSnapshot& s) {
   // absent keys inherit the caller's current global/default value and a bad
   // field cannot partially mutate the live settings snapshot.
   ReaderSettingsSnapshot value = s;
-  const char* const byteKeys[][2] = {};
-  (void)byteKeys;
   if (!readOptionalByte(object, "orientation", value.orientation) ||
       !readOptionalByte(object, "fontFamily", value.fontFamily) ||
       !readOptionalByte(object, "fontSize", value.fontSize) ||
