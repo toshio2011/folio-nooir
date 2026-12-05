@@ -601,6 +601,8 @@ bool TxtReaderActivity::adjustReaderSettingsDrawerValue(const int direction) {
 
 bool TxtReaderActivity::handleReaderSettingsDrawerInput() {
   if (!readerSettingsDrawerOpen) return false;
+  const auto geometry = reader_settings_drawer::geometryFor(
+      renderer.getScreenHeight(), renderer.getLineHeight(UI_10_FONT_ID), renderer.getLineHeight(SMALL_FONT_ID));
   const auto close = [this] {
     flushReaderSettingsRelayout();
     flushReaderSettingsSave();
@@ -632,16 +634,13 @@ bool TxtReaderActivity::handleReaderSettingsDrawerInput() {
   int touchX = 0;
   int touchY = 0;
   if (mappedInput.wasScreenTapped(touchX, touchY)) {
-    constexpr int panelHeight = 108;
-    const int panelTop = renderer.getScreenHeight() - panelHeight;
-    if (touchY < panelTop) {
+    if (touchY < geometry.top) {
       close();
       return true;
     }
-    const int firstRowTop = panelTop + 19;
-    const int touchedRow = txt_reader_settings_drawer::firstVisibleRow(readerSettingsDrawerSelected) +
-                           std::clamp((touchY - firstRowTop) / 17, 0,
-                                      txt_reader_settings_drawer::VISIBLE_ROWS - 1);
+    const int visibleRow = geometry.visibleRowAt(touchY);
+    if (visibleRow < 0) return true;
+    const int touchedRow = txt_reader_settings_drawer::firstVisibleRow(readerSettingsDrawerSelected) + visibleRow;
     readerSettingsDrawerSelected = txt_reader_settings_drawer::clampSelection(touchedRow);
     if (readerSettingsDrawerSelected == static_cast<int>(Row::PageNote)) {
       openPageNoteEditor();
@@ -657,6 +656,14 @@ bool TxtReaderActivity::handleReaderSettingsDrawerInput() {
     } else {
       adjustReaderSettingsDrawerValue(touchX < renderer.getScreenWidth() * 5 / 6 ? -1 : 1);
     }
+    return true;
+  }
+  const auto swipe = mappedInput.wasSwipe();
+  if (swipe == MappedInputManager::SwipeDir::Up || swipe == MappedInputManager::SwipeDir::Down) {
+    const int direction = swipe == MappedInputManager::SwipeDir::Up ? 1 : -1;
+    readerSettingsDrawerSelected = txt_reader_settings_drawer::clampSelection(readerSettingsDrawerSelected + direction);
+    readerSettingsDrawerOnlyRedraw = true;
+    requestUpdate();
     return true;
   }
   if (mappedInput.wasPressed(MappedInputManager::Button::Up)) {
@@ -700,29 +707,31 @@ bool TxtReaderActivity::handleReaderSettingsDrawerInput() {
 
 void TxtReaderActivity::renderReaderSettingsDrawer() const {
   if (!readerSettingsDrawerOpen) return;
-  constexpr int panelHeight = 108;
-  constexpr int headerHeight = 19;
-  constexpr int rowHeight = 17;
+  renderer.setUiScaleTextEnabled(true);
+  const int uiLineHeight = renderer.getLineHeight(UI_10_FONT_ID);
+  const int hintLineHeight = renderer.getLineHeight(SMALL_FONT_ID);
+  const auto geometry = reader_settings_drawer::geometryFor(renderer.getScreenHeight(), uiLineHeight, hintLineHeight);
   const int width = renderer.getScreenWidth();
-  const int top = renderer.getScreenHeight() - panelHeight;
+  const int top = geometry.top;
   const bool inverted = SETTINGS.readerDarkMode != 0;
   const bool black = !inverted;
   const bool white = inverted;
   const int selected = txt_reader_settings_drawer::clampSelection(readerSettingsDrawerSelected);
   const int firstRow = txt_reader_settings_drawer::firstVisibleRow(selected);
   const auto& families = sdFontSystem.registry().getFamilies();
-  renderer.fillRect(0, top, width, panelHeight, black);
-  renderer.drawRect(0, top, width, panelHeight, white);
-  renderer.drawText(UI_10_FONT_ID, 7, top + 4, I18N.get(StrId::STR_READER_OPTIONS), white);
-  renderer.drawLine(1, top + headerHeight, width - 2, top + headerHeight, white);
+  renderer.fillRect(0, top, width, geometry.panelHeight, black);
+  renderer.drawRect(0, top, width, geometry.panelHeight, white);
+  renderer.drawText(UI_10_FONT_ID, 7, top + (geometry.headerHeight - uiLineHeight) / 2,
+                    I18N.get(StrId::STR_READER_OPTIONS), white);
+  renderer.drawLine(1, top + geometry.headerHeight, width - 2, top + geometry.headerHeight, white);
   char valueBuffer[64] = {};
   for (int visible = 0; visible < txt_reader_settings_drawer::VISIBLE_ROWS; ++visible) {
     const int rowIndex = firstRow + visible;
     if (rowIndex >= txt_reader_settings_drawer::ROW_COUNT) break;
     const Row row = static_cast<Row>(rowIndex);
-    const int rowTop = top + headerHeight + visible * rowHeight;
+    const int rowTop = geometry.rowTop(visible);
     const bool focused = rowIndex == selected;
-    if (focused) renderer.fillRect(1, rowTop, width - 2, rowHeight, white);
+    if (focused) renderer.fillRect(1, rowTop, width - 2, geometry.rowHeight, white);
     const bool textBlack = focused ? black : white;
     const char* value = "";
     switch (row) {
@@ -795,10 +804,22 @@ void TxtReaderActivity::renderReaderSettingsDrawer() const {
         break;
     }
     const int valueX = width * 2 / 3;
-    renderer.drawText(UI_10_FONT_ID, 7, rowTop + 3, I18N.get(READER_DRAWER_ROW_LABELS[rowIndex]), textBlack);
-    renderer.drawText(UI_10_FONT_ID, valueX, rowTop + 3, value, textBlack);
+    const int textY = rowTop + (geometry.rowHeight - uiLineHeight) / 2;
+    const int labelWidth = std::max(1, valueX - 16);
+    const int valueWidth = std::max(1, width - valueX - 8);
+    const auto label = renderer.truncatedText(UI_10_FONT_ID, I18N.get(READER_DRAWER_ROW_LABELS[rowIndex]), labelWidth);
+    const auto fittedValue = renderer.truncatedText(UI_10_FONT_ID, value, valueWidth);
+    renderer.drawText(UI_10_FONT_ID, 7, textY, label.c_str(), textBlack);
+    renderer.drawText(UI_10_FONT_ID, valueX, textY, fittedValue.c_str(), textBlack);
   }
-  renderer.drawText(SMALL_FONT_ID, 7, top + panelHeight - 14, "Up/Down Select  Left/Right Adjust  OK Open", white);
+  const int footerTop = top + geometry.headerHeight + txt_reader_settings_drawer::VISIBLE_ROWS * geometry.rowHeight;
+  renderer.drawLine(1, footerTop, width - 2, footerTop, white);
+  const char* navigationHint = mappedInput.hasTouch()
+                                   ? "Tap Row Select  Tap Value Adjust  Swipe Up/Down Scroll"
+                                   : "Up/Down Select  Left/Right Adjust  OK Open  Back Close";
+  const auto fittedHint = renderer.truncatedText(SMALL_FONT_ID, navigationHint, std::max(1, width - 14));
+  const int hintY = footerTop + (geometry.hintHeight - hintLineHeight) / 2 + 1;
+  renderer.drawText(SMALL_FONT_ID, 7, hintY, fittedHint.c_str(), white);
 }
 
 void TxtReaderActivity::initializeReader() {
@@ -1044,6 +1065,7 @@ bool TxtReaderActivity::loadPageAtOffset(size_t offset, std::vector<std::string>
 }
 
 void TxtReaderActivity::render(RenderLock&&) {
+  renderer.setUiScaleTextEnabled(true);
   if (!txt) {
     return;
   }

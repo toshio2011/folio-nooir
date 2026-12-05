@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cstdint>
 
+#include "ReaderSettingsDrawerModel.h"
+
 namespace xtc_reader_settings_drawer {
 
 // XTC and XTCH are rendered page images; keep their compact drawer limited to
@@ -22,7 +24,7 @@ enum class Row : uint8_t {
 };
 
 constexpr int ROW_COUNT = static_cast<int>(Row::Count);
-constexpr int VISIBLE_ROWS = 4;
+constexpr int VISIBLE_ROWS = reader_settings_drawer::VISIBLE_ROWS;
 
 inline int clampSelection(const int index) { return std::clamp(index, 0, ROW_COUNT - 1); }
 

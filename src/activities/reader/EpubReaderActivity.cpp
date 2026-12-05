@@ -1763,6 +1763,8 @@ bool EpubReaderActivity::adjustReaderSettingsDrawerValue(const int direction) {
 bool EpubReaderActivity::handleReaderSettingsDrawerInput() {
   using reader_settings_drawer::Row;
   if (!readerSettingsDrawerOpen) return false;
+  const auto geometry = reader_settings_drawer::geometryFor(
+      renderer.getScreenHeight(), renderer.getLineHeight(UI_10_FONT_ID), renderer.getLineHeight(SMALL_FONT_ID));
 
   const auto close = [this] {
     flushReaderSettingsRelayout();
@@ -1793,17 +1795,13 @@ bool EpubReaderActivity::handleReaderSettingsDrawerInput() {
   int touchX = 0;
   int touchY = 0;
   if (mappedInput.wasScreenTapped(touchX, touchY)) {
-    const int panelHeight = 108;
-    const int panelTop = renderer.getScreenHeight() - panelHeight;
-    if (touchY < panelTop) {
+    if (touchY < geometry.top) {
       close();
       return true;
     }
-    const int firstRowTop = panelTop + 19;
-    const int rowHeight = 17;
-    const int touchedRow = reader_settings_drawer::firstVisibleRow(readerSettingsDrawerSelected) +
-                           std::clamp((touchY - firstRowTop) / rowHeight, 0,
-                                      reader_settings_drawer::VISIBLE_ROWS - 1);
+    const int visibleRow = geometry.visibleRowAt(touchY);
+    if (visibleRow < 0) return true;
+    const int touchedRow = reader_settings_drawer::firstVisibleRow(readerSettingsDrawerSelected) + visibleRow;
     readerSettingsDrawerSelected = reader_settings_drawer::clampSelection(touchedRow);
     if (readerSettingsDrawerSelected == static_cast<int>(Row::MoreSettings)) {
       openFullReaderSettings();
@@ -1817,6 +1815,14 @@ bool EpubReaderActivity::handleReaderSettingsDrawerInput() {
     } else {
       adjustReaderSettingsDrawerValue(touchX < renderer.getScreenWidth() * 5 / 6 ? -1 : 1);
     }
+    return true;
+  }
+
+  const auto swipe = mappedInput.wasSwipe();
+  if (swipe == MappedInputManager::SwipeDir::Up || swipe == MappedInputManager::SwipeDir::Down) {
+    const int direction = swipe == MappedInputManager::SwipeDir::Up ? 1 : -1;
+    readerSettingsDrawerSelected = reader_settings_drawer::clampSelection(readerSettingsDrawerSelected + direction);
+    requestReaderSettingsDrawerUpdate();
     return true;
   }
 
@@ -1855,11 +1861,12 @@ bool EpubReaderActivity::handleReaderSettingsDrawerInput() {
 void EpubReaderActivity::renderReaderSettingsDrawer() const {
   if (!readerSettingsDrawerOpen) return;
   using reader_settings_drawer::Row;
-  constexpr int PANEL_HEIGHT = 108;
-  constexpr int HEADER_HEIGHT = 19;
-  constexpr int ROW_HEIGHT = 17;
+  renderer.setUiScaleTextEnabled(true);
+  const int uiLineHeight = renderer.getLineHeight(UI_10_FONT_ID);
+  const int hintLineHeight = renderer.getLineHeight(SMALL_FONT_ID);
+  const auto geometry = reader_settings_drawer::geometryFor(renderer.getScreenHeight(), uiLineHeight, hintLineHeight);
   const int width = renderer.getScreenWidth();
-  const int top = renderer.getScreenHeight() - PANEL_HEIGHT;
+  const int top = geometry.top;
   const bool invertedBw = SETTINGS.readerDarkMode != 0 && renderer.getRenderMode() == GfxRenderer::BW;
   const bool black = !invertedBw;
   const bool white = invertedBw;
@@ -1867,19 +1874,20 @@ void EpubReaderActivity::renderReaderSettingsDrawer() const {
   const int firstRow = reader_settings_drawer::firstVisibleRow(selected);
   const auto& families = sdFontSystem.registry().getFamilies();
 
-  renderer.fillRect(0, top, width, PANEL_HEIGHT, black);
-  renderer.drawRect(0, top, width, PANEL_HEIGHT, white);
-  renderer.drawText(UI_10_FONT_ID, 7, top + 4, I18N.get(StrId::STR_READER_OPTIONS), white);
-  renderer.drawLine(1, top + HEADER_HEIGHT, width - 2, top + HEADER_HEIGHT, white);
+  renderer.fillRect(0, top, width, geometry.panelHeight, black);
+  renderer.drawRect(0, top, width, geometry.panelHeight, white);
+  renderer.drawText(UI_10_FONT_ID, 7, top + (geometry.headerHeight - uiLineHeight) / 2,
+                    I18N.get(StrId::STR_READER_OPTIONS), white);
+  renderer.drawLine(1, top + geometry.headerHeight, width - 2, top + geometry.headerHeight, white);
 
   char valueBuffer[64] = {};
   for (int visible = 0; visible < reader_settings_drawer::VISIBLE_ROWS; ++visible) {
     const int rowIndex = firstRow + visible;
     if (rowIndex >= reader_settings_drawer::ROW_COUNT) break;
     const auto row = static_cast<Row>(rowIndex);
-    const int rowTop = top + HEADER_HEIGHT + visible * ROW_HEIGHT;
+    const int rowTop = geometry.rowTop(visible);
     const bool focused = rowIndex == selected;
-    if (focused) renderer.fillRect(1, rowTop, width - 2, ROW_HEIGHT, white);
+    if (focused) renderer.fillRect(1, rowTop, width - 2, geometry.rowHeight, white);
     const bool textBlack = focused ? black : white;
     const char* value = "";
     switch (row) {
@@ -1941,11 +1949,22 @@ void EpubReaderActivity::renderReaderSettingsDrawer() const {
         break;
     }
     const int valueX = width * 2 / 3;
-    renderer.drawText(UI_10_FONT_ID, 7, rowTop + 3, I18N.get(READER_DRAWER_ROW_LABELS[rowIndex]), textBlack);
-    renderer.drawText(UI_10_FONT_ID, valueX, rowTop + 3, value, textBlack);
+    const int textY = rowTop + (geometry.rowHeight - uiLineHeight) / 2;
+    const int labelWidth = std::max(1, valueX - 16);
+    const int valueWidth = std::max(1, width - valueX - 8);
+    const auto label = renderer.truncatedText(UI_10_FONT_ID, I18N.get(READER_DRAWER_ROW_LABELS[rowIndex]), labelWidth);
+    const auto fittedValue = renderer.truncatedText(UI_10_FONT_ID, value, valueWidth);
+    renderer.drawText(UI_10_FONT_ID, 7, textY, label.c_str(), textBlack);
+    renderer.drawText(UI_10_FONT_ID, valueX, textY, fittedValue.c_str(), textBlack);
   }
-  renderer.drawText(SMALL_FONT_ID, 7, top + PANEL_HEIGHT - 14,
-                    "Up/Down Select  Left/Right Adjust  OK Open", white);
+  const int footerTop = top + geometry.headerHeight + reader_settings_drawer::VISIBLE_ROWS * geometry.rowHeight;
+  renderer.drawLine(1, footerTop, width - 2, footerTop, white);
+  const char* navigationHint = mappedInput.hasTouch()
+                                   ? "Tap Row Select  Tap Value Adjust  Swipe Up/Down Scroll"
+                                   : "Up/Down Select  Left/Right Adjust  OK Open  Back Close";
+  const auto fittedHint = renderer.truncatedText(SMALL_FONT_ID, navigationHint, std::max(1, width - 14));
+  const int hintY = footerTop + (geometry.hintHeight - hintLineHeight) / 2 + 1;
+  renderer.drawText(SMALL_FONT_ID, 7, hintY, fittedHint.c_str(), white);
 }
 
 
@@ -4242,6 +4261,7 @@ bool EpubReaderActivity::processPendingPageTurn() {
 void EpubReaderActivity::render(RenderLock&& lock) {
   EpubDiagnostics::Scope renderDiagnostics("render_entry", "render_exit", currentSpineIndex,
                                            section ? section->currentPage : -1);
+  renderer.setUiScaleTextEnabled(true);
   renderer.setDarkMode(SETTINGS.readerDarkMode != 0);
   renderer.setRenderMode(GfxRenderer::BW);
   if (!epub) {
@@ -5014,6 +5034,14 @@ bool EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int or
       renderStatusBar();
     }
     renderReaderSettingsDrawer();
+    if (readerSettingsDrawerOpen) {
+      const auto drawerGeometry = reader_settings_drawer::geometryFor(
+          renderer.getScreenHeight(), renderer.getLineHeight(UI_10_FONT_ID), renderer.getLineHeight(SMALL_FONT_ID));
+      // The grayscale planes contain only ink coverage. Keep the BW drawer
+      // frame intact instead of allowing page AA beneath this opaque overlay
+      // to turn the dark panel into a white patch.
+      renderer.clearGrayscaleMaskRect(0, drawerGeometry.top, renderer.getScreenWidth(), drawerGeometry.panelHeight);
+    }
   };
 
   longOperationIndicator.stage("rendering");

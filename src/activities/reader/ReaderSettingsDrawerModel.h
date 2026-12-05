@@ -25,6 +25,41 @@ enum class Row : uint8_t {
 constexpr int ROW_COUNT = static_cast<int>(Row::Count);
 constexpr int VISIBLE_ROWS = 4;
 
+struct Geometry {
+  int top = 0;
+  int panelHeight = 0;
+  int headerHeight = 0;
+  int rowHeight = 0;
+  int hintHeight = 0;
+  int rowTextHeight = 0;
+  int hintTextHeight = 0;
+
+  int rowTop(const int visibleRow) const { return top + headerHeight + visibleRow * rowHeight; }
+
+  int visibleRowAt(const int screenY) const {
+    const int contentTop = top + headerHeight;
+    const int contentBottom = contentTop + VISIBLE_ROWS * rowHeight;
+    if (screenY < contentTop || screenY >= contentBottom) return -1;
+    return (screenY - contentTop) / rowHeight;
+  }
+};
+
+// Keep the drawer geometry tied to the actual UI font metrics. UI scale swaps
+// built-in font roles, so fixed 17 px rows clip at the larger sizes. The
+// constant minimum also leaves comfortable separation on small UI scales.
+inline Geometry geometryFor(const int screenHeight, const int rowTextHeight, const int hintTextHeight) {
+  Geometry geometry;
+  geometry.rowTextHeight = std::clamp(rowTextHeight, 1, 32);
+  geometry.hintTextHeight = std::clamp(hintTextHeight, 1, 24);
+  geometry.headerHeight = std::max(20, geometry.rowTextHeight + 7);
+  geometry.rowHeight = std::max(20, geometry.rowTextHeight + 7);
+  geometry.hintHeight = std::max(15, geometry.hintTextHeight + 5);
+  geometry.panelHeight = geometry.headerHeight + VISIBLE_ROWS * geometry.rowHeight + geometry.hintHeight + 4;
+  geometry.panelHeight = std::min(geometry.panelHeight, std::max(1, screenHeight));
+  geometry.top = std::max(0, screenHeight - geometry.panelHeight);
+  return geometry;
+}
+
 inline int clampSelection(const int index) { return std::clamp(index, 0, ROW_COUNT - 1); }
 
 inline int firstVisibleRow(const int selectedIndex) {

@@ -50,6 +50,34 @@ TEST(ReaderSettingsDrawerModel, ScalesTxtLineHeightWithASafeMinimum) {
   EXPECT_EQ(1, scaledLineHeight(0, 100));
 }
 
+TEST(ReaderSettingsDrawerLayout, FitsScaledFontsInPortraitAndLandscape) {
+  using reader_settings_drawer::geometryFor;
+  for (const int height : {800, 480}) {
+    for (const int uiLineHeight : {8, 10, 14}) {  // UI scale roles: 80%, 100%, and 120%.
+      const auto geometry = geometryFor(height, uiLineHeight, 8);
+      EXPECT_GE(geometry.rowHeight, uiLineHeight + 7);
+      EXPECT_GE(geometry.headerHeight, uiLineHeight + 7);
+      EXPECT_EQ(geometry.panelHeight,
+                geometry.headerHeight + reader_settings_drawer::VISIBLE_ROWS * geometry.rowHeight +
+                    geometry.hintHeight + 4);
+      EXPECT_GE(geometry.top, 0);
+      EXPECT_LE(geometry.top + geometry.panelHeight, height);
+      EXPECT_EQ(geometry.visibleRowAt(geometry.rowTop(0)), 0);
+      EXPECT_EQ(geometry.visibleRowAt(geometry.rowTop(reader_settings_drawer::VISIBLE_ROWS - 1)),
+                reader_settings_drawer::VISIBLE_ROWS - 1);
+    }
+  }
+}
+
+TEST(ReaderSettingsDrawerLayout, LeavesHeaderAndNavigationHintOutsideTouchRows) {
+  const auto geometry = reader_settings_drawer::geometryFor(480, 14, 10);
+  EXPECT_EQ(geometry.visibleRowAt(geometry.top), -1);
+  EXPECT_EQ(geometry.visibleRowAt(geometry.top + geometry.headerHeight - 1), -1);
+  const int rowBottom = geometry.rowTop(reader_settings_drawer::VISIBLE_ROWS - 1) + geometry.rowHeight;
+  EXPECT_EQ(geometry.visibleRowAt(rowBottom), -1);
+  EXPECT_EQ(geometry.visibleRowAt(geometry.top + geometry.panelHeight - 1), -1);
+}
+
 TEST(ReaderSettingsDebounce, ReschedulesUntilTheQuietPeriodExpires) {
   reader_settings_drawer::DebouncedAction action(reader_settings_drawer::SETTINGS_RELAYOUT_DEBOUNCE_MS);
   action.schedule(100);

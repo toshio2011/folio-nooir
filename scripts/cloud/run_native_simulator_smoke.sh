@@ -178,6 +178,39 @@ assert_reader_text() {
   printf 'PASS %s reader rendered its synthetic %s title\n' "$stage" "$format" >> "$ASSERTIONS"
 }
 
+assert_reader_drawer_visual() {
+  local stage="$1" image="$OUTPUT_DIR/$PROFILE-$1.png" text_file="$OUTPUT_DIR/$PROFILE-$1.txt"
+  local width height sample_x sample_y panel_sample normalized token
+  width="$(identify -format '%w' "$image")"
+  height="$(identify -format '%h' "$image")"
+  sample_x="$((width / 2))"
+  sample_y="$((height - 65))"
+  panel_sample="$(convert "$image" -crop "1x1+${sample_x}+${sample_y}" -format '%[fx:mean]' info:)"
+  if ! awk -v sample="$panel_sample" 'BEGIN { exit !(sample < 0.12) }'; then
+    echo "Reader drawer surface is not consistently dark at $sample_x,$sample_y ($panel_sample)." >&2
+    exit 1
+  fi
+  normalized="$(tr -cd '[:alnum:]' < "$text_file" | tr '[:lower:]' '[:upper:]')"
+  local expected_rows=(READEROPTIONS)
+  if [[ "$stage" == "reader_EPUB_drawer_open" ]]; then
+    expected_rows+=(READERFONT FONTSIZE LINESPACING SCREENMARGIN)
+  else
+    expected_rows+=(TEXTDARKNESS HYPHENATION DARKMODE)
+  fi
+  for token in "${expected_rows[@]}"; do
+    if [[ "$normalized" != *"$token"* ]]; then
+      echo "Reader drawer visual OCR missed $token in $stage." >&2
+      exit 1
+    fi
+  done
+  if [[ "$normalized" != *"ADJUST"* || ( "$normalized" != *"UPDOWN"* && "$normalized" != *"SWIPE"* ) ]]; then
+    echo "Reader drawer navigation hint is clipped or unreadable in $stage." >&2
+    exit 1
+  fi
+  printf 'PASS drawer visual: %s readable rows, fitted navigation, dark surface sample=%s\n' \
+    "$stage" "$panel_sample" >> "$ASSERTIONS"
+}
+
 assert_ocr_text() {
   local stage="$1" needle="$2" text_file normalized
   text_file="$OUTPUT_DIR/$PROFILE-$stage.txt"
@@ -274,6 +307,7 @@ exercise_epub_reader_controls() {
   # drawer, then checks font size, polarity, and each status edge independently.
   press_hold Return epub_open_reader_drawer
   capture reader_EPUB_drawer_open
+  assert_reader_drawer_visual reader_EPUB_drawer_open
   assert_changed reader_EPUB_page1 reader_EPUB_drawer_open
   press Down epub_drawer_select_font_size
   press Right epub_drawer_increase_font_size
@@ -286,6 +320,7 @@ exercise_epub_reader_controls() {
   for _ in 1 2 3 4 5 6 7; do press Down epub_drawer_select_next_control; done
   press Right epub_drawer_enable_dark_mode
   capture reader_EPUB_dark_mode_on
+  assert_reader_drawer_visual reader_EPUB_dark_mode_on
   assert_changed reader_EPUB_font_size_restored reader_EPUB_dark_mode_on
   press Right epub_drawer_restore_light_mode
   capture reader_EPUB_dark_mode_off
