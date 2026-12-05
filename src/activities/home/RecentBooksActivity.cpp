@@ -4221,6 +4221,36 @@ void RecentBooksActivity::loop() {
 
   int touchX = 0;
   int touchY = 0;
+  const bool touchDownInHomeTabs = mappedInput.wasScreenTouchDown(touchX, touchY) &&
+                                   touchY >= metrics.topPadding && touchY < layout.contentTop;
+  // Leave tab activation to the release tap. Short taps can be below the
+  // touch-down selection delay, and changing activity on touch-down can leak
+  // the still-held contact into the next screen. Keep the press path consumed
+  // while held; swipes leave wasScreenTapped false and continue to the layout.
+  if (touchDownInHomeTabs) return;
+  if (mappedInput.wasScreenTapped(touchX, touchY) && touchY >= metrics.topPadding && touchY < layout.contentTop) {
+    const uint8_t touchedTab =
+        static_cast<uint8_t>(std::min(2, std::max(0, touchX * 3 / renderer.getScreenWidth())));
+    if (touchedTab == 0) {
+      activityManager.goToFileBrowser("/");
+      return;
+    }
+    activeTab = touchedTab;
+    selectorIndex = 0;
+    rebuildVisibleBooks();
+    logRecentViewState("touch_tab_switch");
+    snapshotRestored = false;
+    snapshotPageStart = SIZE_MAX;
+    snapshotSelectorIndex = SIZE_MAX;
+    lastRenderedSelectorIndex = SIZE_MAX;
+    lastRenderedPageStart = SIZE_MAX;
+    lastFeaturedPath.clear();
+    lastFeaturedCoverPath.clear();
+    overlayFrameShown = false;
+    initialRenderPending = true;
+    requestUpdate();
+    return;
+  }
   if (carouselTheme) {
     const auto stackSlots = liteTheme
                                 ? (activeBookLayout() == CrossPointSettings::FOLIO_LAYOUT_THREE_COVER_CAROUSEL
