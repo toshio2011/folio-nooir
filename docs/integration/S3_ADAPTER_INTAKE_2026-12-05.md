@@ -1,6 +1,6 @@
 # Bounded S3 adapter intake for unified Folio Nooir 1.6.8
 
-**Review basis:** S3 firmware source `433440dcb361b14f43d4cbab79e7b7fef1e68751` (report-only commits through `18f71dcbb1fd40c459f0d555dc39d47635e60318`), C3 continuation `13ec6a5103ba819690e6c80f69c19031da567e13`, unified integration source `33840b4b4891233141b76553d4054997cd299ae6`, S3 SDK gitlink `freeink-sdk-s3` `4d01f71ec5f322987cad4a309684ae2f6f6dc047`. This is an intake map, not authorization to merge or a claim of physical acceptance.
+**Review basis:** S3 firmware source `433440dcb361b14f43d4cbab79e7b7fef1e68751` (report-only commits through `51efedef435a88e58217c9bd1ade7ee061eb4f4a`), C3 continuation `13ec6a5103ba819690e6c80f69c19031da567e13`, unified integration code checkpoint `6ec8bd3f7c2f9c2682c3ae48cd26e58e73ab315d` (branch report head `ff93283d3a98ccd41451dbc020e752c9f3386a4f`), and S3 SDK gitlink `freeink-sdk-s3` `4d01f71ec5f322987cad4a309684ae2f6f6dc047`. Exact-source validation run `47499416095` for the four-profile integration is pending. This is an intake map, not authorization to merge or a claim of physical acceptance.
 
 ## Review boundary
 
