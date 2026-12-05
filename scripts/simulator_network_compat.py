@@ -1,4 +1,4 @@
-"""Fill the small current-network API gaps in the native simulator HAL."""
+"""Fill small application API gaps in the native simulator HAL."""
 
 from pathlib import Path
 import re
@@ -27,8 +27,9 @@ if str(env.get("PIOENV") or "") in (
     server_header = simulator_dir / "WebServer.h"
     wifi_header = simulator_dir / "WiFi.h"
     serial_header = simulator_dir / "HardwareSerial.h"
+    gpio_header = simulator_dir / "HalGPIO.h"
     stubs_source = simulator_dir / "firmware_link_stubs.cpp"
-    paths = (client_header, client_source, server_header, wifi_header, serial_header, stubs_source)
+    paths = (client_header, client_source, server_header, wifi_header, serial_header, gpio_header, stubs_source)
 
     if not all(path.is_file() for path in paths):
         print("Simulator network compatibility: simulator dependency not installed yet")
@@ -38,6 +39,7 @@ if str(env.get("PIOENV") or "") in (
         server_h = server_header.read_text(encoding="utf-8")
         wifi_h = wifi_header.read_text(encoding="utf-8")
         serial_h = serial_header.read_text(encoding="utf-8")
+        gpio_h = gpio_header.read_text(encoding="utf-8")
         stubs_cpp = stubs_source.read_text(encoding="utf-8")
 
         client_h = add_after(
@@ -111,9 +113,21 @@ if str(env.get("PIOENV") or "") in (
             "    (void)eventId;\n"
             "  }\n"
         )
-        if "void onEvent(Callback callback" not in wifi_h:
+        if not re.search(r"\bvoid\s+onEvent\s*\(", wifi_h):
             insert_at = public_index + len("public:\n")
             wifi_h = wifi_h[:insert_at] + event_method + wifi_h[insert_at:]
+
+        if "verifyPowerButtonWakeup(uint16_t requiredDurationMs, bool shortPressAllowed)" not in gpio_h:
+            gpio_h = add_after(
+                gpio_h,
+                "  bool verifyPowerButtonWakeup();\n",
+                "  bool verifyPowerButtonWakeup(uint16_t requiredDurationMs, bool shortPressAllowed) {\n"
+                "    (void)requiredDurationMs;\n"
+                "    (void)shortPressAllowed;\n"
+                "    return verifyPowerButtonWakeup();\n"
+                "  }\n",
+                "HalGPIO power-button verification overload",
+            )
 
         serial_h = add_after(
             serial_h,
@@ -148,5 +162,6 @@ if str(env.get("PIOENV") or "") in (
         server_header.write_text(server_h, encoding="utf-8", newline="")
         wifi_header.write_text(wifi_h, encoding="utf-8", newline="")
         serial_header.write_text(serial_h, encoding="utf-8", newline="")
+        gpio_header.write_text(gpio_h, encoding="utf-8", newline="")
         stubs_source.write_text(stubs_cpp, encoding="utf-8", newline="")
-        print("Patched simulator Wi-Fi, TCP, chunked-response, and serial APIs")
+        print("Patched simulator Wi-Fi, GPIO, TCP, chunked-response, and serial APIs")
