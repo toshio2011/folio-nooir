@@ -54,3 +54,8 @@ These dependencies gate only their affected integration slices. Other frozen 1.6
 2. Continue F-1 shared face selection/native glyph fallback coverage and the remaining independent roadmap work.
 3. Measure comparable runtime heap/largest-block, stack, page latency and Reader-exit recovery baselines before setting strict device-specific regression gates. Current QEMU boot evidence stops at hardware discovery.
 4. Complete the full frozen 1.6.8 matrix, device acceptance, secure Website/Hub contract decisions, OTA/rollback checks and release validation before any release claim.
+
+
+## Decisions requiring approval
+
+None requested currently. Draft PR #6 awaits master integration and S3/Picco adoption review; it remains unmerged. The device-global settings migration audit and runtime C3 measurement plan need continued implementation, not a user decision.
