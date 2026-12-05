@@ -1,5 +1,11 @@
 # Folio Nooir centralized artifact archive
 
+## Pinned S3 hardware-host follow-up — 2026-12-05
+
+- Evidence: `folio-nooir/s3/validation/2026-12-05-hardware-host-followup/evidence.zip`, 4,126 bytes, SHA-256/LFS OID `05d74372cbc0d3b475b089bebcdffc041b77e765f3747a0c93c97d3464bbb430`.
+- Fresh depth-one clone at payload commit `6711c0be9b30d10305a1c5b89030382c43dd7a17` verified LFS retrieval, sidecar SHA, ZIP integrity and all eight embedded hashes. Archive index/recovery commit `47addaa`.
+- Exact pinned S3 SDK host mocks passed for SD save/recovery and SDMMC ownership; USB MSC checked writes, suspend and I/O drain; two IMU sleep/wake paths; BLE HID; Nearby Wi-Fi/ESP-NOW; and input button agreement. Mock-only, no physical acceptance.
+
 ## Pro repeated font-session fragmentation evidence — 2026-12-05
 
 - Payload `folio-nooir/s3/validation/2026-12-05-pro-font-fragmentation-433440dc/evidence.zip`: 1,387,938 bytes, SHA-256/LFS OID `7167efa4958596b876f3aa9411dfed350d6c14300b0ab5eab9e46de81fcca304`.
