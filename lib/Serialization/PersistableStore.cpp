@@ -42,13 +42,9 @@ constexpr const char* SETTINGS_PATH = "/.crosspoint/settings.json";
 constexpr const char* SETTINGS_RECOVERY_MARKER = "/.crosspoint/settings.recovery-in-progress";
 constexpr const char* RECENT_BOOKS_PATH = "/.crosspoint/recent.json";
 
-bool isSettingsPath(const char* path) {
-  return path && strcmp(path, SETTINGS_PATH) == 0;
-}
+bool isSettingsPath(const char* path) { return path && strcmp(path, SETTINGS_PATH) == 0; }
 
-bool isRecentBooksPath(const char* path) {
-  return path && strcmp(path, RECENT_BOOKS_PATH) == 0;
-}
+bool isRecentBooksPath(const char* path) { return path && strcmp(path, RECENT_BOOKS_PATH) == 0; }
 
 class JsonDocumentFileWriter {
  public:
@@ -83,8 +79,8 @@ class JsonDocumentFileWriter {
       profile->fileWriteUs += micros() - startedUs;
       ++profile->fileWriteCalls;
       profile->fileWriteBytes += static_cast<uint32_t>(written);
-      profile->fileWriteMaxBytes = static_cast<uint16_t>(
-          std::max<size_t>(profile->fileWriteMaxBytes, std::min<size_t>(written, UINT16_MAX)));
+      profile->fileWriteMaxBytes =
+          static_cast<uint16_t>(std::max<size_t>(profile->fileWriteMaxBytes, std::min<size_t>(written, UINT16_MAX)));
     }
     bytesWritten += written;
     if (written != buffered) ok = false;
@@ -139,8 +135,8 @@ class JsonDocumentFileCompareWriter {
     if (!profile) return;
     ++profile->fileReadCalls;
     profile->fileReadBytes += static_cast<uint32_t>(count);
-    profile->fileReadMaxBytes = std::max<uint16_t>(
-        profile->fileReadMaxBytes, static_cast<uint16_t>(std::min<size_t>(count, UINT16_MAX)));
+    profile->fileReadMaxBytes =
+        std::max<uint16_t>(profile->fileReadMaxBytes, static_cast<uint16_t>(std::min<size_t>(count, UINT16_MAX)));
   }
 
   bool readMore() {
@@ -188,8 +184,8 @@ bool writeJsonDocumentToFile(const char* path, const JsonDocument& doc, const si
   const uint32_t closeStartedUs = profile ? micros() : 0;
   const bool closed = file.close();
   if (profile) profile->closeUs += micros() - closeStartedUs;
-  return flushed && closed && persistable::serializedDocumentIsComplete(
-                                  doc.overflowed(), expectedBytes, serializedBytes, outputBytes);
+  return flushed && closed &&
+         persistable::serializedDocumentIsComplete(doc.overflowed(), expectedBytes, serializedBytes, outputBytes);
 }
 
 bool temporaryFileMatches(const char* path, const JsonDocument& expected, const size_t expectedBytes,
@@ -221,8 +217,7 @@ const char* settingsCandidateName(const size_t index) {
 void logSettingsCandidateSummary(const std::array<persistable::SettingsCandidateResult, 3>& results,
                                  const char* selected) {
   LOG_INF("PERSIST", "settings_candidates main=%s bak=%s tmp=%s selected=%s",
-          persistable::settingsCandidateResultName(results[0]),
-          persistable::settingsCandidateResultName(results[1]),
+          persistable::settingsCandidateResultName(results[0]), persistable::settingsCandidateResultName(results[1]),
           persistable::settingsCandidateResultName(results[2]), selected);
 }
 
@@ -257,8 +252,7 @@ bool moveBackupToUniqueSibling(const char* source, const char* suffix, std::stri
   constexpr uint16_t kMaxBackupNameAttempts = 16;
   const uint32_t nonce = micros();
   for (uint16_t attempt = 0; attempt < kMaxBackupNameAttempts; ++attempt) {
-    const std::string candidate = std::string(source) + suffix + std::to_string(nonce) + "-" +
-                                  std::to_string(attempt);
+    const std::string candidate = std::string(source) + suffix + std::to_string(nonce) + "-" + std::to_string(attempt);
     const uint32_t probeStartedUs = micros();
     const bool exists = Storage.exists(candidate.c_str());
     profile.backupProbeUs += micros() - probeStartedUs;
@@ -358,17 +352,15 @@ bool PersistableStoreBase::isSemanticallyValidSettingsDocument(JsonVariantConst 
   // present in current settings.  Requiring all three groups rejects empty and
   // tiny fragments without requiring recently introduced settings.
   const bool hasReaderIdentity = settings["fontFamily"].is<uint8_t>() && settings["fontSize"].is<uint8_t>();
-  const bool hasSleepIdentity = settings["sleepScreen"].is<uint8_t>() &&
-                                (settings["sleepTimeout"].is<uint8_t>() ||
-                                 settings["sleepTimeoutMinutes"].is<uint8_t>());
+  const bool hasSleepIdentity =
+      settings["sleepScreen"].is<uint8_t>() &&
+      (settings["sleepTimeout"].is<uint8_t>() || settings["sleepTimeoutMinutes"].is<uint8_t>());
   const bool hasDisplayIdentity = settings["orientation"].is<uint8_t>() && settings["fadingFix"].is<uint8_t>();
   return hasReaderIdentity && hasSleepIdentity && hasDisplayIdentity;
 }
 
-static bool writeDocToFileInternal(const char* path, const JsonDocument& doc,
-                                   const bool useCachedSettingsValidation,
-                                   const bool preserveRecoveredRecentBooks,
-                                   const bool useKnownValidPrimary) {
+static bool writeDocToFileInternal(const char* path, const JsonDocument& doc, const bool useCachedSettingsValidation,
+                                   const bool preserveRecoveredRecentBooks, const bool useKnownValidPrimary) {
   PersistableSaveProfile profile;
   const uint32_t saveStartedUs = micros();
   const bool settingsPath = isSettingsPath(path);
@@ -388,8 +380,8 @@ static bool writeDocToFileInternal(const char* path, const JsonDocument& doc,
     writtenBytes = serializeJson(doc, json);
     profile.encodeUs = micros() - encodeStartedUs;
     outputBytes = json.length();
-    documentComplete = persistable::serializedDocumentIsComplete(
-        doc.overflowed(), expectedBytes, writtenBytes, outputBytes);
+    documentComplete =
+        persistable::serializedDocumentIsComplete(doc.overflowed(), expectedBytes, writtenBytes, outputBytes);
   }
   if (!documentComplete) {
     if (recentPath) {
@@ -430,8 +422,7 @@ static bool writeDocToFileInternal(const char* path, const JsonDocument& doc,
     if (mainState == SettingsFileState::Uncertain || backupState == SettingsFileState::Uncertain ||
         tempState == SettingsFileState::Uncertain) {
       LOG_ERR("PERSIST", "settings_save=blocked reason=candidate_read_uncertain main=%s bak=%s tmp=%s",
-              settingsFileStateName(mainState), settingsFileStateName(backupState),
-              settingsFileStateName(tempState));
+              settingsFileStateName(mainState), settingsFileStateName(backupState), settingsFileStateName(tempState));
       return false;
     }
 
@@ -440,8 +431,8 @@ static bool writeDocToFileInternal(const char* path, const JsonDocument& doc,
     // malformed or unrecognized primary under a unique name first.
     if (tempState == SettingsFileState::Valid && mainState != SettingsFileState::Valid) {
       if (mainState == SettingsFileState::Malformed || mainState == SettingsFileState::Incompatible) {
-        const char* suffix = mainState == SettingsFileState::Malformed ? ".corrupt-before-save-"
-                                                                       : ".unrecognized-before-save-";
+        const char* suffix =
+            mainState == SettingsFileState::Malformed ? ".corrupt-before-save-" : ".unrecognized-before-save-";
         std::string preservedPrimary;
         if (!moveToUniqueSibling(path, suffix, preservedPrimary)) {
           LOG_ERR("PERSIST", "Failed to preserve unusable primary before pending-settings promotion");
@@ -459,8 +450,8 @@ static bool writeDocToFileInternal(const char* path, const JsonDocument& doc,
     // An explicit profile apply may replace an unusable settings file. Keep
     // malformed and unknown-but-valid candidates under unique names first.
     if (mainState == SettingsFileState::Malformed || mainState == SettingsFileState::Incompatible) {
-      const char* suffix = mainState == SettingsFileState::Malformed ? ".corrupt-before-save-"
-                                                                     : ".unrecognized-before-save-";
+      const char* suffix =
+          mainState == SettingsFileState::Malformed ? ".corrupt-before-save-" : ".unrecognized-before-save-";
       std::string preservedPrimary;
       if (!moveToUniqueSibling(path, suffix, preservedPrimary)) {
         LOG_ERR("PERSIST", "Failed to preserve unusable settings primary before save");
@@ -470,8 +461,8 @@ static bool writeDocToFileInternal(const char* path, const JsonDocument& doc,
     }
 
     if (backupState == SettingsFileState::Malformed || backupState == SettingsFileState::Incompatible) {
-      const char* suffix = backupState == SettingsFileState::Malformed ? ".corrupt-before-save-"
-                                                                       : ".unrecognized-before-save-";
+      const char* suffix =
+          backupState == SettingsFileState::Malformed ? ".corrupt-before-save-" : ".unrecognized-before-save-";
       std::string preservedBackup;
       if (!moveToUniqueSibling(backupPath.c_str(), suffix, preservedBackup)) {
         LOG_ERR("PERSIST", "Failed to preserve unusable settings backup before save");
@@ -481,8 +472,8 @@ static bool writeDocToFileInternal(const char* path, const JsonDocument& doc,
     }
 
     if (tempState == SettingsFileState::Malformed || tempState == SettingsFileState::Incompatible) {
-      const char* suffix = tempState == SettingsFileState::Malformed ? ".corrupt-before-save-"
-                                                                     : ".unrecognized-before-save-";
+      const char* suffix =
+          tempState == SettingsFileState::Malformed ? ".corrupt-before-save-" : ".unrecognized-before-save-";
       std::string preservedTemp;
       if (!moveToUniqueSibling(tmpPath.c_str(), suffix, preservedTemp)) {
         LOG_ERR("PERSIST", "Failed to preserve unusable temporary settings before save");
@@ -496,9 +487,8 @@ static bool writeDocToFileInternal(const char* path, const JsonDocument& doc,
     // semantically checked when loaded. The backup and temporary candidates
     // are not reread on ordinary saves; a recovery load or external writer
     // invalidates this cache and returns the next save to the checked path.
-    mainState = settingsValidationCacheState == SettingsValidationCacheState::Valid
-                    ? SettingsFileState::Valid
-                    : SettingsFileState::Missing;
+    mainState = settingsValidationCacheState == SettingsValidationCacheState::Valid ? SettingsFileState::Valid
+                                                                                    : SettingsFileState::Missing;
   }
 
   std::string preservedRecentTemp;
@@ -589,8 +579,8 @@ static bool writeDocToFileInternal(const char* path, const JsonDocument& doc,
       return false;
     }
   } else if (!temporaryFileMatches(tmpPath.c_str(), doc, expectedBytes, &profile)) {
-    LOG_ERR("PERSIST", "save_result=temporary_validation_failed path=%s bytes=%u",
-            path, static_cast<unsigned>(expectedBytes));
+    LOG_ERR("PERSIST", "save_result=temporary_validation_failed path=%s bytes=%u", path,
+            static_cast<unsigned>(expectedBytes));
     return false;
   }
   profile.validationUs = micros() - validationStartedUs;
@@ -627,8 +617,7 @@ static bool writeDocToFileInternal(const char* path, const JsonDocument& doc,
       const bool backupExists = Storage.exists(backupPath.c_str());
       profile.backupProbeUs += micros() - probeStartedUs;
       ++profile.backupProbeCount;
-      if (backupExists &&
-          !moveBackupToUniqueSibling(backupPath.c_str(), ".previous-", displacedBackup, profile)) {
+      if (backupExists && !moveBackupToUniqueSibling(backupPath.c_str(), ".previous-", displacedBackup, profile)) {
         LOG_ERR("PERSIST", "Failed to preserve existing backup %s", backupPath.c_str());
         return false;
       }
@@ -705,8 +694,8 @@ static bool writeDocToFileInternal(const char* path, const JsonDocument& doc,
     if (committedState != SettingsFileState::Valid) {
       LOG_ERR("PERSIST", "settings_save_phase=primary_validation_failed");
       std::string failedPrimary;
-      const char* suffix = committedState == SettingsFileState::Malformed ? ".failed-write-"
-                                                                           : ".failed-unrecognized-write-";
+      const char* suffix =
+          committedState == SettingsFileState::Malformed ? ".failed-write-" : ".failed-unrecognized-write-";
       if (!moveToUniqueSibling(path, suffix, failedPrimary)) {
         LOG_ERR("PERSIST", "Failed to preserve invalid committed settings file");
       }
@@ -768,10 +757,9 @@ static bool writeDocToFileInternal(const char* path, const JsonDocument& doc,
             "write_call_us=%lu sync_flush_us=%lu close_us=%lu",
             fileName, static_cast<unsigned>(expectedBytes),
             fastTrustedPrimaryWrite ? "validated_primary" : (fastSettingsWrite ? "validated_settings" : "checked"),
-            static_cast<unsigned long>(profile.encodeUs),
-            static_cast<unsigned long>(profile.probeUs), static_cast<unsigned long>(profile.openUs),
-            static_cast<unsigned long>(profile.fileWriteUs), static_cast<unsigned long>(profile.storageFlushUs),
-            static_cast<unsigned long>(profile.closeUs));
+            static_cast<unsigned long>(profile.encodeUs), static_cast<unsigned long>(profile.probeUs),
+            static_cast<unsigned long>(profile.openUs), static_cast<unsigned long>(profile.fileWriteUs),
+            static_cast<unsigned long>(profile.storageFlushUs), static_cast<unsigned long>(profile.closeUs));
     LOG_INF(recentPath ? "RBS" : "PERSIST",
             "save_profile_detail file=%.24s validation_us=%lu backup_us=%lu primary_rename_us=%lu "
             "temp_rename_us=%lu cleanup_us=%lu total_us=%lu",
@@ -780,18 +768,15 @@ static bool writeDocToFileInternal(const char* path, const JsonDocument& doc,
             static_cast<unsigned long>(profile.tempRenameUs), static_cast<unsigned long>(profile.cleanupUs),
             static_cast<unsigned long>(profile.totalUs));
     if (recentPath) {
-      LOG_INF("RBS", "save_backup file=%.24s probes=%u collisions=%u probe_us=%lu rename_us=%lu",
-              fileName, static_cast<unsigned>(profile.backupProbeCount),
-              static_cast<unsigned>(profile.backupCollisionCount),
-              static_cast<unsigned long>(profile.backupProbeUs),
-              static_cast<unsigned long>(profile.backupRenameUs));
+      LOG_INF("RBS", "save_backup file=%.24s probes=%u collisions=%u probe_us=%lu rename_us=%lu", fileName,
+              static_cast<unsigned>(profile.backupProbeCount), static_cast<unsigned>(profile.backupCollisionCount),
+              static_cast<unsigned long>(profile.backupProbeUs), static_cast<unsigned long>(profile.backupRenameUs));
     }
     LOG_INF(recentPath ? "RBS" : "PERSIST",
             "save_io file=%.24s write_calls=%u write_bytes=%u write_max=%u read_calls=%u read_bytes=%u read_max=%u",
-            fileName, static_cast<unsigned>(profile.fileWriteCalls),
-            static_cast<unsigned>(profile.fileWriteBytes), static_cast<unsigned>(profile.fileWriteMaxBytes),
-            static_cast<unsigned>(profile.fileReadCalls), static_cast<unsigned>(profile.fileReadBytes),
-            static_cast<unsigned>(profile.fileReadMaxBytes));
+            fileName, static_cast<unsigned>(profile.fileWriteCalls), static_cast<unsigned>(profile.fileWriteBytes),
+            static_cast<unsigned>(profile.fileWriteMaxBytes), static_cast<unsigned>(profile.fileReadCalls),
+            static_cast<unsigned>(profile.fileReadBytes), static_cast<unsigned>(profile.fileReadMaxBytes));
   }
   return true;
 }
@@ -821,9 +806,8 @@ bool PersistableStoreBase::writeSettingsDocToFile(const char* path, const JsonDo
 
 void PersistableStoreBase::observeSettingsLoad(const persistable::SettingsLoadReport& report,
                                                const bool loadSucceeded) {
-  if (loadSucceeded && report.selected == 0 &&
-      report.candidates[0] == persistable::SettingsCandidateResult::Valid && !report.hasReadError() &&
-      !report.hasIncompatibleCandidate()) {
+  if (loadSucceeded && report.selected == 0 && report.candidates[0] == persistable::SettingsCandidateResult::Valid &&
+      !report.hasReadError() && !report.hasIncompatibleCandidate()) {
     settingsValidationCacheState = SettingsValidationCacheState::Valid;
     return;
   }
@@ -833,8 +817,8 @@ void PersistableStoreBase::observeSettingsLoad(const persistable::SettingsLoadRe
                           report.candidates[0] == persistable::SettingsCandidateResult::Missing &&
                           report.candidates[1] == persistable::SettingsCandidateResult::Missing &&
                           report.candidates[2] == persistable::SettingsCandidateResult::Missing;
-  settingsValidationCacheState = !loadSucceeded && allMissing ? SettingsValidationCacheState::Missing
-                                                               : SettingsValidationCacheState::Unknown;
+  settingsValidationCacheState =
+      !loadSucceeded && allMissing ? SettingsValidationCacheState::Missing : SettingsValidationCacheState::Unknown;
 }
 
 void PersistableStoreBase::invalidateSettingsValidationCache() {
@@ -911,8 +895,8 @@ bool PersistableStoreBase::readDocFromFile(const char* path, JsonDocument& doc,
     if (!error) {
       parsed = true;
       valid = !settingsPath || isSemanticallyValidSettingsDocument(doc.as<JsonVariantConst>());
-      candidateResults[i] = valid ? persistable::SettingsCandidateResult::Valid
-                                   : persistable::SettingsCandidateResult::Incompatible;
+      candidateResults[i] =
+          valid ? persistable::SettingsCandidateResult::Valid : persistable::SettingsCandidateResult::Incompatible;
       if (settingsReport && settingsPath) settingsReport->candidates[i] = candidateResults[i];
       if (settingsPath) {
         LOG_INF("PERSIST", "settings_candidate=%s exists=1 read=1 parse=1 validation=%d", settingsCandidateName(i),
@@ -954,7 +938,7 @@ bool PersistableStoreBase::readDocFromFile(const char* path, JsonDocument& doc,
 }
 
 bool PersistableStoreBase::recoverMalformedSettings(const char* path, const JsonDocument& defaults,
-                                                   const persistable::SettingsLoadReport& report) {
+                                                    const persistable::SettingsLoadReport& report) {
   if (!isSettingsPath(path) || !report.confirmedCorruptionOnly()) return false;
 
   String markerContents;
@@ -983,8 +967,8 @@ bool PersistableStoreBase::recoverMalformedSettings(const char* path, const Json
     if (report.candidates[i] == persistable::SettingsCandidateResult::Missing) continue;
     bool quarantined = false;
     for (size_t suffix = 0; suffix < 1000; ++suffix) {
-      const std::string target = std::string(candidates[i].c_str()) + ".corrupt-" + settingsQuarantineSuffix(i) +
-                                 "-" + std::to_string(suffix);
+      const std::string target =
+          std::string(candidates[i].c_str()) + ".corrupt-" + settingsQuarantineSuffix(i) + "-" + std::to_string(suffix);
       if (Storage.exists(target.c_str())) continue;
       if (Storage.rename(candidates[i].c_str(), target.c_str())) {
         quarantined = true;
