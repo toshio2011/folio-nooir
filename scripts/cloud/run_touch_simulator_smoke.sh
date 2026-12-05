@@ -92,7 +92,10 @@ mkdir -p "$TOUR_DIR" "$FIXTURE_ROOT"
   >>"$TOUR_DIR/fixture.log" 2>&1
 write_settings "$FIXTURE_ROOT/books/.crosspoint"
 
-input_script="0:WAIT:Entering activity: RecentBooks;100:SHOT:$TOUR_DIR/home-touch.bmp;300:SWIPE:240,650,240,240,250;700:SHOT:$TOUR_DIR/home-page2-touch.bmp;1000:TAP:80,35;1100:WAIT:Entering activity: FolioLibrary;100:SHOT:$TOUR_DIR/library-touch.bmp;350:TAP:210,550,800;1200:SHOT:$TOUR_DIR/library-long-press.bmp;1450:BACK;1700:TAP:210,550;1800:WAIT:Entering activity: EpubReader;1200:SHOT:$TOUR_DIR/reader-page1-touch.bmp;1450:TAP:390,420;2600:SHOT:$TOUR_DIR/reader-page2-touch.bmp;2900:SWIPE:240,300,240,500,250;3100:WAIT:Entering activity: FrontlightPanel;200:SHOT:$TOUR_DIR/frontlight-panel-touch.bmp;400:BACK;650:SWIPE:240,520,240,300,250;850:SHOT:$TOUR_DIR/reader-menu-touch.bmp;1050:SWIPE:240,670,240,340,250;1400:SHOT:$TOUR_DIR/reader-menu-scroll-touch.bmp;1550:TAP:240,485;1750:SHOT:$TOUR_DIR/reader-menu-display-touch.bmp;1950:TAP:430,635;2150:SHOT:$TOUR_DIR/reader-menu-dark-touch.bmp;2450:QUIT"
+# The Library's first list row starts at logical y≈305 on the 480x800
+# touch profiles; keep the tap on the EPUB row rather than the later Bookish
+# fixtures so the Reader portion exercises the intended EPUB drawer.
+input_script="0:WAIT:Entering activity: RecentBooks;100:SHOT:$TOUR_DIR/home-touch.bmp;300:SWIPE:240,650,240,240,250;700:SHOT:$TOUR_DIR/home-page2-touch.bmp;1000:TAP:80,35;1100:WAIT:Entering activity: FolioLibrary;100:SHOT:$TOUR_DIR/library-touch.bmp;350:TAP:210,325,800;1200:SHOT:$TOUR_DIR/library-long-press.bmp;1450:BACK;1700:TAP:210,325;1800:WAIT:Entering activity: EpubReader;1200:SHOT:$TOUR_DIR/reader-page1-touch.bmp;1450:TAP:390,420;2600:SHOT:$TOUR_DIR/reader-page2-touch.bmp;2900:SWIPE:240,300,240,500,250;3100:WAIT:Entering activity: FrontlightPanel;200:SHOT:$TOUR_DIR/frontlight-panel-touch.bmp;400:BACK;650:SWIPE:240,520,240,300,250;850:SHOT:$TOUR_DIR/reader-menu-touch.bmp;1050:SWIPE:240,670,240,340,250;1400:SHOT:$TOUR_DIR/reader-menu-scroll-touch.bmp;1550:TAP:240,485;1750:SHOT:$TOUR_DIR/reader-menu-display-touch.bmp;1950:TAP:430,635;2150:SHOT:$TOUR_DIR/reader-menu-dark-touch.bmp;2450:QUIT"
 run_simulator_script "$FIXTURE_ROOT/books" "$input_script" "$TOUR_DIR/simulator.log"
 
 for bmp in "$TOUR_DIR"/*.bmp; do
