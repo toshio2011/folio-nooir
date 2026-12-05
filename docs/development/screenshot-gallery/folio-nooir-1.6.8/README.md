@@ -1,6 +1,6 @@
 # Folio Nooir 1.6.8 simulator gallery
 
-These are unaltered screenshots from the native SDL2 application simulator at source revision [`a0778d0b4071a4a17acd6db321f188fcd1104a3c`](https://github.com/toshio2011/folio-nooir/commit/89c76b514d16ab9289eab1d88bb0bf3e8bdc21ba). They were captured by successful GitHub Actions run [47502417913](https://github.com/toshio2011/folio-nooir/actions/runs/47502417913), artifact [15925507041](https://github.com/toshio2011/folio-nooir/actions/runs/47502417913#artifacts), on 2026-12-05.
+These are unaltered screenshots from the native SDL2 application simulator at source revision [`a0778d0b4071a4a17acd6db321f188fcd1104a3c`](https://github.com/toshio2011/folio-nooir/commit/a0778d0b4071a4a17acd6db321f188fcd1104a3c). They were captured by successful GitHub Actions run [47502417913](https://github.com/toshio2011/folio-nooir/actions/runs/47502417913), artifact [15925507041](https://github.com/toshio2011/folio-nooir/actions/runs/47502417913#artifacts), on 2026-12-05.
 
 The simulator used the native SDL2 host HAL (not ESP32 firmware emulation), PlatformIO Core 6.1.19, the CrossPoint simulator dependency at `2b5806df5fbf07389c182540faa7efcf0b2c5b44`, and the C3 FreeInk SDK at `958720659ea289ae325e83db20049d0ea844800d`. Synthetic EPUB, TXT, CBZ, XTC and XTCH files were generated into disposable virtual SD cards. Only screenshot PNGs are stored here; run logs, OCR output and virtual SD data were excluded.
 
