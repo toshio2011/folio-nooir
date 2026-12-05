@@ -95,10 +95,10 @@ def build_endurance_steps(family: str) -> list[str]:
         # waiting for a second load event that will never occur.
         f"expect-log:Loaded scalable family={family}",
         "wait-log:Page render", "heap:first-reader-enter",
-        # The first page can come from a partial cache while EPUB pagination
-        # continues asynchronously. Wait for the Section's existing completion
-        # diagnostic before injecting the measured turn.
-        "wait-log:section_build_complete",
+        # Section pagination is demand-driven: a partial first page may not
+        # finalize until navigation requests pages beyond its watermark. Do not
+        # wait for section_build_complete here; require a fresh completed render
+        # after the first turn before starting the repeated endurance loop.
         "press:down", "wait-log:Page render",
         "heap:first-reader-turn",
         "repeat:32",
@@ -144,6 +144,8 @@ def main() -> int:
     for path in (qemu, build / "firmware.bin", build / "firmware.elf", font):
         if not path.is_file():
             parser.error(f"missing required input: {path}")
+    firmware_bin_sha256 = sha256(build / "firmware.bin")
+    firmware_elf_sha256 = sha256(build / "firmware.elf")
     if args.book is not None and not args.book.is_file():
         parser.error(f"missing required input: {args.book}")
     if not re.fullmatch(r"[0-9a-f]{40}", args.source_commit):
@@ -255,6 +257,10 @@ def main() -> int:
         raise RuntimeError("QEMU PSRAM heap snapshots missing")
     if "Guru Meditation" in log or "abort()" in log:
         raise RuntimeError("guest reported a crash")
+    if sha256(build / "firmware.bin") != firmware_bin_sha256:
+        raise RuntimeError("QEMU changed the firmware BIN during endurance validation")
+    if sha256(build / "firmware.elf") != firmware_elf_sha256:
+        raise RuntimeError("QEMU changed the firmware ELF during endurance validation")
 
     report = {
         "created_utc": datetime.now(timezone.utc).isoformat(),
@@ -267,9 +273,9 @@ def main() -> int:
         "font_format": "TTF" if font.suffix.lower() == ".ttf" else "CFF/OTF",
         "book_sha256": sha256(book),
         "firmware_bin_bytes": (build / "firmware.bin").stat().st_size,
-        "firmware_bin_sha256": sha256(build / "firmware.bin"),
+        "firmware_bin_sha256": firmware_bin_sha256,
         "firmware_elf_bytes": (build / "firmware.elf").stat().st_size,
-        "firmware_elf_sha256": sha256(build / "firmware.elf"),
+        "firmware_elf_sha256": firmware_elf_sha256,
         "qemu_version": qemu_version.strip(),
         "qemu_runner_sha256": runner_hash,
         "runner_sha256": sha256(Path(__file__).resolve()),

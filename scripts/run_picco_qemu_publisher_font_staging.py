@@ -153,6 +153,8 @@ def main() -> int:
     for path in (qemu, build / "firmware.bin", build / "firmware.elf", font):
         if not path.is_file():
             parser.error(f"missing required input: {path}")
+    firmware_bin_sha256 = sha256(build / "firmware.bin")
+    firmware_elf_sha256 = sha256(build / "firmware.elf")
     if not re.fullmatch(r"[0-9a-f]{40}", args.source_commit):
         parser.error("source commit must be a full lowercase Git SHA")
     if out.exists():
@@ -356,6 +358,10 @@ def main() -> int:
         raise RuntimeError(f"expected two Reader entry/exit cycles, got {reader_entries}/{reader_exits}")
     if len(psram) < 4:
         raise RuntimeError(f"expected at least four combined PSRAM heap snapshots, found {len(psram)}")
+    if sha256(build / "firmware.bin") != firmware_bin_sha256:
+        raise RuntimeError("QEMU changed the firmware BIN during publisher-font validation")
+    if sha256(build / "firmware.elf") != firmware_elf_sha256:
+        raise RuntimeError("QEMU changed the firmware ELF during publisher-font validation")
     capture_hashes = {path.name: sha256(path) for path in screenshots}
     if len(set(capture_hashes.values())) != 2:
         raise RuntimeError("the two publisher-font page captures are identical")
@@ -363,8 +369,8 @@ def main() -> int:
         "source_commit": args.source_commit,
         "qemu_version": qemu_version.strip(),
         "qemu_sha256": sha256(qemu),
-        "firmware_bin_sha256": sha256(build / "firmware.bin"),
-        "firmware_elf_sha256": sha256(build / "firmware.elf"),
+        "firmware_bin_sha256": firmware_bin_sha256,
+        "firmware_elf_sha256": firmware_elf_sha256,
         "fixture_font_sha256": sha256(font),
         "fixture_epub_sha256": sha256(fixture),
         "family": args.family,

@@ -2,9 +2,9 @@
 
 ## Scope and result
 
-The latest fresh generic scan, run `47233964119` at source `db66287840aeceec955742d924ec4025e97b09af`, reports 705 cppcheck diagnostic events: 1 high, 3 medium, and 701 low. The total and high/medium findings match the prior scans. No cppcheck finding is on a Picco-owned added logic line. The scan remains strict and fails on low, medium, and high findings.
+The latest fresh generic scan, run `47513800385` at source `10d77e28635cb990bdf02e2e95630bcf68390e53`, reports 728 cppcheck diagnostic events: 1 high, 3 medium, and 724 low. The high/medium findings are the same inherited source locations; no finding is on a Picco-owned logic line. The scan remains strict and fails on low, medium, and high findings.
 
-The clang-format-21 check formats the complete C++ tree before checking the diff. The latest run `47233964119` still fails on broad shared-tree differences; the earlier quantified scan `47222436927` produced diffs in 330 files across 1,823 hunks. These are existing shared-branch differences, not a reason to reformat hundreds of unrelated files in the Picco continuation. The two formatting differences introduced by the Picco changes (`HalFrontlight.cpp` log call and the frontlight setting initializer in `SettingsList.h`) were adjusted; the current changed lines in those blocks no longer produce formatter changes. The remaining full-tree check failure needs shared-source owner coordination.
+The clang-format-21 check formats the complete C++ tree before checking the diff. Run `47513800385` still fails on broad shared-tree differences; the earlier quantified scan `47222436927` produced diffs in 330 files across 1,823 hunks. These are existing shared-branch differences, not a reason to reformat hundreds of unrelated files in the Picco continuation. The current `test/settings_persistence/stubs/HalStorage.h` formatter delta is fixed in the pending local patch; unrelated full-tree differences remain for shared-source owner coordination.
 
 ## Classification
 
@@ -12,7 +12,7 @@ The clang-format-21 check formats the complete C++ tree before checking the diff
 | --- | --- | --- |
 | Picco-specific | 0 cppcheck findings on Picco-owned changed logic | No Picco-owned high/medium issue was identified. The Picco artifact path and copy guard are covered by focused Python tests. |
 | Newly introduced shared-code | 0 findings on the current Picco delta | Previous changed-line comparison also found no cppcheck diagnostics on the application changes that entered the Picco branch. |
-| Pre-existing shared-code | 3 medium diagnostics; 701 low diagnostic events | See actionable items and repeated low-level families below. These are inherited application/renderer findings, not Picco hardware-adapter defects. |
+| Pre-existing shared-code | 3 medium diagnostics; 724 low diagnostic events | See actionable items and repeated low-level families below. These are inherited application/renderer findings, not Picco hardware-adapter defects. |
 | Confirmed false positive | 1 high diagnostic | `SleepActivity.cpp:387 [objectIndex]` is a cppcheck model false positive for PNGdec's palette pointer; bounds are within the 1,024-byte palette/alpha buffer. Details below. |
 
 ### High: palette indexing false positive
@@ -22,11 +22,11 @@ The clang-format-21 check formats the complete C++ tree before checking the diff
 ### Medium: owner review
 
 - `src/activities/ActivityManager.cpp:272` and `:299` (`identicalInnerCondition`): duplicate nested notification guards occur in two related branches. Review whether the outer and inner conditions intentionally describe different notification sources for BLE-enabled builds. If so, clarify the predicates; if not, simplify the logic with BLE-on/off regression coverage. These lines are unchanged shared source.
-- `src/activities/settings/SettingsActivity.cpp:156` (`identicalConditionAfterEarlyExit`): the `section == selectedSectionIndex` check is reached after the same condition has already returned. Review the intended expanded-section row accounting and replace it with the relevant loaded/selected section comparison if appropriate. Add a focused settings-row test before changing behavior. This is unchanged shared source.
+- `src/activities/settings/SettingsActivity.cpp:155` (`identicalConditionAfterEarlyExit`): the `section == selectedSectionIndex` check is reached after the same condition has already returned. Review the intended expanded-section row accounting and replace it with the relevant loaded/selected section comparison if appropriate. Add a focused settings-row test before changing behavior. This is unchanged shared source.
 
 ### Low: repeated shared families
 
-The 701 events collapse to about 110 unique `(file, line, diagnostic)` locations; templates cause repeated reports. Most are renderer style/performance suggestions: `arithOperationsOnVoidPointer` (375 events at five locations in `BitmapHelpers.h`), `useStlAlgorithm` (177), and `passedByValue` (74). The rest include unused variables, always-true configuration-dependent conditions, scope/const suggestions, and shadowing. The S3/shared application owner can prioritize these by actual runtime and API impact; do not apply blanket suppressions or style-only rewrites to the Picco branch.
+The earlier 701 events collapsed to about 110 unique `(file, line, diagnostic)` locations; templates cause repeated reports. The current scan reports 724 low events. Most are renderer style/performance suggestions: `arithOperationsOnVoidPointer`, `useStlAlgorithm`, and `passedByValue`. The rest include unused variables, always-true configuration-dependent conditions, scope/const suggestions, and shadowing. The S3/shared application owner can prioritize these by actual runtime and API impact; do not apply blanket suppressions or style-only rewrites to the Picco branch.
 
 ## Reproduction and workflow notes
 

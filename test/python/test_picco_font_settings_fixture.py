@@ -90,15 +90,13 @@ class PiccoFontSettingsFixtureTest(unittest.TestCase):
                 self.assertGreaterEqual(chapter.count(b"<p>"), 1200)
                 self.assertGreaterEqual(path.stat().st_size, 500_000)
 
-    def test_endurance_waits_for_section_and_fresh_render_signals(self) -> None:
+    def test_endurance_advances_partial_pages_before_long_session(self) -> None:
         steps = build_endurance_steps("DejaVuSans")
         first_render = steps.index("wait-log:Page render")
-        section_ready = steps.index("wait-log:section_build_complete")
         first_turn = steps.index("press:down")
         self.assertLess(first_render, first_turn)
-        self.assertLess(first_render, section_ready)
-        self.assertLess(section_ready, first_turn)
         self.assertEqual(steps[first_turn + 1], "wait-log:Page render")
+        self.assertNotIn("wait-log:section_build_complete", steps)
         repeat = steps.index("repeat:32")
         repeat_page_turn = steps.index("press:down", repeat)
         repeat_page_render = steps.index("wait-log:Page render", repeat_page_turn)

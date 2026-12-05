@@ -2,9 +2,9 @@
 
 #include <Arduino.h>
 
+#include <algorithm>
 #include <cstdint>
 #include <cstring>
-#include <algorithm>
 #include <stdexcept>
 #include <string>
 #include <unordered_map>
@@ -28,9 +28,7 @@ class HalFile {
     offset_ = 0;
     writeLimit_ = writeLimit;
   }
-  uint64_t fileSize64() const {
-    return writeData_ ? writeData_->size() : (data_ ? data_->size() : 0);
-  }
+  uint64_t fileSize64() const { return writeData_ ? writeData_->size() : (data_ ? data_->size() : 0); }
   int read(void* destination, size_t requested) {
     const std::string* source = writeData_ ? writeData_ : data_;
     if (!source || destination == nullptr || offset_ >= source->size()) return 0;
@@ -76,8 +74,7 @@ class HalFile {
     entry.bind(&found->second, separator == std::string::npos ? path : path.substr(separator + 1));
     return entry;
   }
-  void bindDirectory(const std::unordered_map<std::string, std::string>* files,
-                     std::vector<std::string> entries) {
+  void bindDirectory(const std::unordered_map<std::string, std::string>* files, std::vector<std::string> entries) {
     close();
     directoryFiles_ = files;
     directoryEntries_ = std::move(entries);
