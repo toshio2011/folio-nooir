@@ -6,6 +6,7 @@ on:
       - codex/folio-nooir-1.6.8-development
       - codex/folio-nooir-1.6.8-cloud-continuation-2026-12-02
       - codex/nooir-1.6.8-unified-integration
+      - codex/nooir-reader-settings-compat-2026-12-05
     paths:
       # Changes to the actual firmware QEMU boot runner must revalidate the
       # firmware profile; simulator-only helpers stay in the SDL2 workflow.
