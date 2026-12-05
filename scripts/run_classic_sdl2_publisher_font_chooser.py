@@ -103,12 +103,13 @@ def main() -> int:
     after = screenshots / "reader-after-selection.bmp"
     first_log = run(
         simulator, card, output, "chooser-selection",
-        # Let the initial EPUB layout finish, open Reader Menu, then move from
-        # Select Chapter through Reader Options to the shared font action.
-        # Choose the first publisher family and exit Reader to exercise cleanup.
-        "5000:LEFT;6200:ENTER;15500:DOWN;20000:DOWN;21500:DOWN;23000:ENTER;"
-        "25000:DOWN;27000:ENTER;33000:BACK;36000:QUIT",
-        {10000: before, 24000: options, 31000: after}, 40,
+        # Match the accepted Classic settings runner timing: the first Down
+        # opens Reader Menu after initial layout, and the next Down selects
+        # Reader Font Family. Confirm, choose the first publisher family, then
+        # exit Reader to exercise staged-resource cleanup.
+        "5000:LEFT;6200:ENTER;11000:DOWN;13500:DOWN;14100:ENTER;"
+        "17000:DOWN;18000:ENTER;26000:BACK;30000:QUIT",
+        {10000: before, 15800: options, 24000: after}, 34,
     )
     if "Entering activity: EpubPublisherFontChooser" not in first_log:
         raise RuntimeError("Classic Reader did not reach the shared publisher-font chooser")
