@@ -1543,7 +1543,7 @@ void EpubReaderActivity::openReaderMenu() {
       publisherFontCatalog = makeUniqueNoThrow<epub_publisher_font_catalog::Catalog>();
     }
     if (publisherFontCatalog && !publisherFontCatalogDiscovered) {
-      epub_publisher_font_catalog::EpubPublicationFontAdapter publicationFonts(epub);
+      epub_publisher_font_catalog::EpubPublicationFontAdapter publicationFonts(*epub);
       publicationFonts.discover(*publisherFontCatalog);
       publisherFontCatalogDiscovered = true;
     }
