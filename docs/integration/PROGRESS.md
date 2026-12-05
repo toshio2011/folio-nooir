@@ -9,7 +9,7 @@ Feature scope: frozen to the approved 1.6.8 roadmap. No stable merge or release 
 
 ## Current milestone
 
-The four-profile unified compile milestone is achieved at `a0778d0`: host regression passed 999/999; Original X4 C3 production and QEMU-visible builds plus QEMU boot passed; X4 Pro, X4 Classic and Picco profile builds passed in [47502417907](https://github.com/toshio2011/folio-nooir/actions/runs/47502417907). Exact-source SDL2 X3/X4 passed in [47502417913](https://github.com/toshio2011/folio-nooir/actions/runs/47502417913). The candidate remains a development build; runtime performance baselines, physical acceptance and the remaining frozen roadmap gates are open.
+Settings compatibility is being forward-ported on current integration source as commit `90f28064c7a0f51eb86adfa176f16c9d575f50af` on `codex/nooir-reader-settings-a077-2026-12-05`, parent report head `6a599ddcb66c97068862bd362c405670a5d0ff7c`. The separate candidate `d968eb0` passed host 1,005/1,005 and Original X4 C3 production/QEMU validation; it is based on older `89c76b5`. Exact forward-port cloud validation [47507275983](https://github.com/toshio2011/folio-nooir/actions/runs/47507275983) has passed host 1,005/1,005; C3, Pro, Classic and Picco builds are running. SDL2 [47507275987](https://github.com/toshio2011/folio-nooir/actions/runs/47507275987) is running. Migration behavior covers absent-field inheritance, explicit defaults, family ID 0, unknown compatible fields, C3/S3/Picco fixtures, repeated reload, bounded profiles, failed atomic writes and backup recovery. Exact forward-port device results and S3/Picco review remain pending; no physical acceptance is claimed.
 
 ## Source and SDK audit
 
