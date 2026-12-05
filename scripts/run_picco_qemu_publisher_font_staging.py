@@ -178,11 +178,17 @@ def main() -> int:
         f"wait-log:Loaded publisher family={selected_id}",
         "timeout:60",
         "wait-log:Page render",
+        # Let the first grayscale waveform settle before taking the capture.
+        # eink-qemu can still expose a transient panel frame after the render
+        # log appears, so the screenshot must follow a short settling interval.
+        "wait:2",
         "shot:publisher-font-page-1",
         "heap:publisher-font-page-1",
         "press:down",
         "timeout:60",
         "wait-log:Page render",
+        "wait-log:reader_quiescent reason=render_complete",
+        "wait:1",
         "shot:publisher-font-page-2",
         "heap:publisher-font-page-2",
         "swipe:240,760,240,360:500",
