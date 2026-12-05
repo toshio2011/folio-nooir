@@ -13,7 +13,9 @@ add_executable(reader_personalization_store_test
 target_include_directories(reader_personalization_store_test BEFORE PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/stubs
   ${REPO_ROOT}/test/settings_persistence/stubs
-  ${ARDUINOJSON_INCLUDE_DIR}
+  # CI installs the pinned ArduinoJson 7.4.2 dependency from platformio.ini
+  # before CMake runs; reuse that copy for host persistence tests.
+  ${REPO_ROOT}/.pio/libdeps/default/ArduinoJson/src
   ${REPO_ROOT}/lib/Epub
   ${REPO_ROOT}/lib/Serialization
   ${REPO_ROOT}
