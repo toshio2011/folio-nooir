@@ -1,0 +1,176 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
+PROFILE="${1:-}"
+ORIENTATION="${2:-}"
+FONT_SIZE="${3:-}"
+UI_SCALE="${4:-100}"
+READER_DARK="${5:-0}"
+OUTPUT_DIR="${6:-}"
+case "$PROFILE" in
+  simulator_x4|simulator_x3) ;;
+  *) echo "usage: run_reader_drawer_orientation_smoke.sh simulator_x4|simulator_x3 ORIENTATION FONT_SIZE UI_SCALE READER_DARK OUTPUT_DIR" >&2; exit 2 ;;
+esac
+if [[ ! "$ORIENTATION" =~ ^[0-3]$ || ! "$FONT_SIZE" =~ ^[0-3]$ ||
+      ! "$UI_SCALE" =~ ^(80|90|100|110|120)$ || ! "$READER_DARK" =~ ^[01]$ || -z "$OUTPUT_DIR" ]]; then
+  echo "Invalid reader drawer orientation, font size, UI scale, theme, or output directory." >&2
+  exit 2
+fi
+for tool in xdotool xwd convert identify tesseract; do
+  command -v "$tool" >/dev/null 2>&1 || { echo "Missing simulator smoke tool: $tool" >&2; exit 2; }
+done
+
+PROGRAM="${NOOIR_SIMULATOR_PROGRAM:-$ROOT/.pio/build/$PROFILE/program}"
+WINDOW_TITLE="Simulator - XTEINK X4"
+if [[ "$PROFILE" == simulator_x3 ]]; then WINDOW_TITLE="Simulator - XTEINK X3"; fi
+[[ -x "$PROGRAM" ]] || { echo "Simulator binary not found: $PROGRAM" >&2; exit 2; }
+mkdir -p "$OUTPUT_DIR"
+if [[ -n "$(find "$OUTPUT_DIR" -mindepth 1 -maxdepth 1 -print -quit)" ]]; then
+  echo "Refusing to overwrite simulator output: $OUTPUT_DIR" >&2
+  exit 2
+fi
+
+SD_ROOT="$OUTPUT_DIR/virtual-sd"
+mkdir -p "$SD_ROOT/books/.crosspoint"
+"${PYTHON:-python}" "$ROOT/scripts/cloud/create_simulator_fixtures.py" "$SD_ROOT" \
+  >"$OUTPUT_DIR/fixture.log" 2>&1
+printf '{"fontFamily":0,"fontSize":%s,"uiScalePercent":%s,"sleepScreen":0,"sleepTimeoutMinutes":10,"orientation":%s,"fadingFix":0,"sideButtonLayout":0,"longPressMenuFunction":5,"uiTheme":4,"recentBookLayout":4,"finishedBookLayout":4,"spineDecorationStyle":3,"readerDarkMode":%s,"readerStatusBarTop":0,"readerStatusBarBottom":1}\n' \
+  "$FONT_SIZE" "$UI_SCALE" "$ORIENTATION" "$READER_DARK" \
+  > "$SD_ROOT/books/.crosspoint/settings.json"
+
+CROSSPOINT_SIM_SD="$SD_ROOT/books" "$PROGRAM" >"$OUTPUT_DIR/simulator.log" 2>&1 &
+SIM_PID=$!
+cleanup() {
+  if kill -0 "$SIM_PID" 2>/dev/null; then
+    kill -TERM "$SIM_PID" 2>/dev/null || true
+    wait "$SIM_PID" 2>/dev/null || true
+  fi
+}
+trap cleanup EXIT INT TERM
+
+WINDOW=""
+for attempt in $(seq 1 100); do
+  if ! kill -0 "$SIM_PID" 2>/dev/null; then
+    cat "$OUTPUT_DIR/simulator.log" >&2
+    exit 1
+  fi
+  WINDOW_LIST="$(xdotool search --onlyvisible --pid "$SIM_PID" 2>/dev/null || true)"
+  if [[ -z "$WINDOW_LIST" ]]; then
+    WINDOW_LIST="$(xdotool search --onlyvisible --name "^${WINDOW_TITLE}$" 2>/dev/null || true)"
+  fi
+  if [[ -n "$WINDOW_LIST" ]]; then WINDOW="${WINDOW_LIST%%$'\n'*}"; break; fi
+  sleep 0.25
+done
+[[ -n "$WINDOW" ]] || { echo "Timed out waiting for $WINDOW_TITLE" >&2; exit 1; }
+xdotool windowfocus --sync "$WINDOW"
+sleep 1
+
+capture() {
+  local name="$1"
+  xwd -silent -id "$WINDOW" -out "$OUTPUT_DIR/$name.xwd"
+  convert "$OUTPUT_DIR/$name.xwd" "$OUTPUT_DIR/$name.png"
+  rm "$OUTPUT_DIR/$name.xwd"
+}
+press() { xdotool key --clearmodifiers --delay 8 "$1"; sleep 0.35; }
+
+# Open the same synthetic EPUB used by the complete native simulator tour.
+press Left
+capture library
+selected="$("${PYTHON:-python}" "$ROOT/scripts/cloud/detect_simulator_library_selection.py" "$OUTPUT_DIR/library.png")"
+for _ in 1 2 3 4 5; do
+  [[ "$selected" == 1 ]] && break
+  press Down
+  capture library
+  selected="$("${PYTHON:-python}" "$ROOT/scripts/cloud/detect_simulator_library_selection.py" "$OUTPUT_DIR/library.png")"
+done
+[[ "$selected" == 1 ]] || { echo "Could not select the synthetic EPUB fixture." >&2; exit 1; }
+press Return
+sleep 1.4
+xdotool keydown --clearmodifiers Return
+sleep 0.8
+xdotool keyup Return
+sleep 0.45
+press Down
+capture reader-drawer-raw
+
+# Orient a review copy upright from the captured device frame. Try each rotation
+# and keep the one where the actual title and selected setting are readable.
+normalized=""
+rotation=""
+for degrees in 0 90 180 270; do
+  candidate="$OUTPUT_DIR/reader-drawer-${degrees}.png"
+  convert "$OUTPUT_DIR/reader-drawer-raw.png" -rotate "$degrees" "$candidate"
+  tesseract "$candidate" "$OUTPUT_DIR/reader-drawer-${degrees}" --psm 6 2>/dev/null
+  text="$(tr -cd '[:alnum:]' < "$OUTPUT_DIR/reader-drawer-${degrees}.txt" | tr '[:lower:]' '[:upper:]')"
+  if [[ "$text" == *"READEROPTIONS"* && "$text" == *"FONTSIZE"* ]]; then
+    normalized="$candidate"
+    rotation="$degrees"
+    break
+  fi
+done
+if [[ -z "$normalized" ]]; then
+  echo "Reader drawer title or Font Size row was unreadable in orientation $ORIENTATION." >&2
+  cat "$OUTPUT_DIR/reader-drawer-0.txt" >&2 || true
+  tail -n 80 "$OUTPUT_DIR/simulator.log" >&2
+  exit 1
+fi
+cp "$normalized" "$OUTPUT_DIR/reader-drawer-upright.png"
+for degrees in 0 90 180 270; do
+  if [[ "$degrees" != "$rotation" ]]; then
+    rm -f "$OUTPUT_DIR/reader-drawer-${degrees}.png" "$OUTPUT_DIR/reader-drawer-${degrees}.txt"
+  fi
+done
+identify "$OUTPUT_DIR/reader-drawer-raw.png" "$OUTPUT_DIR/reader-drawer-upright.png" \
+  > "$OUTPUT_DIR/screenshot-dimensions.txt"
+
+width="$(identify -format '%w' "$OUTPUT_DIR/reader-drawer-upright.png")"
+height="$(identify -format '%h' "$OUTPUT_DIR/reader-drawer-upright.png")"
+sample_x="$((width / 2))"
+dark_scan=0
+expected_row=black
+if [[ "$READER_DARK" == 1 ]]; then dark_scan=1; expected_row=white; fi
+selected_y="$(convert "$OUTPUT_DIR/reader-drawer-upright.png" -colorspace Gray \
+  -crop "1x${height}+${sample_x}+0" -depth 8 txt:- | awk -v dark="$dark_scan" -v height="$height" '
+    NR == 1 { next }
+    {
+      split($1, point, ",")
+      y = point[2] + 0
+      if (y > height * 7 / 8) next
+      pixel = $0
+      sub(/^.*gray\(/, "", pixel)
+      sub(/\).*$/, "", pixel)
+      value = (pixel + 0) / 255
+      selected = dark ? value > 0.88 : value < 0.12
+      if (selected) { if (run == 0) start = y; run++ }
+      else { if (run > best) { best = run; best_start = start }; run = 0 }
+    }
+    END { if (run > best) { best = run; best_start = start }; if (best < 8) exit 1; printf "%d", best_start + int(best / 2) }')" || {
+  echo "Reader drawer selection contrast was not visible after orientation $ORIENTATION normalization." >&2
+  exit 1
+}
+selected_sample="$(convert "$OUTPUT_DIR/reader-drawer-upright.png" -crop "1x1+${sample_x}+${selected_y}" -format '%[fx:mean]' info:)"
+if [[ "$READER_DARK" == 1 ]]; then
+  awk -v sample="$selected_sample" 'BEGIN { exit !(sample > 0.88) }' || { echo "Dark drawer selected row has incorrect contrast." >&2; exit 1; }
+else
+  awk -v sample="$selected_sample" 'BEGIN { exit !(sample < 0.12) }' || { echo "Light drawer selected row has incorrect contrast." >&2; exit 1; }
+fi
+
+cat > "$OUTPUT_DIR/report.txt" <<EOF
+profile=$PROFILE
+reader_orientation=$ORIENTATION
+reader_font_size_enum=$FONT_SIZE
+ui_scale_percent=$UI_SCALE
+reader_dark_mode=$READER_DARK
+raw_screenshot=reader-drawer-raw.png
+review_screenshot=reader-drawer-upright.png
+upright_rotation_degrees=$rotation
+logical_screenshot=${width}x${height}
+selected_row_center_y=$selected_y
+selected_row_polarity=$expected_row
+assertions=title_and_font_size_ocr,selected_row_contrast
+physical_acceptance=not performed
+EOF
+(cd "$OUTPUT_DIR" && find . -maxdepth 1 -type f -name '*.png' -print0 | sort -z | xargs -0 sha256sum > screenshots.sha256 && sha256sum --check screenshots.sha256 >/dev/null)
+cleanup
+trap - EXIT INT TERM

@@ -9,6 +9,12 @@
 #ifndef NOOIR_SIM_FRONTLIGHT
 #define NOOIR_SIM_FRONTLIGHT 1
 #endif
+// The simulator HAL exposes the BoardConfig frontlight capability but its
+// HalFrontlight.h does not derive this application gate. Keep the test UI
+// capability aligned with the two simulator profiles that implement it.
+#ifndef NOOIR_FRONTLIGHT_UI_ENABLED
+#define NOOIR_FRONTLIGHT_UI_ENABLED 1
+#endif
 #endif
 
 // The simulator's ESP system header uses <cstdint> and is not on every
