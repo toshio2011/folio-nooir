@@ -138,9 +138,11 @@ def check_fixture(name: str, filename: str, activity: str, output: Path, program
     else:
         render_ready = {
             "epub": "Page render",
-            "txt": "Stored BW buffer in",
+            "txt": "Restored and freed BW buffer chunks",
             "xtc": "Rendered page",
-            "xtch": "Rendered page",
+            # XTCH's SDL2 path restores its temporary BW frame but does not
+            # emit the later XTR completion line observed for 1-bit XTC.
+            "xtch": "Restored and freed BW buffer chunks",
             "cbz": "page_ready page=",
         }[name]
         page_turn_ready = "page_ready page=2" if name == "cbz" else render_ready
