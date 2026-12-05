@@ -111,6 +111,34 @@ if [[ ! "$longpress_metric" =~ ^[0-9]+$ ]] || (( longpress_metric == 0 )); then
 fi
 printf 'PASS touch long-press opened Book Actions (%s changed pixels)\n' "$longpress_metric" >> "$ASSERTIONS"
 
+# Test the swipe-down shortcut separately so the touch Reader tour does not
+# depend on a simulator-specific physical Back key to close this panel.
+FRONTLIGHT_DIR="$OUTPUT_DIR/frontlight-shortcut"
+FRONTLIGHT_FIXTURE="$FRONTLIGHT_DIR/virtual-sd"
+mkdir -p "$FRONTLIGHT_DIR" "$FRONTLIGHT_FIXTURE"
+"${PYTHON:-python}" "$ROOT/scripts/cloud/create_simulator_fixtures.py" "$FRONTLIGHT_FIXTURE" \
+  >"$FRONTLIGHT_DIR/fixture.log" 2>&1
+write_settings "$FRONTLIGHT_FIXTURE/books/.crosspoint"
+frontlight_script="0:WAIT:Entering activity: RecentBooks;100:TAP:80,35;200:WAIT:Entering activity: FolioLibrary;100:TAP:210,325;1800:WAIT:Entering activity: EpubReader;100:SHOT:$FRONTLIGHT_DIR/reader-page.bmp;350:SWIPE:240,300,240,500,250;3100:WAIT:Entering activity: FrontlightPanel;200:SHOT:$FRONTLIGHT_DIR/frontlight-panel.bmp;400:QUIT"
+run_simulator_script "$FRONTLIGHT_FIXTURE/books" "$frontlight_script" "$FRONTLIGHT_DIR/simulator.log"
+for name in reader-page frontlight-panel; do
+  convert "$FRONTLIGHT_DIR/$name.bmp" "$FRONTLIGHT_DIR/$name.png"
+  identify "$FRONTLIGHT_DIR/$name.png" >> "$OUTPUT_DIR/screenshot-dimensions.txt"
+  tesseract "$FRONTLIGHT_DIR/$name.png" "$FRONTLIGHT_DIR/$name" --psm 6 2>/dev/null
+done
+if ! grep -Fq 'Entering activity: FrontlightPanel' "$FRONTLIGHT_DIR/simulator.log" ||
+   ! grep -Fqi 'Frontlight' "$FRONTLIGHT_DIR/frontlight-panel.txt"; then
+  echo "Swipe-down did not show the shared frontlight panel." >&2
+  exit 1
+fi
+frontlight_metric="$(compare -metric AE "$FRONTLIGHT_DIR/reader-page.png" "$FRONTLIGHT_DIR/frontlight-panel.png" null: 2>&1 || true)"
+frontlight_metric="${frontlight_metric%% *}"
+if [[ ! "$frontlight_metric" =~ ^[0-9]+$ ]] || (( frontlight_metric == 0 )); then
+  echo "Swipe-down did not change the Reader screen ($frontlight_metric pixels)." >&2
+  exit 1
+fi
+printf 'PASS touch swipe-down opened FrontlightPanel (%s changed pixels)\n' "$frontlight_metric" >> "$ASSERTIONS"
+
 # A fresh 20-book fixture exercises paginated shelf swipes, direct-touch
 # Reader entry, page taps, and the shared frontlight/menu gestures.
 TOUR_DIR="$OUTPUT_DIR/touch-tour"
@@ -124,7 +152,7 @@ write_settings "$FIXTURE_ROOT/books/.crosspoint"
 
 # The first Library list row starts at logical y≈305 on both touch profiles;
 # use a short tap so the tour checks direct entry into the synthetic EPUB.
-input_script="0:WAIT:Entering activity: RecentBooks;100:SHOT:$TOUR_DIR/home-touch.bmp;300:SWIPE:240,650,240,240,250;700:SHOT:$TOUR_DIR/home-page2-touch.bmp;1000:TAP:80,35;1100:WAIT:Entering activity: FolioLibrary;100:SHOT:$TOUR_DIR/library-touch.bmp;350:TAP:210,325;1800:WAIT:Entering activity: EpubReader;1200:SHOT:$TOUR_DIR/reader-page1-touch.bmp;1450:TAP:390,420;2600:SHOT:$TOUR_DIR/reader-page2-touch.bmp;2900:SWIPE:240,300,240,500,250;3100:WAIT:Entering activity: FrontlightPanel;200:SHOT:$TOUR_DIR/frontlight-panel-touch.bmp;400:BACK;650:SWIPE:240,520,240,300,250;1000:WAIT:Entering activity: EpubReaderMenu;100:SHOT:$TOUR_DIR/reader-main-menu-touch.bmp;250:DOWN;450:ENTER;600:WAIT:Exiting activity: EpubReaderMenu;200:SHOT:$TOUR_DIR/reader-menu-touch.bmp;450:SWIPE:240,670,240,340,250;700:SHOT:$TOUR_DIR/reader-menu-scroll-touch.bmp;900:TAP:240,475;1100:SHOT:$TOUR_DIR/reader-menu-display-touch.bmp;1300:TAP:430,620;1500:SHOT:$TOUR_DIR/reader-menu-dark-touch.bmp;2000:QUIT"
+input_script="0:WAIT:Entering activity: RecentBooks;100:SHOT:$TOUR_DIR/home-touch.bmp;300:SWIPE:240,650,240,240,250;700:SHOT:$TOUR_DIR/home-page2-touch.bmp;1000:TAP:80,35;1100:WAIT:Entering activity: FolioLibrary;100:SHOT:$TOUR_DIR/library-touch.bmp;350:TAP:210,325;1800:WAIT:Entering activity: EpubReader;1200:SHOT:$TOUR_DIR/reader-page1-touch.bmp;1450:TAP:390,420;2600:SHOT:$TOUR_DIR/reader-page2-touch.bmp;2900:SWIPE:240,520,240,300,250;3100:WAIT:Entering activity: EpubReaderMenu;100:SHOT:$TOUR_DIR/reader-main-menu-touch.bmp;250:DOWN;450:ENTER;600:WAIT:Exiting activity: EpubReaderMenu;200:SHOT:$TOUR_DIR/reader-menu-touch.bmp;450:SWIPE:240,670,240,340,250;700:SHOT:$TOUR_DIR/reader-menu-scroll-touch.bmp;900:TAP:240,475;1100:SHOT:$TOUR_DIR/reader-menu-display-touch.bmp;1300:TAP:430,620;1500:SHOT:$TOUR_DIR/reader-menu-dark-touch.bmp;2000:QUIT"
 run_simulator_script "$FIXTURE_ROOT/books" "$input_script" "$TOUR_DIR/simulator.log"
 
 for bmp in "$TOUR_DIR"/*.bmp; do
@@ -273,12 +301,7 @@ if ! grep -Fqi 'Reader Font' "$TOUR_DIR/reader-menu-touch.txt"; then
   echo "Touch UI screenshot set did not show the Reader Font row." >&2
   exit 1
 fi
-if ! grep -Fq 'Entering activity: FrontlightPanel' "$TOUR_DIR/simulator.log"; then
-  echo "Swipe-down did not open the shared frontlight panel." >&2
-  tail -n 80 "$TOUR_DIR/simulator.log" >&2
-  exit 1
-fi
-printf 'PASS X4 Pro/Picco touch navigation: shelf paging, Library tap/hold, Reader page tap, frontlight swipe, Reader menu swipe\n' \
+printf 'PASS X4 Pro/Picco touch navigation: shelf paging, Library tap, long-press, Reader page, frontlight swipe, Reader menu swipe\n' \
   >> "$ASSERTIONS"
 
 cat > "$OUTPUT_DIR/report.txt" <<EOF
