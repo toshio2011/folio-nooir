@@ -16,6 +16,9 @@ import shlex
 import subprocess
 import statistics
 import sys
+import zipfile
+
+from picco_font_settings_fixture import make_settings
 
 
 def sha256(path: Path) -> str:
@@ -43,34 +46,71 @@ def run(argv: list[str], out: Path, label: str) -> str:
     return result.stdout
 
 
+def write_reader_fixture(path: Path) -> None:
+    """Create a deterministic multipage EPUB when no prior QEMU fixture exists."""
+    container = """<?xml version="1.0" encoding="UTF-8"?>
+<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="EPUB/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>
+"""
+    package = """<?xml version="1.0" encoding="UTF-8"?>
+<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid" xml:lang="en">
+  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="bookid">urn:folio-nooir:picco-native-font-endurance</dc:identifier><dc:title>Picco Native Font Endurance</dc:title><dc:language>en</dc:language></metadata>
+  <manifest><item id="chapter" href="chapter.xhtml" media-type="application/xhtml+xml"/></manifest>
+  <spine><itemref idref="chapter"/></spine>
+</package>
+"""
+    body = "".join(
+        f"<p>Native font endurance page fixture {index}. This paragraph contains enough words to exercise glyph shaping, layout and repeated page rendering on the Picco reader. "
+        + ("0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz. " * 6)
+        + "</p>"
+        for index in range(1200)
+    )
+    chapter = (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        '<html xmlns="http://www.w3.org/1999/xhtml"><head><title>Native Font Endurance</title></head>'
+        f"<body><h1>Picco Native Font Endurance</h1>{body}</body></html>"
+    )
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr("mimetype", "application/epub+zip", compress_type=zipfile.ZIP_STORED)
+        archive.writestr("META-INF/container.xml", container)
+        archive.writestr("EPUB/content.opf", package)
+        archive.writestr("EPUB/chapter.xhtml", chapter)
+    with zipfile.ZipFile(path) as archive:
+        if archive.read("mimetype") != b"application/epub+zip" or len(archive.read("EPUB/chapter.xhtml")) < 500_000:
+            raise RuntimeError("generated native-font EPUB did not pass structural verification")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--qemu", type=Path, required=True)
     parser.add_argument("--build-dir", type=Path, required=True)
     parser.add_argument("--font", type=Path, required=True)
     parser.add_argument("--family", required=True)
-    parser.add_argument("--book", type=Path, required=True)
+    parser.add_argument("--book", type=Path)
     parser.add_argument("--source-commit", required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
 
-    qemu, build, font, book, out = (p.resolve() for p in (
-        args.qemu, args.build_dir, args.font, args.book, args.output))
-    for path in (qemu, build / "firmware.bin", build / "firmware.elf",
-                 font, book):
+    qemu, build, font, out = (p.resolve() for p in (
+        args.qemu, args.build_dir, args.font, args.output))
+    for path in (qemu, build / "firmware.bin", build / "firmware.elf", font):
         if not path.is_file():
             parser.error(f"missing required input: {path}")
+    if args.book is not None and not args.book.is_file():
+        parser.error(f"missing required input: {args.book}")
     if not re.fullmatch(r"[0-9a-f]{40}", args.source_commit):
         parser.error("source commit must be a full lowercase Git SHA")
     if out.exists():
         parser.error(f"output already exists: {out}")
     out.mkdir(parents=True)
+    book = args.book.resolve() if args.book is not None else out / "native-font-reader-fixture.epub"
+    if args.book is None:
+        write_reader_fixture(book)
     card = out / "disposable-card.img"
     settings = out / "settings.json"
-    settings.write_text(json.dumps({
-        "sleepTimeoutMinutes": 31, "sdFontFamilyName": args.family,
-        "fontSize": 16,
-    }) + "\n", encoding="utf-8")
+    settings.write_text(json.dumps(make_settings(
+        fontSize=2,
+        sdFontFamilyName=args.family,
+    )) + "\n", encoding="utf-8")
 
     run([str(qemu), "sd", "new", "--size", "2050", str(card)], out, "card-create")
     # QEMU's pinned `sd put --to` creates missing destination directories.
@@ -89,10 +129,21 @@ def main() -> int:
     run([str(qemu), "sd", "mkdir", str(card), "/.crosspoint"], out, "settings-directory")
     run([str(qemu), "sd", "put", str(card), str(settings), "--to",
          "/.crosspoint"], out, "settings-stage")
+    settings_roundtrip = out / "settings-roundtrip.json"
+    run([str(qemu), "sd", "get", str(card), "/.crosspoint/settings.json", str(settings_roundtrip)],
+        out, "settings-roundtrip")
+    if settings_roundtrip.read_bytes() != settings.read_bytes():
+        raise RuntimeError("native font settings did not round-trip from the SD card")
+    roundtrip_doc = json.loads(settings_roundtrip.read_text(encoding="utf-8"))
+    if roundtrip_doc.get("sdFontFamilyName") != args.family:
+        raise RuntimeError("native font settings lost the intended SD family selection")
 
     steps = [
         "heap-on-log:reader-exit=stage=after_activity_destroyed",
         "wait-log:Hardware detect: Picco",
+        "wait-log:Settings loaded from file publisher_font_family_id=0",
+        "expect-no-log:settings_source=defaults",
+        "expect-no-log:Settings could not be loaded",
         f"wait-log:Found family: {args.family}",
         "wait-log:Entering activity: (Home|RecentBooks)",
         "touch:80,32:500", "wait:3",
@@ -138,8 +189,15 @@ def main() -> int:
 
     log_path = out / "guest" / "log.txt"
     log = log_path.read_text(encoding="utf-8", errors="replace")
+    if "settings_source=defaults" in log or "Settings could not be loaded" in log:
+        raise RuntimeError("semantic settings load fell back to built-in defaults")
+    if "Settings loaded from file publisher_font_family_id=0" not in log:
+        raise RuntimeError("settings did not pass semantic validation")
+    if f"Loaded scalable family={args.family}" not in log:
+        raise RuntimeError(f"native font was not loaded: {args.family}")
     opens = len(re.findall(r"Entering activity: EpubReader\b", log))
     exits = len(re.findall(r"stage=after_activity_destroyed\b", log))
+    native_loads = len(re.findall(rf"Loaded scalable family={re.escape(args.family)}\b", log))
     cache = [tuple(map(int, row)) for row in re.findall(
         r"glyph_cache bytes=(\d+) slots=(\d+) occupied=(\d+) hits=(\d+) "
         r"misses=(\d+) inserts=(\d+) evictions=(\d+)", log)]
@@ -162,10 +220,14 @@ def main() -> int:
     heaps = list((out / "guest" / "heaps").glob("*.json"))
     if opens != 33 or exits != 33:
         raise RuntimeError(f"expected 33 Reader entries and exits, got {opens}/{exits}")
+    if native_loads < 33:
+        raise RuntimeError(f"expected native family load on all 33 Reader entries, got {native_loads}")
     if len(cache) < 33 or not any(row[3] + row[4] > 0 for row in cache):
         raise RuntimeError(f"native glyph-cache activity missing: {len(cache)} teardown reports")
     if pages < 66 or len(heaps) < 66:
         raise RuntimeError(f"insufficient rendering/heap evidence: pages={pages}, heaps={len(heaps)}")
+    if len(re.findall(r"Page render", log)) < 66:
+        raise RuntimeError("Reader pages were not rendered throughout the endurance session")
     if len(render_ms) < 66:
         raise RuntimeError(f"render-latency samples missing: {len(render_ms)}")
     if len(internal_heap) < 33:
@@ -193,6 +255,7 @@ def main() -> int:
         "qemu_prepared_flash_sha256": start.get("flash", {}).get("sha256"),
         "qemu_app_input_path": start.get("flash", {}).get("app"),
         "reader_entries": opens, "reader_exits": exits,
+        "native_family_loads": native_loads,
         "page_render_completions": pages, "heap_snapshots": len(heaps),
         "page_render_latency_ms": {"samples": render_ms, "min": min(render_ms) if render_ms else None,
                                    "median": statistics.median(render_ms) if render_ms else None,

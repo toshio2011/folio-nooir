@@ -4,6 +4,16 @@ on:
   push:
     branches: [codex/nooir-picco-foundation-20261203]
   workflow_dispatch:
+    inputs:
+      validation_scope:
+        description: "Run the full matrix, Picco fonts, or focused Pro/Classic SDL2 lifecycle"
+        type: choice
+        required: true
+        default: full
+        options:
+          - full
+          - publisher-font
+          - s3-sdl2
 
 permissions:
   contents: read
@@ -14,19 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - profile: nooir167_picco_exp
-            kind: firmware
-          - profile: simulator_nooir167_picco
-            kind: simulator
-          - profile: nooir167_x4pro
-            kind: firmware
-          - profile: nooir167_x4classic
-            kind: firmware
-          - profile: simulator_nooir167_x4pro
-            kind: simulator
-          - profile: simulator_nooir167_x4classic
-            kind: simulator
+        include: ${{ fromJSON((github.event_name == 'workflow_dispatch' && inputs.validation_scope == 'publisher-font' || github.event_name == 'push' && contains(github.event.head_commit.message, '[picco-font-validation]')) && '[{"profile":"nooir167_picco_exp","kind":"firmware"}]' || (github.event_name == 'workflow_dispatch' && inputs.validation_scope == 's3-sdl2' || github.event_name == 'push' && contains(github.event.head_commit.message, '[s3-sdl2-validation]')) && '[{"profile":"simulator_nooir167_x4pro","kind":"simulator"},{"profile":"simulator_nooir167_x4classic","kind":"simulator"}]' || '[{"profile":"nooir167_picco_exp","kind":"firmware"},{"profile":"simulator_nooir167_picco","kind":"simulator"},{"profile":"nooir167_x4pro","kind":"firmware"},{"profile":"nooir167_x4classic","kind":"firmware"},{"profile":"simulator_nooir167_x4pro","kind":"simulator"},{"profile":"simulator_nooir167_x4classic","kind":"simulator"}]') }}
     env:
       PROFILE: ${{ matrix.profile }}
       PLATFORMIO_SETTING_ENABLE_PROXY_STRICT_SSL: 'true'
@@ -67,13 +65,11 @@ jobs:
           sha256sum "$exported" "${manifests[0]}" "$build/firmware.elf" "$build/firmware.map" > picco-SHA256SUMS
           cat picco-SHA256SUMS
           python -m platformio pkg list --environment "$PROFILE" > picco-toolchain.log
-      - name: Run Picco QEMU extended Reader regression
-        id: picco_qemu_reader
+      - name: Install pinned Picco QEMU tools
         if: matrix.profile == 'nooir167_picco_exp'
         run: |
           set -euo pipefail
-          qemu_root="$RUNNER_TEMP/picco-qemu"
-          mkdir -p "$qemu_root" .cloud/picco-qemu
+          mkdir -p "$RUNNER_TEMP/picco-qemu"
           cli="$RUNNER_TEMP/eink-qemu-cli-0.9.3-x86_64-unknown-linux-gnu.tar.xz"
           xtensa="$RUNNER_TEMP/eink-qemu-xtensa-softmmu-0.9.3-x86_64-linux-gnu.tar.xz"
           curl --fail --location --retry 3 --proto '=https' --tlsv1.2 --output "$cli" https://github.com/serialx/eink-qemu/releases/download/0.9.3/eink-qemu-cli-0.9.3-x86_64-unknown-linux-gnu.tar.xz
@@ -86,6 +82,12 @@ jobs:
           tar -xJf "$xtensa" -C "$RUNNER_TEMP"
           "$RUNNER_TEMP/qemu/bin/eink-qemu" --version | tee picco-qemu-version.txt
           sha256sum "$RUNNER_TEMP/qemu/bin/eink-qemu" "$RUNNER_TEMP/qemu/bin/qemu-system-xtensa" > picco-qemu-runner-sha256.txt
+      - name: Run Picco QEMU extended Reader regression
+        id: picco_qemu_reader
+        if: matrix.profile == 'nooir167_picco_exp' && (github.event_name == 'push' && !contains(github.event.head_commit.message, '[picco-font-validation]') || github.event_name == 'workflow_dispatch' && inputs.validation_scope == 'full')
+        run: |
+          set -euo pipefail
+          mkdir -p .cloud/picco-qemu
           python - <<'PY'
           from pathlib import Path
           import struct
@@ -288,6 +290,7 @@ jobs:
           print("PASS: 15 Reader entries/exits and 30 distinct button/touch capture pairs.")
           PY
       - name: Run Picco publisher-font SD staging smoke
+        id: picco_publisher_font_smoke
         if: matrix.profile == 'nooir167_picco_exp'
         run: |
           set -euo pipefail
@@ -312,7 +315,12 @@ jobs:
           find picco-publisher-font -type f ! -name disposable-publisher-font-card.img -print0 | sort -z | xargs -0 -r sha256sum > picco-publisher-font-SHA256SUMS
 
       - name: Run Picco native TTF and CFF endurance
-        if: ${{ !cancelled() && matrix.profile == 'nooir167_picco_exp' && steps.picco_qemu_reader.outcome == 'success' }}
+        if: >-
+          !cancelled() && matrix.profile == 'nooir167_picco_exp' &&
+          steps.picco_publisher_font_smoke.outcome == 'success' &&
+          (steps.picco_qemu_reader.outcome == 'success' ||
+           (github.event_name == 'workflow_dispatch' && inputs.validation_scope == 'publisher-font') ||
+           (github.event_name == 'push' && contains(github.event.head_commit.message, '[picco-font-validation]')))
         run: |
           set -euo pipefail
           sudo apt-get update
@@ -321,24 +329,26 @@ jobs:
           dyslexic="$(find /usr/share/fonts -type f -iname 'OpenDyslexic-Regular.otf' -print -quit)"
           test -s "$dejavu" && test -s "$dyslexic"
           sha256sum "$dejavu" "$dyslexic" > picco-native-font-fixtures.sha256
-          if python scripts/run_picco_qemu_native_font_endurance.py \
-            --qemu "$RUNNER_TEMP/qemu/bin/eink-qemu" \
-            --build-dir .pio/build/nooir167_picco_exp \
-            --font "$dejavu" --family DejaVuSans \
-            --book .cloud/picco-qemu/001-archive.epub \
-            --source-commit "$GITHUB_SHA" \
-            --output picco-native-font/DejaVuSans; then
+          run_native_font_test() {
+            local font="$1" family="$2" output="$3"
+            local -a args=(
+              --qemu "$RUNNER_TEMP/qemu/bin/eink-qemu"
+              --build-dir .pio/build/nooir167_picco_exp
+              --font "$font" --family "$family"
+              --source-commit "$GITHUB_SHA"
+              --output "$output"
+            )
+            if [[ -f .cloud/picco-qemu/001-archive.epub ]]; then
+              args+=(--book .cloud/picco-qemu/001-archive.epub)
+            fi
+            python scripts/run_picco_qemu_native_font_endurance.py "${args[@]}"
+          }
+          if run_native_font_test "$dejavu" DejaVuSans picco-native-font/DejaVuSans; then
             ttf_status=0
           else
             ttf_status=$?
           fi
-          if python scripts/run_picco_qemu_native_font_endurance.py \
-            --qemu "$RUNNER_TEMP/qemu/bin/eink-qemu" \
-            --build-dir .pio/build/nooir167_picco_exp \
-            --font "$dyslexic" --family OpenDyslexic \
-            --book .cloud/picco-qemu/001-archive.epub \
-            --source-commit "$GITHUB_SHA" \
-            --output picco-native-font/OpenDyslexic; then
+          if run_native_font_test "$dyslexic" OpenDyslexic picco-native-font/OpenDyslexic; then
             cff_status=0
           else
             cff_status=$?
@@ -392,6 +402,7 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: validation-${{ matrix.profile }}-${{ github.sha }}
+          include-hidden-files: true
           path: |
             picco-build.log
             picco-toolchain.log

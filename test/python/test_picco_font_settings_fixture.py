@@ -1,0 +1,61 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from picco_font_settings_fixture import make_settings
+from run_picco_qemu_native_font_endurance import write_reader_fixture
+
+
+class PiccoFontSettingsFixtureTest(unittest.TestCase):
+    def test_seed_matches_settings_persistence_valid_legacy_shape(self) -> None:
+        fixture_path = ROOT / "test/settings_persistence/fixtures/semantic-valid-reader-settings.json"
+        fixture = json.loads(fixture_path.read_text(encoding="utf-8"))
+        accepted = (ROOT / "test/settings_persistence/SettingsPersistenceTest.cpp").read_text(encoding="utf-8")
+        serialized = json.dumps(fixture, separators=(",", ":")).replace('"', r'\"')
+        self.assertIn(serialized, accepted)
+        self.assertEqual(
+            fixture,
+            {
+                "fontFamily": 1,
+                "fontSize": 2,
+                "sleepScreen": 3,
+                "sleepTimeout": 2,
+                "orientation": 0,
+                "fadingFix": 1,
+            },
+        )
+
+    def test_publisher_settings_keep_semantic_identities_and_target_family(self) -> None:
+        settings = make_settings(fontSize=2, epubPublisherFontFamilyId=6035161470292067592)
+        self.assertEqual(settings["epubPublisherFontFamilyId"], 6035161470292067592)
+        self.assertEqual(settings["fontSize"], 2)
+        for key in ("fontFamily", "sleepScreen", "sleepTimeout", "orientation", "fadingFix"):
+            self.assertIn(key, settings)
+
+    def test_sd_font_settings_keep_semantic_identities_and_selected_family(self) -> None:
+        settings = make_settings(fontSize=2, sdFontFamilyName="DejaVuSans")
+        self.assertEqual(settings["sdFontFamilyName"], "DejaVuSans")
+        self.assertEqual(settings["fontSize"], 2)
+        for key in ("fontFamily", "sleepScreen", "sleepTimeout", "orientation", "fadingFix"):
+            self.assertIn(key, settings)
+
+    def test_native_reader_fixture_is_a_multipage_epub(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "reader.epub"
+            write_reader_fixture(path)
+            with zipfile.ZipFile(path) as archive:
+                self.assertEqual(archive.read("mimetype"), b"application/epub+zip")
+                chapter = archive.read("EPUB/chapter.xhtml")
+                self.assertGreaterEqual(chapter.count(b"<p>"), 1200)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -15,6 +15,8 @@ import sys
 import zipfile
 from xml.sax.saxutils import escape
 
+from picco_font_settings_fixture import make_settings
+
 
 FAMILY = "Nooir Bridge Fixture"
 _MASK64 = (1 << 64) - 1
@@ -135,11 +137,10 @@ def main() -> int:
     make_epub(fixture, font, args.family)
     selected_id = family_id(args.family)
     settings = out / "settings.json"
-    settings.write_text(json.dumps({
-        "sleepTimeoutMinutes": 31,
-        "fontSize": 16,
-        "epubPublisherFontFamilyId": selected_id,
-    }) + "\n", encoding="utf-8")
+    settings.write_text(json.dumps(make_settings(
+        fontSize=2,
+        epubPublisherFontFamilyId=selected_id,
+    )) + "\n", encoding="utf-8")
 
     card = out / "disposable-publisher-font-card.img"
     run([str(qemu), "sd", "new", "--size", "2050", str(card)], out, "card-create")
@@ -159,6 +160,8 @@ def main() -> int:
         "wait-log:Hardware detect: Picco",
         "timeout:60",
         f"wait-log:Settings loaded from file publisher_font_family_id={selected_id}",
+        "expect-no-log:settings_source=defaults",
+        "expect-no-log:Settings could not be loaded",
         "timeout:60",
         "wait-log:Entering activity: (Home|RecentBooks)",
         "touch:80,32:500",
@@ -212,6 +215,12 @@ def main() -> int:
 
     guest_log = out / "guest" / "log.txt"
     log = guest_log.read_text(encoding="utf-8", errors="replace")
+    if "settings_source=defaults" in log or "Settings could not be loaded" in log:
+        raise RuntimeError("semantic settings load fell back to built-in defaults")
+    if f"Settings loaded from file publisher_font_family_id={selected_id}" not in log:
+        raise RuntimeError("settings were not semantically loaded with the requested publisher family")
+    if "Reader publisher font selection is disabled" in log:
+        raise RuntimeError("Reader publisher-font selection remained disabled")
     if f"Loaded publisher family={selected_id}" not in log:
         raise RuntimeError("native publisher family was not loaded from the embedded EPUB face")
     if len(re.findall(r"Page render", log)) < 2:
