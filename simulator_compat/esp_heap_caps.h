@@ -19,7 +19,7 @@
 #define MALLOC_CAP_INTERNAL (1u << 1)
 #endif
 #ifndef MALLOC_CAP_DMA
-#define MALLOC_CAP_DMA (1u << 2)
+#define MALLOC_CAP_DMA (1u << 3)
 #endif
 
 static inline size_t heap_caps_get_free_size(uint32_t /*caps*/) {
