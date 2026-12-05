@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from picco_font_settings_fixture import make_settings, require_semantic_settings_load
-from run_picco_qemu_native_font_endurance import write_reader_fixture
+from run_picco_qemu_native_font_endurance import build_endurance_steps, write_reader_fixture
 
 
 class PiccoFontSettingsFixtureTest(unittest.TestCase):
@@ -71,6 +71,14 @@ class PiccoFontSettingsFixtureTest(unittest.TestCase):
                 chapter = archive.read("EPUB/chapter.xhtml")
                 self.assertGreaterEqual(chapter.count(b"<p>"), 1200)
                 self.assertGreaterEqual(path.stat().st_size, 500_000)
+
+    def test_endurance_waits_for_async_section_ready_before_page_turn(self) -> None:
+        steps = build_endurance_steps("DejaVuSans")
+        first_render = steps.index("wait-log:Page render")
+        section_ready = steps.index("wait-log:section_build_complete")
+        first_turn = steps.index("press:down")
+        self.assertLess(first_render, section_ready)
+        self.assertLess(section_ready, first_turn)
 
 
 if __name__ == "__main__":

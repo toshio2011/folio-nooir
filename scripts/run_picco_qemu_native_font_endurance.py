@@ -47,7 +47,7 @@ def run(argv: list[str], out: Path, label: str) -> str:
 
 
 def write_reader_fixture(path: Path) -> None:
-    """Create a deterministic multipage EPUB when no prior QEMU fixture exists."""
+    """Create a deterministic long EPUB for repeated page turns and font-cache pressure."""
     container = """<?xml version="1.0" encoding="UTF-8"?>
 <container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="EPUB/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>
 """
@@ -77,6 +77,48 @@ def write_reader_fixture(path: Path) -> None:
     with zipfile.ZipFile(path) as archive:
         if archive.read("mimetype") != b"application/epub+zip" or len(archive.read("EPUB/chapter.xhtml")) < 500_000:
             raise RuntimeError("generated native-font EPUB did not pass structural verification")
+
+
+def build_endurance_steps(family: str) -> list[str]:
+    steps = [
+        "heap-on-log:reader-exit=stage=after_activity_destroyed",
+        "wait-log:Hardware detect: Picco",
+        "wait-log:Settings loaded from file publisher_font_family_id=0",
+        "expect-no-log:settings_source=defaults",
+        "expect-no-log:Settings could not be loaded",
+        f"wait-log:Found family: {family}",
+        "wait-log:Entering activity: (Home|RecentBooks)",
+        "touch:80,32:500", "wait:3",
+        "touch:120,330:500", "wait-log:Entering activity: EpubReader",
+        # The shared renderer can finish loading the family before the runner
+        # observes Reader entry. Assert the already-emitted line instead of
+        # waiting for a second load event that will never occur.
+        f"expect-log:Loaded scalable family={family}",
+        "wait-log:Page render", "heap:first-reader-enter",
+        # Initial display can be rendered from the partial page cache while
+        # the background chapter build is still active. Page-turn injection
+        # during that rebuild can be lost, so wait for the explicit readiness
+        # signal before measuring repeated navigation.
+        "wait-log:section_build_complete",
+        "press:down", "wait-log:Page render", "heap:first-reader-turn",
+        "repeat:32",
+        "swipe:240,760,240,360:500",
+        "wait-log:Exiting activity: EpubReader",
+        "wait-log:Entering activity: RecentBooks",
+        "heap:reader-exit-{i}",
+        "touch:80,32:500", "wait:3",
+        "touch:120,330:500", "wait-log:Entering activity: EpubReader",
+        f"expect-log:Loaded scalable family={family}",
+        "wait-log:Page render", "heap:reader-enter-{i}",
+        "press:down", "wait-log:Page render", "heap:reader-turn-{i}",
+        "end",
+        "swipe:240,760,240,360:500",
+        "wait-log:Exiting activity: EpubReader",
+        "wait-log:Entering activity: RecentBooks",
+        "heap:final-reader-exit", "wait:2",
+        "expect-no-log:Guru Meditation", "expect-no-log:abort()",
+    ]
+    return steps
 
 
 def main() -> int:
@@ -138,39 +180,7 @@ def main() -> int:
     if roundtrip_doc.get("sdFontFamilyName") != args.family:
         raise RuntimeError("native font settings lost the intended SD family selection")
 
-    steps = [
-        "heap-on-log:reader-exit=stage=after_activity_destroyed",
-        "wait-log:Hardware detect: Picco",
-        "wait-log:Settings loaded from file publisher_font_family_id=0",
-        "expect-no-log:settings_source=defaults",
-        "expect-no-log:Settings could not be loaded",
-        f"wait-log:Found family: {args.family}",
-        "wait-log:Entering activity: (Home|RecentBooks)",
-        "touch:80,32:500", "wait:3",
-        "touch:120,330:500", "wait-log:Entering activity: EpubReader",
-        # The shared renderer can finish loading the family before the runner
-        # observes Reader entry. Assert the already-emitted line instead of
-        # waiting for a second load event that will never occur.
-        f"expect-log:Loaded scalable family={args.family}",
-        "wait-log:Page render", "heap:first-reader-enter",
-        "press:down", "wait-log:Page render", "heap:first-reader-turn",
-        "repeat:32",
-        "swipe:240,760,240,360:500",
-        "wait-log:Exiting activity: EpubReader",
-        "wait-log:Entering activity: RecentBooks",
-        "heap:reader-exit-{i}",
-        "touch:80,32:500", "wait:3",
-        "touch:120,330:500", "wait-log:Entering activity: EpubReader",
-        f"expect-log:Loaded scalable family={args.family}",
-        "wait-log:Page render", "heap:reader-enter-{i}",
-        "press:down", "wait-log:Page render", "heap:reader-turn-{i}",
-        "end",
-        "swipe:240,760,240,360:500",
-        "wait-log:Exiting activity: EpubReader",
-        "wait-log:Entering activity: RecentBooks",
-        "heap:final-reader-exit", "wait:2",
-        "expect-no-log:Guru Meditation", "expect-no-log:abort()",
-    ]
+    steps = build_endurance_steps(args.family)
     script = out / "33-entry-steps.txt"
     script.write_text("\n".join(steps) + "\n", encoding="utf-8")
 
