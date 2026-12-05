@@ -2150,7 +2150,7 @@ void EpubReaderActivity::loop() {
       !partialRebuildStartFailed) {
     RenderLock lock;
     // Reuse the last render's viewport so the extension paginates identically to the partial.
-    const ReaderRenderSpec buildSpec = SETTINGS.readerRenderSpec(buildViewportWidth, buildViewportHeight);
+    const ReaderRenderSpec buildSpec = readerRenderSpec(buildViewportWidth, buildViewportHeight);
     if (!section->startBuild(buildSpec)) {
       // Not fatal: the partial keeps serving its pages; crossing the watermark falls back to
       // the blocking extension in render(). Don't retry every tick.
@@ -3932,7 +3932,7 @@ void EpubReaderActivity::render(RenderLock&& lock) {
   buildViewportWidth = viewportWidth;
   buildViewportHeight = viewportHeight;
 
-  const ReaderRenderSpec renderSpec = SETTINGS.readerRenderSpec(viewportWidth, viewportHeight);
+  const ReaderRenderSpec renderSpec = readerRenderSpec(viewportWidth, viewportHeight);
 
   if (!section) {
     buildSuspendedAwaitingDemand = false;
@@ -4374,6 +4374,16 @@ int EpubReaderActivity::readerFontId() const {
   if (publisherFontSession.fontId() > 0) return publisherFontSession.fontId();
 #endif
   return SETTINGS.getReaderFontId();
+}
+
+ReaderRenderSpec EpubReaderActivity::readerRenderSpec(const uint16_t viewportWidth,
+                                                       const uint16_t viewportHeight) const {
+  ReaderRenderSpec spec = SETTINGS.readerRenderSpec(viewportWidth, viewportHeight);
+  // The section builder uses this ID for line breaking and cache identity.
+  // Match Page::render() so publisher-font metrics shape the same lines that
+  // the native face draws.
+  spec.fontId = readerFontId();
+  return spec;
 }
 
 void EpubReaderActivity::updatePublisherFont() {

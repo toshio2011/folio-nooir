@@ -1,5 +1,13 @@
 # S3 continuation — 2026-12-04
 
+## Current follow-up — 2026-12-05 publisher CFF rendering
+
+The latest checked source parent is `69c12d0c47de2bff33660dbd9d1d297af0044033`. A fresh visual/raw-evidence diagnosis of the fbcba9c2 Pro CFF fixture is archived privately at `folio-nooir/s3/validation/2026-12-05-pro-publisher-cff-renderer-diagnosis/evidence.zip` (SHA-256 `a656e39550973445c8bef3a598b1bfe9ed742b6c0fe0bbdfdf3b05582c722e89`); fresh LFS recovery and all inner hashes passed. Source inspection finds a likely S3 integration mismatch: section layout/cache identity used the profile font ID, while page drawing used the active publisher font ID. A narrow S3 helper now aligns both initial and incremental layout with the selected face. Its current-source compile and Pro QEMU visual result remain pending; see `docs/validation/S3_PUBLISHER_CFF_SPACING_DIAGNOSIS_2026-12-05.md`.
+
+Read-only C3 head `f24e51d139480205dbf4baf8cc59aba653de8d4b` has the stable 64-bit per-book family ID plus shared catalog/provider/discovery, but no chooser wired in the EPUB Reader menu. C3 and Picco have been contacted directly about the chooser callback/cache invalidation contract and reusing the S3 layout correction. Source test passes 5/5 and `git diff --check` passes. Local pinned PlatformIO compilation is not yet validated; it currently fails in its nested Python dependency setup, so exact-source Actions remains the compile gate. Do not claim Classic firmware font rendering, Pro post-fix rendering, lifecycle coexistence, or physical acceptance until those checks pass.
+
+---
+
 The latest S3 integrated-resource checkpoint is `fbcba9c2bb3ada2f7f7952bbb92b39337ef81d38`. Exact-source Actions `47354386390` passed Pro/Classic app-only builds, host CTest and Classic SDL2. C3 pack formats and adaptive cache architecture now supply 30 external UI languages plus nine CPHY v1 packs with built-in English fallback. Matched app-flash savings were 548,524 B Pro and 548,564 B Classic; partitions remain unchanged. Pro firmware QEMU rendered embedded TTF normally and checked CFF resource lookup, per-book isolation, cold restart, and stage cleanup. The OpenDyslexic CFF output is clipped and not visually accepted; see the CFF follow-up report below.
 
 C3 current read-only head is `11fdb42dcb8ddabee9febeeec7370bbb60d0fe30`. Its shared catalog and per-book store do not yet include a publisher-family chooser; selection is verified from seeded records only. Keep chooser and style/weight preference common and C3-owned. Picco received staging-cleanup visibility at `9aa9ae2` on its existing branch. Firmware-write safeguards remain active; there was no flashing, partition change, stable merge or public release.

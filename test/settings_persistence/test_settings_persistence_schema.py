@@ -68,12 +68,23 @@ def test_publisher_font_family_is_scoped_to_reader_personalization() -> None:
     assert "ReaderPersonalizationStore::leaveBook()" in reader
 
 
+def test_publisher_font_id_drives_section_layout_and_cache_identity() -> None:
+    reader = (ROOT / "src/activities/reader/EpubReaderActivity.cpp").read_text()
+    render_spec = function_body(reader, "ReaderRenderSpec EpubReaderActivity::readerRenderSpec(")
+    assert "SETTINGS.readerRenderSpec(viewportWidth, viewportHeight)" in render_spec
+    assert "spec.fontId = readerFontId();" in render_spec
+    assert "readerRenderSpec(buildViewportWidth, buildViewportHeight)" in reader
+    assert "readerRenderSpec(viewportWidth, viewportHeight)" in reader
+    assert reader.count("SETTINGS.readerRenderSpec(") == 1
+
+
 if __name__ == "__main__":
     for test in (
         test_settings_serializer_uses_unfiltered_persisted_catalog,
         test_every_capability_filtered_model_field_is_in_the_static_catalog,
         test_device_visibility_is_applied_only_through_the_shared_policy,
         test_publisher_font_family_is_scoped_to_reader_personalization,
+        test_publisher_font_id_drives_section_layout_and_cache_identity,
     ):
         test()
-    print("settings persistence schema contract: 4 passed")
+    print("settings persistence schema contract: 5 passed")
