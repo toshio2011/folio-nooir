@@ -39,6 +39,7 @@ These snapshots contain changes still awaiting exact-source validation. Before i
 - Validate all five hardware models even if C3 uses one common binary. Validate EPUB/TXT/XTC/XTCH/CBZ, settings/progress migration, malformed input, recovery and long sessions. Track host, firmware compile, simulator and physical results separately.
 - No indiscriminate workspace cleanup, hidden dependencies, TLS bypass, unapproved partition changes, unsafe automatic merges or repeated unchanged full CI failures. Preserve exact BIN/ELF/MAP, checksums and logs.
 - Shared application owner C3; reusable S3 hardware and native rendering owner S3; Picco adapter owner Picco. Integration branch consumes reviewed increments from each; it is not a fourth independent implementation. Website stays independent, follows shared resource/OTA contracts, does not wait for convergence to finish conversion parity.
+- Shared UI ownership: C3 implements common application UI; master coordinates bounded intake, cross-device compatibility/performance and visual acceptance. Do not duplicate shared UI implementation in integration; apply this rule to future shared UI work.
 
 ## Completion gate
 
