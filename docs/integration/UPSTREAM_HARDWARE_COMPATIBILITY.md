@@ -25,6 +25,21 @@ These are the latest revisions inspected for this checkpoint, not replacement pi
 | C3 SDK gitlink | `freeink-sdk` | `958720659ea289ae325e83db20049d0ea844800d` | Frozen C3 pin. |
 | S3/Picco SDK gitlink | `freeink-sdk-s3` | `4d01f71ec5f322987cad4a309684ae2f6f6dc047` | Separate frozen pin shared by S3 and Picco profiles; do not collapse into the C3 pin. |
 
+### Additional recent fixes to compare
+
+These exact upstream deltas are tracked for bounded applicability review; they are not accepted Nooir changes:
+
+| Upstream revision | Fix / affected hardware | Folio Nooir comparison and disposition |
+| --- | --- | --- |
+| CrossPoint `70faa29dac632c3bfd965a04b38a62f7251e4739` | X3-measured idle light sleep and display refresh downclock, reported by upstream as extending active reading time. | Compare against C3 power/display HAL and measured X3/Original X4 behavior. Do not copy power thresholds or treat the upstream runtime claim as a Nooir measurement. |
+| CrossPoint `86a95109573b5f54434bfe74e693d01269725d90` | Stabilizes deep-sleep wake on USB power. | Review USB/charger wake and storage ownership separately on the C3 and each S3 device; verify user-data and recovery behavior before any change. |
+| CrossPoint `10cb2c3b29214533486227bdb8b95ebcecf0ea15` | Reduces main-loop contention during EPUB rendering. | Compare to Nooir's incremental EPUB scheduler and C3 fast paths. Keep the Nooir scheduling model unless a measured bottleneck and regression evidence supports a bounded change. |
+| FreeInk SDK `7f541f3df9f6b5e85642d8f438931654798e69ab` | X4 Pro fix: always park the EPD panel before deep sleep across SSD1677, UC8179 and UC8279 paths. | Review exact Nooir Pro/Classic/Picco suspend and deep-sleep call paths and the pinned SDK source. Treat panel parking as a hardware-safety item; require wake/sleep hardware evidence. |
+| FreeInk SDK `2f9f73d0a4750aa2793751b56bf75a4006e4b21f` | Adds a RecoveryBoot OTA escape-hatch library. | Compare the recovery trigger, partition map, image target checks and rollback with Nooir's existing updater and protected Picco stock recovery. Reuse only a bounded compatible pattern; do not replace partitions or recovery policy. |
+| FreeInk SDK `fe8d01fd4ceaa18fa60f9eed5d2577f25d7103d8` | Disables grayscale window refresh for UC8179 and UC8279 X4 due to fading outside the requested area. | Confirmed absent from current `4d01f71` headers, which still advertise the capability. No Nooir app callsite was found outside the SDK in the current checkout; verify the runtime path/controller before a targeted adapter change. Keep Picco SSD2677 window refresh distinct. |
+
+CrossInk's inspected `d53849e` change only updates release manifests. Continue scanning its source history and SDK gitlink when updating this ledger; a manifest update does not establish device compatibility.
+
 ### Per-device compatibility matrix
 
 Folio Nooir source references: shared integrated profile checkpoint `a0778d0b4071a4a17acd6db321f188fcd1104a3c`; validated C3 source `411c16681164cac1b65a1e2afb045aafb655c65fd); validated S3 source `433440dcb361b14f43d4cbab79e7b7fef1e68751); Picco adapter `a36bf2ea58602ff07d0d86ad0a02343b8c83129b` and settings/evidence source `afe450b824d3237809b568118f512a73debe8bd8`. Shared settings forward-port `90f28064c7a0f51eb86adfa176f16c9d575f50af` is an independently validated candidate in PR #6.
