@@ -2,6 +2,10 @@
 
 **Review basis:** S3 firmware source `433440dcb361b14f43d4cbab79e7b7fef1e68751` (report-only commits through `4e2cd96f6c92dc281e68e1501707fbc693ee8028`), C3 continuation `13ec6a5103ba819690e6c80f69c19031da567e13`, unified integration code checkpoint `89c76b514d16ab9289eab1d88bb0bf3e8bdc21ba` (branch report head `bb232062`; persistence fixes originate in `6ec8bd3f7c2f9c2682c3ae48cd26e58e73ab315d`), and S3 SDK gitlink `freeink-sdk-s3` `4d01f71ec5f322987cad4a309684ae2f6f6dc047`. Run `47499416095` was canceled after superseding source; exact-source runs `47499778842` (SDL2 in progress) and `47499778886` (cloud validation pending) target `89c76b51`. This is an intake map, not authorization to merge or a claim of physical acceptance.
 
+## PR #6 shared Reader settings adoption
+
+The current unified integration code baseline at `afb790f9` is source-equivalent to PR #6's merge base `6a599dd`; later baseline commits are documentation-only. PR #6 head `90f28064` passed Actions `47507275983` (1,005/1,005 host checks, C3/Pro/Classic/Picco builds, QEMU boot) and SDL2 `47507275987`. The S3 forward-port now carries the same production `PersistableStore`/`ReaderPersonalizationStore` behavior and tests. Its own Pro/Classic validation has not yet completed. The broad generic CI run `47508931219` is separate and fails in unrelated repository checks/artifact naming; it does not replace or invalidate the exact-source PR #6 run.
+
 ## Review boundary
 
 The C3/1.6.8 workstream owns shared Reader actions, chooser UI, settings schema and serialization, per-book personalization, menus/drawers, library/product flows, sync protocols and updater/manifest contracts. S3 contributes hardware-bound storage, input, display/power, radio lifecycle, memory placement and native font rendering. Preserve separate SDK gitlinks, Pro/Classic build profiles and partition identities.

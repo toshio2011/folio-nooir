@@ -9,11 +9,17 @@
 #include <cstdio>
 #include <cstring>
 
+#if defined(READER_PERSONALIZATION_HOST_TEST)
+#include <CrossPointSettings.h>
+#else
 #include "CrossPointSettings.h"
+#endif
+#include <Epub/WordSpacing.h>
 
 namespace {
 constexpr const char* BOOK_SETTINGS_DIR = "/.crosspoint/reader-books";
 constexpr const char* PRESET_DIR = "/.crosspoint/reader-presets";
+constexpr size_t MAX_PROFILE_BYTES = 4096;
 
 struct ActiveBookSettings {
   std::string path;
@@ -41,7 +47,9 @@ void writeSettings(JsonObject object, const ReaderSettingsSnapshot& s) {
   object["orientation"] = s.orientation;
   object["fontFamily"] = s.fontFamily;
   object["fontSize"] = s.fontSize;
-  if (s.epubPublisherFontFamilyId != 0) object["epubPublisherFontFamilyId"] = s.epubPublisherFontFamilyId;
+  // Zero is a meaningful per-book choice (Reader Default). Always write it so
+  // an explicit reset can override a nonzero global publisher-family choice.
+  object["epubPublisherFontFamilyId"] = s.epubPublisherFontFamilyId;
   object["lineSpacingPercent"] = s.lineSpacingPercent;
   object["paragraphAlignment"] = s.paragraphAlignment;
   object["extraParagraphSpacing"] = s.extraParagraphSpacing;
@@ -70,113 +78,108 @@ void writeSettings(JsonObject object, const ReaderSettingsSnapshot& s) {
   object["sdFontFamilyName"] = s.sdFontFamilyName;
 }
 
+bool readOptionalByte(JsonVariantConst object, const char* key, uint8_t& value) {
+  const JsonVariantConst field = object[key];
+  if (field.isUnbound()) return true;
+  if (!field.is<uint8_t>()) return false;
+  value = field.as<uint8_t>();
+  return true;
+}
+
 bool readSettings(JsonVariantConst object, ReaderSettingsSnapshot& s) {
   if (!object.is<JsonObjectConst>()) return false;
-  constexpr const char* keys[] = {"orientation", "fontFamily", "fontSize", "lineSpacingPercent",
-                                  "paragraphAlignment", "extraParagraphSpacing", "forceParagraphIndents",
-                                  "screenMargin", "hyphenationEnabled", "embeddedStyle", "readerDarkMode",
-                                  "textAntiAliasing", "focusReadingEnabled", "guideDots", "highlightColor",
-                                  "imageRendering", "xtcReadingDirection", "xtcPageFitMode"};
-  for (const char* key : keys) {
-    if (!object[key].is<uint8_t>()) return false;
+
+  // Older profiles omit fields added by later firmware. Decode into a copy so
+  // absent keys inherit the caller's current global/default value and a bad
+  // field cannot partially mutate the live settings snapshot.
+  ReaderSettingsSnapshot value = s;
+  if (!readOptionalByte(object, "orientation", value.orientation) ||
+      !readOptionalByte(object, "fontFamily", value.fontFamily) ||
+      !readOptionalByte(object, "fontSize", value.fontSize) ||
+      !readOptionalByte(object, "lineSpacingPercent", value.lineSpacingPercent) ||
+      !readOptionalByte(object, "paragraphAlignment", value.paragraphAlignment) ||
+      !readOptionalByte(object, "extraParagraphSpacing", value.extraParagraphSpacing) ||
+      !readOptionalByte(object, "forceParagraphIndents", value.forceParagraphIndents) ||
+      !readOptionalByte(object, "screenMargin", value.screenMargin) ||
+      !readOptionalByte(object, "hyphenationEnabled", value.hyphenationEnabled) ||
+      !readOptionalByte(object, "embeddedStyle", value.embeddedStyle) ||
+      !readOptionalByte(object, "readerDarkMode", value.readerDarkMode) ||
+      !readOptionalByte(object, "textAntiAliasing", value.textAntiAliasing) ||
+      !readOptionalByte(object, "textDarkness", value.textDarkness) ||
+      !readOptionalByte(object, "wordSpacing", value.wordSpacing) ||
+      !readOptionalByte(object, "characterSpacing", value.characterSpacing) ||
+      !readOptionalByte(object, "focusReadingEnabled", value.focusReadingEnabled) ||
+      !readOptionalByte(object, "guideDots", value.guideDots) ||
+      !readOptionalByte(object, "highlightColor", value.highlightColor) ||
+      !readOptionalByte(object, "imageRendering", value.imageRendering) ||
+      !readOptionalByte(object, "xtcReadingDirection", value.xtcReadingDirection) ||
+      !readOptionalByte(object, "xtcPageFitMode", value.xtcPageFitMode) ||
+      !readOptionalByte(object, "xtcStatusBarMode", value.xtcStatusBarMode) ||
+      !readOptionalByte(object, "readerStatusBarTop", value.readerStatusBarTop) ||
+      !readOptionalByte(object, "readerStatusBarBottom", value.readerStatusBarBottom) ||
+      !readOptionalByte(object, "autoPageTurnOption", value.autoPageTurnOption) ||
+      !readOptionalByte(object, "cbzViewMode", value.cbzViewMode) ||
+      !readOptionalByte(object, "cbzZoomLevel", value.cbzZoomLevel) ||
+      !readOptionalByte(object, "cbzReadingDirection", value.cbzReadingDirection)) {
+    return false;
   }
-  const JsonVariantConst autoTurnValue = object["autoPageTurnOption"];
-  if (!autoTurnValue.isUnbound() && !autoTurnValue.is<uint8_t>()) return false;
-  const JsonVariantConst textDarknessValue = object["textDarkness"];
-  if (!textDarknessValue.isUnbound() && !textDarknessValue.is<uint8_t>()) return false;
-  const JsonVariantConst wordSpacingValue = object["wordSpacing"];
-  if (!wordSpacingValue.isUnbound() && !wordSpacingValue.is<uint8_t>()) return false;
-  const JsonVariantConst characterSpacingValue = object["characterSpacing"];
-  if (!characterSpacingValue.isUnbound() && !characterSpacingValue.is<uint8_t>()) return false;
+
   const JsonVariantConst publisherFontValue = object["epubPublisherFontFamilyId"];
-  if (!publisherFontValue.isUnbound() && !publisherFontValue.is<uint64_t>()) return false;
-  const JsonVariantConst xtcStatusBarValue = object["xtcStatusBarMode"];
-  if (!xtcStatusBarValue.isUnbound() && !xtcStatusBarValue.is<uint8_t>()) return false;
-  const JsonVariantConst readerStatusBarTopValue = object["readerStatusBarTop"];
-  const JsonVariantConst readerStatusBarBottomValue = object["readerStatusBarBottom"];
-  if ((!readerStatusBarTopValue.isUnbound() && !readerStatusBarTopValue.is<uint8_t>()) ||
-      (!readerStatusBarBottomValue.isUnbound() && !readerStatusBarBottomValue.is<uint8_t>())) return false;
-  const JsonVariantConst cbzViewModeValue = object["cbzViewMode"];
-  const JsonVariantConst cbzZoomLevelValue = object["cbzZoomLevel"];
-  const JsonVariantConst cbzReadingDirectionValue = object["cbzReadingDirection"];
-  if ((!cbzViewModeValue.isUnbound() && !cbzViewModeValue.is<uint8_t>()) ||
-      (!cbzZoomLevelValue.isUnbound() && !cbzZoomLevelValue.is<uint8_t>()) ||
-      (!cbzReadingDirectionValue.isUnbound() && !cbzReadingDirectionValue.is<uint8_t>())) return false;
+  if (!publisherFontValue.isUnbound()) {
+    if (!publisherFontValue.is<uint64_t>()) return false;
+    value.epubPublisherFontFamilyId = publisherFontValue.as<uint64_t>();
+  }
 
-  s.orientation = object["orientation"].as<uint8_t>();
-  s.fontFamily = object["fontFamily"].as<uint8_t>();
-  s.fontSize = object["fontSize"].as<uint8_t>();
-  if (!publisherFontValue.isUnbound()) s.epubPublisherFontFamilyId = publisherFontValue.as<uint64_t>();
-  s.lineSpacingPercent = object["lineSpacingPercent"].as<uint8_t>();
-  s.paragraphAlignment = object["paragraphAlignment"].as<uint8_t>();
-  s.extraParagraphSpacing = object["extraParagraphSpacing"].as<uint8_t>();
-  s.forceParagraphIndents = object["forceParagraphIndents"].as<uint8_t>();
-  s.screenMargin = object["screenMargin"].as<uint8_t>();
-  s.hyphenationEnabled = object["hyphenationEnabled"].as<uint8_t>();
-  s.embeddedStyle = object["embeddedStyle"].as<uint8_t>();
-  s.readerDarkMode = object["readerDarkMode"].as<uint8_t>();
-  s.textAntiAliasing = object["textAntiAliasing"].as<uint8_t>();
-  if (!textDarknessValue.isUnbound()) s.textDarkness = textDarknessValue.as<uint8_t>();
-  if (!wordSpacingValue.isUnbound()) s.wordSpacing = wordSpacingValue.as<uint8_t>();
-  if (!characterSpacingValue.isUnbound()) s.characterSpacing = characterSpacingValue.as<uint8_t>();
-  s.focusReadingEnabled = object["focusReadingEnabled"].as<uint8_t>();
-  s.guideDots = object["guideDots"].as<uint8_t>();
-  s.highlightColor = object["highlightColor"].as<uint8_t>();
-  s.imageRendering = object["imageRendering"].as<uint8_t>();
-  s.xtcReadingDirection = object["xtcReadingDirection"].as<uint8_t>();
-  s.xtcPageFitMode = object["xtcPageFitMode"].as<uint8_t>();
-  if (!xtcStatusBarValue.isUnbound()) s.xtcStatusBarMode = xtcStatusBarValue.as<uint8_t>();
-  if (!readerStatusBarTopValue.isUnbound()) s.readerStatusBarTop = readerStatusBarTopValue.as<uint8_t>();
-  if (!readerStatusBarBottomValue.isUnbound()) s.readerStatusBarBottom = readerStatusBarBottomValue.as<uint8_t>();
-  if (!autoTurnValue.isUnbound()) s.autoPageTurnOption = autoTurnValue.as<uint8_t>();
-  if (!cbzViewModeValue.isUnbound()) s.cbzViewMode = cbzViewModeValue.as<uint8_t>();
-  if (!cbzZoomLevelValue.isUnbound()) s.cbzZoomLevel = cbzZoomLevelValue.as<uint8_t>();
-  if (!cbzReadingDirectionValue.isUnbound()) s.cbzReadingDirection = cbzReadingDirectionValue.as<uint8_t>();
-
-  const char* fontName = object["sdFontFamilyName"] | "";
-  std::strncpy(s.sdFontFamilyName, fontName, sizeof(s.sdFontFamilyName) - 1);
-  s.sdFontFamilyName[sizeof(s.sdFontFamilyName) - 1] = '\0';
+  const JsonVariantConst sdFontFamilyNameValue = object["sdFontFamilyName"];
+  if (!sdFontFamilyNameValue.isUnbound()) {
+    if (!sdFontFamilyNameValue.is<const char*>()) return false;
+    const char* fontName = sdFontFamilyNameValue.as<const char*>();
+    std::strncpy(value.sdFontFamilyName, fontName, sizeof(value.sdFontFamilyName) - 1);
+    value.sdFontFamilyName[sizeof(value.sdFontFamilyName) - 1] = '\0';
+  }
 
   // Validate all enum/range values before they reach the renderer. A damaged
-  // or hand-edited SD card file falls back to the current global value.
-  s.orientation = s.orientation < CrossPointSettings::ORIENTATION_COUNT ? s.orientation : 0;
-  s.fontSize = s.fontSize < CrossPointSettings::FONT_SIZE_COUNT ? s.fontSize : CrossPointSettings::MEDIUM;
-  s.lineSpacingPercent = std::clamp<uint8_t>(s.lineSpacingPercent,
-                                             CrossPointSettings::LINE_SPACING_MIN_PERCENT,
-                                             CrossPointSettings::LINE_SPACING_MAX_PERCENT);
-  s.paragraphAlignment = s.paragraphAlignment < CrossPointSettings::PARAGRAPH_ALIGNMENT_COUNT
-                             ? s.paragraphAlignment
-                             : CrossPointSettings::JUSTIFIED;
-  s.extraParagraphSpacing = s.extraParagraphSpacing != 0;
-  s.forceParagraphIndents = s.forceParagraphIndents != 0;
-  s.screenMargin = std::clamp<uint8_t>(s.screenMargin, CrossPointSettings::SCREEN_MARGIN_MIN,
-                                       CrossPointSettings::SCREEN_MARGIN_MAX);
-  s.hyphenationEnabled = s.hyphenationEnabled != 0;
-  s.embeddedStyle = s.embeddedStyle != 0;
-  s.readerDarkMode = s.readerDarkMode != 0;
-  s.textAntiAliasing = s.textAntiAliasing != 0;
-  s.textDarkness = s.textDarkness <= 2 ? s.textDarkness : 0;
-  s.wordSpacing = std::min<uint8_t>(s.wordSpacing, 8);
-  s.characterSpacing = std::min<uint8_t>(s.characterSpacing, 10);
-  s.focusReadingEnabled = s.focusReadingEnabled != 0;
-  s.guideDots = s.guideDots != 0;
-  s.highlightColor = std::min<uint8_t>(s.highlightColor, 3);
-  s.imageRendering = s.imageRendering < CrossPointSettings::IMAGE_RENDERING_COUNT
-                         ? s.imageRendering
-                         : CrossPointSettings::IMAGES_DISPLAY;
-  s.xtcReadingDirection = s.xtcReadingDirection <= 1 ? s.xtcReadingDirection : 0;
-  s.xtcPageFitMode = s.xtcPageFitMode < CrossPointSettings::XTC_PAGE_FIT_MODE_COUNT
-                         ? s.xtcPageFitMode
-                         : CrossPointSettings::XTC_FIT_CONTAIN;
-  s.xtcStatusBarMode = s.xtcStatusBarMode < CrossPointSettings::XTC_STATUS_BAR_MODE_COUNT
-                           ? s.xtcStatusBarMode
-                           : CrossPointSettings::XTC_STATUS_BAR_HIDE;
-  s.readerStatusBarTop = s.readerStatusBarTop != 0;
-  s.readerStatusBarBottom = s.readerStatusBarBottom != 0;
-  s.autoPageTurnOption = std::min<uint8_t>(s.autoPageTurnOption, 4);
-  s.cbzViewMode = s.cbzViewMode < CrossPointSettings::CBZ_VIEW_MODE_COUNT ? s.cbzViewMode : 0;
-  s.cbzZoomLevel = std::min<uint8_t>(s.cbzZoomLevel, 4);
-  s.cbzReadingDirection = std::min<uint8_t>(s.cbzReadingDirection, 1);
+  // or hand-edited SD card file falls back to a safe value.
+  value.orientation = value.orientation < CrossPointSettings::ORIENTATION_COUNT ? value.orientation : 0;
+  value.fontSize = value.fontSize < CrossPointSettings::FONT_SIZE_COUNT ? value.fontSize : CrossPointSettings::MEDIUM;
+  value.lineSpacingPercent = std::clamp<uint8_t>(value.lineSpacingPercent,
+                                                 CrossPointSettings::LINE_SPACING_MIN_PERCENT,
+                                                 CrossPointSettings::LINE_SPACING_MAX_PERCENT);
+  value.paragraphAlignment = value.paragraphAlignment < CrossPointSettings::PARAGRAPH_ALIGNMENT_COUNT
+                                 ? value.paragraphAlignment
+                                 : CrossPointSettings::JUSTIFIED;
+  value.extraParagraphSpacing = value.extraParagraphSpacing != 0;
+  value.forceParagraphIndents = value.forceParagraphIndents != 0;
+  value.screenMargin = std::clamp<uint8_t>(value.screenMargin, CrossPointSettings::SCREEN_MARGIN_MIN,
+                                           CrossPointSettings::SCREEN_MARGIN_MAX);
+  value.hyphenationEnabled = value.hyphenationEnabled != 0;
+  value.embeddedStyle = value.embeddedStyle != 0;
+  value.readerDarkMode = value.readerDarkMode != 0;
+  value.textAntiAliasing = value.textAntiAliasing != 0;
+  value.textDarkness = value.textDarkness <= 2 ? value.textDarkness : 0;
+  value.wordSpacing = std::min<uint8_t>(value.wordSpacing, WordSpacing::MAX_VALUE);
+  value.characterSpacing = std::min<uint8_t>(value.characterSpacing, 10);
+  value.focusReadingEnabled = value.focusReadingEnabled != 0;
+  value.guideDots = value.guideDots != 0;
+  value.highlightColor = std::min<uint8_t>(value.highlightColor, 3);
+  value.imageRendering = value.imageRendering < CrossPointSettings::IMAGE_RENDERING_COUNT
+                             ? value.imageRendering
+                             : CrossPointSettings::IMAGES_DISPLAY;
+  value.xtcReadingDirection = value.xtcReadingDirection <= 1 ? value.xtcReadingDirection : 0;
+  value.xtcPageFitMode = value.xtcPageFitMode < CrossPointSettings::XTC_PAGE_FIT_MODE_COUNT
+                             ? value.xtcPageFitMode
+                             : CrossPointSettings::XTC_FIT_CONTAIN;
+  value.xtcStatusBarMode = value.xtcStatusBarMode < CrossPointSettings::XTC_STATUS_BAR_MODE_COUNT
+                               ? value.xtcStatusBarMode
+                               : CrossPointSettings::XTC_STATUS_BAR_HIDE;
+  value.readerStatusBarTop = value.readerStatusBarTop != 0;
+  value.readerStatusBarBottom = value.readerStatusBarBottom != 0;
+  value.autoPageTurnOption = std::min<uint8_t>(value.autoPageTurnOption, 4);
+  value.cbzViewMode = value.cbzViewMode < CrossPointSettings::CBZ_VIEW_MODE_COUNT ? value.cbzViewMode : 0;
+  value.cbzZoomLevel = std::min<uint8_t>(value.cbzZoomLevel, 4);
+  value.cbzReadingDirection = std::min<uint8_t>(value.cbzReadingDirection, 1);
+
+  s = value;
   return true;
 }
 
@@ -189,11 +192,51 @@ bool removeFileAndCandidates(const std::string& path) {
   return ok;
 }
 
+bool profileCandidatesExist(const std::string& path) {
+  const std::string candidates[] = {path, path + ".bak", path + ".tmp"};
+  for (const auto& candidate : candidates) {
+    if (Storage.exists(candidate.c_str())) return true;
+  }
+  return false;
+}
+
+bool validProfileDocument(JsonDocument& document, const char* expectedBookPath,
+                          ReaderSettingsSnapshot& snapshot) {
+  if (!document.is<JsonObject>()) {
+    LOG_ERR("RSET", "profile_validate=root_not_object");
+    return false;
+  }
+  const JsonVariant schema = document["schema"];
+  if (!schema.is<uint8_t>() || schema.as<uint8_t>() != ReaderPersonalizationStore::SCHEMA_VERSION) {
+    LOG_ERR("RSET", "profile_validate=unsupported_schema");
+    return false;
+  }
+  if (expectedBookPath) {
+    const JsonVariant storedPathValue = document["bookPath"];
+    if (!storedPathValue.is<const char*>()) {
+      LOG_ERR("RSET", "profile_validate=missing_book_path");
+      return false;
+    }
+    const char* storedPath = storedPathValue.as<const char*>();
+    if (std::strcmp(storedPath, expectedBookPath) != 0) {
+      LOG_ERR("RSET", "profile_validate=book_path_mismatch stored=%s expected=%s", storedPath,
+              expectedBookPath);
+      return false;
+    }
+  }
+  if (!readSettings(document["reader"], snapshot)) {
+    LOG_ERR("RSET", "profile_validate=reader_fields_invalid");
+    return false;
+  }
+  return true;
+}
+
 bool readProfile(const std::string& path, ReaderSettingsSnapshot& snapshot, const char* expectedBookPath = nullptr,
                  bool* pathCollision = nullptr) {
   JsonDocument document;
-  if (!PersistableStoreBase::readDocFromFile(path.c_str(), document) ||
-      (document["schema"] | static_cast<uint8_t>(0)) != ReaderPersonalizationStore::SCHEMA_VERSION) {
+  if (!PersistableStoreBase::readDocFromFile(path.c_str(), document, nullptr, nullptr, MAX_PROFILE_BYTES) ||
+      !document.is<JsonObject>() || !document["schema"].is<uint8_t>() ||
+      document["schema"].as<uint8_t>() != ReaderPersonalizationStore::SCHEMA_VERSION) {
     return false;
   }
   if (expectedBookPath) {
@@ -210,12 +253,42 @@ bool readProfile(const std::string& path, ReaderSettingsSnapshot& snapshot, cons
 
 bool writeProfile(const std::string& path, const ReaderSettingsSnapshot& snapshot, const char* bookPath = nullptr) {
   JsonDocument document;
-  document["schema"] = ReaderPersonalizationStore::SCHEMA_VERSION;
-  if (bookPath) document["bookPath"] = bookPath;
-  JsonObject reader = document["reader"].to<JsonObject>();
+  if (profileCandidatesExist(path)) {
+    // Merge into the last valid candidate so device extensions and fields
+    // from newer firmware survive a compatible save. readDocFromFile keeps
+    // the existing primary/backup/temp recovery ordering.
+    if (!PersistableStoreBase::readDocFromFile(path.c_str(), document, nullptr, nullptr, MAX_PROFILE_BYTES)) {
+      LOG_ERR("RSET", "profile_save=read_failed path=%s", path.c_str());
+      return false;
+    }
+    ReaderSettingsSnapshot validatedSnapshot = snapshot;
+    if (!validProfileDocument(document, bookPath, validatedSnapshot)) {
+      LOG_ERR("RSET", "profile_save=validation_failed path=%s", path.c_str());
+      return false;
+    }
+  } else {
+    document["schema"] = ReaderPersonalizationStore::SCHEMA_VERSION;
+    if (bookPath) document["bookPath"] = bookPath;
+    document["reader"].to<JsonObject>();
+  }
+
+  JsonObject reader = document["reader"].as<JsonObject>();
+  if (reader.isNull()) {
+    LOG_ERR("RSET", "profile_save=reader_object_unavailable path=%s", path.c_str());
+    return false;
+  }
   writeSettings(reader, snapshot);
-  return PersistableStoreBase::writeDocToFile(path.c_str(), document);
+  const size_t outputBytes = measureJson(document);
+  if (outputBytes > MAX_PROFILE_BYTES) {
+    LOG_ERR("RSET", "profile_save=too_large bytes=%u limit=%u", static_cast<unsigned>(outputBytes),
+            static_cast<unsigned>(MAX_PROFILE_BYTES));
+    return false;
+  }
+  const bool saved = PersistableStoreBase::writeDocToFile(path.c_str(), document);
+  if (!saved) LOG_ERR("RSET", "profile_save=atomic_write_failed path=%s", path.c_str());
+  return saved;
 }
+
 }  // namespace
 
 ReaderSettingsSnapshot ReaderPersonalizationStore::capture(const CrossPointSettings& settings) {
@@ -334,7 +407,7 @@ bool ReaderPersonalizationStore::enterBook(const std::string& path) {
   activeBook.lastSaved = activeBook.global;
   activeBook.active = true;
 
-  if (!Storage.exists(activeBook.settingsFile.c_str())) return true;
+  if (!profileCandidatesExist(activeBook.settingsFile)) return true;
   // Seed optional settings from the current global defaults so old per-book
   // profiles inherit newly added fields until that book explicitly overrides them.
   ReaderSettingsSnapshot saved = activeBook.global;

@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "bookPath": "__BOOK_PATH__",
+  "reader": {
+    "orientation": 0,
+    "fontSize": 0,
+    "epubPublisherFontFamilyId": 0,
+    "sdFontFamilyName": "",
+    "readerDarkMode": 0
+  }
+}
