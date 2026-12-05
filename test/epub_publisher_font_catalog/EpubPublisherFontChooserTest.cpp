@@ -1,7 +1,7 @@
+#include <gtest/gtest.h>
+
 #include "util/EpubPublisherFontChooser.h"
 #include "util/EpubPublisherFontDeviceAdapter.h"
-
-#include <gtest/gtest.h>
 
 using namespace epub_publisher_font_catalog;
 
@@ -22,8 +22,8 @@ bool onSelection(void* context, FamilyId familyId) {
 
 bool addFont(Catalog& catalog, const char* familyName) {
   const FamilyId familyId = stableFamilyId(familyName);
-  return catalog.addResourceFace(familyId, familyName, 400, 400, kNormalStyle,
-                                 "EPUB/fonts/regular.ttf", FontFormat::TrueType);
+  return catalog.addResourceFace(familyId, familyName, 400, 400, kNormalStyle, "EPUB/fonts/regular.ttf",
+                                 FontFormat::TrueType);
 }
 
 }  // namespace
@@ -132,8 +132,7 @@ TEST(EpubPublisherFontChooser, DeviceAdapterCallbackIsCapabilityAndCatalogGated)
   Catalog catalog{};
   ASSERT_TRUE(addFont(catalog, "Book Serif"));
   const FamilyId familyId = stableFamilyId("Book Serif");
-  auto publication = std::shared_ptr<Epub>(
-      reinterpret_cast<Epub*>(static_cast<std::uintptr_t>(1)), [](Epub*) {});
+  auto publication = std::shared_ptr<Epub>(reinterpret_cast<Epub*>(static_cast<std::uintptr_t>(1)), [](Epub*) {});
   DeviceCallbackState state{};
   DeviceAdapterCallbacks adapter{};
   adapter.context = &state;

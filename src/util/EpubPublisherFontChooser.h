@@ -18,13 +18,7 @@ struct ChooserOption {
   bool enabled = false;
 };
 
-enum class ChooserCommitResult : uint8_t {
-  Applied,
-  Unchanged,
-  CapabilityDisabled,
-  UnknownFamily,
-  PersistenceFailed
-};
+enum class ChooserCommitResult : uint8_t { Applied, Unchanged, CapabilityDisabled, UnknownFamily, PersistenceFailed };
 
 // A chooser selection is committed only after the user confirms it. Device
 // UI code owns persistence and Reader reflow; returning false keeps the old
@@ -40,8 +34,7 @@ class Chooser {
       : catalog_(catalog), capabilities_(capabilities), selectedFamilyId_(savedFamilyId) {}
 
   bool visible() const {
-    return capabilities_.publisherFonts &&
-           (availableFamilyCount() != 0 || selectedFamilyId_ != 0);
+    return capabilities_.publisherFonts && (availableFamilyCount() != 0 || selectedFamilyId_ != 0);
   }
 
   size_t optionCount() const {

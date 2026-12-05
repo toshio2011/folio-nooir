@@ -72,11 +72,12 @@ void writeSettings(JsonObject object, const ReaderSettingsSnapshot& s) {
 
 bool readSettings(JsonVariantConst object, ReaderSettingsSnapshot& s) {
   if (!object.is<JsonObjectConst>()) return false;
-  constexpr const char* keys[] = {"orientation", "fontFamily", "fontSize", "lineSpacingPercent",
-                                  "paragraphAlignment", "extraParagraphSpacing", "forceParagraphIndents",
-                                  "screenMargin", "hyphenationEnabled", "embeddedStyle", "readerDarkMode",
-                                  "textAntiAliasing", "focusReadingEnabled", "guideDots", "highlightColor",
-                                  "imageRendering", "xtcReadingDirection", "xtcPageFitMode"};
+  constexpr const char* keys[] = {"orientation",           "fontFamily",          "fontSize",
+                                  "lineSpacingPercent",    "paragraphAlignment",  "extraParagraphSpacing",
+                                  "forceParagraphIndents", "screenMargin",        "hyphenationEnabled",
+                                  "embeddedStyle",         "readerDarkMode",      "textAntiAliasing",
+                                  "focusReadingEnabled",   "guideDots",           "highlightColor",
+                                  "imageRendering",        "xtcReadingDirection", "xtcPageFitMode"};
   for (const char* key : keys) {
     if (!object[key].is<uint8_t>()) return false;
   }
@@ -95,13 +96,15 @@ bool readSettings(JsonVariantConst object, ReaderSettingsSnapshot& s) {
   const JsonVariantConst readerStatusBarTopValue = object["readerStatusBarTop"];
   const JsonVariantConst readerStatusBarBottomValue = object["readerStatusBarBottom"];
   if ((!readerStatusBarTopValue.isUnbound() && !readerStatusBarTopValue.is<uint8_t>()) ||
-      (!readerStatusBarBottomValue.isUnbound() && !readerStatusBarBottomValue.is<uint8_t>())) return false;
+      (!readerStatusBarBottomValue.isUnbound() && !readerStatusBarBottomValue.is<uint8_t>()))
+    return false;
   const JsonVariantConst cbzViewModeValue = object["cbzViewMode"];
   const JsonVariantConst cbzZoomLevelValue = object["cbzZoomLevel"];
   const JsonVariantConst cbzReadingDirectionValue = object["cbzReadingDirection"];
   if ((!cbzViewModeValue.isUnbound() && !cbzViewModeValue.is<uint8_t>()) ||
       (!cbzZoomLevelValue.isUnbound() && !cbzZoomLevelValue.is<uint8_t>()) ||
-      (!cbzReadingDirectionValue.isUnbound() && !cbzReadingDirectionValue.is<uint8_t>())) return false;
+      (!cbzReadingDirectionValue.isUnbound() && !cbzReadingDirectionValue.is<uint8_t>()))
+    return false;
 
   s.orientation = object["orientation"].as<uint8_t>();
   s.fontFamily = object["fontFamily"].as<uint8_t>();
@@ -141,16 +144,15 @@ bool readSettings(JsonVariantConst object, ReaderSettingsSnapshot& s) {
   // or hand-edited SD card file falls back to the current global value.
   s.orientation = s.orientation < CrossPointSettings::ORIENTATION_COUNT ? s.orientation : 0;
   s.fontSize = s.fontSize < CrossPointSettings::FONT_SIZE_COUNT ? s.fontSize : CrossPointSettings::MEDIUM;
-  s.lineSpacingPercent = std::clamp<uint8_t>(s.lineSpacingPercent,
-                                             CrossPointSettings::LINE_SPACING_MIN_PERCENT,
+  s.lineSpacingPercent = std::clamp<uint8_t>(s.lineSpacingPercent, CrossPointSettings::LINE_SPACING_MIN_PERCENT,
                                              CrossPointSettings::LINE_SPACING_MAX_PERCENT);
   s.paragraphAlignment = s.paragraphAlignment < CrossPointSettings::PARAGRAPH_ALIGNMENT_COUNT
                              ? s.paragraphAlignment
                              : CrossPointSettings::JUSTIFIED;
   s.extraParagraphSpacing = s.extraParagraphSpacing != 0;
   s.forceParagraphIndents = s.forceParagraphIndents != 0;
-  s.screenMargin = std::clamp<uint8_t>(s.screenMargin, CrossPointSettings::SCREEN_MARGIN_MIN,
-                                       CrossPointSettings::SCREEN_MARGIN_MAX);
+  s.screenMargin =
+      std::clamp<uint8_t>(s.screenMargin, CrossPointSettings::SCREEN_MARGIN_MIN, CrossPointSettings::SCREEN_MARGIN_MAX);
   s.hyphenationEnabled = s.hyphenationEnabled != 0;
   s.embeddedStyle = s.embeddedStyle != 0;
   s.readerDarkMode = s.readerDarkMode != 0;
@@ -161,9 +163,8 @@ bool readSettings(JsonVariantConst object, ReaderSettingsSnapshot& s) {
   s.focusReadingEnabled = s.focusReadingEnabled != 0;
   s.guideDots = s.guideDots != 0;
   s.highlightColor = std::min<uint8_t>(s.highlightColor, 3);
-  s.imageRendering = s.imageRendering < CrossPointSettings::IMAGE_RENDERING_COUNT
-                         ? s.imageRendering
-                         : CrossPointSettings::IMAGES_DISPLAY;
+  s.imageRendering = s.imageRendering < CrossPointSettings::IMAGE_RENDERING_COUNT ? s.imageRendering
+                                                                                  : CrossPointSettings::IMAGES_DISPLAY;
   s.xtcReadingDirection = s.xtcReadingDirection <= 1 ? s.xtcReadingDirection : 0;
   s.xtcPageFitMode = s.xtcPageFitMode < CrossPointSettings::XTC_PAGE_FIT_MODE_COUNT
                          ? s.xtcPageFitMode
@@ -418,10 +419,9 @@ std::vector<std::string> ReaderPersonalizationStore::listPresets() {
   }
   directory.close();
   std::sort(names.begin(), names.end(), [](const std::string& a, const std::string& b) {
-    return std::lexicographical_compare(a.begin(), a.end(), b.begin(), b.end(),
-                                        [](const unsigned char lhs, const unsigned char rhs) {
-                                          return std::tolower(lhs) < std::tolower(rhs);
-                                        });
+    return std::lexicographical_compare(
+        a.begin(), a.end(), b.begin(), b.end(),
+        [](const unsigned char lhs, const unsigned char rhs) { return std::tolower(lhs) < std::tolower(rhs); });
   });
   names.erase(std::unique(names.begin(), names.end()), names.end());
   return names;

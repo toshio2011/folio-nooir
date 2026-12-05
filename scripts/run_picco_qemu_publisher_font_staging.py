@@ -189,17 +189,17 @@ def main() -> int:
         "wait-log:Entering activity: EpubReader",
         "wait-log:Page render",
         "timeout:60",
-        "press:confirm",
+        # Picco has no Confirm key in the QEMU model. Open the existing
+        # top-edge menu gesture and activate the third menu row by touch.
+        "swipe:270,32,270,330:500",
         "timeout:60",
         "wait-log:Entering activity: EpubReaderMenu",
-        "press:down",
-        "press:down",
-        "wait:1",
-        "press:confirm",
+        "touch:270,245:300",
         "timeout:60",
         "wait-log:Entering activity: EpubPublisherFontChooser",
-        "press:down",
-        "press:confirm",
+        # The chooser is a centered two-row popup for the default and the
+        # fixture's single embedded family on this disposable book.
+        "touch:240,450:300",
         f"wait-log:Loaded publisher family={selected_id}",
         "timeout:60",
         "wait-log:Page render",

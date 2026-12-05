@@ -4,6 +4,7 @@
 #include <I18n.h>
 #include <Logging.h>
 
+#include <algorithm>
 #include <utility>
 
 #include "components/UITheme.h"
@@ -12,10 +13,9 @@
 using namespace epub_publisher_font_catalog;
 
 EpubPublisherFontChooserActivity::EpubPublisherFontChooserActivity(
-    GfxRenderer& renderer, MappedInputManager& mappedInput, std::shared_ptr<Epub> publication,
-    const Catalog& catalog, const Capabilities capabilities, const FamilyId savedFamilyId,
-    const ChooserSelectionCallback persistSelection, void* persistContext,
-    const DeviceAdapterCallbacks deviceAdapter)
+    GfxRenderer& renderer, MappedInputManager& mappedInput, std::shared_ptr<Epub> publication, const Catalog& catalog,
+    const Capabilities capabilities, const FamilyId savedFamilyId, const ChooserSelectionCallback persistSelection,
+    void* persistContext, const DeviceAdapterCallbacks deviceAdapter)
     : Activity("EpubPublisherFontChooser", renderer, mappedInput),
       publication(std::move(publication)),
       catalog(catalog),
@@ -62,9 +62,9 @@ void EpubPublisherFontChooserActivity::showOptions() {
 
   // OptionPopup copies its labels, so these pointers only need to live through
   // show(). Stale saved-family rows remain visible but cannot be committed.
-  std::vector<const char*> labels;
-  labels.reserve(optionLabels.size());
-  for (const auto& label : optionLabels) labels.push_back(label.c_str());
+  std::vector<const char*> labels(optionLabels.size());
+  std::transform(optionLabels.begin(), optionLabels.end(), labels.begin(),
+                 [](const std::string& label) { return label.c_str(); });
   const char* title = I18N.get(StrId::STR_FONT_FAMILY);
   if (unavailableSelection) title = "Saved publisher font unavailable";
   if (persistenceFailed) title = "Could not save publisher font preference";
