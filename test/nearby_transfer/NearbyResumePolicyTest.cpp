@@ -60,6 +60,6 @@ TEST(NearbyResumePolicy, EncodesAndValidatesResumeAcknowledgement) {
   EXPECT_EQ(offset, 4'096u);
   EXPECT_EQ(prefixCrc, 0x89ABCDEFu);
   EXPECT_FALSE(resume::decodeAccept(encoded.data(), encoded.size() - 1, chunk, offset, prefixCrc));
-  resume::encodeAccept(encoded.data(), 1'023, 4'096, 0);
+  resume::encodeAccept(encoded.data(), 128, 4'096, 0);
   EXPECT_FALSE(resume::decodeAccept(encoded.data(), encoded.size(), chunk, offset, prefixCrc));
 }
