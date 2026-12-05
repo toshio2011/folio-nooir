@@ -20,6 +20,11 @@ for tool in convert identify compare tesseract; do
 done
 
 PROGRAM="${NOOIR_SIMULATOR_PROGRAM:-$ROOT/.pio/build/$PROFILE/program}"
+UI_SCALE="${NOOIR_SIM_UI_SCALE:-100}"
+if [[ ! "$UI_SCALE" =~ ^(80|90|100|110|120)$ ]]; then
+  echo "NOOIR_SIM_UI_SCALE must be one of 80, 90, 100, 110, or 120." >&2
+  exit 2
+fi
 if [[ ! -x "$PROGRAM" ]]; then
   echo "Simulator binary not found: $PROGRAM" >&2
   exit 2
@@ -36,7 +41,8 @@ printf 'profile=%s\ninput=simulator-scripted-capacitive-touch\n' "$PROFILE" > "$
 write_settings() {
   local state_dir="$1"
   mkdir -p "$state_dir"
-  printf '{"fontFamily":0,"fontSize":1,"sleepScreen":0,"sleepTimeoutMinutes":10,"orientation":0,"fadingFix":0,"sideButtonLayout":0,"longPressMenuFunction":5,"uiTheme":4,"recentBookLayout":4,"finishedBookLayout":4,"spineDecorationStyle":3,"readerDarkMode":0,"readerStatusBarTop":0,"readerStatusBarBottom":1,"touchReaderControls":1,"readerSwipeDownFrontlight":1,"readerSwipeUpMenu":1}\n' \
+  printf '{"fontFamily":0,"fontSize":1,"uiScalePercent":%s,"sleepScreen":0,"sleepTimeoutMinutes":10,"orientation":0,"fadingFix":0,"sideButtonLayout":0,"longPressMenuFunction":5,"uiTheme":4,"recentBookLayout":4,"finishedBookLayout":4,"spineDecorationStyle":3,"readerDarkMode":0,"readerStatusBarTop":0,"readerStatusBarBottom":1,"touchReaderControls":1,"readerSwipeDownFrontlight":1,"readerSwipeUpMenu":1}\n' \
+    "$UI_SCALE" \
     > "$state_dir/settings.json"
 }
 
@@ -154,6 +160,7 @@ cat > "$OUTPUT_DIR/report.txt" <<EOF
 profile=$PROFILE
 native_touch_simulation=yes
 hardware_source=upstream BoardConfig touch-capability profile
+ui_scale_percent=$UI_SCALE
 screenshots_bookish_counts=1,5,10,20
 touch_tour=Home,Bookshelf,Library,long-press actions,Reader page,frontlight shortcut,Reader menu
 physical_acceptance=not performed

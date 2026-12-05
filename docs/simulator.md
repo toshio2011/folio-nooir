@@ -41,6 +41,8 @@ The X3 environment extends the X4 simulator configuration and selects the
 upstream X3 board, display, orientation, button, RTC, battery metadata, and
 tilt-capability profile. The Pro and Picco environments select their upstream
 touch-capable BoardConfig profiles without changing production HAL code.
+The touch smoke run sets X4 Pro UI scale to 80% and Picco UI scale to 120%; its
+Reader sheet captures cover the smallest and largest supported UI text scales.
 
 ## Windows and WSL
 

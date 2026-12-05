@@ -1,9 +1,7 @@
 #pragma once
 
+#include <esp_system.h>
 #include <stdint.h>
-
-// Native simulator has no ESP reset reason; 0 denotes an unknown host reason.
-static inline int esp_reset_reason() { return 0; }
 
 // The host has no ESP hardware RNG. Use a deterministic seed for simulator-only
 // ordering and layout diagnostics; production builds use the ESP implementation.

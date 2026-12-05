@@ -180,24 +180,44 @@ assert_reader_text() {
 
 assert_reader_drawer_visual() {
   local stage="$1" image="$OUTPUT_DIR/$PROFILE-$1.png" text_file="$OUTPUT_DIR/$PROFILE-$1.txt"
-  local width height sample_x sample_y panel_sample normalized token
+  local width height sample_x sample_y selected_sample_y panel_sample selected_sample header_sample footer_sample normalized inverted_text
   width="$(identify -format '%w' "$image")"
   height="$(identify -format '%h' "$image")"
   sample_x="$((width / 2))"
   sample_y="$((height - 65))"
   panel_sample="$(convert "$image" -crop "1x1+${sample_x}+${sample_y}" -format '%[fx:mean]' info:)"
   local expected_polarity="light"
-  if [[ "$stage" == *"dark_mode_on"* ]]; then expected_polarity="dark"; fi
+  selected_sample_y=47
+  if [[ "$stage" == *"dark_mode_on"* ]]; then
+    expected_polarity="dark"
+    selected_sample_y=319
+  fi
+  selected_sample="$(convert "$image" -crop "1x1+12+${selected_sample_y}" -format '%[fx:mean]' info:)"
+  header_sample="$(convert "$image" -crop '1x1+12+10' -format '%[fx:mean]' info:)"
+  footer_sample="$(convert "$image" -crop "1x1+12+$((height - 10))" -format '%[fx:mean]' info:)"
   if [[ "$expected_polarity" == "dark" ]]; then
     if ! awk -v sample="$panel_sample" 'BEGIN { exit !(sample < 0.12) }'; then
       echo "Dark Reader drawer surface is not dark at $sample_x,$sample_y ($panel_sample)." >&2
       exit 1
     fi
+    if ! awk -v selected="$selected_sample" -v header="$header_sample" -v footer="$footer_sample" \
+      'BEGIN { exit !(selected > 0.88 && header < 0.12 && footer < 0.12) }'; then
+      echo "Dark Reader drawer selection/header/footer contrast is incorrect: $selected_sample/$header_sample/$footer_sample." >&2
+      exit 1
+    fi
   elif ! awk -v sample="$panel_sample" 'BEGIN { exit !(sample > 0.88) }'; then
     echo "Light Reader drawer surface is not light at $sample_x,$sample_y ($panel_sample)." >&2
     exit 1
+  elif ! awk -v selected="$selected_sample" -v header="$header_sample" -v footer="$footer_sample" \
+    'BEGIN { exit !(selected < 0.12 && header > 0.88 && footer > 0.88) }'; then
+    echo "Light Reader drawer selection/header/footer contrast is incorrect: $selected_sample/$header_sample/$footer_sample." >&2
+    exit 1
   fi
   normalized="$(tr -cd '[:alnum:]' < "$text_file" | tr '[:lower:]' '[:upper:]')"
+  convert "$image" -negate "$OUTPUT_DIR/$PROFILE-$stage-inverted.png"
+  tesseract "$OUTPUT_DIR/$PROFILE-$stage-inverted.png" "$OUTPUT_DIR/$PROFILE-$stage-inverted" --psm 6 2>/dev/null
+  inverted_text="$OUTPUT_DIR/$PROFILE-$stage-inverted.txt"
+  normalized+="$(tr -cd '[:alnum:]' < "$inverted_text" | tr '[:lower:]' '[:upper:]')"
   local expected_rows=()
   if [[ "$stage" == "reader_EPUB_drawer_open" ]]; then
     expected_rows+=(READERFONT FONTSIZE LINESPACING SCREENMARGIN)
@@ -218,7 +238,7 @@ assert_reader_drawer_visual() {
     echo "Reader drawer title is not readable in $stage." >&2
     exit 1
   fi
-  printf 'PASS drawer visual: %s readable rows, fitted navigation, %s surface sample=%s\n' \
+  printf 'PASS drawer visual: %s rows, selected/header/footer contrast, reverse-video OCR, %s surface=%s\n' \
     "$stage" "$expected_polarity" "$panel_sample" >> "$ASSERTIONS"
 }
 
@@ -328,7 +348,7 @@ exercise_epub_reader_controls() {
   capture reader_EPUB_font_size_restored
   assert_changed reader_EPUB_font_size_changed reader_EPUB_font_size_restored
 
-  for _ in 1 2 3 4 5 6 7 8; do press Down epub_drawer_select_next_control; done
+  for _ in 1 2 3 4 5 6 7; do press Down epub_drawer_select_next_control; done
   press Right epub_drawer_enable_dark_mode
   capture reader_EPUB_dark_mode_on
   assert_reader_drawer_visual reader_EPUB_dark_mode_on

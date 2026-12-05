@@ -72,7 +72,10 @@ jobs:
               bash scripts/cloud/run_native_simulator_smoke.sh "$profile" "$output/$profile"
           done
           for profile in simulator_x4pro_touch simulator_picco_touch; do
+            scale=80
+            if [[ "$profile" == simulator_picco_touch ]]; then scale=120; fi
             xvfb-run -a -s '-screen 0 1600x1600x24' \
+              env NOOIR_SIM_UI_SCALE="$scale" \
               bash scripts/cloud/run_touch_simulator_smoke.sh "$profile" "$output/$profile"
           done
           cp "$RUNNER_TEMP/nooir-simulator-toolchain.log" "$output/toolchain.log"

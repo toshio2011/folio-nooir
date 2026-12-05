@@ -81,6 +81,21 @@ TEST(ReaderSettingsDrawerLayout, LeavesHeaderAndNavigationHintOutsideTouchRows) 
   EXPECT_LE(geometry.visibleRows, 4);
 }
 
+TEST(ReaderSettingsDrawerLayout, TouchSheetFitsPortraitAndLandscapeAtUiScaleExtremes) {
+  for (const int height : {800, 480}) {
+    for (const int lineHeight : {8, 10, 14}) {
+      const auto geometry = reader_settings_drawer::geometryFor(height, lineHeight, lineHeight, true, 7);
+      EXPECT_GE(geometry.visibleRows, 1);
+      EXPECT_LE(geometry.visibleRows, 4);
+      EXPECT_GE(geometry.top, 0);
+      EXPECT_LE(geometry.top + geometry.panelHeight, height);
+      EXPECT_EQ(geometry.visibleRowAt(geometry.rowTop(0)), 0);
+      EXPECT_EQ(geometry.visibleRowAt(geometry.rowTop(geometry.visibleRows - 1)), geometry.visibleRows - 1);
+      EXPECT_EQ(geometry.visibleRowAt(geometry.top + geometry.panelHeight - 1), -1);
+    }
+  }
+}
+
 TEST(ReaderSettingsDrawerCategories, KeepsEveryEpubRowInOneCategory) {
   std::array<bool, reader_settings_drawer::ROW_COUNT> seen{};
   for (const auto category : {reader_settings_drawer::Category::Reader,
