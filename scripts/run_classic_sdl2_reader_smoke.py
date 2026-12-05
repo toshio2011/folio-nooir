@@ -12,6 +12,7 @@ import argparse
 import hashlib
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -41,6 +42,25 @@ def sha256(path: Path) -> str:
 
 def sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
+
+def configured_simulator_pin(picco: bool) -> str:
+    """Report the simulator commit inherited by the selected build profile."""
+    config = (ROOT / "platformio.ini").read_text(encoding="utf-8")
+    section = "env:simulator_nooir167_picco" if picco else "simulator_x4_s3"
+    section_match = re.search(
+        rf"^\[{re.escape(section)}\](.*?)(?=^\[|\Z)", config, re.MULTILINE | re.DOTALL
+    )
+    if not section_match:
+        raise RuntimeError(f"PlatformIO simulator profile is missing: [{section}]")
+    pin_match = re.search(
+        r"^\s*simulator=https://github\.com/crosspoint-reader/crosspoint-simulator\.git#([0-9a-f]{40})\s*$",
+        section_match.group(1),
+        re.MULTILINE,
+    )
+    if not pin_match:
+        raise RuntimeError(f"simulator source pin is missing from [{section}]")
+    return pin_match.group(1)
 
 
 def synthetic_text() -> bytes:
@@ -325,10 +345,7 @@ def main() -> int:
 
     report = {
         "validation_level": f"{device} SDL2 host simulator; not firmware emulation or physical validation",
-        "simulator_source_pin": (
-            "20ded4de6e6573f03b53f60b88e08b4c1059ce4d" if arguments.picco
-            else "4c78f3ff51b5b1e5d2f69f595dba79bc159c4c1f"
-        ),
+        "simulator_source_pin": configured_simulator_pin(arguments.picco),
         "results": results,
     }
     report_path = output / "report.json"
