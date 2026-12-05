@@ -10,6 +10,12 @@ This is the ordered product and validation plan for the isolated 1.6.8 developme
 
 CrossInk-inspired work and its live implementation state are tracked in the [1.6.8 CrossInk enhancement checklist](FOLIO_NOOIR_1.6.8_CROSSINK_ENHANCEMENT_CHECKLIST.md).
 
+## Unified multi-device acceptance and toolkit safeguards — 2026-12-05
+
+The original X4 product features, phases and guardrails above remain intact. Their multi-device convergence is tracked in the [authoritative unified integration plan](../integration/FOLIO_NOOIR_1.6.8_UNIFIED_INTEGRATION.md), the owner/status/release-gate [completion matrix](FOLIO_NOOIR_1.6.8_CROSSINK_ENHANCEMENT_CHECKLIST.md#consolidated-cross-device-acceptance-matrix--2026-12-05), and the live [integration queue](../integration/QUEUE.md). These links add acceptance evidence without replacing existing roadmap work.
+
+The current cross-device gates include the C3-owned Reader drawer visual fix and per-spine grayscale Bookish polish; the C3-owned shared touch UI with S3 validation for X4 Pro and Picco-owner validation for BOOX Picco; actual simulator screenshots and visual regression assertions; permanent per-device CrossPoint/CrossInk/FreeInk compatibility tracking; and Website-owned Device Toolkit browser coordination with separate device-specific backup, flashing, debugging and recovery safeguards. The implementation, integration, simulator validation and physical acceptance states are recorded separately. Existing unauthenticated device APIs and all firmware-write/restore/recovery operations remain disabled until their specific trust and per-device safety evidence is accepted. These gates do not pause independent 1.6.8 implementation.
+
 ## Guardrails
 
 - Reading stability, BLE admission policy, and existing memory thresholds take priority over decoration and background work. Preserve the adaptive disconnect-render-cleanup-reconnect cycle, worker-owned shutdown, command retention, event-scoped recovery, NimBLE pools, and BLE-OFF behavior.
