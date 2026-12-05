@@ -5,6 +5,14 @@ target_link_libraries(reader_personalization_test PRIVATE GTest::gtest_main)
 include(GoogleTest)
 gtest_discover_tests(reader_personalization_test)
 
+file(GLOB ARDUINOJSON_INCLUDE_CANDIDATES
+  "${REPO_ROOT}/.pio/libdeps/*/ArduinoJson/src"
+)
+if(NOT ARDUINOJSON_INCLUDE_CANDIDATES)
+  message(FATAL_ERROR "ArduinoJson is not installed yet; run the firmware dependency setup before host tests")
+endif()
+list(GET ARDUINOJSON_INCLUDE_CANDIDATES 0 ARDUINOJSON_INCLUDE_DIR)
+
 add_executable(reader_personalization_store_test
   StorePersistenceTest.cpp
   ${REPO_ROOT}/src/ReaderPersonalizationStore.cpp
