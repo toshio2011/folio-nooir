@@ -32,3 +32,17 @@ All 116 captured screens are in [X3](X3/) and [X4](X4/). The capture reports rec
 | Device-specific controls | X3 tilt is captured. Pro, Classic and Picco controls require profile-specific simulator captures; no physical-device behavior is represented here. |
 
 This gallery documents the current implementation without changing the UI.
+
+
+## New shared UI acceptance intake — 2026-12-05
+
+This gallery remains an actual native SDL2 capture set for X3 and Original X4 at the source/toolchain revisions recorded above. It is not a touch-device gallery or physical-device evidence. The existing captures were used to identify the Reader drawer clipping/background regression; corrected captures remain pending C3's shared fix.
+
+| Gate | Current gallery evidence | Pending capture/validation |
+| --- | --- | --- |
+| Reader drawer regression | Existing X3/X4 drawer captures show clipped/overlapping geometry and the Dark Mode white region at the reviewed baseline. | C3 pixel/OCR assertions and corrected actual simulator captures across supported orientations, font scales, themes, selection and scroll. |
+| Bookish grayscale | Existing Bookish screenshots predate the requested per-spine multi-shade treatment. | Actual simulator scenes with 1, 5, 10 and 20 synthetic books, stable per-book palette, title contrast, Light/Dark and grayscale fallback. |
+| X4 Pro and Picco touch UI | The current gallery workflow only captures `simulator_x3` and `simulator_x4`; there are no Pro/Picco touch captures here. | Actual touch-profile simulator screenshots and interaction tests with exact source/profile/simulator metadata. Do not infer physical acceptance. |
+| Cross-screen visual acceptance | Existing screenshots are provenance-bearing references, not assertions for the new fixes. | Add pixel/OCR geometry, contrast, clipping, residue and touch-target/interaction assertions to the C3-owned simulator workflow. Keep incomplete screens explicit. |
+
+C3 owns shared UI rendering and simulator implementation; master curates sanitized images and checks visual/performance compatibility; S3 and Picco owners validate their profiles. Required screenshots are added only after exact-source implementation and validation; no mockups are accepted as evidence.
