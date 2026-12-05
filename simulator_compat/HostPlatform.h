@@ -1,7 +1,13 @@
 #pragma once
 
-#include <esp_system.h>
 #include <stdint.h>
+
+// The simulator's ESP system header uses <cstdint>, which is not available to
+// the C translation unit used for the native JPEG decoder. Keep that header
+// available to C++ application code without forcing it into C sources.
+#ifdef __cplusplus
+#include <esp_system.h>
+#endif
 
 // The pinned host heap header omits the ESP-IDF DMA flag while shared
 // diagnostics still pass it to the simulator's capability-agnostic heap API.
