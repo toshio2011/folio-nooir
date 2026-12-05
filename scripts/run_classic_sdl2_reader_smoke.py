@@ -142,8 +142,12 @@ def check_fixture(name: str, filename: str, activity: str, output: Path, program
         # library before opening a book.
         input_script = (
             "0:WAIT:Entering activity: Boot;300:LEFT;0:WAIT:Entering activity: (Home|RecentBooks);300:ENTER;"
+            # Keep startup synchronized on observed states. After the first
+            # rendered page, wait a bounded render interval after DOWN before
+            # capturing: repeated WAIT:Page render tokens can both match the
+            # same already-printed line, which produced identical captures.
             f"0:WAIT:Entering activity: {activity};0:WAIT:Page render;"
-            f"0:SHOT:{first_page};300:DOWN;0:WAIT:Page render;0:SHOT:{next_page};"
+            f"0:SHOT:{first_page};300:DOWN;500:SHOT:{next_page};"
             "300:BACK;0:WAIT:Entering activity: RecentBooks;300:ENTER;"
             f"0:WAIT:Entering activity: {activity};0:WAIT:Page render;0:SHOT:{reopened};"
             f"300:BACK;0:WAIT:Exiting activity: {activity};300:QUIT"

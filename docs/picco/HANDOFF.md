@@ -1,47 +1,13 @@
-# Picco foundation handoff
-
 ## Current progress report — 2026-12-05
 
-- **Task/phase:** BOOX Picco owner work for Folio Nooir 1.6.8; focused font
-  harness correction and device-boundary documentation, followed by lifecycle
-  regressions. PR #4 remains draft.
-- **Completed:** Corrected publisher-font smoke has passed in Actions run
-  `47476466805`; semantic fixture uses the authoritative legacy settings
-  shape. New host checks require the firmware validation marker, reject
-  default-settings fallback, and check family selection, native loading and
-  rendered pages. Seven focused Python tests and `py_compile` pass.
-- **Ongoing:** Independent TTF/CFF endurance in run `47476466805` is still
-  running. Picco-specific board/capability ownership is inventoried in
-  [`DEVICE_ADAPTER_INVENTORY_2026-12-05.md`](DEVICE_ADAPTER_INVENTORY_2026-12-05.md).
-- **Unpublished changes:** The inventory, semantic-settings assertion helper
-  and its tests are local and not yet pushed. Pro/Classic failure evidence is
-  retained at `/workspace/scratch/s3-sdl2-failure-474771/` with verified
-  SHA-256 `157f05e541a47201dc88b1b7a9ea5e4af088bd23a4ab91a1ad8431e346be6202`.
-- **SDL2 blocker/remedy:** Run `47477163819` failed Pro and Classic before
-  Reader entry. Logs stop at `Boot`. The accepted S3 simulator pin
-  `4c78f3ff51b5b1e5d2f69f595dba79bc159c4c1f` does not implement `WAIT` input
-  events; the new harness tokens were ignored and timed keys ran before
-  startup. The local branch now points the Pro/Classic host simulator at
-  `20ded4de6e6573f03b53f60b88e08b4c1059ce4d`, already used by Picco and
-  verified to implement `WAIT`. Pro/Classic readiness now accepts either
-  shared Home activity. Focused SDL2 Actions validation is pending; no
-  production firmware behavior changed.
-- **Workspace:** Only generated Python bytecode caches were removed from
-  `/workspace/scratch/picco-pio`: 836 files / 11,359,113 bytes. Pinned
-  toolchains and packages remain intact; free workspace is about 1.06 GB.
-  Firmware builds and QEMU remain Actions-first.
-- **Dependencies:** C3's shared publisher-font discovery contract on
-  `codex/nooir-1.6.8-unified-integration` owns family IDs and per-book
-  persistence. The current integration branch contains the C3 application
-  work; the Picco/S3 hardware adapter remains in this port until S3 lands its
-  shared implementation. Do not create a parallel reader, parser or settings
-  model.
-- **Next:** Finish the current TTF/CFF run; publish this checkpoint with the
-  focused host results; validate the updated Pro/Classic simulator pin; then
-  continue Picco Reader, SD/USB, sleep/wake, display,
-  touch, tilt, frontlight and common-feature integration.
-- **Approval:** None requested. Physical flash/update, partition writes,
-  stable merge and public release remain disabled.
+- **Task/phase:** BOOX Picco hardware owner work under Folio Nooir 1.6.8; corrected font fixture and simulator harness regression. PR #4 remains draft.
+- **Completed:** The authoritative legacy settings shape is used, and firmware logs must prove semantic validation with no defaults fallback. The prior publisher-font smoke passed. The prior TTF and CFF attempts reached EPUB Reader and loaded their native font, then failed because `wait-log` demanded a second load event already emitted before Reader readiness. The runner now uses `expect-log` for those existing family-load lines. Six focused Python tests, `py_compile`, ZIP integrity and `git diff --check` pass locally.
+- **Ongoing:** Targeted Picco font and Pro/Classic SDL2 reruns are needed for these harness corrections. Pro and Classic builds passed in Actions run `47479115381`, but the Reader lifecycle failed because two `WAIT:Page render` tokens matched the same first render. The harness keeps observed startup synchronization and waits 500 ms after page-turn input before capturing. No production Reader code changed.
+- **Unpublished changes:** `scripts/run_picco_qemu_native_font_endurance.py` and `scripts/run_classic_sdl2_reader_smoke.py` contain the test-only fixes. Failed Pro/Classic artifacts from run `47479115381` are preserved and checksum-verified under `/workspace/scratch/s3-sdl2-failure-474791/`: Pro ZIP SHA-256 `03a44cbb2130b4dec3ebfdd72d616f92a4188734145d25234c5b5bd223702076`, Classic ZIP SHA-256 `a4219e3c56201ecc7baf109f4341b058db711b85b8e79642b5b001635caa2c26`.
+- **Latest validation:** Picco firmware build and publisher-font smoke passed at source `923092ba`; endurance failed only at the diagnosed wait step. Pro and Classic simulator builds passed at `34db8389`; lifecycle captures were identical as described above. Generic CI run `47479115372` passed host unit tests; strict cppcheck and clang-format failed on existing shared-code findings; the general build was still running at last poll. The workspace is usable with about 1.0 GB free; PlatformIO toolchains and SDK dependencies remain intact after the authorized bytecode-only cleanup.
+- **Dependencies:** Selectively adopt the shared chooser and per-book family persistence now present on `codex/nooir-1.6.8-unified-integration` at `f3003eb9`. Keep the S3 publisher-font staging/session backend behind the common adapter boundary and coordinate reuse with S3. No competing parser, chooser, Reader or settings model is planned.
+- **Next:** Run focused Picco publisher-font validation, then focused Pro and Classic SDL2 validation. After both pass, integrate the common chooser contract and continue Picco touch, frontlight, tilt, BLE, SD/USB, RTC, charging, sleep/wake and common 1.6.8 lifecycle work.
+- **Blockers/approval:** The two focused Actions reruns are immediate validation gates. Static-analysis findings remain a shared-code owner dependency. Physical installation and recovery remain later acceptance gates. No approval is requested; firmware-write safeguards, protected partitions, OTA/SD updates, stable merge and public release remain disabled.
 
 ## Unified integration boundary — 2026-12-05
 

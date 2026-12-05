@@ -148,7 +148,10 @@ def main() -> int:
         "wait-log:Entering activity: (Home|RecentBooks)",
         "touch:80,32:500", "wait:3",
         "touch:120,330:500", "wait-log:Entering activity: EpubReader",
-        f"wait-log:Loaded scalable family={args.family}",
+        # The shared renderer can finish loading the family before the runner
+        # observes Reader entry. Assert the already-emitted line instead of
+        # waiting for a second load event that will never occur.
+        f"expect-log:Loaded scalable family={args.family}",
         "wait-log:Page render", "heap:first-reader-enter",
         "press:down", "wait-log:Page render", "heap:first-reader-turn",
         "repeat:32",
@@ -158,7 +161,7 @@ def main() -> int:
         "heap:reader-exit-{i}",
         "touch:80,32:500", "wait:3",
         "touch:120,330:500", "wait-log:Entering activity: EpubReader",
-        f"wait-log:Loaded scalable family={args.family}",
+        f"expect-log:Loaded scalable family={args.family}",
         "wait-log:Page render", "heap:reader-enter-{i}",
         "press:down", "wait-log:Page render", "heap:reader-turn-{i}",
         "end",
