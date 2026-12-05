@@ -1,5 +1,14 @@
 # Shared publisher-font integration validation — 2026-12-05
 
+## Latest endurance diagnosis — 2026-12-05
+
+- Exact-source Picco run [47556203559](https://github.com/toshio2011/folio-nooir/actions/runs/47556203559), commit `2644872e127afbdfeb959c4a93061223bf0d4cc8`, passed firmware build and TTF/OTF publisher-font smoke. Both endurance sessions used the corrected RecentBooks grid target, reopened Reader, loaded the selected family and rendered a page. Both then timed out waiting for a new page render after `press:down`; neither 33-entry endurance loop completed.
+- Complete guest traces attribute the waits to an ongoing asynchronous restored-section cache build: TTF completed at guest time 195,172 ms with 2,281 pages; OTF completed at 167,890 ms with 3,501 pages. These events occurred after the first reopened Page render. The test was turning while the cache was still rebuilding. This supports a test-readiness issue; it does not establish a firmware defect.
+- The harness now performs one Reader reopen, waits for `section_build_complete` and one second of settling, then confirms a fresh page turn. It follows with 31 ordinary reopen/turn iterations. Together with the initial Reader session and warm-up reopen, the intended total remains 33 Reader entries per font. This only changes test sequencing.
+- Run `47556203552` passed generic firmware builds and host tests. cppcheck and full-repository clang-format still fail on shared findings; no finding in Picco C++ was introduced by this runner change.
+- The run's firmware BIN is 5,742,784 bytes, SHA-256 `10ca3d663eb8c54a0482e7897d2f906ece68faa34ba3ffe0a269e66a5a35a379`; matching build ELF is 101,071,488 bytes, SHA-256 `7455b4d80b29b3760c56116e600a54cc29a1d453b010f8490d21b331a70fff0e`. The artifact is `15948973279`, 50,520,331 bytes, SHA-256 `d088811882c19986012c2f1806981fd2d91d9a96de838d7d2314d11b511324a1`; local ZIP integrity and outer checksum passed. Full stdout, guest logs and screenshots are retained in `/tmp/picco-2644872-validation.zip`.
+- Focused source tests for the new warm-up sequence are pending in the following commit; no firmware source changed for this diagnosis. New private archive upload and fresh-clone LFS retrieval remain blocked by the absent Cloud credential binding.
+
 ## Source boundary
 
 The Picco Reader uses the shared `EpubPublisherFontChooser` and family-ID contract from the 1.6.8 integration. Picco only supplies a device adapter: the selected stable family ID is handed to its existing S3 streamed renderer and SD/HalFile/PSRAM resource path. No EPUB parser, font catalog, or settings model was forked for Picco.

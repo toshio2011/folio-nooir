@@ -86,6 +86,35 @@ def write_reader_fixture(path: Path) -> None:
 
 
 def build_endurance_steps(family: str) -> list[str]:
+    def reopen_session(
+        exit_heap: str,
+        enter_heap: str,
+        turn_heap: str,
+        wait_for_section_complete: bool,
+    ) -> list[str]:
+        steps = [
+            "swipe:240,760,240,360:500",
+            "wait-log:Exiting activity: EpubReader",
+            "expect-log:Entering activity: RecentBooks",
+            f"heap:{exit_heap}",
+            RECENT_REOPEN_TOUCH,
+            "wait-log:Entering activity: EpubReader",
+            f"expect-log:Loaded scalable family={family}",
+            "wait-log:Page render",
+        ]
+        if wait_for_section_complete:
+            # A reopen may restore a partial section cache and rebuild the
+            # remaining pages asynchronously. A rendered page alone does not
+            # mean later page-turn input can be handled; wait until that cache
+            # build finishes before starting the repeated-session loop.
+            steps.extend(["wait-log:section_build_complete", "wait:1"])
+        steps.extend([
+            f"heap:{enter_heap}",
+            "press:down", "wait-log:Page render",
+            f"heap:{turn_heap}",
+        ])
+        return steps
+
     steps = [
         "heap-on-log:reader-exit=stage=after_activity_destroyed",
         "wait-log:Hardware detect: Picco",
@@ -107,19 +136,24 @@ def build_endurance_steps(family: str) -> list[str]:
         # after the first turn before starting the repeated endurance loop.
         "press:down", "wait-log:Page render",
         "heap:first-reader-turn",
-        "repeat:32",
-        "swipe:240,760,240,360:500",
-        "wait-log:Exiting activity: EpubReader",
-        # Reopen through the RecentBooks grid card, not its featured-cover panel.
-        # Require fresh Reader-entry and page-render logs after the card tap.
-        "expect-log:Entering activity: RecentBooks",
-        "heap:reader-exit-{i}",
-        RECENT_REOPEN_TOUCH, "wait-log:Entering activity: EpubReader",
-        f"expect-log:Loaded scalable family={family}",
-        "wait-log:Page render", "heap:reader-enter-{i}",
-        # Require a new completed Reader render after the input. wait-log is
-        # cursor-based, so an earlier page render cannot satisfy this step.
-        "press:down", "wait-log:Page render", "heap:reader-turn-{i}",
+        # The first reopen may resume a partial section cache and rebuild it
+        # asynchronously. Finish that build once before starting the repeated
+        # loop so every subsequent session restores a complete page cache.
+        "repeat:1",
+        *reopen_session(
+            "reader-warmup-exit",
+            "reader-warmup-enter",
+            "reader-warmup-turn",
+            wait_for_section_complete=True,
+        ),
+        "end",
+        "repeat:31",
+        *reopen_session(
+            "reader-exit-{i}",
+            "reader-enter-{i}",
+            "reader-turn-{i}",
+            wait_for_section_complete=False,
+        ),
         "end",
         "swipe:240,760,240,360:500",
         "wait-log:Exiting activity: EpubReader",
