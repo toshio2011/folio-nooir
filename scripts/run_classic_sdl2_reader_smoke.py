@@ -151,8 +151,14 @@ def check_fixture(name: str, filename: str, activity: str, output: Path, program
     environment = os.environ.copy()
     xdg_root = output / "xdg" / name
     runtime_dir = xdg_root / "runtime"
-    runtime_dir.mkdir(parents=True, exist_ok=True)
+    xdg_config = xdg_root / "config"
+    xdg_data = xdg_root / "data"
+    xdg_cache = xdg_root / "cache"
+    xdg_state = xdg_root / "state"
+    for state_dir in (xdg_config, xdg_data, xdg_cache / "mesa", xdg_state, runtime_dir):
+        state_dir.mkdir(parents=True, exist_ok=True)
     runtime_dir.chmod(0o700)
+    environment["MESA_SHADER_CACHE_DIR"] = str(xdg_cache / "mesa")
     environment.update(
         {
             "CROSSPOINT_SIM_SD": str(card),
