@@ -1,10 +1,10 @@
 #pragma once
 
-#include "EpubPublisherFontCatalog.h"
-
 #include <cstddef>
 #include <cstdint>
 #include <string_view>
+
+#include "EpubPublisherFontCatalog.h"
 
 namespace epub_publisher_font_catalog {
 

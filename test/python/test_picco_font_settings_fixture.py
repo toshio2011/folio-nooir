@@ -12,7 +12,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from picco_font_settings_fixture import make_settings, require_semantic_settings_load
 from run_picco_qemu_native_font_endurance import build_endurance_steps, write_reader_fixture
-from run_picco_qemu_publisher_font_staging import book_settings_path
+from run_picco_qemu_publisher_font_staging import book_settings_path, require_publisher_font_loaded
 
 
 class PiccoFontSettingsFixtureTest(unittest.TestCase):
@@ -61,6 +61,23 @@ class PiccoFontSettingsFixtureTest(unittest.TestCase):
             require_semantic_settings_load(
                 "settings_candidate=main exists=0 read=0 parse=0 validation=0\n"
                 "settings_source=defaults"
+            )
+
+    def test_publisher_font_selection_allows_expected_default_before_choice(self) -> None:
+        require_publisher_font_loaded(
+            "Reader publisher font selection is disabled\nLoaded publisher family=123", 123
+        )
+
+    def test_publisher_font_selection_requires_successful_load_after_choice(self) -> None:
+        with self.assertRaisesRegex(RuntimeError, "was not loaded"):
+            require_publisher_font_loaded("Reader publisher font selection is disabled", 123)
+        with self.assertRaisesRegex(RuntimeError, "became disabled"):
+            require_publisher_font_loaded(
+                "Loaded publisher family=123\nReader publisher font selection is disabled", 123
+            )
+        with self.assertRaisesRegex(RuntimeError, "became unavailable"):
+            require_publisher_font_loaded(
+                "Loaded publisher family=123\nReader publisher selection unavailable id=123", 123
             )
 
     def test_native_reader_fixture_is_a_multipage_epub(self) -> None:

@@ -53,6 +53,18 @@ def book_settings_path(book_path: str) -> str:
     return f"/.crosspoint/reader-books/{result:016x}.json"
 
 
+def require_publisher_font_loaded(log: str, selected_id: int) -> None:
+    loaded = log.find(f"Loaded publisher family={selected_id}")
+    if loaded < 0:
+        raise RuntimeError("selected native publisher family was not loaded")
+    disabled = log.find("Reader publisher font selection is disabled")
+    if disabled > loaded:
+        raise RuntimeError("native publisher-font selection became disabled after chooser confirmation")
+    unavailable = log.find(f"Reader publisher selection unavailable id={selected_id}")
+    if unavailable > loaded:
+        raise RuntimeError("native publisher-font selection became unavailable after chooser confirmation")
+
+
 def make_epub(path: Path, font: Path, family: str) -> None:
     ext = font.suffix.lower()
     if ext not in {".ttf", ".otf"}:
@@ -255,10 +267,7 @@ def main() -> int:
     require_semantic_settings_load(log)
     if "Settings loaded from file publisher_font_family_id=0" not in log:
         raise RuntimeError("publisher chooser did not start with the Reader-default family")
-    if "Reader publisher font selection is disabled" in log:
-        raise RuntimeError("Reader publisher-font selection remained disabled")
-    if f"Loaded publisher family={selected_id}" not in log:
-        raise RuntimeError("confirmed chooser selection did not load the embedded EPUB face")
+    require_publisher_font_loaded(log, selected_id)
     if len(re.findall(r"Page render", log)) < 3:
         raise RuntimeError("expected default, selected-family, and turned-page render evidence")
     if "Could not remove staged face" in log or "Guru Meditation" in log or "abort()" in log:
@@ -313,8 +322,7 @@ def main() -> int:
         raise RuntimeError("cold-restart QEMU session did not report successful start/end")
     cold_log = (out / "guest-cold-restart" / "log.txt").read_text(encoding="utf-8", errors="replace")
     require_semantic_settings_load(cold_log)
-    if f"Loaded publisher family={selected_id}" not in cold_log:
-        raise RuntimeError("per-book publisher family did not restore after QEMU cold restart")
+    require_publisher_font_loaded(cold_log, selected_id)
     # eink-qemu 0.9.3 writes `shot:` captures as PNGs under each guest's shots.
     # Keep this tied to the pinned runner's output contract so a successful
     # render is not misreported because of a stale BMP path from an older runner.

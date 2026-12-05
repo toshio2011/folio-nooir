@@ -115,7 +115,6 @@ TEST(EpubPublisherFontChooser, InvalidFamilyIsNeverSentToPersistenceCallback) {
   EXPECT_EQ(callback.calls, 0u);
 }
 
-
 namespace {
 struct DeviceCallbackState {
   size_t calls = 0;
