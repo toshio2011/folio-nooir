@@ -2,14 +2,14 @@
 
 Updated: 2026-12-05
 Branch: `codex/nooir-1.6.8-unified-integration`
-Integration implementation checkpoint: `89c76b514d16ab9289eab1d88bb0bf3e8bdc21ba`
+Implementation source checkpoint: `89c76b514d16ab9289eab1d88bb0bf3e8bdc21ba`; screenshot gallery checkpoint: `ed488b65928c8b29a6859ece62c15ce50934cc21`
 Latest C3 implementation checkpoint: `411c16681164cac1b65a1e2afb045aafb655c65fd`
 Latest C3 report checkpoint: `c5d0178ecdc9765927721ee511ee970aa821ea92`
 Feature scope: frozen to the approved 1.6.8 roadmap. No stable merge or release is authorized.
 
 ## Current milestone
 
-Build one exact-source candidate with independently compiling C3/X3+Original X4, X4 Pro, X4 Classic and BOOX Picco profiles. Shared profile targets and separate SDK pins are in place. The first exact-source build exposed two S3 compatibility issues; a bounded S3 storage adapter correction has been pushed for exact-source validation. This milestone is not yet complete.
+Build one exact-source candidate with independently compiling C3/X3+Original X4, X4 Pro, X4 Classic and BOOX Picco profiles. Shared profile targets and separate SDK pins are in place. Current-source host regression passed; the C3, Pro, Classic and Picco firmware jobs are running in [47499778886](https://github.com/toshio2011/folio-nooir/actions/runs/47499778886). Exact-source SDL2 X3/X4 passed in [47499778842](https://github.com/toshio2011/folio-nooir/actions/runs/47499778842). Four-profile candidate acceptance is still pending firmware results.
 
 ## Source and SDK audit
 
@@ -20,6 +20,7 @@ The shared-source targets retain per-model partitions and hardware adapters. C3'
 ## Checkpoints and validation
 
 - C3 source `411c166`: Actions [47488488061](https://github.com/toshio2011/folio-nooir/actions/runs/47488488061) passed host tests 997/997, Original X4 production/QEMU-visible builds, and QEMU boot to application hardware discovery. SDL2 [47488488095](https://github.com/toshio2011/folio-nooir/actions/runs/47488488095) passed X3/X4 simulator and five-format checks. Static use: 5,881,007/6,553,600 B flash (89.7%), 69,532/327,680 B RAM (21.2%).
+- Unified SDL2 source `89c76b5`: run [47499778842](https://github.com/toshio2011/folio-nooir/actions/runs/47499778842) passed both native simulator profiles and all navigation/Reader assertions. It captured 59 X3 and 57 Original X4 screens with synthetic EPUB/TXT/CBZ/XTC/XTCH fixtures. Sanitized PNGs, source/toolchain metadata and coverage notes are committed in [the development gallery](../development/screenshot-gallery/folio-nooir-1.6.8/README.md) at `ed488b6`. Folio Lite layouts, stats/journal, Nearby and S3-profile screenshots were not part of this smoke harness; Plugin Hub is absent in this revision.
 - First shared-source profile attempt `0e33056cd02d93a9aa6bd7482fe2551214eea499`: Actions [47496156586](https://github.com/toshio2011/folio-nooir/actions/runs/47496156586) passed host regression and Original X4 compile. Pro, Classic and Picco failed because the pinned S3 `SDCardManager` lacks C3's `readFileChecked()` API and an S3 `build_unflags` entry stripped `CROSSPOINT_VERSION`. C3 QEMU completion was still running at the last check.
 - Compatibility source `33840b4` keeps C3's SDK call unchanged. For S3 only, `HalStorage::readFileChecked()` uses the existing lock and a 256-byte bounded buffer, distinguishes clean missing files from I/O failure, and preserves the maximum-size/recovery contract. The redundant version-macro unflag is removed. Exact-source run [47497643889](https://github.com/toshio2011/folio-nooir/actions/runs/47497643889) passed host regression; Pro, Classic and Picco advanced beyond the initial SDK errors, then failed because S3 `lib_deps` omitted the existing `NearbyTransfer` library. Source `30ea4e7` adds that dependency only to S3 profiles. The pinned S3 implementation adds a Wi-Fi radio plan that preserves connected STA mode on the matching channel and fails closed for other active Wi-Fi modes. All four profiles and the new Reader persistence fixtures still need a clean exact-source run on the current source SHA; run [47499416095](https://github.com/toshio2011/folio-nooir/actions/runs/47499416095) is queued.
 - Local PlatformIO configuration resolution confirms Pro, Classic and Picco now map `NearbyTransfer` to `freeink-sdk-s3`, while the Original X4 C3 profile retains `freeink-sdk`; the profile SDK sources remain distinct.
