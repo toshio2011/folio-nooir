@@ -11,7 +11,12 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from picco_font_settings_fixture import make_settings, require_semantic_settings_load
-from run_picco_qemu_native_font_endurance import build_endurance_steps, write_reader_fixture
+from run_picco_qemu_native_font_endurance import (
+    FIRST_OPEN_TOUCH,
+    RECENT_REOPEN_TOUCH,
+    build_endurance_steps,
+    write_reader_fixture,
+)
 from run_picco_qemu_publisher_font_staging import (
     book_settings_path,
     inspect_fat_mirrors,
@@ -108,16 +113,17 @@ class PiccoFontSettingsFixtureTest(unittest.TestCase):
         self.assertEqual(steps[repeat_page_turn + 1], steps[repeat_page_render])
         self.assertEqual(steps.count("expect-log:Entering activity: RecentBooks"), 2)
         self.assertNotIn("SHELF stage=onEnter_ready", steps)
-        # RecentBooks returns to the Recent tab in the 480x800 QEMU model.
-        # Reuse the first-open cover target; the retained failure capture shows
-        # x=240,y=180 is detail text and does not reopen the selected book.
+        # Initial open is from FolioLibrary. On return, RecentBooks exposes a
+        # featured-cover panel and a separate grid; only the grid card is a
+        # book-selection hitbox in this default 4x2 layout.
         first_open = steps.index("touch:120,330:500")
-        repeat_reopen = steps.index("touch:120,330:500", repeat)
+        repeat_reopen = steps.index(RECENT_REOPEN_TOUCH, repeat)
         repeat_reader_entry = steps.index("wait-log:Entering activity: EpubReader", repeat_reopen)
         self.assertLess(repeat, repeat_reopen)
         self.assertLess(repeat_reopen, repeat_page_turn)
         self.assertLess(repeat_reopen, repeat_reader_entry)
-        self.assertEqual(steps[first_open], steps[repeat_reopen])
+        self.assertEqual(steps[first_open], FIRST_OPEN_TOUCH)
+        self.assertNotEqual(FIRST_OPEN_TOUCH, RECENT_REOPEN_TOUCH)
         self.assertNotIn("wait-log:SHELF render_ready .*reason=selection", steps)
         self.assertNotIn("wait-log:Entering activity: RecentBooks", steps)
 

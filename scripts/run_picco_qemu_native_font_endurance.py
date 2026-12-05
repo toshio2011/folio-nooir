@@ -20,6 +20,12 @@ import zipfile
 
 from picco_font_settings_fixture import make_settings, require_semantic_settings_load
 
+# Initial open is from FolioLibrary. Reader returns to RecentBooks, where the
+# featured cover is visual-only and the 4x2 grid owns book-selection hitboxes.
+# In the pinned 480x800 Picco QEMU layout, the first card is x=[6,118), y≈304..520.
+FIRST_OPEN_TOUCH = "touch:120,330:500"
+RECENT_REOPEN_TOUCH = "touch:60,390:500"
+
 
 def sha256(path: Path) -> str:
     digest = hashlib.sha256()
@@ -89,7 +95,7 @@ def build_endurance_steps(family: str) -> list[str]:
         f"wait-log:Found family: {family}",
         "wait-log:Entering activity: (Home|RecentBooks)",
         "touch:80,32:500", "wait:3",
-        "touch:120,330:500", "wait-log:Entering activity: EpubReader",
+        FIRST_OPEN_TOUCH, "wait-log:Entering activity: EpubReader",
         # The shared renderer can finish loading the family before the runner
         # observes Reader entry. Assert the already-emitted line instead of
         # waiting for a second load event that will never occur.
@@ -104,12 +110,11 @@ def build_endurance_steps(family: str) -> list[str]:
         "repeat:32",
         "swipe:240,760,240,360:500",
         "wait-log:Exiting activity: EpubReader",
-        # The selected recent-book cover is the same target used on first open.
-        # Tapping the detail text area did not reopen it in the 480x800 model.
-        # Require fresh Reader-entry and page-render logs after the cover tap.
+        # Reopen through the RecentBooks grid card, not its featured-cover panel.
+        # Require fresh Reader-entry and page-render logs after the card tap.
         "expect-log:Entering activity: RecentBooks",
         "heap:reader-exit-{i}",
-        "touch:120,330:500", "wait-log:Entering activity: EpubReader",
+        RECENT_REOPEN_TOUCH, "wait-log:Entering activity: EpubReader",
         f"expect-log:Loaded scalable family={family}",
         "wait-log:Page render", "heap:reader-enter-{i}",
         # Require a new completed Reader render after the input. wait-log is
