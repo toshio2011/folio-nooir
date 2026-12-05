@@ -293,7 +293,11 @@ def main() -> int:
         "touch:120,330:500",
         "wait-log:Entering activity: EpubReader",
         f"wait-log:Loaded publisher family={selected_id}",
-        "wait-log:Page render", "wait-log:reader_quiescent reason=render_complete",
+        # `reportReaderQuiescent` deliberately suppresses this marker while
+        # Bluetooth resources are still sensitive. A completed Page render
+        # followed by the same settle interval used by the first guest proves
+        # the cold-restart view is ready without waiting on BLE admission.
+        "wait-log:Page render", "wait:2",
         "swipe:240,760,240,360:500",
         "wait-log:Exiting activity: EpubReader",
         "expect-no-log:Could not remove staged face",

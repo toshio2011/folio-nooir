@@ -116,6 +116,16 @@ class PiccoFontSettingsFixtureTest(unittest.TestCase):
         self.assertIn('"schema") != 1', source)
         self.assertIn('"epubPublisherFontFamilyId") != selected_id', source)
 
+    def test_cold_restart_waits_for_render_without_ble_quiescent_marker(self) -> None:
+        source = (ROOT / "scripts/run_picco_qemu_publisher_font_staging.py").read_text(encoding="utf-8")
+        cold_steps = source.split("cold_steps = [", 1)[1].split("]", 1)[0]
+        page_render = cold_steps.index('"wait-log:Page render"')
+        settle = cold_steps.index('"wait:2"', page_render)
+        exit_swipe = cold_steps.index('"swipe:240,760,240,360:500"', settle)
+        self.assertNotIn("reader_quiescent reason=render_complete", cold_steps)
+        self.assertLess(page_render, settle)
+        self.assertLess(settle, exit_swipe)
+
     def test_shared_book_settings_path_matches_fnv1a_contract(self) -> None:
         self.assertEqual(
             book_settings_path("/000-publisher-font-fixture.epub"),
