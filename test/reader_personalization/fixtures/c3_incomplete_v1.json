@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "bookPath": "__BOOK_PATH__",
+  "device": {"owner": "C3", "frontButtonMap": [1, 2, 3, 4]},
+  "reader": {
+    "orientation": 3,
+    "fontSize": 2,
+    "futureFaceSelector": {"family": "Editorial", "weight": 500}
+  }
+}

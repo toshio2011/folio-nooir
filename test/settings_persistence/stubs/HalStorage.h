@@ -43,6 +43,10 @@ class HalFile {
   }
   size_t write(const uint8_t byte) { return write(&byte, 1); }
   void flush() {}
+  explicit operator bool() const { return false; }
+  bool isDirectory() const { return false; }
+  size_t getName(char*, size_t) const { return 0; }
+  HalFile openNextFile() { return {}; }
   bool close() {
     data_ = nullptr;
     writeData_ = nullptr;
@@ -90,6 +94,10 @@ class TestStorage {
     return files.find(path ? path : "") != files.end();
   }
   bool remove(const char* path) { return files.erase(path ? path : "") != 0; }
+
+  HalFile open(const char*) { return {}; }
+
+  void inject(const std::string& path, const std::string& value) { files[path] = value; }
 
   bool writeFile(const char* path, const String& value) {
     ++writeCount;

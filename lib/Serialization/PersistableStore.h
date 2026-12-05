@@ -79,7 +79,7 @@ class PersistableStoreBase {
   // does not exist (expected on first boot); logs on read/parse failure.
   static bool readDocFromFile(const char* path, JsonDocument& doc,
                               persistable::SettingsLoadReport* settingsReport = nullptr,
-                              bool* primaryCandidateSelected = nullptr);
+                              bool* primaryCandidateSelected = nullptr, size_t maxBytes = 0);
 
   // Recover only after every existing settings candidate was completely read
   // and found malformed. Originals are renamed to unique non-overwriting
