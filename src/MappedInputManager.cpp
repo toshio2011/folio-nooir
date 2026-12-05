@@ -325,9 +325,20 @@ bool MappedInputManager::wasMenuGesture() const {
 }
 
 ReaderTouchGesturePolicy::Action MappedInputManager::takeReaderTouchGesture(const bool preserveTopEdgeMenu) const {
+#if defined(SIMULATOR)
+  const bool touchReleased = gpio.wasTouchReleased();
+#endif
   if (readerShortcutConsumedThisFrame || !readerMappingMode || !hasTouch() ||
       SETTINGS.touchReaderControls != CrossPointSettings::TOUCH_READER_ON ||
       (SETTINGS.tiltPageTurn && halTiltSensor.hasPendingPageTurnEvent())) {
+#if defined(SIMULATOR)
+    if (touchReleased) {
+      LOG_INF("TOUCH", "reader_swipe rejected shortcut=%d mapping=%d capability=%d controls=%u tilt=%d",
+              readerShortcutConsumedThisFrame, readerMappingMode, hasTouch(),
+              static_cast<unsigned>(SETTINGS.touchReaderControls),
+              SETTINGS.tiltPageTurn && halTiltSensor.hasPendingPageTurnEvent());
+    }
+#endif
     return ReaderTouchGesturePolicy::Action::None;
   }
 
@@ -335,7 +346,17 @@ ReaderTouchGesturePolicy::Action MappedInputManager::takeReaderTouchGesture(cons
   int sy = 0;
   int ex = 0;
   int ey = 0;
-  if (!decodeSwipe(sx, sy, ex, ey)) return ReaderTouchGesturePolicy::Action::None;
+  if (!decodeSwipe(sx, sy, ex, ey)) {
+#if defined(SIMULATOR)
+    if (touchReleased) {
+      LOG_INF("TOUCH", "reader_swipe not_decoded buttons=%d/%d tilt=%d reader=%d controls=%u",
+              gpio.wasAnyPressed(), gpio.wasAnyReleased(),
+              SETTINGS.tiltPageTurn && halTiltSensor.hasPendingPageTurnEvent(), readerMappingMode,
+              static_cast<unsigned>(SETTINGS.touchReaderControls));
+    }
+#endif
+    return ReaderTouchGesturePolicy::Action::None;
+  }
 
   bool frontlightAvailable = false;
 #if NOOIR_FRONTLIGHT_UI_ENABLED
@@ -345,6 +366,11 @@ ReaderTouchGesturePolicy::Action MappedInputManager::takeReaderTouchGesture(cons
       hasTouch(), readerTouchEnabled(), false, gpio.wasAnyPressed() || gpio.wasAnyReleased(), preserveTopEdgeMenu,
       SETTINGS.readerSwipeDownFrontlight != 0 && frontlightAvailable, SETTINGS.readerSwipeUpMenu != 0, sx, sy, ex, ey,
       renderer.getScreenWidth(), renderer.getScreenHeight());
+#if defined(SIMULATOR)
+  LOG_INF("TOUCH", "reader_swipe %d,%d->%d,%d action=%u frontlight=%u menu=%u physical=%d",
+          sx, sy, ex, ey, static_cast<unsigned>(action), frontlightAvailable && SETTINGS.readerSwipeDownFrontlight,
+          SETTINGS.readerSwipeUpMenu, gpio.wasAnyPressed() || gpio.wasAnyReleased());
+#endif
   if (action != ReaderTouchGesturePolicy::Action::None) {
     readerShortcutConsumedThisFrame = true;
     rememberTouchHeldTime();
