@@ -268,8 +268,8 @@ def main() -> int:
             "perBookIsolation": isolation,
             "invocations": invocations,
             "limitations": [
-                "The source C3 branch supplies the shared per-book preference contract but no publisher-family chooser UI.",
-                "These seeded per-book preferences validate production lookup and rendering; they do not claim UI selection.",
+                "This runner seeds the shared per-book FamilyId directly; it validates production lookup and rendering, not chooser interaction.",
+                "The shared chooser path is separately exercised by the Classic SDL2 publisher-font workflow.",
                 "Weight/style catalog matching is covered by host catalog tests; the current preference selects family only.",
                 "QEMU results are firmware-emulator evidence, not physical hardware validation.",
             ],
