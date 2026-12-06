@@ -1,0 +1,590 @@
+{
+  "artifact_id": 15964874027,
+  "artifact_name": "s3-classic-sdl2-3e1181254cd303731ecba682eb79f4f449a0ae5b",
+  "source_commit": "3e1181254cd303731ecba682eb79f4f449a0ae5b",
+  "workflow_run_id": 47595787321,
+  "downloadable": true,
+  "expired": false,
+  "created_at_utc": "2026-12-06T02:11:02Z",
+  "expires_at_utc": "2027-01-05T02:11:00Z",
+  "archive_size_bytes": 1062328,
+  "archive_sha256": "cfa0b4218fd8d553bace90b1df647b1c51bd9cbafa75e4b99ec2d8aa3e3d1464",
+  "inventory_files": 112,
+  "local_copy_comparison": {
+    "paths_sizes_sha256_match": true,
+    "missing_files": 0,
+    "extra_files": 0,
+    "mismatched_files": 0
+  },
+  "essential_summaries": [
+    "classic-sdl2-smoke.log",
+    "classic-sdl2-evidence.sha256",
+    "classic-sdl2-build.log",
+    "classic-sdl2-reader-smoke.log",
+    "classic-sdl2-cff.log",
+    "classic-sdl2-publisher-font.log",
+    "classic-sdl2-native-ui-font.log"
+  ],
+  "files": [
+    {
+      "path": "classic-sdl2-smoke.log",
+      "size_bytes": 3695,
+      "sha256": "92a3ecc24e4300ba26b063d7e89142315caf7c88c4e2b7b683f15a4bffbd8661"
+    },
+    {
+      "path": "classic-sdl2-evidence.sha256",
+      "size_bytes": 328,
+      "sha256": "a7dd6fa30902af454981c226f47eb3f9b015b2c0aff88bfc80d42e2c2d674e2a"
+    },
+    {
+      "path": "classic-sdl2-build.log",
+      "size_bytes": 39553,
+      "sha256": "b349ca7b6bbc0b523142789b89d9b89f37cd76fc6a1debcb0d8254522dd5fff0"
+    },
+    {
+      "path": "classic-sdl2-reader-smoke.log",
+      "size_bytes": 619,
+      "sha256": "3c819fda43cfc224c6b0524b4d808ede24a32fdceca8eace66db100da3105a07"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/builtin/screenshots/builtin-first.bmp",
+      "size_bytes": 1536122,
+      "sha256": "abd2db5f2c83ca4342c5afa4d91254fc26593eda40f52d6a1984184f1690a5cb"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/builtin/builtin.log",
+      "size_bytes": 33913,
+      "sha256": "f3de344acb4307bbaea8837f180319dd6a502c46af48b387de8cbbea0988a043"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/builtin/screenshots/builtin-reopened.bmp",
+      "size_bytes": 1536122,
+      "sha256": "091ab09ed2f399f2075c0c8ebeee40f0c873fea80bb49f7cb98cf4b109e98fe0"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/builtin/screenshots/builtin-turned.bmp",
+      "size_bytes": 1536122,
+      "sha256": "091ab09ed2f399f2075c0c8ebeee40f0c873fea80bb49f7cb98cf4b109e98fe0"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/cff/cff.log",
+      "size_bytes": 37015,
+      "sha256": "fc4b5b17b90ed853836334ef4dd8b57113de4d11e0ccad87a38d3b1e78fa9599"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/cff/screenshots/cff-first.bmp",
+      "size_bytes": 1536122,
+      "sha256": "abd2db5f2c83ca4342c5afa4d91254fc26593eda40f52d6a1984184f1690a5cb"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/cff/screenshots/cff-reopened.bmp",
+      "size_bytes": 1536122,
+      "sha256": "dfb6151ee8141c62767f447526989bd827f5932dfadd88e384f0081a406a33bd"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/cff/screenshots/cff-turned.bmp",
+      "size_bytes": 1536122,
+      "sha256": "dfb6151ee8141c62767f447526989bd827f5932dfadd88e384f0081a406a33bd"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/report.json",
+      "size_bytes": 1393,
+      "sha256": "273f96daa16f477a016b65e0f71853be4f499c4a8c348698c9210604d2685d0c"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/sd/builtin/.crosspoint/book-states.json",
+      "size_bytes": 186,
+      "sha256": "555109f2b8e22b1b1b24db8e86d31b0a9ea0b78dfec0c793ec48086bab36ec1d"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/sd/builtin/.crosspoint/book-states.json.bak",
+      "size_bytes": 186,
+      "sha256": "e7bde3f7f3364c2a08209b7782a15183d4605fa4e3c05919f174cbb01540d0ca"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/sd/builtin/.crosspoint/epub_7439101746749966477/book.bin",
+      "size_bytes": 579,
+      "sha256": "ff6f543d48a035cb9f91463025250d8381c1ca9e64aadb95dc60042c29f9e0e7"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/sd/builtin/.crosspoint/epub_7439101746749966477/css_rules.cache",
+      "size_bytes": 739,
+      "sha256": "2c6b2f9427ffa067e69de05a72633255df227c5baab8e510878b8e7bb38989ca"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/sd/builtin/.crosspoint/epub_7439101746749966477/html/0.html",
+      "size_bytes": 215,
+      "sha256": "86a7a39bb7e1388f95eb8b52ceab0163969f4cde20cfeb709aac77ad652d0a13"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/sd/builtin/.crosspoint/epub_7439101746749966477/html/1.html",
+      "size_bytes": 2234,
+      "sha256": "345578e53d688397336461636b3bb27cf5d1539eba0487440b9191e29e7c74af"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/sd/builtin/.crosspoint/epub_7439101746749966477/img_0_0.pxc",
+      "size_bytes": 80740,
+      "sha256": "949d8509a41d1ece7acd90ce108a915f37fe972732c94b6b9fa8bf2c0773eee7"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/sd/builtin/.crosspoint/epub_7439101746749966477/img_0_0.jpg",
+      "size_bytes": 39057,
+      "sha256": "3bd03b727c83e63868e20cb8d80d79f3e2060263669545abab84a02e6fec7340"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/sd/builtin/.crosspoint/epub_7439101746749966477/progress.bin",
+      "size_bytes": 6,
+      "sha256": "c3983e3a757d55e0e7ca3ec9945d05e75590b6ad831acefa0c080445da19aeb2"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/sd/builtin/.crosspoint/epub_7439101746749966477/sections/0.bin",
+      "size_bytes": 145,
+      "sha256": "396f3fe3b6f8e47c667f206243d3fde9739621a8df64acd404ca20dff05f7f58"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/sd/builtin/.crosspoint/epub_7439101746749966477/thumb_220.bmp",
+      "size_bytes": 4462,
+      "sha256": "69075a4093918d771c14055687fa55babb4efab720fd4131d262dad2f334f65f"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/sd/builtin/.crosspoint/epub_7439101746749966477/sections/1.bin",
+      "size_bytes": 6746,
+      "sha256": "3e0d890ff343e08c669792e424c2de65507073342ac4e19ed4611e4d284c7435"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/sd/builtin/.crosspoint/folio_home.bin",
+      "size_bytes": 49066,
+      "sha256": "9f519de8474fd71ae61cd243e5c1ccce066f5ebdca49b993a2c6eb007bafbf5a"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/sd/builtin/.crosspoint/reading-stats.json",
+      "size_bytes": 64,
+      "sha256": "920acb12b83e24179d8cbd590b17a443ee09528b52c44cf71d9e17dfee51408e"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/sd/builtin/.crosspoint/reading-stats.json.bak",
+      "size_bytes": 64,
+      "sha256": "6e8386f94bb4dfbf7d393ad486fa9ea437a83dfc29d7c965a839fe218be2a8e8"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/sd/builtin/.crosspoint/recent.json",
+      "size_bytes": 500,
+      "sha256": "2733a649ea98df6f18f42535ecdd126619ce9ce562710fb6eb1936e3ea5f143e"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/sd/builtin/.crosspoint/recent.json.bak",
+      "size_bytes": 501,
+      "sha256": "42dd302a7d046f625ec66e5efb64281bd0f7a0ef17958065a5a9a06d08784ceb"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/sd/builtin/.crosspoint/settings.json",
+      "size_bytes": 2464,
+      "sha256": "2b9242fb4aa17caa1184e3523f9365392f828f1cd1e4ebe286f69fefdd7a7ef2"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/sd/builtin/.crosspoint/settings.json.bak",
+      "size_bytes": 129,
+      "sha256": "8df8c185746f5dc5595ed9ba22bea9122051ead4452a9dee12b391c32a3c1766"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/sd/builtin/.crosspoint/state.json",
+      "size_bytes": 432,
+      "sha256": "bb03f8e3cc40eaf0cbb273376969cba300743295253b982ac243b5f71a252dff"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/sd/builtin/.crosspoint/state.json.bak",
+      "size_bytes": 432,
+      "sha256": "bb03f8e3cc40eaf0cbb273376969cba300743295253b982ac243b5f71a252dff"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/sd/cff/.crosspoint/book-states.json",
+      "size_bytes": 186,
+      "sha256": "555109f2b8e22b1b1b24db8e86d31b0a9ea0b78dfec0c793ec48086bab36ec1d"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/sd/builtin/001-archive.epub",
+      "size_bytes": 45993,
+      "sha256": "4aaeef6046645a41eaf190796febc49484c5fd6b5e01b3bf30d4cd2b11c3bd77"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/sd/cff/.crosspoint/book-states.json.bak",
+      "size_bytes": 186,
+      "sha256": "e7bde3f7f3364c2a08209b7782a15183d4605fa4e3c05919f174cbb01540d0ca"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/sd/cff/.crosspoint/epub_7439101746749966477/book.bin",
+      "size_bytes": 579,
+      "sha256": "ff6f543d48a035cb9f91463025250d8381c1ca9e64aadb95dc60042c29f9e0e7"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/sd/cff/.crosspoint/epub_7439101746749966477/css_rules.cache",
+      "size_bytes": 739,
+      "sha256": "2c6b2f9427ffa067e69de05a72633255df227c5baab8e510878b8e7bb38989ca"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/sd/cff/.crosspoint/epub_7439101746749966477/html/0.html",
+      "size_bytes": 215,
+      "sha256": "86a7a39bb7e1388f95eb8b52ceab0163969f4cde20cfeb709aac77ad652d0a13"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/sd/cff/.crosspoint/epub_7439101746749966477/html/1.html",
+      "size_bytes": 2234,
+      "sha256": "345578e53d688397336461636b3bb27cf5d1539eba0487440b9191e29e7c74af"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/sd/cff/.crosspoint/epub_7439101746749966477/img_0_0.jpg",
+      "size_bytes": 39057,
+      "sha256": "3bd03b727c83e63868e20cb8d80d79f3e2060263669545abab84a02e6fec7340"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/sd/cff/.crosspoint/epub_7439101746749966477/img_0_0.pxc",
+      "size_bytes": 80740,
+      "sha256": "949d8509a41d1ece7acd90ce108a915f37fe972732c94b6b9fa8bf2c0773eee7"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/sd/cff/.crosspoint/epub_7439101746749966477/progress.bin",
+      "size_bytes": 6,
+      "sha256": "b638b461fd1ac33cd6fe05299836ddb07af9025cd7aea9e2c54cc17ce174d003"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/sd/cff/.crosspoint/epub_7439101746749966477/sections/0.bin",
+      "size_bytes": 145,
+      "sha256": "1ce340985ae4d4bad8369a860b0320ad9c3f57c253eb0b9e5b8ce073626f5f79"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/sd/cff/.crosspoint/epub_7439101746749966477/sections/1.bin",
+      "size_bytes": 8704,
+      "sha256": "8482c5d6e68d4873d2a5540ce733d140653c8d8f99bb2362cf3da5b82e12f112"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/sd/cff/.crosspoint/epub_7439101746749966477/thumb_220.bmp",
+      "size_bytes": 4462,
+      "sha256": "69075a4093918d771c14055687fa55babb4efab720fd4131d262dad2f334f65f"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/sd/cff/.crosspoint/folio_home.bin",
+      "size_bytes": 49066,
+      "sha256": "9f519de8474fd71ae61cd243e5c1ccce066f5ebdca49b993a2c6eb007bafbf5a"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/sd/cff/.crosspoint/reading-stats.json",
+      "size_bytes": 64,
+      "sha256": "920acb12b83e24179d8cbd590b17a443ee09528b52c44cf71d9e17dfee51408e"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/sd/cff/.crosspoint/reading-stats.json.bak",
+      "size_bytes": 64,
+      "sha256": "6e8386f94bb4dfbf7d393ad486fa9ea437a83dfc29d7c965a839fe218be2a8e8"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/sd/cff/.crosspoint/recent.json.bak",
+      "size_bytes": 501,
+      "sha256": "42dd302a7d046f625ec66e5efb64281bd0f7a0ef17958065a5a9a06d08784ceb"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/sd/cff/.crosspoint/recent.json",
+      "size_bytes": 500,
+      "sha256": "2733a649ea98df6f18f42535ecdd126619ce9ce562710fb6eb1936e3ea5f143e"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/sd/cff/.crosspoint/settings.json",
+      "size_bytes": 2498,
+      "sha256": "9e9eff35377a2a86f3796258c1e02b97dcb81354225e2e6ae51a72301e4c687e"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/sd/cff/.crosspoint/settings.json.bak",
+      "size_bytes": 141,
+      "sha256": "276d5b329a40520441bdfcc88036b5da16b6fad3a1b900f28ecd0d0523a7cee8"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/sd/cff/.crosspoint/state.json",
+      "size_bytes": 432,
+      "sha256": "bb03f8e3cc40eaf0cbb273376969cba300743295253b982ac243b5f71a252dff"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/sd/cff/.crosspoint/state.json.bak",
+      "size_bytes": 432,
+      "sha256": "bb03f8e3cc40eaf0cbb273376969cba300743295253b982ac243b5f71a252dff"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/sd/cff/.fonts/OpenDyslexic/OpenDyslexic-Regular.otf",
+      "size_bytes": 175808,
+      "sha256": "215f0b29780dbafa8c02f2f22118fb9e2ab6b27b6686e3f13c8754041a035f64"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/sd/cff/001-archive.epub",
+      "size_bytes": 45993,
+      "sha256": "4aaeef6046645a41eaf190796febc49484c5fd6b5e01b3bf30d4cd2b11c3bd77"
+    },
+    {
+      "path": ".cloud/evidence/classic-cff-47595787321/sd/cff/fonts/OpenDyslexic/OpenDyslexic-Regular.otf",
+      "size_bytes": 175808,
+      "sha256": "215f0b29780dbafa8c02f2f22118fb9e2ab6b27b6686e3f13c8754041a035f64"
+    },
+    {
+      "path": ".cloud/evidence/classic-native-ui-font-47595787321/logs/arabic-native.log",
+      "size_bytes": 6207,
+      "sha256": "4caeb52c2fc7659d73746977beac8e6dd9ce2a4fe4788907eaa2ac426c2b6430"
+    },
+    {
+      "path": ".cloud/evidence/classic-native-ui-font-47595787321/logs/builtin.log",
+      "size_bytes": 3796,
+      "sha256": "afe8af06045db374e6fa3ac51116366ba6ebc3a698fbd76768c5139c1916c90d"
+    },
+    {
+      "path": ".cloud/evidence/classic-native-ui-font-47595787321/logs/malformed.log",
+      "size_bytes": 4949,
+      "sha256": "ea633ad59a91657efeed700edc602cf816f7bf7e0ae1d7e2bcdc281a6084b7f6"
+    },
+    {
+      "path": ".cloud/evidence/classic-native-ui-font-47595787321/logs/native.log",
+      "size_bytes": 5989,
+      "sha256": "6362e6b8627cdf21f8dd41bdd18f78b05a29b43b80f69a8386aa8ae73bb2179a"
+    },
+    {
+      "path": ".cloud/evidence/classic-native-ui-font-47595787321/report.json",
+      "size_bytes": 1219,
+      "sha256": "1108d4ad44829c042e2f2af5e1254f52446a35636b8b93e30432c8d65bd6b426"
+    },
+    {
+      "path": ".cloud/evidence/classic-native-ui-font-47595787321/screenshots/arabic-native-home.bmp",
+      "size_bytes": 1536122,
+      "sha256": "d895f0723a4a77e38fb7cd9bf1bc836254c5abdb54ddfc97e9f6a558dcbcfbcd"
+    },
+    {
+      "path": ".cloud/evidence/classic-native-ui-font-47595787321/screenshots/malformed-home.bmp",
+      "size_bytes": 1536122,
+      "sha256": "db3953f07f2970264c3ae866a324e555bb57c62d0e51871f8afb962c7ee8c911"
+    },
+    {
+      "path": ".cloud/evidence/classic-native-ui-font-47595787321/screenshots/builtin-home.bmp",
+      "size_bytes": 1536122,
+      "sha256": "db3953f07f2970264c3ae866a324e555bb57c62d0e51871f8afb962c7ee8c911"
+    },
+    {
+      "path": ".cloud/evidence/classic-native-ui-font-47595787321/screenshots/native-home.bmp",
+      "size_bytes": 1536122,
+      "sha256": "d895f0723a4a77e38fb7cd9bf1bc836254c5abdb54ddfc97e9f6a558dcbcfbcd"
+    },
+    {
+      "path": ".cloud/evidence/classic-publisher-font-47595787321/logs/chooser-selection.log",
+      "size_bytes": 31925,
+      "sha256": "84e8f4799c70cc161e77f7ed357f06717e0cf7ef8adb1c51c3507c9de9f2c43d"
+    },
+    {
+      "path": ".cloud/evidence/classic-publisher-font-47595787321/logs/cold-process-restart.log",
+      "size_bytes": 14437,
+      "sha256": "05db128699635df43542a4a770710c6bcddfa579df5704ddc742f19ed514468f"
+    },
+    {
+      "path": ".cloud/evidence/classic-publisher-font-47595787321/report.json",
+      "size_bytes": 1199,
+      "sha256": "0e5c75ad28f26cad553fd9a9c8b75421ad0f1964e7396d02136a128c5b4a878a"
+    },
+    {
+      "path": ".cloud/evidence/classic-publisher-font-47595787321/screenshots/reader-after-process-restart.bmp",
+      "size_bytes": 1536122,
+      "sha256": "97eabd602851704420233d42b078d3af036aef88b638e0cbf05a92036eb556e2"
+    },
+    {
+      "path": ".cloud/evidence/classic-publisher-font-47595787321/screenshots/reader-before-selection.bmp",
+      "size_bytes": 1536122,
+      "sha256": "abd2db5f2c83ca4342c5afa4d91254fc26593eda40f52d6a1984184f1690a5cb"
+    },
+    {
+      "path": ".cloud/evidence/classic-publisher-font-47595787321/screenshots/reader-after-selection.bmp",
+      "size_bytes": 1536122,
+      "sha256": "97eabd602851704420233d42b078d3af036aef88b638e0cbf05a92036eb556e2"
+    },
+    {
+      "path": ".cloud/evidence/classic-publisher-font-47595787321/screenshots/shared-font-chooser.bmp",
+      "size_bytes": 1536122,
+      "sha256": "a85436a7783a84af8cb0ea1b6599f84156bd33bb79a49221b92a515c2f618c8b"
+    },
+    {
+      "path": ".cloud/evidence/classic-reader-47595787321/logs/cbz.log",
+      "size_bytes": 32424,
+      "sha256": "94627d3d605f6dbe5e2dd3ce31682d3de317eac5ac5ee532d77f06564e24037f"
+    },
+    {
+      "path": ".cloud/evidence/classic-reader-47595787321/logs/epub.log",
+      "size_bytes": 33809,
+      "sha256": "2f7e177f15116166384209c561f2f6328bac376baefa46238041d5f2b1e92305"
+    },
+    {
+      "path": ".cloud/evidence/classic-reader-47595787321/logs/txt.log",
+      "size_bytes": 16299,
+      "sha256": "abcf5a5085d4a6275b6156bebf7c0377127ebbb548c7ba7638e099fe65685856"
+    },
+    {
+      "path": ".cloud/evidence/classic-reader-47595787321/logs/xtc.log",
+      "size_bytes": 16923,
+      "sha256": "312473bc5d8a6cdd12cdb6a07689b66956e8f95002188a4f156b3bdde7077b85"
+    },
+    {
+      "path": ".cloud/evidence/classic-reader-47595787321/logs/xtch.log",
+      "size_bytes": 17275,
+      "sha256": "b59ab287c46e9020b0c3a3f7ad38e8208bbba28f2f8cf0ff128843eb6aad89dc"
+    },
+    {
+      "path": ".cloud/evidence/classic-reader-47595787321/report.json",
+      "size_bytes": 3512,
+      "sha256": "630f7be5bd0e048bd4d9b76da66aa4880b661fcf74484a51ccf7b39e7ea51366"
+    },
+    {
+      "path": ".cloud/evidence/classic-reader-47595787321/screenshots/cbz-after-page-turn.bmp",
+      "size_bytes": 1536122,
+      "sha256": "330f8123cc672b2ed815359a0cf2344d605c161a6640bba5aac1f2a2c8adf88e"
+    },
+    {
+      "path": ".cloud/evidence/classic-reader-47595787321/screenshots/cbz-after-reopen.bmp",
+      "size_bytes": 1536122,
+      "sha256": "04f96f85cff1c6eb90a9a9a161c9b18ffe88d680cca57f945ae17bc6428d54b0"
+    },
+    {
+      "path": ".cloud/evidence/classic-reader-47595787321/screenshots/cbz-first-page.bmp",
+      "size_bytes": 1536122,
+      "sha256": "898a13f458f05134360462ade0bcf3274c50c92e227e98c0c18cd8b592630a93"
+    },
+    {
+      "path": ".cloud/evidence/classic-reader-47595787321/screenshots/epub-after-page-turn.bmp",
+      "size_bytes": 1536122,
+      "sha256": "1ca98ab217bc3981eece9a7e5dd01662c968855d579cc0521edb2d7d84720760"
+    },
+    {
+      "path": ".cloud/evidence/classic-reader-47595787321/screenshots/epub-after-reopen.bmp",
+      "size_bytes": 1536122,
+      "sha256": "1ca98ab217bc3981eece9a7e5dd01662c968855d579cc0521edb2d7d84720760"
+    },
+    {
+      "path": ".cloud/evidence/classic-reader-47595787321/screenshots/epub-first-page.bmp",
+      "size_bytes": 1536122,
+      "sha256": "abd2db5f2c83ca4342c5afa4d91254fc26593eda40f52d6a1984184f1690a5cb"
+    },
+    {
+      "path": ".cloud/evidence/classic-reader-47595787321/screenshots/txt-after-page-turn.bmp",
+      "size_bytes": 1536122,
+      "sha256": "f48cdc6384a12618be28f8048eef3d27dd7d6041a2c50826798ca9e65f1953e8"
+    },
+    {
+      "path": ".cloud/evidence/classic-reader-47595787321/screenshots/txt-after-reopen.bmp",
+      "size_bytes": 1536122,
+      "sha256": "f48cdc6384a12618be28f8048eef3d27dd7d6041a2c50826798ca9e65f1953e8"
+    },
+    {
+      "path": ".cloud/evidence/classic-reader-47595787321/screenshots/xtc-after-page-turn.bmp",
+      "size_bytes": 1536122,
+      "sha256": "eb3dec4ca8b06688d93c9e4902e8110f495f469f0796ec301eef2ea805614eb1"
+    },
+    {
+      "path": ".cloud/evidence/classic-reader-47595787321/screenshots/txt-first-page.bmp",
+      "size_bytes": 1536122,
+      "sha256": "480c3b08abec2ed65c78220c16bda62eef909425f597fbc45581d2ba982f1b04"
+    },
+    {
+      "path": ".cloud/evidence/classic-reader-47595787321/screenshots/xtc-after-reopen.bmp",
+      "size_bytes": 1536122,
+      "sha256": "eb3dec4ca8b06688d93c9e4902e8110f495f469f0796ec301eef2ea805614eb1"
+    },
+    {
+      "path": ".cloud/evidence/classic-reader-47595787321/screenshots/xtc-first-page.bmp",
+      "size_bytes": 1536122,
+      "sha256": "c0ed1b683b86af5e15b3b4f467f07014ec9a1ded1791136a3104bc64173a79a0"
+    },
+    {
+      "path": ".cloud/evidence/classic-reader-47595787321/screenshots/xtch-after-page-turn.bmp",
+      "size_bytes": 1536122,
+      "sha256": "8774e79bd7fda8cb0f57301112c7215823bfe3ba9d5b0bef86a7896009205da3"
+    },
+    {
+      "path": ".cloud/evidence/classic-reader-47595787321/screenshots/xtch-after-reopen.bmp",
+      "size_bytes": 1536122,
+      "sha256": "8774e79bd7fda8cb0f57301112c7215823bfe3ba9d5b0bef86a7896009205da3"
+    },
+    {
+      "path": ".cloud/evidence/classic-reader-47595787321/screenshots/xtch-first-page.bmp",
+      "size_bytes": 1536122,
+      "sha256": "573c89f1f51377dcdb5b5552f1815617ecaadc7e842c61c92921a4524a33a99a"
+    },
+    {
+      "path": ".cloud/evidence/classic-sdl2/home.bmp",
+      "size_bytes": 1536122,
+      "sha256": "6b8a68c8882a71a4ae6f274486ef56c258c34369c0a30a5c1271f9fc1aaa9499"
+    },
+    {
+      "path": ".cloud/evidence/classic-sdl2/navigation.bmp",
+      "size_bytes": 1536122,
+      "sha256": "db3953f07f2970264c3ae866a324e555bb57c62d0e51871f8afb962c7ee8c911"
+    },
+    {
+      "path": ".cloud/evidence/classic-settings-47595787321/logs/settings-change.log",
+      "size_bytes": 31491,
+      "sha256": "1236112f18f720a7357c472dfebe610a0e7a40a526303d739b4a6e692450adff"
+    },
+    {
+      "path": ".cloud/evidence/classic-settings-47595787321/logs/simulator-restart.log",
+      "size_bytes": 9427,
+      "sha256": "9080436fc5d41b368236eae6271a3c491042e67d18cbd07e557769305f134ba9"
+    },
+    {
+      "path": ".cloud/evidence/classic-settings-47595787321/report.json",
+      "size_bytes": 1641,
+      "sha256": "56d806f2375ad82199aadfe261c4d70a09394d54be25a01b8eac830f1ff7d586"
+    },
+    {
+      "path": ".cloud/evidence/classic-settings-47595787321/screenshots/font-size-after-simulator-restart.bmp",
+      "size_bytes": 1536122,
+      "sha256": "15f9ca801b12fd025ed185f3e8e11f9f0aa80e3ee9731a1ec1f47bbced5af8ef"
+    },
+    {
+      "path": ".cloud/evidence/classic-settings-47595787321/screenshots/font-size-initial.bmp",
+      "size_bytes": 1536122,
+      "sha256": "087cdc970fb36b743f3fcfbcb137a93638c6b57feafad03c7172f7fec054682e"
+    },
+    {
+      "path": ".cloud/evidence/classic-settings-47595787321/screenshots/font-size-selected-16pt.bmp",
+      "size_bytes": 1536122,
+      "sha256": "15f9ca801b12fd025ed185f3e8e11f9f0aa80e3ee9731a1ec1f47bbced5af8ef"
+    },
+    {
+      "path": ".cloud/evidence/classic-settings-47595787321/screenshots/reader-after-reflow.bmp",
+      "size_bytes": 1536122,
+      "sha256": "091ab09ed2f399f2075c0c8ebeee40f0c873fea80bb49f7cb98cf4b109e98fe0"
+    },
+    {
+      "path": ".cloud/evidence/classic-settings-47595787321/screenshots/reader-after-simulator-restart.bmp",
+      "size_bytes": 1536122,
+      "sha256": "091ab09ed2f399f2075c0c8ebeee40f0c873fea80bb49f7cb98cf4b109e98fe0"
+    },
+    {
+      "path": ".cloud/evidence/classic-settings-47595787321/screenshots/reader-before-settings.bmp",
+      "size_bytes": 1536122,
+      "sha256": "1ca98ab217bc3981eece9a7e5dd01662c968855d579cc0521edb2d7d84720760"
+    },
+    {
+      "path": "classic-sdl2-reader-settings.log",
+      "size_bytes": 214,
+      "sha256": "361408cd3182d830956314f0ed1e202d2748407193cc0e6bdab49cc11debfaca"
+    },
+    {
+      "path": "classic-sdl2-cff-build.log",
+      "size_bytes": 42599,
+      "sha256": "2c038b9d0cbfed4227853ea5e64786b5feb0932f9d7401e947c827022923b15c"
+    },
+    {
+      "path": "classic-sdl2-cff.log",
+      "size_bytes": 257,
+      "sha256": "c2aa6e727107672604314104c5d1110a46e8f742e70ae9fe9205fbd04a49d8c7"
+    },
+    {
+      "path": "classic-sdl2-publisher-font.log",
+      "size_bytes": 114,
+      "sha256": "1c58a5d9c5f1c1ddab02de762c153e7cf15e0b522462a896447a36b5cc0af0eb"
+    },
+    {
+      "path": "classic-sdl2-native-ui-font.log",
+      "size_bytes": 417,
+      "sha256": "42ffa0762133a51db35885fba2767be956e2e46e4079e84425f66a3dd08b8a55"
+    }
+  ]
+}
