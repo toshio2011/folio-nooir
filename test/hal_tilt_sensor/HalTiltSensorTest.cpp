@@ -153,6 +153,38 @@ TEST(HalTiltSensor, DisableOrReaderExitClearsQueuedEventsAndRequiresFreshWake) {
   EXPECT_EQ(Imu::readCalls, 2u);  // Only the first wake's two post-stabilization polls.
 }
 
+TEST(HalTiltSensor, HeldTiltAcrossReaderSleepWakeDoesNotDuplicateTurn) {
+  Imu::reset();
+  HalTiltSensor sensor;
+  sensor.begin();
+  sensor.update(kEnabled, CrossPointOrientation::PORTRAIT, true);
+  Imu::setSample(320, 0, 0);
+  g_tiltSensorTestMillis = 300;
+  sensor.update(kEnabled, CrossPointOrientation::PORTRAIT, true);
+  g_tiltSensorTestMillis = 600;
+  sensor.update(kEnabled, CrossPointOrientation::PORTRAIT, true);
+  EXPECT_TRUE(sensor.wasTiltedForward());
+
+  g_tiltSensorTestMillis = 650;
+  sensor.update(kEnabled, CrossPointOrientation::PORTRAIT, false);
+  EXPECT_TRUE(Imu::asleep);
+  g_tiltSensorTestMillis = 700;
+  sensor.update(kEnabled, CrossPointOrientation::PORTRAIT, true);
+  EXPECT_FALSE(Imu::asleep);
+
+  g_tiltSensorTestMillis = 1000;
+  sensor.update(kEnabled, CrossPointOrientation::PORTRAIT, true);
+  EXPECT_FALSE(sensor.wasTiltedForward());
+
+  Imu::setSample(0, 0, 0);
+  g_tiltSensorTestMillis = 1250;
+  sensor.update(kEnabled, CrossPointOrientation::PORTRAIT, true);
+  Imu::setSample(320, 0, 0);
+  g_tiltSensorTestMillis = 1350;
+  sensor.update(kEnabled, CrossPointOrientation::PORTRAIT, true);
+  EXPECT_TRUE(sensor.wasTiltedForward());
+}
+
 TEST(PiccoFunctionSwitch, UsesBootPositionAsBaselineAndTriggersOnlyOnLaterEdges) {
   SlideSwitchToggle toggle;
   EXPECT_FALSE(toggle.update(false));
