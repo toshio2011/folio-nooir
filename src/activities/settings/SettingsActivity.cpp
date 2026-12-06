@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 16426)
-Total output lines: 1391
-
 #include "SettingsActivity.h"
 
 #include <BoardConfig.h>
@@ -674,7 +671,54 @@ void SettingsActivity::loop() {
                          (metrics.topPadding + metrics.headerHeight + metrics.tabBarHeight +
                           metrics.buttonHintsHeight + metrics.verticalSpacing * 2);
   const int pageItems = GUI.getListPageItems(listHeight, false);
-  const …426 tokens truncated…FromPoint(tx, ty, index)) {
+  const int rowStep = GUI.getListRowStep(false);
+  int tx = 0;
+  int ty = 0;
+
+  const auto tabFromPoint = [&](int x, int y, int& tab) {
+    for (int index = 0; index < categoryCount; ++index) {
+      tabItems[index].label = I18N.get(categoryNames[index]);
+      tabItems[index].selected = selectedCategoryIndex == index;
+    }
+    return GUI.tabIndexFromPoint(renderer, Rect{0, tabTop, renderer.getScreenWidth(), metrics.tabBarHeight}, tabItems,
+                                 x, y, tab);
+  };
+  const auto rowFromPoint = [&](int y, int& rowIndex) {
+    if (y < listTop || y >= listTop + listHeight || rowStep <= 0 || pageItems <= 0) return false;
+    const int pageStart = selectedVisibleRow() / pageItems * pageItems;
+    const int row = (y - listTop) / rowStep;
+    const int touched = pageStart + row;
+    if (row < 0 || row >= pageItems || touched >= visibleRowCount()) return false;
+    rowIndex = touched;
+    return true;
+  };
+  const auto activate = [this] {
+    if (tabUsesAccordion(selectedCategoryIndex) && selectedSettingIndex == 0) toggleAccordion();
+    else {
+      toggleCurrentSetting();
+      requestUpdate();
+    }
+  };
+
+  if (mappedInput.wasPressed(MappedInputManager::Button::Back)) {
+    if (tabUsesAccordion(selectedCategoryIndex) && (selectedSettingIndex > 0 || sectionExpanded)) {
+      sectionExpanded = false;
+      selectedSettingIndex = 0;
+      requestUpdate();
+    } else {
+      logSettingsDiagnostic("return_home_requested");
+      SETTINGS.saveToFile();
+      onGoHome();
+    }
+    return;
+  }
+  if (mappedInput.wasPressed(MappedInputManager::Button::Confirm)) {
+    activate();
+    return;
+  }
+  if (mappedInput.wasScreenTouchDown(tx, ty)) {
+    int index = -1;
+    if (tabFromPoint(tx, ty, index)) {
       if (selectedCategoryIndex != index) switchCategory(index);
       return;
     }
