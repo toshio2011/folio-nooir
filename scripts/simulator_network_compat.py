@@ -43,6 +43,20 @@ if simulator_profile in (
         serial_h = serial_header.read_text(encoding="utf-8")
         stubs_cpp = stubs_source.read_text(encoding="utf-8")
 
+        # Protected-book import is intentionally unsupported by the native
+        # simulator. Keep its existing failure stub without requiring the
+        # device-only LcpLicense definition in the simulator dependency tree.
+        stubs_cpp = stubs_cpp.replace("#include <LcpLicense.h>\n", "")
+        lcp_namespace = "namespace freeink::content {\n"
+        if "struct LcpLicense;" not in stubs_cpp:
+            if lcp_namespace not in stubs_cpp:
+                raise RuntimeError("Simulator content compatibility: content namespace missing")
+            stubs_cpp = stubs_cpp.replace(
+                lcp_namespace,
+                lcp_namespace + "\nstruct LcpLicense;\n",
+                1,
+            )
+
         client_h = add_after(
             client_h,
             "  virtual size_t write(const uint8_t *buf, size_t size);\n",
