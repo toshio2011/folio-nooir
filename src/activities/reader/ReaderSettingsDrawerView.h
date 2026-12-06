@@ -70,8 +70,7 @@ inline void render(GfxRenderer& renderer, const Geometry& geometry, const int bo
     if (color == fui::Color::Black) return fui::Paint::solid(fui::Color::White);
     return fui::Paint::solid(color);
   };
-  const fui::Rect panel{0, static_cast<int16_t>(geometry.top), width,
-                        static_cast<int16_t>(geometry.panelHeight)};
+  const fui::Rect panel{0, static_cast<int16_t>(geometry.top), width, static_cast<int16_t>(geometry.panelHeight)};
   const uint8_t panelRadius = touch ? 12 : 0;
   const uint8_t panelCorners = touch ? fui::CornersTop : fui::CornersAll;
   target.fill(panel, fui::Paint::solid(paper), panelRadius, panelCorners);
@@ -113,8 +112,8 @@ inline void render(GfxRenderer& renderer, const Geometry& geometry, const int bo
     props.tabInset = fui::Insets{3, 3, 3, 3};
     props.contentInset = fui::Insets{2, 2, 2, 2};
     props.gap = 3;
-    const fui::Rect tabRect{8, static_cast<int16_t>(panel.y + geometry.handleHeight),
-                            static_cast<int16_t>(width - 16), static_cast<int16_t>(geometry.tabHeight)};
+    const fui::Rect tabRect{8, static_cast<int16_t>(panel.y + geometry.handleHeight), static_cast<int16_t>(width - 16),
+                            static_cast<int16_t>(geometry.tabHeight)};
     fui::tabBar(frame, tabRect, props);
   }
 
@@ -133,8 +132,7 @@ inline void render(GfxRenderer& renderer, const Geometry& geometry, const int bo
   header.titleText.bold = true;
   header.subtitleText.font = fui::GfxRendererTarget::FONT_SMALL;
   header.sidePadding = 10;
-  const fui::Rect headerRect{6, headerY, static_cast<int16_t>(width - 12),
-                             static_cast<int16_t>(geometry.headerHeight)};
+  const fui::Rect headerRect{6, headerY, static_cast<int16_t>(width - 12), static_cast<int16_t>(geometry.headerHeight)};
   fui::header(frame, headerRect, header);
 
   fui::StyleSet rowStyles = fui::defaultListRowStyles();
@@ -166,8 +164,8 @@ inline void render(GfxRenderer& renderer, const Geometry& geometry, const int bo
     props.state = rowIndex == selectedRow ? fui::StateSelected : fui::StateNormal;
     props.labelText.font = fui::GfxRendererTarget::FONT_BODY;
     props.valueText.font = fui::GfxRendererTarget::FONT_SMALL;
-    const fui::Rect rowRect{8, static_cast<int16_t>(geometry.rowTop(visibleIndex)),
-                            static_cast<int16_t>(width - 20), static_cast<int16_t>(geometry.rowHeight)};
+    const fui::Rect rowRect{8, static_cast<int16_t>(geometry.rowTop(visibleIndex)), static_cast<int16_t>(width - 20),
+                            static_cast<int16_t>(geometry.rowHeight)};
     if (source.toggle) {
       fui::ToggleRowProps toggle;
       toggle.row = props;
@@ -190,22 +188,23 @@ inline void render(GfxRenderer& renderer, const Geometry& geometry, const int bo
     const int trackX = width - 8;
     const int thumbHeight = std::max(12, rowAreaHeight * visible / rowCount);
     const int range = std::max(1, rowCount - visible);
-    const int thumbTop = geometry.rowsTop() +
-                         (rowAreaHeight - thumbHeight) * std::min(first, range) / range;
+    const int thumbTop = geometry.rowsTop() + (rowAreaHeight - thumbHeight) * std::min(first, range) / range;
     target.fill(fui::Rect{static_cast<int16_t>(trackX), static_cast<int16_t>(geometry.rowsTop()), 3,
-                          static_cast<int16_t>(rowAreaHeight)}, fui::Paint::dither(fui::Color::DarkGray));
-    target.fill(fui::Rect{static_cast<int16_t>(trackX), static_cast<int16_t>(thumbTop), 3,
-                          static_cast<int16_t>(thumbHeight)}, fui::Paint::solid(fui::Color::White));
+                          static_cast<int16_t>(rowAreaHeight)},
+                fui::Paint::dither(fui::Color::DarkGray));
+    target.fill(
+        fui::Rect{static_cast<int16_t>(trackX), static_cast<int16_t>(thumbTop), 3, static_cast<int16_t>(thumbHeight)},
+        fui::Paint::solid(fui::Color::White));
   } else {
     fui::drawListScrollIndicator(frame.target(),
-        fui::Rect{static_cast<int16_t>(width - 8), static_cast<int16_t>(geometry.rowsTop()), 4,
-                  static_cast<int16_t>(rowAreaHeight)},
-        static_cast<uint32_t>(rowCount), static_cast<uint32_t>(visible), static_cast<uint32_t>(first), 3, 0, 1);
+                                 fui::Rect{static_cast<int16_t>(width - 8), static_cast<int16_t>(geometry.rowsTop()), 4,
+                                           static_cast<int16_t>(rowAreaHeight)},
+                                 static_cast<uint32_t>(rowCount), static_cast<uint32_t>(visible),
+                                 static_cast<uint32_t>(first), 3, 0, 1);
   }
 
   const int hintTop = panel.y + panel.height - geometry.hintHeight;
-  target.fill(fui::Rect{8, static_cast<int16_t>(hintTop), static_cast<int16_t>(width - 16), 1},
-              fui::Paint::solid(ink));
+  target.fill(fui::Rect{8, static_cast<int16_t>(hintTop), static_cast<int16_t>(width - 16), 1}, fui::Paint::solid(ink));
   fui::TextStyle hint;
   hint.font = fui::GfxRendererTarget::FONT_SMALL;
   hint.align = fui::TextAlign::Center;
@@ -215,8 +214,9 @@ inline void render(GfxRenderer& renderer, const Geometry& geometry, const int bo
                            static_cast<int16_t>(lineHeight)};
   if (hintPrimary) target.text(hintRect, hintPrimary, hint);
   if (hintSecondary) {
-    target.text(fui::Rect{hintRect.x, static_cast<int16_t>(hintRect.y + lineHeight + 2), hintRect.width,
-                          hintRect.height}, hintSecondary, hint);
+    target.text(
+        fui::Rect{hintRect.x, static_cast<int16_t>(hintRect.y + lineHeight + 2), hintRect.width, hintRect.height},
+        hintSecondary, hint);
   }
 }
 
