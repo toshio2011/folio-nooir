@@ -2301,6 +2301,7 @@ uint64_t RecentBooksActivity::snapshotKey(const bool exactThemeKey, const bool i
   hashBytes(hash, &activeTab, sizeof(activeTab));
   const uint8_t layout = activeBookLayout();
   hashBytes(hash, &layout, sizeof(layout));
+  const bool spineSnapshot = usesSpineLayout() || usesTwoRowSpineLayout() || usesThreeRowSpineLayout();
   const uint8_t visualSettings[] = {
       SETTINGS.uiDarkMode,               SETTINGS.coverProgressStyle,       SETTINGS.featuredShowCover,
       SETTINGS.featuredShowFileType,
@@ -2314,7 +2315,6 @@ uint64_t RecentBooksActivity::snapshotKey(const bool exactThemeKey, const bool i
   hashBytes(hash, SETTINGS.languageCode, std::strlen(SETTINGS.languageCode));
   hashBytes(hash, &SETTINGS.languageCacheGeneration, sizeof(SETTINGS.languageCacheGeneration));
   hashBytes(hash, &SETTINGS.hideBatteryPercentage, sizeof(SETTINGS.hideBatteryPercentage));
-  const bool spineSnapshot = usesSpineLayout() || usesTwoRowSpineLayout() || usesThreeRowSpineLayout();
   if (spineSnapshot) {
     hashBytes(hash, &SETTINGS.spineAppearanceMode, sizeof(SETTINGS.spineAppearanceMode));
     hashBytes(hash, &SETTINGS.spineDecorationStyle, sizeof(SETTINGS.spineDecorationStyle));
