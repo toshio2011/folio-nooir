@@ -290,7 +290,8 @@ void EpubReaderMenuActivity::render(RenderLock&&) {
   // page above it, matching the quick settings drawer and avoiding an
   // unnecessary page redraw while the menu is open.
   const int displayWidth = renderer.getScreenWidth();
-  renderer.fillRect(0, geometry.top, displayWidth, geometry.height, false);
+  // Solid fills bypass the renderer's BW dark-mode pixel inversion.
+  renderer.fillRect(0, geometry.top, displayWidth, geometry.height, darkReader);
   renderer.drawLine(0, geometry.top, displayWidth - 1, geometry.top);
 
   GUI.drawHeader(renderer, Rect{screen.x, geometry.top + metrics.topPadding, screen.width, metrics.headerHeight},

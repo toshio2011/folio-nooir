@@ -95,7 +95,8 @@ void BaseTheme::fillBatteryIcon(const GfxRenderer& renderer, Rect rect, uint16_t
     filledWidth = std::min(minFillForBolt, maxFillWidth);
   }
 
-  renderer.fillRect(rect.x + 2, rect.y + 2, filledWidth, fillHeight);
+  const bool darkBw = renderer.isDarkMode() && renderer.getRenderMode() == GfxRenderer::BW;
+  renderer.fillRect(rect.x + 2, rect.y + 2, filledWidth, fillHeight, !darkBw);
 
   if (charging) {
     drawBatteryLightningBolt(renderer, rect.x + 4, rect.y + 2);
@@ -168,6 +169,7 @@ void BaseTheme::drawButtonHints(GfxRenderer& renderer, const char* btn1, const c
   renderer.setOrientation(GfxRenderer::Orientation::Portrait);
 
   const int pageHeight = renderer.getScreenHeight();
+  const bool darkBw = renderer.isDarkMode() && renderer.getRenderMode() == GfxRenderer::BW;
   constexpr int buttonWidth = 106;
   constexpr int buttonHeight = BaseMetrics::values.buttonHintsHeight;
   constexpr int buttonY = BaseMetrics::values.buttonHintsHeight;  // Distance from bottom
@@ -182,7 +184,7 @@ void BaseTheme::drawButtonHints(GfxRenderer& renderer, const char* btn1, const c
     // Only draw if the label is non-empty
     if (labels[i] != nullptr && labels[i][0] != '\0') {
       const int x = buttonPositions[i];
-      renderer.fillRect(x, pageHeight - buttonY, buttonWidth, buttonHeight, false);
+      renderer.fillRect(x, pageHeight - buttonY, buttonWidth, buttonHeight, darkBw);
       renderer.drawRect(x, pageHeight - buttonY, buttonWidth, buttonHeight);
       const int textWidth = renderer.getTextWidth(UI_10_FONT_ID, labels[i]);
       const int textX = x + (buttonWidth - 1 - textWidth) / 2;
@@ -327,7 +329,8 @@ void BaseTheme::drawList(const GfxRenderer& renderer, Rect rect, int itemCount, 
   // Draw selection
   int contentWidth = rect.width - 5;
   if (selectedIndex >= 0) {
-    renderer.fillRect(rect.x, rect.y + selectedIndex % pageItems * rowHeight - 2, rect.width, rowHeight);
+    const bool darkBw = renderer.isDarkMode() && renderer.getRenderMode() == GfxRenderer::BW;
+    renderer.fillRect(rect.x, rect.y + selectedIndex % pageItems * rowHeight - 2, rect.width, rowHeight, !darkBw);
   }
   constexpr int minValueGap = 10;
 
@@ -408,7 +411,8 @@ void BaseTheme::drawHeader(const GfxRenderer& renderer, Rect rect, const char* t
   // Hide last battery draw
   constexpr int maxBatteryWidth = 80;
   renderer.fillRect(rect.x + rect.width - maxBatteryWidth, rect.y + 5, maxBatteryWidth,
-                    BaseMetrics::values.batteryHeight + 10, false);
+                    BaseMetrics::values.batteryHeight + 10,
+                    renderer.isDarkMode() && renderer.getRenderMode() == GfxRenderer::BW);
 
   const bool showBatteryPercentage =
       SETTINGS.hideBatteryPercentage != CrossPointSettings::HIDE_BATTERY_PERCENTAGE::HIDE_ALWAYS;
@@ -1245,6 +1249,7 @@ void BaseTheme::drawTextField(const GfxRenderer& renderer, Rect rect, const int 
 void BaseTheme::drawOptionPopup(const GfxRenderer& renderer, const char* title, const std::vector<std::string>& options,
                                 int selectedIndex, int firstVisibleIndex, int visibleCount) const {
   const auto& metrics = UITheme::getInstance().getMetrics();
+  const bool darkBw = renderer.isDarkMode() && renderer.getRenderMode() == GfxRenderer::BW;
   const auto pageWidth = renderer.getScreenWidth();
   const auto pageHeight = renderer.getScreenHeight();
 
@@ -1289,11 +1294,12 @@ void BaseTheme::drawOptionPopup(const GfxRenderer& renderer, const char* title, 
     renderer.fillRoundedRect(dialogX, dialogY, dialogW, dialogH, frameRadius, Color::Black);
     renderer.fillRoundedRect(dialogX + frameThickness, dialogY + frameThickness, dialogW - frameThickness * 2,
                              dialogH - frameThickness * 2,
-                             frameRadius - frameThickness > 0 ? frameRadius - frameThickness : 0, Color::White);
+                             frameRadius - frameThickness > 0 ? frameRadius - frameThickness : 0,
+                             darkBw ? Color::Black : Color::White);
   } else {
     renderer.fillRect(dialogX - frameThickness, dialogY - frameThickness, dialogW + frameThickness * 2,
-                      dialogH + frameThickness * 2, true);
-    renderer.fillRect(dialogX, dialogY, dialogW, dialogH, false);
+                      dialogH + frameThickness * 2, !darkBw);
+    renderer.fillRect(dialogX, dialogY, dialogW, dialogH, darkBw);
   }
 
   int y = dialogY + innerPadding;
@@ -1330,9 +1336,9 @@ void BaseTheme::drawOptionPopup(const GfxRenderer& renderer, const char* title, 
     if (metrics.optionPopupDrawAllRows || selected) {
       Color rowColor;
       if (selected) {
-        rowColor = metrics.optionPopupSelectionLight ? Color::LightGray : Color::Black;
+        rowColor = darkBw ? Color::White : (metrics.optionPopupSelectionLight ? Color::LightGray : Color::Black);
       } else {
-        rowColor = Color::White;
+        rowColor = darkBw ? Color::Black : Color::White;
       }
       if (selectionRadius > 0) {
         renderer.fillRoundedRect(itemRectX, itemY, itemRectW, rowHeight, selectionRadius, rowColor);
@@ -1347,13 +1353,13 @@ void BaseTheme::drawOptionPopup(const GfxRenderer& renderer, const char* title, 
     // Unselected items: text is dark (invert=true means draw on white bg).
     // Selected on dark bg: text must be white (invert=false).
     // Selected on light bg: text stays dark (invert=true).
-    const bool invertText = selected ? metrics.optionPopupSelectionLight : true;
+    const bool invertText = darkBw ? !selected : (selected ? metrics.optionPopupSelectionLight : true);
     renderer.drawText(optionFontId, textX, textY, labelText, invertText, optionStyle);
 
     if (selected) {
       const int checkX = itemRectX + itemRectW - 9;
       const int checkY = itemY + rowHeight / 2 - 1;
-      const bool checkBlack = metrics.optionPopupSelectionLight;
+      const bool checkBlack = darkBw ? false : metrics.optionPopupSelectionLight;
       renderer.drawLine(checkX - 4, checkY, checkX - 1, checkY + 3, 1, checkBlack);
       renderer.drawLine(checkX - 1, checkY + 3, checkX + 4, checkY - 4, 1, checkBlack);
     }
