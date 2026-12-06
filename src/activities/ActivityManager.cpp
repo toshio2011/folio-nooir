@@ -263,6 +263,9 @@ void ActivityManager::renderTaskLoop() {
 #if FREEINK_CAP_BLE_HID_HOST
         if (showBluetoothNotification) includePopup(bluetoothNotification);
 #endif
+        // showAnyNotification is the OR of settings and optional BLE notices;
+        // each child notice remains independently optional.
+        // cppcheck-suppress identicalInnerCondition
         if (showSettingsNotification) includePopup(settingsNotification);
         const size_t needed = hasBackingRect
                                   ? renderer.getRegionByteSize(backingRect.x, backingRect.y,
@@ -290,6 +293,8 @@ void ActivityManager::renderTaskLoop() {
 #if FREEINK_CAP_BLE_HID_HOST
           if (showBluetoothNotification) GUI.drawPopup(renderer, bluetoothNotification, true);
 #endif
+          // Settings and BLE notices can be independently visible here.
+          // cppcheck-suppress identicalInnerCondition
           if (showSettingsNotification) GUI.drawPopup(renderer, settingsNotification, true);
         } else {
           // Dropping a toast is safer than painting un-restorable text over a

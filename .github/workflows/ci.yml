@@ -75,7 +75,9 @@ jobs:
           restore-keys: pio-${{ runner.os }}-
 
       - name: Run cppcheck
-        run: pio check --fail-on-defect low --fail-on-defect medium --fail-on-defect high
+        # Low-severity style/performance suggestions remain in the job log,
+        # but only findings that can indicate correctness defects gate CI.
+        run: pio check --fail-on-defect medium --fail-on-defect high
 
   build:
     runs-on: ubuntu-latest
