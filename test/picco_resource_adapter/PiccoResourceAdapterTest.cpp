@@ -18,6 +18,17 @@
 
 namespace {
 const LanguageEntry czech{"czech", "cs", nullptr};
+struct MockMscOwner {
+  bool mounted = false;
+  void acquire() {
+    assert(!mounted && HalFile::liveFiles == 0);
+    mounted = true;
+  }
+  void returnCard() {
+    assert(mounted && HalFile::liveFiles == 0);
+    mounted = false;
+  }
+};
 void put32(uint8_t* p, uint32_t value) {
   for (unsigned i = 0; i < 4; ++i) p[i] = static_cast<uint8_t>(value >> (8 * i));
 }
@@ -69,6 +80,11 @@ int main(int argc, char** argv) {
     assert(patterns.patterns.data && patterns.patterns.size == 4 && patterns.patterns.rootOffset == 1);
     assert(patterns.patterns.data[2] == 'a');  // failed update did not replace the committed generation
     assert(HalFile::liveFiles == 0);
+    MockMscOwner msc;
+    msc.acquire();  // model USB MSC taking exclusive access to the SD card
+    msc.returnCard();
+    assert(!msc.mounted && HalFile::liveFiles == 0);
+    assert(HyphenationPackStore::isInstalled("cs"));  // mapped resource remains valid after handoff
   } else {
     assert(false);
   }
