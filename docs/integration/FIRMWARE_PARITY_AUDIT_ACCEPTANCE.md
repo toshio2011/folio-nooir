@@ -77,6 +77,15 @@ generated/dynamic settings, routes, conditional visibility, migration behavior,
 and runtime functionality still need per-item review and evidence in the
 release matrix below.
 
+Focused route review also confirmed that the persisted `focusReadingEnabled`
+control remains in the Text Settings style section and is consumed by the EPUB
+reader renderer. BLE remains reachable from the main Settings activity and
+routes to the dedicated Bluetooth activity; that screen exposes the protected
+mapping-profile workflow, button mapping, reset/default and clear-map actions.
+These checks confirm source presence and navigation only; profile recovery,
+radio coexistence, supported-profile gates, and runtime interaction still need
+test evidence before those matrix rows can be marked Preserved or Enhanced.
+
 ## Compatibility and regression gate
 
 For each relevant settings schema, verify fresh install, 1.6.7 upgrade,
