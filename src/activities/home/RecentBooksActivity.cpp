@@ -4082,8 +4082,7 @@ void RecentBooksActivity::loop() {
   int touchLongPressY = 0;
   if (visibleBookCount > 0 && !menuPopup.isActive() && !bookActionsPopup.isActive() &&
       mappedInput.wasScreenLongPressed(touchLongPressX, touchLongPressY)) {
-    if (touchLongPressY >= layout.contentTop &&
-        touchLongPressY < layout.contentTop + layout.contentHeight) {
+    if (touchLongPressY >= layout.contentTop && touchLongPressY < layout.contentTop + layout.contentHeight) {
       longPressActionShown = true;
       showBookActions();
       return;
