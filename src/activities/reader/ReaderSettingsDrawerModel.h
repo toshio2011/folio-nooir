@@ -55,30 +55,32 @@ inline int firstVisibleRow(const int selectedIndex, const int rowCount, const in
 
 inline RowList rowsForCategory(const Category category) {
   static constexpr uint8_t reader[] = {
-      static_cast<uint8_t>(Row::FontFamily), static_cast<uint8_t>(Row::FontSize),
-      static_cast<uint8_t>(Row::LineSpacing), static_cast<uint8_t>(Row::WordSpacing),
+      static_cast<uint8_t>(Row::FontFamily),       static_cast<uint8_t>(Row::FontSize),
+      static_cast<uint8_t>(Row::LineSpacing),      static_cast<uint8_t>(Row::WordSpacing),
       static_cast<uint8_t>(Row::CharacterSpacing), static_cast<uint8_t>(Row::TextDarkness),
       static_cast<uint8_t>(Row::Hyphenation)};
-  static constexpr uint8_t display[] = {
-      static_cast<uint8_t>(Row::ScreenMargin), static_cast<uint8_t>(Row::DarkMode),
-      static_cast<uint8_t>(Row::StatusBarTop), static_cast<uint8_t>(Row::StatusBarBottom)};
-  static constexpr uint8_t controls[] = {
-      static_cast<uint8_t>(Row::Presets), static_cast<uint8_t>(Row::MoreSettings)};
+  static constexpr uint8_t display[] = {static_cast<uint8_t>(Row::ScreenMargin), static_cast<uint8_t>(Row::DarkMode),
+                                        static_cast<uint8_t>(Row::StatusBarTop),
+                                        static_cast<uint8_t>(Row::StatusBarBottom)};
+  static constexpr uint8_t controls[] = {static_cast<uint8_t>(Row::Presets), static_cast<uint8_t>(Row::MoreSettings)};
   switch (category) {
-    case Category::Reader: return {reader, static_cast<uint8_t>(std::size(reader))};
-    case Category::Display: return {display, static_cast<uint8_t>(std::size(display))};
-    case Category::Controls: return {controls, static_cast<uint8_t>(std::size(controls))};
+    case Category::Reader:
+      return {reader, static_cast<uint8_t>(std::size(reader))};
+    case Category::Display:
+      return {display, static_cast<uint8_t>(std::size(display))};
+    case Category::Controls:
+      return {controls, static_cast<uint8_t>(std::size(controls))};
   }
   return {};
 }
 
 inline RowList allRows() {
   static constexpr uint8_t rows[] = {
-      static_cast<uint8_t>(Row::FontFamily), static_cast<uint8_t>(Row::FontSize),
-      static_cast<uint8_t>(Row::LineSpacing), static_cast<uint8_t>(Row::ScreenMargin),
-      static_cast<uint8_t>(Row::WordSpacing), static_cast<uint8_t>(Row::CharacterSpacing),
-      static_cast<uint8_t>(Row::TextDarkness), static_cast<uint8_t>(Row::Hyphenation),
-      static_cast<uint8_t>(Row::DarkMode), static_cast<uint8_t>(Row::StatusBarTop),
+      static_cast<uint8_t>(Row::FontFamily),      static_cast<uint8_t>(Row::FontSize),
+      static_cast<uint8_t>(Row::LineSpacing),     static_cast<uint8_t>(Row::ScreenMargin),
+      static_cast<uint8_t>(Row::WordSpacing),     static_cast<uint8_t>(Row::CharacterSpacing),
+      static_cast<uint8_t>(Row::TextDarkness),    static_cast<uint8_t>(Row::Hyphenation),
+      static_cast<uint8_t>(Row::DarkMode),        static_cast<uint8_t>(Row::StatusBarTop),
       static_cast<uint8_t>(Row::StatusBarBottom), static_cast<uint8_t>(Row::Presets),
       static_cast<uint8_t>(Row::MoreSettings)};
   return {rows, static_cast<uint8_t>(std::size(rows))};
@@ -127,8 +129,8 @@ inline Geometry geometryFor(const int screenHeight, const int rowTextHeight, con
     geometry.rowGap = 5;
     const int fixed = geometry.handleHeight + geometry.tabHeight + geometry.headerHeight + geometry.hintHeight + 14;
     const int rowSpace = std::max(1, screenHeight - fixed);
-    geometry.visibleRows = std::clamp((rowSpace + geometry.rowGap) / geometry.rowStep(), 1,
-                                      std::max(1, std::min(VISIBLE_ROWS, rowCount)));
+    geometry.visibleRows =
+        std::clamp((rowSpace + geometry.rowGap) / geometry.rowStep(), 1, std::max(1, std::min(VISIBLE_ROWS, rowCount)));
     const int content = geometry.handleHeight + geometry.tabHeight + geometry.headerHeight +
                         geometry.visibleRows * geometry.rowStep() - geometry.rowGap + geometry.hintHeight + 14;
     geometry.panelHeight = std::min(content, std::max(1, screenHeight));
@@ -142,8 +144,7 @@ inline Geometry geometryFor(const int screenHeight, const int rowTextHeight, con
     geometry.top = 0;
     geometry.panelHeight = std::max(1, screenHeight);
     const int rowsAvailable = std::max(1, screenHeight - geometry.headerHeight - geometry.hintHeight - 12);
-    geometry.visibleRows = std::clamp((rowsAvailable + geometry.rowGap) / geometry.rowStep(), 1,
-                                      std::max(1, rowCount));
+    geometry.visibleRows = std::clamp((rowsAvailable + geometry.rowGap) / geometry.rowStep(), 1, std::max(1, rowCount));
   }
   return geometry;
 }
