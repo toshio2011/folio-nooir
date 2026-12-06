@@ -1292,10 +1292,10 @@ void BaseTheme::drawOptionPopup(const GfxRenderer& renderer, const char* title, 
     renderer.fillRoundedRect(dialogX - frameThickness, dialogY - frameThickness, dialogW + frameThickness * 2,
                              dialogH + frameThickness * 2, frameRadius + frameThickness, Color::White);
     renderer.fillRoundedRect(dialogX, dialogY, dialogW, dialogH, frameRadius, Color::Black);
-    renderer.fillRoundedRect(dialogX + frameThickness, dialogY + frameThickness, dialogW - frameThickness * 2,
-                             dialogH - frameThickness * 2,
-                             frameRadius - frameThickness > 0 ? frameRadius - frameThickness : 0,
-                             darkBw ? Color::Black : Color::White);
+    renderer.fillRoundedRect(
+        dialogX + frameThickness, dialogY + frameThickness, dialogW - frameThickness * 2,
+        dialogH - frameThickness * 2, frameRadius - frameThickness > 0 ? frameRadius - frameThickness : 0,
+        darkBw ? Color::Black : Color::White);
   } else {
     renderer.fillRect(dialogX - frameThickness, dialogY - frameThickness, dialogW + frameThickness * 2,
                       dialogH + frameThickness * 2, !darkBw);
