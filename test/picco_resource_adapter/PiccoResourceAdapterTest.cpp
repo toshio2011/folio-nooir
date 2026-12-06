@@ -1,13 +1,13 @@
 #include <AssetCacheStorage.h>
 #include <HalStorage.h>
 #include <HyphenationPack.h>
-#include <LanguageRegistry.h>
 #include <HyphenationPackStore.h>
 #include <LanguageCache.h>
+#include <LanguageRegistry.h>
 #include <unistd.h>
 
-#include <cassert>
 #include <algorithm>
+#include <cassert>
 #include <cstdlib>
 #include <cstdio>
 #include <cstring>
@@ -44,13 +44,15 @@ std::vector<uint8_t> czechPack(uint8_t edge = 'a') {
   put32(bytes.data() + 20, crc32(bytes.data() + PACK_HEADER_SIZE, 4));
   return bytes;
 }
-}
+}  // namespace
 
-const LanguageEntry* findLanguageEntry(const char* code) { return code && !std::strcmp(code, "cs") ? &czech : nullptr; }
+const LanguageEntry* findLanguageEntry(const char* code) {
+  return code && !std::strcmp(code, "cs") ? &czech : nullptr;
+}
 void setExternalHyphenationLookup(ExternalHyphenationLookup) {}
 namespace language_cache {
 size_t slotOffset(size_t size, int slot) { return size - 2 * SLOT_SIZE + static_cast<size_t>(slot) * SLOT_SIZE; }
-}
+}  // namespace language_cache
 
 int main(int argc, char** argv) {
   assert(argc == 2);
@@ -68,8 +70,10 @@ int main(int argc, char** argv) {
              hyphenation_pack::Result::Ok);
     assert(HalFile::liveFiles == 0);
     const auto result = HyphenationPackStore::install("cs");
-    if (mode == "install") assert(result == hyphenation_pack::Result::Ok);
-    else assert(result != hyphenation_pack::Result::Ok);
+    if (mode == "install")
+      assert(result == hyphenation_pack::Result::Ok);
+    else
+      assert(result != hyphenation_pack::Result::Ok);
     assert(HalFile::liveFiles == 0);
     assert(std::filesystem::exists(std::string(root) + "/.crosspoint/asset-cache.bin"));
   } else if (mode == "boot") {
