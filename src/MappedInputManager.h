@@ -164,6 +164,7 @@ class MappedInputManager {
   // preference and stays "rotated" even while portrait UI like home/settings is on screen.
   const GfxRenderer& renderer;
   bool readerMappingMode = false;
+  mutable bool readerShortcutConsumedThisFrame = false;
 
   bool mapButton(Button button, bool (HalGPIO::*fn)(uint8_t) const) const;
   bool bleEdge(const bool* edges, Button button) const;

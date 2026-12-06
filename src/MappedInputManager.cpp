@@ -32,7 +32,9 @@ static_assert(static_cast<uint8_t>(MappedInputManager::Button::Down) + 1 ==
 void MappedInputManager::update() const {
   readerShortcutConsumedThisFrame = false;
   gpio.update();
-  if (gpio.wasTouchPressed()) touchLongPressLatch.beginContact();
+  float touchX = 0.0f;
+  float touchY = 0.0f;
+  if (gpio.wasTouchDown(touchX, touchY)) touchLongPressLatch.beginContact();
 }
 
 bool MappedInputManager::isNavDirectionSwapped() const {
