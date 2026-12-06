@@ -80,8 +80,20 @@ TEST(ReaderTouchTransitionGate, RequiresNeutralFrameAfterLockChange) {
 
   gate.arm();
   EXPECT_FALSE(gate.allowsTouch());
-  gate.update(true);  // A contact or release event from the previous lock state.
+  gate.update(true);  // A press/release event or a contact still held across frames.
   EXPECT_FALSE(gate.allowsTouch());
   gate.update(false);
+  EXPECT_TRUE(gate.allowsTouch());
+}
+
+TEST(ReaderTouchTransitionGate, HeldContactCannotBecomeActionableUntilLifted) {
+  ReaderTouchTransitionGate gate;
+  gate.arm();  // Touch lock or unlock changed while a finger was already down.
+
+  gate.update(true);  // Held contact; its press edge was reported on an earlier frame.
+  EXPECT_FALSE(gate.allowsTouch());
+  gate.update(true);
+  EXPECT_FALSE(gate.allowsTouch());
+  gate.update(false);  // Neutral frame after lift.
   EXPECT_TRUE(gate.allowsTouch());
 }

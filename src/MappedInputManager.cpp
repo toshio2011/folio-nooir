@@ -145,7 +145,13 @@ bool MappedInputManager::readerTouchEnabled() const {
   // The firmware's main loop updates HalGPIO directly. Advance this gate
   // from the normal Reader input path so a lock transition cannot leave
   // touch disabled indefinitely when update() is not called.
-  readerTouchTransitionGate.update(gpio.wasTouchActivity());
+  // A contact can remain down across frames after the edge event has cleared.
+  // Keep the transition closed for that held interval too, or an unlock can
+  // reinterpret the old contact as a fresh tap/drag on the next Reader query.
+  float touchX = 0.0f;
+  float touchY = 0.0f;
+  const bool contactHeld = gpio.isTouchHeldAt(touchX, touchY);
+  readerTouchTransitionGate.update(gpio.wasTouchActivity() || contactHeld);
   return !readerTouchLocked && readerTouchTransitionGate.allowsTouch();
 }
 
