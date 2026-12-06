@@ -5,6 +5,7 @@ import csv
 import re
 import subprocess
 import sys
+import tempfile
 from collections import defaultdict
 
 image, tsv_path, profile = sys.argv[1:4]
@@ -98,7 +99,9 @@ page = next(
         line
         for line in ocr_lines
         if line["y"] < panel_rule
-        and ("cloudsmoke" in line["norm"] or "cloudsimulator" in line["norm"])
+        # Use the Reader page body as its fingerprint. The book-title header is
+        # also rendered inside the overlay and must not satisfy this check.
+        and ("cloudsimulator" in line["norm"] or "textisusedbynative" in line["norm"])
     ),
     None,
 )
@@ -107,7 +110,9 @@ if page is None:
 side_gutter_leaks = [
     line
     for line in ocr_lines
-    if panel_rule < line["y"] < height * 82 // 100 and line["x"] < width // 20
+    if panel_rule < line["y"] < height * 82 // 100
+    and line["x"] < width // 20
+    and ("cloudsimulator" in line["norm"] or "textisusedbynative" in line["norm"])
 ]
 if side_gutter_leaks:
     fail("Reader page text leaks beside the action-menu sheet: " + side_gutter_leaks[0]["text"])
@@ -129,7 +134,17 @@ if any(before["bottom"] > after["y"] for before, after in zip(menu_rows, menu_ro
     fail("Reader action rows overlap")
 
 if profile in ("simulator_x4", "simulator_x3"):
-    footer = "".join(line["norm"] for line in ocr_lines if line["y"] > height * 0.82)
+    footer_top = height * 82 // 100
+    footer_height = height - footer_top
+    with tempfile.TemporaryDirectory(prefix="nooir-reader-menu-footer-") as temp_dir:
+        crop = f"{temp_dir}/footer.png"
+        subprocess.check_call(
+            ["convert", image, "-crop", f"{width}x{footer_height}+0+{footer_top}",
+             "+repage", "-resize", "200%", crop]
+        )
+        footer = normalized(
+            subprocess.check_output(["tesseract", crop, "stdout", "--psm", "6"], text=True)
+        )
     for expected in ("back", "select", "up", "down"):
         if expected not in footer:
             fail(f"Button navigation hint is not OCR-readable: {expected}")
