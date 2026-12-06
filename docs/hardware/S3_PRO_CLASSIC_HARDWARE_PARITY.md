@@ -1,8 +1,8 @@
 # X4 Pro and X4 Classic hardware feature parity
 
 Status: adapter and evidence inventory, not physical acceptance. Refreshed
-2026-12-06 against S3 source `3e1181254cd303731ecba682eb79f4f449a0ae5b`
-(Actions `47595787321`), the IMU retry source `a17309e006d7ed18e8675bfc78474fe57da294d7`,
+2026-12-06 against S3 source `766bf07c1d8a6e5d9272ff48a65b3477f7b644d6`
+(Actions `47613834431`), the IMU retry source `a17309e006d7ed18e8675bfc78474fe57da294d7`,
 and board profiles in the pinned `freeink-sdk-s3` revision
 `4d01f71ec5f322987cad4a309684ae2f6f6dc047`.
 
@@ -16,7 +16,7 @@ is [`S3_CONSOLIDATED_PHYSICAL_ACCEPTANCE.md`](S3_CONSOLIDATED_PHYSICAL_ACCEPTANC
 
 | Capability | X4 Pro | X4 Classic | Current evidence and remaining acceptance |
 | --- | --- | --- | --- |
-| Board identity and firmware profile | ESP32-S3, 16 MiB flash / 8 MiB OPI PSRAM build profile; dedicated Pro target | ESP32-S3, same memory class; separate Classic target | **Build:** both exact targets passed in Actions `47595787321`. Keep board IDs, capability flags, partition map and output artifacts separate. Physical revision/identity match remains open. |
+| Board identity and firmware profile | ESP32-S3, 16 MiB flash / 8 MiB OPI PSRAM build profile; dedicated Pro target | ESP32-S3, same memory class; separate Classic target | **Build:** both exact targets passed in Actions `47613834431`. Keep board IDs, capability flags, partition map and output artifacts separate. Physical revision/identity match remains open. |
 | E-paper panel | 800×480; SSD1677 default with UC8179/UC8279 profile selection | 800×480; same controller family, distinct reset/busy/power wiring and panel profile | **Host:** Pro display/UC8279 SDK mocks passed in archived evidence. SDL2/QEMU do not validate the physical waveform, ghosting or refresh. Record each retail controller and validate partial/full refresh on each panel. |
 | Touch and Reader gestures | GT911 touch and capacitive Home input; orientation transform and shared C3 touch policy adapter | No touch hardware; menus, Reader and recovery remain button-only | **Host/QEMU:** shared policy and Pro Reader behavior have prior accepted simulator coverage. **Physical:** Pro coordinate corners, wake, gestures, overlays/drawers and lock/unlock remain open. Classic must not gain a touch dependency. |
 | Discrete controls | Left/right page keys plus power; Home/back/confirm routes include touch | Six navigation keys plus power; side page pair and four lower confirm/back/left/right keys | **Host:** button mapping suite passed; **SDL2:** Classic button-driven Reader/settings coverage accepted. **Physical:** every key, repeat/long press and recovery route remains open. |

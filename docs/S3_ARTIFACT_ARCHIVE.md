@@ -1,5 +1,11 @@
 # Folio Nooir centralized artifact archive
 
+## S3 production Reader font callback — 2026-12-06
+
+- Exact source `766bf07c1d8a6e5d9272ff48a65b3477f7b644d6`; Actions `47613834431` passed Pro and Classic firmware builds, CTest 837/837 and Classic SDL2. Artifact IDs, expiry and validation limits are in [`S3_READER_FONT_CALLBACK_2026-12-06.md`](validation/S3_READER_FONT_CALLBACK_2026-12-06.md).
+- Private LFS payload: `folio-nooir/s3/checkpoints/2026-12-06-reader-adapter-766bf07/bundle.tar.zst`, 98,192,023 bytes, SHA-256/LFS OID `e8b17c030e427df4320ccb295a13deb1e2a479649416e7962aa1e1cc5f3da029`. Contains Pro/Classic BIN/ELF/MAP and boot artifacts, logs, checksums and test evidence; staged pointer verification passed.
+- Payload commit `0e9c4272513db12051a074c67c11d0e127c4d8c2`; fresh depth-one LFS retrieval passed outer hash, zstd/tar integrity, three nested checksums and all 52 embedded file hashes. Index/recovery update: `65bc6727dc37d5ae15f5074efb14a0f1ba752fd7`.
+
 ## S3 PR #6 settings adoption checkpoint — 2026-12-05
 
 - Source `aecd8fb66503550cc8026b38dc94e9a9db9ad371`, Actions `47513244324`; Pro and Classic app-only BIN/ELF/MAP, CTest 834/834, Classic SDL2 five-format/settings/font evidence, and Pro settings/recovery QEMU evidence.
