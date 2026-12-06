@@ -59,6 +59,20 @@ The detailed comparison must include every persisted key and default, not just
 the category label. Keep existing enum IDs and defaults stable unless the
 change has a migration fixture and approved compatibility decision.
 
+### Source inventory checkpoint — 2026-12-06
+
+For candidate `5a7d1eaa`, the available 1.6.7 comparison source is branch
+`codex/folio-nooir-1.6.7-integrated-20261120` in the official repository.
+Static declaration comparison of `CrossPointSettings.h` found 135 baseline
+typed settings fields, with none removed; 35 additional fields exist in the
+current source. A direct-key reference comparison of `CrossPointSettings.cpp`
+found 49 baseline JSON key references and no missing references. Common
+explicit field defaults matched in the two headers. This is a useful source
+inventory check, not a complete feature parity result: enum IDs, generated or
+dynamic settings, routes/actions, conditional visibility, migration behavior,
+and runtime functionality still require per-item review and evidence in the
+release matrix below.
+
 ## Compatibility and regression gate
 
 For each relevant settings schema, verify fresh install, 1.6.7 upgrade,
