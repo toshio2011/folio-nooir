@@ -1991,7 +1991,7 @@ void EpubReaderActivity::renderReaderSettingsDrawer() const {
         break;
     }
     valueStorage = renderer.truncatedText(UI_10_FONT_ID, value, std::max(1, renderer.getScreenWidth() / 2 - 26));
-    Row resolvedRow;
+    reader_settings_drawer::view::Row resolvedRow;
     resolvedRow.label = I18N.get(READER_DRAWER_ROW_LABELS[rowIndex]);
     resolvedRow.value = toggle ? nullptr : valueStorage.c_str();
     resolvedRow.enabled = true;
