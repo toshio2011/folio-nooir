@@ -675,6 +675,40 @@ SpineTone toneFor(const Book& book) {
   }
 }
 
+BookishPalette bookishPaletteFor(const Book& book) {
+  if (!isBookish(book)) return {};
+
+  const uint32_t seed = stableHash(book, 19);
+  const BookishTone body = static_cast<BookishTone>(seed & 0x03u);
+  const bool darkBody = body == BookishTone::DarkGray || body == BookishTone::Black;
+  const bool alternate = ((seed >> 2) & 1u) != 0;
+  const bool titleAlternate = ((seed >> 3) & 1u) != 0;
+
+  BookishPalette palette{};
+  palette.body = body;
+  switch (body) {
+    case BookishTone::White:
+      palette.interior = alternate ? BookishTone::LightGray : BookishTone::DarkGray;
+      palette.highlight = alternate ? BookishTone::DarkGray : BookishTone::Black;
+      break;
+    case BookishTone::LightGray:
+      palette.interior = alternate ? BookishTone::White : BookishTone::DarkGray;
+      palette.highlight = alternate ? BookishTone::Black : BookishTone::DarkGray;
+      break;
+    case BookishTone::DarkGray:
+      palette.interior = alternate ? BookishTone::LightGray : BookishTone::White;
+      palette.highlight = alternate ? BookishTone::Black : BookishTone::White;
+      break;
+    case BookishTone::Black:
+      palette.interior = alternate ? BookishTone::LightGray : BookishTone::DarkGray;
+      palette.highlight = alternate ? BookishTone::White : BookishTone::LightGray;
+      break;
+  }
+  palette.titleFace = darkBody ? (titleAlternate ? BookishTone::White : BookishTone::LightGray)
+                               : (titleAlternate ? BookishTone::Black : BookishTone::DarkGray);
+  return palette;
+}
+
 bool isBookish(const Book& book) {
   return book.decorationStyle == static_cast<uint8_t>(DecorationStyle::Bookish);
 }

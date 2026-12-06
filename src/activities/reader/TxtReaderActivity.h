@@ -23,6 +23,7 @@ class TxtReaderActivity final : public Activity {
   bool readerSettingsDrawerOpen = false;
   bool readerSettingsDrawerOnlyRedraw = false;
   int readerSettingsDrawerSelected = 0;
+  uint8_t readerSettingsDrawerCategory = 0;
   reader_settings_drawer::DebouncedAction readerSettingsRelayoutDebounce{
       reader_settings_drawer::SETTINGS_RELAYOUT_DEBOUNCE_MS};
   reader_settings_drawer::DebouncedAction readerSettingsSaveDebounce{

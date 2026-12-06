@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <cstring>
 #include <cstdlib>
+#include <string>
 #include <vector>
 
 #include "src/util/HomeSnapshotPolicy.h"
@@ -453,6 +454,45 @@ TEST(SpineShelfPlanner, TonesAreDeterministicAndBounded) {
   EXPECT_TRUE(sawWhite);
   EXPECT_TRUE(sawLightGray);
   EXPECT_TRUE(sawDarkGray);
+}
+
+TEST(SpineShelfPlanner, BookishPaletteIsStableContrastingAndHasMultipleTonesPerIdentity) {
+  uint8_t bodyMask = 0;
+  std::array<uint8_t, 16> paletteMask{};
+  for (int index = 0; index < 24; ++index) {
+    SpineShelfPlanner::Book book{};
+    const std::string key = "/books/bookish-palette-" + std::to_string(index) + ".epub";
+    book.key = key.c_str();
+    book.decorationStyle = static_cast<uint8_t>(SpineShelfPlanner::DecorationStyle::Bookish);
+
+    const auto first = SpineShelfPlanner::bookishPaletteFor(book);
+    const auto second = SpineShelfPlanner::bookishPaletteFor(book);
+    EXPECT_EQ(first.body, second.body);
+    EXPECT_EQ(first.interior, second.interior);
+    EXPECT_EQ(first.titleFace, second.titleFace);
+    EXPECT_EQ(first.highlight, second.highlight);
+    EXPECT_NE(first.body, first.interior);
+    EXPECT_NE(first.body, first.highlight);
+
+    const bool darkBody = first.body == SpineShelfPlanner::BookishTone::DarkGray ||
+                          first.body == SpineShelfPlanner::BookishTone::Black;
+    const bool darkTitle = first.titleFace == SpineShelfPlanner::BookishTone::DarkGray ||
+                           first.titleFace == SpineShelfPlanner::BookishTone::Black;
+    EXPECT_NE(darkBody, darkTitle);
+    const auto body = static_cast<uint8_t>(first.body);
+    const auto interior = static_cast<uint8_t>(first.interior);
+    const auto title = static_cast<uint8_t>(first.titleFace);
+    const auto highlight = static_cast<uint8_t>(first.highlight);
+    ASSERT_LT(body, 4u);
+    ASSERT_LT(interior, 4u);
+    ASSERT_LT(title, 4u);
+    ASSERT_LT(highlight, 4u);
+    bodyMask |= static_cast<uint8_t>(1u << body);
+    paletteMask[body * 4u + interior] = 1;
+  }
+
+  EXPECT_EQ(bodyMask, 0x0fu);
+  EXPECT_GT(std::count(paletteMask.begin(), paletteMask.end(), 1), 4);
 }
 
 TEST(SpineShelfPlanner, PageEdgeDetailIsStableBoundedAndDecorationAware) {

@@ -1,0 +1,129 @@
+#!/usr/bin/env python3
+"""Assert Reader drawer screenshot geometry and navigation hint readability."""
+
+import csv
+import re
+import subprocess
+import sys
+from collections import defaultdict
+
+
+image, tsv_path, footer_text_path, selected_y_text, dark_text = sys.argv[1:]
+selected_y = int(selected_y_text)
+dark = dark_text == "1"
+
+
+def fail(message):
+    raise SystemExit(message)
+
+
+def normalized(text):
+    return re.sub(r"[^a-z0-9]", "", text.lower())
+
+
+width, height = map(
+    int, subprocess.check_output(["identify", "-format", "%w %h", image], text=True).split()
+)
+pixels = subprocess.check_output(
+    ["convert", image, "-colorspace", "Gray", "-depth", "8", "gray:-"]
+)
+if len(pixels) != width * height:
+    fail("Could not read grayscale screenshot pixels")
+min_rule = int((width - 16) * 0.70)
+
+
+def longest_rule(y):
+    values = pixels[y * width + 8 : y * width + width - 8]
+    longest = current = 0
+    for value in values:
+        on_rule = value > 223 if dark else value < 32
+        current = current + 1 if on_rule else 0
+        longest = max(longest, current)
+    return longest
+
+
+header_rule = max(
+    ((longest_rule(y), y) for y in range(max(0, height // 50), height // 5)),
+    default=(0, 0),
+)
+footer_rule = max(
+    ((longest_rule(y), y) for y in range(height * 3 // 4, height * 96 // 100)),
+    default=(0, 0),
+)
+if header_rule[0] < min_rule:
+    fail(f"Header separator geometry missing: longest run={header_rule[0]}px")
+if footer_rule[0] < min_rule:
+    fail(f"Footer separator geometry missing: longest run={footer_rule[0]}px")
+if not (header_rule[1] < height * 0.20 and footer_rule[1] > height * 0.75):
+    fail("Header/footer separators are outside their expected screen regions")
+
+lines = defaultdict(list)
+with open(tsv_path, newline="", encoding="utf-8") as stream:
+    for word in csv.DictReader(stream, delimiter="\t"):
+        if word.get("level") == "5" and word.get("text", "").strip():
+            key = (word["page_num"], word["block_num"], word["par_num"], word["line_num"])
+            lines[key].append(word)
+
+ocr_lines = []
+for words in lines.values():
+    text = " ".join(word["text"] for word in words)
+    xs = [int(word["left"]) for word in words]
+    ys = [int(word["top"]) for word in words]
+    rights = [int(word["left"]) + int(word["width"]) for word in words]
+    bottoms = [int(word["top"]) + int(word["height"]) for word in words]
+    ocr_lines.append(
+        {
+            "text": text,
+            "norm": normalized(text),
+            "x": min(xs),
+            "y": min(ys),
+            "right": max(rights),
+            "bottom": max(bottoms),
+        }
+    )
+ocr_lines.sort(key=lambda line: (line["y"], line["x"]))
+header = next((line for line in ocr_lines if "readeroptions" in line["norm"]), None)
+font_size = next((line for line in ocr_lines if "readerfontsize" in line["norm"]), None)
+if header is None or font_size is None:
+    fail("Reader Options header or Font Size row was not OCR-readable")
+if not (header["y"] < header_rule[1] and font_size["y"] > header_rule[1]):
+    fail("Header or first settings rows cross the header boundary")
+if font_size["bottom"] >= footer_rule[1]:
+    fail("Font Size row crosses the footer boundary")
+if not (header["bottom"] < selected_y < footer_rule[1]):
+    fail("Selected row falls outside the content region")
+
+row_tokens = (
+    "readerfontfamily",
+    "readerfontsize",
+    "linespacing",
+    "screenmargin",
+    "wordspacing",
+    "characterspacing",
+    "textdarkness",
+    "hyphenation",
+    "topstatusbar",
+    "bottomstatusbar",
+    "readerpresets",
+    "settings",
+)
+rows = [line for line in ocr_lines if any(token in line["norm"] for token in row_tokens)]
+if len(rows) < 4:
+    fail("Too few Reader setting rows were OCR-detected")
+for row in rows:
+    if row["y"] < header_rule[1] or row["bottom"] > footer_rule[1]:
+        fail(f"Setting row outside content bounds: {row['text']}")
+for before, after in zip(rows, rows[1:]):
+    if before["bottom"] > after["y"]:
+        fail(f"Setting rows overlap: {before['text']} / {after['text']}")
+
+with open(footer_text_path, encoding="utf-8") as stream:
+    footer = normalized(stream.read())
+if not re.search(r"up[a-z]?downselect", footer) or "okopen" not in footer or "backclose" not in footer:
+    fail("Footer navigation hints were not OCR-readable in the contrast-normalized crop")
+
+print(
+    f"PASS {width}x{height}: header rule y={header_rule[1]}, "
+    f"{len(rows)} non-overlapping rows, selected row y={selected_y}, "
+    f"footer rule y={footer_rule[1]}, footer hints readable"
+)
