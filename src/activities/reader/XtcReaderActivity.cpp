@@ -331,10 +331,9 @@ bool XtcReaderActivity::handleReaderSettingsDrawerInput() {
     selectedLocal = 0;
     readerSettingsDrawerSelected = reader_settings_drawer::globalRowAt(rowList, selectedLocal);
   }
-  const auto geometry =
-      reader_settings_drawer::geometryFor(renderer.getScreenHeight(), renderer.getLineHeight(UI_10_FONT_ID),
-                                          renderer.getLineHeight(SMALL_FONT_ID), touch, rowList.count,
-                                          renderer.getScreenWidth());
+  const auto geometry = reader_settings_drawer::geometryFor(
+      renderer.getScreenHeight(), renderer.getLineHeight(UI_10_FONT_ID), renderer.getLineHeight(SMALL_FONT_ID), touch,
+      rowList.count, renderer.getScreenWidth());
   const auto rowForSelection = [this] {
     return static_cast<XtcDrawerRow>(xtc_reader_settings_drawer::clampSelection(readerSettingsDrawerSelected));
   };
@@ -538,7 +537,8 @@ void XtcReaderActivity::renderReaderSettingsDrawer() const {
                                              navigate};
   };
   const auto* categories = reader_settings_drawer::view::defaultCategories();
-  const auto displayedCategory = touch ? category : xtc_reader_settings_drawer::categoryForRow(readerSettingsDrawerSelected);
+  const auto displayedCategory =
+      touch ? category : xtc_reader_settings_drawer::categoryForRow(readerSettingsDrawerSelected);
   const char* categoryTitle = categories[static_cast<uint8_t>(displayedCategory)].label;
   reader_settings_drawer::view::render(
       renderer, geometry, UI_10_FONT_ID, SMALL_FONT_ID, I18N.get(StrId::STR_READER_OPTIONS), categoryTitle, categories,
