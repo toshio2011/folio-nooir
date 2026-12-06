@@ -32,6 +32,9 @@ static_assert(static_cast<uint8_t>(MappedInputManager::Button::Down) + 1 ==
 void MappedInputManager::update() const {
   readerShortcutConsumedThisFrame = false;
   gpio.update();
+  float touchX = 0.0f;
+  float touchY = 0.0f;
+  if (gpio.wasTouchDown(touchX, touchY)) touchLongPressLatch.beginContact();
 }
 
 bool MappedInputManager::isNavDirectionSwapped() const {
@@ -133,6 +136,19 @@ bool MappedInputManager::wasScreenTapped(int& x, int& y) const {
   float nx = 0.0f;
   float ny = 0.0f;
   if (!gpio.wasTouchTap(nx, ny)) return false;
+  if (touchLongPressLatch.suppressReleaseTap()) return false;
+  renderer.tapToLogical(nx, ny, x, y);
+  rememberTouchHeldTime();
+  return true;
+}
+
+bool MappedInputManager::wasScreenLongPressed(int& x, int& y, const uint16_t thresholdMs) const {
+  if (!readerTouchEnabled()) return false;
+  float nx = 0.0f;
+  float ny = 0.0f;
+  unsigned long heldMs = 0;
+  const bool candidate = gpio.isTouchTapCandidate(nx, ny, heldMs);
+  if (!touchLongPressLatch.fireOnce(candidate, static_cast<uint32_t>(heldMs), thresholdMs)) return false;
   renderer.tapToLogical(nx, ny, x, y);
   rememberTouchHeldTime();
   return true;
@@ -191,6 +207,15 @@ bool MappedInputManager::wasListItemTapped(int& index, const int itemCount, cons
   int tx = 0;
   int ty = 0;
   return wasScreenTapped(tx, ty) &&
+         listItemFromPoint(tx, ty, index, itemCount, selectedIndex, listTop, listHeight, hasSubtitle);
+}
+
+bool MappedInputManager::wasListItemLongPressed(int& index, const int itemCount, const int selectedIndex,
+                                                const int listTop, const int listHeight, const bool hasSubtitle,
+                                                const uint16_t thresholdMs) const {
+  int tx = 0;
+  int ty = 0;
+  return wasScreenLongPressed(tx, ty, thresholdMs) &&
          listItemFromPoint(tx, ty, index, itemCount, selectedIndex, listTop, listHeight, hasSubtitle);
 }
 
