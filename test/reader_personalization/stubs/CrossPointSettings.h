@@ -5,19 +5,19 @@
 class CrossPointSettings {
  public:
   static constexpr uint8_t ORIENTATION_COUNT = 4;
-  static constexpr uint8_t FONT_SIZE_COUNT = 8;
-  static constexpr uint8_t MEDIUM = 3;
-  static constexpr uint8_t LINE_SPACING_MIN_PERCENT = 50;
+  static constexpr uint8_t FONT_SIZE_COUNT = 4;
+  static constexpr uint8_t MEDIUM = 1;
+  static constexpr uint8_t LINE_SPACING_MIN_PERCENT = 70;
   static constexpr uint8_t LINE_SPACING_MAX_PERCENT = 200;
-  static constexpr uint8_t PARAGRAPH_ALIGNMENT_COUNT = 3;
+  static constexpr uint8_t PARAGRAPH_ALIGNMENT_COUNT = 5;
   static constexpr uint8_t JUSTIFIED = 0;
   static constexpr uint8_t SCREEN_MARGIN_MIN = 0;
-  static constexpr uint8_t SCREEN_MARGIN_MAX = 20;
+  static constexpr uint8_t SCREEN_MARGIN_MAX = 40;
   static constexpr uint8_t IMAGE_RENDERING_COUNT = 3;
   static constexpr uint8_t IMAGES_DISPLAY = 0;
-  static constexpr uint8_t XTC_PAGE_FIT_MODE_COUNT = 3;
+  static constexpr uint8_t XTC_PAGE_FIT_MODE_COUNT = 2;
   static constexpr uint8_t XTC_FIT_CONTAIN = 0;
-  static constexpr uint8_t XTC_STATUS_BAR_MODE_COUNT = 3;
+  static constexpr uint8_t XTC_STATUS_BAR_MODE_COUNT = 4;
   static constexpr uint8_t XTC_STATUS_BAR_HIDE = 0;
   static constexpr uint8_t CBZ_VIEW_MODE_COUNT = 4;
 

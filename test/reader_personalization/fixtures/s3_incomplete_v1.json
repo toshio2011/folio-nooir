@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "bookPath": "__BOOK_PATH__",
+  "device": {"owner": "S3", "streamingFonts": true},
+  "reader": {"orientation": 1, "fontFamily": 1}
+}

@@ -4,9 +4,9 @@
 #include <ArduinoJson.h>
 #include <Logging.h>
 
+#include <cstring>
 #include <mutex>
 #include <string>
-#include <cstring>
 
 #include "PersistableStorePolicy.h"
 
@@ -79,7 +79,7 @@ class PersistableStoreBase {
   // does not exist (expected on first boot); logs on read/parse failure.
   static bool readDocFromFile(const char* path, JsonDocument& doc,
                               persistable::SettingsLoadReport* settingsReport = nullptr,
-                              bool* primaryCandidateSelected = nullptr);
+                              bool* primaryCandidateSelected = nullptr, size_t maxBytes = 0);
 
   // Recover only after every existing settings candidate was completely read
   // and found malformed. Originals are renamed to unique non-overwriting
@@ -153,10 +153,9 @@ class PersistableStore : public PersistableStoreBase {
       return true;
     }
 
-    const bool saved = settingsStore ? writeSettingsDocToFile(T::getFilePath(), doc)
-                         : primaryFileKnownValid
-                             ? writeDocToFileWithKnownValidPrimary(T::getFilePath(), doc)
-                             : writeDocToFile(T::getFilePath(), doc);
+    const bool saved = settingsStore           ? writeSettingsDocToFile(T::getFilePath(), doc)
+                       : primaryFileKnownValid ? writeDocToFileWithKnownValidPrimary(T::getFilePath(), doc)
+                                               : writeDocToFile(T::getFilePath(), doc);
     if (!settingsStore) primaryFileKnownValid = saved;
     if (settingsStore) {
       if (saved) {
@@ -166,9 +165,8 @@ class PersistableStore : public PersistableStoreBase {
         // An uncertain commit must be revalidated by the full atomic path.
         hasLastSettingsFingerprint = false;
       }
-      LOG_INF("PERSIST", "save_result=%s elapsed_us=%lu bytes=%lu",
-              saved ? "written" : "failed", static_cast<unsigned long>(micros() - startedUs),
-              static_cast<unsigned long>(serializedBytes));
+      LOG_INF("PERSIST", "save_result=%s elapsed_us=%lu bytes=%lu", saved ? "written" : "failed",
+              static_cast<unsigned long>(micros() - startedUs), static_cast<unsigned long>(serializedBytes));
     }
     return saved;
   }
@@ -196,7 +194,8 @@ class PersistableStore : public PersistableStoreBase {
       doResave = resaveRequested;
       resaveRequested = false;
       const bool settingsStore = std::strcmp(T::getFilePath(), "/.crosspoint/settings.json") == 0;
-      const bool trustedSettingsSource = !settingsStore ||
+      const bool trustedSettingsSource =
+          !settingsStore ||
           (report->selected == 0 && report->candidates[0] == persistable::SettingsCandidateResult::Valid &&
            !report->hasReadError() && !report->hasIncompatibleCandidate());
       if (settingsStore) observeSettingsLoad(*report, ok);
@@ -211,8 +210,7 @@ class PersistableStore : public PersistableStoreBase {
     // Deliberately outside the lock: saveToFile() takes storeMutex itself.
     if (ok && doResave) {
       if (report->hasIncompatibleCandidate() || report->hasReadError()) {
-        LOG_ERR("PERSIST", "Skipped migration save for %s to preserve uncertain settings candidates",
-                T::getFilePath());
+        LOG_ERR("PERSIST", "Skipped migration save for %s to preserve uncertain settings candidates", T::getFilePath());
       } else if (!saveToFile()) {
         LOG_ERR("PERSIST", "Failed to resave %s after format update", T::getFilePath());
       }

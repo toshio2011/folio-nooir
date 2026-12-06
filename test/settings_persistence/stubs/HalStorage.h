@@ -2,9 +2,9 @@
 
 #include <Arduino.h>
 
+#include <algorithm>
 #include <cstdint>
 #include <cstring>
-#include <algorithm>
 #include <stdexcept>
 #include <string>
 #include <unordered_map>
@@ -24,9 +24,7 @@ class HalFile {
     offset_ = 0;
     writeLimit_ = writeLimit;
   }
-  uint64_t fileSize64() const {
-    return writeData_ ? writeData_->size() : (data_ ? data_->size() : 0);
-  }
+  uint64_t fileSize64() const { return writeData_ ? writeData_->size() : (data_ ? data_->size() : 0); }
   int read(void* destination, size_t requested) {
     const std::string* source = writeData_ ? writeData_ : data_;
     if (!source || destination == nullptr || offset_ >= source->size()) return 0;
@@ -43,6 +41,10 @@ class HalFile {
   }
   size_t write(const uint8_t byte) { return write(&byte, 1); }
   void flush() {}
+  explicit operator bool() const { return false; }
+  bool isDirectory() const { return false; }
+  size_t getName(char*, size_t) const { return 0; }
+  HalFile openNextFile() { return {}; }
   bool close() {
     data_ = nullptr;
     writeData_ = nullptr;
@@ -90,6 +92,10 @@ class TestStorage {
     return files.find(path ? path : "") != files.end();
   }
   bool remove(const char* path) { return files.erase(path ? path : "") != 0; }
+
+  HalFile open(const char*) { return {}; }
+
+  void inject(const std::string& path, const std::string& value) { files[path] = value; }
 
   bool writeFile(const char* path, const String& value) {
     ++writeCount;
