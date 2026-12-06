@@ -7,7 +7,7 @@ import subprocess
 import sys
 from collections import defaultdict
 
-image, tsv_path = sys.argv[1:]
+image, tsv_path, profile = sys.argv[1:]
 
 
 def fail(message):
@@ -91,7 +91,13 @@ if any(line["x"] < max(2, width // 100) or line["bottom"] >= height for line in 
 if any(before["bottom"] > after["y"] for before, after in zip(menu_rows, menu_rows[1:])):
     fail("Reader action rows overlap")
 
+if profile in ("simulator_x4", "simulator_x3"):
+    footer = "".join(line["norm"] for line in ocr_lines if line["y"] > height * 0.82)
+    for expected in ("back", "select", "up", "down"):
+        if expected not in footer:
+            fail(f"Button navigation hint is not OCR-readable: {expected}")
+
 print(
     f"PASS {width}x{height}: page content above action overlay y={panel_rule}; "
-    f"{len(menu_rows)} readable, non-overlapping actions"
+    f"{len(menu_rows)} readable, non-overlapping actions; profile={profile}"
 )
