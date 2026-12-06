@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "bookPath": "__BOOK_PATH__",
+  "device": {"owner": "Picco", "functionSwitch": 1},
+  "reader": {"orientation": 2, "readerDarkMode": 0}
+}
