@@ -21,6 +21,8 @@ void HalTiltSensor::begin() {
     // begin() leaves the sensors sampling; stand them by until tilt page turn
     // actually wakes them, so a disabled IMU doesn't drain the battery.
     if (!_sdkImu.sleep()) {
+      // The IMU may still be sampling; let update() retry standby while disabled.
+      _isAwake = true;
       LOG_ERR("GYR", "IMU standby failed");
     }
     LOG_INF("GYR", "SDK IMU initialized");
