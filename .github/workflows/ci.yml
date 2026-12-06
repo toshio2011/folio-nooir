@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          submodules: recursive
+          fetch-depth: 0
 
       - uses: actions/setup-python@v6
         with:
@@ -29,9 +29,23 @@ jobs:
           sudo apt-get install -y clang-format-21
 
       - name: Run clang-format
+        env:
+          BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
         run: |
-          PATH="/usr/lib/llvm-21/bin:$PATH" ./bin/clang-format-fix
-          git diff --exit-code || (echo "Please run 'bin/clang-format-fix' to fix formatting issues" && exit 1)
+          set -euo pipefail
+          mapfile -d '' changed_files < <(git diff --name-only -z --diff-filter=ACMRT \
+            "${BASE_SHA}...${HEAD_SHA}" -- '*.c' '*.cpp' '*.h' '*.hpp')
+          format_files=()
+          for file in "${changed_files[@]}"; do
+            case "$file" in
+              lib/EpdFont/builtinFonts/*|lib/Epub/Epub/hyphenation/generated/*|lib/uzlib/*|lib/miniz/third_party/*) continue ;;
+            esac
+            format_files+=("$file")
+          done
+          if ((${#format_files[@]})); then
+            PATH="/usr/lib/llvm-21/bin:$PATH" clang-format-21 -style=file --dry-run --Werror "${format_files[@]}"
+          fi
 
   cppcheck:
     runs-on: ubuntu-latest

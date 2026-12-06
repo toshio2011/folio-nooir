@@ -23,7 +23,10 @@ def copy_firmware(source, target, env):  # noqa: F811, ARG001
     else:
         project_dir = Path(env.subst("$PROJECT_DIR"))
         artifacts_dir = project_dir / "artifacts"
-        destination = artifacts_dir / "firmware.bin"
+        build_env = env.subst("$PIOENV")
+        if not build_env:
+            raise RuntimeError("Refusing to copy firmware without a PlatformIO environment name")
+        destination = artifacts_dir / build_env / "firmware.bin"
     if destination.exists():
         # PlatformIO may invoke this post-action twice while it restores the
         # generated ESP-IDF manifest and repeats the final firmware target.

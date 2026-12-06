@@ -11,6 +11,8 @@ class FirmwareOutputSafetyContract(unittest.TestCase):
     def test_copy_hook_is_idempotent_only_for_identical_existing_artifacts(self):
         source = (ROOT / "scripts/copy_firmware.py").read_text(encoding="utf-8")
         self.assertIn("configured_output = os.environ.get(\"NOOIR_FIRMWARE_OUTPUT\")", source)
+        self.assertIn('build_env = env.subst("$PIOENV")', source)
+        self.assertIn('destination = artifacts_dir / build_env / "firmware.bin"', source)
         self.assertIn("if destination.exists():", source)
         self.assertIn("filecmp.cmp(source_path, destination, shallow=False)", source)
         self.assertIn("Firmware artifact already matches:", source)

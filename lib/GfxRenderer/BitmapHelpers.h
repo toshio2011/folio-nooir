@@ -1,10 +1,10 @@
 #pragma once
 
+#include <Memory.h>
+
 #include <cstdint>
 #include <cstring>
 #include <memory>
-
-#include <Memory.h>
 
 struct BmpHeader;
 
@@ -30,8 +30,8 @@ class Atkinson1BitDitherer {
       : rowSize(width > 0 ? width + 4 : 0),
         errorRows(rowSize > 0 ? makeUniqueNoThrow<int16_t[]>(static_cast<size_t>(rowSize) * 3) : nullptr),
         errorRow0(errorRows.get()),
-        errorRow1(errorRows ? errorRows.get() + rowSize : nullptr),
-        errorRow2(errorRows ? errorRows.get() + (rowSize * 2) : nullptr) {}
+        errorRow1(errorRows ? &errorRows[rowSize] : nullptr),
+        errorRow2(errorRows ? &errorRows[rowSize * 2] : nullptr) {}
 
   // EXPLICITLY DELETE THE COPY CONSTRUCTOR
   Atkinson1BitDitherer(const Atkinson1BitDitherer& other) = delete;
@@ -111,8 +111,8 @@ class AtkinsonDitherer {
       : rowSize(width > 0 ? width + 4 : 0),
         errorRows(rowSize > 0 ? makeUniqueNoThrow<int16_t[]>(static_cast<size_t>(rowSize) * 3) : nullptr),
         errorRow0(errorRows.get()),
-        errorRow1(errorRows ? errorRows.get() + rowSize : nullptr),
-        errorRow2(errorRows ? errorRows.get() + (rowSize * 2) : nullptr) {}
+        errorRow1(errorRows ? &errorRows[rowSize] : nullptr),
+        errorRow2(errorRows ? &errorRows[rowSize * 2] : nullptr) {}
   // **1. EXPLICITLY DELETE THE COPY CONSTRUCTOR**
   AtkinsonDitherer(const AtkinsonDitherer& other) = delete;
 
@@ -213,7 +213,7 @@ class FloydSteinbergDitherer {
         rowSize(width > 0 ? width + 2 : 0),
         errorRows(rowSize > 0 ? makeUniqueNoThrow<int16_t[]>(static_cast<size_t>(rowSize) * 2) : nullptr),
         errorCurRow(errorRows.get()),
-        errorNextRow(errorRows ? errorRows.get() + rowSize : nullptr) {}
+        errorNextRow(errorRows ? &errorRows[rowSize] : nullptr) {}
 
   // **1. EXPLICITLY DELETE THE COPY CONSTRUCTOR**
   FloydSteinbergDitherer(const FloydSteinbergDitherer& other) = delete;
