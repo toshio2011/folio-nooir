@@ -99,6 +99,34 @@ TEST_F(HalTiltSensorTest, LeavesAccelerometerOnlySensorUnavailableAndAsleep) {
   EXPECT_EQ(0u, freeink::s3TiltTestState().reads);
 }
 
+TEST_F(HalTiltSensorTest, RetriesInitialStandbyFailureOutsideReader) {
+  auto& state = freeink::s3TiltTestState();
+  state.sleepSucceeds = false;
+  HalTiltSensor startupSensor;
+  startupSensor.begin();
+  ASSERT_TRUE(startupSensor.isAvailable());
+  ASSERT_EQ(2u, state.sleeps);  // Fixture sensor plus startupSensor.
+
+  state.sleepSucceeds = true;
+  startupSensor.update(CrossPointTiltPageTurn::TILT_OFF, CrossPointOrientation::PORTRAIT, false);
+  EXPECT_EQ(3u, state.sleeps);
+  EXPECT_EQ(0u, state.wakes);
+  EXPECT_EQ(0u, state.reads);
+}
+
+TEST_F(HalTiltSensorTest, RetriesReaderWakeFailureWithoutPollingUntilAwake) {
+  auto& state = freeink::s3TiltTestState();
+  state.wakeSucceeds = false;
+  sensor.update(CrossPointTiltPageTurn::TILT_NORMAL, CrossPointOrientation::PORTRAIT, true);
+  EXPECT_EQ(1u, state.wakes);
+  EXPECT_EQ(0u, state.reads);
+
+  state.wakeSucceeds = true;
+  sensor.update(CrossPointTiltPageTurn::TILT_NORMAL, CrossPointOrientation::PORTRAIT, true);
+  EXPECT_EQ(2u, state.wakes);
+  EXPECT_EQ(0u, state.reads);
+}
+
 TEST_F(HalTiltSensorTest, DisablingTiltSleepsTheImuAndClearsPendingPageEvents) {
   freeink::s3TiltTestState().gx = 400.0f;
   pollAfterWake();

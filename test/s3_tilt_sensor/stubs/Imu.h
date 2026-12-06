@@ -4,6 +4,8 @@ namespace freeink {
 struct S3TiltTestState {
   bool present = true;
   bool hasGyroscope = true;
+  bool sleepSucceeds = true;
+  bool wakeSucceeds = true;
   bool readSucceeds = true;
   unsigned int reads = 0;
   unsigned int wakes = 0;
@@ -28,8 +30,16 @@ class Imu {
 
   bool begin() const { return s3TiltTestState().present; }
   bool hasGyroscope() const { return s3TiltTestState().hasGyroscope; }
-  bool sleep() const { ++s3TiltTestState().sleeps; return s3TiltTestState().present; }
-  bool wake() const { ++s3TiltTestState().wakes; return s3TiltTestState().present; }
+  bool sleep() const {
+    auto& state = s3TiltTestState();
+    ++state.sleeps;
+    return state.present && state.sleepSucceeds;
+  }
+  bool wake() const {
+    auto& state = s3TiltTestState();
+    ++state.wakes;
+    return state.present && state.wakeSucceeds;
+  }
   bool read(Sample& sample) const {
     auto& state = s3TiltTestState();
     ++state.reads;
