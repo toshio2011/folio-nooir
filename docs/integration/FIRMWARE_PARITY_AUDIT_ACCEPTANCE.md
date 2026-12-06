@@ -86,6 +86,15 @@ These checks confirm source presence and navigation only; profile recovery,
 radio coexistence, supported-profile gates, and runtime interaction still need
 test evidence before those matrix rows can be marked Preserved or Enhanced.
 
+Sleep-screen static audit found matching selectors for all 16 public mode
+indices in the device settings flow and Web UI setter, with no divergent
+index-to-mode cases. `COVER_CUSTOM` remains a persisted compatibility value
+but is intentionally absent from new selections; later mode IDs remain
+appended. Existing focused coverage exercises random-pool migration, old
+profile defaults, stable mode values, timeout migration, and sleep composer
+normalization. Sleep rendering and wake behavior across hardware profiles are
+still runtime acceptance items.
+
 ## Compatibility and regression gate
 
 For each relevant settings schema, verify fresh install, 1.6.7 upgrade,
