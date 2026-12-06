@@ -119,6 +119,30 @@ add_subdirectory(asset_catalog)
 add_subdirectory(asset_companion_index)
 add_subdirectory(asset_cache_storage)
 
+add_executable(PiccoResourceAdapterTest
+  picco_resource_adapter/PiccoResourceAdapterTest.cpp
+  ${REPO_ROOT}/src/HyphenationPackStore.cpp
+  ${REPO_ROOT}/lib/AssetCacheStorage/AssetCacheStorage.cpp
+  ${REPO_ROOT}/lib/HalFlashPartition/HalFlashPartition.cpp
+  ${REPO_ROOT}/lib/HyphenationPack/HyphenationPack.cpp
+  ${REPO_ROOT}/lib/HyphenationPack/Crc32.cpp)
+target_include_directories(PiccoResourceAdapterTest BEFORE PRIVATE
+  ${CMAKE_CURRENT_SOURCE_DIR}/picco_resource_adapter/stubs
+  ${REPO_ROOT}/lib/Memory
+  ${REPO_ROOT}/test/language_cache/stubs
+  ${REPO_ROOT}/test/asset_cache_storage/stubs
+  ${REPO_ROOT}/test/s3_publisher_font_staging/stubs
+  ${REPO_ROOT}/lib/AssetCacheStorage ${REPO_ROOT}/lib/HalFlashPartition
+  ${REPO_ROOT}/lib/LanguageCache ${REPO_ROOT}/lib/HyphenationPack
+  ${REPO_ROOT}/lib/Epub ${REPO_ROOT}/lib/Epub/Epub/hyphenation
+  ${REPO_ROOT}/src)
+target_compile_definitions(PiccoResourceAdapterTest PRIVATE SIMULATOR CROSSINK_ASSET_CACHE_TEST_PSRAM)
+target_compile_features(PiccoResourceAdapterTest PRIVATE cxx_std_20)
+target_compile_options(PiccoResourceAdapterTest PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+add_test(NAME PiccoResourceAdapterLifecycle
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/picco_resource_adapter/run_test.py
+          $<TARGET_FILE:PiccoResourceAdapterTest>)
+
 add_executable(HyphenationPackCoreTest
   hyphenation_pack/HyphenationPackTest.cpp
   ${REPO_ROOT}/lib/HyphenationPack/Crc32.cpp

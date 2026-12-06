@@ -1,5 +1,12 @@
 # Shared publisher-font integration validation — 2026-12-05
 
+## Picco SD resource adapter lifecycle regression — 2026-12-06
+
+- Added a focused root-host target for production `HyphenationPackStore.cpp`, `AssetCacheStorage`, `HalFlashPartition`, and the portable pack core. It uses the existing file-backed `HalStorage` mock; the mock now exposes production `HalFile::size()` semantics. The test uses the app-owned `LanguageRegistry.h` contract and a minimal Czech registry fixture.
+- Local compile succeeded with `-Wall -Wextra -Werror`. The runner creates a Picco-sized 512 KiB stock data-partition image, installs a valid Czech resource into the SD cache, asserts all `HalFile` handles are closed, deletes the source pack to simulate offline operation, then launches a fresh process and verifies the installed mapped pack is readable with no live SD handles.
+- Result: `Picco SD install, source-handle closure and cold-restart lookup passed`. This validates host-mocked resource lifecycle only; atomic interruption recovery and actual USB/SD electrical ownership remain untested. Root CTest/Actions confirmation is pending.
+- Existing font endurance remains accepted: Actions run [47564205080](https://github.com/toshio2011/folio-nooir/actions/runs/47564205080) passed both independent 33-session TTF and CFF/OTF sessions. No endurance rerun was made.
+
 ## Generic CI and focused resource host checks — 2026-12-05
 
 - Generic Actions run [47564205091](https://github.com/toshio2011/folio-nooir/actions/runs/47564205091), source `252247372df0533414053eed6e4b36321d090ae5`: default/sticky firmware build and host-test job passed. Strict cppcheck failed with 1 high, 3 medium and 724 low findings; repository-wide clang-format failed on broad inherited shared files. No suppressions or unrelated formatting changes were made.

@@ -77,6 +77,7 @@ class HalFile {
     std::error_code ec;
     return std::filesystem::file_size(path_, ec);
   }
+  size_t size() const { return fileSize(); }
   bool isDirectory() const { return directory_; }
   size_t getName(char* out, size_t length) const {
     const auto name = std::filesystem::path(path_).filename().string();
