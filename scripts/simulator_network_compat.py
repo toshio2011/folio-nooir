@@ -102,7 +102,8 @@ if simulator_profile in (
         # ambiguous with that overload on GCC 13. Remove only that redundant
         # no-op overload; the callback is still accepted by the by-value shim.
         rvalue_on_event = re.compile(
-            r"\s*void onEvent\(Callback\s*&&,\s*arduino_event_id_t\)\s*\{\s*\}"
+            r"\s*template\s*<\s*typename\s+Callback\s*>\s*"
+            r"void onEvent\(Callback\s*&&,\s*arduino_event_id_t\)\s*\{\s*\}"
         )
         wifi_h, removed_event_overloads = rvalue_on_event.subn("", wifi_h)
         if removed_event_overloads > 1:

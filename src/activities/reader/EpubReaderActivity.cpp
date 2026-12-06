@@ -1775,10 +1775,9 @@ bool EpubReaderActivity::handleReaderSettingsDrawerInput() {
     selectedLocal = 0;
     readerSettingsDrawerSelected = reader_settings_drawer::globalRowAt(rowList, selectedLocal);
   }
-  const auto geometry =
-      reader_settings_drawer::geometryFor(renderer.getScreenHeight(), renderer.getLineHeight(UI_10_FONT_ID),
-                                          renderer.getLineHeight(SMALL_FONT_ID), touch, rowList.count,
-                                          renderer.getScreenWidth());
+  const auto geometry = reader_settings_drawer::geometryFor(
+      renderer.getScreenHeight(), renderer.getLineHeight(UI_10_FONT_ID), renderer.getLineHeight(SMALL_FONT_ID), touch,
+      rowList.count, renderer.getScreenWidth());
 
   const auto close = [this] {
     flushReaderSettingsRelayout();
@@ -1992,12 +1991,9 @@ void EpubReaderActivity::renderReaderSettingsDrawer() const {
         break;
     }
     valueStorage = renderer.truncatedText(UI_10_FONT_ID, value, std::max(1, renderer.getScreenWidth() / 2 - 26));
-    return reader_settings_drawer::view::Row{I18N.get(READER_DRAWER_ROW_LABELS[rowIndex]),
-                                             toggle ? nullptr : valueStorage.c_str(),
-                                             true,
-                                             toggle,
-                                             checked,
-                                             navigate};
+    return reader_settings_drawer::view::Row{
+        I18N.get(READER_DRAWER_ROW_LABELS[rowIndex]), toggle ? nullptr : valueStorage.c_str(), true, toggle, checked,
+        navigate};
   };
   const auto* categories = reader_settings_drawer::view::defaultCategories();
   const auto displayedCategory = touch ? category : reader_settings_drawer::categoryForRow(readerSettingsDrawerSelected);
@@ -5081,10 +5077,9 @@ bool EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int or
           std::min<uint8_t>(readerSettingsDrawerCategory, reader_settings_drawer::CATEGORY_COUNT - 1));
       const auto drawerRows =
           drawerTouch ? reader_settings_drawer::rowsForCategory(drawerCategory) : reader_settings_drawer::allRows();
-      const auto drawerGeometry =
-          reader_settings_drawer::geometryFor(renderer.getScreenHeight(), renderer.getLineHeight(UI_10_FONT_ID),
-                                              renderer.getLineHeight(SMALL_FONT_ID), drawerTouch, drawerRows.count,
-                                              renderer.getScreenWidth());
+      const auto drawerGeometry = reader_settings_drawer::geometryFor(
+          renderer.getScreenHeight(), renderer.getLineHeight(UI_10_FONT_ID), renderer.getLineHeight(SMALL_FONT_ID),
+          drawerTouch, drawerRows.count, renderer.getScreenWidth());
       // The grayscale planes contain only ink coverage. Keep the BW drawer
       // frame intact instead of allowing page AA beneath this opaque overlay
       // to turn the dark panel into a white patch.
