@@ -1,17 +1,24 @@
 """Add the small redirect/header API gap to the downloaded native HTTP shim."""
 
 from pathlib import Path
+import re
 
 Import("env")  # noqa: F821 -- provided by PlatformIO
 
 
-if str(env.get("PIOENV") or "") in ("simulator_x4", "simulator_x3"):
+simulator_profile = str(env.get("PIOENV") or "")
+if simulator_profile in (
+    "simulator_x4",
+    "simulator_x3",
+    "simulator_x4pro_touch",
+    "simulator_picco_touch",
+):
     project_dir = Path(env.subst("$PROJECT_DIR"))
     header_path = (
         project_dir
         / ".pio"
         / "libdeps"
-        / str(env.get("PIOENV"))
+        / simulator_profile
         / "simulator"
         / "src"
         / "esp_http_client.h"
@@ -20,7 +27,7 @@ if str(env.get("PIOENV") or "") in ("simulator_x4", "simulator_x3"):
         project_dir
         / ".pio"
         / "libdeps"
-        / str(env.get("PIOENV"))
+        / simulator_profile
         / "simulator"
         / "src"
         / "SecureHttpClient.h"
@@ -68,16 +75,15 @@ inline esp_err_t esp_http_client_delete_header(esp_http_client_handle_t handle,
             )
 
         if "using DataCallback = std::function<bool(const uint8_t* data, size_t len)>;" not in secure_header:
-            anchor = "class SecureHttpClient {\npublic:\n"
-            if anchor not in secure_header:
+            class_match = re.search(r"class SecureHttpClient\s*\{\s*public:\s*", secure_header)
+            if not class_match:
                 raise RuntimeError("Simulator SecureHttpClient class anchor missing")
-            secure_header = secure_header.replace(
-                anchor,
-                anchor
-                + "  using DataCallback = std::function<bool(const uint8_t* data, size_t len)>;\n"
-                + "  using AbortCallback = std::function<bool()>;\n",
-                1,
-            )
+            if "using DataCallback =" not in secure_header:
+                insertion = (
+                    "  using DataCallback = std::function<bool(const uint8_t* data, size_t len)>;\n"
+                    "  using AbortCallback = std::function<bool()>;\n"
+                )
+                secure_header = secure_header[: class_match.end()] + insertion + secure_header[class_match.end() :]
 
         if "int GET(const DataCallback& onData" not in secure_header:
             anchor = "  int GET() { return http_.GET(); }\n"
@@ -119,6 +125,24 @@ inline esp_err_t esp_http_client_delete_header(esp_http_client_handle_t handle,
   size_t getContentLength() const { return contentLength_; }
 """
             secure_header = secure_header.replace(anchor, anchor + getters, 1)
+
+        if "bool callbackAborted() const" not in secure_header:
+            if "bool aborted() const { return aborted_; }" in secure_header and "callbackStopped_" in secure_header:
+                anchor = "  bool aborted() const { return aborted_; }\n"
+                secure_header = secure_header.replace(
+                    anchor, anchor + "  bool callbackAborted() const { return callbackStopped_; }\n", 1
+                )
+            elif "bool callbackAborted_ = false;" not in secure_header:
+                raise RuntimeError("Simulator SecureHttpClient callback-abort API missing")
+            elif "bool responseComplete() const" in secure_header:
+                anchor = "  bool responseComplete() const"
+                getter_start = secure_header.find(anchor)
+                getter_end = secure_header.find("\n", getter_start) + 1
+                secure_header = (
+                    secure_header[:getter_end]
+                    + "  bool callbackAborted() const { return callbackAborted_; }\n"
+                    + secure_header[getter_end:]
+                )
 
         if "bool responseComplete_ = false;" not in secure_header:
             anchor = "private:\n  NetworkClientSecure client_;\n"

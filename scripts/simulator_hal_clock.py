@@ -15,9 +15,15 @@ import re
 Import("env")  # noqa: F821  -- provided by PlatformIO
 
 
-if str(env.get("PIOENV") or "") in ("simulator_x4", "simulator_x3"):
+simulator_profile = str(env.get("PIOENV") or "")
+if simulator_profile in (
+    "simulator_x4",
+    "simulator_x3",
+    "simulator_x4pro_touch",
+    "simulator_picco_touch",
+):
     project_dir = Path(env.subst("$PROJECT_DIR"))
-    simulator_dir = project_dir / ".pio" / "libdeps" / str(env.get("PIOENV")) / "simulator"
+    simulator_dir = project_dir / ".pio" / "libdeps" / simulator_profile / "simulator"
     header_path = simulator_dir / "src" / "HalClock.h"
     source_path = simulator_dir / "src" / "HalClock.cpp"
 
