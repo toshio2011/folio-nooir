@@ -2,6 +2,8 @@
 
 Status: inventory and migration guide, refreshed against firmware behavior source `7e4b11edd52a99703b0d8b75a361f022d47fd17f`, latest matching-build source `53aec5ce54e1a381aea5e65e7e041ec6e4b20421` (Actions `47542122120`), unified integration documentation head `afb790f9f99c5a791c42e5fd6d764a9c173b4751` (docs-only after the frozen code checkpoint), C3 shared-contract checkpoint `13ec6a5103ba819690e6c80f69c19031da567e13`, and the integration branch's phase-0 plan at `aee44b7f21f0adbfdf1556661d900958e0e80011`. It is an implementation map, not a claim that these adapters have passed physical acceptance.
 
+The current Pro/Classic capability and evidence-level audit is [`S3_PRO_CLASSIC_HARDWARE_PARITY.md`](../hardware/S3_PRO_CLASSIC_HARDWARE_PARITY.md). It separates device capability, adapter ownership, build/host/simulator evidence and physical acceptance.
+
 The file-level intake slices and latest unified-integration storage shim review are maintained in [`S3_ADAPTER_INTAKE_2026-12-05.md`](S3_ADAPTER_INTAKE_2026-12-05.md). Master integration commit `33840b4` contains a checked-read adapter for its current S3 storage API; review the API boundary there instead of copying the earlier S3 storage implementation wholesale.
 
 ## Current validated integration candidate — 2026-12-05
