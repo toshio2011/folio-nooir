@@ -27,9 +27,10 @@ if simulator_profile in (
     client_source = simulator_dir / "NetworkClient.cpp"
     server_header = simulator_dir / "WebServer.h"
     wifi_header = simulator_dir / "WiFi.h"
+    gpio_header = simulator_dir / "HalGPIO.h"
     serial_header = simulator_dir / "HardwareSerial.h"
     stubs_source = simulator_dir / "firmware_link_stubs.cpp"
-    paths = (client_header, client_source, server_header, wifi_header, serial_header, stubs_source)
+    paths = (client_header, client_source, server_header, wifi_header, gpio_header, serial_header, stubs_source)
 
     if not all(path.is_file() for path in paths):
         print("Simulator network compatibility: simulator dependency not installed yet")
@@ -38,6 +39,7 @@ if simulator_profile in (
         client_cpp = client_source.read_text(encoding="utf-8")
         server_h = server_header.read_text(encoding="utf-8")
         wifi_h = wifi_header.read_text(encoding="utf-8")
+        gpio_h = gpio_header.read_text(encoding="utf-8")
         serial_h = serial_header.read_text(encoding="utf-8")
         stubs_cpp = stubs_source.read_text(encoding="utf-8")
 
@@ -95,6 +97,16 @@ if simulator_profile in (
             "\n" + event_declarations + mode_marker.lstrip("\n"),
             1,
         )
+        # Current application calls bind to a non-const WiFi callback by value.
+        # The pinned simulator's empty forwarding-reference overload is
+        # ambiguous with that overload on GCC 13. Remove only that redundant
+        # no-op overload; the callback is still accepted by the by-value shim.
+        rvalue_on_event = re.compile(
+            r"\s*void onEvent\(Callback\s*&&,\s*arduino_event_id_t\)\s*\{\s*\}"
+        )
+        wifi_h, removed_event_overloads = rvalue_on_event.subn("", wifi_h)
+        if removed_event_overloads > 1:
+            raise RuntimeError("Simulator network compatibility: unexpected WiFi onEvent overload count")
         class_start = wifi_h.find("class WiFiClass")
         public_index = wifi_h.find("public:\n", class_start)
         if class_start < 0 or public_index < 0:
@@ -109,6 +121,20 @@ if simulator_profile in (
         if "void onEvent(Callback callback" not in wifi_h:
             insert_at = public_index + len("public:\n")
             wifi_h = wifi_h[:insert_at] + event_method + wifi_h[insert_at:]
+
+        # The current firmware passes the configured press duration and
+        # short-press policy. Hardware wake verification is not simulated, so
+        # the host adapter accepts that wake without altering firmware APIs.
+        gpio_h = add_after(
+            gpio_h,
+            "  bool verifyPowerButtonWakeup();\n",
+            "  bool verifyPowerButtonWakeup(uint16_t durationMs, bool shortPressSleeps) {\n"
+            "    (void)durationMs;\n"
+            "    (void)shortPressSleeps;\n"
+            "    return true;\n"
+            "  }\n",
+            "HalGPIO::verifyPowerButtonWakeup",
+        )
 
         serial_h = add_after(
             serial_h,
@@ -142,6 +168,7 @@ if simulator_profile in (
         client_source.write_text(client_cpp, encoding="utf-8", newline="")
         server_header.write_text(server_h, encoding="utf-8", newline="")
         wifi_header.write_text(wifi_h, encoding="utf-8", newline="")
+        gpio_header.write_text(gpio_h, encoding="utf-8", newline="")
         serial_header.write_text(serial_h, encoding="utf-8", newline="")
         stubs_source.write_text(stubs_cpp, encoding="utf-8", newline="")
         print("Patched simulator Wi-Fi, TCP, chunked-response, and serial APIs")
