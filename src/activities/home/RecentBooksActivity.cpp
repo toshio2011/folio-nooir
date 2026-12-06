@@ -4254,10 +4254,11 @@ void RecentBooksActivity::loop() {
   // matching release so a long press cannot also open the book.
   int touchLongPressX = 0;
   int touchLongPressY = 0;
-  const bool touchLongPressInShelf =
-      visibleBookCount > 0 && !menuPopup.isActive() && !bookActionsPopup.isActive() &&
-      mappedInput.wasScreenLongPressed(touchLongPressX, touchLongPressY) &&
-      touchLongPressY >= layout.contentTop && touchLongPressY < layout.contentTop + layout.contentHeight;
+  const bool touchLongPressInShelf = visibleBookCount > 0 && !menuPopup.isActive() &&
+                                     !bookActionsPopup.isActive() &&
+                                     mappedInput.wasScreenLongPressed(touchLongPressX, touchLongPressY) &&
+                                     touchLongPressY >= layout.contentTop &&
+                                     touchLongPressY < layout.contentTop + layout.contentHeight;
   if (touchLongPressInShelf) {
     longPressActionShown = true;
     showBookActions();
