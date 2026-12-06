@@ -13,6 +13,8 @@ with tempfile.TemporaryDirectory(prefix="picco-resource-adapter-") as temp:
     flash.write_bytes(b"\xff" * 0x80000)  # Picco SPIFFS-sized stock partition.
     env = dict(os.environ, CROSSINK_TEST_SD=temp, CROSSINK_LANGUAGE_FLASH=str(flash))
     subprocess.run([binary, "install"], env=env, check=True)
+    failed_update = dict(env, CROSSINK_TEST_FAIL_SYNC="1")
+    subprocess.run([binary, "update-fail"], env=failed_update, check=True)
     (root / ".crossink/hyphenation/hyph-cs.cphyph").unlink()  # installed pack must work offline
     subprocess.run([binary, "boot"], env=env, check=True)
-print("Picco SD install, source-handle closure and cold-restart lookup passed")
+print("Picco SD install, interrupted-update recovery, offline cold restart and handle-ownership checks passed")

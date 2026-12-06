@@ -21,13 +21,13 @@ const LanguageEntry czech{"czech", "cs", nullptr};
 void put32(uint8_t* p, uint32_t value) {
   for (unsigned i = 0; i < 4; ++i) p[i] = static_cast<uint8_t>(value >> (8 * i));
 }
-std::vector<uint8_t> czechPack() {
+std::vector<uint8_t> czechPack(uint8_t edge = 'a') {
   using namespace hyphenation_pack;
   std::vector<uint8_t> bytes(PACK_HEADER_SIZE + 4, 0x42);
   std::fill_n(bytes.begin(), PACK_HEADER_SIZE, 0);
   std::memcpy(bytes.data(), "CPHY\1cs", 7);
   bytes[7] = bytes[8] = 2;
-  bytes[24] = 0; bytes[25] = 1; bytes[26] = 'a'; bytes[27] = 255;
+  bytes[24] = 0; bytes[25] = 1; bytes[26] = edge; bytes[27] = 255;
   put32(bytes.data() + 12, 1);
   put32(bytes.data() + 16, 4);
   put32(bytes.data() + 20, crc32(bytes.data() + PACK_HEADER_SIZE, 4));
@@ -46,16 +46,19 @@ int main(int argc, char** argv) {
   const std::string mode(argv[1]);
   const char* root = std::getenv("CROSSINK_TEST_SD");
   assert(root);
-  if (mode == "install") {
+  if (mode == "install" || mode == "update-fail") {
     const std::string dir = std::string(root) + HyphenationPackStore::DIRECTORY;
     std::filesystem::create_directories(dir);
-    const auto bytes = czechPack();
+    const auto bytes = czechPack(mode == "install" ? 'a' : 'b');
     std::ofstream(std::string(root) + HyphenationPackStore::DIRECTORY + "/hyph-cs.cphyph", std::ios::binary)
         .write(reinterpret_cast<const char*>(bytes.data()), bytes.size());
-    assert(HyphenationPackStore::validateSource("/.crossink/hyphenation/hyph-cs.cphyph", "cs") ==
-           hyphenation_pack::Result::Ok);
+    if (mode == "install")
+      assert(HyphenationPackStore::validateSource("/.crossink/hyphenation/hyph-cs.cphyph", "cs") ==
+             hyphenation_pack::Result::Ok);
     assert(HalFile::liveFiles == 0);
-    assert(HyphenationPackStore::install("cs") == hyphenation_pack::Result::Ok);
+    const auto result = HyphenationPackStore::install("cs");
+    if (mode == "install") assert(result == hyphenation_pack::Result::Ok);
+    else assert(result != hyphenation_pack::Result::Ok);
     assert(HalFile::liveFiles == 0);
     assert(std::filesystem::exists(std::string(root) + "/.crosspoint/asset-cache.bin"));
   } else if (mode == "boot") {
@@ -64,6 +67,7 @@ int main(int argc, char** argv) {
     ExternalHyphenationPatterns patterns{};
     assert(HyphenationPackStore::lookup("cs", patterns));
     assert(patterns.patterns.data && patterns.patterns.size == 4 && patterns.patterns.rootOffset == 1);
+    assert(patterns.patterns.data[2] == 'a');  // failed update did not replace the committed generation
     assert(HalFile::liveFiles == 0);
   } else {
     assert(false);
