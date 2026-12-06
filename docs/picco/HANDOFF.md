@@ -1,3 +1,13 @@
+## Current integration handoff — 2026-12-06
+
+- **Picco branch:** `4e681f389bd4a55ef907a93d0babf0d595942b3f`, PR #4 remains open and draft against the S3 hardware-foundation branch. The bounded formatter commit `4659519561088f98437e73017670668e44dcf759` is published.
+- **Latest Picco-specific change:** forward-port S3 PR #10's IMU startup-standby retry into `HalTiltSensor`; added a regression to Picco's existing host target. The production HAL passed a focused deterministic mock compile/run locally. Exact-source Actions runs [47619034585](https://github.com/toshio2011/folio-nooir/actions/runs/47619034585) (generic) and [47619034596](https://github.com/toshio2011/folio-nooir/actions/runs/47619034596) (Picco matrix) are in progress.
+- **Reusable evidence:** source `dd5055d5` passed Picco full validation in [47615652129](https://github.com/toshio2011/folio-nooir/actions/runs/47615652129), including firmware builds, QEMU lifecycle and font paths; root host CTest passed 830/830 in [47615652132](https://github.com/toshio2011/folio-nooir/actions/runs/47615652132). TTF/CFF 33-session endurance remains accepted from [47564205080](https://github.com/toshio2011/folio-nooir/actions/runs/47564205080); no endurance rerun is required for the HAL retry.
+- **Master integration reviewed:** `bac133654715275fb2783ee10f35c13c6613bdaa`, including merged PRs #10, #11 and #12. PR #12 owns shared CI repairs; do not duplicate them. The bounded Picco adoption contract is in [UNIFIED_CSS_FONT_ADOPTION_2026-12-06.md](UNIFIED_CSS_FONT_ADOPTION_2026-12-06.md).
+- **Remaining dependencies:** Master/S3 must settle and production-wire CSS weight/style face requests into the native device loader. The shared `selectCssFace()` helper has tests but no production call site; Picco currently loads a selected family at 400/normal. Reintroduce the existing Picco/S3 bounded SD staging adapter through the shared provider contract when that renderer callback is ready. No competing parser, chooser, settings model, or staging framework is planned.
+- **Remaining acceptance:** physical touch calibration, frontlight and display behavior, power/charging, SDMMC/USB arbitration, sleep/wake and stock recovery remain deferred to the consolidated hardware session. Archive LFS upload also remains unavailable without the existing archive credential binding.
+- **Next:** collect the two in-progress exact-source CI results. If they pass, pause Picco implementation pending the shared CSS-face callback/staging integration and physical acceptance; do not launch another matrix or rebase PR #4 solely to match the new master head.
+
 ## Latest checkpoint — 2026-12-06
 
 - **Task/phase:** Exact-source TTF/CFF endurance and evidence reporting pass. PR #4 remains draft.
