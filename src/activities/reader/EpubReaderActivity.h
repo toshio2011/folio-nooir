@@ -19,9 +19,9 @@
 #include "ProgressMapper.h"
 #include "activities/Activity.h"
 #include "components/LongOperationIndicator.h"
+#include "util/EpubPublisherFontDeviceAdapter.h"
 #if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
 #include "util/EpubPublisherFontCatalog.h"
-#include "util/EpubPublisherFontDeviceAdapter.h"
 #endif
 #include "util/S3PublisherFontSession.h"
 
@@ -366,27 +366,31 @@ class EpubReaderActivity final : public Activity {
   void restoreSavedPosition();
 
  public:
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
   static epub_publisher_font_catalog::DeviceAdapterCallbacks nativePublisherFontCallbacks() {
     epub_publisher_font_catalog::DeviceAdapterCallbacks callbacks{};
-#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
     callbacks.capabilities.publisherFonts = true;
     callbacks.onFamilySelected = &EpubReaderActivity::onPublisherFontFamilySelected;
-#endif
     return callbacks;
   }
+#endif
 
   EpubReaderActivity(GfxRenderer& renderer, MappedInputManager& mappedInput, std::unique_ptr<Epub> epub,
                      std::optional<ProgressChangeResult> initialBookmark = std::nullopt,
                      epub_publisher_font_catalog::DeviceAdapterCallbacks deviceAdapter = {})
       : Activity("EpubReader", renderer, mappedInput),
         epub(std::move(epub)),
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
         publisherFontDeviceAdapter(deviceAdapter),
+#endif
         initialBookmark(std::move(initialBookmark)),
         longOperationIndicator(renderer) {
 #if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
     // The callback table is selected by the caller, while its context belongs
     // to this Reader instance and must remain Reader-scoped.
     publisherFontDeviceAdapter.context = this;
+#else
+    (void)deviceAdapter;
 #endif
   }
   void onEnter() override;
