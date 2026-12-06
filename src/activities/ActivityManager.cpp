@@ -1004,8 +1004,9 @@ void ActivityManager::goToReaderAtBookmark(
     std::string path, ProgressChangeResult bookmark,
     const epub_publisher_font_catalog::DeviceAdapterCallbacks publisherFontDeviceAdapter) {
   logCbzPath("activity-manager-go-to-reader-bookmark", path);
-  replaceActivity(std::make_unique<ReaderActivity>(
-      renderer, mappedInput, std::move(path), std::move(bookmark), publisherFontDeviceAdapter));
+  replaceActivity(
+      std::make_unique<ReaderActivity>(renderer, mappedInput, std::move(path), std::move(bookmark),
+                                       publisherFontDeviceAdapter));
 }
 
 void ActivityManager::goToSleep(bool fromTimeout) {
