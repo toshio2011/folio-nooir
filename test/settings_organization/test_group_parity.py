@@ -74,6 +74,10 @@ class SettingsGroupParityTest(unittest.TestCase):
         self.assertTrue(flexible["intentionallyHidden"])
         self.assertEqual(flexible["enumValue"], 17)
 
+    def test_global_spine_finish_is_exposed_in_home_appearance_group(self):
+        self.assertEqual(self.group_for_key.get("spineFinish"), "home_appearance")
+        self.assertEqual(sum("spineFinish" in keys for keys in self.arrays.values()), 1)
+
     def test_quick_actions_are_regrouped_without_changing_the_old_location(self):
         quick_actions = next(row for row in self.inventory["records"]
                              if row["stableId"] == "action:QuickActions")

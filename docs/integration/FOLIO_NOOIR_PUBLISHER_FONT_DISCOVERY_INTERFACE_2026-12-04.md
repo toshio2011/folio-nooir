@@ -99,7 +99,7 @@ fallback behavior.
 
 ## Validation coverage
 
-`test/epub_publisher_font_catalog` covers CSS parsing
+`test/epub_publisher_font_catalog` has 24 focused cases covering CSS parsing
 and resolution, stable IDs, weight/style selection, bounds, streamed signature
 validation, CRC failure, missing/oversized resources, consumer abort, generation
 invalidation, and staged-resource lifetime. Three fixture tests compile the
