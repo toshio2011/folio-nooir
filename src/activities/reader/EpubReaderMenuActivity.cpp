@@ -224,9 +224,9 @@ void EpubReaderMenuActivity::loop() {
   const auto orientation = renderer.getOrientation();
   const bool landscape = orientation == GfxRenderer::Orientation::LandscapeClockwise ||
                          orientation == GfxRenderer::Orientation::LandscapeCounterClockwise;
-  const auto geometry = reader_overlay::geometryFor(
-      screen.y, screen.height, metrics.topPadding, metrics.headerHeight,
-      metrics.tabBarHeight, metrics.verticalSpacing, metrics.buttonHintsHeight, landscape);
+  const auto geometry =
+      reader_overlay::geometryFor(screen.y, screen.height, metrics.topPadding, metrics.headerHeight,
+                                  metrics.tabBarHeight, metrics.verticalSpacing, metrics.buttonHintsHeight, landscape);
   const int contentTop = geometry.contentTop;
   const int contentHeight = geometry.contentHeight;
   switch (handleListTouch(selectedIndex, static_cast<int>(menuItems.size()), contentTop, contentHeight, false)) {
@@ -277,9 +277,9 @@ void EpubReaderMenuActivity::render(RenderLock&&) {
   const auto orientation = renderer.getOrientation();
   const bool landscape = orientation == GfxRenderer::Orientation::LandscapeClockwise ||
                          orientation == GfxRenderer::Orientation::LandscapeCounterClockwise;
-  const auto geometry = reader_overlay::geometryFor(
-      screen.y, screen.height, metrics.topPadding, metrics.headerHeight,
-      metrics.tabBarHeight, metrics.verticalSpacing, metrics.buttonHintsHeight, landscape);
+  const auto geometry =
+      reader_overlay::geometryFor(screen.y, screen.height, metrics.topPadding, metrics.headerHeight,
+                                  metrics.tabBarHeight, metrics.verticalSpacing, metrics.buttonHintsHeight, landscape);
 
   // Only replace the sheet area. The framebuffer still contains the Reader
   // page above it, matching the quick settings drawer and avoiding an

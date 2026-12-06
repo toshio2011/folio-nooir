@@ -75,6 +75,8 @@ inline void render(GfxRenderer& renderer, const Geometry& geometry, const int bo
   const uint8_t panelCorners = touch ? fui::CornersTop : fui::CornersAll;
   target.fill(panel, fui::Paint::solid(paper), panelRadius, panelCorners);
   target.stroke(panel, fui::Paint::solid(ink), 1, panelRadius, panelCorners);
+  const int16_t borderInset = touch ? static_cast<int16_t>(panelRadius) : 0;
+  renderer.drawLine(borderInset, geometry.top, width - borderInset - 1, geometry.top);
 
   if (touch && geometry.handleHeight > 0) {
     const int16_t handleWidth = std::min<int16_t>(38, static_cast<int16_t>(width / 5));
