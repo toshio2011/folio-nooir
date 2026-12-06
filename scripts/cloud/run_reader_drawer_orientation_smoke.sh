@@ -174,21 +174,26 @@ tesseract "$OUTPUT_DIR/reader-drawer-footer-crop.png" \
 # independently so visual review verifies both Reader overlays preserve the
 # page, rather than inferring the menu geometry from drawer navigation.
 press Escape
-press Return
-sleep 0.5
-capture reader-action-menu-raw
 action_menu_normalized=""
 action_menu_rotation=""
-for degrees in 0 90 180 270; do
-  candidate="$OUTPUT_DIR/reader-action-menu-${degrees}.png"
-  convert "$OUTPUT_DIR/reader-action-menu-raw.png" -rotate "$degrees" "$candidate"
-  tesseract "$candidate" "$OUTPUT_DIR/reader-action-menu-${degrees}" --psm 6 2>/dev/null
-  text="$(tr -cd '[:alnum:]' < "$OUTPUT_DIR/reader-action-menu-${degrees}.txt" | tr '[:lower:]' '[:upper:]')"
-  if [[ "$text" == *"SELECTCHAPTER"* || "$text" == *"READEROPTIONS"* ]]; then
-    action_menu_normalized="$candidate"
-    action_menu_rotation="$degrees"
-    break
-  fi
+for attempt in 1 2; do
+  # Closing a drawer opened by long-press Confirm can leave the matching key
+  # release suppressed. Retry once only if the first capture is still the page.
+  press Return
+  sleep 0.5
+  capture reader-action-menu-raw
+  for degrees in 0 90 180 270; do
+    candidate="$OUTPUT_DIR/reader-action-menu-${degrees}.png"
+    convert "$OUTPUT_DIR/reader-action-menu-raw.png" -rotate "$degrees" "$candidate"
+    tesseract "$candidate" "$OUTPUT_DIR/reader-action-menu-${degrees}" --psm 6 2>/dev/null
+    text="$(tr -cd '[:alnum:]' < "$OUTPUT_DIR/reader-action-menu-${degrees}.txt" | tr '[:lower:]' '[:upper:]')"
+    if [[ "$text" == *"SELECTCHAPTER"* || "$text" == *"READEROPTIONS"* ]]; then
+      action_menu_normalized="$candidate"
+      action_menu_rotation="$degrees"
+      break
+    fi
+  done
+  [[ -n "$action_menu_normalized" ]] && break
 done
 if [[ -z "$action_menu_normalized" ]]; then
   echo "Reader action menu was not OCR-readable after orientation $ORIENTATION normalization." >&2
