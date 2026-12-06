@@ -1991,12 +1991,18 @@ void EpubReaderActivity::renderReaderSettingsDrawer() const {
         break;
     }
     valueStorage = renderer.truncatedText(UI_10_FONT_ID, value, std::max(1, renderer.getScreenWidth() / 2 - 26));
-    return reader_settings_drawer::view::Row{
-        I18N.get(READER_DRAWER_ROW_LABELS[rowIndex]), toggle ? nullptr : valueStorage.c_str(), true, toggle, checked,
-        navigate};
+    Row resolvedRow;
+    resolvedRow.label = I18N.get(READER_DRAWER_ROW_LABELS[rowIndex]);
+    resolvedRow.value = toggle ? nullptr : valueStorage.c_str();
+    resolvedRow.enabled = true;
+    resolvedRow.toggle = toggle;
+    resolvedRow.checked = checked;
+    resolvedRow.navigate = navigate;
+    return resolvedRow;
   };
   const auto* categories = reader_settings_drawer::view::defaultCategories();
-  const auto displayedCategory = touch ? category : reader_settings_drawer::categoryForRow(readerSettingsDrawerSelected);
+  const auto displayedCategory =
+      touch ? category : reader_settings_drawer::categoryForRow(readerSettingsDrawerSelected);
   const char* categoryTitle = categories[static_cast<uint8_t>(displayedCategory)].label;
   reader_settings_drawer::view::render(
       renderer, geometry, UI_10_FONT_ID, SMALL_FONT_ID, I18N.get(StrId::STR_READER_OPTIONS), categoryTitle, categories,

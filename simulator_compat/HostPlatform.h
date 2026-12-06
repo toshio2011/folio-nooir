@@ -4,10 +4,12 @@
 
 // Prefer the pinned simulator's native declaration when available; older
 // simulator revisions do not define one, so retain the unknown-host fallback.
+#ifdef __cplusplus
 #if defined(__has_include)
 #if __has_include(<esp_system.h>)
 #include <esp_system.h>
 #define NOOIR_SIMULATOR_HAS_RESET_REASON 1
+#endif
 #endif
 #endif
 #ifndef NOOIR_SIMULATOR_HAS_RESET_REASON
