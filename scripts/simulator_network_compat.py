@@ -1,6 +1,7 @@
 """Fill the small current-network API gaps in the native simulator HAL."""
 
 from pathlib import Path
+import re
 
 Import("env")  # noqa: F821 -- provided by PlatformIO
 
@@ -54,12 +55,16 @@ if simulator_profile in (
             "  int fd() const;\n",
             "NetworkClient::connected",
         )
-        client_cpp = add_after(
-            client_cpp,
-            "uint8_t NetworkClient::connected() { return (impl_ && impl_->fd >= 0) ? 1 : 0; }\n",
-            "\nint NetworkClient::fd() const { return impl_ ? impl_->fd : -1; }\n",
-            "NetworkClient::connected definition",
-        )
+        if "int NetworkClient::fd() const" not in client_cpp:
+            connected = re.search(r"uint8_t NetworkClient::connected\(\)\s*\{[^}]*\}\s*", client_cpp)
+            if not connected:
+                raise RuntimeError("Simulator network compatibility: NetworkClient::connected definition missing")
+            fd_method = (
+                "\nint NetworkClient::fd() const {\n"
+                "  return impl_ && simSocketValid(impl_->fd) ? static_cast<int>(impl_->fd) : -1;\n"
+                "}\n"
+            )
+            client_cpp = client_cpp[: connected.end()] + fd_method + client_cpp[connected.end() :]
         server_h = add_after(
             server_h,
             "  NetworkClient client();\n",
