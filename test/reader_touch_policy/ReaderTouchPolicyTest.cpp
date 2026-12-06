@@ -1,7 +1,7 @@
+#include <gtest/gtest.h>
+
 #include "util/ReaderTouchGesturePolicy.h"
 #include "util/TouchLongPressLatch.h"
-
-#include <gtest/gtest.h>
 
 using ReaderTouchGesturePolicy::Action;
 
