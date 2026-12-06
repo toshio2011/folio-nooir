@@ -76,7 +76,6 @@ inline void render(GfxRenderer& renderer, const Geometry& geometry, const int bo
   target.fill(panel, fui::Paint::solid(paper), panelRadius, panelCorners);
   target.stroke(panel, fui::Paint::solid(ink), 1, panelRadius, panelCorners);
   const int16_t borderInset = touch ? static_cast<int16_t>(panelRadius) : 0;
-  renderer.drawLine(borderInset, geometry.top, width - borderInset - 1, geometry.top);
 
   if (touch && geometry.handleHeight > 0) {
     const int16_t handleWidth = std::min<int16_t>(38, static_cast<int16_t>(width / 5));
@@ -220,6 +219,9 @@ inline void render(GfxRenderer& renderer, const Geometry& geometry, const int bo
         fui::Rect{hintRect.x, static_cast<int16_t>(hintRect.y + lineHeight + 2), hintRect.width, hintRect.height},
         hintSecondary, hint);
   }
+  // The button drawer header begins at the panel top and would otherwise
+  // overpaint the sheet boundary. Draw this separator after all components.
+  renderer.drawLine(borderInset, geometry.top, width - borderInset - 1, geometry.top);
 }
 
 }  // namespace reader_settings_drawer::view
