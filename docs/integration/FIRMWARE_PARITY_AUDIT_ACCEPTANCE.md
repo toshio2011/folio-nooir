@@ -118,8 +118,12 @@ Copy this table into the release's authoritative completion matrix and add one
 row per setting/action. Do not replace a missing audit state with an inferred
 claim.
 
-| Feature / setting / action | 1.6.7 source + key | Current source + key | Default / migration | Capability / route | State | Host / firmware / simulator evidence | Physical acceptance |
+| Feature / setting / action | 1.6.7 source + key | Current source + key | Default / migration | Capability / route | State | Source verification | Runtime / simulator / physical acceptance |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| UI Dark Mode | No `uiDarkMode` field/key in 1.6.7 comparison branch | `CrossPointSettings.h`; `SettingsList.h`; `ActivityManager.cpp`; key `uiDarkMode` | Default off; settings JSON descriptor | Common UI; `ui_dark_mode_policy` distinguishes UI, Reader and Sleep contexts | Enhanced | Setting, persistence field, and render-time consumer present | Runtime theme matrix pending; physical pending |
+| Display refresh frequency | `refreshFrequency` in baseline settings inventory | `CrossPointSettings.h`; `SettingsList.h`; Home snapshot refresh policy; key `refreshFrequency` | Baseline/current default `REFRESH_15`; enum values retained | Common display setting; affects Home refresh scheduling | Preserved | Field/key/default and `refreshIntervalForFrequency` consumer present | E-ink artifact/performance acceptance pending; physical pending |
+| Reader orientation | `orientation` in baseline settings inventory | `CrossPointSettings.h`; `SettingsList.h`; `ReaderUtils.h`; key `orientation` | Baseline/current default portrait; four enum values | Reader; renderer applies selected orientation and resets UI orientation on exit | Preserved | Field/key/default and EPUB/TXT/XTC/CBZ consumers present | Per-format orientation simulator coverage pending; physical pending |
+| Sunlight fading fix | `fadingFix` in baseline settings inventory | `CrossPointSettings.h`; `SettingsList.h`; `main.cpp`; key `fadingFix` | Baseline/current default off | Device display capability gate; applied to renderer during main loop | Preserved | Field/key/default, visibility policy, and runtime setter present | Hardware-specific visual/power acceptance pending |
 | _Add one row per independently verifiable item_ | Pending | Pending | Pending | Pending | Pending | Pending | Pending |
 
 ## Current audit state
