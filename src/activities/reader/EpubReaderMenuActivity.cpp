@@ -339,7 +339,24 @@ void EpubReaderMenuActivity::render(RenderLock&&) {
 
   // Footer / Hints
   const auto labels = mappedInput.mapLabels(tr(STR_BACK), tr(STR_SELECT), tr(STR_DIR_UP), tr(STR_DIR_DOWN));
-  GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
+  if (landscape && !gpio.hasTouch()) {
+    // BaseTheme's legacy button hint renderer rotates to portrait and lays out
+    // four wide buttons. On a landscape Reader overlay those buttons rotate
+    // into a clipped vertical strip; keep the physical labels in a compact
+    // landscape footer instead.
+    const int hintTop = screen.y + screen.height - metrics.buttonHintsHeight;
+    renderer.drawLine(screen.x, hintTop, screen.x + screen.width - 1, hintTop);
+    const char* hintLabels[] = {labels.btn1, labels.btn2, labels.btn3, labels.btn4};
+    const int segmentWidth = screen.width / 4;
+    for (int i = 0; i < 4; ++i) {
+      if (hintLabels[i] == nullptr || hintLabels[i][0] == '\0') continue;
+      const int textWidth = renderer.getTextWidth(UI_10_FONT_ID, hintLabels[i]);
+      const int x = screen.x + i * segmentWidth + (segmentWidth - textWidth) / 2;
+      renderer.drawText(UI_10_FONT_ID, x, hintTop + 7, hintLabels[i]);
+    }
+  } else {
+    GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
+  }
 
   renderer.displayBuffer();
 }

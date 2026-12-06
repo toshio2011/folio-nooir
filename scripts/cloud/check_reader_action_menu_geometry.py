@@ -25,11 +25,23 @@ pixels = subprocess.check_output(["convert", image, "-colorspace", "Gray", "-dep
 if len(pixels) != width * height:
     fail("Could not read grayscale action-menu screenshot")
 
+# Infer the overlay paper polarity from a quiet region inside its lower half.
+# Looking for either black or white pixels makes every bilevel row look like a
+# separator and can mistake the Reader's page rule for the sheet edge.
+sample = [
+    pixels[y * width + x]
+    for y in range(height * 45 // 100, height * 72 // 100)
+    for x in range(width // 4, width * 3 // 4)
+]
+dark_paper = sum(value < 128 for value in sample) > len(sample) // 2
+ink_is_light = dark_paper
+
 
 def longest_panel_rule(y):
     longest = current = 0
     for value in pixels[y * width + 8 : y * width + width - 8]:
-        current = current + 1 if value < 32 or value > 223 else 0
+        on_rule = value > 223 if ink_is_light else value < 32
+        current = current + 1 if on_rule else 0
         longest = max(longest, current)
     return longest
 
@@ -37,7 +49,7 @@ def longest_panel_rule(y):
 minimum_rule = int((width - 16) * 0.7)
 candidates = [
     (longest_panel_rule(y), y)
-    for y in range(height * 28 // 100, height * 80 // 100)
+    for y in range(height * 30 // 100, height * 80 // 100)
     if longest_panel_rule(y) >= minimum_rule
 ]
 if not candidates:
@@ -56,13 +68,22 @@ with open(tsv_path, newline="", encoding="utf-8") as stream:
 ocr_lines = []
 for words in lines.values():
     text = " ".join(word["text"] for word in words)
+    label_words = [
+        word
+        for word in words
+        if normalized(word["text"]) in {"select", "chapter", "reader", "options", "bookmark", "dictionary"}
+    ]
+    if not label_words:
+        label_words = words
     ocr_lines.append(
         {
             "text": text,
             "norm": normalized(text),
             "x": min(int(word["left"]) for word in words),
-            "y": min(int(word["top"]) for word in words),
-            "bottom": max(int(word["top"]) + int(word["height"]) for word in words),
+            "label_x": min(int(word["left"]) for word in label_words),
+            "right": max(int(word["left"]) + int(word["width"]) for word in words),
+            "y": min(int(word["top"]) for word in label_words),
+            "bottom": max(int(word["top"]) + int(word["height"]) for word in label_words),
         }
     )
 
@@ -86,7 +107,10 @@ menu_rows = [
 if len(menu_rows) < 2:
     fail("Reader action menu did not expose at least two readable actions")
 menu_rows.sort(key=lambda line: line["y"])
-if any(line["x"] < max(2, width // 100) or line["bottom"] >= height for line in menu_rows):
+if any(
+    line["label_x"] < max(2, width // 100) or line["right"] > width - 2 or line["bottom"] >= height
+    for line in menu_rows
+):
     fail("Reader action text is clipped at the panel edges")
 if any(before["bottom"] > after["y"] for before, after in zip(menu_rows, menu_rows[1:])):
     fail("Reader action rows overlap")
