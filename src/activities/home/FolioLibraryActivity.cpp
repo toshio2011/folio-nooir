@@ -2074,6 +2074,14 @@ void FolioLibraryActivity::loop() {
       return;
     }
   }
+  int touchLongPressSelection = static_cast<int>(selectorIndex);
+  if (mappedInput.wasListItemLongPressed(touchLongPressSelection, static_cast<int>(files.size()),
+                                         static_cast<int>(selectorIndex), listTop, listHeight, false)) {
+    selectorIndex = static_cast<size_t>(touchLongPressSelection);
+    if ((selectorIndex / PAGE_SIZE) * PAGE_SIZE != previewPageStart) resetPreviews();
+    showBookActions();
+    return;
+  }
   int touchSelection = static_cast<int>(selectorIndex);
   const auto listTouch = handleListTouch(touchSelection, static_cast<int>(files.size()), listTop, listHeight, false);
   if (listTouch != ListTouchResult::None) {
