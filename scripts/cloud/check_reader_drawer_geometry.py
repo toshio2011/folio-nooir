@@ -59,7 +59,7 @@ if not (header_rule[1] < height * 0.20 and footer_rule[1] > height * 0.75):
 
 lines = defaultdict(list)
 with open(tsv_path, newline="", encoding="utf-8") as stream:
-    for word in csv.DictReader(stream, delimiter="\\t"):
+    for word in csv.DictReader(stream, delimiter="\t"):
         if word.get("level") == "5" and word.get("text", "").strip():
             key = (word["page_num"], word["block_num"], word["par_num"], word["line_num"])
             lines[key].append(word)
