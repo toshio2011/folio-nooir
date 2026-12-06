@@ -158,6 +158,20 @@ else
   awk -v sample="$selected_sample" 'BEGIN { exit !(sample < 0.12) }' || { echo "Light drawer selected row has incorrect contrast." >&2; exit 1; }
 fi
 
+tesseract "$OUTPUT_DIR/reader-drawer-upright.png" "$OUTPUT_DIR/reader-drawer-geometry" --psm 6 tsv 2>/dev/null
+footer_top="$((height * 80 / 100))"
+footer_height="$((height - footer_top))"
+convert "$OUTPUT_DIR/reader-drawer-upright.png" \
+  -crop "${width}x${footer_height}+0+${footer_top}" +repage \
+  "$OUTPUT_DIR/reader-drawer-footer-crop.png"
+tesseract "$OUTPUT_DIR/reader-drawer-footer-crop.png" \
+  "$OUTPUT_DIR/reader-drawer-footer-crop" --psm 6 2>/dev/null
+"${PYTHON:-python}" "$ROOT/scripts/cloud/check_reader_drawer_geometry.py" \
+  "$OUTPUT_DIR/reader-drawer-upright.png" \
+  "$OUTPUT_DIR/reader-drawer-geometry.tsv" \
+  "$OUTPUT_DIR/reader-drawer-footer-crop.txt" \
+  "$selected_y" "$READER_DARK" > "$OUTPUT_DIR/geometry-check.txt"
+
 cat > "$OUTPUT_DIR/report.txt" <<EOF
 profile=$PROFILE
 reader_orientation=$ORIENTATION
@@ -170,7 +184,7 @@ upright_rotation_degrees=$rotation
 logical_screenshot=${width}x${height}
 selected_row_center_y=$selected_y
 selected_row_polarity=$expected_row
-assertions=title_and_font_size_ocr,selected_row_contrast
+assertions=title_and_font_size_ocr,header_footer_geometry,row_boundaries,selected_row_contrast,footer_navigation_ocr
 physical_acceptance=not performed
 EOF
 (cd "$OUTPUT_DIR" && find . -maxdepth 1 -type f -name '*.png' -print0 | sort -z | xargs -0 sha256sum > screenshots.sha256 && sha256sum --check screenshots.sha256 >/dev/null)
