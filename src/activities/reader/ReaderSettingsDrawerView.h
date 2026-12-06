@@ -84,7 +84,7 @@ inline void render(GfxRenderer& renderer, const Geometry& geometry, const int bo
                 fui::Paint::dither(dark ? fui::Color::LightGray : fui::Color::DarkGray), 2);
   }
 
-  if (touch && categories != nullptr && geometry.tabHeight > 0) {
+  if (categories != nullptr && geometry.tabHeight > 0) {
     fui::TabItem tabs[3]{};
     for (int i = 0; i < reader_settings_drawer::CATEGORY_COUNT; ++i) {
       tabs[i].label = categories[i].label;
@@ -96,7 +96,7 @@ inline void render(GfxRenderer& renderer, const Geometry& geometry, const int bo
     props.tabs = tabs;
     props.count = reader_settings_drawer::CATEGORY_COUNT;
     props.action = fui::NO_ACTION;
-    props.inputMask = fui::InputTouch;
+    props.inputMask = touch ? fui::InputTouch : static_cast<decltype(props.inputMask)>(0);
     props.iconSize = 18;
     props.minTouchSize = 44;
     props.text.font = fui::GfxRendererTarget::FONT_SMALL;
@@ -121,7 +121,10 @@ inline void render(GfxRenderer& renderer, const Geometry& geometry, const int bo
   const int16_t headerY = static_cast<int16_t>(panel.y + geometry.handleHeight + geometry.tabHeight);
   fui::HeaderProps header;
   header.title = title;
-  header.subtitle = touch ? nullptr : subtitle;
+  // The category strip already identifies the current section. Repeating it
+  // beneath the title crowded portrait button-only drawers and made the two
+  // labels look like one overlapping heading.
+  header.subtitle = touch || categories != nullptr ? nullptr : subtitle;
   header.centered = false;
   header.borderEdges = fui::EdgeBottom;
   header.styles = fui::plainStyles(fui::Paint::solid(ink));

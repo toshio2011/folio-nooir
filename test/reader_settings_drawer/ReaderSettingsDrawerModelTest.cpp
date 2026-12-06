@@ -105,6 +105,15 @@ TEST(ReaderSettingsDrawerLayout, LeavesHeaderAndNavigationHintOutsideTouchRows) 
   EXPECT_LE(geometry.visibleRows, 4);
 }
 
+TEST(ReaderSettingsDrawerLayout, RetainsCategoryTabSpaceForButtonProfiles) {
+  const auto geometry = reader_settings_drawer::geometryFor(792, 10, 8, false,
+                                                             reader_settings_drawer::ROW_COUNT, 528);
+  EXPECT_EQ(52, geometry.tabHeight);
+  EXPECT_GT(geometry.rowsTop(), geometry.top + geometry.tabHeight);
+  EXPECT_GE(geometry.visibleRows, 1);
+  EXPECT_LE(geometry.top + geometry.panelHeight, 792);
+}
+
 TEST(ReaderSettingsDrawerLayout, TouchSheetFitsPortraitAndLandscapeAtUiScaleExtremes) {
   for (const int height : {800, 480}) {
     for (const int lineHeight : {8, 10, 14}) {
@@ -132,6 +141,13 @@ TEST(ReaderActionMenuOverlay, KeepsTheReaderPageVisibleAcrossDeviceOrientations)
     EXPECT_GT(geometry.contentHeight, 0);
     EXPECT_LE(geometry.contentTop + geometry.contentHeight, screenY + screenHeight - 50);
   }
+}
+
+TEST(ReaderActionMenuOverlay, UsesCompactFooterForInvertedPortraitButtons) {
+  EXPECT_TRUE(reader_overlay::needsCompactButtonFooter(true, false, false));
+  EXPECT_FALSE(reader_overlay::needsCompactButtonFooter(false, false, false));
+  EXPECT_FALSE(reader_overlay::needsCompactButtonFooter(true, false, true));
+  EXPECT_TRUE(reader_overlay::needsCompactButtonFooter(false, true, false));
 }
 
 TEST(ReaderSettingsDrawerCategories, KeepsEveryEpubRowInOneCategory) {

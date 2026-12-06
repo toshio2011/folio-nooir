@@ -136,7 +136,7 @@ inline Geometry geometryFor(const int screenHeight, const int rowTextHeight, con
   if (touch) {
     geometry.handleHeight = 12;
     geometry.tabHeight = 52;
-    geometry.headerHeight = std::max(40, geometry.rowTextHeight * 2 + 8);
+    geometry.headerHeight = std::max(40, geometry.rowTextHeight + 8);
     geometry.rowHeight = std::max(46, geometry.rowTextHeight + 20);
     geometry.rowGap = 5;
     const int fixed = geometry.handleHeight + geometry.tabHeight + geometry.headerHeight + geometry.hintHeight + 14;
@@ -148,14 +148,18 @@ inline Geometry geometryFor(const int screenHeight, const int rowTextHeight, con
     geometry.panelHeight = std::min(content, panelLimit);
     geometry.top = std::max(0, screenHeight - geometry.panelHeight);
   } else {
-    geometry.headerHeight = std::max(40, geometry.rowTextHeight + geometry.hintTextHeight + 8);
+    geometry.headerHeight = std::max(40, geometry.rowTextHeight + 8);
     geometry.rowHeight = std::max(30, geometry.rowTextHeight + 12);
     geometry.rowGap = 4;
     geometry.handleHeight = 0;
-    geometry.tabHeight = 0;
+    // Keep the same Reader/Display/Controls icon tabs visible on button-only
+    // profiles. Their active state follows the focused row; buttons continue
+    // to navigate the complete list without adding a new control path.
+    geometry.tabHeight = 52;
     geometry.panelHeight = panelLimit;
     geometry.top = std::max(0, screenHeight - geometry.panelHeight);
-    const int rowsAvailable = std::max(1, geometry.panelHeight - geometry.headerHeight - geometry.hintHeight - 12);
+    const int rowsAvailable = std::max(1, geometry.panelHeight - geometry.handleHeight - geometry.tabHeight -
+                                             geometry.headerHeight - geometry.hintHeight - 12);
     geometry.visibleRows = std::clamp((rowsAvailable + geometry.rowGap) / geometry.rowStep(), 1, std::max(1, rowCount));
   }
   return geometry;

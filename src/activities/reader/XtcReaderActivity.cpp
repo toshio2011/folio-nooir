@@ -542,7 +542,7 @@ void XtcReaderActivity::renderReaderSettingsDrawer() const {
   const char* categoryTitle = categories[static_cast<uint8_t>(displayedCategory)].label;
   reader_settings_drawer::view::render(
       renderer, geometry, UI_10_FONT_ID, SMALL_FONT_ID, I18N.get(StrId::STR_READER_OPTIONS), categoryTitle, categories,
-      readerSettingsDrawerCategory, rowList.count, selected, firstRow, touch, dark,
+      static_cast<int>(displayedCategory), rowList.count, selected, firstRow, touch, dark,
       touch ? "Tap row to select · tap value to change" : "Up/Down select · Left/Right change",
       touch ? "Swipe to scroll · tap outside to close" : "OK open · Back close", resolveRow);
 }

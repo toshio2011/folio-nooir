@@ -137,6 +137,14 @@ header = next((line for line in ocr_lines if "readeroptions" in line["norm"]), N
 font_size = next((line for line in ocr_lines if "readerfontsize" in line["norm"]), None)
 if header is None or font_size is None:
     fail("Reader Options header or Font Size row was not OCR-readable")
+tab_zone_bottom = panel_rule[1] + height * 12 // 100
+tab_text = [line["norm"] for line in ocr_lines if panel_rule[1] < line["y"] < tab_zone_bottom]
+missing_categories = [
+    label for label in ("reader", "display", "controls")
+    if not any(label in line for line in tab_text)
+]
+if missing_categories:
+    fail("Reader category icon tabs are not all visible: " + ", ".join(missing_categories))
 page_text = next(
     (
         line
@@ -148,7 +156,8 @@ page_text = next(
 )
 if page_text is None:
     fail("Underlying EPUB page content is not visible above the Reader drawer")
-if not (panel_rule[1] < header["y"] < header_rule[1] and font_size["y"] > header_rule[1]):
+if not (header["y"] >= panel_rule[1] + height * 6 // 100 and header["y"] < header_rule[1] and
+        font_size["y"] > header_rule[1]):
     fail("Header or first settings rows cross the header boundary")
 if font_size["bottom"] >= footer_rule[1]:
     fail("Font Size row crosses the footer boundary")
