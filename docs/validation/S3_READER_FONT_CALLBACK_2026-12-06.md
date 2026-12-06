@@ -30,9 +30,9 @@ Actions artifact references (all were non-expired when recorded):
 
 The private archive bundle is `folio-nooir/s3/checkpoints/2026-12-06-reader-adapter-766bf07/bundle.tar.zst` (98,192,023 bytes; SHA-256/LFS OID `e8b17c030e427df4320ccb295a13deb1e2a479649416e7962aa1e1cc5f3da029`). It includes source provenance, paired device build artifacts, logs and validation evidence. Nested bundles:
 
-- Pro artifacts: 48,671,099 bytes, SHA-256 `a42da914...`.
-- Classic artifacts: 48,488,880 bytes, SHA-256 `9a89ce0b...`.
-- Validation evidence: 1,024,838 bytes, SHA-256 `84d9e3b7...`.
+- Pro artifacts: 48,671,099 bytes, SHA-256 `a42da914eb09d5c8f62a02ed988ad29854981dd4348024235f42b3057cc643a5`.
+- Classic artifacts: 48,488,880 bytes, SHA-256 `9a89ce0b8cf9f7c0b072542d169f6c0cfbb65c6da83f476bbd2ba181ed232e72`.
+- Validation evidence: 1,024,838 bytes, SHA-256 `84d9e3b7b768e2e202969eac831daf4b423605fb9d33d52985296c4a3955abb4`.
 
 The mandatory staged LFS pointer check passed before archive payload commit `0e9c4272513db12051a074c67c11d0e127c4d8c2`. A fresh depth-one clone retrieved and materialized the object; outer checksum, zstd/tar integrity, all three nested checksums and **52** embedded file hashes passed. Archive index/recovery update: `65bc6727dc37d5ae15f5074efb14a0f1ba752fd7`.
 
