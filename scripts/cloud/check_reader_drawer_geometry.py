@@ -5,6 +5,7 @@ import csv
 import re
 import subprocess
 import sys
+import tempfile
 from collections import defaultdict
 
 
@@ -92,6 +93,45 @@ for words in lines.values():
             "bottom": max(bottoms),
         }
     )
+ocr_lines.sort(key=lambda line: (line["y"], line["x"]))
+# Tesseract's full-screen pass can omit a selected row because its label is
+# white on a black highlight. Re-read just that bounded row with inverted,
+# thresholded pixels, then map the OCR coordinates back to the screenshot.
+selected_crop_height = max(32, height // 10)
+selected_crop_top = max(0, min(height - selected_crop_height, selected_y - selected_crop_height // 2))
+selected_crop_filter = [] if dark else ["-negate"]
+with tempfile.TemporaryDirectory(prefix="nooir-reader-row-") as temp_dir:
+    crop = f"{temp_dir}/selected-row.png"
+    subprocess.check_call(
+        [
+            "convert",
+            image,
+            "-crop",
+            f"{width}x{selected_crop_height}+0+{selected_crop_top}",
+            *selected_crop_filter,
+            "-threshold",
+            "50%",
+            crop,
+        ]
+    )
+    selected_tsv = subprocess.check_output(["tesseract", crop, "stdout", "--psm", "6", "tsv"], text=True)
+selected_words = defaultdict(list)
+for word in csv.DictReader(selected_tsv.splitlines(), delimiter="\t"):
+    if word.get("level") == "5" and word.get("text", "").strip():
+        key = (word["page_num"], word["block_num"], word["par_num"], word["line_num"])
+        selected_words[key].append(word)
+for words in selected_words.values():
+    text = " ".join(word["text"] for word in words)
+    line = {
+        "text": text,
+        "norm": normalized(text),
+        "x": min(int(word["left"]) for word in words),
+        "y": selected_crop_top + min(int(word["top"]) for word in words),
+        "right": max(int(word["left"]) + int(word["width"]) for word in words),
+        "bottom": selected_crop_top + max(int(word["top"]) + int(word["height"]) for word in words),
+    }
+    if "linespacing" in line["norm"] and not any("linespacing" in existing["norm"] for existing in ocr_lines):
+        ocr_lines.append(line)
 ocr_lines.sort(key=lambda line: (line["y"], line["x"]))
 header = next((line for line in ocr_lines if "readeroptions" in line["norm"]), None)
 font_size = next((line for line in ocr_lines if "readerfontsize" in line["norm"]), None)
