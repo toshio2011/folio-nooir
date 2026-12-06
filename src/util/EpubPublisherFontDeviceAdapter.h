@@ -43,6 +43,21 @@ struct DeviceAdapterCallbacks {
     const Face* face = catalog.selectFace(familyId, requestedWeight, requestedStyle);
     return face ? face->id : 0;
   }
+
+  // CSS font-style values are Normal=0, Italic=1, Oblique=2. Translate them
+  // explicitly to the catalog's independent bit values before face matching.
+  // Unknown CSS values fail closed instead of being treated as another style.
+  FaceId selectCssFace(const Catalog& catalog, const FamilyId familyId, const uint16_t requestedWeight,
+                       const uint8_t cssStyle) const {
+    uint8_t catalogStyle = 0;
+    switch (cssStyle) {
+      case 0: catalogStyle = kNormalStyle; break;
+      case 1: catalogStyle = kItalicStyle; break;
+      case 2: catalogStyle = kObliqueStyle; break;
+      default: return 0;
+    }
+    return selectFace(catalog, familyId, requestedWeight, catalogStyle);
+  }
 };
 
 }  // namespace epub_publisher_font_catalog
