@@ -34,8 +34,7 @@ TEST(XtcReaderSettingsDrawer, ContainsOnlyRasterRelevantOptions) {
 
 TEST(XtcReaderSettingsDrawer, CategorizesEverySupportedRowExactlyOnce) {
   std::array<bool, xtc_reader_settings_drawer::ROW_COUNT> seen{};
-  for (const auto category : {reader_settings_drawer::Category::Reader,
-                              reader_settings_drawer::Category::Display,
+  for (const auto category : {reader_settings_drawer::Category::Reader, reader_settings_drawer::Category::Display,
                               reader_settings_drawer::Category::Controls}) {
     const auto rows = xtc_reader_settings_drawer::rowsForCategory(category);
     ASSERT_NE(rows.rows, nullptr);

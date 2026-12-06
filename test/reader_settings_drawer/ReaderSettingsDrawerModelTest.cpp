@@ -63,8 +63,7 @@ TEST(ReaderSettingsDrawerLayout, FitsScaledFontsInPortraitAndLandscape) {
       EXPECT_LE(geometry.top + geometry.panelHeight, height);
       EXPECT_EQ(geometry.visibleRowAt(geometry.rowTop(0)), 0);
       EXPECT_EQ(geometry.visibleRowAt(geometry.rowTop(geometry.visibleRows - 1)), geometry.visibleRows - 1);
-      EXPECT_LE(geometry.rowsTop() + geometry.visibleRows * geometry.rowStep(),
-                height - geometry.hintHeight - 8);
+      EXPECT_LE(geometry.rowsTop() + geometry.visibleRows * geometry.rowStep(), height - geometry.hintHeight - 8);
     }
   }
 }
@@ -98,8 +97,7 @@ TEST(ReaderSettingsDrawerLayout, TouchSheetFitsPortraitAndLandscapeAtUiScaleExtr
 
 TEST(ReaderSettingsDrawerCategories, KeepsEveryEpubRowInOneCategory) {
   std::array<bool, reader_settings_drawer::ROW_COUNT> seen{};
-  for (const auto category : {reader_settings_drawer::Category::Reader,
-                              reader_settings_drawer::Category::Display,
+  for (const auto category : {reader_settings_drawer::Category::Reader, reader_settings_drawer::Category::Display,
                               reader_settings_drawer::Category::Controls}) {
     const auto rows = reader_settings_drawer::rowsForCategory(category);
     ASSERT_NE(rows.rows, nullptr);

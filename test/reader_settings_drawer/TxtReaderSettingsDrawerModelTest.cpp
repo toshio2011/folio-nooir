@@ -31,8 +31,7 @@ TEST(TxtReaderSettingsDrawer, KeepsSelectionAndScrollingBounded) {
 
 TEST(TxtReaderSettingsDrawer, CategorizesEverySupportedRowExactlyOnce) {
   std::array<bool, txt_reader_settings_drawer::ROW_COUNT> seen{};
-  for (const auto category : {reader_settings_drawer::Category::Reader,
-                              reader_settings_drawer::Category::Display,
+  for (const auto category : {reader_settings_drawer::Category::Reader, reader_settings_drawer::Category::Display,
                               reader_settings_drawer::Category::Controls}) {
     const auto rows = txt_reader_settings_drawer::rowsForCategory(category);
     ASSERT_NE(rows.rows, nullptr);
