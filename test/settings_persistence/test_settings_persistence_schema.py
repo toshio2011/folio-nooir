@@ -100,9 +100,10 @@ def test_spine_decoration_finish_and_appearance_are_independent() -> None:
     assert "getPersistedSettingsList()" in function_body(
         settings_cpp, "bool CrossPointSettings::fromJsonForProfile("
     )
-    assert "STR_SPINE_FINISH" in settings_activity
     visibility = function_body(settings_activity, "void SettingsActivity::rebuildSettingsLists(")
-    assert "liteSpineSetting" in visibility
+    assert "StrId::STR_SPINE_DECORATION" in visibility
+    assert "StrId::STR_SPINE_APPEARANCE" in visibility
+    assert "StrId::STR_SPINE_FINISH" not in visibility
     assert "SETTINGS.spineFinish =" not in visibility
     assert "PreviewEnumField::SpineFinish" in preview
     assert "SETTINGS.spineFinish" in preview
@@ -122,12 +123,12 @@ def test_spine_decoration_finish_and_appearance_are_independent() -> None:
     assert "STR_SPINE_SPINES_AND_COVERS" in appearance
     assert "STR_SPINE_COVERS_ONLY" in appearance
 
-    # Spine Finish is always an independent setting. Main exposes it through
-    # the shared Visual Preview; Lite exposes it directly in Settings.
+    # Spine Finish remains a shared persisted setting; decoration and
+    # appearance are represented by the shared Visual Preview.
     visibility = function_body(settings_activity, "void SettingsActivity::rebuildSettingsLists(")
-    assert "liteSpineSetting" in visibility
-    assert "setting.nameId == StrId::STR_SPINE_FINISH" in visibility
     assert "SPINE_DECORATION_BOOKISH" not in visibility
+    assert '"spineFinish"' in base
+    assert "SettingAction::VisualPreview" in settings_activity
     assert "SETTINGS.spineFinish =" not in visibility
     assert "SETTINGS.spineAppearanceMode =" not in visibility
     assert "case Tab::Spine: return 6;" in preview
