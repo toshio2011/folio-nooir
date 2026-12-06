@@ -104,6 +104,13 @@ page = next(
 )
 if page is None:
     fail("Underlying reading page is not visible above the action menu")
+side_gutter_leaks = [
+    line
+    for line in ocr_lines
+    if panel_rule < line["y"] < height * 82 // 100 and line["x"] < width // 20
+]
+if side_gutter_leaks:
+    fail("Reader page text leaks beside the action-menu sheet: " + side_gutter_leaks[0]["text"])
 menu_rows = [
     line
     for line in ocr_lines

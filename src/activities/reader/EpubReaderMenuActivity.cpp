@@ -289,8 +289,9 @@ void EpubReaderMenuActivity::render(RenderLock&&) {
   // Only replace the sheet area. The framebuffer still contains the Reader
   // page above it, matching the quick settings drawer and avoiding an
   // unnecessary page redraw while the menu is open.
-  renderer.fillRect(screen.x, geometry.top, screen.width, geometry.height, false);
-  renderer.drawLine(screen.x, geometry.top, screen.x + screen.width - 1, geometry.top);
+  const int displayWidth = renderer.getScreenWidth();
+  renderer.fillRect(0, geometry.top, displayWidth, geometry.height, false);
+  renderer.drawLine(0, geometry.top, displayWidth - 1, geometry.top);
 
   GUI.drawHeader(renderer, Rect{screen.x, geometry.top + metrics.topPadding, screen.width, metrics.headerHeight},
                  title.c_str());
@@ -350,7 +351,7 @@ void EpubReaderMenuActivity::render(RenderLock&&) {
     // into a clipped vertical strip; keep the physical labels in a compact
     // landscape footer instead.
     const int hintTop = screen.y + screen.height - metrics.buttonHintsHeight;
-    renderer.drawLine(screen.x, hintTop, screen.x + screen.width - 1, hintTop);
+    renderer.drawLine(0, hintTop, displayWidth - 1, hintTop);
     const char* hintLabels[] = {labels.btn1, labels.btn2, labels.btn3, labels.btn4};
     const int segmentWidth = screen.width / 4;
     for (int i = 0; i < 4; ++i) {
