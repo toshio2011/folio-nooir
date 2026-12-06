@@ -88,8 +88,17 @@ acceptance statuses must be recorded separately.
 
 ## Current evidence state
 
-The current local worktree adds a global finish field, shared finish rendering,
-preview controls, and focused source/geometry tests. No exact-head Actions run,
-firmware build, simulator screenshot, screenshot review, or physical acceptance
-has validated this uncommitted revision. Historical simulator run
-`47591154869` predates these changes and does not satisfy this gate.
+The simulator workflow now runs `scripts/cloud/run_spine_visual_matrix.sh` for
+both X3 and X4 after its format/navigation smoke run. The matrix script writes
+42 real SDL captures per profile: every decoration × finish pair in Light and
+Dark Mode (with five books), the 1/10/20 book count variants in both modes, and
+all six theme identities in both modes. It writes a SHA-256 manifest and fails
+if the expected capture count changes. The planner/settings tests cover all 36
+decoration × finish × appearance values.
+
+This matrix does not yet cover every appearance/layout/orientation/scale
+Cartesian combination, nor does script completion equal visual acceptance.
+The exact-head run on `b939e061` failed before building because four new English
+spine labels were absent from that merged commit; the labels and matrix rerun
+are included in its follow-up. Firmware, simulator screenshot review, master
+integration, and physical acceptance remain separate pending gates.
