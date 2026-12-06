@@ -36,6 +36,7 @@ class XtcReaderActivity final : public Activity {
   bool readerSettingsDrawerOpen = false;
   bool readerSettingsDrawerOnlyRedraw = false;
   int readerSettingsDrawerSelected = 0;
+  uint8_t readerSettingsDrawerCategory = 0;
   uint8_t autoTurnOption = 0;
   unsigned long nextAutoTurnMs = 0UL;
   // Render the same saving feedback as EPUB before queuing the home transition.

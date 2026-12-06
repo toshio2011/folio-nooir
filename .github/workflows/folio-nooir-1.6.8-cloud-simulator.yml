@@ -70,6 +70,19 @@ jobs:
             xvfb-run -a -s '-screen 0 1600x1600x24' \
               bash scripts/cloud/run_native_simulator_smoke.sh "$profile" "$output/$profile"
           done
+          while read -r profile orientation font_size scale dark_mode label; do
+            [[ -n "$profile" ]] || continue
+            xvfb-run -a -s '-screen 0 1600x1600x24' \
+              bash scripts/cloud/run_reader_drawer_orientation_smoke.sh \
+                "$profile" "$orientation" "$font_size" "$scale" "$dark_mode" \
+                "$output/reader-drawer-matrix/$label"
+          done <<'MATRIX'
+          simulator_x4 1 1 100 0 landscape-cw-x4
+          simulator_x3 3 1 100 1 landscape-ccw-dark-x3
+          simulator_x3 2 1 100 0 portrait-inverted-x3
+          simulator_x4 0 0 80 0 font-small-ui-small-x4
+          simulator_x3 0 3 120 1 font-large-ui-large-dark-x3
+          MATRIX
           for profile in simulator_x4 simulator_x3; do
             xvfb-run -a -s '-screen 0 1600x1600x24' \
               bash scripts/cloud/run_spine_visual_matrix.sh "$profile" "$output/$profile/spine-visual-matrix"
