@@ -385,9 +385,9 @@ bool overlayPixel(OverlayPngContext& ctx, const PNGDRAW& draw, int sourceX, uint
       if (!draw.pPalette) return false;
       // PNGdec 1.1.6 exposes its 1024-byte ucPalette through pPalette: RGB
       // entries occupy [0, 767], and optional alpha occupies [768, 1023].
-      // The sample index is uint8_t, so all accesses stay within that buffer.
-      // cppcheck-suppress objectIndex
-      const uint8_t* p = &draw.pPalette[index * 3];
+      // The sample index is uint8_t, so this offset stays in the RGB region.
+      const size_t paletteOffset = static_cast<size_t>(index) * 3U;
+      const uint8_t* p = draw.pPalette + paletteOffset;
       gray = static_cast<uint8_t>((p[0] * 77U + p[1] * 150U + p[2] * 29U) >> 8);
       if (draw.iHasAlpha) alpha = draw.pPalette[768 + index];
       break;
