@@ -29,6 +29,7 @@ This is a deferred acceptance plan for a sufficiently integrated S3 candidate. H
 ## Display and reader
 
 - [ ] Cold boot and repeated warm boot; verify display initialization, orientation, contrast, partial/full refresh and ghosting recovery.
+- [ ] Record the detected Pro/Classic controller variant (SSD1677, UC8179 or UC8279). For UC8179/UC8279, compare partial grayscale-window refresh against a full refresh and inspect pixels outside the requested rectangle for waveform spill/ghosting; keep full refresh as the acceptance fallback until this passes on each panel variant.
 - [ ] Open EPUB, TXT, XTC, XTCH and CBZ; turn pages forward/backward, change books, exit/reopen, and verify persisted reading position.
 - [ ] Compare page content and layout against reviewed emulator/host screenshots for the same fixture and settings.
 - [ ] Pro: validate GT911 tap/swipe coordinates, top-edge Reader menu, sliders, contextual actions, Reader drawers and lighting controls.
