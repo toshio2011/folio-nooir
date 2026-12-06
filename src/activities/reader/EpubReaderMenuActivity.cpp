@@ -339,7 +339,7 @@ void EpubReaderMenuActivity::render(RenderLock&&) {
 
   // Footer / Hints
   const auto labels = mappedInput.mapLabels(tr(STR_BACK), tr(STR_SELECT), tr(STR_DIR_UP), tr(STR_DIR_DOWN));
-  if (landscape && !gpio.hasTouch()) {
+  if (landscape && !mappedInput.hasTouch()) {
     // BaseTheme's legacy button hint renderer rotates to portrait and lays out
     // four wide buttons. On a landscape Reader overlay those buttons rotate
     // into a clipped vertical strip; keep the physical labels in a compact
