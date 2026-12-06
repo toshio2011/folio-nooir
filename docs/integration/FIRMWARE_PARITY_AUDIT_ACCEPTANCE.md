@@ -42,7 +42,7 @@ action records in the maintained release parity matrix.
 | Home and bookshelf | Home actions, Bookish decoration/finish/appearance, all shelf layouts, Featured Book fields, Library entry, selection, navigation, organization | Pending per release |
 | Library | Search, sorting, filters, folders, collections, favorites, ratings, reviews, book details, metadata, large-library behavior | Pending per release |
 | Reader personalization | Fonts, publisher fonts, font fallback, typography, presets, per-book settings, format-specific options, reading direction, page fit | Pending per release |
-| Reader modes | Focus Mode and its existing behavior, overlays, drawers, menus, bookmarks, progress, all supported format workflows | Pending per release |
+| Reader modes | Focus Reading (`focusReadingEnabled`, bold-prefix rendering) and its existing behavior, overlays, drawers, menus, bookmarks, progress, all supported format workflows | Pending per release |
 | Status and controls | Six-position status-bar editor, progress indicators, button mapping, physical keys, touch, gestures, touch lock, tilt, navigation hints | Pending per release |
 | BLE | Page turner settings, profiles, mappings, reconnect, coexistence, memory policy, failure recovery | Pending per release |
 | Connectivity | Wi-Fi, Web UI, Sync, Nearby discovery/transfers/position/stats, controls, conflicts, offline behavior | Pending per release |
