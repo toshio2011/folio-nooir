@@ -110,7 +110,10 @@ row_tokens = (
 rows = [line for line in ocr_lines if any(token in line["norm"] for token in row_tokens)]
 if len(rows) < 4:
     fail("Too few Reader setting rows were OCR-detected")
+horizontal_margin = max(2, width // 100)
 for row in rows:
+    if row["x"] < horizontal_margin or row["right"] > width - horizontal_margin:
+        fail(f"Setting row text reaches the display edge: {row['text']}")
     if row["y"] < header_rule[1] or row["bottom"] > footer_rule[1]:
         fail(f"Setting row outside content bounds: {row['text']}")
 for before, after in zip(rows, rows[1:]):
