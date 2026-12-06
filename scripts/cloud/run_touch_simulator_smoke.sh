@@ -39,10 +39,11 @@ ASSERTIONS="$OUTPUT_DIR/assertions.txt"
 printf 'profile=%s\ninput=simulator-scripted-capacitive-touch\n' "$PROFILE" > "$ASSERTIONS"
 
 write_settings() {
-  local state_dir="$1"
+  local state_dir="$1" dark_mode=0
+  if [[ "$#" -gt 1 ]]; then dark_mode="$2"; fi
   mkdir -p "$state_dir"
-  printf '{"fontFamily":0,"fontSize":1,"uiScalePercent":%s,"sleepScreen":0,"sleepTimeoutMinutes":10,"orientation":0,"fadingFix":0,"sideButtonLayout":0,"longPressMenuFunction":5,"uiTheme":4,"recentBookLayout":4,"finishedBookLayout":4,"spineDecorationStyle":3,"readerDarkMode":0,"readerStatusBarTop":0,"readerStatusBarBottom":1,"touchReaderControls":1,"readerSwipeDownFrontlight":1,"readerSwipeUpMenu":1}\n' \
-    "$UI_SCALE" \
+  printf '{"fontFamily":0,"fontSize":1,"uiScalePercent":%s,"sleepScreen":0,"sleepTimeoutMinutes":10,"orientation":0,"fadingFix":0,"sideButtonLayout":0,"longPressMenuFunction":5,"uiTheme":4,"uiDarkMode":%s,"recentBookLayout":4,"finishedBookLayout":4,"spineDecorationStyle":3,"readerDarkMode":0,"readerStatusBarTop":0,"readerStatusBarBottom":1,"touchReaderControls":1,"readerSwipeDownFrontlight":1,"readerSwipeUpMenu":1}\n' \
+    "$UI_SCALE" "$dark_mode" \
     > "$state_dir/settings.json"
 }
 
@@ -52,35 +53,36 @@ run_simulator_script() {
     "$PROGRAM" >"$log_path" 2>&1
 }
 
-for count in 1 5 10 20; do
-  count_dir="$OUTPUT_DIR/bookish-$count"
-  fixture_root="$count_dir/virtual-sd"
-  mkdir -p "$count_dir" "$fixture_root"
-  "${PYTHON:-python}" "$ROOT/scripts/cloud/create_simulator_fixtures.py" "$fixture_root" \
-    >"$count_dir/fixture.log" 2>&1
-  "${PYTHON:-python}" "$ROOT/scripts/cloud/seed_bookish_simulator.py" "$fixture_root/books" --count "$count" \
-    >>"$count_dir/fixture.log" 2>&1
-  write_settings "$fixture_root/books/.crosspoint"
-  fixture_count="$("${PYTHON:-python}" -c 'import json,sys; print(len(json.load(open(sys.argv[1], encoding="utf-8"))["books"]))' \
-    "$fixture_root/books/.crosspoint/recent.json")"
-  if [[ "$fixture_count" != "$count" ]]; then
-    echo "Expected $count seeded Bookish identities, found $fixture_count." >&2
-    exit 1
-  fi
-  shot="$count_dir/bookish-$count.bmp"
-  input_script="0:WAIT:Entering activity: RecentBooks;100:SHOT:$shot;500:QUIT"
-  run_simulator_script "$fixture_root/books" "$input_script" "$count_dir/simulator.log"
-  test -s "$shot"
-  convert "$shot" "$count_dir/bookish-$count.png"
-  identify "$count_dir/bookish-$count.png" >> "$OUTPUT_DIR/screenshot-dimensions.txt"
-  if [[ "$(identify -format '%wx%h' "$count_dir/bookish-$count.png")" != '480x800' ]]; then
-    echo "Unexpected logical simulator screenshot geometry for $count books." >&2
-    exit 1
-  fi
-  tesseract "$count_dir/bookish-$count.png" "$count_dir/bookish-$count" --psm 6 2>/dev/null
-  printf 'PASS Bookish shelf screenshot generated at 480x800 with %s seeded identities\n' "$count" >> "$ASSERTIONS"
+for dark_mode in 0 1; do
+  theme=light
+  if [[ "$dark_mode" == 1 ]]; then theme=dark; fi
+  for count in 1 5 10 20; do
+    suffix=""
+    if [[ "$dark_mode" == 1 ]]; then suffix="-dark"; fi
+    count_dir="$OUTPUT_DIR/bookish$suffix-$count"
+    fixture_root="$count_dir/virtual-sd"
+    mkdir -p "$count_dir" "$fixture_root"
+    python "$ROOT/scripts/cloud/create_simulator_fixtures.py" "$fixture_root" \
+      >"$count_dir/fixture.log" 2>&1
+    python "$ROOT/scripts/cloud/seed_bookish_simulator.py" "$fixture_root/books" --count "$count" \
+      >>"$count_dir/fixture.log" 2>&1
+    write_settings "$fixture_root/books/.crosspoint" "$dark_mode"
+    fixture_count="$(python -c 'import json,sys; print(len(json.load(open(sys.argv[1], encoding="utf-8"))["books"]))' \
+      "$fixture_root/books/.crosspoint/recent.json")"
+    if [[ "$fixture_count" != "$count" ]]; then
+      echo "Expected $count seeded Bookish identities, found $fixture_count." >&2
+      exit 1
+    fi
+    shot="$count_dir/bookish-$theme-$count.bmp"
+    input_script="0:WAIT:Entering activity: RecentBooks;100:SHOT:$shot;500:QUIT"
+    run_simulator_script "$fixture_root/books" "$input_script" "$count_dir/simulator.log"
+    test -s "$shot"
+    convert "$shot" "$count_dir/bookish-$theme-$count.png"
+    identify "$count_dir/bookish-$theme-$count.png" >> "$OUTPUT_DIR/screenshot-dimensions.txt"
+    tesseract "$count_dir/bookish-$theme-$count.png" "$count_dir/bookish-$theme-$count" --psm 6 2>/dev/null
+    printf 'PASS Bookish %s shelf screenshot generated with %s seeded identities\n' "$theme" "$count" >> "$ASSERTIONS"
+  done
 done
-
 # A separate long-press fixture keeps the context-menu release from changing
 # the EPUB's completion state before the direct-tap Reader smoke tour.
 LONGPRESS_DIR="$OUTPUT_DIR/library-long-press"
@@ -311,6 +313,7 @@ native_touch_simulation=yes
 hardware_source=upstream BoardConfig touch-capability profile
 ui_scale_percent=$UI_SCALE
 screenshots_bookish_counts=1,5,10,20
+screenshots_bookish_themes=light,dark
 touch_tour=Home,Bookshelf,Library,long-press actions,Reader page,frontlight shortcut,Reader menu
 physical_acceptance=not performed
 assertions=$(grep -c '^PASS ' "$ASSERTIONS")

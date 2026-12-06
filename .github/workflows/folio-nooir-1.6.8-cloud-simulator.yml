@@ -70,6 +70,8 @@ jobs:
           for profile in simulator_x4 simulator_x3; do
             xvfb-run -a -s '-screen 0 1600x1600x24' \
               bash scripts/cloud/run_native_simulator_smoke.sh "$profile" "$output/$profile"
+            xvfb-run -a -s '-screen 0 1600x1600x24' \
+              bash scripts/cloud/run_bookish_gallery_smoke.sh "$profile" "$output/$profile/bookish-gallery"
           done
           for profile in simulator_x4pro_touch simulator_picco_touch; do
             scale=80
