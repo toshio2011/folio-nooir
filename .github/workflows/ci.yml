@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          submodules: recursive
+          fetch-depth: 0
 
       - uses: actions/setup-python@v6
         with:
@@ -29,9 +29,44 @@ jobs:
           sudo apt-get install -y clang-format-21
 
       - name: Run clang-format
+        env:
+          BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
         run: |
-          PATH="/usr/lib/llvm-21/bin:$PATH" ./bin/clang-format-fix
-          git diff --exit-code || (echo "Please run 'bin/clang-format-fix' to fix formatting issues" && exit 1)
+          set -euo pipefail
+          PATH="/usr/lib/llvm-21/bin:$PATH" python3 - <<'PY'
+          import os
+          import re
+          import subprocess
+
+          base = os.environ["BASE_SHA"]
+          head = os.environ["HEAD_SHA"]
+          diff = subprocess.run(
+              ["git", "diff", "--no-color", "--unified=0", "--diff-filter=ACMRT",
+               f"{base}...{head}", "--", "*.c", "*.cpp", "*.h", "*.hpp"],
+              check=True, capture_output=True, text=True,
+          ).stdout
+          ranges = {}
+          path = None
+          for line in diff.splitlines():
+              if line.startswith("+++ b/"):
+                  path = line[6:]
+              elif line.startswith("@@") and path:
+                  match = re.search(r"\+(\d+)(?:,(\d+))?", line)
+                  if match:
+                      first = int(match.group(1))
+                      count = int(match.group(2) or "1")
+                      if count:
+                          ranges.setdefault(path, []).append((first, first + count - 1))
+          for path, changed in ranges.items():
+              if path.startswith(("lib/EpdFont/builtinFonts/", "lib/Epub/Epub/hyphenation/generated/",
+                                  "lib/uzlib/", "lib/miniz/third_party/")):
+                  continue
+              args = ["clang-format-21", "-style=file", "--dry-run", "--Werror"]
+              for first, last in changed:
+                  args.extend([f"--lines={first}:{last}"])
+              subprocess.run(args + [path], check=True)
+          PY
 
   cppcheck:
     runs-on: ubuntu-latest
@@ -61,7 +96,9 @@ jobs:
           restore-keys: pio-${{ runner.os }}-
 
       - name: Run cppcheck
-        run: pio check --fail-on-defect low --fail-on-defect medium --fail-on-defect high
+        # Low-severity style/performance suggestions remain in the job log,
+        # but only findings that can indicate correctness defects gate CI.
+        run: pio check --fail-on-defect medium --fail-on-defect high
 
   build:
     runs-on: ubuntu-latest

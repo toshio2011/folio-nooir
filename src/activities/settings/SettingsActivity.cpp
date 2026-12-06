@@ -143,18 +143,14 @@ int SettingsActivity::visibleRowCount() const {
 int SettingsActivity::selectedVisibleRow() const {
   if (!tabUsesAccordion(selectedCategoryIndex)) return std::max(0, selectedSettingIndex - 1);
   int sectionCount = 0;
-  const auto* sections = sectionsForTab(selectedCategoryIndex, sectionCount);
+  sectionsForTab(selectedCategoryIndex, sectionCount);
   int row = 0;
   for (int section = 0; section < sectionCount; ++section) {
     if (section == selectedSectionIndex) {
       return selectedSettingIndex > 0 ? row + selectedSettingIndex : row;
     }
     ++row;
-    if (sectionExpanded && loadedSectionIndex == selectedSectionIndex && section == selectedSectionIndex) {
-      row += settingsCount;
-    }
   }
-  (void)sections;
   return std::max(0, row);
 }
 
