@@ -1,0 +1,94 @@
+# Firmware feature parity audit acceptance
+
+This source-level and runtime audit is a permanent acceptance gate for every
+Folio Nooir release. It compares the complete firmware with official Folio
+Nooir 1.6.7, previously approved enhancements, and the approved 1.6.8 roadmap.
+It covers all themes and supported hardware profiles, not only the visible
+Reader settings page.
+
+## Required inspection
+
+For every feature, setting, shortcut, menu action, and navigation route, inspect
+the actual implementation: source definition, persisted key, default, load and
+save behavior, migration, reset behavior, menu/navigation path, conditional
+visibility, capability gate, and runtime action. Screenshots and labels alone
+do not establish parity. Compare release source and settings fixtures, then
+exercise settings save/reload, upgrade, reset, and relevant runtime workflows.
+
+Record each item with exactly one current state:
+
+| State | Meaning |
+| --- | --- |
+| Preserved | Existing behavior and access remain available. |
+| Enhanced | Existing behavior remains and gains approved capability. |
+| Relocated | Existing behavior remains available at a documented new path. |
+| Device-specific | Behavior is intentionally provided or restricted by a documented hardware capability/adapter. |
+| Missing | Baseline behavior or approved functionality is absent. |
+| Regressed | Behavior, preference, access, safety, or compatibility has degraded. |
+
+Missing and Regressed items block acceptance until fixed or explicitly approved
+as an intentional removal or incompatible change. Every state must cite source
+paths, persisted keys where applicable, focused test or runtime evidence, and
+the source revision that was validated. Integration, simulator validation, and
+physical acceptance are tracked separately.
+
+## Permanent coverage matrix
+
+Each row is a minimum audit area. Split broad rows into individual setting and
+action records in the maintained release parity matrix.
+
+| Area | Required coverage | State / evidence |
+| --- | --- | --- |
+| Home and bookshelf | Home actions, Bookish decoration/finish/appearance, all shelf layouts, Featured Book fields, Library entry, selection, navigation, organization | Pending per release |
+| Library | Search, sorting, filters, folders, collections, favorites, ratings, reviews, book details, metadata, large-library behavior | Pending per release |
+| Reader personalization | Fonts, publisher fonts, font fallback, typography, presets, per-book settings, format-specific options, reading direction, page fit | Pending per release |
+| Reader modes | Focus Mode and its existing behavior, overlays, drawers, menus, bookmarks, progress, all supported format workflows | Pending per release |
+| Status and controls | Six-position status-bar editor, progress indicators, button mapping, physical keys, touch, gestures, touch lock, tilt, navigation hints | Pending per release |
+| BLE | Page turner settings, profiles, mappings, reconnect, coexistence, memory policy, failure recovery | Pending per release |
+| Connectivity | Wi-Fi, Web UI, Sync, Nearby discovery/transfers/position/stats, controls, conflicts, offline behavior | Pending per release |
+| Sleep and power | Sleep-screen modes, random/custom images, overlays, timeouts, wake paths, battery and power options | Pending per release |
+| Display | Dark Mode, refresh and ghosting settings, grayscale/dither, orientation, display size/scale, partial refresh | Pending per release |
+| Reader records | Reading statistics, journal, streaks, heatmaps, annotations, highlights, clippings, bookmarks, calendar | Pending per release |
+| Language and resources | UI language, dictionary, hyphenation, resource packs, fonts, catalogs, licenses, install/recovery behavior | Pending per release |
+| System and maintenance | Storage, diagnostics, reset, backups, updates, OTA, release notes, What's New, maintenance and recovery | Pending per release |
+| Plugin Hub | Trust boundaries, bounded capabilities, install/disable/remove paths, resource and runtime ceilings | Pending per release |
+| Themes | Classic, Lyra, Lyra Extended, RoundedRaff, Folio Nooir, Folio Nooir Lite identities and shared feature access | Pending per release |
+| Device capabilities | X3, Original X4, X4 Pro, X4 Classic, BOOX Picco: supported controls, adapters, visibility, safe unsupported fallbacks | Pending per release |
+
+The detailed comparison must include every persisted key and default, not just
+the category label. Keep existing enum IDs and defaults stable unless the
+change has a migration fixture and approved compatibility decision.
+
+## Compatibility and regression gate
+
+For each relevant settings schema, verify fresh install, 1.6.7 upgrade,
+incomplete profile, malformed input, unknown compatible fields, explicit
+defaults, absent fields, repeated save/reload, reset, and theme switching.
+Missing fields preserve inherited values during profile overlays. Explicit
+defaults remain distinguishable from absent fields. Atomic writes and backup
+recovery stay intact. Unknown forward-compatible fields survive compatible
+save/reload when the format promises preservation.
+
+Run focused automated tests during development and full regression at a
+meaningful integration milestone. Use representative firmware builds for
+capability profiles and actual simulator screenshots for visual acceptance.
+Do not infer device capability from a theme or expose hardware-only controls
+without the shared capability policy. Physical-only behavior remains pending
+until consolidated device acceptance.
+
+## Release matrix template
+
+Copy this table into the release's authoritative completion matrix and add one
+row per setting/action. Do not replace a missing audit state with an inferred
+claim.
+
+| Feature / setting / action | 1.6.7 source + key | Current source + key | Default / migration | Capability / route | State | Host / firmware / simulator evidence | Physical acceptance |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| _Add one row per independently verifiable item_ | Pending | Pending | Pending | Pending | Pending | Pending | Pending |
+
+## Current audit state
+
+This document establishes the permanent acceptance contract. A complete
+1.6.7-to-1.6.8 feature-by-feature audit has not yet been completed for the
+current local source. The release matrix must be populated and all Missing or
+Regressed items resolved before master acceptance.

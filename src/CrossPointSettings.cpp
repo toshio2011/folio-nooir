@@ -34,6 +34,18 @@ static_assert(CrossPointSettings::CAROUSEL_LAYOUT_THREE_COVER == 0);
 static_assert(CrossPointSettings::CAROUSEL_LAYOUT_FIVE_COVER == 1);
 static_assert(CrossPointSettings::FOLIO_LITE_LAYOUT_THREE_COVER_CAROUSEL == 0);
 static_assert(CrossPointSettings::FOLIO_LITE_LAYOUT_FIVE_COVER_CAROUSEL == 1);
+// These settings values are persisted in settings.json and remain independent
+// across decoration, finish, and spine/cover appearance.
+static_assert(CrossPointSettings::SPINE_DECORATION_BALANCED == 0);
+static_assert(CrossPointSettings::SPINE_DECORATION_SUBTLE == 1);
+static_assert(CrossPointSettings::SPINE_DECORATION_EXPRESSIVE == 2);
+static_assert(CrossPointSettings::SPINE_DECORATION_BOOKISH == 3);
+static_assert(CrossPointSettings::SPINE_FINISH_CLASSIC == 0);
+static_assert(CrossPointSettings::SPINE_FINISH_SHADED == 1);
+static_assert(CrossPointSettings::SPINE_FINISH_ILLUSTRATED == 2);
+static_assert(CrossPointSettings::SPINE_APPEARANCE_ALL_SPINES == 0);
+static_assert(CrossPointSettings::SPINE_APPEARANCE_SPINES_AND_COVERS == 1);
+static_assert(CrossPointSettings::SPINE_APPEARANCE_COVERS_ONLY == 2);
 static_assert(CrossPointSettings::FOLIO_LITE_LAYOUT_SPINE == 2);
 static_assert(CrossPointSettings::FOLIO_LITE_LAYOUT_TWO_ROW_SPINE == 3);
 static_assert(CrossPointSettings::FOLIO_LITE_LAYOUT_THREE_ROW_SPINE == 4);
@@ -309,6 +321,18 @@ bool CrossPointSettings::fromJsonForProfile(JsonVariantConst doc, const bool pre
   CrossPointSettings& s = *this;
   bool needsResave = false;
   const bool currentSleepModeLayout = (doc["sleepModeLayoutVersion"] | (uint8_t)0) == 1;
+
+  // The earlier unpublished Bookish-only control used `bookishStyle`. Accept
+  // that key only when the new global Spine Finish key is absent; subsequent
+  // saves write the canonical key through the persisted descriptor catalog.
+  if (doc["spineFinish"].isNull() && !doc["bookishStyle"].isNull()) {
+    const auto legacyFinish = doc["bookishStyle"];
+    const int value = legacyFinish.is<int>() ? legacyFinish.as<int>() : SPINE_FINISH_CLASSIC;
+    spineFinish = value >= SPINE_FINISH_CLASSIC && value < SPINE_FINISH_COUNT
+                      ? static_cast<uint8_t>(value)
+                      : static_cast<uint8_t>(SPINE_FINISH_CLASSIC);
+    needsResave = true;
+  }
 
   auto clamp = [](uint8_t val, uint8_t maxVal, uint8_t def) -> uint8_t { return val < maxVal ? val : def; };
 
