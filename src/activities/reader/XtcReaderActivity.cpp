@@ -333,7 +333,8 @@ bool XtcReaderActivity::handleReaderSettingsDrawerInput() {
   }
   const auto geometry =
       reader_settings_drawer::geometryFor(renderer.getScreenHeight(), renderer.getLineHeight(UI_10_FONT_ID),
-                                          renderer.getLineHeight(SMALL_FONT_ID), touch, rowList.count);
+                                          renderer.getLineHeight(SMALL_FONT_ID), touch, rowList.count,
+                                          renderer.getScreenWidth());
   const auto rowForSelection = [this] {
     return static_cast<XtcDrawerRow>(xtc_reader_settings_drawer::clampSelection(readerSettingsDrawerSelected));
   };
@@ -471,7 +472,7 @@ void XtcReaderActivity::renderReaderSettingsDrawer() const {
   const auto rowList =
       touch ? xtc_reader_settings_drawer::rowsForCategory(category) : xtc_reader_settings_drawer::allRows();
   const auto geometry = reader_settings_drawer::geometryFor(renderer.getScreenHeight(), uiLineHeight, hintLineHeight,
-                                                            touch, rowList.count);
+                                                            touch, rowList.count, renderer.getScreenWidth());
   const int selected =
       std::max(0, reader_settings_drawer::localRowFor(
                       rowList, xtc_reader_settings_drawer::clampSelection(readerSettingsDrawerSelected)));
@@ -537,7 +538,8 @@ void XtcReaderActivity::renderReaderSettingsDrawer() const {
                                              navigate};
   };
   const auto* categories = reader_settings_drawer::view::defaultCategories();
-  const char* categoryTitle = categories[static_cast<uint8_t>(category)].label;
+  const auto displayedCategory = touch ? category : xtc_reader_settings_drawer::categoryForRow(readerSettingsDrawerSelected);
+  const char* categoryTitle = categories[static_cast<uint8_t>(displayedCategory)].label;
   reader_settings_drawer::view::render(
       renderer, geometry, UI_10_FONT_ID, SMALL_FONT_ID, I18N.get(StrId::STR_READER_OPTIONS), categoryTitle, categories,
       readerSettingsDrawerCategory, rowList.count, selected, firstRow, touch, dark,

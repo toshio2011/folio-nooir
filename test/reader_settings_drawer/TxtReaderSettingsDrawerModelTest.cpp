@@ -39,6 +39,7 @@ TEST(TxtReaderSettingsDrawer, CategorizesEverySupportedRowExactlyOnce) {
       ASSERT_LT(rows.rows[i], txt_reader_settings_drawer::ROW_COUNT);
       EXPECT_FALSE(seen[rows.rows[i]]);
       seen[rows.rows[i]] = true;
+      EXPECT_EQ(txt_reader_settings_drawer::categoryForRow(rows.rows[i]), category);
     }
   }
   for (const bool found : seen) EXPECT_TRUE(found);

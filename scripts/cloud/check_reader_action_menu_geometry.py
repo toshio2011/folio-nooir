@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+"""Assert the Reader action menu is a page-preserving partial overlay."""
+
+import csv
+import re
+import subprocess
+import sys
+from collections import defaultdict
+
+image, tsv_path = sys.argv[1:]
+
+
+def fail(message):
+    raise SystemExit(message)
+
+
+def normalized(text):
+    return re.sub(r"[^a-z0-9]", "", text.lower())
+
+
+width, height = map(
+    int, subprocess.check_output(["identify", "-format", "%w %h", image], text=True).split()
+)
+pixels = subprocess.check_output(["convert", image, "-colorspace", "Gray", "-depth", "8", "gray:-"])
+if len(pixels) != width * height:
+    fail("Could not read grayscale action-menu screenshot")
+
+
+def longest_panel_rule(y):
+    longest = current = 0
+    for value in pixels[y * width + 8 : y * width + width - 8]:
+        current = current + 1 if value < 32 or value > 223 else 0
+        longest = max(longest, current)
+    return longest
+
+
+minimum_rule = int((width - 16) * 0.7)
+candidates = [
+    (longest_panel_rule(y), y)
+    for y in range(height * 28 // 100, height * 80 // 100)
+    if longest_panel_rule(y) >= minimum_rule
+]
+if not candidates:
+    fail("Reader action-menu panel boundary is missing")
+panel_rule = min(candidates, key=lambda candidate: candidate[1])[1]
+if panel_rule < height * 30 // 100:
+    fail(f"Reader action menu obscures too much page content: panel begins at y={panel_rule}")
+
+lines = defaultdict(list)
+with open(tsv_path, newline="", encoding="utf-8") as stream:
+    for word in csv.DictReader(stream, delimiter="\t"):
+        if word.get("level") == "5" and word.get("text", "").strip():
+            key = (word["page_num"], word["block_num"], word["par_num"], word["line_num"])
+            lines[key].append(word)
+
+ocr_lines = []
+for words in lines.values():
+    text = " ".join(word["text"] for word in words)
+    ocr_lines.append(
+        {
+            "text": text,
+            "norm": normalized(text),
+            "x": min(int(word["left"]) for word in words),
+            "y": min(int(word["top"]) for word in words),
+            "bottom": max(int(word["top"]) + int(word["height"]) for word in words),
+        }
+    )
+
+page = next(
+    (
+        line
+        for line in ocr_lines
+        if line["y"] < panel_rule
+        and ("cloudsmoke" in line["norm"] or "cloudsimulator" in line["norm"])
+    ),
+    None,
+)
+if page is None:
+    fail("Underlying reading page is not visible above the action menu")
+menu_rows = [
+    line
+    for line in ocr_lines
+    if line["y"] > panel_rule
+    and any(token in line["norm"] for token in ("selectchapter", "readeroptions", "bookmark", "dictionary"))
+]
+if len(menu_rows) < 2:
+    fail("Reader action menu did not expose at least two readable actions")
+menu_rows.sort(key=lambda line: line["y"])
+if any(line["x"] < max(2, width // 100) or line["bottom"] >= height for line in menu_rows):
+    fail("Reader action text is clipped at the panel edges")
+if any(before["bottom"] > after["y"] for before, after in zip(menu_rows, menu_rows[1:])):
+    fail("Reader action rows overlap")
+
+print(
+    f"PASS {width}x{height}: page content above action overlay y={panel_rule}; "
+    f"{len(menu_rows)} readable, non-overlapping actions"
+)

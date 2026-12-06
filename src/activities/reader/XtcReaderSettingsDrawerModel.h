@@ -55,6 +55,15 @@ inline reader_settings_drawer::RowList allRows() {
   return {rows, static_cast<uint8_t>(std::size(rows))};
 }
 
+inline reader_settings_drawer::Category categoryForRow(const int row) {
+  using reader_settings_drawer::Category;
+  for (const auto category : {Category::Reader, Category::Display, Category::Controls}) {
+    if (reader_settings_drawer::localRowFor(xtc_reader_settings_drawer::rowsForCategory(category), row) >= 0)
+      return category;
+  }
+  return Category::Reader;
+}
+
 inline int clampSelection(const int index) { return std::clamp(index, 0, ROW_COUNT - 1); }
 
 inline int firstVisibleRow(const int selectedIndex) {

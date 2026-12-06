@@ -1777,7 +1777,8 @@ bool EpubReaderActivity::handleReaderSettingsDrawerInput() {
   }
   const auto geometry =
       reader_settings_drawer::geometryFor(renderer.getScreenHeight(), renderer.getLineHeight(UI_10_FONT_ID),
-                                          renderer.getLineHeight(SMALL_FONT_ID), touch, rowList.count);
+                                          renderer.getLineHeight(SMALL_FONT_ID), touch, rowList.count,
+                                          renderer.getScreenWidth());
 
   const auto close = [this] {
     flushReaderSettingsRelayout();
@@ -1911,7 +1912,7 @@ void EpubReaderActivity::renderReaderSettingsDrawer() const {
       std::min<uint8_t>(readerSettingsDrawerCategory, reader_settings_drawer::CATEGORY_COUNT - 1));
   const auto rowList = touch ? reader_settings_drawer::rowsForCategory(category) : reader_settings_drawer::allRows();
   const auto geometry = reader_settings_drawer::geometryFor(renderer.getScreenHeight(), uiLineHeight, hintLineHeight,
-                                                            touch, rowList.count);
+                                                            touch, rowList.count, renderer.getScreenWidth());
   const int selected = std::max(0, reader_settings_drawer::localRowFor(
                                        rowList, reader_settings_drawer::clampSelection(readerSettingsDrawerSelected)));
   const int firstRow = reader_settings_drawer::firstVisibleRow(selected, rowList.count, geometry.visibleRows);
@@ -1999,7 +2000,8 @@ void EpubReaderActivity::renderReaderSettingsDrawer() const {
                                              navigate};
   };
   const auto* categories = reader_settings_drawer::view::defaultCategories();
-  const char* categoryTitle = categories[static_cast<uint8_t>(category)].label;
+  const auto displayedCategory = touch ? category : reader_settings_drawer::categoryForRow(readerSettingsDrawerSelected);
+  const char* categoryTitle = categories[static_cast<uint8_t>(displayedCategory)].label;
   reader_settings_drawer::view::render(
       renderer, geometry, UI_10_FONT_ID, SMALL_FONT_ID, I18N.get(StrId::STR_READER_OPTIONS), categoryTitle, categories,
       readerSettingsDrawerCategory, rowList.count, selected, firstRow, touch, dark,
@@ -5081,7 +5083,8 @@ bool EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int or
           drawerTouch ? reader_settings_drawer::rowsForCategory(drawerCategory) : reader_settings_drawer::allRows();
       const auto drawerGeometry =
           reader_settings_drawer::geometryFor(renderer.getScreenHeight(), renderer.getLineHeight(UI_10_FONT_ID),
-                                              renderer.getLineHeight(SMALL_FONT_ID), drawerTouch, drawerRows.count);
+                                              renderer.getLineHeight(SMALL_FONT_ID), drawerTouch, drawerRows.count,
+                                              renderer.getScreenWidth());
       // The grayscale planes contain only ink coverage. Keep the BW drawer
       // frame intact instead of allowing page AA beneath this opaque overlay
       // to turn the dark panel into a white patch.

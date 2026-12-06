@@ -8,6 +8,7 @@
 #include "MappedInputManager.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
+#include "ReaderOverlayGeometry.h"
 
 EpubReaderMenuActivity::EpubReaderMenuActivity(GfxRenderer& renderer, MappedInputManager& mappedInput,
                                                const std::string& title, const int currentPage, const int totalPages,
@@ -220,9 +221,14 @@ void EpubReaderMenuActivity::loop() {
 
   auto metrics = UITheme::getInstance().getMetrics();
   Rect screen = UITheme::getInstance().getScreenSafeArea(renderer, true, false);
-  const int contentTop =
-      screen.y + metrics.topPadding + metrics.headerHeight + metrics.tabBarHeight + metrics.verticalSpacing;
-  const int contentHeight = screen.height - contentTop - metrics.verticalSpacing;
+  const auto orientation = renderer.getOrientation();
+  const bool landscape = orientation == GfxRenderer::Orientation::LandscapeClockwise ||
+                         orientation == GfxRenderer::Orientation::LandscapeCounterClockwise;
+  const auto geometry = reader_overlay::geometryFor(screen.y, screen.height, metrics.topPadding, metrics.headerHeight,
+                                                     metrics.tabBarHeight, metrics.verticalSpacing,
+                                                     metrics.buttonHintsHeight, landscape);
+  const int contentTop = geometry.contentTop;
+  const int contentHeight = geometry.contentHeight;
   switch (handleListTouch(selectedIndex, static_cast<int>(menuItems.size()), contentTop, contentHeight, false)) {
     case ListTouchResult::Activated:
       activateSelected();
@@ -266,12 +272,22 @@ void EpubReaderMenuActivity::render(RenderLock&&) {
   renderer.setUiScaleTextEnabled(true);
   if (optionPopup.processRender(renderer, mappedInput)) return;
 
-  renderer.clearScreen();
-
   auto metrics = UITheme::getInstance().getMetrics();
   Rect screen = UITheme::getInstance().getScreenSafeArea(renderer, true, false);
+  const auto orientation = renderer.getOrientation();
+  const bool landscape = orientation == GfxRenderer::Orientation::LandscapeClockwise ||
+                         orientation == GfxRenderer::Orientation::LandscapeCounterClockwise;
+  const auto geometry = reader_overlay::geometryFor(screen.y, screen.height, metrics.topPadding, metrics.headerHeight,
+                                                     metrics.tabBarHeight, metrics.verticalSpacing,
+                                                     metrics.buttonHintsHeight, landscape);
 
-  GUI.drawHeader(renderer, Rect{screen.x, screen.y + metrics.topPadding, screen.width, metrics.headerHeight},
+  // Only replace the sheet area. The framebuffer still contains the Reader
+  // page above it, matching the quick settings drawer and avoiding an
+  // unnecessary page redraw while the menu is open.
+  renderer.fillRect(screen.x, geometry.top, screen.width, geometry.height, false);
+  renderer.drawLine(screen.x, geometry.top, screen.x + screen.width - 1, geometry.top);
+
+  GUI.drawHeader(renderer, Rect{screen.x, geometry.top + metrics.topPadding, screen.width, metrics.headerHeight},
                  title.c_str());
 
   // Progress summary
@@ -284,12 +300,11 @@ void EpubReaderMenuActivity::render(RenderLock&&) {
   progressLine += std::string(tr(STR_BOOK_PREFIX)) + std::to_string(bookProgressPercent) + "%";
   GUI.drawSubHeader(
       renderer,
-      Rect{screen.x, screen.y + metrics.topPadding + metrics.headerHeight, screen.width, metrics.tabBarHeight},
+      Rect{screen.x, geometry.top + metrics.topPadding + metrics.headerHeight, screen.width, metrics.tabBarHeight},
       progressLine.c_str());
 
-  const int contentTop =
-      screen.y + metrics.topPadding + metrics.headerHeight + metrics.tabBarHeight + metrics.verticalSpacing;
-  const int contentHeight = screen.height - contentTop - metrics.verticalSpacing;
+  const int contentTop = geometry.contentTop;
+  const int contentHeight = geometry.contentHeight;
 
   GUI.drawList(
       renderer, Rect{screen.x, contentTop, screen.width, contentHeight}, menuItems.size(), selectedIndex,

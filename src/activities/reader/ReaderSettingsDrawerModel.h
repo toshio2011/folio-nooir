@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <initializer_list>
 #include <iterator>
 
 namespace reader_settings_drawer {
@@ -86,6 +87,13 @@ inline RowList allRows() {
   return {rows, static_cast<uint8_t>(std::size(rows))};
 }
 
+inline Category categoryForRow(const int row) {
+  for (const auto category : {Category::Reader, Category::Display, Category::Controls}) {
+    if (localRowFor(rowsForCategory(category), row) >= 0) return category;
+  }
+  return Category::Reader;
+}
+
 struct Geometry {
   int top = 0;
   int panelHeight = 0;
@@ -116,8 +124,12 @@ struct Geometry {
 // built-in font roles, so fixed 17 px rows clip at the larger sizes. The
 // constant minimum also leaves comfortable separation on small UI scales.
 inline Geometry geometryFor(const int screenHeight, const int rowTextHeight, const int hintTextHeight,
-                            const bool touch = false, const int rowCount = ROW_COUNT) {
+                            const bool touch = false, const int rowCount = ROW_COUNT, const int screenWidth = 0) {
   Geometry geometry;
+  // CrossInk's in-reader drawer leaves the page visible above the sheet. Use
+  // the same adaptive portrait/landscape proportions for both touch and
+  // button profiles; controls that do not fit scroll within this bounded area.
+  const int panelLimit = std::max(1, screenHeight * (screenWidth > screenHeight ? 65 : 50) / 100);
   geometry.rowTextHeight = std::clamp(rowTextHeight, 1, 32);
   geometry.hintTextHeight = std::clamp(hintTextHeight, 1, 24);
   geometry.hintHeight = geometry.hintTextHeight * 2 + 8;
@@ -128,22 +140,22 @@ inline Geometry geometryFor(const int screenHeight, const int rowTextHeight, con
     geometry.rowHeight = std::max(46, geometry.rowTextHeight + 20);
     geometry.rowGap = 5;
     const int fixed = geometry.handleHeight + geometry.tabHeight + geometry.headerHeight + geometry.hintHeight + 14;
-    const int rowSpace = std::max(1, screenHeight - fixed);
+    const int rowSpace = std::max(1, panelLimit - fixed);
     geometry.visibleRows =
         std::clamp((rowSpace + geometry.rowGap) / geometry.rowStep(), 1, std::max(1, std::min(VISIBLE_ROWS, rowCount)));
     const int content = geometry.handleHeight + geometry.tabHeight + geometry.headerHeight +
                         geometry.visibleRows * geometry.rowStep() - geometry.rowGap + geometry.hintHeight + 14;
-    geometry.panelHeight = std::min(content, std::max(1, screenHeight));
+    geometry.panelHeight = std::min(content, panelLimit);
     geometry.top = std::max(0, screenHeight - geometry.panelHeight);
   } else {
-    geometry.headerHeight = std::max(32, geometry.rowTextHeight + 14);
+    geometry.headerHeight = std::max(40, geometry.rowTextHeight + geometry.hintTextHeight + 8);
     geometry.rowHeight = std::max(30, geometry.rowTextHeight + 12);
     geometry.rowGap = 4;
     geometry.handleHeight = 0;
     geometry.tabHeight = 0;
-    geometry.top = 0;
-    geometry.panelHeight = std::max(1, screenHeight);
-    const int rowsAvailable = std::max(1, screenHeight - geometry.headerHeight - geometry.hintHeight - 12);
+    geometry.panelHeight = panelLimit;
+    geometry.top = std::max(0, screenHeight - geometry.panelHeight);
+    const int rowsAvailable = std::max(1, geometry.panelHeight - geometry.headerHeight - geometry.hintHeight - 12);
     geometry.visibleRows = std::clamp((rowsAvailable + geometry.rowGap) / geometry.rowStep(), 1, std::max(1, rowCount));
   }
   return geometry;

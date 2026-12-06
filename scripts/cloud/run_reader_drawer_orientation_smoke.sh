@@ -9,8 +9,8 @@ UI_SCALE="${4:-100}"
 READER_DARK="${5:-0}"
 OUTPUT_DIR="${6:-}"
 case "$PROFILE" in
-  simulator_x4|simulator_x3) ;;
-  *) echo "usage: run_reader_drawer_orientation_smoke.sh simulator_x4|simulator_x3 ORIENTATION FONT_SIZE UI_SCALE READER_DARK OUTPUT_DIR" >&2; exit 2 ;;
+  simulator_x4|simulator_x3|simulator_x4pro_touch|simulator_picco_touch) ;;
+  *) echo "usage: run_reader_drawer_orientation_smoke.sh PROFILE ORIENTATION FONT_SIZE UI_SCALE READER_DARK OUTPUT_DIR" >&2; exit 2 ;;
 esac
 if [[ ! "$ORIENTATION" =~ ^[0-3]$ || ! "$FONT_SIZE" =~ ^[0-3]$ ||
       ! "$UI_SCALE" =~ ^(80|90|100|110|120)$ || ! "$READER_DARK" =~ ^[01]$ || -z "$OUTPUT_DIR" ]]; then
@@ -22,8 +22,6 @@ for tool in xdotool xwd convert identify tesseract; do
 done
 
 PROGRAM="${NOOIR_SIMULATOR_PROGRAM:-$ROOT/.pio/build/$PROFILE/program}"
-WINDOW_TITLE="Simulator - XTEINK X4"
-if [[ "$PROFILE" == simulator_x3 ]]; then WINDOW_TITLE="Simulator - XTEINK X3"; fi
 [[ -x "$PROGRAM" ]] || { echo "Simulator binary not found: $PROGRAM" >&2; exit 2; }
 mkdir -p "$OUTPUT_DIR"
 if [[ -n "$(find "$OUTPUT_DIR" -mindepth 1 -maxdepth 1 -print -quit)" ]]; then
@@ -57,7 +55,7 @@ for attempt in $(seq 1 100); do
   fi
   WINDOW_LIST="$(xdotool search --onlyvisible --pid "$SIM_PID" 2>/dev/null || true)"
   if [[ -z "$WINDOW_LIST" ]]; then
-    WINDOW_LIST="$(xdotool search --onlyvisible --name "^${WINDOW_TITLE}$" 2>/dev/null || true)"
+    WINDOW_LIST="$(xdotool search --onlyvisible --name '^Simulator - ' 2>/dev/null || true)"
   fi
   if [[ -n "$WINDOW_LIST" ]]; then WINDOW="${WINDOW_LIST%%$'\n'*}"; break; fi
   sleep 0.25
@@ -172,6 +170,43 @@ tesseract "$OUTPUT_DIR/reader-drawer-footer-crop.png" \
   "$OUTPUT_DIR/reader-drawer-footer-crop.txt" \
   "$selected_y" "$READER_DARK" > "$OUTPUT_DIR/geometry-check.txt"
 
+# Close the quick settings sheet and open the distinct action menu. Capture it
+# independently so visual review verifies both Reader overlays preserve the
+# page, rather than inferring the menu geometry from drawer navigation.
+press Escape
+press Return
+sleep 0.5
+capture reader-action-menu-raw
+action_menu_normalized=""
+action_menu_rotation=""
+for degrees in 0 90 180 270; do
+  candidate="$OUTPUT_DIR/reader-action-menu-${degrees}.png"
+  convert "$OUTPUT_DIR/reader-action-menu-raw.png" -rotate "$degrees" "$candidate"
+  tesseract "$candidate" "$OUTPUT_DIR/reader-action-menu-${degrees}" --psm 6 2>/dev/null
+  text="$(tr -cd '[:alnum:]' < "$OUTPUT_DIR/reader-action-menu-${degrees}.txt" | tr '[:lower:]' '[:upper:]')"
+  if [[ "$text" == *"SELECTCHAPTER"* || "$text" == *"READEROPTIONS"* ]]; then
+    action_menu_normalized="$candidate"
+    action_menu_rotation="$degrees"
+    break
+  fi
+done
+if [[ -z "$action_menu_normalized" ]]; then
+  echo "Reader action menu was not OCR-readable after orientation $ORIENTATION normalization." >&2
+  cat "$OUTPUT_DIR/reader-action-menu-0.txt" >&2 || true
+  tail -n 80 "$OUTPUT_DIR/simulator.log" >&2
+  exit 1
+fi
+cp "$action_menu_normalized" "$OUTPUT_DIR/reader-action-menu-upright.png"
+for degrees in 0 90 180 270; do
+  if [[ "$degrees" != "$action_menu_rotation" ]]; then
+    rm -f "$OUTPUT_DIR/reader-action-menu-${degrees}.png" "$OUTPUT_DIR/reader-action-menu-${degrees}.txt"
+  fi
+done
+tesseract "$OUTPUT_DIR/reader-action-menu-upright.png" "$OUTPUT_DIR/reader-action-menu-geometry" --psm 6 tsv 2>/dev/null
+"${PYTHON:-python}" "$ROOT/scripts/cloud/check_reader_action_menu_geometry.py" \
+  "$OUTPUT_DIR/reader-action-menu-upright.png" \
+  "$OUTPUT_DIR/reader-action-menu-geometry.tsv" > "$OUTPUT_DIR/action-menu-geometry-check.txt"
+
 cat > "$OUTPUT_DIR/report.txt" <<EOF
 profile=$PROFILE
 reader_orientation=$ORIENTATION
@@ -184,7 +219,9 @@ upright_rotation_degrees=$rotation
 logical_screenshot=${width}x${height}
 selected_row_center_y=$selected_y
 selected_row_polarity=$expected_row
-assertions=title_and_font_size_ocr,header_footer_geometry,row_boundaries,selected_row_contrast,footer_navigation_ocr
+action_menu_screenshot=reader-action-menu-upright.png
+action_menu_rotation_degrees=$action_menu_rotation
+assertions=drawer_and_action_menu_ocr,partial_overlay_geometry,reading_page_visible_above_both_overlays,row_boundaries,selected_row_contrast,footer_navigation_ocr
 physical_acceptance=not performed
 EOF
 (cd "$OUTPUT_DIR" && find . -maxdepth 1 -type f -name '*.png' -print0 | sort -z | xargs -0 sha256sum > screenshots.sha256 && sha256sum --check screenshots.sha256 >/dev/null)

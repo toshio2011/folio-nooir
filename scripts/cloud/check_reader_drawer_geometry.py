@@ -42,8 +42,19 @@ def longest_rule(y):
     return longest
 
 
-header_rule = max(
-    ((longest_rule(y), y) for y in range(max(0, height // 50), height // 5)),
+rule_candidates = [
+    (longest_rule(y), y)
+    for y in range(height * 28 // 100, height * 90 // 100)
+    if longest_rule(y) >= min_rule
+]
+if not rule_candidates:
+    fail("Partial drawer top boundary is missing")
+panel_rule = min(rule_candidates, key=lambda candidate: candidate[1])
+if panel_rule[1] < height * 30 // 100:
+    fail(f"Reader drawer covers too much of the reading page: panel begins at y={panel_rule[1]}")
+header_rule = min(
+    ((run, y) for run, y in rule_candidates if y >= panel_rule[1] + 16 and y <= panel_rule[1] + height // 5),
+    key=lambda candidate: candidate[1],
     default=(0, 0),
 )
 footer_rule = max(
@@ -54,7 +65,7 @@ if header_rule[0] < min_rule:
     fail(f"Header separator geometry missing: longest run={header_rule[0]}px")
 if footer_rule[0] < min_rule:
     fail(f"Footer separator geometry missing: longest run={footer_rule[0]}px")
-if not (header_rule[1] < height * 0.20 and footer_rule[1] > height * 0.75):
+if not (panel_rule[1] < header_rule[1] < footer_rule[1] and footer_rule[1] > height * 0.75):
     fail("Header/footer separators are outside their expected screen regions")
 
 lines = defaultdict(list)
@@ -86,7 +97,18 @@ header = next((line for line in ocr_lines if "readeroptions" in line["norm"]), N
 font_size = next((line for line in ocr_lines if "readerfontsize" in line["norm"]), None)
 if header is None or font_size is None:
     fail("Reader Options header or Font Size row was not OCR-readable")
-if not (header["y"] < header_rule[1] and font_size["y"] > header_rule[1]):
+page_text = next(
+    (
+        line
+        for line in ocr_lines
+        if line["y"] < panel_rule[1]
+        and ("cloudsmoke" in line["norm"] or "cloudsimulator" in line["norm"])
+    ),
+    None,
+)
+if page_text is None:
+    fail("Underlying EPUB page content is not visible above the Reader drawer")
+if not (panel_rule[1] < header["y"] < header_rule[1] and font_size["y"] > header_rule[1]):
     fail("Header or first settings rows cross the header boundary")
 if font_size["bottom"] >= footer_rule[1]:
     fail("Font Size row crosses the footer boundary")
@@ -126,7 +148,8 @@ if not re.search(r"up[a-z]?downselect", footer) or "okopen" not in footer or "ba
     fail("Footer navigation hints were not OCR-readable in the contrast-normalized crop")
 
 print(
-    f"PASS {width}x{height}: header rule y={header_rule[1]}, "
+    f"PASS {width}x{height}: page visible above drawer top y={panel_rule[1]}, "
+    f"header rule y={header_rule[1]}, "
     f"{len(rows)} non-overlapping rows, selected row y={selected_y}, "
     f"footer rule y={footer_rule[1]}, footer hints readable"
 )
