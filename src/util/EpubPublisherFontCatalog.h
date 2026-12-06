@@ -180,7 +180,7 @@ struct Catalog {
   }
 
   const Face* selectFace(FamilyId familyId, uint16_t requestedWeight, uint8_t requestedStyle) const {
-    if (!find(familyId) || requestedWeight < 100 || requestedWeight > 900 ||
+    if (!find(familyId) || requestedWeight < 1 || requestedWeight > 1000 ||
         (requestedStyle != kNormalStyle && requestedStyle != kItalicStyle && requestedStyle != kObliqueStyle))
       return nullptr;
     const Face* selected = nullptr;

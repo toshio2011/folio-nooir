@@ -154,3 +154,35 @@ TEST(EpubPublisherFontChooser, DeviceAdapterCallbackIsCapabilityAndCatalogGated)
   EXPECT_EQ(state.calls, 2u);
   EXPECT_EQ(state.familyId, 0u);
 }
+
+TEST(EpubPublisherFontChooser, DeviceAdapterResolvesTransientWeightAndStyleToStableFaceIds) {
+  Catalog catalog{};
+  const FamilyId familyId = stableFamilyId("Book Serif");
+  ASSERT_TRUE(catalog.addResourceFace(familyId, "Book Serif", 400, 400, kNormalStyle,
+                                      "EPUB/fonts/regular.ttf", FontFormat::TrueType));
+  ASSERT_TRUE(catalog.addResourceFace(familyId, "Book Serif", 700, 700, kNormalStyle,
+                                      "EPUB/fonts/bold.ttf", FontFormat::TrueType));
+  ASSERT_TRUE(catalog.addResourceFace(familyId, "Book Serif", 400, 400, kItalicStyle,
+                                      "EPUB/fonts/italic.ttf", FontFormat::TrueType));
+  ASSERT_TRUE(catalog.addResourceFace(familyId, "Book Serif", 400, 400, kObliqueStyle,
+                                      "EPUB/fonts/oblique.ttf", FontFormat::TrueType));
+  DeviceAdapterCallbacks adapter{};
+  adapter.capabilities.publisherFonts = true;
+  adapter.onFamilySelected = onDeviceFamilySelected;
+
+  const Face* bold = catalog.selectFace(familyId, 700, kNormalStyle);
+  const Face* italic = catalog.selectFace(familyId, 400, kItalicStyle);
+  const Face* oblique = catalog.selectFace(familyId, 400, kObliqueStyle);
+  ASSERT_NE(bold, nullptr);
+  ASSERT_NE(italic, nullptr);
+  ASSERT_NE(oblique, nullptr);
+  EXPECT_EQ(adapter.selectFace(catalog, familyId, 700, kNormalStyle), bold->id);
+  EXPECT_EQ(adapter.selectFace(catalog, familyId, 400, kItalicStyle), italic->id);
+  EXPECT_EQ(adapter.selectFace(catalog, familyId, 700, kItalicStyle), italic->id);
+  EXPECT_EQ(adapter.selectCssFace(catalog, familyId, 700, 0), bold->id);
+  EXPECT_EQ(adapter.selectCssFace(catalog, familyId, 400, 1), italic->id);
+  EXPECT_EQ(adapter.selectCssFace(catalog, familyId, 400, 2), oblique->id);
+  EXPECT_EQ(adapter.selectCssFace(catalog, familyId, 400, 3), 0u);
+  EXPECT_EQ(adapter.selectFace(catalog, stableFamilyId("Unknown"), 400, kNormalStyle), 0u);
+  EXPECT_EQ(adapter.selectFace(catalog, familyId, 50, kNormalStyle), 0u);
+}

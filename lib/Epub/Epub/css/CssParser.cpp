@@ -384,23 +384,25 @@ CssTextAlign CssParser::interpretAlignment(std::string_view val) {
 CssFontStyle CssParser::interpretFontStyle(std::string_view val) {
   val = trimCssWhitespace(val);
 
-  if (iequalsAscii(val, "italic") || iequalsAscii(val, "oblique")) return CssFontStyle::Italic;
+  if (iequalsAscii(val, "italic")) return CssFontStyle::Italic;
+  if (iequalsAscii(val, "oblique")) return CssFontStyle::Oblique;
   return CssFontStyle::Normal;
 }
 
 CssFontWeight CssParser::interpretFontWeight(std::string_view val) {
   val = trimCssWhitespace(val);
 
-  // Named values
+  // Relative values cannot be resolved without retaining inherited weight;
+  // preserve the existing conservative behavior for this limited CSS parser.
   if (iequalsAscii(val, "bold") || iequalsAscii(val, "bolder")) return CssFontWeight::Bold;
   if (iequalsAscii(val, "normal") || iequalsAscii(val, "lighter")) return CssFontWeight::Normal;
 
-  // Numeric values: 100-900
-  // CSS spec: 400 = normal, 700 = bold
-  // We use: 0-400 = normal, 700+ = bold, 500-600 = normal (conservative)
+  // Preserve integer CSS weights for publisher-font face matching. The
+  // bitmap renderer maps 700+ to bold through isCssBoldWeight().
   long numericWeight = 0;
   if (tryParseNumber(val, numericWeight)) {
-    return numericWeight >= 700 ? CssFontWeight::Bold : CssFontWeight::Normal;
+    if (numericWeight >= 1 && numericWeight <= 1000)
+      return static_cast<CssFontWeight>(numericWeight);
   }
   return CssFontWeight::Normal;
 }
@@ -1194,7 +1196,8 @@ bool CssParser::saveToCache() const {
       // Write CssStyle fields (all are POD types)
       writeOk = writeOk && writeByte(static_cast<uint8_t>(style.textAlign));
       writeOk = writeOk && writeByte(static_cast<uint8_t>(style.fontStyle));
-      writeOk = writeOk && writeByte(static_cast<uint8_t>(style.fontWeight));
+      const uint16_t fontWeight = static_cast<uint16_t>(style.fontWeight);
+      writeOk = writeOk && writeBytes(&fontWeight, sizeof(fontWeight));
       writeOk = writeOk && writeByte(static_cast<uint8_t>(style.fontVariant));
       writeOk = writeOk && writeByte(static_cast<uint8_t>(style.textDecoration));
       writeOk = writeOk && writeByte(static_cast<uint8_t>(style.direction));
@@ -1418,11 +1421,12 @@ bool CssParser::loadFromCache() {
     }
     style.fontStyle = static_cast<CssFontStyle>(enumVal);
 
-    if (file.read(&enumVal, 1) != 1) {
+    uint16_t fontWeight = 0;
+    if (file.read(&fontWeight, sizeof(fontWeight)) != sizeof(fontWeight)) {
       rulesBySelector_.clear();
       return false;
     }
-    style.fontWeight = static_cast<CssFontWeight>(enumVal);
+    style.fontWeight = static_cast<CssFontWeight>(fontWeight);
 
     if (file.read(&enumVal, 1) != 1) {
       rulesBySelector_.clear();
