@@ -67,10 +67,14 @@ Static declaration comparison of `CrossPointSettings.h` found 135 baseline
 typed settings fields, with none removed; 35 additional fields exist in the
 current source. A direct-key reference comparison of `CrossPointSettings.cpp`
 found 49 baseline JSON key references and no missing references. Common
-explicit field defaults matched in the two headers. This is a useful source
-inventory check, not a complete feature parity result: enum IDs, generated or
-dynamic settings, routes/actions, conditional visibility, migration behavior,
-and runtime functionality still require per-item review and evidence in the
+explicit field defaults matched in the two headers. `SettingsList.h` contains
+68 baseline keyed descriptors; all remain present and 13 new keys were added.
+All 26 baseline `SettingAction` values remain present, with one new action.
+The current theme enum preserves IDs `0..5`; `FOLIO_NOOIR_LITE` retains the
+legacy Carousel value and alias, while the setting label reads “Folio Nooir
+Lite.” This is a static inventory check, not a complete feature parity result:
+generated/dynamic settings, routes, conditional visibility, migration behavior,
+and runtime functionality still need per-item review and evidence in the
 release matrix below.
 
 ## Compatibility and regression gate
