@@ -451,11 +451,11 @@ void ChapterHtmlSlimParser::pushDecorationStyleEntry(const CssTextDecoration def
   entry.textDecoration = cssStyle.hasTextDecoration() ? cssStyle.textDecoration : defaultDecoration;
   if (cssStyle.hasFontWeight()) {
     entry.hasBold = true;
-    entry.bold = cssStyle.fontWeight == CssFontWeight::Bold;
+    entry.bold = isCssBoldWeight(cssStyle.fontWeight);
   }
   if (cssStyle.hasFontStyle()) {
     entry.hasItalic = true;
-    entry.italic = cssStyle.fontStyle == CssFontStyle::Italic;
+    entry.italic = cssStyle.fontStyle != CssFontStyle::Normal;
   }
   if (cssStyle.hasFontVariant()) {
     entry.hasSmallCaps = true;
@@ -469,8 +469,8 @@ void ChapterHtmlSlimParser::pushDecorationStyleEntry(const CssTextDecoration def
 // Update effective bold/italic/decorations based on block style and inline style stack
 void ChapterHtmlSlimParser::updateEffectiveInlineStyle() {
   // Start with block-level styles
-  effectiveBold = currentCssStyle.hasFontWeight() && currentCssStyle.fontWeight == CssFontWeight::Bold;
-  effectiveItalic = currentCssStyle.hasFontStyle() && currentCssStyle.fontStyle == CssFontStyle::Italic;
+  effectiveBold = currentCssStyle.hasFontWeight() && isCssBoldWeight(currentCssStyle.fontWeight);
+  effectiveItalic = currentCssStyle.hasFontStyle() && currentCssStyle.fontStyle != CssFontStyle::Normal;
   effectiveSmallCaps = currentCssStyle.hasFontVariant() &&
                        currentCssStyle.fontVariant == CssFontVariant::SmallCaps;
   effectiveTextDecoration =
@@ -930,11 +930,11 @@ void XMLCALL ChapterHtmlSlimParser::startElement(void* userData, const XML_Char*
     cellStyle.depth = self->depth;
     if (strcmp(name, "th") == 0 || cssStyle.hasFontWeight()) {
       cellStyle.hasBold = true;
-      cellStyle.bold = strcmp(name, "th") == 0 || cssStyle.fontWeight == CssFontWeight::Bold;
+      cellStyle.bold = strcmp(name, "th") == 0 || isCssBoldWeight(cssStyle.fontWeight);
     }
     if (cssStyle.hasFontStyle()) {
       cellStyle.hasItalic = true;
-      cellStyle.italic = cssStyle.fontStyle == CssFontStyle::Italic;
+      cellStyle.italic = cssStyle.fontStyle != CssFontStyle::Normal;
     }
     if (cssStyle.hasFontVariant()) {
       cellStyle.hasSmallCaps = true;
@@ -1548,7 +1548,7 @@ void XMLCALL ChapterHtmlSlimParser::startElement(void* userData, const XML_Char*
     entry.bold = true;
     if (cssStyle.hasFontStyle()) {
       entry.hasItalic = true;
-      entry.italic = cssStyle.fontStyle == CssFontStyle::Italic;
+      entry.italic = cssStyle.fontStyle != CssFontStyle::Normal;
     }
     if (cssStyle.hasFontVariant()) {
       entry.hasSmallCaps = true;
@@ -1572,7 +1572,7 @@ void XMLCALL ChapterHtmlSlimParser::startElement(void* userData, const XML_Char*
     entry.italic = true;
     if (cssStyle.hasFontWeight()) {
       entry.hasBold = true;
-      entry.bold = cssStyle.fontWeight == CssFontWeight::Bold;
+      entry.bold = isCssBoldWeight(cssStyle.fontWeight);
     }
     if (cssStyle.hasFontVariant()) {
       entry.hasSmallCaps = true;
@@ -1627,11 +1627,11 @@ void XMLCALL ChapterHtmlSlimParser::startElement(void* userData, const XML_Char*
       entry.depth = self->depth;  // Track depth for matching pop
       if (cssStyle.hasFontWeight()) {
         entry.hasBold = true;
-        entry.bold = cssStyle.fontWeight == CssFontWeight::Bold;
+        entry.bold = isCssBoldWeight(cssStyle.fontWeight);
       }
       if (cssStyle.hasFontStyle()) {
         entry.hasItalic = true;
-        entry.italic = cssStyle.fontStyle == CssFontStyle::Italic;
+        entry.italic = cssStyle.fontStyle != CssFontStyle::Normal;
       }
       if (cssStyle.hasFontVariant()) {
         entry.hasSmallCaps = true;

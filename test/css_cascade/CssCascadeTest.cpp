@@ -39,6 +39,19 @@ TEST(CssCascadeTest, ElementClassRulesUseSourceOrderWithinTheirCategory) {
   EXPECT_EQ(parser->resolveStyle("p", "b a").fontWeight, CssFontWeight::Bold);
 }
 
+TEST(CssCascadeTest, RetainsNumericWeightAndObliqueForPublisherFaceSelection) {
+  const auto parser = parserFor(
+      ".light { font-weight: 300; } .medium { font-weight: 500; } .heavy { font-weight: 900; } "
+      ".slanted { font-style: oblique; }");
+
+  EXPECT_EQ(parser->resolveStyle("p", "light").fontWeight, CssFontWeight::Weight300);
+  EXPECT_EQ(parser->resolveStyle("p", "medium").fontWeight, CssFontWeight::Weight500);
+  EXPECT_EQ(parser->resolveStyle("p", "heavy").fontWeight, CssFontWeight::Weight900);
+  EXPECT_EQ(parser->resolveStyle("p", "slanted").fontStyle, CssFontStyle::Oblique);
+  EXPECT_FALSE(isCssBoldWeight(CssFontWeight::Weight500));
+  EXPECT_TRUE(isCssBoldWeight(CssFontWeight::Weight900));
+}
+
 TEST(CssCascadeTest, ExistingSpecificityCategoriesRemainStrongerThanSourceOrder) {
   const auto parser = parserFor(
       "#entry { text-align: right; } p { text-align: left; } .entry { text-align: center; } "
@@ -352,7 +365,21 @@ TEST(CssCascadeTest, CacheVersionBumpRejectsVersionTwelve) {
   EXPECT_FALSE(Storage.exists("css_cascade_test/css_rules.cache"));
 }
 
-TEST(CssCascadeTest, VersionFourteenCacheRoundTripPreservesCompoundCascadeAndImportance) {
+TEST(CssCascadeTest, VersionFifteenCacheRoundTripPreservesNumericFontRequests) {
+  resetStorage();
+  const auto writer = parserFor(
+      ".book { font-weight: 650; font-style: oblique; } .bold { font-weight: 900; }");
+  ASSERT_TRUE(writer->saveToCache());
+
+  CssParser reader("css_cascade_test");
+  ASSERT_TRUE(reader.loadFromCache());
+  const auto book = reader.resolveStyle("p", "book");
+  EXPECT_EQ(book.fontWeight, static_cast<CssFontWeight>(650));
+  EXPECT_EQ(book.fontStyle, CssFontStyle::Oblique);
+  EXPECT_EQ(reader.resolveStyle("p", "bold").fontWeight, CssFontWeight::Weight900);
+}
+
+TEST(CssCascadeTest, VersionFifteenCacheRoundTripPreservesCompoundCascadeAndImportance) {
   resetStorage();
   const std::string css = ".a { font-weight: bold !important; text-align: left; } "
                           ".b { text-align: center !important; } .a.b { text-align: right !important; }";
@@ -367,7 +394,7 @@ TEST(CssCascadeTest, VersionFourteenCacheRoundTripPreservesCompoundCascadeAndImp
   EXPECT_TRUE(reader.resolveStyle("div", "a").isImportant(CssPropertyIndex::FontWeight));
 }
 
-TEST(CssCascadeTest, VersionFourteenCacheRoundTripPreservesBoundedRulesAndSmallCaps) {
+TEST(CssCascadeTest, VersionFifteenCacheRoundTripPreservesBoundedRulesAndSmallCaps) {
   resetStorage();
   const auto writer = parserFor("hgroup > h2 + p { font-variant: small-caps; }");
   ASSERT_TRUE(writer->saveToCache());
@@ -382,7 +409,7 @@ TEST(CssCascadeTest, VersionFourteenCacheRoundTripPreservesBoundedRulesAndSmallC
   EXPECT_TRUE(style.hasFontVariant());
 }
 
-TEST(CssCascadeTest, CacheVersionIsFourteen) { EXPECT_EQ(CssParser::CSS_CACHE_VERSION, 14); }
+TEST(CssCascadeTest, CacheVersionIsFifteen) { EXPECT_EQ(CssParser::CSS_CACHE_VERSION, 15); }
 
 TEST(CssCascadeTest, CacheCreationPublishesOnlyCompletedFinalFile) {
   resetStorage();

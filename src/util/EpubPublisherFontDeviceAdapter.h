@@ -31,6 +31,18 @@ struct DeviceAdapterCallbacks {
     onFamilySelected(context, publication, catalog, familyId);
     return true;
   }
+
+  // Resolve a computed CSS request on demand. The returned face ID is a
+  // runtime key only: adapters may stream that face through the bounded
+  // resource provider, but must persist only familyId in the per-book reader
+  // settings. Passing the requested weight/style through keeps one family
+  // preference compatible with every weight and italic/oblique run in a book.
+  FaceId selectFace(const Catalog& catalog, const FamilyId familyId, const uint16_t requestedWeight,
+                    const uint8_t requestedStyle) const {
+    if (!available() || familyId == 0 || !catalog.find(familyId)) return 0;
+    const Face* face = catalog.selectFace(familyId, requestedWeight, requestedStyle);
+    return face ? face->id : 0;
+  }
 };
 
 }  // namespace epub_publisher_font_catalog

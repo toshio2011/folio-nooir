@@ -58,16 +58,28 @@ struct CssLength {
   }
 };
 
-// Font style options matching CSS font-style property
-enum class CssFontStyle : uint8_t { Normal = 0, Italic = 1 };
+// Font style options matching the face-selection portion of CSS font-style.
+// The renderer continues to draw italic and oblique with its italic role, but
+// native publisher-font adapters need to distinguish the requested face.
+enum class CssFontStyle : uint8_t { Normal = 0, Italic = 1, Oblique = 2 };
 
 // Publisher small caps are synthesized at render time from the active reader
 // font.  Keeping this as one compact CSS value avoids retaining transformed
 // strings or a second font family.
 enum class CssFontVariant : uint8_t { Normal = 0, SmallCaps = 1 };
 
-// Font weight options - CSS supports 100-900, we simplify to normal/bold
-enum class CssFontWeight : uint8_t { Normal = 0, Bold = 1 };
+// Preserve CSS's requested numeric weight for publisher-face selection. The
+// current bitmap renderer still maps 700+ to its bold role through
+// isCssBoldWeight(), retaining existing page appearance until a device adapter
+// supplies a native face.
+enum class CssFontWeight : uint16_t {
+  Weight100 = 100, Weight200 = 200, Weight300 = 300, Normal = 400, Weight500 = 500,
+  Weight600 = 600, Bold = 700, Weight800 = 800, Weight900 = 900
+};
+
+constexpr bool isCssBoldWeight(const CssFontWeight weight) {
+  return static_cast<uint16_t>(weight) >= static_cast<uint16_t>(CssFontWeight::Bold);
+}
 
 // Text decoration options. Values are bit flags so CSS can combine multiple line decorations.
 enum class CssTextDecoration : uint8_t { None = 0, Underline = 1, LineThrough = 2 };
