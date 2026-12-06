@@ -5,6 +5,7 @@
 #include "activities/Activity.h"
 #include "activities/ActivityResult.h"
 #include "activities/home/FileBrowserActivity.h"
+#include "util/EpubPublisherFontDeviceAdapter.h"
 
 class Epub;
 class Xtc;
@@ -14,6 +15,7 @@ class Cbz;
 class ReaderActivity final : public Activity {
   std::string initialBookPath;
   std::optional<ProgressChangeResult> initialBookmark;
+  epub_publisher_font_catalog::DeviceAdapterCallbacks publisherFontDeviceAdapter{};
   std::string currentBookPath;  // Track current book path for navigation
   // Non-static (unlike the other loaders): draws the first-open indexing popup, which needs the renderer.
   std::unique_ptr<Epub> loadEpub(const std::string& path);
@@ -35,13 +37,19 @@ class ReaderActivity final : public Activity {
   void onGoBack();
 
  public:
-  explicit ReaderActivity(GfxRenderer& renderer, MappedInputManager& mappedInput, std::string initialBookPath)
-      : Activity("Reader", renderer, mappedInput), initialBookPath(std::move(initialBookPath)) {}
-  ReaderActivity(GfxRenderer& renderer, MappedInputManager& mappedInput, std::string initialBookPath,
-                 ProgressChangeResult initialBookmark)
+  explicit ReaderActivity(
+      GfxRenderer& renderer, MappedInputManager& mappedInput, std::string initialBookPath,
+      epub_publisher_font_catalog::DeviceAdapterCallbacks publisherFontDeviceAdapter = {})
       : Activity("Reader", renderer, mappedInput),
         initialBookPath(std::move(initialBookPath)),
-        initialBookmark(std::move(initialBookmark)) {}
+        publisherFontDeviceAdapter(publisherFontDeviceAdapter) {}
+  ReaderActivity(GfxRenderer& renderer, MappedInputManager& mappedInput, std::string initialBookPath,
+                 ProgressChangeResult initialBookmark,
+                 epub_publisher_font_catalog::DeviceAdapterCallbacks publisherFontDeviceAdapter = {})
+      : Activity("Reader", renderer, mappedInput),
+        initialBookPath(std::move(initialBookPath)),
+        initialBookmark(std::move(initialBookmark)),
+        publisherFontDeviceAdapter(publisherFontDeviceAdapter) {}
   void onEnter() override;
   bool isReaderActivity() const override { return true; }
   // ReaderActivity performs synchronous format/container loading before it
