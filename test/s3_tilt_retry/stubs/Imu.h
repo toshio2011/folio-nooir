@@ -12,11 +12,25 @@ struct S3TiltRetryState {
 S3TiltRetryState& s3TiltRetryState();
 class Imu {
  public:
-  struct Sample { float ax=0, ay=0, az=0, gx=0, gy=0, gz=0; };
+  struct Sample {
+    float ax = 0, ay = 0, az = 0, gx = 0, gy = 0, gz = 0;
+  };
   bool begin() const { return s3TiltRetryState().present; }
-  bool sleep() const { auto& s=s3TiltRetryState(); ++s.sleeps; return s.present && s.sleepSucceeds; }
-  bool wake() const { auto& s=s3TiltRetryState(); ++s.wakes; return s.present && s.wakeSucceeds; }
-  bool read(Sample&) const { auto& s=s3TiltRetryState(); ++s.reads; return s.present && s.readSucceeds; }
+  bool sleep() const {
+    auto& s = s3TiltRetryState();
+    ++s.sleeps;
+    return s.present && s.sleepSucceeds;
+  }
+  bool wake() const {
+    auto& s = s3TiltRetryState();
+    ++s.wakes;
+    return s.present && s.wakeSucceeds;
+  }
+  bool read(Sample&) const {
+    auto& s = s3TiltRetryState();
+    ++s.reads;
+    return s.present && s.readSucceeds;
+  }
 };
-}
-using Imu=freeink::Imu;
+}  // namespace freeink
+using Imu = freeink::Imu;
