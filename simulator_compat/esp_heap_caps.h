@@ -1,8 +1,8 @@
 #pragma once
 
 // Host-side approximation of the ESP heap capability API used by diagnostic
-// logging and allocation guards. This header is found only by simulator_x4/x3
-// through their simulator_compat include path; firmware builds use ESP-IDF.
+// logging and allocation guards. This header is found only by native simulator
+// profiles through their simulator_compat include path; firmware uses ESP-IDF.
 #include <Arduino.h>
 #include <esp_err.h>
 
@@ -11,8 +11,14 @@
 
 #ifndef MALLOC_CAP_DEFAULT
 #define MALLOC_CAP_DEFAULT 0u
+#endif
+#ifndef MALLOC_CAP_8BIT
 #define MALLOC_CAP_8BIT (1u << 0)
+#endif
+#ifndef MALLOC_CAP_INTERNAL
 #define MALLOC_CAP_INTERNAL (1u << 1)
+#endif
+#ifndef MALLOC_CAP_DMA
 #define MALLOC_CAP_DMA (1u << 2)
 #endif
 
