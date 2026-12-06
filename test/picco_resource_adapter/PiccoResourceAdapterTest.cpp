@@ -59,7 +59,18 @@ int main(int argc, char** argv) {
   const std::string mode(argv[1]);
   const char* root = std::getenv("CROSSINK_TEST_SD");
   assert(root);
-  if (mode == "install" || mode == "update-fail") {
+  if (mode == "validate-corrupt") {
+    const std::string dir = std::string(root) + HyphenationPackStore::DIRECTORY;
+    std::filesystem::create_directories(dir);
+    auto bytes = czechPack();
+    bytes.back() ^= 1;  // break the source CRC without changing its shape
+    std::ofstream(std::string(root) + HyphenationPackStore::DIRECTORY + "/hyph-cs.cphyph", std::ios::binary)
+        .write(reinterpret_cast<const char*>(bytes.data()), bytes.size());
+    assert(HyphenationPackStore::validateSource("/.crossink/hyphenation/hyph-cs.cphyph", "cs") ==
+           hyphenation_pack::Result::Invalid);
+    assert(HalFile::liveFiles == 0);
+    assert(!std::filesystem::exists(std::string(root) + "/.crosspoint/asset-cache.bin"));
+  } else if (mode == "install" || mode == "update-fail") {
     const std::string dir = std::string(root) + HyphenationPackStore::DIRECTORY;
     std::filesystem::create_directories(dir);
     const auto bytes = czechPack(mode == "install" ? 'a' : 'b');
