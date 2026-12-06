@@ -7,7 +7,8 @@ import subprocess
 import sys
 from collections import defaultdict
 
-image, tsv_path, profile = sys.argv[1:]
+image, tsv_path, profile = sys.argv[1:4]
+expected_dark = sys.argv[4] == "1" if len(sys.argv) > 4 else None
 
 
 def fail(message):
@@ -35,6 +36,11 @@ sample = [
 ]
 dark_paper = sum(value < 128 for value in sample) > len(sample) // 2
 ink_is_light = dark_paper
+if expected_dark is not None and dark_paper != expected_dark:
+    fail(
+        "Reader action-menu paper polarity does not match the requested mode: "
+        f"expected {'dark' if expected_dark else 'light'} paper"
+    )
 
 
 def longest_panel_rule(y):

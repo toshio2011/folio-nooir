@@ -210,7 +210,8 @@ done
 tesseract "$OUTPUT_DIR/reader-action-menu-upright.png" "$OUTPUT_DIR/reader-action-menu-geometry" --psm 6 tsv 2>/dev/null
 "${PYTHON:-python}" "$ROOT/scripts/cloud/check_reader_action_menu_geometry.py" \
   "$OUTPUT_DIR/reader-action-menu-upright.png" \
-  "$OUTPUT_DIR/reader-action-menu-geometry.tsv" "$PROFILE" > "$OUTPUT_DIR/action-menu-geometry-check.txt"
+  "$OUTPUT_DIR/reader-action-menu-geometry.tsv" "$PROFILE" "$READER_DARK" \
+  > "$OUTPUT_DIR/action-menu-geometry-check.txt"
 
 cat > "$OUTPUT_DIR/report.txt" <<EOF
 profile=$PROFILE

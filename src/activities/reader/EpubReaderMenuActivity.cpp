@@ -270,6 +270,11 @@ void EpubReaderMenuActivity::loop() {
 
 void EpubReaderMenuActivity::render(RenderLock&&) {
   renderer.setUiScaleTextEnabled(true);
+  // The action menu is a child activity over a preserved Reader framebuffer.
+  // Keep it on the per-book Reader palette even if the activity stack has not
+  // yet propagated the Reader context to this child render.
+  const bool darkReader = SETTINGS.readerDarkMode != 0 && renderer.getRenderMode() == GfxRenderer::BW;
+  renderer.setDarkMode(darkReader);
   if (optionPopup.processRender(renderer, mappedInput)) return;
 
   auto metrics = UITheme::getInstance().getMetrics();
