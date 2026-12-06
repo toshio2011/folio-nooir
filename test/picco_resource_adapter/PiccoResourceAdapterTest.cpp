@@ -76,6 +76,12 @@ int main(int argc, char** argv) {
       assert(result != hyphenation_pack::Result::Ok);
     assert(HalFile::liveFiles == 0);
     assert(std::filesystem::exists(std::string(root) + "/.crosspoint/asset-cache.bin"));
+    if (mode == "install") {
+      HyphenationPackStore::LocalPack packs[4]{};
+      assert(HyphenationPackStore::listLocalPacks(packs, 4) == 1);
+      assert(!packs[0].installed && packs[0].hasSource && !std::strcmp(packs[0].code, "cs"));
+      assert(HalFile::liveFiles == 0);
+    }
   } else if (mode == "boot") {
     assert(HyphenationPackStore::begin());
     assert(HyphenationPackStore::isInstalled("cs"));
