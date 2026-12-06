@@ -10,6 +10,7 @@ unsigned Imu::sleepCalls = 0;
 unsigned Imu::wakeCalls = 0;
 bool Imu::available = true;
 bool Imu::gyroscope = true;
+bool Imu::sleepSucceeds = true;
 bool Imu::asleep = true;
 Imu::Sample Imu::sample{};
 
@@ -25,6 +26,10 @@ bool Imu::read(Sample& out) {
 }
 bool Imu::sleep() {
   ++sleepCalls;
+  if (!sleepSucceeds) {
+    asleep = false;
+    return false;
+  }
   asleep = true;
   return true;
 }
@@ -35,13 +40,14 @@ bool Imu::wake() {
 }
 void Imu::reset() {
   beginCalls = readCalls = sleepCalls = wakeCalls = 0;
-  available = gyroscope = true;
+  available = gyroscope = sleepSucceeds = true;
   asleep = true;
   sample = {};
   g_tiltSensorTestMillis = 0;
 }
 void Imu::setAvailable(const bool value) { available = value; }
 void Imu::setGyroscope(const bool value) { gyroscope = value; }
+void Imu::setSleepSucceeds(const bool value) { sleepSucceeds = value; }
 void Imu::setSample(const float gx, const float gy, const float gz) { sample = {0, 0, 0, gx, gy, gz}; }
 
 namespace {
@@ -95,6 +101,23 @@ TEST(HalTiltSensor, RequiresGyroscopeAndLeavesAccelerometerOnlyPartAsleep) {
   EXPECT_EQ(Imu::sleepCalls, 1u);
   sensor.update(kEnabled, CrossPointOrientation::PORTRAIT, true);
   EXPECT_EQ(Imu::wakeCalls, 0u);
+}
+
+TEST(HalTiltSensor, RetriesStartupStandbyFailureWhileTiltIsDisabled) {
+  Imu::reset();
+  Imu::setSleepSucceeds(false);
+  HalTiltSensor sensor;
+  sensor.begin();
+  ASSERT_TRUE(sensor.isAvailable());
+  EXPECT_FALSE(Imu::asleep);
+  ASSERT_EQ(Imu::sleepCalls, 1u);
+
+  Imu::setSleepSucceeds(true);
+  sensor.update(CrossPointTiltPageTurn::TILT_OFF, CrossPointOrientation::PORTRAIT, false);
+  EXPECT_TRUE(Imu::asleep);
+  EXPECT_EQ(Imu::sleepCalls, 2u);
+  EXPECT_EQ(Imu::wakeCalls, 0u);
+  EXPECT_EQ(Imu::readCalls, 0u);
 }
 
 TEST(HalTiltSensor, MapsDirectionThroughAllFourOrientations) {

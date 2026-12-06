@@ -20,6 +20,7 @@ class Imu {
   static void reset();
   static void setAvailable(bool value);
   static void setGyroscope(bool value);
+  static void setSleepSucceeds(bool value);
   static void setSample(float gx, float gy, float gz);
   static unsigned beginCalls;
   static unsigned readCalls;
@@ -27,6 +28,7 @@ class Imu {
   static unsigned wakeCalls;
   static bool available;
   static bool gyroscope;
+  static bool sleepSucceeds;
   static bool asleep;
   static Sample sample;
 };

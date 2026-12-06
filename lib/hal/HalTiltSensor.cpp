@@ -29,7 +29,11 @@ void HalTiltSensor::begin() {
   _initMs = millis();
   _lastPollMs = millis();
   // Keep a supported gyro in standby until tilt is enabled inside a Reader.
-  if (!_sdkImu.sleep()) LOG_ERR("GYR", "IMU standby failed");
+  if (!_sdkImu.sleep()) {
+    // The IMU may still be sampling; let update() retry standby while disabled.
+    _isAwake = true;
+    LOG_ERR("GYR", "IMU standby failed");
+  }
   LOG_INF("GYR", "SDK IMU initialized");
 }
 
