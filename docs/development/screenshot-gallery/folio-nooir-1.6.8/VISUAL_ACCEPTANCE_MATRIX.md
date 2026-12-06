@@ -43,6 +43,24 @@ Status terms: **Reference reviewed** means the existing screenshot was inspected
 | Status bars, orientation and navigation | Independent top/bottom controls, readable orientation-aware hints, no clipping | Run `47591154869`: X3/X4 `reader_EPUB_{top,bottom}_status_{on,off}.png`, tilt captures; run `47707264700` landscape overlay screenshots | Only representative toggles/tilt; all orientations, themes and touch/button hints are not shown | Reference reviewed; remaining matrix pending |
 | Journal, statistics, calendar, annotations, Sync/Nearby, Plugin Hub, OTA/resources | Clear shared UI and recoverable workflows | No screenshots in run `47591154869` | Screen families are absent from the available capture | Pending implementation/profile evidence |
 
+### Theme, layout, and input coverage
+
+This supplemental matrix keeps every theme and input profile visible as its own visual acceptance item. A screenshot from another theme or a CI pass does not satisfy the row.
+
+| Theme / profile | Expected appearance | Available screenshot evidence | Observed issues / gap | Status |
+| --- | --- | --- | --- | --- |
+| Classic | Keep the inherited Classic identity while shared menus and dark palette remain readable | No Classic-tagged screenshot in run `47591154869` | No theme-specific comparison | Blocked: capture absent |
+| Lyra | Keep Lyra typography and selection treatment with shared overlay geometry | No Lyra-tagged screenshot in run `47591154869` | No theme-specific comparison | Blocked: capture absent |
+| Lyra Extended | Retain the extended Lyra identity and verify nested popups in both modes | No Lyra Extended screenshot in run `47591154869` | No theme-specific comparison | Blocked: capture absent |
+| RoundedRaff | Preserve rounded rows and verify explicit dark fill polarity | No RoundedRaff screenshot in run `47591154869` | No theme-specific comparison | Blocked: capture absent |
+| Folio Nooir Main | Preserve the Nooir home/shelf design, status bar, Reader menus, and dark styling | X3/X4 in run `47591154869`, source `91b5adb1`; Pro/Picco touch captures from the same run | Dark shelf details and button strip fail; current correction needs fresh exact-source capture | Regression / recheck pending |
+| Folio Nooir Lite | Preserve Lite layout and fast path while exposing applicable shared options | No Lite screenshot in run `47591154869` | Layout and appearance controls not visually verified | Blocked: capture absent |
+| Main shelf layouts | Show All Spines, Spines and Covers, Covers Only in each supported row layout | Run `47591154869` has Main Bookish 1/5/10/20 images only | No appearance-mode/layout cross-product and no representative real cover artwork | Blocked: coverage incomplete |
+| Lite shelf layouts | Keep supported Lite arrangements and original spine behavior | No Lite captures | All shelf layout/finish combinations remain unreviewed | Blocked: capture absent |
+| Button-only input (X3 / Original X4) | Readable physical-button hints; page remains visible above partial menu and quick drawer in portrait/landscape | Run `47713195308` will exercise X3 and X4 orientation cases; prior runs `47707264700` and `47710693428` are historical refs | Fresh artifact not yet available for image review | Pending exact-source screenshots |
+| Touch input (X4 Pro / Picco) | Adequate targets; page-preserving categorized sheet; touch scroll/close; compatible dark contrast | Run `47591154869`: Pro/Picco `touch-tour/reader-menu*.png`; no latest exact-source artifact yet | Prior screenshots show the Reader Options sheet but full action menu and theme-specific dark states need exact-source review | Pending exact-source screenshots |
+| Menus and dialogs | Action menu, quick drawer, detailed settings, option popup, confirmation/dialog states remain distinct and theme-aware | Reader action/drawer historical captures; no complete popup/dialog capture set | Base/Lyra/RoundedRaff dark popup code has no direct screenshot evidence | Blocked: capture absent |
+
 ## Exact-source correction gate
 
 The PR #13 correction must be captured from its own commit on X3, Original X4, X4 Pro, and Picco. Both the action menu and quick settings drawer screenshots must detect a bounded panel boundary below visible synthetic EPUB content. Drawer assertions also check category/header and settings-row geometry, selection contrast and footer hints; action-menu assertions check visible action labels, non-overlapping rows, and expected light/dark paper polarity. Reports include profile, orientation, UI scale and Reader dark-mode state. The four-profile artifact must be downloaded and visually inspected before either overlay is accepted. Physical-device acceptance is separate.

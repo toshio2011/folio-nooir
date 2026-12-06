@@ -5,8 +5,8 @@
 #include <tuple>
 #include <utility>
 
-#include "activities/reader/ReaderSettingsDrawerModel.h"
 #include "activities/reader/ReaderOverlayGeometry.h"
+#include "activities/reader/ReaderSettingsDrawerModel.h"
 
 TEST(ReaderSettingsDrawerModel, KeepsSelectionWithinTheRows) {
   using reader_settings_drawer::clampSelection;
@@ -58,8 +58,7 @@ TEST(ReaderSettingsDrawerLayout, FitsScaledFontsInPortraitAndLandscape) {
   using reader_settings_drawer::geometryFor;
   for (const auto [width, height] : {std::pair{480, 800}, std::pair{800, 480}}) {
     for (const int uiLineHeight : {8, 10, 14}) {  // UI scale roles: 80%, 100%, and 120%.
-      const auto geometry = geometryFor(height, uiLineHeight, 8, false,
-                                        reader_settings_drawer::ROW_COUNT, width);
+      const auto geometry = geometryFor(height, uiLineHeight, 8, false, reader_settings_drawer::ROW_COUNT, width);
       const int targetPercent = height > width ? 50 : 65;
       EXPECT_GE(geometry.rowHeight, uiLineHeight + 7);
       EXPECT_GE(geometry.headerHeight, uiLineHeight + 7);
@@ -76,12 +75,12 @@ TEST(ReaderSettingsDrawerLayout, FitsScaledFontsInPortraitAndLandscape) {
 
 TEST(ReaderSettingsDrawerLayout, LeavesTheReadingPageVisibleAboveEveryProfileDrawer) {
   using reader_settings_drawer::geometryFor;
-  for (const auto [width, height] : {std::pair{480, 800}, std::pair{800, 480},
-                                     std::pair{528, 792}, std::pair{792, 528}}) {
+  for (const auto [width, height] :
+       {std::pair{480, 800}, std::pair{800, 480}, std::pair{528, 792}, std::pair{792, 528}}) {
     for (const bool touch : {false, true}) {
       for (const int lineHeight : {8, 10, 14}) {
-        const auto geometry = geometryFor(height, lineHeight, lineHeight, touch,
-                                          touch ? 7 : reader_settings_drawer::ROW_COUNT, width);
+        const auto geometry =
+            geometryFor(height, lineHeight, lineHeight, touch, touch ? 7 : reader_settings_drawer::ROW_COUNT, width);
         const int targetPercent = height > width ? 50 : 65;
         EXPECT_GT(geometry.top, 0);
         EXPECT_LE(geometry.panelHeight * 100, height * targetPercent);
@@ -109,8 +108,8 @@ TEST(ReaderSettingsDrawerLayout, LeavesHeaderAndNavigationHintOutsideTouchRows) 
 TEST(ReaderSettingsDrawerLayout, TouchSheetFitsPortraitAndLandscapeAtUiScaleExtremes) {
   for (const int height : {800, 480}) {
     for (const int lineHeight : {8, 10, 14}) {
-      const auto geometry = reader_settings_drawer::geometryFor(height, lineHeight, lineHeight, true, 7,
-                                                                height == 800 ? 480 : 800);
+      const auto geometry =
+          reader_settings_drawer::geometryFor(height, lineHeight, lineHeight, true, 7, height == 800 ? 480 : 800);
       EXPECT_GE(geometry.visibleRows, 1);
       EXPECT_LE(geometry.visibleRows, 4);
       EXPECT_GE(geometry.top, 0);
@@ -124,8 +123,7 @@ TEST(ReaderSettingsDrawerLayout, TouchSheetFitsPortraitAndLandscapeAtUiScaleExtr
 
 TEST(ReaderActionMenuOverlay, KeepsTheReaderPageVisibleAcrossDeviceOrientations) {
   for (const auto& [screenY, screenHeight, landscape] :
-       {std::tuple{0, 800, false}, std::tuple{0, 480, true}, std::tuple{14, 792, false},
-        std::tuple{14, 528, true}}) {
+       {std::tuple{0, 800, false}, std::tuple{0, 480, true}, std::tuple{14, 792, false}, std::tuple{14, 528, true}}) {
     const auto geometry = reader_overlay::geometryFor(screenY, screenHeight, 16, 48, 38, 10, 40, landscape);
     EXPECT_GT(geometry.top, screenY);
     EXPECT_LE(geometry.top + geometry.height, screenY + screenHeight);

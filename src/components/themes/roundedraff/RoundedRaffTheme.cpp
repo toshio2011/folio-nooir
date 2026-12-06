@@ -325,8 +325,8 @@ void RoundedRaffTheme::drawList(const GfxRenderer& renderer, Rect rect, int item
   for (int i = pageStartIndex; i < itemCount && i < pageStartIndex + pageItems; i++) {
     const int rowY = rect.y + (i % pageItems) * rowStep;
     const bool isSelected = i == selectedIndex;
-    const Color rowColor = darkBw ? (isSelected ? Color::White : Color::Black)
-                                  : (isSelected ? Color::Black : Color::White);
+    const Color rowColor =
+        darkBw ? (isSelected ? Color::White : Color::Black) : (isSelected ? Color::Black : Color::White);
     renderer.fillRoundedRect(rowX, rowY, rowWidth, rowHeight, kRowRadius, rowColor);
 
     constexpr int kMinTitleWidth = 40;
