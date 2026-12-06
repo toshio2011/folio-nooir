@@ -8,8 +8,8 @@
 
 #include <algorithm>
 #include <cassert>
-#include <cstdlib>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -38,7 +38,10 @@ std::vector<uint8_t> czechPack(uint8_t edge = 'a') {
   std::fill_n(bytes.begin(), PACK_HEADER_SIZE, 0);
   std::memcpy(bytes.data(), "CPHY\1cs", 7);
   bytes[7] = bytes[8] = 2;
-  bytes[24] = 0; bytes[25] = 1; bytes[26] = edge; bytes[27] = 255;
+  bytes[24] = 0;
+  bytes[25] = 1;
+  bytes[26] = edge;
+  bytes[27] = 255;
   put32(bytes.data() + 12, 1);
   put32(bytes.data() + 16, 4);
   put32(bytes.data() + 20, crc32(bytes.data() + PACK_HEADER_SIZE, 4));
@@ -46,9 +49,7 @@ std::vector<uint8_t> czechPack(uint8_t edge = 'a') {
 }
 }  // namespace
 
-const LanguageEntry* findLanguageEntry(const char* code) {
-  return code && !std::strcmp(code, "cs") ? &czech : nullptr;
-}
+const LanguageEntry* findLanguageEntry(const char* code) { return code && !std::strcmp(code, "cs") ? &czech : nullptr; }
 void setExternalHyphenationLookup(ExternalHyphenationLookup) {}
 namespace language_cache {
 size_t slotOffset(size_t size, int slot) { return size - 2 * SLOT_SIZE + static_cast<size_t>(slot) * SLOT_SIZE; }
