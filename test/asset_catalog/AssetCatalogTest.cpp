@@ -87,7 +87,7 @@ TEST(ResourcePackageBridge, ProducesBoundedPlanOnlyForExactCompatiblePackages) {
   const Target x3{"x3", "1.6.8-dev"};
   Plan plan{};
   ASSERT_EQ(makePlan(entry, x3, plan), Result::OK);
-  EXPECT_EQ(plan.kind, Kind::Hyphenation);
+  EXPECT_EQ(plan.kind, ResourcePackageBridge::Kind::Hyphenation);
   EXPECT_STREQ(plan.id, "fi");
   EXPECT_STREQ(plan.version, "1.0.0");
   EXPECT_STREQ(plan.assetPath, "hyphenation/fi/1.0.0/fi.cphyph");
@@ -102,7 +102,7 @@ TEST(ResourcePackageBridge, ProducesBoundedPlanOnlyForExactCompatiblePackages) {
   entry.compatibleDeviceCount = 1;
   entry.bytes = 65000;
   ASSERT_EQ(makePlan(entry, Target{"x4", "1.6.8-dev"}, plan), Result::OK);
-  EXPECT_EQ(plan.kind, Kind::Language);
+  EXPECT_EQ(plan.kind, ResourcePackageBridge::Kind::Language);
 }
 
 TEST(ResourcePackageBridge, RejectsUnsafeOrUnsupportedEntriesWithoutChangingOutput) {
