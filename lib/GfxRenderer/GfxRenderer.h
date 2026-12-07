@@ -407,8 +407,17 @@ class GfxRenderer {
   void drawIcon(const uint8_t bitmap[], int x, int y, int size) const;
   void drawBitmap(const Bitmap& bitmap, int x, int y, int maxWidth, int maxHeight, float cropX = 0,
                   float cropY = 0, bool allowUpscale = false) const;
+  // Cover artwork is authored with its own foreground/background polarity.
+  // These helpers preserve that source appearance while the surrounding UI
+  // remains in Dark Mode.
+  void drawBitmapPreservingPolarity(const Bitmap& bitmap, int x, int y, int maxWidth, int maxHeight,
+                                    float cropX = 0, float cropY = 0, bool allowUpscale = false) const;
   bool drawPerspectiveBitmap(const Bitmap& bitmap, int x, int y, int width, int leftHeight,
                              int rightHeight) const;
+  bool drawPerspectiveBitmapPreservingPolarity(const Bitmap& bitmap, int x, int y, int width,
+                                               int leftHeight, int rightHeight) const;
+  void drawTextPreservingPolarity(int fontId, int x, int y, const char* text, bool black = true,
+                                  EpdFontFamily::Style style = EpdFontFamily::REGULAR) const;
   void drawBitmap1Bit(const Bitmap& bitmap, int x, int y, int maxWidth, int maxHeight,
                       bool allowUpscale = false) const;
   void fillPolygon(const int* xPoints, const int* yPoints, int numPoints, bool state = true) const;

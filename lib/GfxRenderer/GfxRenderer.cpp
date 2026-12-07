@@ -2185,6 +2185,16 @@ void GfxRenderer::drawBitmap(const Bitmap& bitmap, const int x, const int y, con
 
 }
 
+void GfxRenderer::drawBitmapPreservingPolarity(const Bitmap& bitmap, const int x, const int y, const int maxWidth,
+                                               const int maxHeight, const float cropX, const float cropY,
+                                               const bool allowUpscale) const {
+  auto* renderer = const_cast<GfxRenderer*>(this);
+  const bool previousDarkMode = darkMode;
+  renderer->darkMode = false;
+  drawBitmap(bitmap, x, y, maxWidth, maxHeight, cropX, cropY, allowUpscale);
+  renderer->darkMode = previousDarkMode;
+}
+
 bool GfxRenderer::drawPerspectiveBitmap(const Bitmap& bitmap, const int x, const int y, const int width,
                                          const int leftHeight, const int rightHeight) const {
   if (fontCacheManager_ && fontCacheManager_->isScanning()) return false;
@@ -2314,6 +2324,26 @@ bool GfxRenderer::drawPerspectiveBitmap(const Bitmap& bitmap, const int x, const
   free(heightMap);
   free(topMap);
   return success;
+}
+
+bool GfxRenderer::drawPerspectiveBitmapPreservingPolarity(const Bitmap& bitmap, const int x, const int y,
+                                                           const int width, const int leftHeight,
+                                                           const int rightHeight) const {
+  auto* renderer = const_cast<GfxRenderer*>(this);
+  const bool previousDarkMode = darkMode;
+  renderer->darkMode = false;
+  const bool result = drawPerspectiveBitmap(bitmap, x, y, width, leftHeight, rightHeight);
+  renderer->darkMode = previousDarkMode;
+  return result;
+}
+
+void GfxRenderer::drawTextPreservingPolarity(const int fontId, const int x, const int y, const char* text,
+                                             const bool black, const EpdFontFamily::Style style) const {
+  auto* renderer = const_cast<GfxRenderer*>(this);
+  const bool previousDarkMode = darkMode;
+  renderer->darkMode = false;
+  drawText(fontId, x, y, text, black, style);
+  renderer->darkMode = previousDarkMode;
 }
 
 void GfxRenderer::drawBitmap1Bit(const Bitmap& bitmap, const int x, const int y, const int maxWidth,

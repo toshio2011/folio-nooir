@@ -119,8 +119,8 @@ struct RotatedInkBounds {
 
 void includeRotatedGlyphInk(RotatedInkBounds& bounds, int cursorX, int cursorY, int fontAscender,
                             int glyphLeft, int glyphTop, int glyphWidth, int glyphHeight);
-int centeredRotatedBaselineX(const Rect& face, const RotatedInkBounds& ink);
-int centeredRotatedBaselineY(const Rect& face, const RotatedInkBounds& ink);
+int centeredRotatedBaselineX(const Rect& face, const RotatedInkBounds& ink, int fallbackInkWidth = 0);
+int centeredRotatedBaselineY(const Rect& face, const RotatedInkBounds& ink, int fallbackTextAdvance = 0);
 
 // The Home focus frame is painted just outside a slot so erasing it cannot
 // remove the book's own edge. Keep its complete inclusive paint extent with
@@ -264,6 +264,7 @@ SpineStyle styleFor(const Book& book);
 SpineTone toneFor(const Book& book);
 SpineFinish spineFinishFor(const Book& book);
 uint8_t spineFinishShadeFor(const Book& book);
+uint8_t spineFinishBodyShadeFor(const Book& book);
 bool spineFinishHasIllustration(const Book& book);
 bool isBookish(const Book& book);
 PageEdgeGeometry pageEdgeGeometryFor(const Book& book, const Rect& spine);

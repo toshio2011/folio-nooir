@@ -21,9 +21,10 @@ inline uint16_t rotateMask(const uint16_t value, const uint8_t amount) {
 
 inline Pattern pattern(const uint8_t shade, const uint32_t identitySeed) {
   if (shade == 0) return {};
-  // Light is 4/16 black dots; medium is 6/16. Rotation and phase vary the
-  // texture between books without persistent per-book state.
-  const uint16_t base = shade == 1 ? 0x8421u : 0x0693u;
+  // Keep paper mostly clear on a 1-bit panel. One or two ink pixels per 4x4
+  // cell provide a light gray impression without turning every spine into a
+  // visibly stippled block. Rotation and phase remain identity-stable.
+  const uint16_t base = shade == 1 ? 0x0001u : 0x0021u;
   const uint8_t phase = static_cast<uint8_t>(identitySeed & 15u);
   return {rotateMask(base, phase), static_cast<uint8_t>((identitySeed >> 4) & 3u),
           static_cast<uint8_t>((identitySeed >> 7) & 3u)};

@@ -384,8 +384,8 @@ TEST(SpineShelfPlanner, SpineFinishAndShadeAreStablePerBookIdentity) {
     }
     return count;
   };
-  EXPECT_EQ(bitCount(light.mask), 4);
-  EXPECT_EQ(bitCount(medium.mask), 6);
+  EXPECT_EQ(bitCount(light.mask), 1);
+  EXPECT_EQ(bitCount(medium.mask), 2);
   bool sawLightBody = false;
   bool sawMediumBody = false;
   for (unsigned int index = 0; index < 64; ++index) {
@@ -397,6 +397,15 @@ TEST(SpineShelfPlanner, SpineFinishAndShadeAreStablePerBookIdentity) {
   }
   EXPECT_TRUE(sawLightBody);
   EXPECT_TRUE(sawMediumBody);
+  bool sawCleanBody = false;
+  for (unsigned int index = 0; index < 64; ++index) {
+    const std::string identity = "/books/body-shade-" + std::to_string(index) + ".epub";
+    book.key = identity.c_str();
+    const uint8_t shade = SpineShelfPlanner::spineFinishBodyShadeFor(book);
+    sawCleanBody = sawCleanBody || shade == 0;
+    EXPECT_EQ(shade, SpineShelfPlanner::spineFinishBodyShadeFor(book));
+  }
+  EXPECT_TRUE(sawCleanBody);
   for (const bool darkMode : {false, true}) {
     for (const bool outputBlack : {false, true}) {
       EXPECT_EQ(SpineFinishPalette::inputStateForOutput(outputBlack, darkMode) != darkMode, outputBlack);
@@ -530,6 +539,8 @@ TEST(SpineShelfPlanner, IllustratedPanelLeavesRoomForTheTitle) {
     if (!SpineShelfPlanner::spineFinishHasIllustration(book)) continue;
     const auto geometry = SpineShelfPlanner::bookishSpineGeometryFor(book, spine);
     ASSERT_GT(geometry.picturePanel.width, 0);
+    EXPECT_GE(geometry.picturePanel.width, 18);
+    EXPECT_EQ(geometry.picturePanel.height, 34);
     EXPECT_LT(geometry.titleFace.y + geometry.titleFace.height, geometry.picturePanel.y);
     return;
   }
@@ -549,6 +560,10 @@ TEST(SpineShelfPlanner, IllustratedFinishPanelIsAvailableForEveryDecoration) {
       book.key = key.c_str();
       const auto geometry = SpineShelfPlanner::spineFinishGeometryFor(book, spine);
       sawPanel = SpineShelfPlanner::spineFinishHasIllustration(book) && geometry.hasPicturePanel();
+      if (sawPanel) {
+        EXPECT_GE(geometry.picturePanel.width, 18);
+        EXPECT_EQ(geometry.picturePanel.height, 34);
+      }
     }
     EXPECT_TRUE(sawPanel) << "decoration=" << static_cast<int>(decoration);
   }
@@ -569,6 +584,16 @@ TEST(SpineShelfPlanner, RotatedTitleCenteringUsesVisibleGlyphBounds) {
   EXPECT_EQ(baselineY + ink.minY, face.y + (face.height - inkHeight) / 2);
   EXPECT_EQ(inkWidth, 13);
   EXPECT_EQ(inkHeight, 16);
+}
+
+TEST(SpineShelfPlanner, RotatedTitleFallbackAccountsForBaselineOrigin) {
+  const Rect face{10, 20, 60, 140};
+  const SpineShelfPlanner::RotatedInkBounds unavailable{};
+  const int baselineX = SpineShelfPlanner::centeredRotatedBaselineX(face, unavailable, 12);
+  const int baselineY = SpineShelfPlanner::centeredRotatedBaselineY(face, unavailable, 80);
+  EXPECT_EQ(baselineX, 34);
+  EXPECT_EQ(baselineY, 130);
+  EXPECT_EQ(baselineY - 80, face.y + (face.height - 80) / 2);
 }
 
 TEST(SpineShelfPlanner, BookishBooksUseAVisibleButBoundedSizeRange) {

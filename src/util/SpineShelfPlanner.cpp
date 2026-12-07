@@ -540,9 +540,11 @@ PageEdgeGeometry pageEdgeGeometryFor(const Book& book, const Rect& spine) {
 
 SpineFinishGeometry spineFinishGeometryFor(const Book& book, const Rect& spine) {
   SpineFinishGeometry geometry{};
-  if (!spineFinishHasIllustration(book) || spine.width < 34 || spine.height < 88) return geometry;
-  const int panelWidth = std::min(14, std::max(8, spine.width / 4));
-  constexpr int panelHeight = 18;
+  if (!spineFinishHasIllustration(book) || spine.width < 40 || spine.height < 100) return geometry;
+  // Give the cover crop enough area to read as artwork at device scale while
+  // retaining room for the spine title and page edge.
+  const int panelWidth = std::min(30, std::max(18, spine.width * 3 / 5));
+  constexpr int panelHeight = 34;
   geometry.picturePanel =
       Rect{spine.x + (spine.width - panelWidth) / 2, spine.y + spine.height - panelHeight - 9, panelWidth, panelHeight};
   return geometry;
@@ -594,14 +596,19 @@ void includeRotatedGlyphInk(RotatedInkBounds& bounds, const int cursorX, const i
   bounds.maxY = std::max(bounds.maxY, y1);
 }
 
-int centeredRotatedBaselineX(const Rect& face, const RotatedInkBounds& ink) {
-  if (face.width <= 0 || !ink.valid()) return face.x + face.width / 2;
+int centeredRotatedBaselineX(const Rect& face, const RotatedInkBounds& ink, const int fallbackInkWidth) {
+  if (face.width <= 0) return face.x + face.width / 2;
+  if (!ink.valid()) {
+    const int inkWidth = fallbackInkWidth > 0 ? std::min(fallbackInkWidth, face.width) : 0;
+    return face.x + (face.width - inkWidth) / 2;
+  }
   const int inkWidth = ink.maxX - ink.minX + 1;
   return face.x + (face.width - inkWidth) / 2 - ink.minX;
 }
 
-int centeredRotatedBaselineY(const Rect& face, const RotatedInkBounds& ink) {
-  if (face.height <= 0 || !ink.valid()) return face.y + face.height / 2;
+int centeredRotatedBaselineY(const Rect& face, const RotatedInkBounds& ink, const int fallbackTextAdvance) {
+  if (face.height <= 0) return face.y + face.height / 2;
+  if (!ink.valid()) return face.y + (face.height + std::max(0, fallbackTextAdvance)) / 2;
   const int inkHeight = ink.maxY - ink.minY + 1;
   return face.y + (face.height - inkHeight) / 2 - ink.minY;
 }
@@ -696,6 +703,12 @@ SpineFinish spineFinishFor(const Book& book) {
 }
 
 uint8_t spineFinishShadeFor(const Book& book) { return static_cast<uint8_t>(stableHash(book, 53) & 1u); }
+
+uint8_t spineFinishBodyShadeFor(const Book& book) {
+  const uint32_t seed = stableHash(book, 57);
+  if (seed % 3u == 0u) return 0;  // Leave some books clean for a natural mixed shelf.
+  return static_cast<uint8_t>(1u + ((seed >> 3) & 1u));
+}
 
 bool spineFinishHasIllustration(const Book& book) {
   return spineFinishFor(book) == SpineFinish::Illustrated && (stableHash(book, 59) % 3u) == 0u;
@@ -1000,7 +1013,9 @@ bool makeSpineText(char* output, const size_t outputCapacity, const char* text, 
 }
 
 bool makeTitle(char* output, const size_t outputCapacity, const char* title, const Rect& spine) {
-  return makeSpineText(output, outputCapacity, title, spine, 32, 52, 10, 4, 11);
+  // Budget by usable vertical pixels, then let measured font advances decide
+  // the final fit. A fixed eleven-character cap wastes long spines.
+  return makeSpineText(output, outputCapacity, title, spine, 32, 52, 8, 4, 32);
 }
 
 bool makeBookTitle(char* output, const size_t outputCapacity, const Book& book, const Rect& spine) {

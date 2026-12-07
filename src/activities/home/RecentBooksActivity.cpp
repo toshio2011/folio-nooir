@@ -558,6 +558,17 @@ bool measureSpineRotatedInk(const GfxRenderer& renderer, const int fontId, const
   return bounds.valid();
 }
 
+int spineRotatedFontAscender(const GfxRenderer& renderer, const int fontId, const char* text,
+                             const EpdFontFamily::Style style) {
+  const int resolvedFontId = renderer.resolveTextFontId(fontId, text, style);
+  const auto fontIt = renderer.getFontMap().find(resolvedFontId);
+  if (fontIt != renderer.getFontMap().end()) {
+    const EpdFontData* data = fontIt->second.getData(style);
+    if (data != nullptr && data->ascender > 0) return data->ascender;
+  }
+  return std::max(1, renderer.getTextHeight(fontId));
+}
+
 bool fitBookishTitleToFace(const GfxRenderer& renderer, char* text, const size_t capacity, const int fontId,
                            const EpdFontFamily::Style style, const SpineShelfPlanner::Rect& face,
                            SpineShelfPlanner::RotatedInkBounds& ink) {
@@ -709,7 +720,9 @@ bool drawSpineFinishCoverArtwork(const GfxRenderer& renderer, const SpineShelfPl
   const float cropX = sourceAspect > targetAspect ? 1.0f - targetAspect / sourceAspect : 0.0f;
   const float cropY = sourceAspect < targetAspect ? 1.0f - sourceAspect / targetAspect : 0.0f;
   const uint32_t bitmapStartedUs = profile ? micros() : 0;
-  renderer.drawBitmap(*bitmap, panel.x + inset, panel.y + inset, drawWidth, drawHeight, cropX, cropY);
+  renderer.fillRect(panel.x, panel.y, panel.width, panel.height, false);
+  renderer.drawBitmapPreservingPolarity(*bitmap, panel.x + inset, panel.y + inset, drawWidth, drawHeight, cropX,
+                                        cropY);
   if (profile) profile->bitmapDrawUs += micros() - bitmapStartedUs;
   const bool ink = !renderer.isDarkMode();
   drawSpineHorizontalRule(renderer, panel.x, panel.x + panel.width - 1, panel.y, ink);
@@ -765,16 +778,17 @@ void drawBookishSpineDetails(const GfxRenderer& renderer, const SpineShelfPlanne
   const auto style = SpineShelfPlanner::spineFinishFor(book);
   const uint32_t identitySeed = SpineShelfPlanner::stableHash(book, 61);
   if (style != SpineShelfPlanner::SpineFinish::Classic) {
-    // A sparse 4/16 or 6/16 halftone changes the main body to a light or
-    // medium gray while preserving black title ink and the original spine
-    // geometry. All writes stay in the existing slot; no cover decode or
-    // per-book bitmap allocation is introduced.
-    drawSpineFinishPatternRect(renderer,
-                               {rect.x + 5, rect.y + 3, std::max(1, rect.width - 10), std::max(1, rect.height - 6)},
-                               static_cast<uint8_t>(1u + SpineShelfPlanner::spineFinishShadeFor(book)), identitySeed);
+    // Most paper stays clear. Identity-stable selections leave some books
+    // clean and give the rest a sparse gray impression, producing a mixed
+    // shelf instead of a wall of stipple.
+    const uint8_t bodyShade = SpineShelfPlanner::spineFinishBodyShadeFor(book);
+    if (bodyShade != 0) {
+      drawSpineFinishPatternRect(renderer,
+                                 {rect.x + 5, rect.y + 3, std::max(1, rect.width - 10), std::max(1, rect.height - 6)},
+                                 bodyShade, identitySeed);
+    }
     const int railHeight = std::max(1, seamBottom - seamTop - 8);
-    drawSpineFinishPatternRect(renderer, {rect.x + 7, seamTop + 4, 2, railHeight},
-                               static_cast<uint8_t>(1u + SpineShelfPlanner::spineFinishShadeFor(book)), identitySeed);
+    drawSpineFinishPatternRect(renderer, {rect.x + 7, seamTop + 4, 2, railHeight}, bodyShade, identitySeed);
     drawSpineFinishPatternRect(renderer, {right - 8, seamTop + 4, 2, railHeight}, 1, identitySeed >> 3);
   }
 
@@ -1130,7 +1144,8 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
           const float cropX = sourceAspect > targetAspect ? 1.0f - targetAspect / sourceAspect : 0.0f;
           const float cropY = sourceAspect < targetAspect ? 1.0f - sourceAspect / targetAspect : 0.0f;
           const uint32_t bitmapStartedUs = profile ? micros() : 0;
-          renderer.drawBitmap(*bitmap, rect.x + inset, rect.y + inset, innerWidth, innerHeight, cropX, cropY);
+          renderer.drawBitmapPreservingPolarity(*bitmap, rect.x + inset, rect.y + inset, innerWidth, innerHeight,
+                                                cropX, cropY);
           if (profile) profile->bitmapDrawUs += micros() - bitmapStartedUs;
         } else {
           const float scale = std::min(static_cast<float>(innerWidth) / bitmap->getWidth(),
@@ -1138,8 +1153,8 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
           const int drawWidth = std::max(1, static_cast<int>(bitmap->getWidth() * scale));
           const int drawHeight = std::max(1, static_cast<int>(bitmap->getHeight() * scale));
           const uint32_t bitmapStartedUs = profile ? micros() : 0;
-          renderer.drawBitmap(*bitmap, rect.x + (rect.width - drawWidth) / 2,
-                              rect.y + (rect.height - drawHeight) / 2, drawWidth, drawHeight);
+          renderer.drawBitmapPreservingPolarity(*bitmap, rect.x + (rect.width - drawWidth) / 2,
+                                                rect.y + (rect.height - drawHeight) / 2, drawWidth, drawHeight);
           if (profile) profile->bitmapDrawUs += micros() - bitmapStartedUs;
         }
         drewCover = true;
@@ -1294,7 +1309,7 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
       renderer.fillRect(rect.x, rect.y, rect.width, rect.height, false);
       drawSpineFinishPatternRect(renderer,
                                  {rect.x + 3, rect.y + 3, std::max(1, rect.width - 6), std::max(1, rect.height - 6)},
-                                 static_cast<uint8_t>(1u + SpineShelfPlanner::spineFinishShadeFor(book)),
+                                 SpineShelfPlanner::spineFinishBodyShadeFor(book),
                                  SpineShelfPlanner::stableHash(book, 61));
     }
     drawSpineRectStroke(renderer, rect.x, rect.y, rect.width, rect.height, selected ? 2 : 1, !renderer.isDarkMode());
@@ -1325,6 +1340,9 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
 
   titleLength = titleSupported ? titleLength : 0;
   const int authorLength = authorSupported ? renderer.getTextWidth(authorFontId, author) : 0;
+  const int titleInkWidth = spineRotatedFontAscender(renderer, titleFontId, titleRenderText, titleStyle);
+  const int authorInkWidth = spineRotatedFontAscender(renderer, authorFontId, authorRenderText,
+                                                      EpdFontFamily::REGULAR);
   const bool drawTitle = titleRenderReady && titleLength > 0;
   const bool drawAuthor = authorRenderReady && authorLength > 0;
   if (bookish && detailedBookish) {
@@ -1336,8 +1354,10 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
                              titleInk.maxY - titleInk.minY + 1 <= bookishGeometry.titleFace.height;
     if (fittedTitle) {
       renderer.drawTextRotated90CW(titleFontId,
-                                   SpineShelfPlanner::centeredRotatedBaselineX(bookishGeometry.titleFace, titleInk),
-                                   SpineShelfPlanner::centeredRotatedBaselineY(bookishGeometry.titleFace, titleInk),
+                                   SpineShelfPlanner::centeredRotatedBaselineX(bookishGeometry.titleFace, titleInk,
+                                                                              titleInkWidth),
+                                   SpineShelfPlanner::centeredRotatedBaselineY(bookishGeometry.titleFace, titleInk,
+                                                                              titleLength),
                                    titleRenderText, blackDetailsAndText, titleStyle);
     }
     if (profile) profile->slotUs += micros() - slotStartedUs;
@@ -1359,23 +1379,23 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
     const int combinedHeight = titleInkHeight + titleAuthorGap + authorInkHeight;
     const int textTop = textRect.y + (textRect.height - combinedHeight) / 2;
     renderer.drawTextRotated90CW(titleFontId,
-                                 SpineShelfPlanner::centeredRotatedBaselineX(textRect, titleInk),
-                                 textTop - (titleInk.valid() ? titleInk.minY : 0), titleRenderText,
+                                 SpineShelfPlanner::centeredRotatedBaselineX(textRect, titleInk, titleInkWidth),
+                                 titleInk.valid() ? textTop - titleInk.minY : textTop + titleLength, titleRenderText,
                                  blackDetailsAndText, titleStyle);
     drawSpineHorizontalRule(renderer, rect.x + 7, rect.x + rect.width - 8,
                             textTop + titleInkHeight + titleAuthorGap / 2, blackDetailsAndText);
     renderer.drawTextRotated90CW(authorFontId,
-                                 SpineShelfPlanner::centeredRotatedBaselineX(textRect, authorInk),
-                                 textTop + titleInkHeight + titleAuthorGap -
-                                     (authorInk.valid() ? authorInk.minY : 0),
+                                 SpineShelfPlanner::centeredRotatedBaselineX(textRect, authorInk, authorInkWidth),
+                                 authorInk.valid() ? textTop + titleInkHeight + titleAuthorGap - authorInk.minY
+                                                   : textTop + titleInkHeight + titleAuthorGap + authorLength,
                                  authorRenderText,
                                  blackDetailsAndText);
   } else if (drawTitle && titleLength <= textRect.height - textInset * 2) {
     if (!titleInk.valid() || titleRenderText != title) {
       measureSpineRotatedInk(renderer, titleFontId, titleRenderText, titleStyle, titleInk);
     }
-    const int titleX = SpineShelfPlanner::centeredRotatedBaselineX(textRect, titleInk);
-    const int titleY = SpineShelfPlanner::centeredRotatedBaselineY(textRect, titleInk);
+    const int titleX = SpineShelfPlanner::centeredRotatedBaselineX(textRect, titleInk, titleInkWidth);
+    const int titleY = SpineShelfPlanner::centeredRotatedBaselineY(textRect, titleInk, titleLength);
     if (rect.width >= 38) {
       const int railTop = std::max(rect.y + 8, titleY - titleLength - 3);
       const int railBottom = std::min(rect.y + rect.height - 9, titleY + 3);
@@ -4865,16 +4885,21 @@ void RecentBooksActivity::render(RenderLock&&) {
         if (bitmap.parseHeaders() == BmpReaderError::Ok && bitmap.getWidth() > 0 && bitmap.getHeight() > 0) {
           coverWidth = coverHeight * bitmap.getWidth() / bitmap.getHeight();
           coverWidth = std::min(coverWidth, cardWidth - 24);
-          renderer.drawBitmap(bitmap, cardX + (cardWidth - coverWidth) / 2, cardY + 5, coverWidth, coverHeight);
+          const int coverX = cardX + (cardWidth - coverWidth) / 2;
+          renderer.fillRect(coverX, cardY + 5, coverWidth, coverHeight, false);
+          renderer.drawBitmapPreservingPolarity(bitmap, coverX, cardY + 5, coverWidth, coverHeight);
           drewCover = true;
         }
       }
       if (!drewCover) {
-        renderer.drawRect(cardX + (cardWidth - coverWidth) / 2, cardY + 5, coverWidth, coverHeight);
+        const int coverX = cardX + (cardWidth - coverWidth) / 2;
+        renderer.fillRect(coverX, cardY + 5, coverWidth, coverHeight, false);
+        renderer.drawRect(coverX, cardY + 5, coverWidth, coverHeight);
         const std::string placeholderTitle =
             renderer.truncatedText(UI_10_FONT_ID, book.title.c_str(), coverWidth - 12);
         const int placeholderX = cardX + (cardWidth - renderer.getTextWidth(UI_10_FONT_ID, placeholderTitle.c_str())) / 2;
-        renderer.drawText(UI_10_FONT_ID, placeholderX, cardY + coverHeight / 2, placeholderTitle.c_str());
+        renderer.drawTextPreservingPolarity(UI_10_FONT_ID, placeholderX, cardY + coverHeight / 2,
+                                            placeholderTitle.c_str());
       }
 
       const int textY = cardY + coverHeight + 9;
@@ -5376,8 +5401,10 @@ bool RecentBooksActivity::renderCarousel(const bool threeCover) {
                                            static_cast<float>(coverBoxHeight) / bitmap.getHeight());
               const int coverWidth = std::max(1, static_cast<int>(bitmap.getWidth() * scale));
               const int coverHeight = std::max(1, static_cast<int>(bitmap.getHeight() * scale));
-              renderer.drawBitmap(bitmap, cardX + (displayLayout.cardWidth - coverWidth) / 2, cardY,
-                                  coverWidth, coverHeight);
+              const int coverX = cardX + (displayLayout.cardWidth - coverWidth) / 2;
+              renderer.fillRect(cardX + (displayLayout.cardWidth - coverBoxWidth) / 2, cardY,
+                                coverBoxWidth, coverBoxHeight, false);
+              renderer.drawBitmapPreservingPolarity(bitmap, coverX, cardY, coverWidth, coverHeight);
               drewCover = true;
             }
           }
@@ -5385,11 +5412,14 @@ bool RecentBooksActivity::renderCarousel(const bool threeCover) {
         }
         if (!drewCover) {
           const int placeholderHeight = std::min(coverBoxHeight, coverBoxWidth * 3 / 2);
-          renderer.drawRect(cardX + (displayLayout.cardWidth - coverBoxWidth) / 2, cardY,
-                            coverBoxWidth, placeholderHeight);
+          const int coverX = cardX + (displayLayout.cardWidth - coverBoxWidth) / 2;
+          renderer.fillRect(coverX, cardY, coverBoxWidth, placeholderHeight, false);
+          renderer.drawRect(coverX, cardY, coverBoxWidth, placeholderHeight);
           const std::string shortTitle = renderer.truncatedText(UI_10_FONT_ID, book.title.c_str(),
                                                                 std::max(1, coverBoxWidth - 8));
-          renderer.drawCenteredText(UI_10_FONT_ID, cardY + placeholderHeight / 2, shortTitle.c_str());
+          const int shortTitleWidth = renderer.getTextWidth(UI_10_FONT_ID, shortTitle.c_str());
+          renderer.drawTextPreservingPolarity(UI_10_FONT_ID, coverX + (coverBoxWidth - shortTitleWidth) / 2,
+                                              cardY + placeholderHeight / 2, shortTitle.c_str());
         }
         const int coverHeight = std::min(coverBoxHeight, coverBoxWidth * 3 / 2);
         BookCoverTreatment::drawFrame(renderer, cardX + (displayLayout.cardWidth - coverBoxWidth) / 2,
@@ -5441,8 +5471,8 @@ bool RecentBooksActivity::renderCarousel(const bool threeCover) {
             }
           }
           const CarouselBitmapDrawResult result =
-              renderer.drawPerspectiveBitmap(*source->bitmap, rect.x, rect.y, rect.width, stackSlot.leftHeight,
-                                             stackSlot.rightHeight)
+              renderer.drawPerspectiveBitmapPreservingPolarity(*source->bitmap, rect.x, rect.y, rect.width,
+                                                               stackSlot.leftHeight, stackSlot.rightHeight)
                   ? CarouselBitmapDrawResult::Drawn
                   : CarouselBitmapDrawResult::Failed;
           if (result == CarouselBitmapDrawResult::Failed) invalidateCarouselSourceLocked(path);
@@ -5477,7 +5507,8 @@ bool RecentBooksActivity::renderCarousel(const bool threeCover) {
         drawCoverOutline(stackSlot);
         const int coverX = rect.x + (rect.width - fallbackWidth) / 2;
         const std::string placeholder = renderer.truncatedText(UI_10_FONT_ID, book.title.c_str(), fallbackWidth - 10);
-        renderer.drawText(UI_10_FONT_ID, coverX + 5, rect.y + maxHeight / 2, placeholder.c_str());
+        renderer.drawTextPreservingPolarity(UI_10_FONT_ID, coverX + 5, rect.y + maxHeight / 2,
+                                            placeholder.c_str());
       };
 
       const auto stackSlots =
@@ -5653,8 +5684,8 @@ void RecentBooksActivity::renderFolioCarouselShelf(const int shelfTop, const int
         }
       }
       const CarouselBitmapDrawResult result =
-          renderer.drawPerspectiveBitmap(*source->bitmap, rect.x, rect.y, rect.width, stackSlot.leftHeight,
-                                         stackSlot.rightHeight)
+          renderer.drawPerspectiveBitmapPreservingPolarity(*source->bitmap, rect.x, rect.y, rect.width,
+                                                           stackSlot.leftHeight, stackSlot.rightHeight)
               ? CarouselBitmapDrawResult::Drawn
               : CarouselBitmapDrawResult::Failed;
       if (result == CarouselBitmapDrawResult::Failed) invalidateCarouselSourceLocked(path);
@@ -5690,7 +5721,7 @@ void RecentBooksActivity::renderFolioCarouselShelf(const int shelfTop, const int
     const int coverX = rect.x + (rect.width - fallbackWidth) / 2;
     const std::string placeholder = renderer.truncatedText(UI_10_FONT_ID, book.title.c_str(),
                                                             std::max(1, fallbackWidth - 10));
-    renderer.drawText(UI_10_FONT_ID, coverX + 5, rect.y + maxHeight / 2, placeholder.c_str());
+    renderer.drawTextPreservingPolarity(UI_10_FONT_ID, coverX + 5, rect.y + maxHeight / 2, placeholder.c_str());
   };
 
   // CoverStackGeometry returns rear-to-front order; drawing in that order
@@ -5974,6 +6005,7 @@ void RecentBooksActivity::render(RenderLock&&) {
     auto drawCover = [this](const RecentBook& book, const size_t recentIndex, int x, int y, int maxWidth,
                             int maxHeight, bool drawBitmap, bool preferCarouselHq) {
       if (!drawBitmap) return;
+      renderer.fillRect(x, y, maxWidth, maxHeight, false);
       int width = std::min(maxWidth, maxHeight * 2 / 3);
       const std::string normalPath = UITheme::getCoverThumbPath(book.coverBmpPath, BOOKSHELF_COVER_HEIGHT);
       auto drawBitmapFromPath = [this, &book, &normalPath, recentIndex, x, y, maxWidth,
@@ -6038,7 +6070,7 @@ void RecentBooksActivity::render(RenderLock&&) {
           }
           const int drawX = x + (maxWidth - drawWidth) / 2;
           const int drawY = y + (maxHeight - drawHeight) / 2;
-          renderer.drawBitmap(*bitmap, drawX, drawY, drawWidth, drawHeight);
+          renderer.drawBitmapPreservingPolarity(*bitmap, drawX, drawY, drawWidth, drawHeight);
           renderer.drawRect(x, y, maxWidth, maxHeight);
           return CarouselBitmapDrawResult::Drawn;
         }
@@ -6060,7 +6092,7 @@ void RecentBooksActivity::render(RenderLock&&) {
       const int coverX = x + (maxWidth - width) / 2;
       renderer.drawRect(coverX, y, width, maxHeight);
       const std::string title = renderer.truncatedText(UI_10_FONT_ID, book.title.c_str(), width - 10);
-      renderer.drawText(UI_10_FONT_ID, coverX + 5, y + maxHeight / 2, title.c_str());
+      renderer.drawTextPreservingPolarity(UI_10_FONT_ID, coverX + 5, y + maxHeight / 2, title.c_str());
     };
 
     const RecentBook& selected = recentBooks[selectedRecentIndex()];
