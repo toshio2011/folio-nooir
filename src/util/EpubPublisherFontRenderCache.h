@@ -270,13 +270,15 @@ struct NativeFaceRequest {
     return faceId == other.faceId && pointSize == other.pointSize &&
            publicationContentIdentity == other.publicationContentIdentity &&
            publicationGeneration == other.publicationGeneration &&
-           catalogGeneration == other.catalogGeneration && fontContentIdentity == other.fontContentIdentity;
+           catalogGeneration == other.catalogGeneration &&
+           fontContentIdentity == other.fontContentIdentity;
   }
 
   bool sameResource(const NativeFaceRequest& other) const {
     return faceId == other.faceId && publicationContentIdentity == other.publicationContentIdentity &&
            publicationGeneration == other.publicationGeneration &&
-           catalogGeneration == other.catalogGeneration && fontContentIdentity == other.fontContentIdentity;
+           catalogGeneration == other.catalogGeneration &&
+           fontContentIdentity == other.fontContentIdentity;
   }
 };
 
