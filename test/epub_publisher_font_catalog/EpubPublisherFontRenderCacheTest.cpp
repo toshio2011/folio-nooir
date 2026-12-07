@@ -193,9 +193,7 @@ bool loadFace(void* context, const NativeFaceRequest& request) {
   return backend.loadResult;
 }
 
-void releaseFace(void* context, FaceId faceId) {
-  static_cast<FakeFaceBackend*>(context)->released.push_back(faceId);
-}
+void releaseFace(void* context, FaceId faceId) { static_cast<FakeFaceBackend*>(context)->released.push_back(faceId); }
 }  // namespace
 
 TEST(EpubPublisherFontRenderCache, ResidencyIsOneFaceAndFailedOrEndedSessionsReleaseResources) {

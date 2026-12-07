@@ -1,9 +1,11 @@
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <memory>
 #include <new>
 
 #include "Epub/ReaderRenderSpec.h"
@@ -118,7 +120,95 @@ struct ReaderFontCacheIdentity {
            publicationGeneration == other.publicationGeneration && catalogGeneration == other.catalogGeneration;
   }
   bool operator!=(const ReaderFontCacheIdentity& other) const { return !(*this == other); }
-}
+};
+
+// A page plan stores CSS spans only for blocks that actually use publisher
+// faces. Admission is atomic per block so an over-budget block remains entirely
+// on the legacy path. Face IDs are transient and belong only to this page plan.
+class PageCssRunTable {
+ public:
+  bool appendBlock(uint16_t blockId, const CssRunSpan* spans, size_t count) {
+    if (!spans || count == 0 || count > kPublisherCssRunsPerBlock ||
+        count > kPublisherCssRunsPerPage - spanCount_ || blockCount_ >= kPublisherCssBlocksPerPage ||
+        findBlock(blockId) != kPublisherCssBlocksPerPage) return false;
+    for (size_t i = 0; i < count; ++i) {
+      const CssRunSpan& span = spans[i];
+      const uint32_t wordEnd = static_cast<uint32_t>(span.firstWord) + span.wordCount;
+      if (span.familyId == 0 || span.wordCount == 0 || wordEnd > 0xFFFFu ||
+          span.cssWeight < 1 || span.cssWeight > 1000 || span.cssStyle > 2) return false;
+    }
+
+    CssBlockRunRange& range = blocks_[blockCount_++];
+    range = {blockId, spanCount_, static_cast<uint16_t>(count)};
+    std::copy(spans, spans + count, spans_.begin() + spanCount_);
+    spanCount_ = static_cast<uint16_t>(spanCount_ + count);
+    invalidateResolution();
+    return true;
+  }
+
+  const CssRunSpan* blockSpans(uint16_t blockId, size_t& count) const {
+    const size_t index = findBlock(blockId);
+    if (index == kPublisherCssBlocksPerPage) {
+      count = 0;
+      return nullptr;
+    }
+    const auto& range = blocks_[index];
+    count = range.spanCount;
+    return spans_.data() + range.firstSpan;
+  }
+
+  bool resolve(const Catalog& catalog, const DeviceAdapterCallbacks& adapter,
+               const ReaderFontCacheIdentity& identity) {
+    if (!adapter.available()) {
+      invalidateResolution();
+      return false;
+    }
+    if (resolved_ && identity_ == identity) return true;
+
+    std::array<FaceId, kPublisherCssRunsPerPage> next{};
+    for (uint16_t i = 0; i < spanCount_; ++i) {
+      const CssRunSpan& span = spans_[i];
+      next[i] = adapter.selectCssFace(catalog, span.familyId, span.cssWeight, span.cssStyle);
+    }
+    resolvedFaces_ = next;
+    identity_ = identity;
+    resolved_ = true;
+    return true;
+  }
+
+  FaceId resolvedFace(size_t spanIndex, const ReaderFontCacheIdentity& identity) const {
+    if (!resolved_ || identity_ != identity || spanIndex >= spanCount_) return 0;
+    return resolvedFaces_[spanIndex];
+  }
+
+  void invalidateResolution() {
+    resolvedFaces_.fill(0);
+    identity_ = {};
+    resolved_ = false;
+  }
+
+  size_t spanCount() const { return spanCount_; }
+  size_t blockCount() const { return blockCount_; }
+
+ private:
+  size_t findBlock(uint16_t blockId) const {
+    for (size_t i = 0; i < blockCount_; ++i) {
+      if (blocks_[i].blockId == blockId) return i;
+    }
+    return kPublisherCssBlocksPerPage;
+  }
+
+  std::array<CssRunSpan, kPublisherCssRunsPerPage> spans_{};
+  std::array<CssBlockRunRange, kPublisherCssBlocksPerPage> blocks_{};
+  std::array<FaceId, kPublisherCssRunsPerPage> resolvedFaces_{};
+  ReaderFontCacheIdentity identity_{};
+  uint16_t spanCount_ = 0;
+  uint16_t blockCount_ = 0;
+  bool resolved_ = false;
+};
+
+static_assert(sizeof(PageCssRunTable) <= reader_memory::kAllocationReserve,
+              "CSS spans, block ranges and resolved faces must fit the 2 KiB Reader allocation reserve");
 
 // The owning wrapper is small on every profile; its bounded 2 KiB table is
 // created only after a native-capable caller submits the first valid CSS run.
