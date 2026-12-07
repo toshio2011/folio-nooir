@@ -1,9 +1,8 @@
 #pragma once
 
+#include <StreamingJsonParser.h>
 #include <stddef.h>
 #include <stdint.h>
-
-#include <StreamingJsonParser.h>
 
 #include "PluginHubOffline.h"
 
