@@ -166,12 +166,12 @@ class PageCssRunTable {
     }
     if (resolved_ && identity_ == identity) return true;
 
-    std::array<FaceId, kPublisherCssRunsPerPage> next{};
+    resolved_ = false;
+    resolvedFaces_.fill(0);
     for (uint16_t i = 0; i < spanCount_; ++i) {
       const CssRunSpan& span = spans_[i];
-      next[i] = adapter.selectCssFace(catalog, span.familyId, span.cssWeight, span.cssStyle);
+      resolvedFaces_[i] = adapter.selectCssFace(catalog, span.familyId, span.cssWeight, span.cssStyle);
     }
-    resolvedFaces_ = next;
     identity_ = identity;
     resolved_ = true;
     return true;
