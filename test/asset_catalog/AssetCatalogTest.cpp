@@ -8,6 +8,7 @@
 #include <string>
 
 #include "AssetCatalog.h"
+#include "ResourcePackageBridge.h"
 
 namespace {
 using namespace AssetCatalog;
@@ -74,6 +75,81 @@ TEST(AssetCatalog, SelectedAssetKeepsContractsAfterCatalogRelease) {
   char path[MAX_CATALOG_PATH];
   ASSERT_TRUE(immutableAssetPath(selected, selected.entry, path, sizeof(path)));
   EXPECT_EQ(std::string(path), "snapshots/" + revision + "/translation/" + hash + ".yaml");
+}
+
+TEST(ResourcePackageBridge, ProducesBoundedPlanOnlyForExactCompatiblePackages) {
+  using namespace ResourcePackageBridge;
+  const char* devices[] = {"x3", "x4"};
+  const char* firmware[] = {"1.6.8-dev"};
+  WebsiteEntryView entry{};
+  entry.category = "hyphenation";
+  entry.id = "fi";
+  entry.version = "1.0.0";
+  entry.assetPath = "hyphenation/fi/1.0.0/fi.cphyph";
+  entry.sha256 = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+  entry.bytes = 1200;
+  entry.compatibleDeviceIds = devices;
+  entry.compatibleDeviceCount = 2;
+  entry.compatibleFirmware = firmware;
+  entry.compatibleFirmwareCount = 1;
+  const Target x3{"x3", "1.6.8-dev"};
+  Plan plan{};
+  ASSERT_EQ(makePlan(entry, x3, plan), Result::OK);
+  EXPECT_EQ(plan.kind, ResourcePackageBridge::Kind::Hyphenation);
+  EXPECT_STREQ(plan.id, "fi");
+  EXPECT_STREQ(plan.version, "1.0.0");
+  EXPECT_STREQ(plan.assetPath, "hyphenation/fi/1.0.0/fi.cphyph");
+  EXPECT_STREQ(plan.sha256, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
+  EXPECT_EQ(plan.bytes, 1200u);
+
+  const char* languageDevices[] = {"x4"};
+  entry.category = "language";
+  entry.id = "fi";
+  entry.assetPath = "language/fi/1.0.0/fi.yaml";
+  entry.compatibleDeviceIds = languageDevices;
+  entry.compatibleDeviceCount = 1;
+  entry.bytes = 65000;
+  ASSERT_EQ(makePlan(entry, Target{"x4", "1.6.8-dev"}, plan), Result::OK);
+  EXPECT_EQ(plan.kind, ResourcePackageBridge::Kind::Language);
+}
+
+TEST(ResourcePackageBridge, RejectsUnsafeOrUnsupportedEntriesWithoutChangingOutput) {
+  using namespace ResourcePackageBridge;
+  const char* devices[] = {"x3", "x4"};
+  const char* firmware[] = {"1.6.8-dev"};
+  WebsiteEntryView entry{};
+  entry.category = "language";
+  entry.id = "fr";
+  entry.version = "1.0.0";
+  entry.assetPath = "language/fr/1.0.0/fr.yaml";
+  entry.sha256 = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+  entry.bytes = 1024;
+  entry.compatibleDeviceIds = devices;
+  entry.compatibleDeviceCount = 2;
+  entry.compatibleFirmware = firmware;
+  entry.compatibleFirmwareCount = 1;
+  const Target x4{"x4", "1.6.8-dev"};
+  Plan plan{};
+  std::strcpy(plan.id, "preserve-on-failure");
+
+  entry.compatibleFirmware = nullptr;
+  EXPECT_EQ(makePlan(entry, x4, plan), Result::INCOMPATIBLE_TARGET);
+  EXPECT_STREQ(plan.id, "preserve-on-failure");
+  entry.compatibleFirmware = firmware;
+  entry.assetPath = "language/fr/1.0.0/../evil.yaml";
+  EXPECT_EQ(makePlan(entry, x4, plan), Result::INVALID_PATH);
+  entry.assetPath = "language/fr/1.0.0/fr.yaml";
+  entry.category = "offline-bundle";
+  EXPECT_EQ(makePlan(entry, x4, plan), Result::UNSUPPORTED_CATEGORY);
+  entry.category = "language";
+  entry.bytes = MAX_LANGUAGE_BYTES + 1;
+  EXPECT_EQ(makePlan(entry, x4, plan), Result::INVALID_SIZE);
+  entry.bytes = 1024;
+  entry.sha256 = "not-a-digest";
+  EXPECT_EQ(makePlan(entry, x4, plan), Result::INVALID_HASH);
+  entry.sha256 = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+  entry.version = "1.0";
+  EXPECT_EQ(makePlan(entry, x4, plan), Result::INVALID_METADATA);
 }
 
 TEST(AssetCatalog, NooirFinnishPackIsInMainRegistryAndLegacySupplementRemainsBounded) {
