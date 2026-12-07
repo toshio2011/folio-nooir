@@ -417,8 +417,7 @@ assert_ocr_text settings_returned_from_text_settings DISPLAY
 
 # Exercise the read-only Plugin Hub action on the System tab. System tab ordering
 # is Display, Reader, Controls, System. Its accordion orders Connectivity,
-# Library, System, so select the System section before expanding it. Two keyed
-# Two keyed settings and earlier actions, including the reordered Clear Cache row, precede Plugin Hub.
+# Library, System, so select and expand the System section before entering the list.
 # Text Settings returns to the Reader tab; advance through Controls to System.
 press Down settings_tab_controls_for_plugin_hub
 press Down settings_tab_system_for_plugin_hub
@@ -431,15 +430,22 @@ assert_ocr_text settings_system_section_selected_for_plugin_hub SYSTEM
 press Return settings_expand_system_section_for_plugin_hub
 capture settings_system_section_expanded_for_plugin_hub
 assert_ocr_text settings_system_section_expanded_for_plugin_hub PLUGINHUB
-# The captured list order places Plugin Hub two rows after SD Firmware Update,
-# the row reached by the earlier eight-step probe. Navigate to that exact row,
-# then require visible selection before sending Confirm.
-press Right settings_select_language_after_sd_update
-press Right settings_select_plugin_hub
-capture settings_plugin_hub_action_selected
-assert_ocr_text settings_plugin_hub_action_selected PLUGINHUB
-if ! "${PYTHON:-python}" "$ROOT/scripts/cloud/detect_simulator_selected_settings_row.py" \
-     "$OUTPUT_DIR/$PROFILE-settings_plugin_hub_action_selected.png" "Plugin Hub"; then
+# Select by visible row state instead of assuming a fixed menu index. Never
+# activate the action unless the Plugin Hub row's highlight is confirmed.
+plugin_hub_selected=0
+for attempt in $(seq 0 12); do
+  capture settings_plugin_hub_action_selected
+  assert_ocr_text settings_plugin_hub_action_selected PLUGINHUB
+  if "${PYTHON:-python}" "$ROOT/scripts/cloud/detect_simulator_selected_settings_row.py" \
+      "$OUTPUT_DIR/$PROFILE-settings_plugin_hub_action_selected.png" "Plugin Hub"; then
+    plugin_hub_selected=1
+    break
+  fi
+  if (( attempt < 12 )); then
+    press Down "settings_move_to_plugin_hub_row_$((attempt + 1))"
+  fi
+done
+if (( plugin_hub_selected == 0 )); then
   echo "Plugin Hub was not highlighted in the saved pre-activation screenshot; refusing to activate." >&2
   echo "See the exact pre-activation frame and simulator trace." >&2
   exit 1
