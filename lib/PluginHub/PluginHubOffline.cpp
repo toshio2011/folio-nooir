@@ -14,12 +14,12 @@ bool isVersionCharacter(const unsigned char c) { return (c >= '0' && c <= '9') |
 bool isManifestVersion(const char* value, const size_t length) {
   size_t offset = 0;
   for (size_t component = 0; component < 3; ++component) {
-    const size_t start = offset;
-    while (offset < length && value[offset] >= '0' && value[offset] <= '9') ++offset;
-    if (offset == start || (offset - start > 1 && value[start] == '0')) return false;
-    if (component < 2) {
-      if (offset >= length || value[offset] != '.') return false;
-      ++offset;
+    if (component > 0 && (offset >= length || value[offset++] != '.')) return false;
+    if (offset >= length || value[offset] < '0' || value[offset] > '9') return false;
+    uint64_t number = 0;
+    for (; offset < length && value[offset] >= '0' && value[offset] <= '9'; ++offset) {
+      number = number * 10 + static_cast<uint64_t>(value[offset] - '0');
+      if (number > UINT32_MAX) return false;
     }
   }
   return offset == length;
