@@ -129,13 +129,17 @@ class PageCssRunTable {
  public:
   bool appendBlock(uint16_t blockId, const CssRunSpan* spans, size_t count) {
     if (!spans || count == 0 || count > kPublisherCssRunsPerBlock ||
-        count > kPublisherCssRunsPerPage - spanCount_ || blockCount_ >= kPublisherCssBlocksPerPage ||
-        findBlock(blockId) != kPublisherCssBlocksPerPage) return false;
+        count > kPublisherCssRunsPerPage - spanCount_ ||
+        blockCount_ >= kPublisherCssBlocksPerPage || findBlock(blockId) != kPublisherCssBlocksPerPage) {
+      return false;
+    }
     for (size_t i = 0; i < count; ++i) {
       const CssRunSpan& span = spans[i];
       const uint32_t wordEnd = static_cast<uint32_t>(span.firstWord) + span.wordCount;
       if (span.familyId == 0 || span.wordCount == 0 || wordEnd > 0xFFFFu ||
-          span.cssWeight < 1 || span.cssWeight > 1000 || span.cssStyle > 2) return false;
+          span.cssWeight < 1 || span.cssWeight > 1000 || span.cssStyle > 2) {
+        return false;
+      }
     }
 
     CssBlockRunRange& range = blocks_[blockCount_++];
@@ -157,8 +161,8 @@ class PageCssRunTable {
     return spans_.data() + range.firstSpan;
   }
 
-  bool resolve(const Catalog& catalog, const DeviceAdapterCallbacks& adapter,
-               const ReaderFontCacheIdentity& identity) {
+  bool resolve(const Catalog& catalog,
+               const DeviceAdapterCallbacks& adapter, const ReaderFontCacheIdentity& identity) {
     if (!adapter.available()) {
       invalidateResolution();
       return false;
