@@ -100,13 +100,15 @@ def main() -> int:
         center_y = (top + bottom) // 2
         # Base list selection fills the row to the right edge. Compare a blank
         # gutter pixel against samples outside the row; OCR text cannot affect it.
-        x = width - max(4, round(width * 0.012))
+        # Sample within the row's blank center-right area, before arrows and
+        # toggle values. The outer edge of the display is outside the highlight.
+        x = round(width * 0.72)
         offset = max(12, round(height * 0.045))
         selected = mean_patch(args.image, x, center_y, width, height)
         above = mean_patch(args.image, x, center_y - offset, width, height)
         below = mean_patch(args.image, x, center_y + offset, width, height)
         adjacent = (above + below) / 2
-        if selected < adjacent - 0.25:
+        if selected < adjacent - 0.15:
             return 0
         return 1
     except (OSError, subprocess.CalledProcessError, ValueError, KeyError) as error:
