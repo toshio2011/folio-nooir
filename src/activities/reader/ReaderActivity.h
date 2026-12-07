@@ -37,9 +37,8 @@ class ReaderActivity final : public Activity {
   void onGoBack();
 
  public:
-  explicit ReaderActivity(
-      GfxRenderer& renderer, MappedInputManager& mappedInput, std::string initialBookPath,
-      epub_publisher_font_catalog::DeviceAdapterCallbacks publisherFontDeviceAdapter = {})
+  explicit ReaderActivity(GfxRenderer& renderer, MappedInputManager& mappedInput, std::string initialBookPath,
+                          epub_publisher_font_catalog::DeviceAdapterCallbacks publisherFontDeviceAdapter = {})
       : Activity("Reader", renderer, mappedInput),
         initialBookPath(std::move(initialBookPath)),
         publisherFontDeviceAdapter(publisherFontDeviceAdapter) {}
