@@ -23,7 +23,22 @@ Catalog renderCatalog() {
   return catalog;
 }
 ReaderFontCacheIdentity identity(FamilyId family) {
-  return {1, 1, 16, family, 0x12345678u, 0xAA55u, 9, 11};
+  ReaderRenderSpec spec;
+  spec.fontId = 4;
+  spec.lineCompression = 0.96f;
+  spec.extraParagraphSpacing = true;
+  spec.paragraphAlignment = 2;
+  spec.viewportWidth = 540;
+  spec.viewportHeight = 960;
+  spec.hyphenationEnabled = true;
+  spec.embeddedStyle = true;
+  spec.imageRendering = 1;
+  spec.focusReadingEnabled = false;
+  spec.forceParagraphIndents = true;
+  spec.wordSpacing = 5;
+  spec.characterSpacing = -1;
+  return ReaderFontCacheIdentity::fromReaderRenderSpec(1, kPublisherNativeFontProfile, 16, family, 0xAA55u, 9, 11,
+                                                        spec);
 }
 void onFamilySelected(void*, const std::shared_ptr<Epub>&, const Catalog&, FamilyId) {}
 struct CoverageProbe {
@@ -127,6 +142,12 @@ TEST(EpubPublisherFontRenderCache, CacheIdentityInvalidatesFacePlanButNeverConta
   EXPECT_NE(key, changed);
   changed = key;
   changed.persistedFamilyId++;
+  EXPECT_NE(key, changed);
+  changed = key;
+  changed.viewportWidth++;
+  EXPECT_NE(key, changed);
+  changed = key;
+  changed.characterSpacing++;
   EXPECT_NE(key, changed);
   changed = key;
   changed.schemaVersion++;

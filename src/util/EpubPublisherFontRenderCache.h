@@ -6,6 +6,7 @@
 #include <cstring>
 #include <new>
 
+#include "Epub/ReaderRenderSpec.h"
 #include "EpubPublisherFontDeviceAdapter.h"
 #include "ReaderRenderBudget.h"
 
@@ -41,25 +42,74 @@ struct CssBlockRunRange {
 // FaceId is deliberately excluded: this is the stable layout/cache identity.
 // Publication and catalog generations/content identity invalidate cached runs;
 // schema/profile/family/layout changes invalidate layout itself.
+inline constexpr uint8_t kPublisherNativeFontProfile = 1u << 0;
+
 struct ReaderFontCacheIdentity {
   uint16_t schemaVersion = 1;
-  uint8_t profileFlags = 0;  // Includes the native-font capability bit.
+  uint8_t profileFlags = 0;
   uint8_t fontPointSize = 0;
   FamilyId persistedFamilyId = 0;
-  uint32_t layoutSettingsFingerprint = 0;
+  int32_t bitmapFontId = 0;
+  uint16_t viewportWidth = 0;
+  uint16_t viewportHeight = 0;
+  uint32_t lineCompressionBits = 0;
+  uint8_t readerFlags = 0;  // extra paragraph, hyphenation, embedded CSS, focus, forced indents
+  uint8_t paragraphAlignment = 0;
+  uint8_t imageRendering = 0;
+  uint8_t wordSpacing = 0;
+  int8_t characterSpacing = 0;
   uint64_t publicationContentIdentity = 0;
   uint64_t publicationGeneration = 0;
   uint64_t catalogGeneration = 0;
 
+  static uint32_t stableFloatBits(float value) {
+    uint32_t bits = 0;
+    static_assert(sizeof(bits) == sizeof(value), "line compression must be a 32-bit float");
+    std::memcpy(&bits, &value, sizeof(bits));
+    return bits;
+  }
+
+  static ReaderFontCacheIdentity fromReaderRenderSpec(uint16_t schema, uint8_t profile, uint8_t pointSize,
+                                                       FamilyId familyId, uint64_t publicationIdentity,
+                                                       uint64_t publicationGeneration, uint64_t catalogGeneration,
+                                                       const ReaderRenderSpec& spec) {
+    ReaderFontCacheIdentity identity;
+    identity.schemaVersion = schema;
+    identity.profileFlags = profile;
+    identity.fontPointSize = pointSize;
+    identity.persistedFamilyId = familyId;
+    identity.bitmapFontId = spec.fontId;
+    identity.viewportWidth = spec.viewportWidth;
+    identity.viewportHeight = spec.viewportHeight;
+    identity.lineCompressionBits = stableFloatBits(spec.lineCompression);
+    identity.readerFlags = static_cast<uint8_t>((spec.extraParagraphSpacing ? 1u : 0u) |
+                                                 (spec.hyphenationEnabled ? 2u : 0u) |
+                                                 (spec.embeddedStyle ? 4u : 0u) |
+                                                 (spec.focusReadingEnabled ? 8u : 0u) |
+                                                 (spec.forceParagraphIndents ? 16u : 0u));
+    identity.paragraphAlignment = spec.paragraphAlignment;
+    identity.imageRendering = spec.imageRendering;
+    identity.wordSpacing = spec.wordSpacing;
+    identity.characterSpacing = spec.characterSpacing;
+    identity.publicationContentIdentity = publicationIdentity;
+    identity.publicationGeneration = publicationGeneration;
+    identity.catalogGeneration = catalogGeneration;
+    return identity;
+  }
+
   bool operator==(const ReaderFontCacheIdentity& other) const {
     return schemaVersion == other.schemaVersion && profileFlags == other.profileFlags &&
            fontPointSize == other.fontPointSize && persistedFamilyId == other.persistedFamilyId &&
-           layoutSettingsFingerprint == other.layoutSettingsFingerprint &&
+           bitmapFontId == other.bitmapFontId && viewportWidth == other.viewportWidth &&
+           viewportHeight == other.viewportHeight && lineCompressionBits == other.lineCompressionBits &&
+           readerFlags == other.readerFlags && paragraphAlignment == other.paragraphAlignment &&
+           imageRendering == other.imageRendering && wordSpacing == other.wordSpacing &&
+           characterSpacing == other.characterSpacing &&
            publicationContentIdentity == other.publicationContentIdentity &&
            publicationGeneration == other.publicationGeneration && catalogGeneration == other.catalogGeneration;
   }
   bool operator!=(const ReaderFontCacheIdentity& other) const { return !(*this == other); }
-};
+}
 
 // Allocate this object only after a publisher-style span is discovered and
 // only when the device adapter reports native-font capability. The C3 bitmap
@@ -107,7 +157,7 @@ class PageCssRunTable {
   // these exact runtime FaceIds; they are never written into section/page files.
   bool resolve(const Catalog& catalog, const DeviceAdapterCallbacks& adapter,
                const ReaderFontCacheIdentity& identity) {
-    if (!adapter.available() || !identity.profileFlags || identity.persistedFamilyId == 0 ||
+    if (!adapter.available() || !(identity.profileFlags & kPublisherNativeFontProfile) || identity.persistedFamilyId == 0 ||
         identity.catalogGeneration == 0 || !catalog.find(identity.persistedFamilyId)) {
       invalidateResolution();
       return false;
