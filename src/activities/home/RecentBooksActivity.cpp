@@ -720,7 +720,7 @@ bool drawSpineFinishCoverArtwork(const GfxRenderer& renderer, const SpineShelfPl
   const float cropX = sourceAspect > targetAspect ? 1.0f - targetAspect / sourceAspect : 0.0f;
   const float cropY = sourceAspect < targetAspect ? 1.0f - sourceAspect / targetAspect : 0.0f;
   const uint32_t bitmapStartedUs = profile ? micros() : 0;
-  renderer.fillRect(panel.x, panel.y, panel.width, panel.height, false);
+  renderer.fillRectPreservingPolarity(panel.x, panel.y, panel.width, panel.height, false);
   renderer.drawBitmapPreservingPolarity(*bitmap, panel.x + inset, panel.y + inset, drawWidth, drawHeight, cropX,
                                         cropY);
   if (profile) profile->bitmapDrawUs += micros() - bitmapStartedUs;
@@ -1123,7 +1123,7 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
     // Shelf furniture is drawn before cover faces, and bitmap drawing leaves
     // white source pixels untouched. Clear this face so the shelf cannot show
     // through the white parts of the cover.
-    renderer.fillRect(rect.x, rect.y, rect.width, rect.height, false);
+    renderer.fillRectPreservingPolarity(rect.x, rect.y, rect.width, rect.height, false);
     bool drewCover = false;
     if (!thumbnailUnavailable && book.coverBmpPath != nullptr && *book.coverBmpPath != '\0') {
       // Spine shelves reuse the bounded parsed-source cache and never generate
@@ -1172,7 +1172,8 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
       if (bookish) {
         // The no-cover fallback is paper, so clear it to white in either theme before drawing its
         // bounded identity-based texture and label.
-        renderer.fillRect(rect.x + 2, rect.y + 2, std::max(1, rect.width - 4), std::max(1, rect.height - 4), false);
+        renderer.fillRectPreservingPolarity(rect.x + 2, rect.y + 2, std::max(1, rect.width - 4),
+                                            std::max(1, rect.height - 4), false);
         drawSpineFinishPatternRect(renderer,
                                    {rect.x + 2, rect.y + 2, std::max(1, rect.width - 4), std::max(1, rect.height - 4)},
                                    1, SpineShelfPlanner::stableHash(book, 67));
@@ -1300,13 +1301,13 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
         // Classic stays clean and monochrome in Dark Mode. White paper with
         // theme-aware black type avoids inverting legacy light grays into
         // near-black bodies.
-        renderer.fillRect(rect.x, rect.y, rect.width, rect.height, false);
+        renderer.fillRectPreservingPolarity(rect.x, rect.y, rect.width, rect.height, false);
       }
     } else {
       // Shaded/Illustrated use a bounded white-paper base with a light or
       // medium identity-stable halftone. Keep the original decoration details
       // and planner rectangles unchanged for every finish.
-      renderer.fillRect(rect.x, rect.y, rect.width, rect.height, false);
+      renderer.fillRectPreservingPolarity(rect.x, rect.y, rect.width, rect.height, false);
       drawSpineFinishPatternRect(renderer,
                                  {rect.x + 3, rect.y + 3, std::max(1, rect.width - 6), std::max(1, rect.height - 6)},
                                  SpineShelfPlanner::spineFinishBodyShadeFor(book),
@@ -4886,15 +4887,15 @@ void RecentBooksActivity::render(RenderLock&&) {
           coverWidth = coverHeight * bitmap.getWidth() / bitmap.getHeight();
           coverWidth = std::min(coverWidth, cardWidth - 24);
           const int coverX = cardX + (cardWidth - coverWidth) / 2;
-          renderer.fillRect(coverX, cardY + 5, coverWidth, coverHeight, false);
+          renderer.fillRectPreservingPolarity(coverX, cardY + 5, coverWidth, coverHeight, false);
           renderer.drawBitmapPreservingPolarity(bitmap, coverX, cardY + 5, coverWidth, coverHeight);
           drewCover = true;
         }
       }
       if (!drewCover) {
         const int coverX = cardX + (cardWidth - coverWidth) / 2;
-        renderer.fillRect(coverX, cardY + 5, coverWidth, coverHeight, false);
-        renderer.drawRect(coverX, cardY + 5, coverWidth, coverHeight);
+        renderer.fillRectPreservingPolarity(coverX, cardY + 5, coverWidth, coverHeight, false);
+        renderer.drawRect(coverX, cardY + 5, coverWidth, coverHeight, 1, !renderer.isDarkMode());
         const std::string placeholderTitle =
             renderer.truncatedText(UI_10_FONT_ID, book.title.c_str(), coverWidth - 12);
         const int placeholderX = cardX + (cardWidth - renderer.getTextWidth(UI_10_FONT_ID, placeholderTitle.c_str())) / 2;
@@ -5402,8 +5403,8 @@ bool RecentBooksActivity::renderCarousel(const bool threeCover) {
               const int coverWidth = std::max(1, static_cast<int>(bitmap.getWidth() * scale));
               const int coverHeight = std::max(1, static_cast<int>(bitmap.getHeight() * scale));
               const int coverX = cardX + (displayLayout.cardWidth - coverWidth) / 2;
-              renderer.fillRect(cardX + (displayLayout.cardWidth - coverBoxWidth) / 2, cardY,
-                                coverBoxWidth, coverBoxHeight, false);
+              renderer.fillRectPreservingPolarity(cardX + (displayLayout.cardWidth - coverBoxWidth) / 2, cardY,
+                                                  coverBoxWidth, coverBoxHeight, false);
               renderer.drawBitmapPreservingPolarity(bitmap, coverX, cardY, coverWidth, coverHeight);
               drewCover = true;
             }
@@ -5413,8 +5414,8 @@ bool RecentBooksActivity::renderCarousel(const bool threeCover) {
         if (!drewCover) {
           const int placeholderHeight = std::min(coverBoxHeight, coverBoxWidth * 3 / 2);
           const int coverX = cardX + (displayLayout.cardWidth - coverBoxWidth) / 2;
-          renderer.fillRect(coverX, cardY, coverBoxWidth, placeholderHeight, false);
-          renderer.drawRect(coverX, cardY, coverBoxWidth, placeholderHeight);
+          renderer.fillRectPreservingPolarity(coverX, cardY, coverBoxWidth, placeholderHeight, false);
+          renderer.drawRect(coverX, cardY, coverBoxWidth, placeholderHeight, 1, !renderer.isDarkMode());
           const std::string shortTitle = renderer.truncatedText(UI_10_FONT_ID, book.title.c_str(),
                                                                 std::max(1, coverBoxWidth - 8));
           const int shortTitleWidth = renderer.getTextWidth(UI_10_FONT_ID, shortTitle.c_str());
@@ -6005,7 +6006,7 @@ void RecentBooksActivity::render(RenderLock&&) {
     auto drawCover = [this](const RecentBook& book, const size_t recentIndex, int x, int y, int maxWidth,
                             int maxHeight, bool drawBitmap, bool preferCarouselHq) {
       if (!drawBitmap) return;
-      renderer.fillRect(x, y, maxWidth, maxHeight, false);
+      renderer.fillRectPreservingPolarity(x, y, maxWidth, maxHeight, false);
       int width = std::min(maxWidth, maxHeight * 2 / 3);
       const std::string normalPath = UITheme::getCoverThumbPath(book.coverBmpPath, BOOKSHELF_COVER_HEIGHT);
       auto drawBitmapFromPath = [this, &book, &normalPath, recentIndex, x, y, maxWidth,
@@ -6071,7 +6072,7 @@ void RecentBooksActivity::render(RenderLock&&) {
           const int drawX = x + (maxWidth - drawWidth) / 2;
           const int drawY = y + (maxHeight - drawHeight) / 2;
           renderer.drawBitmapPreservingPolarity(*bitmap, drawX, drawY, drawWidth, drawHeight);
-          renderer.drawRect(x, y, maxWidth, maxHeight);
+          renderer.drawRect(x, y, maxWidth, maxHeight, 1, !renderer.isDarkMode());
           return CarouselBitmapDrawResult::Drawn;
         }
         rememberNormalMiss();
@@ -6621,7 +6622,7 @@ void RecentBooksActivity::render(RenderLock&&) {
         const bool refreshCard = !renderedFromSnapshot || (manualSingleRefresh && index == selectorIndex) ||
                                  dynamicCoverChanged;
         if (refreshCard) {
-          renderer.fillRect(x, y, cardWidth, coverHeight, false);
+          renderer.fillRectPreservingPolarity(x, y, cardWidth, coverHeight, false);
           drawCover(book, recentIndex, x, y, cardWidth, coverHeight, true, false);
           const unsigned long decorationStartedUs = micros();
           BookCoverTreatment::drawFrame(renderer, x, y, cardWidth, coverHeight, false);

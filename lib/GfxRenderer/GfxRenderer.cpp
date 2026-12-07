@@ -2195,6 +2195,15 @@ void GfxRenderer::drawBitmapPreservingPolarity(const Bitmap& bitmap, const int x
   renderer->darkMode = previousDarkMode;
 }
 
+void GfxRenderer::fillRectPreservingPolarity(const int x, const int y, const int width, const int height,
+                                             const bool state) const {
+  auto* renderer = const_cast<GfxRenderer*>(this);
+  const bool previousDarkMode = darkMode;
+  renderer->darkMode = false;
+  fillRect(x, y, width, height, state);
+  renderer->darkMode = previousDarkMode;
+}
+
 bool GfxRenderer::drawPerspectiveBitmap(const Bitmap& bitmap, const int x, const int y, const int width,
                                          const int leftHeight, const int rightHeight) const {
   if (fontCacheManager_ && fontCacheManager_->isScanning()) return false;

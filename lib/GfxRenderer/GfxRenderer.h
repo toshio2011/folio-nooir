@@ -412,6 +412,7 @@ class GfxRenderer {
   // remains in Dark Mode.
   void drawBitmapPreservingPolarity(const Bitmap& bitmap, int x, int y, int maxWidth, int maxHeight,
                                     float cropX = 0, float cropY = 0, bool allowUpscale = false) const;
+  void fillRectPreservingPolarity(int x, int y, int width, int height, bool state = false) const;
   bool drawPerspectiveBitmap(const Bitmap& bitmap, int x, int y, int width, int leftHeight,
                              int rightHeight) const;
   bool drawPerspectiveBitmapPreservingPolarity(const Bitmap& bitmap, int x, int y, int width,

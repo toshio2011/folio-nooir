@@ -17,16 +17,17 @@ namespace BookCoverTreatment {
 inline void drawFrame(const GfxRenderer& renderer, const int x, const int y, const int width, const int height,
                       const bool selected = false, const bool featured = false) {
   if (width < 2 || height < 2) return;
-  renderer.drawRect(x, y, width, height, selected ? 2 : 1, true);
+  const bool ink = !renderer.isDarkMode();
+  renderer.drawRect(x, y, width, height, selected ? 2 : 1, ink);
   // A small binding and page edge use only straight strokes. Keep them away
   // from the artwork on compact 4x2 cards; the larger Featured slot gets a
   // little more depth.
   if (width >= 52 && height >= 78) {
-    renderer.drawLine(x + width - 3, y + 3, x + width - 3, y + height - 3, true);
-    renderer.drawLine(x + 3, y + height - 3, x + width - 3, y + height - 3, true);
+    renderer.drawLine(x + width - 3, y + 3, x + width - 3, y + height - 3, ink);
+    renderer.drawLine(x + 3, y + height - 3, x + width - 3, y + height - 3, ink);
   }
   if (featured && width >= 76 && height >= 112) {
-    renderer.drawLine(x + 2, y + 2, x + 2, y + height - 3, true);
+    renderer.drawLine(x + 2, y + 2, x + 2, y + height - 3, ink);
   }
 }
 
