@@ -76,6 +76,23 @@ This supplemental matrix keeps every theme and input profile visible as its own 
 | Touch input (X4 Pro / Picco) | Adequate targets; page-preserving categorized sheet; touch scroll/close; compatible dark contrast | Run `47591154869`: Pro/Picco `touch-tour/reader-menu*.png`; no latest exact-source artifact yet | Prior screenshots show the Reader Options sheet but full action menu and theme-specific dark states need exact-source review | Pending exact-source screenshots |
 | Menus and dialogs | Action menu, quick drawer, detailed settings, option popup, confirmation/dialog states remain distinct and theme-aware | Reader action/drawer historical captures; no complete popup/dialog capture set | Base/Lyra/RoundedRaff dark popup code has no direct screenshot evidence | Blocked: capture absent |
 
+### Additional shared-screen and settings visuals
+
+These are separate acceptance cases; a source definition or a screenshot of a nearby menu does not cover them.
+
+| Screen family | Required visual cases | Available evidence in reviewed artifact set | Status |
+| --- | --- | --- | --- |
+| Home navigation | Recent and Finished tabs, empty and populated states, selected tab, sort/filter actions | No paired Recent/Finished captures or empty-state screenshot | Pending |
+| Library organization | Search, sort, author/series/group views, collections/favorites, book details and rating/review actions | Main Library and selection references only; no visual flow for organization/detail actions | Pending |
+| Appearance settings | All six themes, Dark Mode toggle, four decorations × three finishes, all Spine Appearance modes, accurate Visual Preview, Main/Lite shelf rows | `15975133810` only captures six themes at Bookish+Shaded and a finish matrix on Main theme 4 with All Spines; preview/settings cases absent | Pending; source and fixture provenance must match candidate |
+| Reader format settings | EPUB, TXT, CBZ, XTC, XTCH menus, status/progress controls, format-specific display options, per-book personalization | Five synthetic format pages and partial EPUB/TXT settings only; no comparable full menu matrix | Partial; complete format settings pending |
+| Input and BLE | Button mapping, physical hints, touch targets/gestures/lock, BLE page-turner profiles and connection states | Basic X3 tilt and Pro/Picco touch-tour references; no settings or BLE state sweep | Pending |
+| Connectivity | Wi-Fi, Web UI, CrossPoint Sync, Nearby discovery/transfer, progress, conflict/recovery states | No workflow screenshots | Pending |
+| Reading records | Statistics, journal, calendar/heatmap/streaks, annotations and annotation editing | No workflow screenshots | Pending |
+| Resources and updates | Language/dictionary/hyphenation packs, trusted catalog states, OTA versions/release notes/What's New, download/verify/install/error states | No workflow screenshots | Pending |
+| Plugin Hub | Catalog, plugin details, trust/permission prompts, bounded install/update/error states | No workflow screenshots | Pending |
+| System and overlays | Sleep screen/wallpaper/random image, power/battery/display controls, storage/maintenance/reset, keyboard, confirmation and error dialogs | Existing gallery has only representative settings pages; these states are absent | Pending |
+
 ## Exact-source correction gate
 
 The PR #13 correction must be captured from its own commit on X3, Original X4, X4 Pro, and Picco. Both the action menu and quick settings drawer screenshots must detect a bounded panel boundary below visible synthetic EPUB content. Drawer assertions also check category/header and settings-row geometry, selection contrast and footer hints; action-menu assertions check visible action labels, non-overlapping rows, and expected light/dark paper polarity. Reports include profile, orientation, UI scale and Reader dark-mode state. The four-profile artifact must be downloaded and visually inspected before either overlay is accepted. Physical-device acceptance is separate.
