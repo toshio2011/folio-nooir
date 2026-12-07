@@ -17,9 +17,7 @@ bool slugByte(const unsigned char ch) { return (ch >= 'a' && ch <= 'z') || (ch >
 
 bool categoryByte(const unsigned char ch) { return (ch >= 'a' && ch <= 'z') || ch == '-'; }
 
-constexpr bool asciiLetter(const unsigned char ch) {
-  return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z');
-}
+constexpr bool asciiLetter(const unsigned char ch) { return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z'); }
 
 constexpr bool asciiDigit(const unsigned char ch) { return ch >= '0' && ch <= '9'; }
 
