@@ -2549,20 +2549,6 @@ bool GfxRenderer::glyphIntersectsStrip(int x0, int y0, int x1, int y1) const {
   return !(maxY < _stripY0 || minY >= _stripY0 + _stripRows);
 }
 
-bool GfxRenderer::glyphIntersectsStrip(int x0, int y0, int x1, int y1) const {
-  if (!_stripActive) {
-    return true;
-  }
-  // Rotate the two opposite bbox corners to physical coords. For 90-degree
-  // orientations the physical bbox stays axis-aligned, so min/max of the two
-  // rotated corners' Y bounds the glyph's physical y-extent.
-  int ax, ay, bx, by;
-  rotateCoordinates(orientation, x0, y0, &ax, &ay, panelWidth, panelHeight);
-  rotateCoordinates(orientation, x1, y1, &bx, &by, panelWidth, panelHeight);
-  const int minY = ay < by ? ay : by;
-  const int maxY = ay > by ? ay : by;
-  return !(maxY < _stripY0 || minY >= _stripY0 + _stripRows);
-}
 
 void GfxRenderer::invertScreen() const {
   for (uint32_t i = 0; i < frameBufferSize; i++) {
