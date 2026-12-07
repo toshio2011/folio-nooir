@@ -29,7 +29,7 @@ struct CssRunSpan {
   uint16_t wordCount = 0;
   uint16_t cssWeight = 400;
   uint8_t cssStyle = 0;
-  uint8_t reserved = 0;
+  uint8_t cssPointSize = 0;  // Zero inherits the reader font size.
 };
 static_assert(sizeof(CssRunSpan) == 16, "CSS run spans must remain compact");
 

@@ -98,6 +98,18 @@ TEST(EpubPublisherFontRenderCache, CreatesBoundedStorageOnlyOnFirstEnabledRun) {
   EXPECT_EQ(enabled.get()->spanCount(), 1u);
 }
 
+TEST(EpubPublisherFontRenderCache, RetainsPerRunCssPointSize) {
+  const auto family = stableFamilyId("Publisher");
+  PageCssRunTable page;
+  const CssRunSpan span{family, 0, 2, 400, 0, 18};
+  ASSERT_TRUE(page.appendBlock(7, &span, 1));
+  size_t count = 0;
+  const auto* runs = page.blockSpans(7, count);
+  ASSERT_NE(runs, nullptr);
+  ASSERT_EQ(count, 1u);
+  EXPECT_EQ(runs[0].cssPointSize, 18);
+}
+
 TEST(EpubPublisherFontRenderCache, RejectsMalformedRunsAndKeepsBlockRangesBounded) {
   const auto family = stableFamilyId("Publisher");
   PageCssRunTable page;
