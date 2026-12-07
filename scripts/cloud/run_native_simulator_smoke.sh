@@ -189,6 +189,23 @@ assert_ocr_text() {
   fi
   printf 'PASS %s screen contains %s\n' "$stage" "$needle" >> "$ASSERTIONS"
 }
+
+# Probe selection from the current SDL frame without adding intermediate
+# screenshots to the artifact. The detector reads the Plugin Hub OCR bounds and
+# confirms the selected-row fill at the corresponding right-side gutter.
+probe_selected_settings_row() {
+  local needle="$1" raw image
+  raw="$(mktemp "$OUTPUT_DIR/.settings-selection-XXXXXX.xwd")"
+  image="${raw%.xwd}.png"
+  xwd -silent -id "$WINDOW" -out "$raw"
+  convert "$raw" "$image"
+  rm -f "$raw"
+  local result=0
+  "${PYTHON:-python}" "$ROOT/scripts/cloud/detect_simulator_selected_settings_row.py" "$image" "$needle" || result=$?
+  rm -f "$image"
+  return "$result"
+}
+
 assert_reader_page_marker() {
   local format="$1" stage="$2" page="$3" marker
   case "$format:$page" in
@@ -430,9 +447,26 @@ assert_ocr_text settings_system_section_selected_for_plugin_hub SYSTEM
 press Return settings_expand_system_section_for_plugin_hub
 capture settings_system_section_expanded_for_plugin_hub
 assert_ocr_text settings_system_section_expanded_for_plugin_hub PLUGINHUB
-for _ in 1 2 3 4 5 6 7 8; do press Right settings_select_plugin_hub; done
+plugin_hub_selected=0
+for attempt in $(seq 0 24); do
+  if probe_selected_settings_row "Plugin Hub"; then
+    plugin_hub_selected=1
+    break
+  fi
+  if (( attempt < 24 )); then press Right "settings_find_plugin_hub_$((attempt + 1))"; fi
+done
+if (( plugin_hub_selected == 0 )); then
+  echo "Could not verify that the Plugin Hub row is selected; refusing to activate a different Settings action." >&2
+  exit 1
+fi
 capture settings_plugin_hub_action_selected
 assert_ocr_text settings_plugin_hub_action_selected PLUGINHUB
+if ! "${PYTHON:-python}" "$ROOT/scripts/cloud/detect_simulator_selected_settings_row.py" \
+     "$OUTPUT_DIR/$PROFILE-settings_plugin_hub_action_selected.png" "Plugin Hub"; then
+  echo "Plugin Hub was not highlighted in the saved pre-activation screenshot." >&2
+  exit 1
+fi
+printf 'PASS Plugin Hub row is visibly selected before activation\n' >> "$ASSERTIONS"
 press Return settings_open_plugin_hub
 sleep 0.6
 capture settings_plugin_hub_read_only
