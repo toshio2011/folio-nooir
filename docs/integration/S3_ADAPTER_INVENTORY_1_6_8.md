@@ -4,6 +4,8 @@ Status: inventory and migration guide, refreshed against Reader adapter source `
 
 The current Pro/Classic capability and evidence-level audit is [`S3_PRO_CLASSIC_HARDWARE_PARITY.md`](../hardware/S3_PRO_CLASSIC_HARDWARE_PARITY.md). It separates device capability, adapter ownership, build/host/simulator evidence and physical acceptance.
 
+**Shared font API refresh — 2026-12-07:** PR #21 merged at `6aa4cd54` adds numeric CSS face selection, a bounded CSS-face streaming entry point and opt-in one-hop generic fallback. The current integration tip is `3f25aefb`; reviewed C3 tip is `657bf076`. Neither has a production `selectCssFace`/`streamCssFace` callsite, and C3's parsed CSS weight/style is still reduced before it reaches `ParsedText`. Follow Master's explicit gate: do not start S3/Picco per-run adapter work until C3 wires the production computed-CSS path. S3 compatibility findings, device baselines, stack margin and targeted tests are in [`S3_SHARED_FONT_API_ADOPTION_2026-12-07.md`](S3_SHARED_FONT_API_ADOPTION_2026-12-07.md).
+
 The file-level intake slices and latest unified-integration storage shim review are maintained in [`S3_ADAPTER_INTAKE_2026-12-05.md`](S3_ADAPTER_INTAKE_2026-12-05.md). Master integration commit `33840b4` contains a checked-read adapter for its current S3 storage API; review the API boundary there instead of copying the earlier S3 storage implementation wholesale.
 
 ## Current validated integration candidate — 2026-12-05
@@ -71,7 +73,7 @@ The exact pinned `freeink-sdk-s3` host suites were rerun for SD/SDMMC failure re
 
 Reader callback intake update — exact S3 source `766bf07c` passes the existing native publisher-font callback at the real `ReaderActivity` → `EpubReaderActivity` entry point. Pro/Classic builds, CTest 837/837 and Classic SDL2 passed in Actions `47613834431`; artifacts and evidence were freshly recovered from private LFS (see [`S3_READER_FONT_CALLBACK_2026-12-06.md`](../validation/S3_READER_FONT_CALLBACK_2026-12-06.md)). This validates callback wiring and Classic chooser flow; it does not establish Pro QEMU chooser interaction or physical rendering.
 
-Still pending: runtime CSS weight/style face selection through the shared renderer callback; broad generic missing-glyph fallback; publisher resources across USB/SD/sleep transitions; Pro firmware-QEMU chooser interaction; Classic firmware-level Reader rendering; physical radio/storage/touch/tilt/frontlight/power/display acceptance; and bounded adapter migration review. Picco settings snapshot alignment remains a shared contract gate before Picco consumes the common `ReaderPersonalizationStore`; no partial device-only persistence model was added. No physical device was flashed and no partition layout was changed.
+Still pending: C3 production computed-CSS face/fallback wiring (the shared API is merged, but no production selector/stream callsite exists); S3 per-run face selection and broad generic fallback; publisher resources across USB/SD/sleep transitions; Pro firmware-QEMU chooser interaction; Classic firmware-level Reader rendering; and physical radio/storage/touch/tilt/frontlight/power/display acceptance. The S3 family-selection callback, SD staging and fallback recovery remain validated at their documented levels. Picco settings snapshot alignment remains a shared contract gate before Picco consumes the common `ReaderPersonalizationStore`; no partial device-only persistence model was added. No physical device was flashed and no partition layout was changed.
 
 ### 2026-12-05 fallback and face-selection observations
 
