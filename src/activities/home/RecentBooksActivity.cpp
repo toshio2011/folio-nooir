@@ -688,8 +688,8 @@ bool drawSpineFinishCoverArtwork(const GfxRenderer& renderer, const SpineShelfPl
     return false;
   }
 
-  // Reuse the same bounded thumbnail provider/cache as the cover-face layout.
-  // Illustrated spines never decode or allocate a new bitmap in the draw path.
+  // Reuse the same bounded thumbnail provider/cache as the cover-face layout;
+  // no second cache or per-spine bitmap buffer is introduced.
   Bitmap* bitmap = resolveThumbnail(resolverContext, book.coverBmpPath);
   if (bitmap == nullptr || bitmap->getWidth() <= 0 || bitmap->getHeight() <= 0) {
     spineThumbnailPathMisses.markMissing(book.coverBmpPath);
