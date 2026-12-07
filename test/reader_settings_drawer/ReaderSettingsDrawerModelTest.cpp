@@ -114,6 +114,15 @@ TEST(ReaderSettingsDrawerLayout, RetainsCategoryTabSpaceForButtonProfiles) {
   EXPECT_LE(geometry.top + geometry.panelHeight, 792);
 }
 
+TEST(ReaderSettingsDrawerLayout, KeepsFourLandscapeRowsVisibleWithLargeUiMetrics) {
+  const auto geometry = reader_settings_drawer::geometryFor(480, 24, 24, false,
+                                                             reader_settings_drawer::ROW_COUNT, 800);
+  EXPECT_EQ(52, geometry.tabHeight);
+  EXPECT_GE(geometry.visibleRows, 4);
+  EXPECT_LE(geometry.rowsTop() + geometry.visibleRows * geometry.rowStep() - geometry.rowGap,
+            geometry.top + geometry.panelHeight - geometry.hintHeight - 8);
+}
+
 TEST(ReaderSettingsDrawerLayout, TouchSheetFitsPortraitAndLandscapeAtUiScaleExtremes) {
   for (const int height : {800, 480}) {
     for (const int lineHeight : {8, 10, 14}) {

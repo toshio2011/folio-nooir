@@ -159,7 +159,7 @@ inline Geometry geometryFor(const int screenHeight, const int rowTextHeight, con
     geometry.panelHeight = panelLimit;
     geometry.top = std::max(0, screenHeight - geometry.panelHeight);
     const int rowsAvailable = std::max(1, geometry.panelHeight - geometry.handleHeight - geometry.tabHeight -
-                                             geometry.headerHeight - geometry.hintHeight - 12);
+                                             geometry.headerHeight - geometry.hintHeight - 8);
     geometry.visibleRows = std::clamp((rowsAvailable + geometry.rowGap) / geometry.rowStep(), 1, std::max(1, rowCount));
   }
   return geometry;
