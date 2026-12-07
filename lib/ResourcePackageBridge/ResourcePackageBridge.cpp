@@ -17,6 +17,10 @@ bool slugByte(const unsigned char ch) {
   return (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '-';
 }
 
+bool categoryByte(const unsigned char ch) {
+  return (ch >= 'a' && ch <= 'z') || ch == '-';
+}
+
 bool versionByte(const unsigned char ch) {
   return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') || ch == '.' ||
          ch == '-' || ch == '+';
@@ -93,8 +97,9 @@ bool copy(char* output, const size_t capacity, const char* value) {
 }  // namespace
 
 Result makePlan(const WebsiteEntryView& entry, const Target& target, Plan& output) {
-  if (!entry.category || !entry.id || !entry.version || !entry.assetPath || !entry.sha256 || !target.deviceId ||
-      !target.firmware || !boundedText(entry.id, MAX_ID_BYTES, slugByte) ||
+  if (!boundedText(entry.category, 24, categoryByte) || !entry.id || !entry.version || !entry.assetPath ||
+      !entry.sha256 || !boundedText(target.deviceId, 16, slugByte) ||
+      !boundedText(target.firmware, 80, versionByte) || !boundedText(entry.id, MAX_ID_BYTES, slugByte) ||
       !boundedText(entry.version, MAX_VERSION_BYTES, versionByte) ||
       !boundedText(entry.assetPath, MAX_PATH_BYTES, pathByte))
     return Result::INVALID_METADATA;
