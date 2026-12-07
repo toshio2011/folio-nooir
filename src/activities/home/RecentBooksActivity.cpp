@@ -132,12 +132,11 @@ void drawLiteSelectedBookDetails(GfxRenderer& renderer, const FolioNooirTheme& f
                                  const bool clearPreviousDetails) {
   const int synopsisLineHeight = std::max(1, renderer.getLineHeight(SMALL_FONT_ID));
   if (clearPreviousDetails) {
-    renderer.fillRect(carouselLayout.headerRegion.x, carouselLayout.headerRegion.y,
-                      carouselLayout.headerRegion.width, carouselLayout.headerRegion.height, darkBwUi(renderer));
-    renderer.fillRect(carouselLayout.synopsisRegion.x, carouselLayout.synopsisRegion.y,
-                      carouselLayout.synopsisRegion.width,
-                      carouselLayout.synopsisRegion.height + carouselLayout.statusRegion.height + 6,
-                      darkBwUi(renderer));
+    renderer.fillRect(carouselLayout.headerRegion.x, carouselLayout.headerRegion.y, carouselLayout.headerRegion.width,
+                      carouselLayout.headerRegion.height, darkBwUi(renderer));
+    renderer.fillRect(
+        carouselLayout.synopsisRegion.x, carouselLayout.synopsisRegion.y, carouselLayout.synopsisRegion.width,
+        carouselLayout.synopsisRegion.height + carouselLayout.statusRegion.height + 6, darkBwUi(renderer));
   }
 
   const int badgeWidth = folioPresentation.featuredFormatBadgeWidth(renderer, selected.path.c_str());
@@ -1358,18 +1357,14 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
     const int authorInkHeight = authorInk.valid() ? authorInk.maxY - authorInk.minY + 1 : authorLength;
     const int combinedHeight = titleInkHeight + titleAuthorGap + authorInkHeight;
     const int textTop = textRect.y + (textRect.height - combinedHeight) / 2;
-    renderer.drawTextRotated90CW(titleFontId,
-                                 SpineShelfPlanner::centeredRotatedBaselineX(textRect, titleInk),
-                                 textTop - (titleInk.valid() ? titleInk.minY : 0), titleRenderText,
-                                 blackDetailsAndText, titleStyle);
+    renderer.drawTextRotated90CW(titleFontId, SpineShelfPlanner::centeredRotatedBaselineX(textRect, titleInk),
+                                 textTop - (titleInk.valid() ? titleInk.minY : 0), titleRenderText, blackDetailsAndText,
+                                 titleStyle);
     drawSpineHorizontalRule(renderer, rect.x + 7, rect.x + rect.width - 8,
                             textTop + titleInkHeight + titleAuthorGap / 2, blackDetailsAndText);
-    renderer.drawTextRotated90CW(authorFontId,
-                                 SpineShelfPlanner::centeredRotatedBaselineX(textRect, authorInk),
-                                 textTop + titleInkHeight + titleAuthorGap -
-                                     (authorInk.valid() ? authorInk.minY : 0),
-                                 authorRenderText,
-                                 blackDetailsAndText);
+    renderer.drawTextRotated90CW(authorFontId, SpineShelfPlanner::centeredRotatedBaselineX(textRect, authorInk),
+                                 textTop + titleInkHeight + titleAuthorGap - (authorInk.valid() ? authorInk.minY : 0),
+                                 authorRenderText, blackDetailsAndText);
   } else if (drawTitle && titleLength <= textRect.height - textInset * 2) {
     if (!titleInk.valid() || titleRenderText != title) {
       measureSpineRotatedInk(renderer, titleFontId, titleRenderText, titleStyle, titleInk);
@@ -1384,8 +1379,7 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
         drawSpineVerticalRule(renderer, rect.x + rect.width - 9, railTop, railBottom, blackDetailsAndText);
       }
     }
-    renderer.drawTextRotated90CW(titleFontId, titleX, titleY, titleRenderText,
-                                 blackDetailsAndText, titleStyle);
+    renderer.drawTextRotated90CW(titleFontId, titleX, titleY, titleRenderText, blackDetailsAndText, titleStyle);
   }
   if (profile) profile->slotUs += micros() - slotStartedUs;
 }
@@ -6580,8 +6574,7 @@ void RecentBooksActivity::render(RenderLock&&) {
                                     ? std::min(gridHeight - 20, cardWidth * 3 / 2)
                                     : std::max(40, std::min(cardHeight - 27, cardWidth * 3 / 2));
         if (!threeCoverGrid) {
-          renderer.fillRect(x, y + coverHeight, cardWidth, std::max(1, cardHeight - coverHeight),
-                            darkBwUi(renderer));
+          renderer.fillRect(x, y + coverHeight, cardWidth, std::max(1, cardHeight - coverHeight), darkBwUi(renderer));
         }
         const uint64_t coverVisualKey = bookCoverVisualKey(book);
         const bool dynamicCoverChanged = gridSnapshotLayout && renderedFromSnapshot &&
