@@ -97,15 +97,9 @@ class GfxRenderer {
   std::unique_ptr<uint8_t[]> grayscaleStripScratch_;
   size_t grayscaleStripScratchSize_ = 0;
 
-  // Bounded glyph fallback map: primary font id -> one size-matched fallback
-  // font id. CJK strings retain the whole-string fast route in
-  // resolveTextFontId(); the glyph-level path uses this same map for other
-  // scripts and symbols when the primary face lacks an individual codepoint
-  // and generic fallback is enabled.
-  // Populated by the app-level font setup when a fallback face is available.
+  // Primary font ID -> one fallback. CJK keeps whole-string routing; generic glyph fallback is opt-in.
   std::map<int, int> fallbackFontMap_;
-  // Opt-in so bitmap-only/default rendering keeps its existing hot path when a
-  // device has no publisher-font provider.
+  // Disabled by default for bitmap-only devices.
   bool genericGlyphFallbackEnabled_ = false;
 
   // Built-in UI ID -> lazily loaded SD interface-font ID. Kept separate from
@@ -138,8 +132,7 @@ class GfxRenderer {
 
   void diagnoseUiFontRoute(int requestedFontId, int mappedFontId, EpdFontFamily::Style style) const;
   int resolveArabicFallbackFontId(int fontId, uint32_t cp, EpdFontFamily::Style style) const;
-  int resolveFallbackGlyphFontId(int primaryFontId, int currentFontId, uint32_t cp,
-                                 EpdFontFamily::Style style) const;
+  int resolveFallbackGlyphFontId(int primaryFontId, int currentFontId, uint32_t cp, EpdFontFamily::Style style) const;
   bool hasGlyphFallbackCandidate(int fontId, const char* text, EpdFontFamily::Style style) const;
   int getRenderedTextAdvanceX(int fontId, const char* renderedText, EpdFontFamily::Style style,
                               int8_t characterSpacing = 0, int8_t wordSpacingExtra = 0) const;
@@ -259,7 +252,7 @@ class GfxRenderer {
   // setFallbackFont maps a primary UI font id to an SD font id of the same size.
   void setFallbackFont(int primaryFontId, int fallbackFontId) { fallbackFontMap_[primaryFontId] = fallbackFontId; }
   void clearFallbackFonts() { fallbackFontMap_.clear(); }
-  void setGenericGlyphFallbackEnabled(bool enabled) { genericGlyphFallbackEnabled_ = enabled; }
+  void setGenericGlyphFallbackEnabled(const bool enabled) { genericGlyphFallbackEnabled_ = enabled; }
   void setUiFontOverride(int builtinFontId, int sdFontId, int arabicFallbackFontId = 0,
                          uint8_t sdStyleMask = 0x0F) {
     uiFontOverrideMap_[builtinFontId] = sdFontId;
