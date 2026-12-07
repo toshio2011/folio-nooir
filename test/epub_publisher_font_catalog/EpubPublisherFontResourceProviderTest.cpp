@@ -55,13 +55,17 @@ bool streamResource(const void* context, std::string_view path, ResourceChunkCon
 
 struct FakeSink {
   std::vector<uint8_t> staged;
+  FaceId selectedFaceId = 0;
   bool committed = false;
   bool aborted = false;
   bool rejectWrites = false;
   bool rejectCommit = false;
 };
 
-bool beginStaging(void*, const Face&, const ResourceInfo&) { return true; }
+bool beginStaging(void* context, const Face& face, const ResourceInfo&) {
+  static_cast<FakeSink*>(context)->selectedFaceId = face.id;
+  return true;
+}
 bool writeStaged(void* context, const uint8_t* bytes, size_t size) {
   auto& sink = *static_cast<FakeSink*>(context);
   if (sink.rejectWrites) return false;
@@ -88,6 +92,17 @@ Catalog oneFaceCatalog() {
   Catalog catalog{};
   EXPECT_TRUE(catalog.addResourceFace(stableFamilyId("Book"), "Book", 400, 400, kNormalStyle,
                                       "OPS/Fonts/book.ttf", FontFormat::TrueType));
+  return catalog;
+}
+
+Catalog weightedCatalog() {
+  Catalog catalog{};
+  const bool regularAdded = catalog.addResourceFace(
+      stableFamilyId("Book"), "Book", 400, 400, kNormalStyle, "OPS/Fonts/book.ttf", FontFormat::TrueType);
+  const bool boldAdded = catalog.addResourceFace(
+      stableFamilyId("Book"), "Book", 700, 700, kNormalStyle, "OPS/Fonts/book.ttf", FontFormat::TrueType);
+  EXPECT_TRUE(regularAdded);
+  EXPECT_TRUE(boldAdded);
   return catalog;
 }
 
@@ -213,6 +228,40 @@ TEST(EpubPublisherFontResourceProvider, RejectsInvalidLimitsAndUnknownFaceIds) {
   EXPECT_EQ(provider.stream(catalog.faces[0].id, archive.generation, kMaxFontResourceBytes + 1, sinkFor(sink)),
             ResourceStatus::Unsupported);
   EXPECT_EQ(provider.stream(UINT64_C(123), archive.generation, 1024, sinkFor(sink)), ResourceStatus::InvalidFace);
+}
+
+TEST(EpubPublisherFontResourceProvider, ResolvesAndStreamsTransientCssFacesWithinWeightBounds) {
+  FakeArchive archive;
+  archive.bytes = validFont();
+  Catalog catalog = weightedCatalog();
+  FakeSink sink;
+  ReadOnlyFontResourceProvider provider(catalog, backendFor(archive));
+  const Face* regular = catalog.selectFace(stableFamilyId("Book"), 400, kNormalStyle);
+  const Face* bold = catalog.selectFace(stableFamilyId("Book"), 700, kNormalStyle);
+  ASSERT_NE(regular, nullptr);
+  ASSERT_NE(bold, nullptr);
+
+  for (const uint16_t weight : {1, 50, 400}) {
+    sink = {};
+    EXPECT_EQ(provider.streamCssFace(stableFamilyId("Book"), weight, 0, archive.generation, 1024, sinkFor(sink)),
+              ResourceStatus::Ok);
+    EXPECT_EQ(sink.selectedFaceId, regular->id);
+    EXPECT_TRUE(sink.committed);
+  }
+  sink = {};
+  EXPECT_EQ(provider.streamCssFace(stableFamilyId("Book"), 1000, 0, archive.generation, 1024, sinkFor(sink)),
+            ResourceStatus::Ok);
+  EXPECT_EQ(sink.selectedFaceId, bold->id);
+  EXPECT_TRUE(sink.committed);
+
+  for (const uint16_t weight : {0, 1001}) {
+    sink = {};
+    EXPECT_EQ(provider.streamCssFace(stableFamilyId("Book"), weight, 0, archive.generation, 1024, sinkFor(sink)),
+              ResourceStatus::InvalidFace);
+    EXPECT_FALSE(sink.committed);
+  }
+  EXPECT_EQ(provider.streamCssFace(stableFamilyId("Book"), 400, 3, archive.generation, 1024, sinkFor(sink)),
+            ResourceStatus::InvalidFace);
 }
 
 TEST(EpubPublisherFontResourceProvider, RevalidatesPathsBeforeCallingThePublicationBackend) {
