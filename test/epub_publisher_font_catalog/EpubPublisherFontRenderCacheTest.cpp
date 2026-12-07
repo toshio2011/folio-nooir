@@ -192,6 +192,7 @@ bool loadFace(void* context, const NativeFaceRequest& request) {
   backend.loaded.push_back(request.faceId);
   return backend.loadResult;
 }
+
 void releaseFace(void* context, FaceId faceId) {
   static_cast<FakeFaceBackend*>(context)->released.push_back(faceId);
 }
