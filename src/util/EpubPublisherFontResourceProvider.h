@@ -70,6 +70,20 @@ class ReadOnlyFontResourceProvider {
 
   uint64_t generation() const { return backend_.generation ? backend_.generation(backend_.context) : 0; }
 
+  // Resolve one computed CSS run to a transient catalog face and pass it
+  // through the same bounded, generation-checked resource stream. The
+  // selected FaceId is never persisted; callers persist only the stable
+  // FamilyId preference and provide CSS weight/style for every run.
+  ResourceStatus streamCssFace(FamilyId familyId, uint16_t cssWeight, uint8_t cssStyle, uint64_t expectedGeneration,
+                               size_t maximumBytes, const StagedResourceSink& sink,
+                               ResourceInfo* resultInfo = nullptr) const {
+    uint8_t catalogStyle = 0;
+    if (!catalogStyleFromCss(cssStyle, catalogStyle)) return ResourceStatus::InvalidFace;
+    const Face* face = catalog_.selectFace(familyId, cssWeight, catalogStyle);
+    if (!face) return ResourceStatus::InvalidFace;
+    return stream(face->id, expectedGeneration, maximumBytes, sink, resultInfo);
+  }
+
   ResourceStatus stream(FaceId faceId, uint64_t expectedGeneration, size_t maximumBytes,
                         const StagedResourceSink& sink, ResourceInfo* resultInfo = nullptr) const {
     if (!backend_.stat || !backend_.stream || !backend_.generation || !sink.begin || !sink.write || !sink.commit ||
