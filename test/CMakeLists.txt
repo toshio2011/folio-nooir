@@ -192,6 +192,7 @@ add_subdirectory(nearby_sync)
 add_subdirectory(asset_catalog)
 add_subdirectory(asset_companion_index)
 add_subdirectory(asset_cache_storage)
+add_subdirectory(plugin_hub)
 
 add_executable(HyphenationPackCoreTest
   hyphenation_pack/HyphenationPackTest.cpp
