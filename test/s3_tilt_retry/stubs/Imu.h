@@ -2,6 +2,7 @@
 namespace freeink {
 struct S3TiltRetryState {
   bool present = true;
+  bool hasGyroscope = true;
   bool sleepSucceeds = true;
   bool wakeSucceeds = true;
   bool readSucceeds = true;
@@ -16,6 +17,7 @@ class Imu {
     float ax = 0, ay = 0, az = 0, gx = 0, gy = 0, gz = 0;
   };
   bool begin() const { return s3TiltRetryState().present; }
+  bool hasGyroscope() const { return s3TiltRetryState().hasGyroscope; }
   bool sleep() const {
     auto& s = s3TiltRetryState();
     ++s.sleeps;
