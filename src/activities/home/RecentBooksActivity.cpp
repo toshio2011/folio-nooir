@@ -682,7 +682,8 @@ void drawSpineFinishPanel(const GfxRenderer& renderer, const SpineShelfPlanner::
 
 bool drawSpineFinishCoverArtwork(const GfxRenderer& renderer, const SpineShelfPlanner::Rect& panel,
                                  const SpineShelfPlanner::Book& book, void* resolverContext,
-                                 const SpineThumbnailResolver resolveThumbnail) {
+                                 const SpineThumbnailResolver resolveThumbnail,
+                                 ThreeRowShelfRenderProfile* profile) {
   if (panel.width < 6 || panel.height < 8 || book.coverBmpPath == nullptr || *book.coverBmpPath == '\0' ||
       resolveThumbnail == nullptr || spineThumbnailPathMisses.contains(book.coverBmpPath)) {
     return false;
@@ -690,7 +691,9 @@ bool drawSpineFinishCoverArtwork(const GfxRenderer& renderer, const SpineShelfPl
 
   // Reuse the same bounded thumbnail provider/cache as the cover-face layout;
   // no second cache or per-spine bitmap buffer is introduced.
+  const uint32_t resolveStartedUs = profile ? micros() : 0;
   Bitmap* bitmap = resolveThumbnail(resolverContext, book.coverBmpPath);
+  if (profile) profile->resolveUs += micros() - resolveStartedUs;
   if (bitmap == nullptr || bitmap->getWidth() <= 0 || bitmap->getHeight() <= 0) {
     spineThumbnailPathMisses.markMissing(book.coverBmpPath);
     return false;
@@ -703,7 +706,9 @@ bool drawSpineFinishCoverArtwork(const GfxRenderer& renderer, const SpineShelfPl
   const float targetAspect = static_cast<float>(drawWidth) / drawHeight;
   const float cropX = sourceAspect > targetAspect ? 1.0f - targetAspect / sourceAspect : 0.0f;
   const float cropY = sourceAspect < targetAspect ? 1.0f - sourceAspect / targetAspect : 0.0f;
+  const uint32_t bitmapStartedUs = profile ? micros() : 0;
   renderer.drawBitmap(*bitmap, panel.x + inset, panel.y + inset, drawWidth, drawHeight, cropX, cropY);
+  if (profile) profile->bitmapDrawUs += micros() - bitmapStartedUs;
   const bool ink = !renderer.isDarkMode();
   drawSpineHorizontalRule(renderer, panel.x, panel.x + panel.width - 1, panel.y, ink);
   drawSpineHorizontalRule(renderer, panel.x, panel.x + panel.width - 1, panel.y + panel.height - 1, ink);
@@ -1314,7 +1319,7 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
   }
   if (finish == SpineShelfPlanner::SpineFinish::Illustrated) {
     const auto& picturePanel = detailedBookish ? bookishGeometry.picturePanel : finishGeometry.picturePanel;
-    (void)drawSpineFinishCoverArtwork(renderer, picturePanel, book, resolverContext, resolveThumbnail);
+    (void)drawSpineFinishCoverArtwork(renderer, picturePanel, book, resolverContext, resolveThumbnail, profile);
   }
   if (!bookish || detailedBookish) {
     drawSpinePageEdgeDetail(renderer, pageEdgeGeometry, detailedBookish ? &bookishGeometry : nullptr);
