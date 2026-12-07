@@ -170,7 +170,8 @@ void ManifestReader::onScalar(const bool isString, const char* value, const size
           destination = version_;
           capacity = sizeof(version_);
           break;
-        case Field::None: break;
+        case Field::None:
+          break;
       }
       if (destination && !copyField(destination, capacity, value, length)) invalid_ = true;
     }
