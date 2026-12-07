@@ -2,7 +2,6 @@
 
 #include <stddef.h>
 #include <stdint.h>
-
 #include <StreamingJsonParser.h>
 
 #include "PluginHubOffline.h"
