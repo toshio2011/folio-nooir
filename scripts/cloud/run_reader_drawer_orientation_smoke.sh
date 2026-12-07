@@ -91,7 +91,9 @@ case "$PROFILE" in
     tap_x=$((screen_width / 6))
     tap_y=$((screen_height / 25))
     xdotool mousemove --sync --window "$WINDOW" "$tap_x" "$tap_y"
-    xdotool click 1
+    xdotool mousedown 1
+    sleep 0.12
+    xdotool mouseup 1
     sleep 0.35
     capture library
     ;;
