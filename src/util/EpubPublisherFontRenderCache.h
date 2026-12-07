@@ -154,6 +154,29 @@ class PageCssRunTable {
     return kInvalidIndex;
   }
 };
+
+// The owning wrapper is small on every profile; its bounded 2 KiB table is
+// created only after a native-capable caller submits the first valid CSS run.
+// Capability-disabled C3 callers leave table_ null and allocate no CSS metadata.
+class LazyPageCssRunCache {
+ public:
+  explicit LazyPageCssRunCache(bool nativeFontsEnabled) : enabled_(nativeFontsEnabled) {}
+  LazyPageCssRunCache(const LazyPageCssRunCache&) = delete;
+  LazyPageCssRunCache& operator=(const LazyPageCssRunCache&) = delete;
+
+  bool appendBlock(uint16_t blockId, const CssRunSpan* spans, size_t count) {
+    if (!enabled_ || !spans || count == 0 || count > kPublisherCssRunsPerBlock) return false;
+    if (!table_) table_.reset(new (std::nothrow) PageCssRunTable());
+    return table_ && table_->appendBlock(blockId, spans, count);
+  }
+  bool allocated() const { return static_cast<bool>(table_); }
+  const PageCssRunTable* get() const { return table_.get(); }
+  PageCssRunTable* get() { return table_.get(); }
+
+ private:
+  bool enabled_ = false;
+  std::unique_ptr<PageCssRunTable> table_;
+};
 static_assert(sizeof(PageCssRunTable) <= reader_memory::kAllocationReserve,
               "lazy CSS run cache must fit the existing Reader allocation reserve");
 

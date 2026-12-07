@@ -60,6 +60,24 @@ TEST(EpubPublisherFontRenderCache, EnforcesPerBlockAndPageBudgetsWithoutPartialB
   EXPECT_EQ(page.spanCount(), kPublisherCssRunsPerPage);
 }
 
+TEST(EpubPublisherFontRenderCache, CreatesBoundedStorageOnlyOnFirstEnabledRun) {
+  const auto family = stableFamilyId("Publisher");
+  CssRunSpan span{family, 0, 1, 400, 0, 0};
+  LazyPageCssRunCache disabled(false);
+  EXPECT_FALSE(disabled.allocated());
+  EXPECT_FALSE(disabled.appendBlock(0, &span, 1));
+  EXPECT_FALSE(disabled.allocated());
+
+  LazyPageCssRunCache enabled(true);
+  EXPECT_FALSE(enabled.allocated());
+  EXPECT_FALSE(enabled.appendBlock(0, nullptr, 1));
+  EXPECT_FALSE(enabled.allocated());
+  EXPECT_TRUE(enabled.appendBlock(0, &span, 1));
+  EXPECT_TRUE(enabled.allocated());
+  ASSERT_NE(enabled.get(), nullptr);
+  EXPECT_EQ(enabled.get()->spanCount(), 1u);
+}
+
 TEST(EpubPublisherFontRenderCache, RejectsMalformedRunsAndKeepsBlockRangesBounded) {
   const auto family = stableFamilyId("Publisher");
   PageCssRunTable page;
