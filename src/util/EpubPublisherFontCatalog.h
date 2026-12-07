@@ -31,7 +31,8 @@ inline bool catalogStyleFromCss(const uint8_t cssStyle, uint8_t& catalogStyle) {
     case 2:
       catalogStyle = kObliqueStyle;
       return true;
-    default: return false;
+    default:
+      return false;
   }
 }
 
