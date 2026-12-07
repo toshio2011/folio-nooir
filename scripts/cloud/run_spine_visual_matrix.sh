@@ -66,10 +66,10 @@ write_settings() {
 }
 
 write_recent() {
-  local count="$1" tab="$2"
-  "${PYTHON:-python}" - "$SD/books/.crosspoint/recent.json" "$count" "$tab" <<'PY'
+  local count="$1" tab="$2" covers="$3"
+  "${PYTHON:-python}" - "$SD/books/.crosspoint/recent.json" "$count" "$tab" "$covers" <<'PY'
 import json, sys
-path, count, tab = sys.argv[1], int(sys.argv[2]), sys.argv[3]
+path, count, tab, covers = sys.argv[1], int(sys.argv[2]), sys.argv[3], sys.argv[4]
 finished = tab == "finished"
 books = []
 for index in range(1, count + 1):
@@ -79,7 +79,7 @@ for index in range(1, count + 1):
         "author": "Nooir Visual Fixture",
         "progressPercent": 100 if finished else 0,
     }
-    if index % 3 != 0:
+    if covers == "all" or (covers == "mixed" and index % 3 != 0):
         book["coverBmpPath"] = f"/books/Visual Cover {index:02}.bmp"
     books.append(book)
 with open(path, "w", encoding="utf-8") as stream:
@@ -90,8 +90,9 @@ PY
 capture_case() {
   local label="$1" decoration="$2" finish="$3" dark="$4" theme="$5" count="$6" tab="$7"
   local appearance="${8:-0}"
+  local covers="${9:-mixed}"
   write_settings "$decoration" "$finish" "$dark" "$theme" "$appearance"
-  write_recent "$count" "$tab"
+  write_recent "$count" "$tab" "$covers"
   local log="$OUTPUT_DIR/$label.log" pid window png
   CROSSPOINT_SIM_SD="$SD/books" "$PROGRAM" >"$log" 2>&1 & pid=$!
   window=""
@@ -149,16 +150,36 @@ for dark in 0 1; do
       3 2 "$dark" 4 5 recent "$appearance"
   done
 done
+for dark in 0 1; do
+  capture_case "cover-proof-dark${dark}-illustrated-theme4-all-covers" 3 2 "$dark" 4 5 recent 0 all
+  capture_case "cover-proof-dark${dark}-illustrated-theme4-coverless" 3 2 "$dark" 4 5 recent 0 none
+  with_covers="$OUTPUT_DIR/cover-proof-dark${dark}-illustrated-theme4-all-covers.png"
+  coverless="$OUTPUT_DIR/cover-proof-dark${dark}-illustrated-theme4-coverless.png"
+  proof_crop_a="$OUTPUT_DIR/cover-proof-dark${dark}-with-covers-crop.png"
+  proof_crop_b="$OUTPUT_DIR/cover-proof-dark${dark}-coverless-crop.png"
+  read -r image_width image_height <<<"$(identify -format '%w %h' "$with_covers")"
+  shelf_top="$((image_height * 65 / 100))"
+  shelf_height="$((image_height - shelf_top))"
+  convert "$with_covers" -crop "${image_width}x${shelf_height}+0+${shelf_top}" +repage "$proof_crop_a"
+  convert "$coverless" -crop "${image_width}x${shelf_height}+0+${shelf_top}" +repage "$proof_crop_b"
+  difference="$(compare -metric AE "$proof_crop_a" "$proof_crop_b" null: 2>&1 || true)"
+  [[ "$difference" =~ ^[0-9]+$ ]] && (( difference > 0 )) || {
+    echo "Illustrated spine pixels did not change when cover artwork was available (Dark=$dark)." >&2
+    exit 1
+  }
+  echo "cover_art_pixel_difference_dark${dark}=${difference}" >> "$OUTPUT_DIR/report.txt"
+  rm -f "$proof_crop_a" "$proof_crop_b"
+done
 {
   screenshots="$(find "$OUTPUT_DIR" -maxdepth 1 -name '*.png' | wc -l)"
-  test "$screenshots" -eq 52
+  test "$screenshots" -eq 56
   echo 'decoration_finish_matrix=4x3x2'
   echo 'book_counts=1,5,10,20'
   echo 'themes=Classic,Lyra,Lyra Extended,RoundedRaff,Folio Nooir,Folio Nooir Lite'
   echo 'tabs=Recent,Finished'
   echo 'dark_modes=Light,Dark'
   echo 'appearances=All Spines,Spines and Covers,Covers Only'
-  echo 'cover_art=deterministic_grayscale_bmp_with_coverless_fallback'
+  echo 'cover_art=deterministic_grayscale_bmp_with_coverless_fallback_and_pixel_diff_assertion'
   echo "sdk_commit=$(git -C "$ROOT/freeink-sdk" rev-parse HEAD)"
   echo "simulator_commit=$(git -C "$ROOT/.pio/libdeps/$PROFILE/simulator" rev-parse HEAD)"
   echo "screenshots=$screenshots"

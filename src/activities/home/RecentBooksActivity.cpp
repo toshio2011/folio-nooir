@@ -680,6 +680,38 @@ void drawSpineFinishPanel(const GfxRenderer& renderer, const SpineShelfPlanner::
                     panel.x + panel.width - 3, panel.y + panel.height - 3, !ink);
 }
 
+bool drawSpineFinishCoverArtwork(const GfxRenderer& renderer, const SpineShelfPlanner::Rect& panel,
+                                 const SpineShelfPlanner::Book& book, void* resolverContext,
+                                 const SpineThumbnailResolver resolveThumbnail) {
+  if (panel.width < 6 || panel.height < 8 || book.coverBmpPath == nullptr || *book.coverBmpPath == '\0' ||
+      resolveThumbnail == nullptr || spineThumbnailPathMisses.contains(book.coverBmpPath)) {
+    return false;
+  }
+
+  // Reuse the same bounded thumbnail provider/cache as the cover-face layout.
+  // Illustrated spines never decode or allocate a new bitmap in the draw path.
+  Bitmap* bitmap = resolveThumbnail(resolverContext, book.coverBmpPath);
+  if (bitmap == nullptr || bitmap->getWidth() <= 0 || bitmap->getHeight() <= 0) {
+    spineThumbnailPathMisses.markMissing(book.coverBmpPath);
+    return false;
+  }
+
+  const int inset = 1;
+  const int drawWidth = panel.width - inset * 2;
+  const int drawHeight = panel.height - inset * 2;
+  const float sourceAspect = static_cast<float>(bitmap->getWidth()) / bitmap->getHeight();
+  const float targetAspect = static_cast<float>(drawWidth) / drawHeight;
+  const float cropX = sourceAspect > targetAspect ? 1.0f - targetAspect / sourceAspect : 0.0f;
+  const float cropY = sourceAspect < targetAspect ? 1.0f - sourceAspect / targetAspect : 0.0f;
+  renderer.drawBitmap(*bitmap, panel.x + inset, panel.y + inset, drawWidth, drawHeight, cropX, cropY);
+  const bool ink = !renderer.isDarkMode();
+  drawSpineHorizontalRule(renderer, panel.x, panel.x + panel.width - 1, panel.y, ink);
+  drawSpineHorizontalRule(renderer, panel.x, panel.x + panel.width - 1, panel.y + panel.height - 1, ink);
+  drawSpineVerticalRule(renderer, panel.x, panel.y, panel.y + panel.height - 1, ink);
+  drawSpineVerticalRule(renderer, panel.x + panel.width - 1, panel.y, panel.y + panel.height - 1, ink);
+  return true;
+}
+
 void drawSpineFinishAccents(const GfxRenderer& renderer, const SpineShelfPlanner::Rect& rect,
                             const SpineShelfPlanner::Book& book, const bool ink,
                             const SpineShelfPlanner::SpineFinishGeometry& geometry) {
@@ -1279,6 +1311,10 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
     if (finish != SpineShelfPlanner::SpineFinish::Classic) {
       drawSpineFinishAccents(renderer, rect, book, blackDetailsAndText, finishGeometry);
     }
+  }
+  if (finish == SpineShelfPlanner::SpineFinish::Illustrated) {
+    const auto& picturePanel = detailedBookish ? bookishGeometry.picturePanel : finishGeometry.picturePanel;
+    (void)drawSpineFinishCoverArtwork(renderer, picturePanel, book, resolverContext, resolveThumbnail);
   }
   if (!bookish || detailedBookish) {
     drawSpinePageEdgeDetail(renderer, pageEdgeGeometry, detailedBookish ? &bookishGeometry : nullptr);
@@ -2301,6 +2337,7 @@ uint64_t RecentBooksActivity::snapshotKey(const bool exactThemeKey, const bool i
   hashBytes(hash, &activeTab, sizeof(activeTab));
   const uint8_t layout = activeBookLayout();
   hashBytes(hash, &layout, sizeof(layout));
+  const bool spineSnapshot = usesSpineLayout() || usesTwoRowSpineLayout() || usesThreeRowSpineLayout();
   const uint8_t visualSettings[] = {
       SETTINGS.uiDarkMode,               SETTINGS.coverProgressStyle,       SETTINGS.featuredShowCover,
       SETTINGS.featuredShowFileType,
@@ -2314,7 +2351,6 @@ uint64_t RecentBooksActivity::snapshotKey(const bool exactThemeKey, const bool i
   hashBytes(hash, SETTINGS.languageCode, std::strlen(SETTINGS.languageCode));
   hashBytes(hash, &SETTINGS.languageCacheGeneration, sizeof(SETTINGS.languageCacheGeneration));
   hashBytes(hash, &SETTINGS.hideBatteryPercentage, sizeof(SETTINGS.hideBatteryPercentage));
-  const bool spineSnapshot = usesSpineLayout() || usesTwoRowSpineLayout() || usesThreeRowSpineLayout();
   if (spineSnapshot) {
     hashBytes(hash, &SETTINGS.spineAppearanceMode, sizeof(SETTINGS.spineAppearanceMode));
     hashBytes(hash, &SETTINGS.spineDecorationStyle, sizeof(SETTINGS.spineDecorationStyle));
