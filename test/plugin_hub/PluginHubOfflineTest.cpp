@@ -1,7 +1,9 @@
 #include <gtest/gtest.h>
 
 #include <cstdio>
+#include <cstring>
 
+#include "PluginHubManifestReader.h"
 #include "PluginHubOffline.h"
 
 namespace {
@@ -68,6 +70,89 @@ TEST(PluginHubOffline, AllExecutionAndMutationRemainDisabled) {
   EXPECT_EQ(policy.update("sample.plugin"), Result::Unavailable);
   EXPECT_EQ(policy.remove("sample.plugin"), Result::Unavailable);
   EXPECT_EQ(policy.dispatchReaderEvent("sample.plugin", 1, 1), Result::DisabledByPolicy);
+}
+
+TEST(PluginHubOffline, ReadsUpstreamManifestMetadataWithoutTrustingPackageFiles) {
+  static constexpr char manifest[] = R"json({
+    "name":"sample-plugin",
+    "title":"Sample Plugin",
+    "version":"1.2.3",
+    "files":["manifest.json","device.json","plugin.js"],
+    "compatibility":{"firmware_family":["crosspoint"]}
+  })json";
+  ManifestReader reader("sample-plugin");
+  for (size_t offset = 0; offset < sizeof(manifest) - 1;) {
+    const size_t chunk = sizeof(manifest) - 1 - offset < 7 ? sizeof(manifest) - 1 - offset : 7;
+    ASSERT_EQ(reader.feed(manifest + offset, chunk), ManifestReader::Status::Ready);
+    offset += chunk;
+  }
+
+  Catalog catalog;
+  ASSERT_EQ(reader.finish(catalog), Result::Ok);
+  ASSERT_EQ(catalog.size(), 1u);
+  EXPECT_STREQ(catalog.at(0)->id, "sample-plugin");
+  EXPECT_STREQ(catalog.at(0)->name, "Sample Plugin");
+  EXPECT_STREQ(catalog.at(0)->version, "1.2.3");
+  EXPECT_EQ(catalog.at(0)->declaredCapabilities, 0u);
+  EXPECT_FALSE(RuntimePolicy::remoteInstallEnabled());
+  EXPECT_FALSE(RuntimePolicy::packageMutationEnabled());
+  EXPECT_FALSE(RuntimePolicy::executionEnabled());
+}
+
+TEST(PluginHubOffline, ManifestRequiresMatchingSafeIdAndUnambiguousFields) {
+  const char* invalidManifests[] = {
+      R"({"name":"other-plugin","version":"1.0.0"})",
+      R"({"name":"../sample-plugin","version":"1.0.0"})",
+      R"({"name":"sample-plugin","name":"sample-plugin","version":"1.0.0"})",
+      R"({"name":"sample-plugin","version":1})",
+      R"({"name":"sample-plugin","version":"1.0.0"}) trailing",
+      R"({"name":"sample-plugin","version":"1.0.0")",
+  };
+  for (const char* manifest : invalidManifests) {
+    ManifestReader reader("sample-plugin");
+    const auto feedStatus = reader.feed(manifest, strlen(manifest));
+    EXPECT_NE(feedStatus, ManifestReader::Status::ManifestTooLarge);
+    Catalog catalog;
+    EXPECT_EQ(reader.finish(catalog), Result::InvalidDescriptor);
+    EXPECT_EQ(catalog.size(), 0u);
+  }
+}
+
+TEST(PluginHubOffline, ManifestSizeAndCatalogVersionLimitsAreEnforced) {
+  ManifestReader badId("../sample-plugin");
+  EXPECT_EQ(badId.feed("{}", 2), ManifestReader::Status::InvalidManifest);
+  ManifestReader longId("abcdefghijklmnopqrstuvwx-more");
+  EXPECT_EQ(longId.feed("{}", 2), ManifestReader::Status::InvalidManifest);
+
+  ManifestReader tooLarge("sample-plugin");
+  char oversized[ManifestReader::kMaxManifestBytes + 1] = {};
+  EXPECT_EQ(tooLarge.feed(oversized, sizeof(oversized)), ManifestReader::Status::ManifestTooLarge);
+  EXPECT_EQ(tooLarge.feed("{}", 2), ManifestReader::Status::InvalidManifest);
+
+  ManifestReader invalidVersion("sample-plugin");
+  static constexpr char manifest[] = R"({"name":"sample-plugin","version":"1.0"})";
+  ASSERT_EQ(invalidVersion.feed(manifest, sizeof(manifest) - 1), ManifestReader::Status::Ready);
+  Catalog catalog;
+  EXPECT_EQ(invalidVersion.finish(catalog), Result::InvalidDescriptor);
+  EXPECT_EQ(catalog.size(), 0u);
+}
+
+TEST(PluginHubOffline, ReaderResetsForNextPackageWithoutAllocatingAnotherParser) {
+  static constexpr char firstManifest[] = R"({"name":"first-plugin","version":"1.0.0"})";
+  static constexpr char secondManifest[] = R"({"name":"second-plugin","title":"Second","version":"2.0.0"})";
+  ManifestReader reader("first-plugin");
+  Catalog catalog;
+
+  ASSERT_EQ(reader.feed(firstManifest, sizeof(firstManifest) - 1), ManifestReader::Status::Ready);
+  ASSERT_EQ(reader.finish(catalog), Result::Ok);
+  ASSERT_TRUE(reader.reset("second-plugin"));
+  ASSERT_EQ(reader.feed(secondManifest, sizeof(secondManifest) - 1), ManifestReader::Status::Ready);
+  ASSERT_EQ(reader.finish(catalog), Result::Ok);
+  EXPECT_EQ(catalog.size(), 2u);
+  EXPECT_STREQ(catalog.at(0)->name, "first-plugin");
+  EXPECT_STREQ(catalog.at(1)->name, "Second");
+  EXPECT_FALSE(reader.reset("../invalid"));
+  EXPECT_EQ(reader.feed("{}", 2), ManifestReader::Status::InvalidManifest);
 }
 
 }  // namespace
