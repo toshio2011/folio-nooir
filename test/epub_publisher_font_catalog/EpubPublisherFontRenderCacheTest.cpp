@@ -44,7 +44,7 @@ ReaderFontCacheIdentity identity(FamilyId family) {
   source.publicationContentIdentity = 0xAA55u;
   source.publicationGeneration = 9;
   source.catalogGeneration = 11;
-  return ReaderFontCacheIdentity::fromReaderRenderSpec(spec, source);
+  return ReaderFontCacheIdentity::from(spec, source);
 }
 void onFamilySelected(void*, const std::shared_ptr<Epub>&, const Catalog&, FamilyId) {}
 struct CoverageProbe {

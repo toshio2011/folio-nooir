@@ -81,8 +81,7 @@ struct ReaderFontCacheIdentity {
     return bits;
   }
 
-  static ReaderFontCacheIdentity fromReaderRenderSpec(const ReaderRenderSpec& spec,
-                                                       const RenderCacheSourceIdentity& source) {
+  static ReaderFontCacheIdentity from(const ReaderRenderSpec& spec, const RenderCacheSourceIdentity& source) {
     ReaderFontCacheIdentity identity;
     identity.schemaVersion = source.schemaVersion;
     identity.profileFlags = source.profileFlags;
@@ -92,10 +91,11 @@ struct ReaderFontCacheIdentity {
     identity.viewportWidth = spec.viewportWidth;
     identity.viewportHeight = spec.viewportHeight;
     identity.lineCompressionBits = stableFloatBits(spec.lineCompression);
-    identity.readerFlags =
-        static_cast<uint8_t>((spec.extraParagraphSpacing ? 1u : 0u) | (spec.hyphenationEnabled ? 2u : 0u) |
-                             (spec.embeddedStyle ? 4u : 0u) | (spec.focusReadingEnabled ? 8u : 0u) |
-                             (spec.forceParagraphIndents ? 16u : 0u));
+    if (spec.extraParagraphSpacing) identity.readerFlags |= 1u;
+    if (spec.hyphenationEnabled) identity.readerFlags |= 2u;
+    if (spec.embeddedStyle) identity.readerFlags |= 4u;
+    if (spec.focusReadingEnabled) identity.readerFlags |= 8u;
+    if (spec.forceParagraphIndents) identity.readerFlags |= 16u;
     identity.paragraphAlignment = spec.paragraphAlignment;
     identity.imageRendering = spec.imageRendering;
     identity.wordSpacing = spec.wordSpacing;
@@ -173,8 +173,7 @@ struct GlyphClusterResolution {
   FaceId faceId = 0;
   GlyphSource source = GlyphSource::Bitmap;
 };
-using GlyphClusterCoverage =
-    bool (*)(void* context, FaceId faceId, const char* utf8, size_t bytes, GlyphScript script);
+using GlyphClusterCoverage = bool (*)(void* context, FaceId faceId, const char* utf8, size_t bytes, GlyphScript script);
 
 inline GlyphClusterResolution resolveGlyphCluster(FaceId primary, FaceId fallback, bool fallbackEnabled,
                                                   const char* utf8, size_t bytes, GlyphScript script,
