@@ -39,6 +39,7 @@
 #include "SettingsProfilesActivity.h"
 #include "StatusBarSettingsActivity.h"
 #include "TextSettingsActivity.h"
+#include "VisualPreviewActivity.h"
 #include "activities/boot_sleep/SleepActivity.h"
 #include "activities/network/WifiSelectionActivity.h"
 #include "activities/util/IntervalSelectionActivity.h"
@@ -46,7 +47,6 @@
 #include "fontIds.h"
 #include "util/BleMemoryPolicy.h"
 #include "util/QuickActions.h"
-#include "VisualPreviewActivity.h"
 
 namespace {
 constexpr int kMaxValuePickerOptions = 32;
