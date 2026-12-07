@@ -320,14 +320,16 @@ class NativeFaceSession {
 
   bool activate(const NativeFaceRequest& request) {
     if (!nativeFaceRequestFits(request) || !load_ || !release_) return false;
-    if (passRequestValid_ && !passRequest_.sameResidency(request)) return false;
-    if (!passRequestValid_) {
+    if (passRequestValid_) {
+      if (!passRequest_.sameResidency(request)) return false;
+      if (residentValid_ && resident_.sameResidency(request)) return true;
+      if (failedRequestValid_ && failed_.sameResidency(request)) return false;
+      if (activationsThisPass_ >= kMaxNativeFaceRequestsPerPagePass) return false;
+    } else {
       passRequest_ = request;
       passRequestValid_ = true;
       activationsThisPass_ = 1;
     }
-    if (residentValid_ && resident_.sameResidency(request)) return true;
-    if (failedRequestValid_ && failed_.sameResidency(request)) return false;
 
     if (residentValid_) reset();
     if (!load_(context_, request)) {

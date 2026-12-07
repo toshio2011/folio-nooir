@@ -229,6 +229,7 @@ TEST(EpubPublisherFontRenderCache, EnforcesS3FaceAndStagingMemoryBudgets) {
   EXPECT_FALSE(nativeFaceRequestFits(faceRequest(0)));
   EXPECT_FALSE(nativeFaceRequestFits(faceRequest(1, 0)));
   EXPECT_LE(sizeof(PageCssRunTable), reader_memory::kAllocationReserve);
+  EXPECT_LE(sizeof(NativeFaceSession), reader_memory::kAllocationReserve);
 }
 
 namespace {
@@ -274,6 +275,10 @@ TEST(EpubPublisherFontRenderCache, AlternatingFacesAndSizesStayBoundedAndFallbac
   EXPECT_EQ(backend.stageLoads, 1u);
   EXPECT_EQ(backend.initializations, 1u);
   EXPECT_EQ(session.residentFace(), 1u);
+  session.reset();
+  EXPECT_FALSE(session.activate(regular));  // Explicit release cannot reload during this pass.
+  EXPECT_EQ(backend.loaded.size(), 1u);
+  EXPECT_EQ(backend.initializations, 1u);
 
   // A new pass may select another size while reusing the same validated font
   // bytes; stage residency remains separate from active renderer residency.
