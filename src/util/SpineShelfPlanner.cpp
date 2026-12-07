@@ -543,8 +543,8 @@ SpineFinishGeometry spineFinishGeometryFor(const Book& book, const Rect& spine) 
   if (!spineFinishHasIllustration(book) || spine.width < 34 || spine.height < 88) return geometry;
   const int panelWidth = std::min(14, std::max(8, spine.width / 4));
   constexpr int panelHeight = 18;
-  geometry.picturePanel = Rect{spine.x + (spine.width - panelWidth) / 2,
-                               spine.y + spine.height - panelHeight - 9, panelWidth, panelHeight};
+  geometry.picturePanel =
+      Rect{spine.x + (spine.width - panelWidth) / 2, spine.y + spine.height - panelHeight - 9, panelWidth, panelHeight};
   return geometry;
 }
 
@@ -691,14 +691,11 @@ SpineTone toneFor(const Book& book) {
 }
 
 SpineFinish spineFinishFor(const Book& book) {
-  return book.spineFinish <= static_cast<uint8_t>(SpineFinish::Illustrated)
-             ? static_cast<SpineFinish>(book.spineFinish)
-             : SpineFinish::Classic;
+  return book.spineFinish <= static_cast<uint8_t>(SpineFinish::Illustrated) ? static_cast<SpineFinish>(book.spineFinish)
+                                                                            : SpineFinish::Classic;
 }
 
-uint8_t spineFinishShadeFor(const Book& book) {
-  return static_cast<uint8_t>(stableHash(book, 53) & 1u);
-}
+uint8_t spineFinishShadeFor(const Book& book) { return static_cast<uint8_t>(stableHash(book, 53) & 1u); }
 
 bool spineFinishHasIllustration(const Book& book) {
   return spineFinishFor(book) == SpineFinish::Illustrated && (stableHash(book, 59) % 3u) == 0u;

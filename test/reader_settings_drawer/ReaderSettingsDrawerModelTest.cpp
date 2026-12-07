@@ -106,8 +106,7 @@ TEST(ReaderSettingsDrawerLayout, LeavesHeaderAndNavigationHintOutsideTouchRows) 
 }
 
 TEST(ReaderSettingsDrawerLayout, RetainsCategoryTabSpaceForButtonProfiles) {
-  const auto geometry = reader_settings_drawer::geometryFor(792, 10, 8, false,
-                                                             reader_settings_drawer::ROW_COUNT, 528);
+  const auto geometry = reader_settings_drawer::geometryFor(792, 10, 8, false, reader_settings_drawer::ROW_COUNT, 528);
   EXPECT_EQ(52, geometry.tabHeight);
   EXPECT_GT(geometry.rowsTop(), geometry.top + geometry.tabHeight);
   EXPECT_GE(geometry.visibleRows, 1);
@@ -115,8 +114,7 @@ TEST(ReaderSettingsDrawerLayout, RetainsCategoryTabSpaceForButtonProfiles) {
 }
 
 TEST(ReaderSettingsDrawerLayout, KeepsFourLandscapeRowsVisibleWithLargeUiMetrics) {
-  const auto geometry = reader_settings_drawer::geometryFor(480, 24, 24, false,
-                                                             reader_settings_drawer::ROW_COUNT, 800);
+  const auto geometry = reader_settings_drawer::geometryFor(480, 24, 24, false, reader_settings_drawer::ROW_COUNT, 800);
   EXPECT_EQ(52, geometry.tabHeight);
   EXPECT_GE(geometry.visibleRows, 4);
   EXPECT_LE(geometry.rowsTop() + geometry.visibleRows * geometry.rowStep() - geometry.rowGap,

@@ -352,10 +352,9 @@ void SettingsActivity::rebuildSettingsLists() {
         SETTINGS.sleepScreen != CrossPointSettings::SLEEP_SCREEN_MODE::RANDOM) {
       return false;
     }
-    const bool liteSpineSetting = liteLayoutTheme &&
-                                  (setting.nameId == StrId::STR_SPINE_DECORATION ||
-                                   setting.nameId == StrId::STR_SPINE_FINISH ||
-                                   setting.nameId == StrId::STR_SPINE_APPEARANCE);
+    const bool liteSpineSetting =
+        liteLayoutTheme && (setting.nameId == StrId::STR_SPINE_DECORATION ||
+                            setting.nameId == StrId::STR_SPINE_FINISH || setting.nameId == StrId::STR_SPINE_APPEARANCE);
     if (isVisualPreviewSetting(setting.nameId) && !liteSpineSetting) return false;
     if (isFolioLayoutSetting(setting.nameId)) {
       if (!folioLayoutTheme || isLiteLayoutSetting(setting) != liteLayoutTheme) return false;

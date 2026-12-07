@@ -39,8 +39,6 @@ inline bool outputBlackAt(const Pattern& texture, const int x, const int y) {
 // GfxRenderer inverts monochrome writes in UI Dark Mode. Accept the desired
 // visible pixel and return the renderer input state needed to keep the same
 // light/medium palette in either theme.
-inline bool inputStateForOutput(const bool outputBlack, const bool darkMode) {
-  return outputBlack != darkMode;
-}
+inline bool inputStateForOutput(const bool outputBlack, const bool darkMode) { return outputBlack != darkMode; }
 
 }  // namespace SpineFinishPalette

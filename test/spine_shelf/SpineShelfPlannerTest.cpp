@@ -3,8 +3,8 @@
 #include <algorithm>
 #include <array>
 #include <cstdio>
-#include <cstring>
 #include <cstdlib>
+#include <cstring>
 #include <string>
 #include <vector>
 
@@ -371,7 +371,8 @@ TEST(SpineShelfPlanner, SpineFinishAndShadeAreStablePerBookIdentity) {
 
   EXPECT_EQ(SpineShelfPlanner::spineFinishFor(book), SpineShelfPlanner::SpineFinish::Illustrated);
   EXPECT_EQ(SpineShelfPlanner::spineFinishShadeFor(book), SpineShelfPlanner::spineFinishShadeFor(sameBook));
-  EXPECT_EQ(SpineShelfPlanner::spineFinishHasIllustration(book), SpineShelfPlanner::spineFinishHasIllustration(sameBook));
+  EXPECT_EQ(SpineShelfPlanner::spineFinishHasIllustration(book),
+            SpineShelfPlanner::spineFinishHasIllustration(sameBook));
 
   const auto light = SpineFinishPalette::pattern(1, SpineShelfPlanner::stableHash(book, 61));
   const auto medium = SpineFinishPalette::pattern(2, SpineShelfPlanner::stableHash(book, 61));
@@ -467,15 +468,12 @@ TEST(SpineShelfPlanner, DecorationStyleSpineFinishAndAppearanceStayIndependent) 
        decoration <= static_cast<uint8_t>(SpineShelfPlanner::DecorationStyle::Bookish); ++decoration) {
     for (uint8_t appearance = static_cast<uint8_t>(SpineShelfPlanner::Appearance::AllSpines);
          appearance <= static_cast<uint8_t>(SpineShelfPlanner::Appearance::CoversOnly); ++appearance) {
-      verifyLayout([&]() {
-        return SpineShelfPlanner::pageForSelection(input.data(), input.size(), 0, bounds);
-      }, decoration, appearance);
-      verifyLayout([&]() {
-        return SpineShelfPlanner::twoRowPageForSelection(input.data(), input.size(), 0, bounds);
-      }, decoration, appearance);
-      verifyLayout([&]() {
-        return SpineShelfPlanner::threeRowPageForSelection(input.data(), input.size(), 0, bounds);
-      }, decoration, appearance);
+      verifyLayout([&]() { return SpineShelfPlanner::pageForSelection(input.data(), input.size(), 0, bounds); },
+                   decoration, appearance);
+      verifyLayout([&]() { return SpineShelfPlanner::twoRowPageForSelection(input.data(), input.size(), 0, bounds); },
+                   decoration, appearance);
+      verifyLayout([&]() { return SpineShelfPlanner::threeRowPageForSelection(input.data(), input.size(), 0, bounds); },
+                   decoration, appearance);
     }
   }
 }
@@ -494,7 +492,8 @@ TEST(SpineShelfPlanner, SpineFinishesKeepOneTwoAndThreeRowGeometryAcrossDecorati
       const auto& a = candidate.slots[slot].rect;
       const auto& b = expected.slots[slot].rect;
       if (a.x != b.x || a.y != b.y || a.width != b.width || a.height != b.height ||
-          candidate.slots[slot].cover != expected.slots[slot].cover) return false;
+          candidate.slots[slot].cover != expected.slots[slot].cover)
+        return false;
     }
     return true;
   };

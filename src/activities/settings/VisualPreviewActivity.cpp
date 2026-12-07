@@ -6,11 +6,11 @@
 #include <cstdio>
 #include <iterator>
 
-#include "components/themes/BookCoverTreatment.h"
 #include "components/UITheme.h"
+#include "components/themes/BookCoverTreatment.h"
 #include "components/themes/folio_nooir/FolioNooirTheme.h"
-#include "util/SpineFinishPalette.h"
 #include "fontIds.h"
+#include "util/SpineFinishPalette.h"
 
 namespace {
 constexpr StrId kFeaturedFieldLabels[] = {
@@ -40,7 +40,9 @@ constexpr StrId kSpineAppearanceOptions[] = {
     StrId::STR_SPINE_ALL_SPINES, StrId::STR_SPINE_SPINES_AND_COVERS, StrId::STR_SPINE_COVERS_ONLY,
 };
 constexpr StrId kSpineFinishOptions[] = {
-    StrId::STR_SPINE_CLASSIC, StrId::STR_SPINE_SHADED, StrId::STR_SPINE_ILLUSTRATED,
+    StrId::STR_SPINE_CLASSIC,
+    StrId::STR_SPINE_SHADED,
+    StrId::STR_SPINE_ILLUSTRATED,
 };
 constexpr StrId kPreviewTabs[] = {StrId::STR_FEATURED, StrId::STR_COVER, StrId::STR_SPINE};
 
@@ -60,8 +62,9 @@ void drawPreviewPattern(const GfxRenderer& renderer, const int x, const int y, c
   const bool darkMode = renderer.isDarkMode();
   for (int py = y; py < y + height; ++py) {
     for (int px = x; px < x + width; ++px) {
-      renderer.drawPixel(px, py, SpineFinishPalette::inputStateForOutput(
-                                      SpineFinishPalette::outputBlackAt(pattern, px, py), darkMode));
+      renderer.drawPixel(
+          px, py,
+          SpineFinishPalette::inputStateForOutput(SpineFinishPalette::outputBlackAt(pattern, px, py), darkMode));
     }
   }
 }
@@ -105,7 +108,8 @@ int VisualPreviewActivity::rowCount() const {
   switch (tab_) {
     case Tab::Featured: return static_cast<int>(std::size(kFeaturedFieldLabels));
     case Tab::Cover: return 1;
-    case Tab::Spine: return 6;
+    case Tab::Spine:
+      return 6;
   }
   return 0;
 }
@@ -204,13 +208,12 @@ void VisualPreviewActivity::activateRow() {
                      PreviewEnumField::SpineDecoration);
       break;
     case 3:
-      showEnumPicker(StrId::STR_SPINE_FINISH, kSpineFinishOptions, std::size(kSpineFinishOptions),
-                     spineFinishPreview_, PreviewEnumField::SpineFinish);
+      showEnumPicker(StrId::STR_SPINE_FINISH, kSpineFinishOptions, std::size(kSpineFinishOptions), spineFinishPreview_,
+                     PreviewEnumField::SpineFinish);
       break;
     case 4:
-      showEnumPicker(StrId::STR_SPINE_APPEARANCE, kSpineAppearanceOptions,
-                     std::size(kSpineAppearanceOptions), spineAppearancePreview_,
-                     PreviewEnumField::SpineAppearance);
+      showEnumPicker(StrId::STR_SPINE_APPEARANCE, kSpineAppearanceOptions, std::size(kSpineAppearanceOptions),
+                     spineAppearancePreview_, PreviewEnumField::SpineAppearance);
       break;
     case 5:
       rerollSeed_ += 0x9E3779B9u;
@@ -517,22 +520,20 @@ void VisualPreviewActivity::renderSpine(const int x, const int y, const int widt
         } else if (bookish) {
           renderer.fillRect(cursor, bookY, bookWidth, bookHeight, tone == 0u);
           if (tone >= 1u && tone <= 3u)
-            drawPreviewPattern(renderer, cursor + 2, bookY + 2, std::max(1, bookWidth - 4),
-                               std::max(1, bookHeight - 4), 1, hash);
+            drawPreviewPattern(renderer, cursor + 2, bookY + 2, std::max(1, bookWidth - 4), std::max(1, bookHeight - 4),
+                               1, hash);
         } else {
           const Color classicTone = tone == 4u || tone == 5u ? Color::LightGray
-                                    : tone >= 6u            ? Color::DarkGray
-                                                            : Color::White;
+                                    : tone >= 6u             ? Color::DarkGray
+                                                             : Color::White;
           renderer.fillRectDither(cursor, bookY, bookWidth, bookHeight, classicTone);
         }
       } else {
         renderer.fillRect(cursor, bookY, bookWidth, bookHeight, renderer.isDarkMode());
-        drawPreviewPattern(renderer, cursor + 3, bookY + 3, std::max(1, bookWidth - 6),
-                           std::max(1, bookHeight - 6), 1u + static_cast<uint8_t>(hash & 1u), hash);
-        drawPreviewPattern(renderer, cursor + 2, bookY + 10, 2, std::max(1, bookHeight - 20),
-                           1, hash >> 3);
-        drawPreviewPattern(renderer, cursor + bookWidth - 4, bookY + 10, 2,
-                           std::max(1, bookHeight - 20), 1, hash >> 5);
+        drawPreviewPattern(renderer, cursor + 3, bookY + 3, std::max(1, bookWidth - 6), std::max(1, bookHeight - 6),
+                           1u + static_cast<uint8_t>(hash & 1u), hash);
+        drawPreviewPattern(renderer, cursor + 2, bookY + 10, 2, std::max(1, bookHeight - 20), 1, hash >> 3);
+        drawPreviewPattern(renderer, cursor + bookWidth - 4, bookY + 10, 2, std::max(1, bookHeight - 20), 1, hash >> 5);
         drawPreviewPattern(renderer, cursor + 5, bookY + 15, std::max(1, bookWidth - 10), 3, 2, hash >> 8);
       }
       renderer.drawRect(cursor, bookY, bookWidth, bookHeight, ink);
@@ -541,8 +542,8 @@ void VisualPreviewActivity::renderSpine(const int x, const int y, const int widt
         const char* coverTitle = book % 2 == 0 ? "LANTERN" : "FIELD NOTES";
         const std::string fitted = renderer.truncatedText(UI_10_FONT_ID, coverTitle, std::max(1, bookWidth - 6));
         const int textWidth = renderer.getTextWidth(UI_10_FONT_ID, fitted.c_str());
-        renderer.drawText(UI_10_FONT_ID, cursor + (bookWidth - textWidth) / 2,
-                          bookY + bookHeight / 2, fitted.c_str(), ink);
+        renderer.drawText(UI_10_FONT_ID, cursor + (bookWidth - textWidth) / 2, bookY + bookHeight / 2, fitted.c_str(),
+                          ink);
       }
 
       uint32_t styleRoll = (hash >> 16) & 7u;
@@ -573,12 +574,10 @@ void VisualPreviewActivity::renderSpine(const int x, const int y, const int widt
         for (int x = cursor + 8; x < cursor + bookWidth - 7; x += 4) {
           renderer.drawLine(x, bookY + 7, x, bookY + paperHeight + 2, ink);
         }
-        renderer.drawLine(cursor + 3, bookY + paperHeight + 10, cursor + bookWidth - 4,
-                          bookY + paperHeight + 10, ink);
+        renderer.drawLine(cursor + 3, bookY + paperHeight + 10, cursor + bookWidth - 4, bookY + paperHeight + 10, ink);
         renderer.drawLine(cursor + 4, shelfY - 9, cursor + bookWidth - 4, shelfY - 9, ink);
         renderer.drawLine(cursor + 4, bookY + paperHeight + 13, cursor + 4, shelfY - 11, ink);
-        renderer.drawLine(cursor + bookWidth - 5, bookY + paperHeight + 13, cursor + bookWidth - 5,
-                          shelfY - 11, ink);
+        renderer.drawLine(cursor + bookWidth - 5, bookY + paperHeight + 13, cursor + bookWidth - 5, shelfY - 11, ink);
       }
       if (illustratedSample) {
         const int panelWidth = std::min(14, bookWidth - 10);
@@ -587,12 +586,10 @@ void VisualPreviewActivity::renderSpine(const int x, const int y, const int widt
         const int panelY = shelfY - panelHeight - 7;
         drawPreviewPattern(renderer, panelX, panelY, panelWidth, panelHeight, 1, hash >> 9);
         renderer.drawRect(panelX, panelY, panelWidth, panelHeight, ink);
-        renderer.drawLine(panelX + 2, panelY + panelHeight - 5, panelX + panelWidth / 2,
-                          panelY + 4, ink);
-        renderer.drawLine(panelX + panelWidth / 2, panelY + 4, panelX + panelWidth - 2,
-                          panelY + panelHeight - 5, ink);
-        renderer.drawLine(panelX + 2, panelY + panelHeight - 3, panelX + panelWidth - 2,
-                          panelY + panelHeight - 3, !ink);
+        renderer.drawLine(panelX + 2, panelY + panelHeight - 5, panelX + panelWidth / 2, panelY + 4, ink);
+        renderer.drawLine(panelX + panelWidth / 2, panelY + 4, panelX + panelWidth - 2, panelY + panelHeight - 5, ink);
+        renderer.drawLine(panelX + 2, panelY + panelHeight - 3, panelX + panelWidth - 2, panelY + panelHeight - 3,
+                          !ink);
       }
       const char* sampleTitle = book % 2 == 0 ? "LANTERN" : "FIELD NOTES";
       if (!coverFace && !twoRows && bookWidth >= 22 && bookHeight >= 78) {
@@ -609,10 +606,8 @@ void VisualPreviewActivity::renderSpine(const int x, const int y, const int widt
 
     renderer.fillRectDither(shelfX, shelfY, shelfWidth, 16, Color::DarkGray);
     renderer.drawRect(shelfX, shelfY, shelfWidth, 16, !renderer.isDarkMode());
-    renderer.drawLine(shelfX + 3, shelfY + 3, shelfX + shelfWidth - 4, shelfY + 3, 2,
-                      !renderer.isDarkMode());
-    renderer.drawLine(shelfX + 5, shelfY + 10, shelfX + shelfWidth - 6, shelfY + 10,
-                      !renderer.isDarkMode());
+    renderer.drawLine(shelfX + 3, shelfY + 3, shelfX + shelfWidth - 4, shelfY + 3, 2, !renderer.isDarkMode());
+    renderer.drawLine(shelfX + 5, shelfY + 10, shelfX + shelfWidth - 6, shelfY + 10, !renderer.isDarkMode());
 
     const int plantX = shelfX + shelfWidth - 32;
     const int plantBase = shelfY;
@@ -630,8 +625,8 @@ void VisualPreviewActivity::renderSpine(const int x, const int y, const int widt
     }
     const int potWidth = 18 + static_cast<int>((rerollSeed_ >> (row * 3)) % 8u);
     renderer.drawRect(centerX - potWidth / 2, plantBase - 8, potWidth, 7, !renderer.isDarkMode());
-    renderer.drawLine(centerX - potWidth / 2 + 2, plantBase - 2, centerX + potWidth / 2 - 2,
-                      plantBase - 2, !renderer.isDarkMode());
+    renderer.drawLine(centerX - potWidth / 2 + 2, plantBase - 2, centerX + potWidth / 2 - 2, plantBase - 2,
+                      !renderer.isDarkMode());
   }
 }
 
@@ -697,8 +692,8 @@ void VisualPreviewActivity::renderControls(const int x, const int y, const int w
         snprintf(value, sizeof(value), "%s: %s", title, I18N.get(kSpineFinishOptions[style]));
       } else if (row == 4) {
         const uint8_t appearance = spineAppearancePreview_ < std::size(kSpineAppearanceOptions)
-                                      ? spineAppearancePreview_
-                                      : CrossPointSettings::SPINE_APPEARANCE_ALL_SPINES;
+                                       ? spineAppearancePreview_
+                                       : CrossPointSettings::SPINE_APPEARANCE_ALL_SPINES;
         title = tr(STR_SPINE_APPEARANCE);
         snprintf(value, sizeof(value), "%s: %s", title, I18N.get(kSpineAppearanceOptions[appearance]));
       } else if (row == 5) {
