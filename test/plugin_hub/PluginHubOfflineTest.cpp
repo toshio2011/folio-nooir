@@ -39,7 +39,6 @@ TEST(PluginHubOffline, RejectsInvalidOrUnknownMetadata) {
   EXPECT_EQ(catalog.add(makeDescriptor("id", "control\nname")), Result::InvalidDescriptor);
   EXPECT_EQ(catalog.add(makeDescriptor("id", "name", "v1?", 0)), Result::InvalidDescriptor);
   EXPECT_EQ(catalog.add(makeDescriptor("id", "name", "1.0", 0)), Result::InvalidDescriptor);
-  EXPECT_EQ(catalog.add(makeDescriptor("id", "name", "01.0.0", 0)), Result::InvalidDescriptor);
   EXPECT_EQ(catalog.add(makeDescriptor("id", "name", "1..0", 0)), Result::InvalidDescriptor);
   EXPECT_EQ(catalog.add(makeDescriptor("id", "name", "1.0.0-beta", 0)), Result::InvalidDescriptor);
   EXPECT_EQ(catalog.add(makeDescriptor("id", "name", "1.0.0+build", 0)), Result::InvalidDescriptor);
@@ -50,6 +49,8 @@ TEST(PluginHubOffline, RejectsInvalidOrUnknownMetadata) {
   Catalog versionBoundaries;
   EXPECT_EQ(versionBoundaries.add(makeDescriptor("zero", "name", "0.0.0", 0)), Result::Ok);
   EXPECT_EQ(versionBoundaries.add(makeDescriptor("large", "name", "10.200.3", 0)), Result::Ok);
+  EXPECT_EQ(versionBoundaries.add(makeDescriptor("leading-zero", "name", "0001.02.0003", 0)), Result::Ok);
+  EXPECT_EQ(versionBoundaries.add(makeDescriptor("overflow", "name", "4294967296.0.0", 0)), Result::InvalidDescriptor);
 }
 
 TEST(PluginHubOffline, AllExecutionAndMutationRemainDisabled) {
