@@ -167,6 +167,8 @@ TEST(EpubPublisherFontChooser, DeviceAdapterResolvesTransientWeightAndStyleToSta
   ASSERT_TRUE(catalog.addResourceFace(familyId, "Book Serif", 400, 400, kObliqueStyle,
                                       "EPUB/fonts/oblique.ttf", FontFormat::TrueType));
   DeviceAdapterCallbacks adapter{};
+  EXPECT_EQ(adapter.selectFace(catalog, familyId, 400, kNormalStyle), 0u);
+  EXPECT_EQ(adapter.selectCssFace(catalog, familyId, 400, 0), 0u);
   adapter.capabilities.publisherFonts = true;
   adapter.onFamilySelected = onDeviceFamilySelected;
 
@@ -189,6 +191,11 @@ TEST(EpubPublisherFontChooser, DeviceAdapterResolvesTransientWeightAndStyleToSta
   EXPECT_EQ(adapter.selectFace(catalog, familyId, 1, kNormalStyle), regular->id);
   EXPECT_EQ(adapter.selectFace(catalog, familyId, 50, kNormalStyle), regular->id);
   EXPECT_EQ(adapter.selectFace(catalog, familyId, 1000, kNormalStyle), bold->id);
+  EXPECT_EQ(adapter.selectCssFace(catalog, familyId, 1, 0), regular->id);
+  EXPECT_EQ(adapter.selectCssFace(catalog, familyId, 50, 0), regular->id);
+  EXPECT_EQ(adapter.selectCssFace(catalog, familyId, 1000, 0), bold->id);
   EXPECT_EQ(adapter.selectFace(catalog, familyId, 0, kNormalStyle), 0u);
   EXPECT_EQ(adapter.selectFace(catalog, familyId, 1001, kNormalStyle), 0u);
+  EXPECT_EQ(adapter.selectCssFace(catalog, familyId, 0, 0), 0u);
+  EXPECT_EQ(adapter.selectCssFace(catalog, familyId, 1001, 0), 0u);
 }

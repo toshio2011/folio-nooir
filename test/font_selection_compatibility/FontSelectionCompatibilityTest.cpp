@@ -1,13 +1,43 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <array>
+#include <map>
 
 #include "EpdFontFamily.h"
 #include "FontSelectionCompatibility.h"
+#include "GlyphFallbackResolver.h"
 #include "InterfaceFontSelection.h"
 #include "SdCardFontRegistry.h"
 
 namespace {
+
+struct TestGlyphFont {
+  std::array<uint32_t, 4> codepoints{};
+  uint8_t styleMask = 0;
+
+  bool hasCodepoint(const uint32_t codepoint, const uint8_t style) const {
+    if ((styleMask & style) == 0) return false;
+    return std::find(codepoints.begin(), codepoints.end(), codepoint) != codepoints.end();
+  }
+};
+
+TEST(FontSelectionCompatibility, GenericGlyphFallbackUsesOnlyCoveredCodepointsAndRequestedStyle) {
+  constexpr uint8_t kRegular = 1;
+  constexpr uint8_t kBold = 2;
+  std::map<int, TestGlyphFont> fonts{
+      {10, {{{'A', 'B', 0, 0}}, kRegular | kBold}},
+      {20, {{{0x03A9, 0x0416, 0, 0}}, kRegular}},
+  };
+  std::map<int, int> fallback{{10, 20}};
+
+  EXPECT_EQ(resolveMappedGlyphFallback(fonts, fallback, 10, 10, 'A', kRegular), 10);
+  EXPECT_EQ(resolveMappedGlyphFallback(fonts, fallback, 10, 10, 0x03A9, kRegular), 20);
+  EXPECT_EQ(resolveMappedGlyphFallback(fonts, fallback, 10, 10, 0x0416, kRegular), 20);
+  EXPECT_EQ(resolveMappedGlyphFallback(fonts, fallback, 10, 10, 0x03A9, kBold), 10);
+  EXPECT_EQ(resolveMappedGlyphFallback(fonts, fallback, 10, 10, 0x2603, kRegular), 10);
+  EXPECT_EQ(resolveMappedGlyphFallback(fonts, fallback, 99, 10, 0x03A9, kRegular), 10);
+}
 
 TEST(FontSelectionCompatibility, LegacyReaderValueUsesSerifWithoutChangingRawValue) {
   constexpr uint8_t rawLegacy = FontSelectionCompatibility::kReaderLegacyNotoSans;
