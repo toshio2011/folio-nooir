@@ -407,6 +407,25 @@ assert_changed settings_reader_tab settings_reader_section
 assert_ocr_text settings_reader_section TEXTSETTINGS
 printf 'PASS Home -> Library -> all reader formats -> Bookish shelf -> Reader settings\n' >> "$ASSERTIONS"
 
+# Exercise the read-only Plugin Hub action on the System tab. System tab ordering
+# is Display, Reader, Controls, System; two keyed System settings precede the
+# manual actions, so five Right releases select Plugin Hub after expansion.
+press Down settings_tab_controls_for_plugin_hub
+press Down settings_tab_system_for_plugin_hub
+capture settings_system_tab_for_plugin_hub
+assert_ocr_text settings_system_tab_for_plugin_hub SYSTEM
+press Return settings_expand_system_section_for_plugin_hub
+for _ in 1 2 3 4 5; do press Right settings_select_plugin_hub; done
+capture settings_plugin_hub_action_selected
+assert_ocr_text settings_plugin_hub_action_selected PLUGINHUB
+press Return settings_open_plugin_hub
+sleep 0.6
+capture settings_plugin_hub_read_only
+assert_ocr_text settings_plugin_hub_read_only PLUGINHUB
+assert_ocr_text settings_plugin_hub_read_only UNVERIFIED
+assert_ocr_text settings_plugin_hub_read_only DISABLED
+printf 'PASS System -> Plugin Hub opens a read-only unverified local catalog\n' >> "$ASSERTIONS"
+
 sample_rss
 cat > "$OUTPUT_DIR/report.txt" <<EOF
 profile=$PROFILE
