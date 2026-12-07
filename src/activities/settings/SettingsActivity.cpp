@@ -28,6 +28,7 @@
 #include "KOReaderSettingsActivity.h"
 #include "LanguageSelectActivity.h"
 #include "HyphenationPackManagerActivity.h"
+#include "PluginHubSettingsActivity.h"
 #include "MappedInputManager.h"
 #include "OpdsServerListActivity.h"
 #include "OtaUpdateActivity.h"
@@ -492,6 +493,7 @@ void SettingsActivity::rebuildSettingsLists() {
           SettingInfo::Action(StrId::STR_CLOCK_WEATHER_SYNC, SettingAction::ClockWeatherSync));
       currentGroupSettings.push_back(
           SettingInfo::Action(StrId::STR_SETTINGS_PROFILES, SettingAction::SettingsProfiles));
+      currentGroupSettings.push_back(SettingInfo::Action(StrId::STR_PLUGIN_HUB, SettingAction::PluginHub));
       currentGroupSettings.push_back(SettingInfo::Action(StrId::STR_CLEAR_READING_CACHE, SettingAction::ClearCache));
       if (!BoardConfig::hasTouch()) {
         currentGroupSettings.push_back(SettingInfo::Action(StrId::STR_CHECK_UPDATES, SettingAction::CheckForUpdates));
@@ -987,6 +989,9 @@ void SettingsActivity::toggleCurrentSetting() {
         break;
       case SettingAction::SettingsProfiles:
         startActivityForResult(std::make_unique<SettingsProfilesActivity>(renderer, mappedInput), resultHandler);
+        break;
+      case SettingAction::PluginHub:
+        startActivityForResult(std::make_unique<PluginHubSettingsActivity>(renderer, mappedInput), resultHandler);
         break;
       case SettingAction::VisualPreview:
         startActivityForResult(std::make_unique<VisualPreviewActivity>(renderer, mappedInput),

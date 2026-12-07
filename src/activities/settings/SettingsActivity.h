@@ -43,6 +43,7 @@ enum class SettingAction {
   DictionaryPicker,
   DeviceInfo,
   HyphenationPacks,
+  PluginHub,
 };
 
 struct SettingInfo {
