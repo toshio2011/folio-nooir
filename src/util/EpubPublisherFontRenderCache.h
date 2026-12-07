@@ -273,7 +273,7 @@ class NativeFaceSession {
   bool activate(const NativeFaceRequest& request) {
     if (!nativeFaceRequestFits(request) || !load_ || !release_) return false;
     if (residentFace_ == request.faceId) return true;
-    if (residentFace_ != 0) return false;
+    if (residentFace_ != 0) reset();
     if (!load_(context_, request)) {
       release_(context_, request.faceId);
       return false;

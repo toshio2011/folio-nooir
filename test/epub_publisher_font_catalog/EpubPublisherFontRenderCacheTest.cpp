@@ -149,6 +149,28 @@ TEST(EpubPublisherFontRenderCache, ResolvesWeightAndStyleOnceForStableMeasuremen
   EXPECT_EQ(page.resolvedFace(1, cacheKey), italic);
 }
 
+TEST(EpubPublisherFontRenderCache, MissingFaceResolvesToBitmapAndIsStableForMeasurementAndDrawing) {
+  auto catalog = renderCatalog();
+  const auto missingFamily = stableFamilyId("Missing Publisher");
+  DeviceAdapterCallbacks adapter;
+  adapter.capabilities.publisherFonts = true;
+  adapter.onFamilySelected = onFamilySelected;
+  PageCssRunTable page;
+  const CssRunSpan span{missingFamily, 0, 1, 500, 0, 0};
+  ASSERT_TRUE(page.appendBlock(4, &span, 1));
+  const auto cacheKey = identity(stableFamilyId("Publisher"));
+
+  // A missing native face is a normal, resolved bitmap fallback, not a layout
+  // failure. Measurement and painting observe the same zero-face decision.
+  ASSERT_TRUE(page.resolve(catalog, adapter, cacheKey));
+  const auto measuredFace = page.resolvedFace(0, cacheKey);
+  const auto drawnFace = page.resolvedFace(0, cacheKey);
+  EXPECT_EQ(measuredFace, 0u);
+  EXPECT_EQ(drawnFace, measuredFace);
+  EXPECT_TRUE(page.resolve(catalog, adapter, cacheKey));  // warm resolution
+  EXPECT_EQ(page.resolvedFace(0, cacheKey), measuredFace);
+}
+
 TEST(EpubPublisherFontRenderCache, CacheIdentityInvalidatesFacePlanButNeverContainsFaceId) {
   const auto family = stableFamilyId("Publisher");
   auto key = identity(family);
@@ -202,11 +224,10 @@ TEST(EpubPublisherFontRenderCache, ResidencyIsOneFaceAndFailedOrEndedSessionsRel
     NativeFaceSession session(&backend, loadFace, releaseFace);
     EXPECT_TRUE(session.activate({1, 16 * 1024, 64 * 1024, 1}));
     EXPECT_EQ(session.residentFace(), 1u);
-    EXPECT_FALSE(session.activate({2, 1024, 0, 1}));
-    EXPECT_EQ(backend.loaded.size(), 1u);
-    session.reset();
-    EXPECT_EQ(backend.released, std::vector<FaceId>{1});
     EXPECT_TRUE(session.activate({2, 1024, 0, 1}));
+    EXPECT_EQ(backend.loaded.size(), 2u);
+    EXPECT_EQ(backend.released, std::vector<FaceId>{1});
+    session.reset();
   }
   EXPECT_EQ(backend.released, (std::vector<FaceId>{1, 2}));
 
