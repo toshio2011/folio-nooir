@@ -591,11 +591,14 @@ void BaseTheme::drawRecentBookCover(GfxRenderer& renderer, Rect rect, const std:
         if (bitmap.parseHeaders() == BmpReaderError::Ok) {
           LOG_DBG("THEME", "Rendering bmp");
 
-          // Draw the cover image (bookWidth and bookHeight already match image aspect ratio)
-          renderer.drawBitmap(bitmap, bookX, bookY, bookWidth, bookHeight);
+          // Keep cover pixels in their authored polarity. Dark styling belongs
+          // to the surrounding card, not the cover artwork itself.
+          renderer.fillRectPreservingPolarity(bookX, bookY, bookWidth, bookHeight, false);
+          renderer.drawBitmapPreservingPolarity(bitmap, bookX, bookY, bookWidth, bookHeight);
 
           // Draw border around the card
-          renderer.drawRect(bookX, bookY, bookWidth, bookHeight);
+          renderer.drawRect(bookX, bookY, bookWidth, bookHeight, 1,
+                            BookCoverTreatment::blackInkInputState(renderer));
 
           // No bookmark ribbon when cover is shown - it would just cover the art
 

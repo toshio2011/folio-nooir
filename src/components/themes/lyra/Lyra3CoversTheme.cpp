@@ -54,9 +54,13 @@ void Lyra3CoversTheme::drawRecentBookCover(GfxRenderer& renderer, Rect rect, con
                                       static_cast<float>(Lyra3CoversMetrics::values.homeCoverHeight);
               float cropX = 1.0f - (tileRatio / ratio);
 
-              renderer.drawBitmap(bitmap, tileX + hPaddingInSelection, tileY + hPaddingInSelection,
-                                  tileWidth - 2 * hPaddingInSelection, Lyra3CoversMetrics::values.homeCoverHeight,
-                                  cropX);
+              const int coverX = tileX + hPaddingInSelection;
+              const int coverY = tileY + hPaddingInSelection;
+              const int coverDrawWidth = tileWidth - 2 * hPaddingInSelection;
+              renderer.fillRectPreservingPolarity(coverX, coverY, coverDrawWidth,
+                                                  Lyra3CoversMetrics::values.homeCoverHeight, false);
+              renderer.drawBitmapPreservingPolarity(bitmap, coverX, coverY, coverDrawWidth,
+                                                    Lyra3CoversMetrics::values.homeCoverHeight, cropX);
             } else {
               hasCover = false;
             }
@@ -64,15 +68,19 @@ void Lyra3CoversTheme::drawRecentBookCover(GfxRenderer& renderer, Rect rect, con
           }
         }
         // Draw either way
-        renderer.drawRect(tileX + hPaddingInSelection, tileY + hPaddingInSelection, tileWidth - 2 * hPaddingInSelection,
-                          Lyra3CoversMetrics::values.homeCoverHeight, true);
+        renderer.drawRect(tileX + hPaddingInSelection, tileY + hPaddingInSelection,
+                          tileWidth - 2 * hPaddingInSelection, Lyra3CoversMetrics::values.homeCoverHeight, 1,
+                          BookCoverTreatment::blackInkInputState(renderer));
 
         if (!hasCover) {
           // Render empty cover
+          renderer.fillRectPreservingPolarity(tileX + hPaddingInSelection, tileY + hPaddingInSelection,
+                                              tileWidth - 2 * hPaddingInSelection,
+                                              Lyra3CoversMetrics::values.homeCoverHeight, false);
           renderer.fillRect(tileX + hPaddingInSelection,
                             tileY + hPaddingInSelection + (Lyra3CoversMetrics::values.homeCoverHeight / 3),
                             tileWidth - 2 * hPaddingInSelection, 2 * Lyra3CoversMetrics::values.homeCoverHeight / 3,
-                            true);
+                            BookCoverTreatment::blackInkInputState(renderer));
           renderer.drawIcon(CoverIcon, tileX + hPaddingInSelection + 24, tileY + hPaddingInSelection + 24, 32);
         }
       }

@@ -56,7 +56,6 @@ void RoundedRaffTheme::drawHeader(const GfxRenderer& renderer, Rect rect, const 
     return;
   }
   const int sidePadding = RoundedRaffMetrics::values.contentSidePadding;
-  const bool darkBw = renderer.isDarkMode() && renderer.getRenderMode() == GfxRenderer::BW;
   const int titleX = rect.x + sidePadding;
   const int titleY = rect.y + 14;
 
@@ -73,7 +72,7 @@ void RoundedRaffTheme::drawHeader(const GfxRenderer& renderer, Rect rect, const 
 
     const int clearW = maxTextWidth + batteryPercentSpacing + RoundedRaffMetrics::values.batteryWidth;
     const int clearH = std::max(renderer.getTextHeight(SMALL_FONT_ID), RoundedRaffMetrics::values.batteryHeight + 8);
-    renderer.fillRect(batteryIconX - maxTextWidth - batteryPercentSpacing, rect.y + 14, clearW, clearH, darkBw);
+    renderer.fillRect(batteryIconX - maxTextWidth - batteryPercentSpacing, rect.y + 14, clearW, clearH, false);
   }
 
   const int maxTitleWidth = std::max(0, batteryGroupLeftX - 20 - titleX);
@@ -160,11 +159,16 @@ void RoundedRaffTheme::drawRecentBookCover(GfxRenderer& renderer, Rect rect, con
           Bitmap bitmap(file);
           if (bitmap.parseHeaders() == BmpReaderError::Ok) {
             coverWidth = bitmap.getWidth();
-            renderer.drawBitmap(bitmap, tileX + (tileWidth - coverWidth) / 2, imgY, coverWidth,
-                                RoundedRaffMetrics::values.homeCoverHeight);
+            const int coverX = tileX + (tileWidth - coverWidth) / 2;
+            renderer.fillRectPreservingPolarity(coverX, imgY, coverWidth,
+                                                RoundedRaffMetrics::values.homeCoverHeight, false);
+            renderer.drawBitmapPreservingPolarity(bitmap, coverX, imgY, coverWidth,
+                                                  RoundedRaffMetrics::values.homeCoverHeight);
             renderer.maskRoundedRectOutsideCorners(tileX + (tileWidth - coverWidth) / 2, imgY, coverWidth,
                                                    RoundedRaffMetrics::values.homeCoverHeight, kCoverRadius,
-                                                   Color::LightGray);
+                                                   (renderer.isDarkMode() && renderer.getRenderMode() == GfxRenderer::BW)
+                                                       ? Color::White
+                                                       : Color::LightGray);
           } else {
             hasCover = false;
           }
@@ -174,16 +178,23 @@ void RoundedRaffTheme::drawRecentBookCover(GfxRenderer& renderer, Rect rect, con
 
       // Draw either way
       renderer.drawRoundedRect(tileX + (tileWidth - coverWidth) / 2, imgY, coverWidth,
-                               RoundedRaffMetrics::values.homeCoverHeight, 1, kCoverRadius, true);
+                               RoundedRaffMetrics::values.homeCoverHeight, 1, kCoverRadius,
+                               BookCoverTreatment::blackInkInputState(renderer));
 
       if (!hasCover) {
         // Render empty cover
+        const int coverX = tileX + (tileWidth - coverWidth) / 2;
+        renderer.fillRectPreservingPolarity(coverX, imgY, coverWidth,
+                                            RoundedRaffMetrics::values.homeCoverHeight, false);
         renderer.fillRect(tileX + (tileWidth - coverWidth) / 2, imgY + (RoundedRaffMetrics::values.homeCoverHeight / 3),
-                          coverWidth, 2 * RoundedRaffMetrics::values.homeCoverHeight / 3, true);
+                          coverWidth, 2 * RoundedRaffMetrics::values.homeCoverHeight / 3,
+                          BookCoverTreatment::blackInkInputState(renderer));
         renderer.drawIcon(CoverIcon, tileX + (tileWidth - coverWidth) / 2 + 24, imgY + 24, 32);
         renderer.maskRoundedRectOutsideCorners(tileX + (tileWidth - coverWidth) / 2, imgY, coverWidth,
                                                RoundedRaffMetrics::values.homeCoverHeight, kCoverRadius,
-                                               Color::LightGray);
+                                               (renderer.isDarkMode() && renderer.getRenderMode() == GfxRenderer::BW)
+                                                   ? Color::White
+                                                   : Color::LightGray);
       }
 
       coverBufferStored = storeCoverBuffer();
@@ -325,8 +336,7 @@ void RoundedRaffTheme::drawList(const GfxRenderer& renderer, Rect rect, int item
   for (int i = pageStartIndex; i < itemCount && i < pageStartIndex + pageItems; i++) {
     const int rowY = rect.y + (i % pageItems) * rowStep;
     const bool isSelected = i == selectedIndex;
-    const Color rowColor =
-        darkBw ? (isSelected ? Color::White : Color::Black) : (isSelected ? Color::Black : Color::White);
+    const Color rowColor = isSelected ? Color::Black : Color::White;
     renderer.fillRoundedRect(rowX, rowY, rowWidth, rowHeight, kRowRadius, rowColor);
 
     constexpr int kMinTitleWidth = 40;
@@ -413,7 +423,6 @@ void RoundedRaffTheme::drawButtonHints(GfxRenderer& renderer, const char* btn1, 
   const int hintHeight = RoundedRaffMetrics::values.buttonHintsHeight - 10;  // 30px total guide height
   const int groupWidth = (pageWidth - sidePadding * 2 - groupGap) / 2;
   const int hintY = pageHeight - hintHeight - bottomMargin;
-  const bool darkBw = renderer.isDarkMode() && renderer.getRenderMode() == GfxRenderer::BW;
   const int textY = hintY + (hintHeight - renderer.getLineHeight(kGuideFontId)) / 2;
 
   const bool backDisabled = (btn1 == nullptr || btn1[0] == '\0');
@@ -426,8 +435,11 @@ void RoundedRaffTheme::drawButtonHints(GfxRenderer& renderer, const char* btn1, 
   const std::string downText = (btn4 && btn4[0] != '\0') ? std::string(btn4) : "";
 
   // Ensure button hints always "win" visually even if other elements accidentally render into this area.
-  renderer.fillRect(leftGroupX, hintY, groupWidth, hintHeight, darkBw);
-  renderer.fillRect(rightGroupX, hintY, groupWidth, hintHeight, darkBw);
+  // Use the mode-aware black/white polarity of a false pixel state: white in
+  // Light Mode and black in Dark Mode, leaving the white border and labels
+  // visible against the button surface.
+  renderer.fillRect(leftGroupX, hintY, groupWidth, hintHeight, false);
+  renderer.fillRect(rightGroupX, hintY, groupWidth, hintHeight, false);
 
   renderer.drawRoundedRect(leftGroupX, hintY, groupWidth, hintHeight, 2, kBottomRadius, true);
   const int selectWidth = renderer.getTextWidth(kGuideFontId, selectText.c_str(), EpdFontFamily::REGULAR);

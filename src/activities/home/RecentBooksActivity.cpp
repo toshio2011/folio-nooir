@@ -712,24 +712,31 @@ bool drawSpineFinishCoverArtwork(const GfxRenderer& renderer, const SpineShelfPl
     return false;
   }
 
-  const int inset = 1;
-  const int drawWidth = panel.width - inset * 2;
-  const int drawHeight = panel.height - inset * 2;
+  const int drawWidth = panel.width;
+  const int drawHeight = panel.height;
   const float sourceAspect = static_cast<float>(bitmap->getWidth()) / bitmap->getHeight();
   const float targetAspect = static_cast<float>(drawWidth) / drawHeight;
   const float cropX = sourceAspect > targetAspect ? 1.0f - targetAspect / sourceAspect : 0.0f;
   const float cropY = sourceAspect < targetAspect ? 1.0f - sourceAspect / targetAspect : 0.0f;
   const uint32_t bitmapStartedUs = profile ? micros() : 0;
   renderer.fillRectPreservingPolarity(panel.x, panel.y, panel.width, panel.height, false);
-  renderer.drawBitmapPreservingPolarity(*bitmap, panel.x + inset, panel.y + inset, drawWidth, drawHeight, cropX,
-                                        cropY);
+  renderer.drawBitmapPreservingPolarity(*bitmap, panel.x, panel.y, drawWidth, drawHeight, cropX, cropY);
   if (profile) profile->bitmapDrawUs += micros() - bitmapStartedUs;
-  const bool ink = !renderer.isDarkMode();
-  drawSpineHorizontalRule(renderer, panel.x, panel.x + panel.width - 1, panel.y, ink);
-  drawSpineHorizontalRule(renderer, panel.x, panel.x + panel.width - 1, panel.y + panel.height - 1, ink);
-  drawSpineVerticalRule(renderer, panel.x, panel.y, panel.y + panel.height - 1, ink);
-  drawSpineVerticalRule(renderer, panel.x + panel.width - 1, panel.y, panel.y + panel.height - 1, ink);
   return true;
+}
+
+void drawSpineIllustratedTitleTreatment(const GfxRenderer& renderer,
+                                        const SpineShelfPlanner::Rect& titleTreatment) {
+  if (titleTreatment.width <= 0 || titleTreatment.height <= 0) return;
+  // Full-spine art gets a narrow paper strip so rotated text remains readable
+  // over any cover colors without decoding or allocating an overlay bitmap.
+  renderer.fillRectPreservingPolarity(titleTreatment.x, titleTreatment.y, titleTreatment.width,
+                                      titleTreatment.height, false);
+  const bool ink = BookCoverTreatment::blackInkInputState(renderer);
+  drawSpineVerticalRule(renderer, titleTreatment.x, titleTreatment.y,
+                        titleTreatment.y + titleTreatment.height - 1, ink);
+  drawSpineVerticalRule(renderer, titleTreatment.x + titleTreatment.width - 1, titleTreatment.y,
+                        titleTreatment.y + titleTreatment.height - 1, ink);
 }
 
 void drawSpineFinishAccents(const GfxRenderer& renderer, const SpineShelfPlanner::Rect& rect,
@@ -1076,7 +1083,7 @@ void drawBookishCoverDetails(const GfxRenderer& renderer, const SpineShelfPlanne
   if (rect.width < 18 || rect.height < 24) return;
   const int right = rect.x + rect.width - 1;
   const int bottom = rect.y + rect.height - 1;
-  const bool ink = !renderer.isDarkMode();
+  const bool ink = BookCoverTreatment::blackInkInputState(renderer);
   // The cover bitmap carries its own artwork; add only a fore-edge and one
   // quiet hinge seam instead of drawing a second nested frame over it.
   drawSpineVerticalRule(renderer, right - 3, rect.y + 3, bottom - 3, ink);
@@ -1184,7 +1191,7 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
       const int labelWidth = std::max(4, rect.width - 12 - static_cast<int>(SpineShelfPlanner::stableHash(book) % 9u));
       const int labelX = rect.x + (rect.width - labelWidth) / 2;
       const int labelY = rect.y + rect.height / 3;
-      const bool labelInk = bookish ? !renderer.isDarkMode() : true;
+      const bool labelInk = bookish ? BookCoverTreatment::blackInkInputState(renderer) : true;
       drawSpineRectFast(renderer, labelX, labelY, labelWidth, std::max(14, rect.height / 4), labelInk);
       drawSpineHorizontalRule(renderer, labelX + 4, labelX + labelWidth - 5, labelY + 5, labelInk);
       drawSpineHorizontalRule(renderer, labelX + 4, labelX + std::max(4, labelWidth * 2 / 3), labelY + 10, labelInk);
@@ -1195,7 +1202,7 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
       drawSpineBookShadow(renderer, rect);
     }
     drawSpineRectStroke(renderer, rect.x, rect.y, rect.width, rect.height, selected ? 2 : 1,
-                        bookish ? !renderer.isDarkMode() : true);
+                        bookish ? BookCoverTreatment::blackInkInputState(renderer) : true);
     if (selected && !bookish && rect.width > 10 && rect.height > 10) {
       drawSpineRectFast(renderer, rect.x + 3, rect.y + 3, rect.width - 6, rect.height - 6, true);
     }
@@ -1215,9 +1222,7 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
               : SpineShelfPlanner::BookishSpineGeometry{};
   const bool detailedBookish = bookishGeometry.valid();
   SpineShelfPlanner::Rect textRect = detailedBookish ? bookishGeometry.titleFace : rect;
-  if (!detailedBookish && finishGeometry.hasPicturePanel()) {
-    textRect.height = std::max(1, finishGeometry.picturePanel.y - textRect.y - 4);
-  }
+  if (!detailedBookish && finishGeometry.hasTitleFace()) textRect = finishGeometry.titleFace;
 
   char title[40];
   char author[32];
@@ -1282,7 +1287,8 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
                                    : (tone == SpineShelfPlanner::SpineTone::LightGray ? Color::LightGray : Color::White);
   // Existing Nooir UI uses DarkGray with normal black text. Keep that proven
   // contrast treatment on Original Spine. Bookish uses its own binary ink.
-  const bool blackDetailsAndText = bookish ? bookishInkInputState(renderer, book) : !renderer.isDarkMode();
+  const bool blackDetailsAndText = bookish ? bookishInkInputState(renderer, book)
+                                           : BookCoverTreatment::blackInkInputState(renderer);
   const auto pageEdgeGeometry = SpineShelfPlanner::pageEdgeGeometryFor(book, rect);
   if (detailedBookish) {
     drawSpineBookShadow(renderer, rect);
@@ -1313,7 +1319,8 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
                                  SpineShelfPlanner::spineFinishBodyShadeFor(book),
                                  SpineShelfPlanner::stableHash(book, 61));
     }
-    drawSpineRectStroke(renderer, rect.x, rect.y, rect.width, rect.height, selected ? 2 : 1, !renderer.isDarkMode());
+    drawSpineRectStroke(renderer, rect.x, rect.y, rect.width, rect.height, selected ? 2 : 1,
+                        BookCoverTreatment::blackInkInputState(renderer));
     drawSpineBookLean(renderer, rect, pageEdgeGeometry.leanTopOffset);
     drawSpineBindingDetails(renderer, rect);
     if (selected && rect.width > 10 && rect.height > 10) {
@@ -1346,6 +1353,9 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
                                                       EpdFontFamily::REGULAR);
   const bool drawTitle = titleRenderReady && titleLength > 0;
   const bool drawAuthor = authorRenderReady && authorLength > 0;
+  if (finishGeometry.usesFullSpineArtwork()) {
+    drawSpineIllustratedTitleTreatment(renderer, finishGeometry.titleTreatment);
+  }
   if (bookish && detailedBookish) {
     if (drawTitle && (!titleInk.valid() || titleRenderText != title)) {
       measureSpineRotatedInk(renderer, titleFontId, titleRenderText, titleStyle, titleInk);
@@ -4895,7 +4905,8 @@ void RecentBooksActivity::render(RenderLock&&) {
       if (!drewCover) {
         const int coverX = cardX + (cardWidth - coverWidth) / 2;
         renderer.fillRectPreservingPolarity(coverX, cardY + 5, coverWidth, coverHeight, false);
-        renderer.drawRect(coverX, cardY + 5, coverWidth, coverHeight, 1, !renderer.isDarkMode());
+        renderer.drawRect(coverX, cardY + 5, coverWidth, coverHeight, 1,
+                          BookCoverTreatment::blackInkInputState(renderer));
         const std::string placeholderTitle =
             renderer.truncatedText(UI_10_FONT_ID, book.title.c_str(), coverWidth - 12);
         const int placeholderX = cardX + (cardWidth - renderer.getTextWidth(UI_10_FONT_ID, placeholderTitle.c_str())) / 2;
@@ -5415,7 +5426,8 @@ bool RecentBooksActivity::renderCarousel(const bool threeCover) {
           const int placeholderHeight = std::min(coverBoxHeight, coverBoxWidth * 3 / 2);
           const int coverX = cardX + (displayLayout.cardWidth - coverBoxWidth) / 2;
           renderer.fillRectPreservingPolarity(coverX, cardY, coverBoxWidth, placeholderHeight, false);
-          renderer.drawRect(coverX, cardY, coverBoxWidth, placeholderHeight, 1, !renderer.isDarkMode());
+          renderer.drawRect(coverX, cardY, coverBoxWidth, placeholderHeight, 1,
+                            BookCoverTreatment::blackInkInputState(renderer));
           const std::string shortTitle = renderer.truncatedText(UI_10_FONT_ID, book.title.c_str(),
                                                                 std::max(1, coverBoxWidth - 8));
           const int shortTitleWidth = renderer.getTextWidth(UI_10_FONT_ID, shortTitle.c_str());
@@ -6072,7 +6084,7 @@ void RecentBooksActivity::render(RenderLock&&) {
           const int drawX = x + (maxWidth - drawWidth) / 2;
           const int drawY = y + (maxHeight - drawHeight) / 2;
           renderer.drawBitmapPreservingPolarity(*bitmap, drawX, drawY, drawWidth, drawHeight);
-          renderer.drawRect(x, y, maxWidth, maxHeight, 1, !renderer.isDarkMode());
+          renderer.drawRect(x, y, maxWidth, maxHeight, 1, BookCoverTreatment::blackInkInputState(renderer));
           return CarouselBitmapDrawResult::Drawn;
         }
         rememberNormalMiss();

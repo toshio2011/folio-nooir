@@ -541,12 +541,70 @@ PageEdgeGeometry pageEdgeGeometryFor(const Book& book, const Rect& spine) {
 SpineFinishGeometry spineFinishGeometryFor(const Book& book, const Rect& spine) {
   SpineFinishGeometry geometry{};
   if (!spineFinishHasIllustration(book) || spine.width < 40 || spine.height < 100) return geometry;
-  // Give the cover crop enough area to read as artwork at device scale while
-  // retaining room for the spine title and page edge.
-  const int panelWidth = std::min(30, std::max(18, spine.width * 3 / 5));
-  constexpr int panelHeight = 34;
-  geometry.picturePanel =
-      Rect{spine.x + (spine.width - panelWidth) / 2, spine.y + spine.height - panelHeight - 9, panelWidth, panelHeight};
+  // Cover art is a stable surface treatment, not a repeated thumbnail badge.
+  // Most books get a broad cropped panel at a varied position; a small subset
+  // gets full-spine art behind a narrow paper title strip.
+  const uint32_t placement = stableHash(book, 73) % 16u;
+  const uint32_t sizeVariant = stableHash(book, 79) % 3u;
+  const int usableTop = spine.y + 3;
+  const int usableBottom = spine.y + spine.height - 3;
+  const int artWidth = spine.width - 4;
+  const int regularArtHeight = std::clamp(spine.height * (20 + static_cast<int>(sizeVariant) * 4) / 100, 24, 46);
+  if (placement == 0) {
+    geometry.artworkPlacement = SpineFinishGeometry::ArtworkPlacement::FullSpine;
+    geometry.picturePanel = {spine.x + 1, spine.y + 1, spine.width - 2, spine.height - 2};
+    const int titleWidth = std::max(32, spine.width - 10);
+    geometry.titleFace = {spine.x + (spine.width - titleWidth) / 2, spine.y + 5, titleWidth,
+                          spine.height - 10};
+    const int titleStripWidth = std::min(14, spine.width - 10);
+    geometry.titleTreatment = {spine.x + (spine.width - titleStripWidth) / 2, spine.y + 5, titleStripWidth,
+                               spine.height - 10};
+    return geometry;
+  }
+
+  geometry.picturePanel.width = artWidth;
+  geometry.picturePanel.height = regularArtHeight;
+  geometry.picturePanel.x = spine.x + 2;
+  const int titleInset = 5;
+  const bool topPanel = placement >= 2 && placement <= 5;
+  const bool middlePanel = placement >= 6 && placement <= 9;
+  const bool bottomPanel = placement >= 10 && placement <= 13;
+  if (topPanel || middlePanel || bottomPanel) {
+    geometry.artworkPlacement = topPanel   ? SpineFinishGeometry::ArtworkPlacement::Top
+                                : middlePanel ? SpineFinishGeometry::ArtworkPlacement::Middle
+                                              : SpineFinishGeometry::ArtworkPlacement::Bottom;
+    if (geometry.artworkPlacement == SpineFinishGeometry::ArtworkPlacement::Top) {
+      geometry.picturePanel.y = usableTop;
+      const int titleTop = geometry.picturePanel.y + regularArtHeight + titleInset;
+      const int titleWidth = std::max(32, spine.width - 10);
+      geometry.titleFace = {spine.x + (spine.width - titleWidth) / 2, titleTop, titleWidth,
+                            usableBottom - titleTop};
+    } else if (geometry.artworkPlacement == SpineFinishGeometry::ArtworkPlacement::Middle) {
+      const int centeredY = spine.y + (spine.height - regularArtHeight) / 2;
+      const int maxYWithReadableTitle = usableBottom - regularArtHeight - titleInset - 52;
+      geometry.picturePanel.y = std::min(centeredY, maxYWithReadableTitle);
+      const int titleTop = geometry.picturePanel.y + regularArtHeight + titleInset;
+      const int titleWidth = std::max(32, spine.width - 10);
+      geometry.titleFace = {spine.x + (spine.width - titleWidth) / 2, titleTop, titleWidth,
+                            usableBottom - titleTop};
+    } else {
+      geometry.picturePanel.y = usableBottom - regularArtHeight;
+      const int titleWidth = std::max(32, spine.width - 10);
+      geometry.titleFace = {spine.x + (spine.width - titleWidth) / 2, usableTop, titleWidth,
+                            geometry.picturePanel.y - titleInset - usableTop};
+    }
+  } else {
+    geometry.artworkPlacement = SpineFinishGeometry::ArtworkPlacement::Large;
+    const int largePercent = 45 + static_cast<int>(sizeVariant) * 7;
+    const int largeArtHeight = std::min(spine.height - 68, std::max(24, spine.height * largePercent / 100));
+    geometry.picturePanel.height = std::max(24, largeArtHeight);
+    geometry.picturePanel.y = usableTop;
+    const int titleTop = geometry.picturePanel.y + geometry.picturePanel.height + titleInset;
+    const int titleWidth = std::max(32, spine.width - 10);
+    geometry.titleFace = {spine.x + (spine.width - titleWidth) / 2, titleTop, titleWidth,
+                          usableBottom - titleTop};
+  }
+  geometry.titleFace.height = std::max(1, geometry.titleFace.height);
   return geometry;
 }
 
@@ -562,12 +620,23 @@ BookishSpineGeometry bookishSpineGeometryFor(const Book& book, const Rect& spine
   const auto finishGeometry = spineFinishGeometryFor(book, spine);
   if (finishGeometry.hasPicturePanel()) {
     geometry.picturePanel = finishGeometry.picturePanel;
-    titleBottom = geometry.picturePanel.y - 4;
   }
   // Keep the type block clear of the exposed right-hand page leaves as well
   // as the left hinge. These are measured text bounds, not advance widths.
-  geometry.titleFace = Rect{spine.x + 7, titleTop, spine.width - 16,
-                            std::max(1, titleBottom - titleTop + 1)};
+  if (finishGeometry.hasTitleFace()) {
+    geometry.titleFace = finishGeometry.titleFace;
+    geometry.titleFace.x = spine.x + 7;
+    geometry.titleFace.width = spine.width - 16;
+    const int faceBottom = geometry.titleFace.y + geometry.titleFace.height;
+    if (geometry.titleFace.y < titleTop) {
+      geometry.titleFace.y = titleTop;
+      geometry.titleFace.height = std::max(1, faceBottom - titleTop);
+    }
+  } else {
+    if (finishGeometry.hasPicturePanel()) titleBottom = geometry.picturePanel.y - 4;
+    geometry.titleFace = Rect{spine.x + 7, titleTop, spine.width - 16,
+                              std::max(1, titleBottom - titleTop + 1)};
+  }
 
   const PageEdgeGeometry edge = pageEdgeGeometryFor(book, spine);
   geometry.pageEdge = edge.pageBlock;
@@ -1022,7 +1091,10 @@ bool makeBookTitle(char* output, const size_t outputCapacity, const Book& book, 
   const auto makeBookishTitle = [&](const char* text) {
     if (outputCapacity < 8) return false;
     const size_t maximumCodepoints = std::min<size_t>(39, outputCapacity - 4);
-    return makeSpineText(output, outputCapacity, text, spine, 32, 48, 4, 4, maximumCodepoints);
+    // Bookish geometry intentionally narrows its title face around the hinge
+    // and page edge. Font-ink fitting downstream decides whether the glyphs
+    // actually fit; the whole spine need not be 32 pixels wide.
+    return makeSpineText(output, outputCapacity, text, spine, 24, 48, 4, 4, maximumCodepoints);
   };
   // A valid metadata title always wins.  A filename stem is only a fallback
   // for absent or malformed metadata; a valid title that does not fit or is

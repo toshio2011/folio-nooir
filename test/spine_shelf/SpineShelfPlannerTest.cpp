@@ -547,8 +547,15 @@ TEST(SpineShelfPlanner, IllustratedPanelLeavesRoomForTheTitle) {
     const auto geometry = SpineShelfPlanner::bookishSpineGeometryFor(book, spine);
     ASSERT_GT(geometry.picturePanel.width, 0);
     EXPECT_GE(geometry.picturePanel.width, 18);
-    EXPECT_EQ(geometry.picturePanel.height, 34);
-    EXPECT_LT(geometry.titleFace.y + geometry.titleFace.height, geometry.picturePanel.y);
+    EXPECT_GE(geometry.picturePanel.height, 24);
+    if (SpineShelfPlanner::spineFinishGeometryFor(book, spine).usesFullSpineArtwork()) {
+      EXPECT_TRUE(SpineShelfPlanner::spineFinishGeometryFor(book, spine).titleTreatment.contains(
+          geometry.titleFace.x + geometry.titleFace.width / 2, geometry.titleFace.y + 1));
+    } else {
+      const bool titleBeforePanel = geometry.titleFace.y + geometry.titleFace.height <= geometry.picturePanel.y;
+      const bool panelBeforeTitle = geometry.picturePanel.y + geometry.picturePanel.height <= geometry.titleFace.y;
+      EXPECT_TRUE(titleBeforePanel || panelBeforeTitle);
+    }
     return;
   }
   FAIL() << "test identities did not select an illustration";
@@ -569,10 +576,44 @@ TEST(SpineShelfPlanner, IllustratedFinishPanelIsAvailableForEveryDecoration) {
       sawPanel = SpineShelfPlanner::spineFinishHasIllustration(book) && geometry.hasPicturePanel();
       if (sawPanel) {
         EXPECT_GE(geometry.picturePanel.width, 18);
-        EXPECT_EQ(geometry.picturePanel.height, 34);
+        EXPECT_GE(geometry.picturePanel.height, 24);
       }
     }
     EXPECT_TRUE(sawPanel) << "decoration=" << static_cast<int>(decoration);
+  }
+}
+
+TEST(SpineShelfPlanner, IllustratedArtworkPlacementIsStableAndVaried) {
+  Book book{nullptr, "Illustrated", 0, "Author"};
+  book.spineFinish = static_cast<uint8_t>(SpineShelfPlanner::SpineFinish::Illustrated);
+  const Rect spine{10, 10, 44, 180};
+  std::array<bool, 5> seen{};
+  for (unsigned int index = 0; index < 512; ++index) {
+    const std::string key = "/books/artwork-placement-" + std::to_string(index) + ".epub";
+    book.key = key.c_str();
+    const auto geometry = SpineShelfPlanner::spineFinishGeometryFor(book, spine);
+    if (!geometry.hasPicturePanel()) continue;
+    const auto again = SpineShelfPlanner::spineFinishGeometryFor(book, spine);
+    EXPECT_EQ(geometry.artworkPlacement, again.artworkPlacement);
+    EXPECT_EQ(geometry.picturePanel.x, again.picturePanel.x);
+    EXPECT_EQ(geometry.picturePanel.y, again.picturePanel.y);
+    EXPECT_EQ(geometry.picturePanel.width, again.picturePanel.width);
+    EXPECT_EQ(geometry.picturePanel.height, again.picturePanel.height);
+    ASSERT_TRUE(geometry.hasTitleFace());
+    seen[static_cast<size_t>(geometry.artworkPlacement)] = true;
+    if (geometry.usesFullSpineArtwork()) {
+      EXPECT_TRUE(geometry.titleTreatment.contains(geometry.titleFace.x + geometry.titleFace.width / 2,
+                                                    geometry.titleFace.y + 1));
+      EXPECT_EQ(geometry.picturePanel.width, spine.width - 2);
+      EXPECT_EQ(geometry.picturePanel.height, spine.height - 2);
+    } else {
+      const bool titleBeforePanel = geometry.titleFace.y + geometry.titleFace.height <= geometry.picturePanel.y;
+      const bool panelBeforeTitle = geometry.picturePanel.y + geometry.picturePanel.height <= geometry.titleFace.y;
+      EXPECT_TRUE(titleBeforePanel || panelBeforeTitle);
+    }
+  }
+  for (size_t placement = 0; placement < seen.size(); ++placement) {
+    EXPECT_TRUE(seen[placement]) << "placement=" << placement;
   }
 }
 

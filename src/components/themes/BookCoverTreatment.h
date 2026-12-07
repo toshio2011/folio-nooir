@@ -14,10 +14,14 @@
 // inspects bitmap pixels.
 namespace BookCoverTreatment {
 
+inline bool blackInkInputState(const GfxRenderer& renderer) {
+  return !(renderer.isDarkMode() && renderer.getRenderMode() == GfxRenderer::BW);
+}
+
 inline void drawFrame(const GfxRenderer& renderer, const int x, const int y, const int width, const int height,
                       const bool selected = false, const bool featured = false) {
   if (width < 2 || height < 2) return;
-  const bool ink = !renderer.isDarkMode();
+  const bool ink = blackInkInputState(renderer);
   renderer.drawRect(x, y, width, height, selected ? 2 : 1, ink);
   // A small binding and page edge use only straight strokes. Keep them away
   // from the artwork on compact 4x2 cards; the larger Featured slot gets a

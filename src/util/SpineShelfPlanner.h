@@ -100,9 +100,16 @@ struct BookishSpineGeometry {
 };
 
 struct SpineFinishGeometry {
+  enum class ArtworkPlacement : uint8_t { Top, Middle, Bottom, Large, FullSpine };
+
   Rect picturePanel{};
+  Rect titleFace{};
+  Rect titleTreatment{};
+  ArtworkPlacement artworkPlacement = ArtworkPlacement::Bottom;
 
   bool hasPicturePanel() const { return picturePanel.width > 0 && picturePanel.height > 0; }
+  bool hasTitleFace() const { return titleFace.width > 0 && titleFace.height > 0; }
+  bool usesFullSpineArtwork() const { return artworkPlacement == ArtworkPlacement::FullSpine; }
 };
 
 // Inclusive pixel bounds of the ink emitted by drawTextRotated90CW, expressed

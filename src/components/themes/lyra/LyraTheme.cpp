@@ -528,8 +528,12 @@ void LyraTheme::drawRecentBookCover(GfxRenderer& renderer, Rect rect, const std:
           Bitmap bitmap(file);
           if (bitmap.parseHeaders() == BmpReaderError::Ok) {
             coverWidth = bitmap.getWidth();
-            renderer.drawBitmap(bitmap, tileX + hPaddingInSelection, tileY + hPaddingInSelection, coverWidth,
-                                LyraMetrics::values.homeCoverHeight);
+            const int coverX = tileX + hPaddingInSelection;
+            const int coverY = tileY + hPaddingInSelection;
+            renderer.fillRectPreservingPolarity(coverX, coverY, coverWidth,
+                                                LyraMetrics::values.homeCoverHeight, false);
+            renderer.drawBitmapPreservingPolarity(bitmap, coverX, coverY, coverWidth,
+                                                  LyraMetrics::values.homeCoverHeight);
           } else {
             hasCover = false;
           }
@@ -539,13 +543,17 @@ void LyraTheme::drawRecentBookCover(GfxRenderer& renderer, Rect rect, const std:
 
       // Draw either way
       renderer.drawRect(tileX + hPaddingInSelection, tileY + hPaddingInSelection, coverWidth,
-                        LyraMetrics::values.homeCoverHeight, true);
+                        LyraMetrics::values.homeCoverHeight, 1,
+                        BookCoverTreatment::blackInkInputState(renderer));
 
       if (!hasCover) {
         // Render empty cover
+        renderer.fillRectPreservingPolarity(tileX + hPaddingInSelection, tileY + hPaddingInSelection, coverWidth,
+                                            LyraMetrics::values.homeCoverHeight, false);
         renderer.fillRect(tileX + hPaddingInSelection,
                           tileY + hPaddingInSelection + (LyraMetrics::values.homeCoverHeight / 3), coverWidth,
-                          2 * LyraMetrics::values.homeCoverHeight / 3, true);
+                          2 * LyraMetrics::values.homeCoverHeight / 3,
+                          BookCoverTreatment::blackInkInputState(renderer));
         renderer.drawIcon(CoverIcon, tileX + hPaddingInSelection + 24, tileY + hPaddingInSelection + 24, 32);
       }
 
