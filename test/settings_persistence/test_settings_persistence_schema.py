@@ -130,7 +130,8 @@ def test_spine_decoration_finish_and_appearance_are_independent() -> None:
     assert "SPINE_DECORATION_BOOKISH" not in visibility
     assert "SETTINGS.spineFinish =" not in visibility
     assert "SETTINGS.spineAppearanceMode =" not in visibility
-    assert "case Tab::Spine: return 6;" in preview
+    row_count = function_body(preview, "int VisualPreviewActivity::rowCount() const")
+    assert re.search(r"case Tab::Spine:\s*return 6;", row_count)
     activate = function_body(preview, "void VisualPreviewActivity::activateRow(")
     assert "case 3:" in activate and "PreviewEnumField::SpineFinish" in activate
     assert "case 4:" in activate and "PreviewEnumField::SpineAppearance" in activate
