@@ -73,11 +73,30 @@ capture() {
 press() { xdotool key --clearmodifiers --delay 8 "$1"; sleep 0.35; }
 
 # Open the same synthetic EPUB used by the complete native simulator tour.
-press Left
-capture library
 selection_args=()
 case "$PROFILE" in
-  simulator_x4pro_touch|simulator_picco_touch) selection_args+=(--touch) ;;
+  simulator_x4pro_touch|simulator_picco_touch)
+    selection_args+=(--touch)
+    # Touch profiles enter the filesystem browser by tapping its tab. Do not
+    # assume the physical Left key is routed on touch-first hardware.
+    ;;
+  *) press Left ;;
+esac
+capture library
+case "$PROFILE" in
+  simulator_x4pro_touch|simulator_picco_touch)
+    read -r screen_width screen_height <<<"$(identify -format '%w %h' "$OUTPUT_DIR/library.png")"
+    tap_x=$((screen_width / 6))
+    tap_y=$((screen_height / 25))
+    if [[ "$ORIENTATION" == 2 ]]; then
+      tap_x=$((screen_width * 5 / 6))
+      tap_y=$((screen_height * 24 / 25))
+    fi
+    xdotool mousemove --sync --window "$WINDOW" "$tap_x" "$tap_y"
+    xdotool click 1
+    sleep 0.35
+    capture library
+    ;;
 esac
 selected="$("${PYTHON:-python}" "$ROOT/scripts/cloud/detect_simulator_library_selection.py" "${selection_args[@]}" "$OUTPUT_DIR/library.png")"
 for _ in 1 2 3 4 5; do
