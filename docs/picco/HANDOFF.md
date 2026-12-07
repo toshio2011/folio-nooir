@@ -1,3 +1,10 @@
+## Current integration handoff — 2026-12-07
+
+- Reviewed Master integration head `3f25aefb419bd9c103d6da3938e8e811bb75d67c`, including merged shared Reader/font APIs (#18, #21), Plugin Hub offline metadata work (#22–#25), and settings migration forward-port (#9).
+- Picco adoption seams and acceptance requirements are recorded in [SHARED_API_COMPATIBILITY_2026-12-07.md](SHARED_API_COMPATIBILITY_2026-12-07.md). CSS face selection is exposed and covered by shared tests but has no production per-run call site; the Picco session still loads 400/normal. PR #13's Reader drawer/overlay update remains open.
+- Reuse Picco's existing staging bridge, `FontChain`/PSRAM adapter, touch/tilt/frontlight/GPIO6 and HalFile ownership. Do not duplicate shared parsing, settings, chooser, glyph fallback, Plugin Hub scanning or overlay implementation. Keep the FreeInk SDK pins and Picco partition/write guards unchanged.
+- Master approval is still needed for an exact consolidated shared source revision and production CSS callback path. Physical acceptance remains separate. Existing 33-session TTF/CFF evidence [47564205080](https://github.com/toshio2011/folio-nooir/actions/runs/47564205080) remains accepted; do not repeat without a relevant source change.
+
 ## Current integration handoff — 2026-12-06
 
 - **Published Picco source:** formatter commit `4659519561088f98437e73017670668e44dcf759` and IMU retry fix `4e681f389bd4a55ef907a93d0babf0d595942b3f` are on the assigned branch. PR #4 remains open and draft against the S3 hardware-foundation branch.
