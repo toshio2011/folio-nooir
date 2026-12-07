@@ -50,12 +50,7 @@ struct DeviceAdapterCallbacks {
   FaceId selectCssFace(const Catalog& catalog, const FamilyId familyId, const uint16_t requestedWeight,
                        const uint8_t cssStyle) const {
     uint8_t catalogStyle = 0;
-    switch (cssStyle) {
-      case 0: catalogStyle = kNormalStyle; break;
-      case 1: catalogStyle = kItalicStyle; break;
-      case 2: catalogStyle = kObliqueStyle; break;
-      default: return 0;
-    }
+    if (!catalogStyleFromCss(cssStyle, catalogStyle)) return 0;
     return selectFace(catalog, familyId, requestedWeight, catalogStyle);
   }
 };
