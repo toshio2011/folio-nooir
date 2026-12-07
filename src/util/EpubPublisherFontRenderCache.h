@@ -182,6 +182,14 @@ class PageCssRunTable {
     return resolvedFaces_[spanIndex];
   }
 
+  // Measurement and drawing derive the effective size from the same immutable
+  // span and cache identity. Zero in CSS inherits the Reader's point size.
+  uint8_t resolvedPointSize(size_t spanIndex, const ReaderFontCacheIdentity& identity) const {
+    if (!resolved_ || identity_ != identity || spanIndex >= spanCount_) return 0;
+    const uint8_t cssSize = spans_[spanIndex].cssPointSize;
+    return cssSize == 0 ? identity.fontPointSize : cssSize;
+  }
+
   void invalidateResolution() {
     resolvedFaces_.fill(0);
     identity_ = {};
@@ -249,19 +257,51 @@ struct NativeFaceRequest {
   size_t internalRamBytes = 0;
   size_t psramBytes = 0;
   size_t stagedFiles = 0;
+  // Renderer residency identity is intentionally richer than FaceId. CSS may
+  // select the same catalog face at several effective point sizes, and a new
+  // publication/catalog/content generation must never reuse stale metrics.
+  uint8_t pointSize = 0;
+  uint64_t publicationContentIdentity = 0;
+  uint64_t publicationGeneration = 0;
+  uint64_t catalogGeneration = 0;
+  uint64_t fontContentIdentity = 0;
+
+  bool sameResidency(const NativeFaceRequest& other) const {
+    return faceId == other.faceId && pointSize == other.pointSize &&
+           publicationContentIdentity == other.publicationContentIdentity &&
+           publicationGeneration == other.publicationGeneration &&
+           catalogGeneration == other.catalogGeneration && fontContentIdentity == other.fontContentIdentity;
+  }
+
+  bool sameResource(const NativeFaceRequest& other) const {
+    return faceId == other.faceId && publicationContentIdentity == other.publicationContentIdentity &&
+           publicationGeneration == other.publicationGeneration &&
+           catalogGeneration == other.catalogGeneration && fontContentIdentity == other.fontContentIdentity;
+  }
 };
 
 constexpr bool nativeFaceRequestFits(const NativeFaceRequest& request) {
-  return request.faceId != 0 && request.internalRamBytes <= kPublisherFaceInternalRamBudget &&
+  return request.faceId != 0 && request.pointSize != 0 && request.publicationContentIdentity != 0 &&
+         request.publicationGeneration != 0 && request.catalogGeneration != 0 && request.fontContentIdentity != 0 &&
+         request.internalRamBytes <= kPublisherFaceInternalRamBudget &&
          request.psramBytes <= kPublisherFacePsramBudget && request.stagedFiles <= kMaxStagedPublisherFontFiles;
 }
 
 using LoadNativeFace = bool (*)(void* context, const NativeFaceRequest& request);
 using ReleaseNativeFace = void (*)(void* context, FaceId faceId);
 
-// Owns at most one committed streamed face. Load callbacks must use the
-// ReadOnlyFontResourceProvider staging transaction; failed loads receive an
-// idempotent release callback so partial registration/staging is cleaned up.
+// The current S3 baseline permits one active face and one staged file. Until
+// an adapter timing budget is measured against PR #17 on target hardware, each
+// page pass admits one distinct face request. Repeated spans for that exact
+// request are warm; later differing requests take bitmap fallback. This avoids
+// alternating CSS runs repeatedly staging files or initializing FreeType.
+// Adapters may keep the one validated staged resource keyed by sameResource()
+// across renderer teardown, independently of active face residency.
+inline constexpr size_t kMaxNativeFaceRequestsPerPagePass = kMaxStagedPublisherFontFiles;
+
+// Owns one committed streamed face. The adapter owns the bounded staged-byte
+// cache; release() tears down active renderer state and must leave any separately
+// retained validated stage keyed by fontContentIdentity safe to reuse.
 class NativeFaceSession {
  public:
   NativeFaceSession(void* context, LoadNativeFace load, ReleaseNativeFace release)
@@ -270,29 +310,54 @@ class NativeFaceSession {
   NativeFaceSession& operator=(const NativeFaceSession&) = delete;
   ~NativeFaceSession() { reset(); }
 
+  void beginPagePass() {
+    activationsThisPass_ = 0;
+    passRequestValid_ = false;
+    failedRequestValid_ = false;
+  }
+
   bool activate(const NativeFaceRequest& request) {
     if (!nativeFaceRequestFits(request) || !load_ || !release_) return false;
-    if (residentFace_ == request.faceId) return true;
-    if (residentFace_ != 0) reset();
+    if (passRequestValid_ && !passRequest_.sameResidency(request)) return false;
+    if (!passRequestValid_) {
+      passRequest_ = request;
+      passRequestValid_ = true;
+      activationsThisPass_ = 1;
+    }
+    if (residentValid_ && resident_.sameResidency(request)) return true;
+    if (failedRequestValid_ && failed_.sameResidency(request)) return false;
+
+    if (residentValid_) reset();
     if (!load_(context_, request)) {
       release_(context_, request.faceId);
+      failed_ = request;
+      failedRequestValid_ = true;
       return false;
     }
-    residentFace_ = request.faceId;
+    resident_ = request;
+    residentValid_ = true;
     return true;
   }
 
   void reset() {
-    if (residentFace_ != 0) release_(context_, residentFace_);
-    residentFace_ = 0;
+    if (residentValid_) release_(context_, resident_.faceId);
+    resident_ = {};
+    residentValid_ = false;
   }
-  FaceId residentFace() const { return residentFace_; }
+  FaceId residentFace() const { return residentValid_ ? resident_.faceId : 0; }
+  size_t activationsThisPass() const { return activationsThisPass_; }
 
  private:
   void* context_ = nullptr;
   LoadNativeFace load_ = nullptr;
   ReleaseNativeFace release_ = nullptr;
-  FaceId residentFace_ = 0;
+  NativeFaceRequest resident_{};
+  NativeFaceRequest failed_{};
+  NativeFaceRequest passRequest_{};
+  size_t activationsThisPass_ = 0;
+  bool residentValid_ = false;
+  bool passRequestValid_ = false;
+  bool failedRequestValid_ = false;
 };
 
 // Glyph fallback is opt-in and one-hop. Coverage is queried for the whole
