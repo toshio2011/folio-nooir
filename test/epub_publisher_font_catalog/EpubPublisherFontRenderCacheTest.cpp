@@ -180,6 +180,42 @@ TEST(EpubPublisherFontRenderCache, EnforcesS3FaceAndStagingMemoryBudgets) {
   EXPECT_LE(sizeof(PageCssRunTable), reader_memory::kAllocationReserve);
 }
 
+namespace {
+struct FakeFaceBackend {
+  bool loadResult = true;
+  std::vector<FaceId> loaded;
+  std::vector<FaceId> released;
+};
+bool loadFace(void* context, const NativeFaceRequest& request) {
+  auto& backend = *static_cast<FakeFaceBackend*>(context);
+  backend.loaded.push_back(request.faceId);
+  return backend.loadResult;
+}
+void releaseFace(void* context, FaceId faceId) {
+  static_cast<FakeFaceBackend*>(context)->released.push_back(faceId);
+}
+}  // namespace
+
+TEST(EpubPublisherFontRenderCache, ResidencyIsOneFaceAndFailedOrEndedSessionsReleaseResources) {
+  FakeFaceBackend backend;
+  {
+    NativeFaceSession session(&backend, loadFace, releaseFace);
+    EXPECT_TRUE(session.activate({1, 16 * 1024, 64 * 1024, 1}));
+    EXPECT_EQ(session.residentFace(), 1u);
+    EXPECT_FALSE(session.activate({2, 1024, 0, 1}));
+    EXPECT_EQ(backend.loaded.size(), 1u);
+    session.reset();
+    EXPECT_EQ(backend.released, std::vector<FaceId>{1});
+    EXPECT_TRUE(session.activate({2, 1024, 0, 1}));
+  }
+  EXPECT_EQ(backend.released, (std::vector<FaceId>{1, 2}));
+
+  backend.loadResult = false;
+  NativeFaceSession failed(&backend, loadFace, releaseFace);
+  EXPECT_FALSE(failed.activate({3, 1024, 0, 1}));
+  EXPECT_EQ(backend.released.back(), 3u);
+}
+
 TEST(EpubPublisherFontRenderCache, FallbackIsOptInOneHopAndPreservesArabicCjkClusters) {
   CoverageProbe probe;
   constexpr FaceId primary = 10;

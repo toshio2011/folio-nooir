@@ -165,6 +165,45 @@ constexpr bool nativeFaceRequestFits(const NativeFaceRequest& request) {
          request.psramBytes <= kPublisherFacePsramBudget && request.stagedFiles <= kMaxStagedPublisherFontFiles;
 }
 
+using LoadNativeFace = bool (*)(void* context, const NativeFaceRequest& request);
+using ReleaseNativeFace = void (*)(void* context, FaceId faceId);
+
+// Owns at most one committed streamed face. Load callbacks must use the
+// ReadOnlyFontResourceProvider staging transaction; failed loads receive an
+// idempotent release callback so partial registration/staging is cleaned up.
+class NativeFaceSession {
+ public:
+  NativeFaceSession(void* context, LoadNativeFace load, ReleaseNativeFace release)
+      : context_(context), load_(load), release_(release) {}
+  NativeFaceSession(const NativeFaceSession&) = delete;
+  NativeFaceSession& operator=(const NativeFaceSession&) = delete;
+  ~NativeFaceSession() { reset(); }
+
+  bool activate(const NativeFaceRequest& request) {
+    if (!nativeFaceRequestFits(request) || !load_ || !release_) return false;
+    if (residentFace_ == request.faceId) return true;
+    if (residentFace_ != 0) return false;
+    if (!load_(context_, request)) {
+      release_(context_, request.faceId);
+      return false;
+    }
+    residentFace_ = request.faceId;
+    return true;
+  }
+
+  void reset() {
+    if (residentFace_ != 0) release_(context_, residentFace_);
+    residentFace_ = 0;
+  }
+  FaceId residentFace() const { return residentFace_; }
+
+ private:
+  void* context_ = nullptr;
+  LoadNativeFace load_ = nullptr;
+  ReleaseNativeFace release_ = nullptr;
+  FaceId residentFace_ = 0;
+};
+
 // Glyph fallback is opt-in and one-hop. Coverage is queried for the whole
 // shaping cluster, so Arabic joining/marks and CJK clusters stay together.
 enum class GlyphScript : uint8_t { Common, Arabic, Cjk, Other };
