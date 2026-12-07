@@ -15,21 +15,16 @@
 #include <Memory.h>
 
 #include "../home/ToDoListActivity.h"
-#include "activities/boot_sleep/SleepActivity.h"
-#include "activities/network/WifiSelectionActivity.h"
-#include "activities/util/IntervalSelectionActivity.h"
 #include "BleInput.h"
 #include "BluetoothSettingsActivity.h"
 #include "ButtonRemapActivity.h"
 #include "ClearCacheActivity.h"
 #include "ClockSyncActivity.h"
-#include "components/UITheme.h"
 #include "CrossPointSettings.h"
 #include "CrossPointState.h"
 #include "DeviceInfoActivity.h"
 #include "DictionaryIndexActivity.h"
 #include "FontDownloadActivity.h"
-#include "fontIds.h"
 #include "HyphenationPackManagerActivity.h"
 #include "KOReaderSettingsActivity.h"
 #include "LanguageSelectActivity.h"
@@ -44,9 +39,14 @@
 #include "SettingsProfilesActivity.h"
 #include "StatusBarSettingsActivity.h"
 #include "TextSettingsActivity.h"
+#include "VisualPreviewActivity.h"
+#include "activities/boot_sleep/SleepActivity.h"
+#include "activities/network/WifiSelectionActivity.h"
+#include "activities/util/IntervalSelectionActivity.h"
+#include "components/UITheme.h"
+#include "fontIds.h"
 #include "util/BleMemoryPolicy.h"
 #include "util/QuickActions.h"
-#include "VisualPreviewActivity.h"
 
 namespace {
 constexpr int kMaxValuePickerOptions = 32;
