@@ -144,6 +144,36 @@ missing_categories = [
     if not any(label in line for line in tab_text)
 ]
 if missing_categories:
+    # The normal full-frame OCR pass misses labels at the smallest supported
+    # UI scale even when they remain visually readable. Re-read just the tab
+    # strip at higher resolution before treating that as a geometry failure.
+    tab_top = panel_rule[1]
+    tab_height = max(1, tab_zone_bottom - tab_top)
+    with tempfile.TemporaryDirectory(prefix="nooir-reader-tabs-") as temp_dir:
+        crop = f"{temp_dir}/reader-tabs.png"
+        subprocess.check_call(
+            [
+                "convert",
+                image,
+                "-crop",
+                f"{width}x{tab_height}+0+{tab_top}",
+                "+repage",
+                "-colorspace",
+                "Gray",
+                "-resize",
+                "300%",
+                "-threshold",
+                "55%",
+                crop,
+            ]
+        )
+        tab_ocr = subprocess.check_output(["tesseract", crop, "stdout", "--psm", "6"], text=True)
+    tab_text.extend(normalized(line) for line in tab_ocr.splitlines())
+    missing_categories = [
+        label for label in ("reader", "display", "controls")
+        if not any(label in line for line in tab_text)
+    ]
+if missing_categories:
     fail("Reader category icon tabs are not all visible: " + ", ".join(missing_categories))
 page_text = next(
     (
