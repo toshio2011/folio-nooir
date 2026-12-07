@@ -169,7 +169,7 @@ tesseract "$OUTPUT_DIR/reader-drawer-footer-crop.png" \
   "$OUTPUT_DIR/reader-drawer-upright.png" \
   "$OUTPUT_DIR/reader-drawer-geometry.tsv" \
   "$OUTPUT_DIR/reader-drawer-footer-crop.txt" \
-  "$selected_y" "$READER_DARK" > "$OUTPUT_DIR/geometry-check.txt"
+  "$selected_y" "$READER_DARK" "$PROFILE" > "$OUTPUT_DIR/geometry-check.txt"
 
 # Close the quick settings sheet and open the distinct action menu. Capture it
 # independently so visual review verifies both Reader overlays preserve the

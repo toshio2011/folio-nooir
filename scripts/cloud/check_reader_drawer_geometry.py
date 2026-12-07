@@ -9,7 +9,7 @@ import tempfile
 from collections import defaultdict
 
 
-image, tsv_path, footer_text_path, selected_y_text, dark_text = sys.argv[1:]
+image, tsv_path, footer_text_path, selected_y_text, dark_text, profile = sys.argv[1:]
 selected_y = int(selected_y_text)
 dark = dark_text == "1"
 
@@ -223,8 +223,12 @@ for before, after in zip(rows, rows[1:]):
 
 with open(footer_text_path, encoding="utf-8") as stream:
     footer = normalized(stream.read())
-if not re.search(r"up[a-z]?downselect", footer) or "okopen" not in footer or "backclose" not in footer:
-    fail("Footer navigation hints were not OCR-readable in the contrast-normalized crop")
+if profile in ("simulator_x4pro_touch", "simulator_picco_touch"):
+    if not all(token in footer for token in ("taprowtoselect", "tapvaluetochange", "swipetoscroll", "tapoutsidetoclose")):
+        fail("Touch navigation hints were not OCR-readable in the contrast-normalized crop")
+else:
+    if not re.search(r"up[a-z]?downselect", footer) or "okopen" not in footer or "backclose" not in footer:
+        fail("Button navigation hints were not OCR-readable in the contrast-normalized crop")
 
 print(
     f"PASS {width}x{height}: page visible above drawer top y={panel_rule[1]}, "
