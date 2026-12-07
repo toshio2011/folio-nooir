@@ -1,13 +1,13 @@
 #pragma once
 
-#include "EpubPublisherFontDeviceAdapter.h"
-#include "ReaderRenderBudget.h"
-
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <new>
+
+#include "EpubPublisherFontDeviceAdapter.h"
+#include "ReaderRenderBudget.h"
 
 namespace epub_publisher_font_catalog {
 
@@ -18,12 +18,9 @@ namespace epub_publisher_font_catalog {
 inline constexpr size_t kPublisherCssRunsPerBlock = 8;
 inline constexpr size_t kPublisherCssRunsPerPage = 64;
 inline constexpr size_t kPublisherCssBlocksPerPage = 64;
-inline constexpr size_t kPublisherCssSpanStorageBytes =
-    kPublisherCssRunsPerPage * 16;
-inline constexpr size_t kPublisherCssResolvedFaceBytes =
-    kPublisherCssRunsPerPage * sizeof(FaceId);
-inline constexpr size_t kPublisherCssBlockRangeBytes =
-    kPublisherCssBlocksPerPage * 6;
+inline constexpr size_t kPublisherCssSpanStorageBytes = kPublisherCssRunsPerPage * 16;
+inline constexpr size_t kPublisherCssResolvedFaceBytes = kPublisherCssRunsPerPage * sizeof(FaceId);
+inline constexpr size_t kPublisherCssBlockRangeBytes = kPublisherCssBlocksPerPage * 6;
 
 struct CssRunSpan {
   FamilyId familyId = 0;
@@ -59,8 +56,7 @@ struct ReaderFontCacheIdentity {
            fontPointSize == other.fontPointSize && persistedFamilyId == other.persistedFamilyId &&
            layoutSettingsFingerprint == other.layoutSettingsFingerprint &&
            publicationContentIdentity == other.publicationContentIdentity &&
-           publicationGeneration == other.publicationGeneration &&
-           catalogGeneration == other.catalogGeneration;
+           publicationGeneration == other.publicationGeneration && catalogGeneration == other.catalogGeneration;
   }
   bool operator!=(const ReaderFontCacheIdentity& other) const { return !(*this == other); }
 };
@@ -71,9 +67,8 @@ struct ReaderFontCacheIdentity {
 class PageCssRunTable {
  public:
   bool appendBlock(uint16_t blockId, const CssRunSpan* spans, size_t count) {
-    if (!spans || count == 0 || count > kPublisherCssRunsPerBlock ||
-        blockCount_ >= kPublisherCssBlocksPerPage || spanCount_ + count > kPublisherCssRunsPerPage ||
-        findBlock(blockId) != kInvalidIndex) {
+    if (!spans || count == 0 || count > kPublisherCssRunsPerBlock || blockCount_ >= kPublisherCssBlocksPerPage ||
+        spanCount_ + count > kPublisherCssRunsPerPage || findBlock(blockId) != kInvalidIndex) {
       return false;  // Caller keeps this entire block on the legacy bitmap style.
     }
     for (size_t i = 0; i < count; ++i) {
@@ -81,8 +76,9 @@ class PageCssRunTable {
           spans[i].cssStyle > 2) {
         return false;
       }
-      if (i > 0 && static_cast<uint32_t>(spans[i - 1].firstWord) + spans[i - 1].wordCount !=
-                       spans[i].firstWord) {
+      const uint32_t previousEnd = i == 0 ? 0 : static_cast<uint32_t>(spans[i - 1].firstWord) +
+                                                          spans[i - 1].wordCount;
+      if (i > 0 && previousEnd != spans[i].firstWord) {
         return false;
       }
     }
@@ -178,8 +174,7 @@ struct NativeFaceRequest {
 
 constexpr bool nativeFaceRequestFits(const NativeFaceRequest& request) {
   return request.faceId != 0 && request.internalRamBytes <= kPublisherFaceInternalRamBudget &&
-         request.psramBytes <= kPublisherFacePsramBudget &&
-         request.stagedFiles <= kMaxStagedPublisherFontFiles;
+         request.psramBytes <= kPublisherFacePsramBudget && request.stagedFiles <= kMaxStagedPublisherFontFiles;
 }
 
 // Glyph fallback is opt-in and one-hop. Coverage is queried for the whole
@@ -190,8 +185,8 @@ struct GlyphClusterResolution {
   FaceId faceId = 0;
   GlyphSource source = GlyphSource::Bitmap;
 };
-using GlyphClusterCoverage = bool (*)(void* context, FaceId faceId, const char* utf8, size_t bytes,
-                                      GlyphScript script);
+using GlyphClusterCoverage = bool (*)(void* context, FaceId faceId, const char* utf8,
+                                      size_t bytes, GlyphScript script);
 
 inline GlyphClusterResolution resolveGlyphCluster(FaceId primary, FaceId fallback, bool fallbackEnabled,
                                                   const char* utf8, size_t bytes, GlyphScript script,
