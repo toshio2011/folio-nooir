@@ -182,6 +182,18 @@ class PageCssRunTable {
     return resolvedFaces_[spanIndex];
   }
 
+  // Apply activation before either layout measurement or painting. A rejected
+  // request becomes a cached bitmap decision (FaceId 0) for both consumers.
+  bool applyActivationResult(size_t spanIndex, const ReaderFontCacheIdentity& identity, FaceId requestedFace,
+                             bool activated) {
+    if (!resolved_ || identity_ != identity || spanIndex >= spanCount_ ||
+        resolvedFaces_[spanIndex] != requestedFace) {
+      return false;
+    }
+    if (!activated) resolvedFaces_[spanIndex] = 0;
+    return true;
+  }
+
   // Measurement and drawing derive the effective size from the same immutable
   // span and cache identity. Zero in CSS inherits the Reader's point size.
   uint8_t resolvedPointSize(size_t spanIndex, const ReaderFontCacheIdentity& identity) const {

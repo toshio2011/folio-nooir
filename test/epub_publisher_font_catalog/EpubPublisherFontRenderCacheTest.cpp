@@ -293,6 +293,55 @@ TEST(EpubPublisherFontRenderCache, AlternatingFacesAndSizesStayBoundedAndFallbac
   EXPECT_EQ(backend.released, (std::vector<FaceId>{1, 1}));
 }
 
+TEST(EpubPublisherFontRenderCache, AlternatingFacePlanCachesBitmapFallbackForMeasureAndDraw) {
+  auto catalog = renderCatalog();
+  const auto family = stableFamilyId("Publisher");
+  DeviceAdapterCallbacks adapter;
+  adapter.capabilities.publisherFonts = true;
+  adapter.onFamilySelected = onFamilySelected;
+  PageCssRunTable page;
+  const std::array<CssRunSpan, 3> spans{{
+      {family, 0, 1, 400, 0, 12},  // regular
+      {family, 1, 1, 700, 0, 18},  // bold
+      {family, 2, 1, 400, 1, 24},  // italic
+  }};
+  ASSERT_TRUE(page.appendBlock(9, spans.data(), spans.size()));
+  const auto cacheKey = identity(family);
+  ASSERT_TRUE(page.resolve(catalog, adapter, cacheKey));
+
+  FakeFaceBackend backend;
+  NativeFaceSession session(&backend, loadFace, releaseFace);
+  session.beginPagePass();
+  for (size_t i = 0; i < spans.size(); ++i) {
+    const FaceId requested = page.resolvedFace(i, cacheKey);
+    ASSERT_NE(requested, 0u);
+    const auto request = faceRequest(requested, page.resolvedPointSize(i, cacheKey),
+                                     0xF100u + static_cast<uint64_t>(i));
+    const bool activated = session.activate(request);
+    ASSERT_TRUE(page.applyActivationResult(i, cacheKey, requested, activated));
+  }
+
+  const std::array<FaceId, 3> measuredFaces{{page.resolvedFace(0, cacheKey), page.resolvedFace(1, cacheKey),
+                                             page.resolvedFace(2, cacheKey)}};
+  const std::array<uint8_t, 3> measuredSizes{{page.resolvedPointSize(0, cacheKey),
+                                               page.resolvedPointSize(1, cacheKey),
+                                               page.resolvedPointSize(2, cacheKey)}};
+  const std::array<FaceId, 3> drawnFaces{{page.resolvedFace(0, cacheKey), page.resolvedFace(1, cacheKey),
+                                          page.resolvedFace(2, cacheKey)}};
+  const std::array<uint8_t, 3> drawnSizes{{page.resolvedPointSize(0, cacheKey),
+                                            page.resolvedPointSize(1, cacheKey),
+                                            page.resolvedPointSize(2, cacheKey)}};
+  EXPECT_EQ(drawnFaces, measuredFaces);
+  EXPECT_EQ(drawnSizes, measuredSizes);
+  EXPECT_NE(measuredFaces[0], 0u);
+  EXPECT_EQ(measuredFaces[1], 0u);
+  EXPECT_EQ(measuredFaces[2], 0u);
+  EXPECT_EQ(measuredSizes, (std::array<uint8_t, 3>{12, 18, 24}));
+  EXPECT_EQ(backend.loaded.size(), 1u);
+  EXPECT_EQ(backend.stageLoads, 1u);
+  EXPECT_EQ(backend.initializations, 1u);
+}
+
 TEST(EpubPublisherFontRenderCache, ChangedGenerationOrContentCannotReuseRendererResidency) {
   const auto first = faceRequest(7, 16, 0xF001u);
   auto changed = first;
