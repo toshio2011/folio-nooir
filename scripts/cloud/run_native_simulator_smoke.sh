@@ -407,6 +407,12 @@ assert_changed settings_reader_tab settings_reader_section
 assert_ocr_text settings_reader_section TEXTSETTINGS
 printf 'PASS Home -> Library -> all reader formats -> Bookish shelf -> Reader settings\n' >> "$ASSERTIONS"
 
+# Return from the Text Settings child activity before switching the parent
+# Settings tab to System.
+press Escape settings_return_from_text_settings
+capture settings_returned_from_text_settings
+assert_ocr_text settings_returned_from_text_settings SETTINGS
+
 # Exercise the read-only Plugin Hub action on the System tab. System tab ordering
 # is Display, Reader, Controls, System; two keyed System settings precede the
 # manual actions, so five Right releases select Plugin Hub after expansion.
