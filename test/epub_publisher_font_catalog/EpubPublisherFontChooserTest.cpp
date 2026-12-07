@@ -167,6 +167,8 @@ TEST(EpubPublisherFontChooser, DeviceAdapterResolvesTransientWeightAndStyleToSta
   ASSERT_TRUE(catalog.addResourceFace(familyId, "Book Serif", 400, 400, kObliqueStyle,
                                       "EPUB/fonts/oblique.ttf", FontFormat::TrueType));
   DeviceAdapterCallbacks adapter{};
+  EXPECT_EQ(adapter.selectFace(catalog, familyId, 400, kNormalStyle), 0u);
+  EXPECT_EQ(adapter.selectCssFace(catalog, familyId, 400, 0), 0u);
   adapter.capabilities.publisherFonts = true;
   adapter.onFamilySelected = onDeviceFamilySelected;
 
