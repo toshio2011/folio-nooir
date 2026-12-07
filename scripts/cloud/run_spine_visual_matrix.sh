@@ -80,7 +80,9 @@ for index in range(1, count + 1):
         "progressPercent": 100 if finished else 0,
     }
     if covers == "all" or (covers == "mixed" and index % 3 != 0):
-        book["coverBmpPath"] = f"/books/Visual Cover {index:02}.bmp"
+        # RecentBooksActivity stores cover paths relative to the mounted
+        # /books root; including /books here duplicates the directory.
+        book["coverBmpPath"] = f"Visual Cover {index:02}.bmp"
     books.append(book)
 with open(path, "w", encoding="utf-8") as stream:
     json.dump({"books": books}, stream, separators=(",", ":"))
@@ -95,6 +97,7 @@ capture_case() {
   write_recent "$count" "$tab" "$covers"
   local log="$OUTPUT_DIR/$label.log" pid window png
   CROSSPOINT_SIM_SD="$SD/books" "$PROGRAM" >"$log" 2>&1 & pid=$!
+  local assertion_status=0
   window=""
   for _ in $(seq 1 100); do
     window="$(xdotool search --onlyvisible --pid "$pid" 2>/dev/null | head -n1 || true)"
@@ -119,10 +122,19 @@ capture_case() {
   rm -f "$OUTPUT_DIR/$label.xwd"
   identify "$png" >> "$OUTPUT_DIR/screenshot-dimensions.txt"
   tesseract "$png" "$OUTPUT_DIR/$label" --psm 6 2>/dev/null
-  grep -qi "${tab}" "$OUTPUT_DIR/$label.txt" || { echo "$label lacks the $tab tab label" >&2; return 1; }
-  grep -qi "Visual Book" "$OUTPUT_DIR/$label.txt" || { echo "$label lacks a visible book title" >&2; return 1; }
+  grep -qi "${tab}" "$OUTPUT_DIR/$label.txt" || { echo "$label lacks the $tab tab label" >&2; assertion_status=1; }
+  grep -qi "Visual Book" "$OUTPUT_DIR/$label.txt" || { echo "$label lacks a visible book title" >&2; assertion_status=1; }
   kill -TERM "$pid" 2>/dev/null || true
   wait "$pid" 2>/dev/null || true
+  return "$assertion_status"
+}
+
+matrix_status=0
+record_case() {
+  if ! capture_case "$@"; then
+    matrix_status=1
+    echo "failed_case=$1" >> "$OUTPUT_DIR/failures.txt"
+  fi
 }
 
 printf 'profile=%s\nsource_commit=%s\n' "$PROFILE" "$(git -C "$ROOT" rev-parse HEAD)" \
@@ -130,29 +142,29 @@ printf 'profile=%s\nsource_commit=%s\n' "$PROFILE" "$(git -C "$ROOT" rev-parse H
 for dark in 0 1; do
   for decoration in 0 1 2 3; do
     for finish in 0 1 2; do
-      capture_case "spine-d${decoration}-f${finish}-dark${dark}-theme4-books5-recent" \
+      record_case "spine-d${decoration}-f${finish}-dark${dark}-theme4-books5-recent" \
         "$decoration" "$finish" "$dark" 4 5 recent
     done
   done
 done
 for dark in 0 1; do
   for count in 1 10 20; do
-    capture_case "shelf-count${count}-dark${dark}-bookish-shaded-theme4-recent" 3 1 "$dark" 4 "$count" recent
+    record_case "shelf-count${count}-dark${dark}-bookish-shaded-theme4-recent" 3 1 "$dark" 4 "$count" recent
   done
   for theme in 0 1 2 3 4 5; do
-    capture_case "theme${theme}-dark${dark}-bookish-shaded-books5-recent" 3 1 "$dark" "$theme" 5 recent
+    record_case "theme${theme}-dark${dark}-bookish-shaded-books5-recent" 3 1 "$dark" "$theme" 5 recent
   done
   for count in 1 5 20; do
-    capture_case "shelf-count${count}-dark${dark}-bookish-illustrated-theme4-finished" 3 2 "$dark" 4 "$count" finished
+    record_case "shelf-count${count}-dark${dark}-bookish-illustrated-theme4-finished" 3 2 "$dark" 4 "$count" finished
   done
   for appearance in 1 2; do
-    capture_case "appearance${appearance}-dark${dark}-bookish-illustrated-theme4-books5-recent" \
+    record_case "appearance${appearance}-dark${dark}-bookish-illustrated-theme4-books5-recent" \
       3 2 "$dark" 4 5 recent "$appearance"
   done
 done
 for dark in 0 1; do
-  capture_case "cover-proof-dark${dark}-illustrated-theme4-all-covers" 3 2 "$dark" 4 5 recent 0 all
-  capture_case "cover-proof-dark${dark}-illustrated-theme4-coverless" 3 2 "$dark" 4 5 recent 0 none
+  record_case "cover-proof-dark${dark}-illustrated-theme4-all-covers" 3 2 "$dark" 4 5 recent 0 all
+  record_case "cover-proof-dark${dark}-illustrated-theme4-coverless" 3 2 "$dark" 4 5 recent 0 none
   with_covers="$OUTPUT_DIR/cover-proof-dark${dark}-illustrated-theme4-all-covers.png"
   coverless="$OUTPUT_DIR/cover-proof-dark${dark}-illustrated-theme4-coverless.png"
   proof_crop_a="$OUTPUT_DIR/cover-proof-dark${dark}-with-covers-crop.png"
@@ -165,7 +177,8 @@ for dark in 0 1; do
   difference="$(compare -metric AE "$proof_crop_a" "$proof_crop_b" null: 2>&1 || true)"
   [[ "$difference" =~ ^[0-9]+$ ]] && (( difference > 0 )) || {
     echo "Illustrated spine pixels did not change when cover artwork was available (Dark=$dark)." >&2
-    exit 1
+    matrix_status=1
+    echo "failed_case=cover_art_pixel_difference_dark${dark}" >> "$OUTPUT_DIR/failures.txt"
   }
   echo "cover_art_pixel_difference_dark${dark}=${difference}" >> "$OUTPUT_DIR/report.txt"
   rm -f "$proof_crop_a" "$proof_crop_b"
@@ -189,3 +202,7 @@ done
   sha256sum -- ./*.png > screenshots.sha256
   sha256sum --check screenshots.sha256 >/dev/null
 )
+if (( matrix_status != 0 )); then
+  echo "visual_assertions=failed; all independent captures continued" >> "$OUTPUT_DIR/report.txt"
+  exit "$matrix_status"
+fi

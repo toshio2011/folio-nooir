@@ -63,7 +63,7 @@ FolioShelfLayout FolioNooirTheme::shelfLayout(const GfxRenderer& renderer, const
 void FolioNooirTheme::drawShelfTabs(const GfxRenderer& renderer, const FolioShelfLayout& layout,
                                     const uint8_t activeTab) const {
   const int pageWidth = renderer.getScreenWidth();
-  renderer.fillRect(0, layout.headerTop - 8, pageWidth, layout.headerHeight + 10, false);
+  renderer.fillRect(0, layout.headerTop - 8, pageWidth, layout.headerHeight + 10, renderer.isDarkMode());
   const char* tabs[] = {tr(STR_LIBRARY), tr(STR_RECENT), tr(STR_FINISHED)};
   for (int i = 0; i < 3; ++i) {
     const int left = pageWidth * i / 3;
@@ -96,7 +96,7 @@ void FolioNooirTheme::drawShelfStats(const GfxRenderer& renderer, const FolioShe
                                      const uint32_t lastMinutes, const uint32_t middleMinutes,
                                      const uint16_t finishedCount, const bool accumulated) const {
   const int pageWidth = renderer.getScreenWidth();
-  renderer.fillRect(0, layout.statsTop, pageWidth, layout.statsHeight, false);
+  renderer.fillRect(0, layout.statsTop, pageWidth, layout.statsHeight, renderer.isDarkMode());
   renderer.drawLine(0, layout.statsTop, pageWidth - 1, layout.statsTop);
   const char* labels[] = {tr(STR_LAST_READ), accumulated ? tr(STR_ACCUMULATED) : tr(STR_TODAY), tr(STR_FINISHED)};
   char values[3][24];
