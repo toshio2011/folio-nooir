@@ -38,7 +38,7 @@ Pinned environment and SDKs remain unchanged: base SDK `958720659ea289ae325e83db
 | BLE/Wi-Fi/Nearby | Shared protocols with S3 resource admission | Same shared services, button-only input | Preserve BLE HID connection limits and reader/Wi-Fi admission. Measure stalls and heap with radio activity; host mocks do not establish RF coexistence. |
 | Update/recovery | Pro-specific package and rollback checks | Classic-specific package and rollback checks | Shared updater/manifest remains Master/C3-owned. Keep all write guards enabled; validate wrong-model, integrity and recovery paths only with mocks until separately authorized. |
 
-The existing [`S3_PRO_CLASSIC_HARDWARE_PARITY.md`](../hardware/S3_PRO_CLASSIC_HARDWARE_PARITY.md) and [`S3_CONSOLIDATED_PHYSICAL_ACCEPTANCE.md`](../hardware/S3_CONSOLIDATED_PHYSICAL_ACCEPTANCE.md) remain authoritative for evidence levels and physical acceptance.
+The existing [`S3_PRO_CLASSIC_HARDWARE_PARITY.md`](../hardware/S3_PRO_CLASSIC_HARDWARE_PARITY.md) and [`S3_CONSOLIDATED_PHYSICAL_ACCEPTANCE.md`](../hardware/S3_CONSOLIDATED_PHYSICAL_ACCEPTANCE.md) remain authoritative for evidence levels and physical acceptance. The S3-specific gyro-capability and Reader-only wake guards are proposed as integration PR [#27](https://github.com/toshio2011/folio-nooir/pull/27); its focused tests, all 1026 host tests, formatting, cppcheck and integration default/sticky build passed in Actions `47777516404`. Existing Pro/Classic firmware builds validate the equivalent S3 path; no physical tilt result is claimed.
 
 ## Targeted regression matrix after the production path lands
 
