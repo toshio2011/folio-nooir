@@ -1,7 +1,7 @@
-#include <gtest/gtest.h>
-
 #include <cstdio>
 #include <cstring>
+
+#include <gtest/gtest.h>
 
 #include "PluginHubOffline.h"
 #include "PluginHubManifestReader.h"
@@ -73,10 +73,13 @@ TEST(PluginHubOffline, AllExecutionAndMutationRemainDisabled) {
 }
 
 TEST(PluginHubOffline, ReadsUpstreamManifestMetadataWithoutTrustingPackageFiles) {
-  static constexpr char manifest[] =
-      R"({"name":"sample-plugin","title":"Sample Plugin","version":"1.2.3",)"
-      R"("files":["manifest.json","device.json","plugin.js"],)"
-      R"("compatibility":{"firmware_family":["crosspoint"]}})";
+  static constexpr char manifest[] = R"json({
+    "name":"sample-plugin",
+    "title":"Sample Plugin",
+    "version":"1.2.3",
+    "files":["manifest.json","device.json","plugin.js"],
+    "compatibility":{"firmware_family":["crosspoint"]}
+  })json";
   ManifestReader reader("sample-plugin");
   for (size_t offset = 0; offset < sizeof(manifest) - 1;) {
     const size_t chunk = sizeof(manifest) - 1 - offset < 7 ? sizeof(manifest) - 1 - offset : 7;
