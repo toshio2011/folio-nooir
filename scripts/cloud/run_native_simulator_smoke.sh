@@ -418,8 +418,7 @@ assert_ocr_text settings_returned_from_text_settings DISPLAY
 # is Display, Reader, Controls, System. Its accordion orders Connectivity,
 # Library, System, so select the System section before expanding it. Two keyed
 # Two keyed settings and earlier actions, including the reordered Clear Cache row, precede Plugin Hub.
-# Returning from Text Settings re-enters Settings::onEnter, which resets to Display.
-press Down settings_tab_reader_after_return
+# Text Settings returns to the Reader tab; advance through Controls to System.
 press Down settings_tab_controls_for_plugin_hub
 press Down settings_tab_system_for_plugin_hub
 capture settings_system_tab_for_plugin_hub
