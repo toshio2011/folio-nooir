@@ -2497,7 +2497,6 @@ void GfxRenderer::endStripTarget() const {
   _stripRows = 0;
 }
 
-
 void GfxRenderer::clearGrayscaleMaskRect(int x, int y, int width, int height) const {
   if (renderMode == BW || width <= 0 || height <= 0) return;
   uint8_t* target = _stripActive ? _stripBuf : frameBuffer;
