@@ -1,8 +1,11 @@
+#include <HalStorage.h>
 #include <gtest/gtest.h>
 
 #include <cstdio>
 #include <cstring>
+#include <string>
 
+#include "PluginHubLocalScanner.h"
 #include "PluginHubManifestReader.h"
 #include "PluginHubOffline.h"
 
@@ -153,6 +156,84 @@ TEST(PluginHubOffline, ReaderResetsForNextPackageWithoutAllocatingAnotherParser)
   EXPECT_STREQ(catalog.at(1)->name, "Second");
   EXPECT_FALSE(reader.reset("../invalid"));
   EXPECT_EQ(reader.feed("{}", 2), ManifestReader::Status::InvalidManifest);
+}
+
+TEST(PluginHubOffline, LocalScannerReadsBoundedManifestsInRootPrecedenceOrder) {
+  HalStorage storage;
+  storage.addDirectory("/.crosspoint");
+  storage.addDirectory("/.crosspoint/plugins");
+  storage.addDirectory("/.crosspoint/plugins/sample-plugin");
+  storage.addFile("/.crosspoint/plugins/sample-plugin/device.json");
+  const std::string chunkedManifest =
+      R"({"name":"sample-plugin","title":"Primary copy","version":"1.2.3","description":")" + std::string(190, 'x') +
+      R"("})";
+  storage.addFile("/.crosspoint/plugins/sample-plugin/manifest.json", chunkedManifest);
+  storage.addDirectory("/plugins");
+  storage.addDirectory("/plugins/sample-plugin");
+  storage.addFile("/plugins/sample-plugin/plugin.js");
+  storage.addFile("/plugins/sample-plugin/manifest.json",
+                  R"({"name":"sample-plugin","title":"Fallback copy","version":"2.0.0"})");
+  storage.addDirectory("/.plugins");
+  storage.addDirectory("/.plugins/unsafe_name");
+  storage.addFile("/.plugins/unsafe_name/plugin.js");
+  storage.addFile("/.plugins/unsafe_name/manifest.json", R"({"name":"unsafe_name","version":"1.0.0"})");
+  storage.addDirectory("/.plugins/incomplete-plugin");
+  storage.addFile("/.plugins/incomplete-plugin/device.json");
+  storage.addFile("/.plugins/incomplete-plugin/manifest.json", "{}");
+  storage.addDirectory("/.plugins/quarantined-plugin");
+  storage.addFile("/.plugins/quarantined-plugin/plugin.js");
+  storage.addFile("/.plugins/quarantined-plugin/manifest.json", R"({"name":"quarantined-plugin","version":"1.0.0"})");
+  storage.addFile("/.plugins/quarantined-plugin/.installing");
+  storage.addDirectory("/.plugins/manifest-only-plugin");
+  storage.addFile("/.plugins/manifest-only-plugin/manifest.json",
+                  R"({"name":"manifest-only-plugin","version":"1.0.0"})");
+
+  ManifestReader reader("initial-plugin");
+  Catalog catalog;
+  const LocalScanReport report = scanLocalManifests(storage, reader, catalog);
+
+  EXPECT_FALSE(report.storageUnavailable);
+  EXPECT_FALSE(report.truncated);
+  EXPECT_EQ(report.entriesAdded, 2);
+  EXPECT_EQ(report.invalidManifests, 1);
+  ASSERT_EQ(catalog.size(), 2u);
+  EXPECT_STREQ(catalog.at(0)->id, "sample-plugin");
+  EXPECT_STREQ(catalog.at(0)->name, "Primary copy");
+  EXPECT_STREQ(catalog.at(0)->version, "1.2.3");
+  EXPECT_STREQ(catalog.at(1)->id, "manifest-only-plugin");
+  EXPECT_STREQ(catalog.at(1)->name, "manifest-only-plugin");
+}
+
+TEST(PluginHubOffline, LocalScannerHasFixedDirectoryAndFolderBudgets) {
+  HalStorage storage;
+  storage.addDirectory("/.crosspoint");
+  storage.addDirectory("/.crosspoint/plugins");
+  for (size_t index = 0; index < kMaxLocalPluginFolders + 1; ++index) {
+    char id[kIdCapacity];
+    snprintf(id, sizeof(id), "plugin-%03u", static_cast<unsigned>(index));
+    const std::string folder = std::string("/.crosspoint/plugins/") + id;
+    storage.addDirectory(folder);
+  }
+  ManifestReader reader("initial-plugin");
+  Catalog catalog;
+  const LocalScanReport report = scanLocalManifests(storage, reader, catalog);
+  EXPECT_TRUE(report.truncated);
+  EXPECT_EQ(report.pluginFoldersVisited, kMaxLocalPluginFolders);
+  EXPECT_EQ(report.entriesAdded, 0);
+  EXPECT_EQ(catalog.size(), 0u);
+}
+
+TEST(PluginHubOffline, LocalScannerReportsUnavailableStorageWithoutClearingPolicy) {
+  HalStorage storage;
+  storage.setReady(false);
+  ManifestReader reader("initial-plugin");
+  Catalog catalog;
+  ASSERT_EQ(catalog.add(makeDescriptor()), Result::Ok);
+  const LocalScanReport report = scanLocalManifests(storage, reader, catalog);
+  EXPECT_TRUE(report.storageUnavailable);
+  EXPECT_EQ(catalog.size(), 0u);
+  EXPECT_FALSE(RuntimePolicy::remoteInstallEnabled());
+  EXPECT_FALSE(RuntimePolicy::executionEnabled());
 }
 
 }  // namespace
