@@ -321,6 +321,13 @@ TEST(SpineShelfPlanner, TitlesAreUtf8SafeAndGracefullyOmittedWhenNarrow) {
   EXPECT_FALSE(SpineShelfPlanner::makeTitle(output, sizeof(output), replacement, Rect{0, 0, 40, 100}));
 }
 
+TEST(SpineShelfPlanner, GenericTitlesUseAvailableLengthBeforeTruncating) {
+  char output[40]{};
+  const char title[] = "A longer title that should use the full spine length";
+  ASSERT_TRUE(SpineShelfPlanner::makeTitle(output, sizeof(output), title, Rect{0, 0, 42, 180}));
+  EXPECT_GT(std::strlen(output), 11u);
+}
+
 TEST(SpineShelfPlanner, BookishTitlesUseMoreOfTheAvailableSpineLength) {
   char originalTitle[40]{};
   char bookishTitle[40]{};
