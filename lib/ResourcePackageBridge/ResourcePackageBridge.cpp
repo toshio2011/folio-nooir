@@ -17,9 +17,14 @@ bool slugByte(const unsigned char ch) { return (ch >= 'a' && ch <= 'z') || (ch >
 
 bool categoryByte(const unsigned char ch) { return (ch >= 'a' && ch <= 'z') || ch == '-'; }
 
+constexpr bool asciiLetter(const unsigned char ch) {
+  return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z');
+}
+
+constexpr bool asciiDigit(const unsigned char ch) { return ch >= '0' && ch <= '9'; }
+
 bool versionByte(const unsigned char ch) {
-  return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') || ch == '.' ||
-         ch == '-' || ch == '+';
+  return asciiLetter(ch) || asciiDigit(ch) || ch == '.' || ch == '-' || ch == '+';
 }
 
 bool validVersion(const char* value) {
