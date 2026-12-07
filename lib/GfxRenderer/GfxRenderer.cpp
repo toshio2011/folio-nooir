@@ -12,6 +12,7 @@
 #include <memory>
 
 #include "FontCacheManager.h"
+#include "GlyphFallbackResolver.h"
 #include "../Memory/Memory.h"
 #include "../../src/util/EpubDiagnostics.h"
 #include "BitmapDrawGeometry.h"
@@ -311,34 +312,49 @@ int GfxRenderer::resolveArabicFallbackFontId(const int fontId, const uint32_t cp
   return fallbackFontId;
 }
 
-int GfxRenderer::resolveArabicGlyphFontId(const int primaryFontId, const int currentFontId, const uint32_t cp,
-                                          const EpdFontFamily::Style style) const {
-  // The initial decision is made on the source codepoint.  Arabic shaping can
-  // then turn a covered base letter into a Presentation Form that the primary
-  // font does not carry.  Keep an already-covered current font, otherwise try
-  // the matching Arabic fallback using the post-shaped codepoint.  If neither
-  // font covers it, retain the current font so a genuine coverage miss remains
-  // diagnosable instead of silently changing unrelated text.
+int GfxRenderer::resolveFallbackGlyphFontId(const int primaryFontId, const int currentFontId, const uint32_t cp,
+                                            const EpdFontFamily::Style style) const {
+  // The caller first applies Arabic's point-size-specific route, then invokes
+  // this after shaping so the fallback face is checked against the actual
+  // codepoint. For all scripts, a covered current face wins; an uncovered
+  // glyph gets at most one explicitly registered fallback. Missing coverage
+  // stays on the current face so it remains diagnosable.
   const auto currentIt = fontMap.find(currentFontId);
   if (currentIt != fontMap.end() && currentIt->second.hasCodepoint(cp, style)) return currentFontId;
 
-  const int fallbackFontId = resolveArabicFallbackFontId(primaryFontId, cp, style);
-  if (fallbackFontId != primaryFontId) return fallbackFontId;
+  if (utf8IsArabicCodepoint(cp)) {
+    const int arabicFallbackId = resolveArabicFallbackFontId(primaryFontId, cp, style);
+    const auto arabicFallback = fontMap.find(arabicFallbackId);
+    if (arabicFallbackId != primaryFontId && arabicFallback != fontMap.end() &&
+        arabicFallback->second.hasCodepoint(cp, style)) return arabicFallbackId;
+  }
 
-  const auto primaryIt = fontMap.find(primaryFontId);
-  if (primaryIt != fontMap.end() && primaryIt->second.hasCodepoint(cp, style)) return primaryFontId;
-  return currentFontId;
+  if (!genericGlyphFallbackEnabled_) return currentFontId;
+  const int fallbackFontId = resolveMappedGlyphFallback(fontMap, fallbackFontMap_, primaryFontId, currentFontId,
+                                                        cp, style);
+  return fallbackFontId;
 }
 
-bool GfxRenderer::hasArabicFallbackCandidate(const int fontId, const char* text,
-                                             const EpdFontFamily::Style style) const {
-  if (text == nullptr || *text == '\0' || (arabicFallbackFontMap_.empty() && arabicFallbackByPointSize_.empty())) {
+bool GfxRenderer::hasGlyphFallbackCandidate(const int fontId, const char* text,
+                                            const EpdFontFamily::Style style) const {
+  if (text == nullptr || *text == '\0') {
     return false;
   }
-  // Keep Latin-only EPUB text out of the per-codepoint fallback map lookup.
-  // This restores the cheap path used before glyph-level Arabic fallback was
-  // added while preserving the full scan for strings that can contain RTL.
-  if (!utf8ContainsRtlScript(text)) return false;
+  const bool hasArabicFallback =
+      !arabicFallbackFontMap_.empty() || !arabicFallbackByPointSize_.empty();
+  const bool hasGenericFallback = genericGlyphFallbackEnabled_ && !fallbackFontMap_.empty();
+  if (!hasArabicFallback && !hasGenericFallback) return false;
+  if (!hasGenericFallback) {
+    // Preserve the existing Arabic-only fast path for the default renderer.
+    if (!utf8ContainsRtlScript(text)) return false;
+  } else {
+    // Publisher-font devices opt in only while the capability is active. Keep
+    // ASCII-only text on the normal draw path; Unicode runs use the bounded
+    // one-hop fallback lookup below.
+    const auto* byte = reinterpret_cast<const unsigned char*>(text);
+    while (*byte != '\0' && *byte < 0x80) ++byte;
+    if (*byte == '\0') return false;
+  }
   const char* cursor = text;
   uint32_t cp;
   while ((cp = utf8NextCodepoint(reinterpret_cast<const uint8_t**>(&cursor)))) {
@@ -350,7 +366,8 @@ bool GfxRenderer::hasArabicFallbackCandidate(const int fontId, const char* text,
       continue;
     }
     const uint32_t shapedCp = currentIt->second.applyLigatures(cp, cursor, style);
-    if (resolveArabicGlyphFontId(fontId, currentFontId, shapedCp, style) != fontId) return true;
+    if (currentFontId != fontId ||
+        resolveFallbackGlyphFontId(fontId, currentFontId, shapedCp, style) != currentFontId) return true;
   }
   return false;
 }
@@ -380,7 +397,7 @@ int GfxRenderer::getRenderedTextAdvanceX(const int fontId, const char* renderedT
       continue;
     }
     cp = font->applyLigatures(cp, cursor, style);
-    const int shapedFontId = resolveArabicGlyphFontId(fontId, currentFontId, cp, style);
+    const int shapedFontId = resolveFallbackGlyphFontId(fontId, currentFontId, cp, style);
     if (shapedFontId != currentFontId) {
       currentFontId = shapedFontId;
       fontIt = fontMap.find(currentFontId);
@@ -1185,7 +1202,7 @@ int GfxRenderer::getTextWidth(const int fontId, const char* text, const EpdFontF
   // first width pass could cause one SD glyph read at a time, before drawText
   // gets a chance to batch the same label.
   prepareUiTextIfNeeded(resolvedFontId, renderedText, style);
-  if (hasArabicFallbackCandidate(resolvedFontId, renderedText, style)) {
+  if (hasGlyphFallbackCandidate(resolvedFontId, renderedText, style)) {
     return getRenderedTextAdvanceX(resolvedFontId, renderedText, style, characterSpacing, wordSpacingExtra);
   }
 
@@ -1227,7 +1244,7 @@ bool GfxRenderer::getTextFallbackVerticalBounds(const int fontId, const char* te
     }
   };
 
-  const bool mixedArabicFallback = hasArabicFallbackCandidate(resolvedFontId, renderedText, style);
+  const bool mixedArabicFallback = hasGlyphFallbackCandidate(resolvedFontId, renderedText, style);
   if (mixedArabicFallback) {
     const char* textCursor = renderedText;
     uint32_t cp;
@@ -1253,7 +1270,7 @@ bool GfxRenderer::getTextFallbackVerticalBounds(const int fontId, const char* te
       }
 
       cp = currentFont->applyLigatures(cp, textCursor, style);
-      const int shapedFontId = resolveArabicGlyphFontId(resolvedFontId, currentFontId, cp, style);
+      const int shapedFontId = resolveFallbackGlyphFontId(resolvedFontId, currentFontId, cp, style);
       if (shapedFontId != currentFontId) {
         currentFontId = shapedFontId;
         currentFontIt = fontMap.find(currentFontId);
@@ -1304,7 +1321,7 @@ void GfxRenderer::drawText(const int fontId, const int x, const int y, const cha
   int lastBaseTop = 0;
   int32_t prevAdvanceFP = 0;  // 12.4 fixed-point: prev glyph's advance + next kern for snap
 
-  const bool mixedArabicFallback = hasArabicFallbackCandidate(resolvedFontId, renderedText, style);
+  const bool mixedArabicFallback = hasGlyphFallbackCandidate(resolvedFontId, renderedText, style);
   if ((style & EpdFontFamily::SMALL_CAPS) != 0 && !utf8ContainsRtlScript(renderedText)) {
     const EpdFontFamily::Style baseStyle = static_cast<EpdFontFamily::Style>(
         static_cast<uint8_t>(style) & ~static_cast<uint8_t>(EpdFontFamily::SMALL_CAPS));
@@ -1333,7 +1350,7 @@ void GfxRenderer::drawText(const int fontId, const int x, const int y, const cha
         if (scanFontIt == fontMap.end()) continue;
         if (!utf8IsTextMark(scanCp)) {
           scanCp = scanFontIt->second.applyLigatures(scanCp, scanCursor, style);
-          scanFontId = resolveArabicGlyphFontId(resolvedFontId, scanFontId, scanCp, style);
+          scanFontId = resolveFallbackGlyphFontId(resolvedFontId, scanFontId, scanCp, style);
         }
         fontCacheManager_->recordCodepoint(scanCp, scanFontId, style);
       }
@@ -1377,7 +1394,7 @@ void GfxRenderer::drawText(const int fontId, const int x, const int y, const cha
       }
 
       cp = currentFont->applyLigatures(cp, textCursor, style);
-      const int shapedFontId = resolveArabicGlyphFontId(resolvedFontId, currentFontId, cp, style);
+      const int shapedFontId = resolveFallbackGlyphFontId(resolvedFontId, currentFontId, cp, style);
       if (shapedFontId != currentFontId) {
         currentFontId = shapedFontId;
         currentFontIt = fontMap.find(currentFontId);
@@ -2886,7 +2903,7 @@ int GfxRenderer::getTextAdvanceX(const int fontId, const char* text, EpdFontFami
   if ((style & EpdFontFamily::SMALL_CAPS) != 0 && !utf8ContainsRtlScript(renderedText)) {
     return getSmallCapsTextAdvanceX(resolvedFontId, renderedText, style, characterSpacing, wordSpacingExtra);
   }
-  if (hasArabicFallbackCandidate(resolvedFontId, renderedText, style)) {
+  if (hasGlyphFallbackCandidate(resolvedFontId, renderedText, style)) {
     return getRenderedTextAdvanceX(resolvedFontId, renderedText, style, characterSpacing, wordSpacingExtra);
   }
 
@@ -3045,7 +3062,7 @@ void GfxRenderer::drawTextRotated90CW(const int fontId, const int x, const int y
     return;
   }
 
-  if (hasArabicFallbackCandidate(resolvedFontId, text, style)) {
+  if (hasGlyphFallbackCandidate(resolvedFontId, text, style)) {
     int lastBaseY = y;
     int lastBaseLeft = 0;
     int lastBaseWidth = 0;
@@ -3082,7 +3099,7 @@ void GfxRenderer::drawTextRotated90CW(const int fontId, const int x, const int y
       }
 
       cp = currentFont->applyLigatures(cp, text, style);
-      const int shapedFontId = resolveArabicGlyphFontId(resolvedFontId, currentFontId, cp, style);
+      const int shapedFontId = resolveFallbackGlyphFontId(resolvedFontId, currentFontId, cp, style);
       if (shapedFontId != currentFontId) {
         currentFontId = shapedFontId;
         currentFontIt = fontMap.find(currentFontId);
