@@ -1,7 +1,7 @@
-#include <array>
-#include <cstdint>
 #include <gtest/gtest.h>
 
+#include <array>
+#include <cstdint>
 #include <string>
 
 #include "util/EpubPublisherFontRenderCache.h"
