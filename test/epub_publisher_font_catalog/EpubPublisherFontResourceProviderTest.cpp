@@ -97,10 +97,11 @@ Catalog oneFaceCatalog() {
 
 Catalog weightedCatalog() {
   Catalog catalog{};
-  const bool regularAdded = catalog.addResourceFace(
-      stableFamilyId("Book"), "Book", 400, 400, kNormalStyle, "OPS/Fonts/book.ttf", FontFormat::TrueType);
-  const bool boldAdded = catalog.addResourceFace(
-      stableFamilyId("Book"), "Book", 700, 700, kNormalStyle, "OPS/Fonts/book.ttf", FontFormat::TrueType);
+  const FamilyId familyId = stableFamilyId("Book");
+  const bool regularAdded = catalog.addResourceFace(familyId, "Book", 400, 400, kNormalStyle,
+                                                    "OPS/Fonts/book.ttf", FontFormat::TrueType);
+  const bool boldAdded = catalog.addResourceFace(familyId, "Book", 700, 700, kNormalStyle,
+                                                 "OPS/Fonts/book.ttf", FontFormat::TrueType);
   EXPECT_TRUE(regularAdded);
   EXPECT_TRUE(boldAdded);
   return catalog;
