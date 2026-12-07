@@ -264,12 +264,12 @@ TEST(EpubPublisherFontRenderCache, AlternatingFacesAndSizesStayBoundedAndFallbac
   const auto regularLarge = faceRequest(1, 22, 0xF001u);
 
   session.beginPagePass();
-  EXPECT_TRUE(session.activate(regular));       // cold stage + initialize
-  EXPECT_TRUE(session.activate(regular));       // warm same request, no work
-  EXPECT_FALSE(session.activate(bold));         // over pass budget => bitmap
-  EXPECT_FALSE(session.activate(italic));       // no alternating file staging
-  EXPECT_FALSE(session.activate(regularLarge)); // size changes renderer identity
-  EXPECT_FALSE(session.activate(bold));         // stable fallback; no retry
+  EXPECT_TRUE(session.activate(regular));        // cold stage + initialize
+  EXPECT_TRUE(session.activate(regular));        // warm same request, no work
+  EXPECT_FALSE(session.activate(bold));          // over pass budget => bitmap
+  EXPECT_FALSE(session.activate(italic));        // no alternating file staging
+  EXPECT_FALSE(session.activate(regularLarge));  // size changes renderer identity
+  EXPECT_FALSE(session.activate(bold));          // stable fallback; no retry
   EXPECT_EQ(session.activationsThisPass(), 1u);
   EXPECT_EQ(backend.loaded.size(), 1u);
   EXPECT_EQ(backend.stageLoads, 1u);
@@ -315,22 +315,20 @@ TEST(EpubPublisherFontRenderCache, AlternatingFacePlanCachesBitmapFallbackForMea
   for (size_t i = 0; i < spans.size(); ++i) {
     const FaceId requested = page.resolvedFace(i, cacheKey);
     ASSERT_NE(requested, 0u);
-    const auto request = faceRequest(requested, page.resolvedPointSize(i, cacheKey),
-                                     0xF100u + static_cast<uint64_t>(i));
+    const auto request =
+        faceRequest(requested, page.resolvedPointSize(i, cacheKey), 0xF100u + static_cast<uint64_t>(i));
     const bool activated = session.activate(request);
     ASSERT_TRUE(page.applyActivationResult(i, cacheKey, requested, activated));
   }
 
-  const std::array<FaceId, 3> measuredFaces{{page.resolvedFace(0, cacheKey), page.resolvedFace(1, cacheKey),
-                                             page.resolvedFace(2, cacheKey)}};
-  const std::array<uint8_t, 3> measuredSizes{{page.resolvedPointSize(0, cacheKey),
-                                               page.resolvedPointSize(1, cacheKey),
-                                               page.resolvedPointSize(2, cacheKey)}};
-  const std::array<FaceId, 3> drawnFaces{{page.resolvedFace(0, cacheKey), page.resolvedFace(1, cacheKey),
-                                          page.resolvedFace(2, cacheKey)}};
-  const std::array<uint8_t, 3> drawnSizes{{page.resolvedPointSize(0, cacheKey),
-                                            page.resolvedPointSize(1, cacheKey),
-                                            page.resolvedPointSize(2, cacheKey)}};
+  const std::array<FaceId, 3> measuredFaces{
+      {page.resolvedFace(0, cacheKey), page.resolvedFace(1, cacheKey), page.resolvedFace(2, cacheKey)}};
+  const std::array<uint8_t, 3> measuredSizes{
+      {page.resolvedPointSize(0, cacheKey), page.resolvedPointSize(1, cacheKey), page.resolvedPointSize(2, cacheKey)}};
+  const std::array<FaceId, 3> drawnFaces{
+      {page.resolvedFace(0, cacheKey), page.resolvedFace(1, cacheKey), page.resolvedFace(2, cacheKey)}};
+  const std::array<uint8_t, 3> drawnSizes{
+      {page.resolvedPointSize(0, cacheKey), page.resolvedPointSize(1, cacheKey), page.resolvedPointSize(2, cacheKey)}};
   EXPECT_EQ(drawnFaces, measuredFaces);
   EXPECT_EQ(drawnSizes, measuredSizes);
   EXPECT_NE(measuredFaces[0], 0u);
