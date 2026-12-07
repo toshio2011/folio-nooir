@@ -69,10 +69,9 @@ struct ReaderFontCacheIdentity {
     return bits;
   }
 
-  static ReaderFontCacheIdentity fromReaderRenderSpec(uint16_t schema, uint8_t profile, uint8_t pointSize,
-                                                       FamilyId familyId, uint64_t publicationIdentity,
-                                                       uint64_t publicationGeneration, uint64_t catalogGeneration,
-                                                       const ReaderRenderSpec& spec) {
+  static ReaderFontCacheIdentity fromReaderRenderSpec(
+      uint16_t schema, uint8_t profile, uint8_t pointSize, FamilyId familyId, uint64_t publicationIdentity,
+      uint64_t publicationGeneration, uint64_t catalogGeneration, const ReaderRenderSpec& spec) {
     ReaderFontCacheIdentity identity;
     identity.schemaVersion = schema;
     identity.profileFlags = profile;
@@ -82,11 +81,9 @@ struct ReaderFontCacheIdentity {
     identity.viewportWidth = spec.viewportWidth;
     identity.viewportHeight = spec.viewportHeight;
     identity.lineCompressionBits = stableFloatBits(spec.lineCompression);
-    identity.readerFlags = static_cast<uint8_t>((spec.extraParagraphSpacing ? 1u : 0u) |
-                                                 (spec.hyphenationEnabled ? 2u : 0u) |
-                                                 (spec.embeddedStyle ? 4u : 0u) |
-                                                 (spec.focusReadingEnabled ? 8u : 0u) |
-                                                 (spec.forceParagraphIndents ? 16u : 0u));
+    identity.readerFlags = static_cast<uint8_t>(
+        (spec.extraParagraphSpacing ? 1u : 0u) | (spec.hyphenationEnabled ? 2u : 0u) | (spec.embeddedStyle ? 4u : 0u) |
+        (spec.focusReadingEnabled ? 8u : 0u) | (spec.forceParagraphIndents ? 16u : 0u));
     identity.paragraphAlignment = spec.paragraphAlignment;
     identity.imageRendering = spec.imageRendering;
     identity.wordSpacing = spec.wordSpacing;
@@ -122,12 +119,11 @@ class PageCssRunTable {
       return false;  // Caller keeps this entire block on the legacy bitmap style.
     }
     for (size_t i = 0; i < count; ++i) {
-      if (spans[i].familyId == 0 || spans[i].wordCount == 0 || spans[i].cssWeight > 1000 ||
-          spans[i].cssStyle > 2) {
+      if (spans[i].familyId == 0 || spans[i].wordCount == 0 || spans[i].cssWeight > 1000 || spans[i].cssStyle > 2) {
         return false;
       }
-      const uint32_t previousEnd = i == 0 ? 0 : static_cast<uint32_t>(spans[i - 1].firstWord) +
-                                                          spans[i - 1].wordCount;
+      const uint32_t previousEnd =
+          i == 0 ? 0 : static_cast<uint32_t>(spans[i - 1].firstWord) + spans[i - 1].wordCount;
       if (i > 0 && previousEnd != spans[i].firstWord) {
         return false;
       }
@@ -157,8 +153,9 @@ class PageCssRunTable {
   // these exact runtime FaceIds; they are never written into section/page files.
   bool resolve(const Catalog& catalog, const DeviceAdapterCallbacks& adapter,
                const ReaderFontCacheIdentity& identity) {
-    if (!adapter.available() || !(identity.profileFlags & kPublisherNativeFontProfile) || identity.persistedFamilyId == 0 ||
-        identity.catalogGeneration == 0 || !catalog.find(identity.persistedFamilyId)) {
+    if (!adapter.available() || !(identity.profileFlags & kPublisherNativeFontProfile) ||
+        identity.persistedFamilyId == 0 || identity.catalogGeneration == 0 ||
+        !catalog.find(identity.persistedFamilyId)) {
       invalidateResolution();
       return false;
     }
@@ -258,8 +255,8 @@ struct GlyphClusterResolution {
   FaceId faceId = 0;
   GlyphSource source = GlyphSource::Bitmap;
 };
-using GlyphClusterCoverage = bool (*)(void* context, FaceId faceId, const char* utf8,
-                                      size_t bytes, GlyphScript script);
+using GlyphClusterCoverage = bool (*)(void* context, FaceId faceId, const char* utf8, size_t bytes,
+                                      GlyphScript script);
 
 inline GlyphClusterResolution resolveGlyphCluster(FaceId primary, FaceId fallback, bool fallbackEnabled,
                                                   const char* utf8, size_t bytes, GlyphScript script,
