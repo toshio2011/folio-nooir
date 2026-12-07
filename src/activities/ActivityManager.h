@@ -1,10 +1,9 @@
 #pragma once
 
+#include <BoardConfig.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/semphr.h>
 #include <freertos/task.h>
-
-#include <BoardConfig.h>
 
 #include <atomic>
 #include <cassert>
@@ -12,10 +11,11 @@
 #include <string>
 #include <vector>
 
+#include "ActivityResult.h"
 #include "GfxRenderer.h"
 #include "MappedInputManager.h"
-#include "ActivityResult.h"
 #include "components/themes/BaseTheme.h"
+#include "util/EpubPublisherFontDeviceAdapter.h"
 #include "util/ScreenshotInfo.h"
 
 class Activity;    // forward declaration
@@ -140,10 +140,12 @@ class ActivityManager {
   void goToReadingStats();
   void goToToDoList();
   void goToBrowser();
-  void goToReader(std::string path);
+  void goToReader(std::string path,
+                  epub_publisher_font_catalog::DeviceAdapterCallbacks publisherFontDeviceAdapter = {});
   // Open a book and land on a saved bookmark position selected from a
   // cross-book bookmark list.
-  void goToReaderAtBookmark(std::string path, ProgressChangeResult bookmark);
+  void goToReaderAtBookmark(std::string path, ProgressChangeResult bookmark,
+                            epub_publisher_font_catalog::DeviceAdapterCallbacks publisherFontDeviceAdapter = {});
   void goToSleep(bool fromTimeout = false);
   void goToBoot();
   void goToFullScreenMessage(std::string message, EpdFontFamily::Style style = EpdFontFamily::REGULAR);

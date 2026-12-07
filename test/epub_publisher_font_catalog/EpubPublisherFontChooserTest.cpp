@@ -184,5 +184,11 @@ TEST(EpubPublisherFontChooser, DeviceAdapterResolvesTransientWeightAndStyleToSta
   EXPECT_EQ(adapter.selectCssFace(catalog, familyId, 400, 2), oblique->id);
   EXPECT_EQ(adapter.selectCssFace(catalog, familyId, 400, 3), 0u);
   EXPECT_EQ(adapter.selectFace(catalog, stableFamilyId("Unknown"), 400, kNormalStyle), 0u);
-  EXPECT_EQ(adapter.selectFace(catalog, familyId, 50, kNormalStyle), 0u);
+  const Face* regular = catalog.selectFace(familyId, 400, kNormalStyle);
+  ASSERT_NE(regular, nullptr);
+  EXPECT_EQ(adapter.selectFace(catalog, familyId, 1, kNormalStyle), regular->id);
+  EXPECT_EQ(adapter.selectFace(catalog, familyId, 50, kNormalStyle), regular->id);
+  EXPECT_EQ(adapter.selectFace(catalog, familyId, 1000, kNormalStyle), bold->id);
+  EXPECT_EQ(adapter.selectFace(catalog, familyId, 0, kNormalStyle), 0u);
+  EXPECT_EQ(adapter.selectFace(catalog, familyId, 1001, kNormalStyle), 0u);
 }
