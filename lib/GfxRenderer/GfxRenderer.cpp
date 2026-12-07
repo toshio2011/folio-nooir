@@ -368,7 +368,9 @@ bool GfxRenderer::hasGlyphFallbackCandidate(const int fontId, const char* text,
     }
     const uint32_t shapedCp = currentIt->second.applyLigatures(cp, cursor, style);
     if (currentFontId != fontId ||
-        resolveFallbackGlyphFontId(fontId, currentFontId, shapedCp, style) != currentFontId) return true;
+        resolveFallbackGlyphFontId(fontId, currentFontId, shapedCp, style) != currentFontId) {
+      return true;
+    }
   }
   return false;
 }
