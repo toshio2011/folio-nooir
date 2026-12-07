@@ -1,10 +1,10 @@
+#include <gtest/gtest.h>
+
 #include <cstdio>
 #include <cstring>
 
-#include <gtest/gtest.h>
-
-#include "PluginHubOffline.h"
 #include "PluginHubManifestReader.h"
+#include "PluginHubOffline.h"
 
 namespace {
 
