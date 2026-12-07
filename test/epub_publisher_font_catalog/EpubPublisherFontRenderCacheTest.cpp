@@ -1,18 +1,17 @@
-#include "util/EpubPublisherFontRenderCache.h"
-
-#include <gtest/gtest.h>
-
 #include <array>
 #include <cstdint>
 #include <string>
+
+#include <gtest/gtest.h>
+
+#include "util/EpubPublisherFontRenderCache.h"
 
 using namespace epub_publisher_font_catalog;
 
 namespace {
 bool addFace(Catalog& catalog, FamilyId family, uint16_t weight, uint8_t style) {
-  return catalog.addResourceFace(family, "Publisher", weight, weight, style,
-                                 weight == 700 ? "OPS/Fonts/bold.ttf" : "OPS/Fonts/regular.ttf",
-                                 FontFormat::TrueType);
+  const char* path = weight == 700 ? "OPS/Fonts/bold.ttf" : "OPS/Fonts/regular.ttf";
+  return catalog.addResourceFace(family, "Publisher", weight, weight, style, path, FontFormat::TrueType);
 }
 Catalog renderCatalog() {
   Catalog catalog{};
