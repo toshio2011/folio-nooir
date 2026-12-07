@@ -81,9 +81,17 @@ TEST(ResourcePackageBridge, ProducesBoundedPlanOnlyForExactCompatiblePackages) {
   using namespace ResourcePackageBridge;
   const char* devices[] = {"x3", "x4"};
   const char* firmware[] = {"1.6.8-dev"};
-  WebsiteEntryView entry{"hyphenation", "fi", "1.0.0", "hyphenation/fi/1.0.0/fi.cphyph",
-                         "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", 1200,
-                         devices, 2, firmware, 1};
+  WebsiteEntryView entry{};
+  entry.category = "hyphenation";
+  entry.id = "fi";
+  entry.version = "1.0.0";
+  entry.assetPath = "hyphenation/fi/1.0.0/fi.cphyph";
+  entry.sha256 = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+  entry.bytes = 1200;
+  entry.compatibleDeviceIds = devices;
+  entry.compatibleDeviceCount = 2;
+  entry.compatibleFirmware = firmware;
+  entry.compatibleFirmwareCount = 1;
   const Target x3{"x3", "1.6.8-dev"};
   Plan plan{};
   ASSERT_EQ(makePlan(entry, x3, plan), Result::OK);
@@ -109,9 +117,17 @@ TEST(ResourcePackageBridge, RejectsUnsafeOrUnsupportedEntriesWithoutChangingOutp
   using namespace ResourcePackageBridge;
   const char* devices[] = {"x3", "x4"};
   const char* firmware[] = {"1.6.8-dev"};
-  WebsiteEntryView entry{"language", "fr", "1.0.0", "language/fr/1.0.0/fr.yaml",
-                         "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", 1024,
-                         devices, 2, firmware, 1};
+  WebsiteEntryView entry{};
+  entry.category = "language";
+  entry.id = "fr";
+  entry.version = "1.0.0";
+  entry.assetPath = "language/fr/1.0.0/fr.yaml";
+  entry.sha256 = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+  entry.bytes = 1024;
+  entry.compatibleDeviceIds = devices;
+  entry.compatibleDeviceCount = 2;
+  entry.compatibleFirmware = firmware;
+  entry.compatibleFirmwareCount = 1;
   const Target x4{"x4", "1.6.8-dev"};
   Plan plan{};
   std::strcpy(plan.id, "preserve-on-failure");
