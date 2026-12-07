@@ -416,7 +416,7 @@ assert_ocr_text settings_returned_from_text_settings SETTINGS
 # Exercise the read-only Plugin Hub action on the System tab. System tab ordering
 # is Display, Reader, Controls, System. Its accordion orders Connectivity,
 # Library, System, so select the System section before expanding it. Two keyed
-# System settings precede the manual actions; five Right releases select Plugin Hub.
+# Two keyed System settings and three earlier actions precede Plugin Hub in the child list.
 press Down settings_tab_controls_for_plugin_hub
 press Down settings_tab_system_for_plugin_hub
 capture settings_system_tab_for_plugin_hub
@@ -426,7 +426,7 @@ press Right settings_select_system_section_for_plugin_hub
 capture settings_system_section_selected_for_plugin_hub
 assert_ocr_text settings_system_section_selected_for_plugin_hub SYSTEM
 press Return settings_expand_system_section_for_plugin_hub
-for _ in 1 2 3 4 5; do press Right settings_select_plugin_hub; done
+for _ in 1 2 3 4 5 6; do press Right settings_select_plugin_hub; done
 capture settings_plugin_hub_action_selected
 assert_ocr_text settings_plugin_hub_action_selected PLUGINHUB
 press Return settings_open_plugin_hub
