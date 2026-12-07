@@ -4249,6 +4249,20 @@ void RecentBooksActivity::loop() {
     return;
   }
 
+  // Match the Library's touch context action on the selected shelf book. The
+  // layout handlers update selection on touch-down; the latch consumes the
+  // matching release so a long press cannot also open the book.
+  int touchLongPressX = 0;
+  int touchLongPressY = 0;
+  if (visibleBookCount > 0 && !menuPopup.isActive() && !bookActionsPopup.isActive() &&
+      mappedInput.wasScreenLongPressed(touchLongPressX, touchLongPressY)) {
+    if (touchLongPressY >= layout.contentTop && touchLongPressY < layout.contentTop + layout.contentHeight) {
+      longPressActionShown = true;
+      showBookActions();
+      return;
+    }
+  }
+
   if (visibleBookCount > 0 && mappedInput.isPressed(MappedInputManager::Button::Confirm) &&
       mappedInput.getHeldTime() >= 1000 && !longPressActionShown) {
     longPressActionShown = true;
