@@ -13,17 +13,13 @@ bool boundedText(const char* value, size_t maxBytes, bool (*validByte)(unsigned 
   return true;
 }
 
-bool slugByte(const unsigned char ch) {
-  return (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '-';
-}
+bool slugByte(const unsigned char ch) { return (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '-'; }
 
-bool categoryByte(const unsigned char ch) {
-  return (ch >= 'a' && ch <= 'z') || ch == '-';
-}
+bool categoryByte(const unsigned char ch) { return (ch >= 'a' && ch <= 'z') || ch == '-'; }
 
 bool versionByte(const unsigned char ch) {
-  return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') || ch == '.' ||
-         ch == '-' || ch == '+';
+  return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') ||
+         ch == '.' || ch == '-' || ch == '+';
 }
 
 bool validVersion(const char* value) {
@@ -97,11 +93,13 @@ bool copy(char* output, const size_t capacity, const char* value) {
 }  // namespace
 
 Result makePlan(const WebsiteEntryView& entry, const Target& target, Plan& output) {
-  if (!boundedText(entry.category, 24, categoryByte) || !entry.id || !entry.version || !entry.assetPath ||
-      !entry.sha256 || !boundedText(target.deviceId, 16, slugByte) ||
-      !boundedText(target.firmware, 80, versionByte) || !boundedText(entry.id, MAX_ID_BYTES, slugByte) ||
-      !boundedText(entry.version, MAX_VERSION_BYTES, versionByte) ||
-      !boundedText(entry.assetPath, MAX_PATH_BYTES, pathByte))
+  const bool requiredPointers = entry.id && entry.version && entry.assetPath && entry.sha256;
+  const bool validTarget = boundedText(target.deviceId, 16, slugByte) && boundedText(target.firmware, 80, versionByte);
+  const bool validCategory = boundedText(entry.category, 24, categoryByte);
+  const bool validId = boundedText(entry.id, MAX_ID_BYTES, slugByte);
+  const bool validVersionText = boundedText(entry.version, MAX_VERSION_BYTES, versionByte);
+  const bool validPath = boundedText(entry.assetPath, MAX_PATH_BYTES, pathByte);
+  if (!requiredPointers || !validTarget || !validCategory || !validId || !validVersionText || !validPath)
     return Result::INVALID_METADATA;
   if (!validVersion(entry.version)) return Result::INVALID_METADATA;
 
