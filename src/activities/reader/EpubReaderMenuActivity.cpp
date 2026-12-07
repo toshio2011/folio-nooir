@@ -224,6 +224,11 @@ void EpubReaderMenuActivity::loop() {
   const auto orientation = renderer.getOrientation();
   const bool landscape = orientation == GfxRenderer::Orientation::LandscapeClockwise ||
                          orientation == GfxRenderer::Orientation::LandscapeCounterClockwise;
+  // Keep a configured bottom Reader status bar outside the action sheet and
+  // its navigation footer. The page and status bar remain visible below it.
+  if (!landscape && SETTINGS.statusBarSpecForEdge(false).showBottom) {
+    screen.height = std::max(0, screen.height - UITheme::getStatusBarHeightForEdge(false));
+  }
   const auto geometry =
       reader_overlay::geometryFor(screen.y, screen.height, metrics.topPadding, metrics.headerHeight,
                                   metrics.tabBarHeight, metrics.verticalSpacing, metrics.buttonHintsHeight, landscape);
@@ -282,6 +287,10 @@ void EpubReaderMenuActivity::render(RenderLock&&) {
   const auto orientation = renderer.getOrientation();
   const bool landscape = orientation == GfxRenderer::Orientation::LandscapeClockwise ||
                          orientation == GfxRenderer::Orientation::LandscapeCounterClockwise;
+  // Keep a configured bottom Reader status lane visible below the sheet.
+  if (!landscape && SETTINGS.statusBarSpecForEdge(false).showBottom) {
+    screen.height = std::max(0, screen.height - UITheme::getStatusBarHeightForEdge(false));
+  }
   const auto geometry =
       reader_overlay::geometryFor(screen.y, screen.height, metrics.topPadding, metrics.headerHeight,
                                   metrics.tabBarHeight, metrics.verticalSpacing, metrics.buttonHintsHeight, landscape);
@@ -346,12 +355,9 @@ void EpubReaderMenuActivity::render(RenderLock&&) {
 
   // Footer / Hints
   const auto labels = mappedInput.mapLabels(tr(STR_BACK), tr(STR_SELECT), tr(STR_DIR_UP), tr(STR_DIR_DOWN));
-  if (reader_overlay::needsCompactButtonFooter(orientation == GfxRenderer::PortraitInverted, landscape,
-                                               mappedInput.hasTouch())) {
-    // BaseTheme's legacy button hint renderer rotates to portrait and lays out
-    // four wide buttons. On a landscape Reader overlay those buttons rotate
-    // into a clipped vertical strip; keep the physical labels in a compact
-    // landscape footer instead.
+  if (!mappedInput.hasTouch()) {
+    // Keep button hints inside the partial sheet instead of using the theme's
+    // screen-anchored footer, which can collide with the Reader status lane.
     const int hintTop = screen.y + screen.height - metrics.buttonHintsHeight;
     renderer.drawLine(0, hintTop, displayWidth - 1, hintTop);
     const char* hintLabels[] = {labels.btn1, labels.btn2, labels.btn3, labels.btn4};

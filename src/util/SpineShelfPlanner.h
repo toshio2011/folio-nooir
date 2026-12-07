@@ -106,6 +106,7 @@ struct SpineFinishGeometry {
   Rect titleFace{};
   Rect titleTreatment{};
   ArtworkPlacement artworkPlacement = ArtworkPlacement::Bottom;
+  bool omitTitle = false;
 
   bool hasPicturePanel() const { return picturePanel.width > 0 && picturePanel.height > 0; }
   bool hasTitleFace() const { return titleFace.width > 0 && titleFace.height > 0; }

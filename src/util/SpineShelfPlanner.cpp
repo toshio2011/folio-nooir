@@ -562,6 +562,11 @@ SpineFinishGeometry spineFinishGeometryFor(const Book& book, const Rect& spine) 
     return geometry;
   }
 
+  // Illustrated is a shelf finish, not a mandate to place art on every book.
+  // Keep a stable text-only share so long titles retain their full spine and
+  // the shelf reads as a varied physical collection.
+  if (placement <= 3) return geometry;
+
   geometry.picturePanel.width = artWidth;
   geometry.picturePanel.height = regularArtHeight;
   geometry.picturePanel.x = spine.x + 2;
@@ -595,14 +600,18 @@ SpineFinishGeometry spineFinishGeometryFor(const Book& book, const Rect& spine) 
     }
   } else {
     geometry.artworkPlacement = SpineFinishGeometry::ArtworkPlacement::Large;
-    const int largePercent = 45 + static_cast<int>(sizeVariant) * 7;
+    const bool artOnly = placement == 15;
+    geometry.omitTitle = artOnly;
+    const int largePercent = artOnly ? 62 : 44 + static_cast<int>(sizeVariant) * 4;
     const int largeArtHeight = std::min(spine.height - 68, std::max(24, spine.height * largePercent / 100));
     geometry.picturePanel.height = std::max(24, largeArtHeight);
     geometry.picturePanel.y = usableTop;
-    const int titleTop = geometry.picturePanel.y + geometry.picturePanel.height + titleInset;
-    const int titleWidth = std::max(32, spine.width - 10);
-    geometry.titleFace = {spine.x + (spine.width - titleWidth) / 2, titleTop, titleWidth,
-                          usableBottom - titleTop};
+    if (!artOnly) {
+      const int titleTop = geometry.picturePanel.y + geometry.picturePanel.height + titleInset;
+      const int titleWidth = std::max(32, spine.width - 10);
+      geometry.titleFace = {spine.x + (spine.width - titleWidth) / 2, titleTop, titleWidth,
+                            usableBottom - titleTop};
+    }
   }
   geometry.titleFace.height = std::max(1, geometry.titleFace.height);
   return geometry;

@@ -543,7 +543,12 @@ TEST(SpineShelfPlanner, IllustratedPanelLeavesRoomForTheTitle) {
   for (unsigned int index = 0; index < 128; ++index) {
     const std::string key = "/books/illustrated-" + std::to_string(index) + ".epub";
     book.key = key.c_str();
-    if (!SpineShelfPlanner::spineFinishHasIllustration(book)) continue;
+    const auto finish = SpineShelfPlanner::spineFinishGeometryFor(book, spine);
+    if (!finish.hasPicturePanel()) continue;
+    if (finish.omitTitle) {
+      EXPECT_FALSE(finish.hasTitleFace());
+      continue;
+    }
     const auto geometry = SpineShelfPlanner::bookishSpineGeometryFor(book, spine);
     ASSERT_GT(geometry.picturePanel.width, 0);
     EXPECT_GE(geometry.picturePanel.width, 18);
@@ -588,19 +593,29 @@ TEST(SpineShelfPlanner, IllustratedArtworkPlacementIsStableAndVaried) {
   book.spineFinish = static_cast<uint8_t>(SpineShelfPlanner::SpineFinish::Illustrated);
   const Rect spine{10, 10, 44, 180};
   std::array<bool, 5> seen{};
+  bool sawTextOnly = false;
+  bool sawArtOnly = false;
   for (unsigned int index = 0; index < 512; ++index) {
     const std::string key = "/books/artwork-placement-" + std::to_string(index) + ".epub";
     book.key = key.c_str();
     const auto geometry = SpineShelfPlanner::spineFinishGeometryFor(book, spine);
-    if (!geometry.hasPicturePanel()) continue;
+    if (!geometry.hasPicturePanel()) {
+      sawTextOnly = true;
+      continue;
+    }
     const auto again = SpineShelfPlanner::spineFinishGeometryFor(book, spine);
     EXPECT_EQ(geometry.artworkPlacement, again.artworkPlacement);
     EXPECT_EQ(geometry.picturePanel.x, again.picturePanel.x);
     EXPECT_EQ(geometry.picturePanel.y, again.picturePanel.y);
     EXPECT_EQ(geometry.picturePanel.width, again.picturePanel.width);
     EXPECT_EQ(geometry.picturePanel.height, again.picturePanel.height);
-    ASSERT_TRUE(geometry.hasTitleFace());
     seen[static_cast<size_t>(geometry.artworkPlacement)] = true;
+    if (geometry.omitTitle) {
+      sawArtOnly = true;
+      EXPECT_FALSE(geometry.hasTitleFace());
+      continue;
+    }
+    ASSERT_TRUE(geometry.hasTitleFace());
     if (geometry.usesFullSpineArtwork()) {
       EXPECT_TRUE(geometry.titleTreatment.contains(geometry.titleFace.x + geometry.titleFace.width / 2,
                                                     geometry.titleFace.y + 1));
@@ -615,6 +630,8 @@ TEST(SpineShelfPlanner, IllustratedArtworkPlacementIsStableAndVaried) {
   for (size_t placement = 0; placement < seen.size(); ++placement) {
     EXPECT_TRUE(seen[placement]) << "placement=" << placement;
   }
+  EXPECT_TRUE(sawTextOnly);
+  EXPECT_TRUE(sawArtOnly);
 }
 
 TEST(SpineShelfPlanner, RotatedTitleCenteringUsesVisibleGlyphBounds) {

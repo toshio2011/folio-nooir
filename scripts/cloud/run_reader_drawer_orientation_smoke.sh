@@ -203,7 +203,24 @@ action_menu_rotation=""
 for attempt in 1 2; do
   # Closing a drawer opened by long-press Confirm can leave the matching key
   # release suppressed. Retry once only if the first capture is still the page.
-  press Return
+  case "$PROFILE" in
+    simulator_x4pro_touch|simulator_picco_touch)
+      read -r menu_width menu_height <<<"$(identify -format '%w %h' "$OUTPUT_DIR/reader-drawer-raw.png")"
+      if (( menu_width <= 0 || menu_height <= 0 )); then
+        menu_width=540
+        menu_height=960
+      fi
+      touch_x=$((menu_width / 2))
+      touch_start_y=$((menu_height * 82 / 100))
+      touch_end_y=$((menu_height * 22 / 100))
+      xdotool mousemove --sync --window "$WINDOW" "$touch_x" "$touch_start_y"
+      xdotool mousedown 1
+      xdotool mousemove --sync --window "$WINDOW" --delay 15 --steps 12 "$touch_x" "$touch_end_y"
+      xdotool mouseup 1
+      sleep 0.45
+      ;;
+    *) press Return ;;
+  esac
   sleep 0.5
   capture reader-action-menu-raw
   for degrees in 0 90 180 270; do

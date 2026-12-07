@@ -1351,7 +1351,7 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
   const int titleInkWidth = spineRotatedFontAscender(renderer, titleFontId, titleRenderText, titleStyle);
   const int authorInkWidth = spineRotatedFontAscender(renderer, authorFontId, authorRenderText,
                                                       EpdFontFamily::REGULAR);
-  const bool drawTitle = titleRenderReady && titleLength > 0;
+  const bool drawTitle = titleRenderReady && titleLength > 0 && !finishGeometry.omitTitle;
   const bool drawAuthor = authorRenderReady && authorLength > 0;
   if (finishGeometry.usesFullSpineArtwork()) {
     drawSpineIllustratedTitleTreatment(renderer, finishGeometry.titleTreatment);

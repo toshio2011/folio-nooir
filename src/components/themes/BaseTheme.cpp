@@ -521,6 +521,10 @@ void BaseTheme::drawRecentBookCover(GfxRenderer& renderer, Rect rect, const std:
                                     bool& bufferRestored, std::function<bool()> storeCoverBuffer) const {
   const bool hasContinueReading = !recentBooks.empty();
   const bool bookSelected = hasContinueReading && selectorIndex == 0;
+  // The selected Recent item is the featured card on Dark Mode screens too.
+  // Keep its metadata in the theme's readable paper polarity instead of
+  // inheriting the Light Mode selection inversion.
+  const bool featuredTextInk = BookCoverTreatment::blackInkInputState(renderer);
 
   // --- Top "book" card for the current title (selectorIndex == 0) ---
   // When there's no cover image, use fixed size (half screen)
@@ -718,13 +722,15 @@ void BaseTheme::drawRecentBookCover(GfxRenderer& renderer, Rect rect, const std:
     }
 
     for (const auto& line : lines) {
-      renderer.drawCenteredText(UI_12_FONT_ID, titleYStart, line.c_str(), !bookSelected);
+      renderer.drawCenteredText(UI_12_FONT_ID, titleYStart, line.c_str(),
+                                renderer.isDarkMode() ? featuredTextInk : !bookSelected);
       titleYStart += renderer.getLineHeight(UI_12_FONT_ID);
     }
 
     if (!truncatedAuthor.empty()) {
       titleYStart += renderer.getLineHeight(UI_10_FONT_ID) / 2;
-      renderer.drawCenteredText(UI_10_FONT_ID, titleYStart, truncatedAuthor.c_str(), !bookSelected);
+      renderer.drawCenteredText(UI_10_FONT_ID, titleYStart, truncatedAuthor.c_str(),
+                                renderer.isDarkMode() ? featuredTextInk : !bookSelected);
     }
 
     // "Continue Reading" label at the bottom, with durable book progress.
@@ -743,9 +749,11 @@ void BaseTheme::drawRecentBookCover(GfxRenderer& renderer, Rect rect, const std:
       const int continueBoxY = continueY - continuePadding / 2;
       renderer.fillRect(continueBoxX, continueBoxY, continueBoxWidth, continueBoxHeight, bookSelected);
       renderer.drawRect(continueBoxX, continueBoxY, continueBoxWidth, continueBoxHeight, !bookSelected);
-      renderer.drawCenteredText(UI_10_FONT_ID, continueY, continueText, !bookSelected);
+      renderer.drawCenteredText(UI_10_FONT_ID, continueY, continueText,
+                                renderer.isDarkMode() ? featuredTextInk : !bookSelected);
     } else {
-      renderer.drawCenteredText(UI_10_FONT_ID, continueY, continueLabel, !bookSelected);
+      renderer.drawCenteredText(UI_10_FONT_ID, continueY, continueLabel,
+                                renderer.isDarkMode() ? featuredTextInk : !bookSelected);
     }
   } else {
     // No book to continue reading
