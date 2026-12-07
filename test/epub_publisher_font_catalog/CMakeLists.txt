@@ -12,6 +12,7 @@ target_include_directories(epub_publisher_font_catalog_test PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/stubs
   ${REPO_ROOT}
   ${REPO_ROOT}/lib
+  ${REPO_ROOT}/lib/Epub
   ${REPO_ROOT}/src
 )
 target_link_libraries(epub_publisher_font_catalog_test PRIVATE GTest::gtest_main)
