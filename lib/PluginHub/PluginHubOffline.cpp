@@ -5,6 +5,18 @@
 namespace PluginHubOffline {
 namespace {
 
+bool isAlphaNumeric(const unsigned char c) {
+  return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9');
+}
+
+bool isIdentifierCharacter(const unsigned char c) {
+  return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '_' || c == '.';
+}
+
+bool isVersionCharacter(const unsigned char c) {
+  return isAlphaNumeric(c) || c == '-' || c == '_' || c == '.' || c == '+';
+}
+
 bool copyBounded(char* destination, const size_t capacity, const char* source, const bool identifier,
                  const bool version) {
   if (!destination || capacity == 0 || !source || source[0] == '\0') return false;
@@ -12,11 +24,8 @@ bool copyBounded(char* destination, const size_t capacity, const char* source, c
   while (source[length] != '\0') {
     const unsigned char c = static_cast<unsigned char>(source[length]);
     if (length + 1 >= capacity || c < 0x20 || c == 0x7f) return false;
-    if (identifier && !((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '_' || c == '.'))
-      return false;
-    if (version && !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
-                     c == '-' || c == '_' || c == '.' || c == '+'))
-      return false;
+    if (identifier && !isIdentifierCharacter(c)) return false;
+    if (version && !isVersionCharacter(c)) return false;
     ++length;
   }
   memcpy(destination, source, length + 1);
@@ -47,9 +56,7 @@ void Catalog::clear() {
   size_ = 0;
 }
 
-const Descriptor* Catalog::at(const size_t index) const {
-  return index < size_ ? &entries_[index] : nullptr;
-}
+const Descriptor* Catalog::at(const size_t index) const { return index < size_ ? &entries_[index] : nullptr; }
 
 const Descriptor* Catalog::find(const char* id) const {
   if (!id || id[0] == '\0') return nullptr;
