@@ -95,15 +95,16 @@ Catalog oneFaceCatalog() {
   return catalog;
 }
 
+bool addTestFace(Catalog& catalog, const FamilyId familyId, const uint16_t weight) {
+  constexpr char path[] = "OPS/Fonts/book.ttf";
+  return catalog.addResourceFace(familyId, "Book", weight, weight, kNormalStyle, path, FontFormat::TrueType);
+}
+
 Catalog weightedCatalog() {
   Catalog catalog{};
   const FamilyId familyId = stableFamilyId("Book");
-  const bool regularAdded = catalog.addResourceFace(familyId, "Book", 400, 400, kNormalStyle,
-                                                    "OPS/Fonts/book.ttf", FontFormat::TrueType);
-  const bool boldAdded = catalog.addResourceFace(familyId, "Book", 700, 700, kNormalStyle,
-                                                 "OPS/Fonts/book.ttf", FontFormat::TrueType);
-  EXPECT_TRUE(regularAdded);
-  EXPECT_TRUE(boldAdded);
+  EXPECT_TRUE(addTestFace(catalog, familyId, 400));
+  EXPECT_TRUE(addTestFace(catalog, familyId, 700));
   return catalog;
 }
 
