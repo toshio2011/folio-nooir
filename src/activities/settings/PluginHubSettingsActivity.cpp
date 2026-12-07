@@ -38,9 +38,7 @@ void PluginHubSettingsActivity::onExit() {
   Activity::onExit();
 }
 
-int PluginHubSettingsActivity::rowCount() const {
-  return 2 + (catalog_ ? static_cast<int>(catalog_->size()) : 0);
-}
+int PluginHubSettingsActivity::rowCount() const { return 2 + (catalog_ ? static_cast<int>(catalog_->size()) : 0); }
 
 void PluginHubSettingsActivity::showSelectedDetails() {
   if (!catalog_ || selected_ < 2) return;
@@ -132,13 +130,18 @@ void PluginHubSettingsActivity::render(RenderLock&&) {
         if (row == 1) {
           if (scanReport_.storageUnavailable) return std::string(tr(STR_PLUGIN_HUB_UNAVAILABLE));
           if (scanReport_.truncated) return std::string(tr(STR_PLUGIN_HUB_LIMIT));
-          return catalog_ && catalog_->size() == 0 ? std::string(tr(STR_PLUGIN_HUB_EMPTY))
-                                                    : std::string(tr(STR_PLUGIN_HUB_CATALOG_LOADED));
+          if (!catalog_ || catalog_->size() == 0) return std::string(tr(STR_PLUGIN_HUB_EMPTY));
+          return std::string(tr(STR_PLUGIN_HUB_CATALOG_LOADED));
         }
         const auto* descriptor = catalog_->at(static_cast<size_t>(row - 2));
         if (!descriptor) return std::string();
-        return std::string(descriptor->name) + "  " + descriptor->version + "  [" +
-               tr(STR_PLUGIN_HUB_UNVERIFIED) + "]";
+        std::string label(descriptor->name);
+        label += "  ";
+        label += descriptor->version;
+        label += "  [";
+        label += tr(STR_PLUGIN_HUB_UNVERIFIED);
+        label += "]";
+        return label;
       },
       nullptr, nullptr, nullptr, true);
 
