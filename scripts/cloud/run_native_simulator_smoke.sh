@@ -412,6 +412,7 @@ printf 'PASS Home -> Library -> all reader formats -> Bookish shelf -> Reader se
 press Escape settings_return_from_text_settings
 capture settings_returned_from_text_settings
 assert_ocr_text settings_returned_from_text_settings SETTINGS
+assert_ocr_text settings_returned_from_text_settings DISPLAY
 
 # Exercise the read-only Plugin Hub action on the System tab. System tab ordering
 # is Display, Reader, Controls, System. Its accordion orders Connectivity,
@@ -426,6 +427,8 @@ press Right settings_select_system_section_for_plugin_hub
 capture settings_system_section_selected_for_plugin_hub
 assert_ocr_text settings_system_section_selected_for_plugin_hub SYSTEM
 press Return settings_expand_system_section_for_plugin_hub
+capture settings_system_section_expanded_for_plugin_hub
+assert_ocr_text settings_system_section_expanded_for_plugin_hub PLUGINHUB
 for _ in 1 2 3 4 5 6 7; do press Right settings_select_plugin_hub; done
 capture settings_plugin_hub_action_selected
 assert_ocr_text settings_plugin_hub_action_selected PLUGINHUB
