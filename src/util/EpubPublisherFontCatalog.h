@@ -20,6 +20,15 @@ inline constexpr uint8_t kItalicStyle = 1u << 1;
 inline constexpr uint8_t kObliqueStyle = 1u << 2;
 inline constexpr uint16_t kVariableWeightBit = 1u << 9;
 
+inline bool catalogStyleFromCss(const uint8_t cssStyle, uint8_t& catalogStyle) {
+  switch (cssStyle) {
+    case 0: catalogStyle = kNormalStyle; return true;
+    case 1: catalogStyle = kItalicStyle; return true;
+    case 2: catalogStyle = kObliqueStyle; return true;
+    default: return false;
+  }
+}
+
 using FamilyId = uint64_t;
 using FaceId = uint64_t;
 inline constexpr uint8_t kFamilyIdAlgorithmVersion = 1;
