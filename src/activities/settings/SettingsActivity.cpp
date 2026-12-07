@@ -409,7 +409,7 @@ void SettingsActivity::rebuildSettingsLists() {
       actionCount = 0;
       break;
     case SettingsGroupId::System:
-      actionCount = 7 + (BoardConfig::hasTouch() ? 0U : 1U);
+      actionCount = 8 + (BoardConfig::hasTouch() ? 0U : 1U);
       break;
     case SettingsGroupId::Unknown:
       break;
