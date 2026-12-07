@@ -643,9 +643,13 @@ inline const std::vector<SettingInfo>& getBaseSettingsList() {
         SettingInfo::Toggle(StrId::STR_CLOCK_SYNCED, &CrossPointSettings::clockHasBeenSynced, "clockHasBeenSynced",
                             StrId::STR_CUSTOMISE_STATUS_BAR),
     };
-    const auto spineDecoration = std::find_if(v.begin(), v.end(), [](const SettingInfo& setting) {
-      return setting.nameId == StrId::STR_SPINE_DECORATION;
-    });
+    auto spineDecoration = v.end();
+    for (auto setting = v.begin(); setting != v.end(); ++setting) {
+      if (setting->nameId == StrId::STR_SPINE_DECORATION) {
+        spineDecoration = setting;
+        break;
+      }
+    }
     if (spineDecoration != v.end()) {
       v.insert(std::next(spineDecoration),
                SettingInfo::Enum(StrId::STR_SPINE_FINISH, &CrossPointSettings::spineFinish,
