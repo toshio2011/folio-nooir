@@ -21,6 +21,9 @@ class ManifestReader {
 
   explicit ManifestReader(const char* packageId);
 
+  // Reuses the same activity-owned parser for the next local package.
+  bool reset(const char* packageId);
+
   // Feed bounded chunks from a local manifest file. No complete file buffer is
   // retained, and no package files are opened by this parser.
   Status feed(const char* data, size_t length);

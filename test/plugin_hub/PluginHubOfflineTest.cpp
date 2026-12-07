@@ -137,4 +137,22 @@ TEST(PluginHubOffline, ManifestSizeAndCatalogVersionLimitsAreEnforced) {
   EXPECT_EQ(catalog.size(), 0u);
 }
 
+TEST(PluginHubOffline, ReaderResetsForNextPackageWithoutAllocatingAnotherParser) {
+  static constexpr char firstManifest[] = R"({"name":"first-plugin","version":"1.0.0"})";
+  static constexpr char secondManifest[] = R"({"name":"second-plugin","title":"Second","version":"2.0.0"})";
+  ManifestReader reader("first-plugin");
+  Catalog catalog;
+
+  ASSERT_EQ(reader.feed(firstManifest, sizeof(firstManifest) - 1), ManifestReader::Status::Ready);
+  ASSERT_EQ(reader.finish(catalog), Result::Ok);
+  ASSERT_TRUE(reader.reset("second-plugin"));
+  ASSERT_EQ(reader.feed(secondManifest, sizeof(secondManifest) - 1), ManifestReader::Status::Ready);
+  ASSERT_EQ(reader.finish(catalog), Result::Ok);
+  EXPECT_EQ(catalog.size(), 2u);
+  EXPECT_STREQ(catalog.at(0)->name, "first-plugin");
+  EXPECT_STREQ(catalog.at(1)->name, "Second");
+  EXPECT_FALSE(reader.reset("../invalid"));
+  EXPECT_EQ(reader.feed("{}", 2), ManifestReader::Status::InvalidManifest);
+}
+
 }  // namespace

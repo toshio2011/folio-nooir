@@ -37,8 +37,26 @@ ManifestReader::ManifestReader(const char* packageId)
       rootSeen_(false),
       rootClosed_(false),
       finished_(false),
-      invalid_(!isSafePackageId(packageId)) {
+      invalid_(false) {
+  reset(packageId);
+}
+
+bool ManifestReader::reset(const char* packageId) {
+  parser_.reset();
+  memset(packageId_, 0, sizeof(packageId_));
+  memset(manifestName_, 0, sizeof(manifestName_));
+  memset(title_, 0, sizeof(title_));
+  memset(version_, 0, sizeof(version_));
+  bytesRead_ = 0;
+  depth_ = 0;
+  fieldsSeen_ = 0;
+  field_ = Field::None;
+  rootSeen_ = false;
+  rootClosed_ = false;
+  finished_ = false;
+  invalid_ = !isSafePackageId(packageId);
   if (!invalid_) memcpy(packageId_, packageId, strlen(packageId) + 1);
+  return !invalid_;
 }
 
 ManifestReader::Status ManifestReader::feed(const char* data, const size_t length) {
