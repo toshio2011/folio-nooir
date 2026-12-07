@@ -25,6 +25,12 @@ CrossInk reference: `EpubReaderDrawerActivity.cpp` at `d53849e1` uses a partial 
 
 ## Current exact-source visual review
 
+### Converged local candidate (not yet published)
+
+The isolated candidate now includes the bounded spine-finish intake (`e294264d`), the Folio Lite visibility/localization correction (`01ef18a3`), the Reader overlay row-budget fix, and the small-tab OCR correction. This combines the requested source without touching the main checkout's unrelated dirty work. The finish screenshot generator is wired into the existing simulator workflow for X3 and X4, producing 52 labeled captures per profile: the 4×3×2 decoration/finish/mode matrix, 1/10/20-book Recent shelves, 1/5/20-book Finished shelves, six themes in both modes, and two non-default spine-appearance modes with mixed cover/no-cover fixtures. The workflow also retains the existing exact-source four-profile firmware/simulator build and Reader geometry checks.
+
+Exact-source run `47731781384` built X4, X3, Pro, and Picco successfully from `05d1d6d03d123883b37ddb0f380ba5b7eb66532a`, then stopped on the large-font Dark X3 footer OCR assertion. The footer checker now normalizes and enlarges the crop while retaining all required hint tokens. No screenshots from that run constitute acceptance until manually reviewed. The combined spine implementation has not yet had exact-source simulator or firmware validation. The upcoming run must be reviewed for page-preserving Reader overlays and the new finish matrix before the visual status changes.
+
 ### Prior Bookish and cross-screen artifacts reviewed
 
 These existing artifacts were downloaded, checksum-verified, and inspected at full size/contact-sheet scale. Their source revisions are useful visual references, not acceptance of the current Reader overlay branch:
@@ -40,7 +46,7 @@ Observed spine pixel diffs in `15975133810` (same five-book Main capture, theme 
 
 The completed run `47707264700` used source `255f9a9ee58f92abf5074ab080a40ee21084ff47` (artifact `16012294244`, SHA-256 `ad1f9d7b5d9ccb359b02b2e65c398ce05639d28055654af7e6b0ae8090831991`). I opened and inspected the X4 landscape Light capture and X3 landscape Dark capture, including `reader-action-menu-raw.png`, `reader-drawer-upright.png`, and the action-menu rotations. X4 Light is a partial overlay with readable actions, but text fragments remain exposed at the left safe-area gutter. X3 Dark has a readable partial drawer, but the action menu paints a white panel over the dark page and its labels/selection nearly disappear.
 
-The visual evidence from source `c7962e337775ea914035975be6ef2fed81bcea57` cannot be treated as current PR #13 evidence: its parent chain contains spine-finish implementation `5a7d1eaa`, while the current Reader-overlay candidate chain does not. `SpineFinish`/`spineFinish` is absent from current candidate source. Preserve that implementation and coordinate its bounded integration before generating current-source finish screenshots; do not transplant files wholesale into the overlay candidate. This leaves all three finishes and their current settings/preview behavior pending on the candidate branch.
+The visual evidence from source `c7962e337775ea914035975be6ef2fed81bcea57` cannot be treated as current PR #13 evidence: its parent chain contains spine-finish implementation `5a7d1eaa`, while the published Reader-overlay candidate chain does not. `SpineFinish`/`spineFinish` has now been applied as a bounded local commit on the converged candidate; its source is present locally, but it has no exact-source screenshot or firmware evidence yet.
 
 The follow-up run `47710693428` used source `6e3207884ca60ee4cceda17eb20fccc546af9c3e` (artifact `16013327928`, SHA-256 `8a89a256acc442b1f51cfbbaf63efee492469690f0657e21118ce68f33378e39`). I opened the X3 Dark `reader-action-menu-raw.png`; the white-panel defect persists despite setting the child activity's dark flag. Source inspection identified why: BW text/line primitives invert, but solid fills do not. The current local correction selects dark panel, header, selection, hint, and nested option-popup fills explicitly in Base, Lyra-derived, and RoundedRaff themes; it also paints the action sheet through the side safe-area gutters. These fixes remain unvalidated until a fresh exact-source visual artifact passes and is inspected.
 

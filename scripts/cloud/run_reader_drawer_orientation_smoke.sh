@@ -161,6 +161,7 @@ footer_top="$((height * 80 / 100))"
 footer_height="$((height - footer_top))"
 convert "$OUTPUT_DIR/reader-drawer-upright.png" \
   -crop "${width}x${footer_height}+0+${footer_top}" +repage \
+  -colorspace Gray -normalize -resize 300% \
   "$OUTPUT_DIR/reader-drawer-footer-crop.png"
 tesseract "$OUTPUT_DIR/reader-drawer-footer-crop.png" \
   "$OUTPUT_DIR/reader-drawer-footer-crop" --psm 6 2>/dev/null

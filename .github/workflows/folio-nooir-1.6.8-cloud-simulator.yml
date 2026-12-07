@@ -32,7 +32,7 @@ jobs:
   linux-sdl2-simulator:
     name: Linux SDL2 X4/X3 simulator
     runs-on: ubuntu-24.04
-    timeout-minutes: 55
+    timeout-minutes: 90
     env:
       PYTHONUTF8: '1'
       PYTHONIOENCODING: utf-8
@@ -91,6 +91,11 @@ jobs:
           simulator_picco_touch 0 1 100 0 reader-drawer-picco-light
           simulator_picco_touch 2 1 110 1 reader-drawer-picco-dark
           MATRIX
+          for profile in simulator_x4 simulator_x3; do
+            xvfb-run -a -s '-screen 0 1600x1600x24' \
+              bash scripts/cloud/run_spine_visual_matrix.sh \
+                "$profile" "$output/spine-visual-matrix/$profile"
+          done
           cp "$RUNNER_TEMP/nooir-simulator-toolchain.log" "$output/toolchain.log"
       - name: Preserve screenshots, logs, and host measurements
         if: always()
