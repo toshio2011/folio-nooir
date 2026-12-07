@@ -70,16 +70,31 @@ jobs:
           set -euo pipefail
           output="$RUNNER_TEMP/nooir-simulator"
           mkdir -p "$output"
+          status=0
           for profile in simulator_x4 simulator_x3; do
-            xvfb-run -a -s '-screen 0 1600x1600x24' \
-              bash scripts/cloud/run_native_simulator_smoke.sh "$profile" "$output/$profile"
+            if ! xvfb-run -a -s '-screen 0 1600x1600x24' \
+              bash scripts/cloud/run_native_simulator_smoke.sh "$profile" "$output/$profile"; then
+              echo "Base simulator smoke failed: $profile" | tee -a "$output/failures.txt"
+              status=1
+            fi
           done
+          exit "$status"
+      - name: Capture Reader drawer and action-menu matrix
+        if: always()
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/nooir-simulator"
+          mkdir -p "$output/reader-drawer-matrix"
+          status=0
           while read -r profile orientation font_size scale dark_mode label; do
             [[ -n "$profile" ]] || continue
-            xvfb-run -a -s '-screen 0 1600x1600x24' \
+            if ! xvfb-run -a -s '-screen 0 1600x1600x24' \
               bash scripts/cloud/run_reader_drawer_orientation_smoke.sh \
                 "$profile" "$orientation" "$font_size" "$scale" "$dark_mode" \
-                "$output/reader-drawer-matrix/$label"
+                "$output/reader-drawer-matrix/$label"; then
+              echo "Reader overlay case failed: $label" | tee -a "$output/failures.txt"
+              status=1
+            fi
           done <<'MATRIX'
           simulator_x4 1 1 100 0 landscape-cw-x4
           simulator_x3 3 1 100 1 landscape-ccw-dark-x3
@@ -91,12 +106,29 @@ jobs:
           simulator_picco_touch 0 1 100 0 reader-drawer-picco-light
           simulator_picco_touch 2 1 110 1 reader-drawer-picco-dark
           MATRIX
+          exit "$status"
+      - name: Capture independent bookshelf visual matrices
+        if: always()
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/nooir-simulator"
+          mkdir -p "$output/spine-visual-matrix"
+          status=0
           for profile in simulator_x4 simulator_x3; do
-            xvfb-run -a -s '-screen 0 1600x1600x24' \
+            if ! xvfb-run -a -s '-screen 0 1600x1600x24' \
               bash scripts/cloud/run_spine_visual_matrix.sh \
-                "$profile" "$output/spine-visual-matrix/$profile"
+                "$profile" "$output/spine-visual-matrix/$profile"; then
+              echo "Bookshelf visual matrix failed: $profile" | tee -a "$output/failures.txt"
+              status=1
+            fi
           done
-          cp "$RUNNER_TEMP/nooir-simulator-toolchain.log" "$output/toolchain.log"
+          exit "$status"
+      - name: Record simulator toolchain metadata
+        if: always()
+        run: |
+          if [[ -f "$RUNNER_TEMP/nooir-simulator-toolchain.log" ]]; then
+            cp "$RUNNER_TEMP/nooir-simulator-toolchain.log" "$RUNNER_TEMP/nooir-simulator/toolchain.log"
+          fi
       - name: Preserve screenshots, logs, and host measurements
         if: always()
         uses: actions/upload-artifact@v6
