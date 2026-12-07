@@ -22,9 +22,15 @@ inline constexpr uint16_t kVariableWeightBit = 1u << 9;
 
 inline bool catalogStyleFromCss(const uint8_t cssStyle, uint8_t& catalogStyle) {
   switch (cssStyle) {
-    case 0: catalogStyle = kNormalStyle; return true;
-    case 1: catalogStyle = kItalicStyle; return true;
-    case 2: catalogStyle = kObliqueStyle; return true;
+    case 0:
+      catalogStyle = kNormalStyle;
+      return true;
+    case 1:
+      catalogStyle = kItalicStyle;
+      return true;
+    case 2:
+      catalogStyle = kObliqueStyle;
+      return true;
     default: return false;
   }
 }
