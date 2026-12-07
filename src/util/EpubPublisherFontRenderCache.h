@@ -44,6 +44,18 @@ struct CssBlockRunRange {
 // schema/profile/family/layout changes invalidate layout itself.
 inline constexpr uint8_t kPublisherNativeFontProfile = 1u << 0;
 
+struct RenderCacheSourceIdentity {
+  uint16_t schemaVersion = 1;
+  uint8_t profileFlags = 0;
+  uint8_t fontPointSize = 0;
+  FamilyId persistedFamilyId = 0;
+  uint64_t publicationContentIdentity = 0;
+  uint64_t publicationGeneration = 0;
+  uint64_t catalogGeneration = 0;
+};
+
+// FaceId is deliberately excluded: this is the stable layout/cache identity.
+// Every ReaderRenderSpec input that affects pagination participates in equality.
 struct ReaderFontCacheIdentity {
   uint16_t schemaVersion = 1;
   uint8_t profileFlags = 0;
@@ -53,7 +65,7 @@ struct ReaderFontCacheIdentity {
   uint16_t viewportWidth = 0;
   uint16_t viewportHeight = 0;
   uint32_t lineCompressionBits = 0;
-  uint8_t readerFlags = 0;  // extra paragraph, hyphenation, embedded CSS, focus, forced indents
+  uint8_t readerFlags = 0;
   uint8_t paragraphAlignment = 0;
   uint8_t imageRendering = 0;
   uint8_t wordSpacing = 0;
@@ -69,28 +81,28 @@ struct ReaderFontCacheIdentity {
     return bits;
   }
 
-  static ReaderFontCacheIdentity fromReaderRenderSpec(
-      uint16_t schema, uint8_t profile, uint8_t pointSize, FamilyId familyId, uint64_t publicationIdentity,
-      uint64_t publicationGeneration, uint64_t catalogGeneration, const ReaderRenderSpec& spec) {
+  static ReaderFontCacheIdentity fromReaderRenderSpec(const ReaderRenderSpec& spec,
+                                                       const RenderCacheSourceIdentity& source) {
     ReaderFontCacheIdentity identity;
-    identity.schemaVersion = schema;
-    identity.profileFlags = profile;
-    identity.fontPointSize = pointSize;
-    identity.persistedFamilyId = familyId;
+    identity.schemaVersion = source.schemaVersion;
+    identity.profileFlags = source.profileFlags;
+    identity.fontPointSize = source.fontPointSize;
+    identity.persistedFamilyId = source.persistedFamilyId;
     identity.bitmapFontId = spec.fontId;
     identity.viewportWidth = spec.viewportWidth;
     identity.viewportHeight = spec.viewportHeight;
     identity.lineCompressionBits = stableFloatBits(spec.lineCompression);
-    identity.readerFlags = static_cast<uint8_t>(
-        (spec.extraParagraphSpacing ? 1u : 0u) | (spec.hyphenationEnabled ? 2u : 0u) | (spec.embeddedStyle ? 4u : 0u) |
-        (spec.focusReadingEnabled ? 8u : 0u) | (spec.forceParagraphIndents ? 16u : 0u));
+    identity.readerFlags =
+        static_cast<uint8_t>((spec.extraParagraphSpacing ? 1u : 0u) | (spec.hyphenationEnabled ? 2u : 0u) |
+                             (spec.embeddedStyle ? 4u : 0u) | (spec.focusReadingEnabled ? 8u : 0u) |
+                             (spec.forceParagraphIndents ? 16u : 0u));
     identity.paragraphAlignment = spec.paragraphAlignment;
     identity.imageRendering = spec.imageRendering;
     identity.wordSpacing = spec.wordSpacing;
     identity.characterSpacing = spec.characterSpacing;
-    identity.publicationContentIdentity = publicationIdentity;
-    identity.publicationGeneration = publicationGeneration;
-    identity.catalogGeneration = catalogGeneration;
+    identity.publicationContentIdentity = source.publicationContentIdentity;
+    identity.publicationGeneration = source.publicationGeneration;
+    identity.catalogGeneration = source.catalogGeneration;
     return identity;
   }
 
@@ -107,100 +119,6 @@ struct ReaderFontCacheIdentity {
   }
   bool operator!=(const ReaderFontCacheIdentity& other) const { return !(*this == other); }
 }
-
-// Allocate this object only after a publisher-style span is discovered and
-// only when the device adapter reports native-font capability. The C3 bitmap
-// path therefore constructs no run cache or per-word CSS metadata.
-class PageCssRunTable {
- public:
-  bool appendBlock(uint16_t blockId, const CssRunSpan* spans, size_t count) {
-    if (!spans || count == 0 || count > kPublisherCssRunsPerBlock || blockCount_ >= kPublisherCssBlocksPerPage ||
-        spanCount_ + count > kPublisherCssRunsPerPage || findBlock(blockId) != kInvalidIndex) {
-      return false;  // Caller keeps this entire block on the legacy bitmap style.
-    }
-    for (size_t i = 0; i < count; ++i) {
-      if (spans[i].familyId == 0 || spans[i].wordCount == 0 || spans[i].cssWeight > 1000 || spans[i].cssStyle > 2) {
-        return false;
-      }
-      const uint32_t previousEnd =
-          i == 0 ? 0 : static_cast<uint32_t>(spans[i - 1].firstWord) + spans[i - 1].wordCount;
-      if (i > 0 && previousEnd != spans[i].firstWord) {
-        return false;
-      }
-    }
-    const auto first = spanCount_;
-    std::memcpy(spans_.data() + first, spans, count * sizeof(CssRunSpan));
-    ranges_[blockCount_++] = {blockId, first, static_cast<uint16_t>(count)};
-    spanCount_ = static_cast<uint16_t>(spanCount_ + count);
-    return true;
-  }
-
-  size_t spanCount() const { return spanCount_; }
-  size_t blockCount() const { return blockCount_; }
-
-  const CssRunSpan* blockSpans(uint16_t blockId, size_t& count) const {
-    const auto index = findBlock(blockId);
-    if (index == kInvalidIndex) {
-      count = 0;
-      return nullptr;
-    }
-    const auto& range = ranges_[index];
-    count = range.spanCount;
-    return spans_.data() + range.firstSpan;
-  }
-
-  // Resolve once per page layout identity. Both measurement and drawing read
-  // these exact runtime FaceIds; they are never written into section/page files.
-  bool resolve(const Catalog& catalog, const DeviceAdapterCallbacks& adapter,
-               const ReaderFontCacheIdentity& identity) {
-    if (!adapter.available() || !(identity.profileFlags & kPublisherNativeFontProfile) ||
-        identity.persistedFamilyId == 0 || identity.catalogGeneration == 0 ||
-        !catalog.find(identity.persistedFamilyId)) {
-      invalidateResolution();
-      return false;
-    }
-    if (resolved_ && identity != resolvedIdentity_) invalidateResolution();
-    for (uint16_t i = 0; i < spanCount_; ++i) {
-      const auto& span = spans_[i];
-      if (span.familyId != identity.persistedFamilyId || !catalog.find(span.familyId)) {
-        invalidateResolution();
-        return false;
-      }
-      resolvedFaces_[i] = adapter.selectCssFace(catalog, span.familyId, span.cssWeight, span.cssStyle);
-    }
-    resolvedIdentity_ = identity;
-    resolved_ = true;
-    return true;
-  }
-
-  FaceId resolvedFace(size_t spanIndex, const ReaderFontCacheIdentity& identity) const {
-    if (!resolved_ || identity != resolvedIdentity_ || spanIndex >= spanCount_) return 0;
-    return resolvedFaces_[spanIndex];
-  }
-
-  void invalidateResolution() {
-    resolved_ = false;
-    resolvedIdentity_ = {};
-    resolvedFaces_.fill(0);
-  }
-
- private:
-  static constexpr uint16_t kInvalidIndex = UINT16_MAX;
-  std::array<CssRunSpan, kPublisherCssRunsPerPage> spans_{};
-  std::array<CssBlockRunRange, kPublisherCssBlocksPerPage> ranges_{};
-  std::array<FaceId, kPublisherCssRunsPerPage> resolvedFaces_{};
-  ReaderFontCacheIdentity resolvedIdentity_{};
-  uint16_t spanCount_ = 0;
-  uint16_t blockCount_ = 0;
-  bool resolved_ = false;
-
-  uint16_t findBlock(uint16_t blockId) const {
-    for (uint16_t i = 0; i < blockCount_; ++i) {
-      if (ranges_[i].blockId == blockId) return i;
-    }
-    return kInvalidIndex;
-  }
-};
 
 // The owning wrapper is small on every profile; its bounded 2 KiB table is
 // created only after a native-capable caller submits the first valid CSS run.
@@ -255,8 +173,8 @@ struct GlyphClusterResolution {
   FaceId faceId = 0;
   GlyphSource source = GlyphSource::Bitmap;
 };
-using GlyphClusterCoverage = bool (*)(void* context, FaceId faceId, const char* utf8, size_t bytes,
-                                      GlyphScript script);
+using GlyphClusterCoverage =
+    bool (*)(void* context, FaceId faceId, const char* utf8, size_t bytes, GlyphScript script);
 
 inline GlyphClusterResolution resolveGlyphCluster(FaceId primary, FaceId fallback, bool fallbackEnabled,
                                                   const char* utf8, size_t bytes, GlyphScript script,

@@ -37,8 +37,14 @@ ReaderFontCacheIdentity identity(FamilyId family) {
   spec.forceParagraphIndents = true;
   spec.wordSpacing = 5;
   spec.characterSpacing = -1;
-  return ReaderFontCacheIdentity::fromReaderRenderSpec(1, kPublisherNativeFontProfile, 16, family, 0xAA55u, 9, 11,
-                                                        spec);
+  RenderCacheSourceIdentity source;
+  source.profileFlags = kPublisherNativeFontProfile;
+  source.fontPointSize = 16;
+  source.persistedFamilyId = family;
+  source.publicationContentIdentity = 0xAA55u;
+  source.publicationGeneration = 9;
+  source.catalogGeneration = 11;
+  return ReaderFontCacheIdentity::fromReaderRenderSpec(spec, source);
 }
 void onFamilySelected(void*, const std::shared_ptr<Epub>&, const Catalog&, FamilyId) {}
 struct CoverageProbe {
