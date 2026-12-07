@@ -1,0 +1,134 @@
+#include "ResourcePackageBridge.h"
+
+#include <cstring>
+
+namespace ResourcePackageBridge {
+namespace {
+bool boundedText(const char* value, size_t maxBytes, bool (*validByte)(unsigned char)) {
+  if (!value || !*value) return false;
+  size_t length = 0;
+  while (value[length]) {
+    if (++length > maxBytes || !validByte(static_cast<unsigned char>(value[length - 1]))) return false;
+  }
+  return true;
+}
+
+bool slugByte(const unsigned char ch) {
+  return (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '-';
+}
+
+bool versionByte(const unsigned char ch) {
+  return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') || ch == '.' ||
+         ch == '-' || ch == '+';
+}
+
+bool validVersion(const char* value) {
+  // The website contract uses semver plus an optional ASCII prerelease/build suffix.
+  const char* p = value;
+  if (!p || !(*p >= '0' && *p <= '9')) return false;
+  for (int component = 0; component < 2; ++component) {
+    while (*p >= '0' && *p <= '9') ++p;
+    if (*p++ != '.' || !(*p >= '0' && *p <= '9')) return false;
+  }
+  while (*p >= '0' && *p <= '9') ++p;
+  if (*p == '\0') return true;
+  if (*p != '-' && *p != '+') return false;
+  ++p;
+  if (!*p) return false;
+  for (; *p; ++p)
+    if (!versionByte(static_cast<unsigned char>(*p)) || *p == '+') return false;
+  return true;
+}
+
+bool pathByte(const unsigned char ch) {
+  return slugByte(ch) || (ch >= 'A' && ch <= 'Z') || ch == '.' || ch == '_' || ch == '/';
+}
+
+bool isHex(const char* value) {
+  if (!value) return false;
+  for (size_t i = 0; i < 64; ++i) {
+    const char ch = value[i];
+    if (!ch || !((ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'f') || (ch >= 'A' && ch <= 'F'))) return false;
+  }
+  return value[64] == '\0';
+}
+
+char lower(const char ch) { return ch >= 'A' && ch <= 'F' ? static_cast<char>(ch + ('a' - 'A')) : ch; }
+
+bool contains(const char* const* values, const size_t count, const char* wanted) {
+  if (!values || !count || !wanted || !*wanted) return false;
+  for (size_t i = 0; i < count; ++i)
+    if (values[i] && std::strcmp(values[i], wanted) == 0) return true;
+  return false;
+}
+
+bool expectedPath(const char* path, const char* category, const char* id, const char* version) {
+  const size_t prefixLength = std::strlen(category) + std::strlen(id) + std::strlen(version) + 3;
+  if (std::strlen(path) <= prefixLength) return false;
+  const char* slash = std::strchr(path, '/');
+  if (!slash || static_cast<size_t>(slash - path) != std::strlen(category) ||
+      std::strncmp(path, category, static_cast<size_t>(slash - path)) != 0)
+    return false;
+  const char* idStart = slash + 1;
+  slash = std::strchr(idStart, '/');
+  if (!slash || static_cast<size_t>(slash - idStart) != std::strlen(id) ||
+      std::strncmp(idStart, id, static_cast<size_t>(slash - idStart)) != 0)
+    return false;
+  const char* versionStart = slash + 1;
+  slash = std::strchr(versionStart, '/');
+  if (!slash || static_cast<size_t>(slash - versionStart) != std::strlen(version) ||
+      std::strncmp(versionStart, version, static_cast<size_t>(slash - versionStart)) != 0 || !slash[1])
+    return false;
+  const size_t filenameLength = std::strlen(slash + 1);
+  return std::strchr(slash + 1, '/') == nullptr && std::strcmp(slash + 1, ".") != 0 &&
+         std::strcmp(slash + 1, "..") != 0 && slash[1] != '.' && slash[filenameLength] != '.';
+}
+
+bool copy(char* output, const size_t capacity, const char* value) {
+  const size_t length = std::strlen(value);
+  if (length >= capacity) return false;
+  std::memcpy(output, value, length + 1);
+  return true;
+}
+}  // namespace
+
+Result makePlan(const WebsiteEntryView& entry, const Target& target, Plan& output) {
+  if (!entry.category || !entry.id || !entry.version || !entry.assetPath || !entry.sha256 || !target.deviceId ||
+      !target.firmware || !boundedText(entry.id, MAX_ID_BYTES, slugByte) ||
+      !boundedText(entry.version, MAX_VERSION_BYTES, versionByte) ||
+      !boundedText(entry.assetPath, MAX_PATH_BYTES, pathByte))
+    return Result::INVALID_METADATA;
+  if (!validVersion(entry.version)) return Result::INVALID_METADATA;
+
+  Kind kind;
+  uint32_t maxBytes;
+  if (std::strcmp(entry.category, "language") == 0) {
+    kind = Kind::Language;
+    maxBytes = MAX_LANGUAGE_BYTES;
+  } else if (std::strcmp(entry.category, "hyphenation") == 0) {
+    kind = Kind::Hyphenation;
+    maxBytes = MAX_HYPHENATION_BYTES;
+  } else {
+    return Result::UNSUPPORTED_CATEGORY;
+  }
+
+  if (!contains(entry.compatibleDeviceIds, entry.compatibleDeviceCount, target.deviceId) ||
+      !contains(entry.compatibleFirmware, entry.compatibleFirmwareCount, target.firmware))
+    return Result::INCOMPATIBLE_TARGET;
+  if (!expectedPath(entry.assetPath, entry.category, entry.id, entry.version)) return Result::INVALID_PATH;
+  if (!isHex(entry.sha256)) return Result::INVALID_HASH;
+  if (!entry.bytes || entry.bytes > maxBytes) return Result::INVALID_SIZE;
+
+  Plan candidate;
+  candidate.kind = kind;
+  candidate.bytes = static_cast<uint32_t>(entry.bytes);
+  if (!copy(candidate.id, sizeof(candidate.id), entry.id) ||
+      !copy(candidate.version, sizeof(candidate.version), entry.version) ||
+      !copy(candidate.assetPath, sizeof(candidate.assetPath), entry.assetPath))
+    return Result::INVALID_METADATA;
+  for (size_t i = 0; i < 64; ++i) candidate.sha256[i] = lower(entry.sha256[i]);
+  candidate.sha256[64] = '\0';
+  output = candidate;
+  return Result::OK;
+}
+}  // namespace ResourcePackageBridge
