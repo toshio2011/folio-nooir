@@ -61,6 +61,9 @@
 namespace {
 enum class CarouselBitmapDrawResult : uint8_t { Unavailable, Drawn, Failed };
 using SpineThumbnailResolver = Bitmap* (*)(void*, const char*);
+bool darkBwUi(const GfxRenderer& renderer) {
+  return renderer.isDarkMode() && renderer.getRenderMode() == GfxRenderer::BW;
+}
 ThumbnailPathMissMemo spineThumbnailPathMisses;
 constexpr char FOLIO_HOME_SNAPSHOT[] = "/.crosspoint/folio_home.bin";
 constexpr uint32_t FOLIO_HOME_MAGIC = 0x464E484D;  // "FNHM"
@@ -130,10 +133,11 @@ void drawLiteSelectedBookDetails(GfxRenderer& renderer, const FolioNooirTheme& f
   const int synopsisLineHeight = std::max(1, renderer.getLineHeight(SMALL_FONT_ID));
   if (clearPreviousDetails) {
     renderer.fillRect(carouselLayout.headerRegion.x, carouselLayout.headerRegion.y,
-                      carouselLayout.headerRegion.width, carouselLayout.headerRegion.height, false);
+                      carouselLayout.headerRegion.width, carouselLayout.headerRegion.height, darkBwUi(renderer));
     renderer.fillRect(carouselLayout.synopsisRegion.x, carouselLayout.synopsisRegion.y,
                       carouselLayout.synopsisRegion.width,
-                      carouselLayout.synopsisRegion.height + carouselLayout.statusRegion.height + 6, false);
+                      carouselLayout.synopsisRegion.height + carouselLayout.statusRegion.height + 6,
+                      darkBwUi(renderer));
   }
 
   const int badgeWidth = folioPresentation.featuredFormatBadgeWidth(renderer, selected.path.c_str());
@@ -181,7 +185,8 @@ void drawLiteSelectedBookDetails(GfxRenderer& renderer, const FolioNooirTheme& f
   // The synopsis region is reserved at a fixed height, so the status row must
   // stay at its fixed bottom edge even when only the one-line placeholder fits.
   const int statusY = carouselLayout.statusRegion.y + 6;
-  renderer.fillRect(carouselLayout.statusRegion.x, statusY - 6, carouselLayout.statusRegion.width, 1);
+  renderer.fillRect(carouselLayout.statusRegion.x, statusY - 6, carouselLayout.statusRegion.width, 1,
+                    !darkBwUi(renderer));
 
   const uint8_t featuredProgress = bookProgress(selected).percent;
   const uint32_t readingSeconds =
@@ -351,7 +356,7 @@ void drawLitePageIndicator(const GfxRenderer& renderer, const CarouselLayout& la
   const int x = (renderer.getScreenWidth() - width) / 2;
   const int lineHeight = std::max(1, renderer.getLineHeight(SMALL_FONT_ID));
   const int y = layout.paginationRegion.y + (layout.paginationRegion.height - lineHeight) / 2;
-  renderer.fillRect(x, layout.paginationRegion.y, width, layout.paginationRegion.height, false);
+  renderer.fillRect(x, layout.paginationRegion.y, width, layout.paginationRegion.height, darkBwUi(renderer));
   renderer.drawText(SMALL_FONT_ID, x + 6, y, text);
 }
 
@@ -729,16 +734,17 @@ void drawSpineFinishAccents(const GfxRenderer& renderer, const SpineShelfPlanner
 }
 
 bool bookishBodyInputState(const GfxRenderer& renderer, const SpineShelfPlanner::Book& book) {
-  // Solid body fills are literal even when BW glyph/line ink is inverted.
-  // Keep spine paper light in both themes; the caller selects opposite ink
-  // states for its outlines, text and decorations in Dark Mode.
-  if (renderer.isDarkMode()) return false;
-  if (SpineShelfPlanner::spineFinishFor(book) != SpineShelfPlanner::SpineFinish::Classic) return false;
+  // Preserve the legacy Classic light-theme monochrome palette. In Dark Mode
+  // use a white paper body with dark ink so the shelf does not become a field
+  // of inverted black blocks. Shaded variants keep the same light paper base
+  // in both themes and add identity-stable halftone detail below.
+  if (renderer.isDarkMode() || SpineShelfPlanner::spineFinishFor(book) != SpineShelfPlanner::SpineFinish::Classic) {
+    return renderer.isDarkMode();
+  }
   return SpineShelfPlanner::toneFor(book) == SpineShelfPlanner::SpineTone::DarkGray;
 }
 
 bool bookishInkInputState(const GfxRenderer& renderer, const SpineShelfPlanner::Book& book) {
-  if (renderer.isDarkMode()) return false;
   return !bookishBodyInputState(renderer, book);
 }
 
@@ -843,7 +849,7 @@ void drawBookishSpineBody(const GfxRenderer& renderer, const SpineShelfPlanner::
   }
   const bool body = bookishBodyInputState(renderer, book);
   renderer.fillPolygon(xPoints, yPoints, 4, body);
-  const bool outline = renderer.isDarkMode() ? false : !body;
+  const bool outline = !body;
   for (size_t edge = 0; edge < 4; ++edge) {
     const size_t next = (edge + 1) % 4;
     renderer.drawLine(xPoints[edge], yPoints[edge], xPoints[next], yPoints[next], 1, outline);
@@ -1149,11 +1155,9 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
       // A fixed, title-label placeholder keeps Covers Only readable when a
       // thumbnail is missing without repeating text measurement on navigation.
       if (bookish) {
-        // fillRect(false) is black in UI Dark Mode. The no-cover fallback is
-        // paper, so clear it to white in either theme before drawing its
+        // The no-cover fallback is paper, so clear it to white in either theme before drawing its
         // bounded identity-based texture and label.
-        renderer.fillRect(rect.x + 2, rect.y + 2, std::max(1, rect.width - 4), std::max(1, rect.height - 4),
-                          renderer.isDarkMode());
+        renderer.fillRect(rect.x + 2, rect.y + 2, std::max(1, rect.width - 4), std::max(1, rect.height - 4), false);
         drawSpineFinishPatternRect(renderer,
                                    {rect.x + 2, rect.y + 2, std::max(1, rect.width - 4), std::max(1, rect.height - 4)},
                                    1, SpineShelfPlanner::stableHash(book, 67));
@@ -1315,7 +1319,8 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
   const uint8_t progressPercent = book.progressPercent;
   if (progressPercent > 0 && progressPercent < 100) {
     const int progressWidth = std::max(2, (rect.width - 8) * progressPercent / 100);
-    renderer.fillRect(rect.x + 4, rect.y + rect.height - 5, progressWidth, 2, blackDetailsAndText);
+    renderer.fillRect(rect.x + 4, rect.y + rect.height - 5, progressWidth, 2,
+                      renderer.isDarkMode() ? true : blackDetailsAndText);
   }
 
   titleLength = titleSupported ? titleLength : 0;
@@ -1344,16 +1349,33 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
   const bool drawBoth = drawTitle && drawAuthor && authorLength <= authorBudget &&
                         titleLength + titleAuthorGap + authorLength <= textRect.height - textInset * 2;
   if (drawBoth) {
-    const int textTop = textRect.y + (textRect.height - titleLength - titleAuthorGap - authorLength) / 2;
-    renderer.drawTextRotated90CW(titleFontId, rect.x + rect.width / 2, textTop + titleLength, titleRenderText,
-                                 blackDetailsAndText, EpdFontFamily::BOLD);
+    if (!titleInk.valid() || titleRenderText != title) {
+      measureSpineRotatedInk(renderer, titleFontId, titleRenderText, titleStyle, titleInk);
+    }
+    SpineShelfPlanner::RotatedInkBounds authorInk{};
+    measureSpineRotatedInk(renderer, authorFontId, authorRenderText, EpdFontFamily::REGULAR, authorInk);
+    const int titleInkHeight = titleInk.valid() ? titleInk.maxY - titleInk.minY + 1 : titleLength;
+    const int authorInkHeight = authorInk.valid() ? authorInk.maxY - authorInk.minY + 1 : authorLength;
+    const int combinedHeight = titleInkHeight + titleAuthorGap + authorInkHeight;
+    const int textTop = textRect.y + (textRect.height - combinedHeight) / 2;
+    renderer.drawTextRotated90CW(titleFontId,
+                                 SpineShelfPlanner::centeredRotatedBaselineX(textRect, titleInk),
+                                 textTop - (titleInk.valid() ? titleInk.minY : 0), titleRenderText,
+                                 blackDetailsAndText, titleStyle);
     drawSpineHorizontalRule(renderer, rect.x + 7, rect.x + rect.width - 8,
-                            textTop + titleLength + titleAuthorGap / 2, blackDetailsAndText);
-    renderer.drawTextRotated90CW(authorFontId, rect.x + rect.width / 2,
-                                 textTop + titleLength + titleAuthorGap + authorLength, authorRenderText,
+                            textTop + titleInkHeight + titleAuthorGap / 2, blackDetailsAndText);
+    renderer.drawTextRotated90CW(authorFontId,
+                                 SpineShelfPlanner::centeredRotatedBaselineX(textRect, authorInk),
+                                 textTop + titleInkHeight + titleAuthorGap -
+                                     (authorInk.valid() ? authorInk.minY : 0),
+                                 authorRenderText,
                                  blackDetailsAndText);
   } else if (drawTitle && titleLength <= textRect.height - textInset * 2) {
-    const int titleY = textRect.y + (textRect.height + titleLength) / 2;
+    if (!titleInk.valid() || titleRenderText != title) {
+      measureSpineRotatedInk(renderer, titleFontId, titleRenderText, titleStyle, titleInk);
+    }
+    const int titleX = SpineShelfPlanner::centeredRotatedBaselineX(textRect, titleInk);
+    const int titleY = SpineShelfPlanner::centeredRotatedBaselineY(textRect, titleInk);
     if (rect.width >= 38) {
       const int railTop = std::max(rect.y + 8, titleY - titleLength - 3);
       const int railBottom = std::min(rect.y + rect.height - 9, titleY + 3);
@@ -1362,8 +1384,8 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
         drawSpineVerticalRule(renderer, rect.x + rect.width - 9, railTop, railBottom, blackDetailsAndText);
       }
     }
-    renderer.drawTextRotated90CW(titleFontId, rect.x + rect.width / 2, titleY, titleRenderText,
-                                 blackDetailsAndText, EpdFontFamily::BOLD);
+    renderer.drawTextRotated90CW(titleFontId, titleX, titleY, titleRenderText,
+                                 blackDetailsAndText, titleStyle);
   }
   if (profile) profile->slotUs += micros() - slotStartedUs;
 }
@@ -5586,7 +5608,7 @@ void RecentBooksActivity::renderFolioCarouselShelf(const int shelfTop, const int
   if (shelfHeight <= 0) return;
 
   const int pageWidth = renderer.getScreenWidth();
-  if (!centerOnly) renderer.fillRect(0, shelfTop, pageWidth, shelfHeight, false);
+  if (!centerOnly) renderer.fillRect(0, shelfTop, pageWidth, shelfHeight, darkBwUi(renderer));
   if (visibleBookCount == 0) return;
 
   // This renderer deliberately uses the Folio shelf bounds only. The
@@ -5896,11 +5918,6 @@ void RecentBooksActivity::render(RenderLock&&) {
   }
   if (!renderedFromSnapshot) {
     renderer.clearScreen();
-    // BW Dark Mode inverts text and line ink, but solid fills are literal.
-    // Start with a dark canvas so themed tabs and panels share one polarity.
-    if (renderer.isDarkMode() && renderer.getRenderMode() == GfxRenderer::BW) {
-      renderer.fillRect(0, 0, pageWidth, pageHeight, true);
-    }
     renderedSpineFocus.clear();
   }
 
@@ -5951,7 +5968,7 @@ void RecentBooksActivity::render(RenderLock&&) {
     folioTheme.drawShelfStats(renderer, layout, lastMinutes, (middleSeconds + 30) / 60, finishedCount, accumulated);
   };
   if (visibleBookCount == 0) {
-    renderer.fillRect(0, contentTop, pageWidth, contentHeight, renderer.isDarkMode());
+    renderer.fillRect(0, contentTop, pageWidth, contentHeight, darkBwUi(renderer));
     renderer.drawCenteredText(UI_10_FONT_ID, contentTop + detailHeight / 2, tr(STR_NO_RECENT_BOOKS), true);
   } else {
     auto drawCover = [this](const RecentBook& book, const size_t recentIndex, int x, int y, int maxWidth,
@@ -6058,7 +6075,7 @@ void RecentBooksActivity::render(RenderLock&&) {
     const bool showFeaturedCover = SETTINGS.featuredShowCover != 0;
     const int detailX = showFeaturedCover ? detailPadding * 2 + detailCoverWidth : detailPadding;
     const int detailWidth = std::max(1, pageWidth - detailX - detailPadding);
-    renderer.fillRect(detailX, contentTop + 1, detailWidth, detailHeight - 2, renderer.isDarkMode());
+    renderer.fillRect(detailX, contentTop + 1, detailWidth, detailHeight - 2, darkBwUi(renderer));
     size_t selectedSnapshotSlot = selectorIndex % static_cast<size_t>(gridPageItems);
     if ((spineLayout || twoRowSpineLayout) && selectorIndex >= snapshotPageStart) {
       selectedSnapshotSlot = selectorIndex - snapshotPageStart;
@@ -6072,7 +6089,7 @@ void RecentBooksActivity::render(RenderLock&&) {
                                      lastFeaturedCoverVisible == showFeaturedCover &&
                                      !selectedCoverProgressChanged;
     if (showFeaturedCover && !featuredCoverCached) {
-      renderer.fillRect(detailPadding, contentTop + 1, detailCoverWidth, detailHeight - 2, renderer.isDarkMode());
+      renderer.fillRect(detailPadding, contentTop + 1, detailCoverWidth, detailHeight - 2, darkBwUi(renderer));
     }
     // Use the same 220px source as the Folio shelf cards.  The standalone
     // Carousel still owns the 360px preference; using it here would make the
@@ -6361,7 +6378,7 @@ void RecentBooksActivity::render(RenderLock&&) {
         const int progressY = textY + 1;
         renderer.drawRect(detailX, progressY, detailWidth, 7);
         const int fill = (detailWidth - 2) * featuredProgress / 100;
-        if (fill > 0) renderer.fillRect(detailX + 1, progressY + 1, fill, 5);
+        if (fill > 0) renderer.fillRect(detailX + 1, progressY + 1, fill, 5, !darkBwUi(renderer));
         textY = progressY + 9;
       }
     }
@@ -6563,7 +6580,8 @@ void RecentBooksActivity::render(RenderLock&&) {
                                     ? std::min(gridHeight - 20, cardWidth * 3 / 2)
                                     : std::max(40, std::min(cardHeight - 27, cardWidth * 3 / 2));
         if (!threeCoverGrid) {
-          renderer.fillRect(x, y + coverHeight, cardWidth, std::max(1, cardHeight - coverHeight), false);
+          renderer.fillRect(x, y + coverHeight, cardWidth, std::max(1, cardHeight - coverHeight),
+                            darkBwUi(renderer));
         }
         const uint64_t coverVisualKey = bookCoverVisualKey(book);
         const bool dynamicCoverChanged = gridSnapshotLayout && renderedFromSnapshot &&

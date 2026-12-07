@@ -12,6 +12,10 @@
 #include "util/BookFormat.h"
 
 namespace {
+bool darkBwUi(const GfxRenderer& renderer) {
+  return renderer.isDarkMode() && renderer.getRenderMode() == GfxRenderer::BW;
+}
+
 void drawSummaryIcon(const GfxRenderer& renderer, const int x, const int y, const int icon) {
   switch (icon) {
     case 0:
@@ -63,7 +67,7 @@ FolioShelfLayout FolioNooirTheme::shelfLayout(const GfxRenderer& renderer, const
 void FolioNooirTheme::drawShelfTabs(const GfxRenderer& renderer, const FolioShelfLayout& layout,
                                     const uint8_t activeTab) const {
   const int pageWidth = renderer.getScreenWidth();
-  renderer.fillRect(0, layout.headerTop - 8, pageWidth, layout.headerHeight + 10, renderer.isDarkMode());
+  renderer.fillRect(0, layout.headerTop - 8, pageWidth, layout.headerHeight + 10, darkBwUi(renderer));
   const char* tabs[] = {tr(STR_LIBRARY), tr(STR_RECENT), tr(STR_FINISHED)};
   for (int i = 0; i < 3; ++i) {
     const int left = pageWidth * i / 3;
@@ -71,7 +75,10 @@ void FolioNooirTheme::drawShelfTabs(const GfxRenderer& renderer, const FolioShel
     const int width = renderer.getTextWidth(UI_10_FONT_ID, tabs[i]);
     renderer.drawText(UI_10_FONT_ID, left + (right - left - width) / 2, layout.headerTop + 8, tabs[i], true,
                       i == activeTab ? EpdFontFamily::BOLD : EpdFontFamily::REGULAR);
-    if (i == activeTab) renderer.fillRect(left + 12, layout.headerTop + layout.headerHeight - 3, right - left - 24, 3);
+    if (i == activeTab) {
+      renderer.fillRect(left + 12, layout.headerTop + layout.headerHeight - 3, right - left - 24, 3,
+                        !darkBwUi(renderer));
+    }
     if (i < 2) {
       renderer.drawLine(right - 1, layout.headerTop + 9, right - 1,
                         layout.headerTop + layout.headerHeight - 9);
@@ -96,7 +103,7 @@ void FolioNooirTheme::drawShelfStats(const GfxRenderer& renderer, const FolioShe
                                      const uint32_t lastMinutes, const uint32_t middleMinutes,
                                      const uint16_t finishedCount, const bool accumulated) const {
   const int pageWidth = renderer.getScreenWidth();
-  renderer.fillRect(0, layout.statsTop, pageWidth, layout.statsHeight, renderer.isDarkMode());
+  renderer.fillRect(0, layout.statsTop, pageWidth, layout.statsHeight, darkBwUi(renderer));
   renderer.drawLine(0, layout.statsTop, pageWidth - 1, layout.statsTop);
   const char* labels[] = {tr(STR_LAST_READ), accumulated ? tr(STR_ACCUMULATED) : tr(STR_TODAY), tr(STR_FINISHED)};
   char values[3][24];
@@ -193,6 +200,6 @@ void FolioNooirTheme::drawPageIndicator(const GfxRenderer& renderer, const Folio
            static_cast<unsigned>(pages));
   const int width = renderer.getTextWidth(SMALL_FONT_ID, text) + 12;
   const int x = (renderer.getScreenWidth() - width) / 2;
-  renderer.fillRect(x, layout.statsTop - 21, width, 18, false);
+  renderer.fillRect(x, layout.statsTop - 21, width, 18, darkBwUi(renderer));
   renderer.drawText(SMALL_FONT_ID, x + 6, layout.statsTop - 19, text);
 }

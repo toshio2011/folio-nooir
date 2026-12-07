@@ -151,7 +151,8 @@ void BaseTheme::drawProgressBar(const GfxRenderer& renderer, Rect rect, const si
   // Draw filled portion
   const int fillWidth = (rect.width - 4) * percent / 100;
   if (fillWidth > 0) {
-    renderer.fillRect(rect.x + 2, rect.y + 2, fillWidth, rect.height - 4);
+    const bool darkBw = renderer.isDarkMode() && renderer.getRenderMode() == GfxRenderer::BW;
+    renderer.fillRect(rect.x + 2, rect.y + 2, fillWidth, rect.height - 4, !darkBw);
   }
 
   // Draw percentage text centered below bar
@@ -465,6 +466,7 @@ void BaseTheme::drawTabBar(const GfxRenderer& renderer, const Rect rect, const s
   constexpr int underlineGap = 4;     // Gap between text and underline
 
   const int lineHeight = renderer.getLineHeight(UI_12_FONT_ID);
+  const bool darkBw = renderer.isDarkMode() && renderer.getRenderMode() == GfxRenderer::BW;
 
   int currentX = rect.x + BaseMetrics::values.contentSidePadding;
 
@@ -475,9 +477,9 @@ void BaseTheme::drawTabBar(const GfxRenderer& renderer, const Rect rect, const s
     // Draw underline for selected tab
     if (tab.selected) {
       if (selected) {
-        renderer.fillRect(currentX - 3, rect.y, textWidth + 6, lineHeight + underlineGap);
+        renderer.fillRect(currentX - 3, rect.y, textWidth + 6, lineHeight + underlineGap, !darkBw);
       } else {
-        renderer.fillRect(currentX, rect.y + lineHeight + underlineGap, textWidth, underlineHeight);
+        renderer.fillRect(currentX, rect.y + lineHeight + underlineGap, textWidth, underlineHeight, !darkBw);
       }
     }
 

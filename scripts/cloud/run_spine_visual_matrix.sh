@@ -77,12 +77,13 @@ for index in range(1, count + 1):
         "path": f"/books/Visual Book {index:02}.epub",
         "title": f"Visual Book {index:02}",
         "author": "Nooir Visual Fixture",
-        "progressPercent": 100 if finished else 0,
+        "progressPercent": 100 if finished else 42,
+        "synopsis": "Visual synopsis for paired Light and Dark review.",
     }
     if covers == "all" or (covers == "mixed" and index % 3 != 0):
-        # RecentBooksActivity stores cover paths relative to the mounted
-        # /books root; including /books here duplicates the directory.
-        book["coverBmpPath"] = f"Visual Cover {index:02}.bmp"
+        # The simulator mounts the books directory as the SD root. Keep the
+        # SD-absolute path without the production /books prefix.
+        book["coverBmpPath"] = f"/Visual Cover {index:02}.bmp"
     books.append(book)
 with open(path, "w", encoding="utf-8") as stream:
     json.dump({"books": books}, stream, separators=(",", ":"))
@@ -93,6 +94,7 @@ capture_case() {
   local label="$1" decoration="$2" finish="$3" dark="$4" theme="$5" count="$6" tab="$7"
   local appearance="${8:-0}"
   local covers="${9:-mixed}"
+  local expected_label="${10:-$tab}"
   write_settings "$decoration" "$finish" "$dark" "$theme" "$appearance"
   write_recent "$count" "$tab" "$covers"
   local log="$OUTPUT_DIR/$label.log" pid window png
@@ -122,8 +124,36 @@ capture_case() {
   rm -f "$OUTPUT_DIR/$label.xwd"
   identify "$png" >> "$OUTPUT_DIR/screenshot-dimensions.txt"
   tesseract "$png" "$OUTPUT_DIR/$label" --psm 6 2>/dev/null
-  grep -qi "${tab}" "$OUTPUT_DIR/$label.txt" || { echo "$label lacks the $tab tab label" >&2; assertion_status=1; }
-  grep -qi "Visual Book" "$OUTPUT_DIR/$label.txt" || { echo "$label lacks a visible book title" >&2; assertion_status=1; }
+  grep -Fqi "$expected_label" "$OUTPUT_DIR/$label.txt" || {
+    echo "$label lacks the expected navigation label: $expected_label" >&2
+    assertion_status=1
+  }
+  read -r image_width image_height <<<"$(identify -format '%w %h' "$png")"
+  detail_x=0
+  detail_y="$((image_height * 8 / 100))"
+  detail_width="$image_width"
+  detail_height="$((image_height * 45 / 100))"
+  if (( theme == 4 || theme == 5 )); then
+    detail_x="$((image_width / 3))"
+    detail_width="$((image_width - detail_x))"
+    detail_height="$((image_height * 32 / 100))"
+  fi
+  detail_crop="$OUTPUT_DIR/$label-featured.png"
+  convert "$png" -crop "${detail_width}x${detail_height}+${detail_x}+${detail_y}" +repage -resize 200% "$detail_crop"
+  tesseract "$detail_crop" "$OUTPUT_DIR/$label-featured" --psm 6 2>/dev/null
+  rm -f "$detail_crop"
+  grep -Fqi "Visual Book" "$OUTPUT_DIR/$label-featured.txt" || {
+    echo "$label lacks a readable featured book title" >&2
+    assertion_status=1
+  }
+  grep -Fqi "Nooir Visual Fixture" "$OUTPUT_DIR/$label-featured.txt" || {
+    echo "$label lacks the featured author" >&2
+    assertion_status=1
+  }
+  grep -Fqi "Visual synopsis" "$OUTPUT_DIR/$label-featured.txt" || {
+    echo "$label lacks the featured synopsis" >&2
+    assertion_status=1
+  }
   kill -TERM "$pid" 2>/dev/null || true
   wait "$pid" 2>/dev/null || true
   return "$assertion_status"
@@ -152,7 +182,10 @@ for dark in 0 1; do
     record_case "shelf-count${count}-dark${dark}-bookish-shaded-theme4-recent" 3 1 "$dark" 4 "$count" recent
   done
   for theme in 0 1 2 3 4 5; do
-    record_case "theme${theme}-dark${dark}-bookish-shaded-books5-recent" 3 1 "$dark" "$theme" 5 recent
+    expected_label="Recent"
+    if (( theme < 4 )); then expected_label="Continue Reading"; fi
+    record_case "theme${theme}-dark${dark}-bookish-shaded-books5-recent" \
+      3 1 "$dark" "$theme" 5 recent 0 mixed "$expected_label"
   done
   for count in 1 5 20; do
     record_case "shelf-count${count}-dark${dark}-bookish-illustrated-theme4-finished" 3 2 "$dark" 4 "$count" finished
@@ -170,12 +203,12 @@ for dark in 0 1; do
   proof_crop_a="$OUTPUT_DIR/cover-proof-dark${dark}-with-covers-crop.png"
   proof_crop_b="$OUTPUT_DIR/cover-proof-dark${dark}-coverless-crop.png"
   read -r image_width image_height <<<"$(identify -format '%w %h' "$with_covers")"
-  shelf_top="$((image_height * 65 / 100))"
-  shelf_height="$((image_height - shelf_top))"
+  shelf_top="$((image_height * 35 / 100))"
+  shelf_height="$((image_height * 40 / 100))"
   convert "$with_covers" -crop "${image_width}x${shelf_height}+0+${shelf_top}" +repage "$proof_crop_a"
   convert "$coverless" -crop "${image_width}x${shelf_height}+0+${shelf_top}" +repage "$proof_crop_b"
   difference="$(compare -metric AE "$proof_crop_a" "$proof_crop_b" null: 2>&1 || true)"
-  [[ "$difference" =~ ^[0-9]+$ ]] && (( difference > 0 )) || {
+  [[ "$difference" =~ ^[0-9]+$ ]] && (( difference > 1000 )) || {
     echo "Illustrated spine pixels did not change when cover artwork was available (Dark=$dark)." >&2
     matrix_status=1
     echo "failed_case=cover_art_pixel_difference_dark${dark}" >> "$OUTPUT_DIR/failures.txt"
