@@ -186,8 +186,7 @@ class PageCssRunTable {
   // request becomes a cached bitmap decision (FaceId 0) for both consumers.
   bool applyActivationResult(size_t spanIndex, const ReaderFontCacheIdentity& identity, FaceId requestedFace,
                              bool activated) {
-    if (!resolved_ || identity_ != identity || spanIndex >= spanCount_ ||
-        resolvedFaces_[spanIndex] != requestedFace) {
+    if (!resolved_ || identity_ != identity || spanIndex >= spanCount_ || resolvedFaces_[spanIndex] != requestedFace) {
       return false;
     }
     if (!activated) resolvedFaces_[spanIndex] = 0;
@@ -281,15 +280,13 @@ struct NativeFaceRequest {
   bool sameResidency(const NativeFaceRequest& other) const {
     return faceId == other.faceId && pointSize == other.pointSize &&
            publicationContentIdentity == other.publicationContentIdentity &&
-           publicationGeneration == other.publicationGeneration &&
-           catalogGeneration == other.catalogGeneration &&
+           publicationGeneration == other.publicationGeneration && catalogGeneration == other.catalogGeneration &&
            fontContentIdentity == other.fontContentIdentity;
   }
 
   bool sameResource(const NativeFaceRequest& other) const {
     return faceId == other.faceId && publicationContentIdentity == other.publicationContentIdentity &&
-           publicationGeneration == other.publicationGeneration &&
-           catalogGeneration == other.catalogGeneration &&
+           publicationGeneration == other.publicationGeneration && catalogGeneration == other.catalogGeneration &&
            fontContentIdentity == other.fontContentIdentity;
   }
 };
