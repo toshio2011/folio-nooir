@@ -1,10 +1,10 @@
 #pragma once
 
+#include <BoardConfig.h>
+
 #include <freertos/FreeRTOS.h>
 #include <freertos/semphr.h>
 #include <freertos/task.h>
-
-#include <BoardConfig.h>
 
 #include <atomic>
 #include <cassert>
