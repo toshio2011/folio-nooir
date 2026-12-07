@@ -86,12 +86,10 @@ capture library
 case "$PROFILE" in
   simulator_x4pro_touch|simulator_picco_touch)
     read -r screen_width screen_height <<<"$(identify -format '%w %h' "$OUTPUT_DIR/library.png")"
+    # SDL mouse coordinates are logical window coordinates; the simulator's
+    # touch adapter maps them through the active orientation into panel space.
     tap_x=$((screen_width / 6))
     tap_y=$((screen_height / 25))
-    if [[ "$ORIENTATION" == 2 ]]; then
-      tap_x=$((screen_width * 5 / 6))
-      tap_y=$((screen_height * 24 / 25))
-    fi
     xdotool mousemove --sync --window "$WINDOW" "$tap_x" "$tap_y"
     xdotool click 1
     sleep 0.35
