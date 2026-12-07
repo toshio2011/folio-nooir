@@ -1,5 +1,7 @@
 #include <gtest/gtest.h>
 
+#include <cstdio>
+
 #include "PluginHubOffline.h"
 
 namespace {
@@ -23,11 +25,9 @@ TEST(PluginHubOffline, CatalogIsBoundedAndOwnsItsMetadata) {
   EXPECT_EQ(catalog.at(kMaxEntries), nullptr);
 
   for (size_t i = 1; i < kMaxEntries; ++i) {
-    const char id[] = "entry";
     char uniqueId[kIdCapacity];
     snprintf(uniqueId, sizeof(uniqueId), "entry-%u", static_cast<unsigned>(i));
     ASSERT_EQ(catalog.add({uniqueId, "Name", "1.0", 0}), Result::Ok);
-    (void)id;
   }
   EXPECT_EQ(catalog.add(makeDescriptor("overflow")), Result::CatalogFull);
 }
