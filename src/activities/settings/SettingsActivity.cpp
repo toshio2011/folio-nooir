@@ -1,18 +1,18 @@
 #include "SettingsActivity.h"
 
 #include <BoardConfig.h>
+#include <esp_system.h>
 #include <FontCacheManager.h>
 #include <GfxRenderer.h>
 #include <HalStorage.h>
 #include <Logging.h>
-#include <esp_system.h>
+#include <Memory.h>
 
 #include <algorithm>
 #include <array>
 #include <cstdio>
 #include <cstring>
 #include <initializer_list>
-#include <Memory.h>
 
 #include "../home/ToDoListActivity.h"
 #include "activities/boot_sleep/SleepActivity.h"
