@@ -27,7 +27,7 @@ TEST(PluginHubOffline, CatalogIsBoundedAndOwnsItsMetadata) {
   for (size_t i = 1; i < kMaxEntries; ++i) {
     char uniqueId[kIdCapacity];
     snprintf(uniqueId, sizeof(uniqueId), "entry-%u", static_cast<unsigned>(i));
-    ASSERT_EQ(catalog.add({uniqueId, "Name", "1.0", 0}), Result::Ok);
+    ASSERT_EQ(catalog.add({uniqueId, "Name", "1.0.0", 0}), Result::Ok);
   }
   EXPECT_EQ(catalog.add(makeDescriptor("overflow")), Result::CatalogFull);
 }
@@ -38,6 +38,13 @@ TEST(PluginHubOffline, RejectsInvalidOrUnknownMetadata) {
   EXPECT_EQ(catalog.add(makeDescriptor("bad id")), Result::InvalidDescriptor);
   EXPECT_EQ(catalog.add(makeDescriptor("id", "control\nname")), Result::InvalidDescriptor);
   EXPECT_EQ(catalog.add(makeDescriptor("id", "name", "v1?", 0)), Result::InvalidDescriptor);
+  EXPECT_EQ(catalog.add(makeDescriptor("id", "name", "1.0", 0)), Result::InvalidDescriptor);
+  EXPECT_EQ(catalog.add(makeDescriptor("id", "name", "01.0.0", 0)), Result::InvalidDescriptor);
+  EXPECT_EQ(catalog.add(makeDescriptor("id", "name", "1..0", 0)), Result::InvalidDescriptor);
+  EXPECT_EQ(catalog.add(makeDescriptor("id", "name", "1.0.0-beta", 0)), Result::InvalidDescriptor);
+  EXPECT_EQ(catalog.add(makeDescriptor("id", "name", "1.0.0+build", 0)), Result::InvalidDescriptor);
+  EXPECT_EQ(catalog.add(makeDescriptor("id", "name", "0.0.0", 0)), Result::Ok);
+  EXPECT_EQ(catalog.add(makeDescriptor("other", "name", "10.200.3", 0)), Result::Ok);
   EXPECT_EQ(catalog.add(makeDescriptor("id", "name", "1.0", 1u << 31)), Result::InvalidDescriptor);
   EXPECT_EQ(catalog.add(makeDescriptor("id")), Result::Ok);
   EXPECT_EQ(catalog.add(makeDescriptor("id")), Result::DuplicateId);
