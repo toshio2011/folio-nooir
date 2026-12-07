@@ -323,10 +323,6 @@ inline const std::vector<SettingInfo>& getBaseSettingsList() {
                           {StrId::STR_SPINE_BALANCED, StrId::STR_SPINE_SUBTLE, StrId::STR_SPINE_EXPRESSIVE,
                            StrId::STR_SPINE_BOOKISH},
                           "spineDecorationStyle", StrId::STR_CAT_DISPLAY),
-        SettingInfo::Enum(StrId::STR_SPINE_FINISH, &CrossPointSettings::spineFinish,
-                          {StrId::STR_SPINE_CLASSIC, StrId::STR_SPINE_SHADED,
-                           StrId::STR_SPINE_ILLUSTRATED},
-                          "spineFinish", StrId::STR_CAT_DISPLAY),
         SettingInfo::Enum(StrId::STR_SPINE_APPEARANCE, &CrossPointSettings::spineAppearanceMode,
                           {StrId::STR_SPINE_ALL_SPINES, StrId::STR_SPINE_SPINES_AND_COVERS,
                            StrId::STR_SPINE_COVERS_ONLY},
@@ -647,6 +643,15 @@ inline const std::vector<SettingInfo>& getBaseSettingsList() {
         SettingInfo::Toggle(StrId::STR_CLOCK_SYNCED, &CrossPointSettings::clockHasBeenSynced, "clockHasBeenSynced",
                             StrId::STR_CUSTOMISE_STATUS_BAR),
     };
+    const auto spineDecoration = std::find_if(v.begin(), v.end(), [](const SettingInfo& setting) {
+      return setting.nameId == StrId::STR_SPINE_DECORATION;
+    });
+    if (spineDecoration != v.end()) {
+      v.insert(std::next(spineDecoration),
+               SettingInfo::Enum(StrId::STR_SPINE_FINISH, &CrossPointSettings::spineFinish,
+                                 {StrId::STR_SPINE_CLASSIC, StrId::STR_SPINE_SHADED, StrId::STR_SPINE_ILLUSTRATED},
+                                 "spineFinish", StrId::STR_CAT_DISPLAY));
+    }
 #if NOOIR_FRONTLIGHT_UI_ENABLED
     if (Frontlight.present()) {
       v.insert(v.begin(), {SettingInfo::Toggle(StrId::STR_FRONTLIGHT, &CrossPointSettings::frontlightOn, "frontlightOn",
