@@ -46,7 +46,8 @@ bool isJsonName(const std::string& name) {
 void writeSettings(JsonObject object, const ReaderSettingsSnapshot& s) {
   object["orientation"] = s.orientation;
   object["fontFamily"] = s.fontFamily;
-  object["readerFontFamilyId"] = reader_font_preference::safeFamilyId(s.readerFontFamilyId, s.fontFamily, s.sdFontFamilyName);
+  object["readerFontFamilyId"] = reader_font_preference::safeFamilyId(
+      s.readerFontFamilyId, s.fontFamily, s.sdFontFamilyName);
   object["fontSizePt"] = s.fontSizePt;
   object["fontSize"] = reader_font_preference::legacyIndexFromPointSize(s.fontSizePt);
   // Zero is a meaningful per-book choice (Reader Default). Always write it so
