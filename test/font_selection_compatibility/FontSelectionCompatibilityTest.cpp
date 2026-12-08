@@ -9,7 +9,8 @@
 #include "FontSelectionCompatibility.h"
 #include "GlyphFallbackResolver.h"
 #include "InterfaceFontSelection.h"
-#include "SdCardFontRegistry.h"\n#include "util/ReaderFontPreference.h"
+#include "SdCardFontRegistry.h"
+#include "util/ReaderFontPreference.h"
 
 namespace {
 
@@ -129,7 +130,13 @@ TEST(SdCardFontRegistry, ExactReaderPointSizesUseNearestAvailableFace) {
   EXPECT_EQ(SdCardFontSizeSelection::nearestAvailablePointSize({}, 15), 0);
 }
 
-TEST(FontSelectionCompatibility, SdResolverReceivesPhysicalPointSizeWithLegacyFallback) {\n  EXPECT_EQ(reader_font_preference::pointSizeForFontResolver(8, 0), 8);\n  EXPECT_EQ(reader_font_preference::pointSizeForFontResolver(22, 3), 22);\n  EXPECT_EQ(reader_font_preference::pointSizeForFontResolver(0, 2), 16);\n}\n\nTEST(SdCardFontRegistry, DiscoversAuthenticStaticStyleSetAndKeepsCpfFontMetadata) {
+TEST(FontSelectionCompatibility, SdResolverReceivesPhysicalPointSizeWithLegacyFallback) {
+  EXPECT_EQ(reader_font_preference::pointSizeForFontResolver(8, 0), 8);
+  EXPECT_EQ(reader_font_preference::pointSizeForFontResolver(22, 3), 22);
+  EXPECT_EQ(reader_font_preference::pointSizeForFontResolver(0, 2), 16);
+}
+
+TEST(SdCardFontRegistry, DiscoversAuthenticStaticStyleSetAndKeepsCpfFontMetadata) {
   Storage.reset();
   Storage.addFile("/.fonts/NotoSerif/NotoSerif-Regular.ttf");
   Storage.addFile("/.fonts/NotoSerif/NotoSerif-Bold.ttf");
