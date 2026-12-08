@@ -84,10 +84,11 @@ inline SettingsGroupId settingsGroupIdForSettingKey(const char* key) {
       "liteRecentBookLayout",   "liteFinishedBookLayout",
       "featuredShowFileType",   "featuredShowAuthor",    "featuredShowSynopsis",    "featuredShowStatus",
       "featuredShowProgress",   "featuredShowStartedDate", "featuredShowFinishedDate", "featuredShowReadingTime",
-      "featuredShowSessions",   "spineAppearanceMode",   "spineDecorationStyle",    "spineFinishStyle",
-      "uiScalePercent",
+      "featuredShowSessions",   "spineDecorationStyle",  "spineAppearanceMode",     "uiScalePercent",
       "fadingFix", "frontlightOn", "frontlightBrightness", "frontlightWarmth",
   };
+  static constexpr const char* spineFinishKeys[] = {"spineFinishStyle"};
+  if (settingsKeyIn(key, spineFinishKeys)) return SettingsGroupId::HomeAppearance;
   if (settingsKeyIn(key, homeKeys)) return SettingsGroupId::HomeAppearance;
 
   static constexpr const char* controlsKeys[] = {
