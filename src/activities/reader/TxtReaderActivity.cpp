@@ -9,34 +9,34 @@
 #include <I18n.h>
 #include <Serialization.h>
 #include <Utf8.h>
+
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
 #include <iterator>
 
-#include "CrossPointSettings.h"
-#include "util/ReaderFontPreference.h"
-#include "CrossPointState.h"
 #include "BleInput.h"
+#include "BookStateStore.h"
+#include "CrossPointSettings.h"
+#include "CrossPointState.h"
 #include "MappedInputManager.h"
+#include "ProgressFile.h"
+#include "ReaderAutoPageTurn.h"
+#include "ReaderPersonalizationStore.h"
+#include "ReaderPresetsActivity.h"
+#include "ReaderUtils.h"
+#include "ReadingStatsStore.h"
+#include "RecentBooksStore.h"
 #include "SdCardFontSystem.h"
 #include "activities/home/ReadingStatsActivity.h"
 #include "activities/reader/EpubReaderClippingListActivity.h"
 #include "activities/settings/TextSettingsActivity.h"
 #include "activities/util/KeyboardEntryActivity.h"
-#include "util/ScreenshotUtil.h"
-#include "util/ClipFile.h"
-#include "ProgressFile.h"
-#include "ReaderUtils.h"
-#include "RecentBooksStore.h"
-#include "ReaderPersonalizationStore.h"
-#include "ReaderPresetsActivity.h"
-#include "ReaderAutoPageTurn.h"
-#include "SdCardFontSystem.h"
-#include "BookStateStore.h"
-#include "ReadingStatsStore.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
+#include "util/ClipFile.h"
+#include "util/ReaderFontPreference.h"
+#include "util/ScreenshotUtil.h"
 
 namespace {
 constexpr size_t CHUNK_SIZE = 8 * 1024;  // 8KB chunk for reading
