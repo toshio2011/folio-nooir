@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -15,6 +16,7 @@ class GfxRenderer;
 class SdCardFont;
 #if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
 class S3NativeFontFamily;
+enum class S3BuiltinTypeface : uint8_t;
 #endif
 struct SdCardFontFamilyInfo;
 struct SdCardFontFileInfo;
@@ -33,6 +35,13 @@ class SdCardFontManager {
   // interval + kern/ligature tables to one size's worth of memory.
   // Returns true on success.
   bool loadFamily(const SdCardFontFamilyInfo& family, GfxRenderer& renderer, uint8_t fontSizeEnum);
+
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+  // Load a shared-contract built-in typeface through the existing S3 native
+  // family engine. Selection and persistence remain owned by the shared app.
+  bool loadBuiltinNativeTypeface(S3BuiltinTypeface typeface, GfxRenderer& renderer, uint8_t pointSize,
+                                 bool enableGlyphCache = true);
+#endif
 
   // Load exact 8/10/12 pt files for a separate interface-font selection.
   bool loadFamilyUiSizes(const SdCardFontFamilyInfo& family, GfxRenderer& renderer);
@@ -101,6 +110,8 @@ class SdCardFontManager {
                 int& fontId, uint8_t* loadedStyleMask = nullptr);
 #if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
   bool loadNativeFamily(const SdCardFontFamilyInfo& family, GfxRenderer& renderer, uint8_t fontSizeEnum);
+  bool registerNativeFamily(std::unique_ptr<S3NativeFontFamily> native, const char* familyName,
+                            const char* sourceDescription, GfxRenderer& renderer, uint8_t pointSize);
 #endif
 
   std::string loadedFamilyName_;

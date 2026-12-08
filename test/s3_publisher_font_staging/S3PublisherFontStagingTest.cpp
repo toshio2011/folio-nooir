@@ -1,4 +1,5 @@
 #include "S3PublisherFontStaging.h"
+#include "S3BuiltinFontSource.h"
 #include "S3NativeFontFamily.h"
 #include "MockS3FontRuntime.h"
 #include <HalStorage.h>
@@ -194,6 +195,47 @@ TEST_F(S3PublisherFontStagingTest, NativeAdapterScalesReaderRangeAndReleasesAllF
     EXPECT_EQ(0u, allocations.workspaceLive) << "point size " << unsigned(pointSize);
     EXPECT_EQ(0u, allocations.cacheLive) << "point size " << unsigned(pointSize);
     EXPECT_EQ(allocations.cacheAllocations, allocations.cacheFrees) << "point size " << unsigned(pointSize);
+  }
+}
+
+TEST_F(S3PublisherFontStagingTest, BuiltinLexendAndBitterRenderAllSizesAndStyleRoles) {
+  struct BuiltinTypefaceCase {
+    S3BuiltinTypeface typeface;
+    const char* name;
+  };
+  constexpr BuiltinTypefaceCase fonts[] = {{S3BuiltinTypeface::LexendDeca, "Lexend Deca"},
+                                            {S3BuiltinTypeface::Bitter, "Bitter"}};
+  constexpr EpdFontFamily::Style styles[] = {EpdFontFamily::REGULAR, EpdFontFamily::BOLD,
+                                             EpdFontFamily::ITALIC, EpdFontFamily::BOLD_ITALIC};
+
+  for (const auto& fontCase : fonts) {
+    for (uint8_t pointSize = 8; pointSize <= 22; ++pointSize) {
+      {
+        auto source = openS3BuiltinTypeface(fontCase.typeface);
+        ASSERT_NE(source, nullptr) << fontCase.name;
+        S3NativeFontFamily family;
+        ASSERT_TRUE(family.load(std::move(source), pointSize, true))
+            << fontCase.name << " point size " << unsigned(pointSize);
+        EXPECT_EQ(family.pointSize(), pointSize);
+
+        const EpdFontFamily rendered = family.epdFamily();
+        for (const auto style : styles) {
+          const EpdGlyph* glyph = rendered.getGlyph('A', style);
+          ASSERT_NE(glyph, nullptr)
+              << fontCase.name << " point size " << unsigned(pointSize) << " style " << unsigned(style);
+          EXPECT_GT(glyph->width, 0u);
+          EXPECT_GT(glyph->height, 0u);
+          const EpdFontData* data = rendered.getData(style);
+          ASSERT_NE(data->glyphBitmapHandler, nullptr);
+          EXPECT_NE(data->glyphBitmapHandler(data->glyphMissCtx, glyph), nullptr);
+        }
+      }
+      const auto allocations = s3_native_font_test::allocationSnapshot();
+      EXPECT_EQ(0u, allocations.workspaceLive) << fontCase.name << " point size " << unsigned(pointSize);
+      EXPECT_EQ(0u, allocations.cacheLive) << fontCase.name << " point size " << unsigned(pointSize);
+      EXPECT_EQ(allocations.cacheAllocations, allocations.cacheFrees)
+          << fontCase.name << " point size " << unsigned(pointSize);
+    }
   }
 }
 

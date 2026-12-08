@@ -7,8 +7,12 @@
 #include <SdCardFont.h>
 #include <SdCardFontRegistry.h>
 
+#include <new>
+#include <utility>
+
 #if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
 #include "../../src/util/S3NativeFontFamily.h"
+#include "../../src/util/S3BuiltinFontSource.h"
 #endif
 
 #ifndef NOOIR_INTERFACE_FONT_DIAGNOSTICS
@@ -148,31 +152,55 @@ bool SdCardFontManager::loadNativeFamily(const SdCardFontFamilyInfo& family, Gfx
   const uint8_t sizeIndex = fontSizeEnum < 4 ? fontSizeEnum : 1;
   const uint8_t pointSize = kReaderPointSizes[sizeIndex];
 
-  auto* native = new (std::nothrow) S3NativeFontFamily();
-  if (!native) return false;
-  if (!native->load(family.nativeFontPath.c_str(), pointSize)) {
-    delete native;
-    return false;
+  std::unique_ptr<S3NativeFontFamily> native(new (std::nothrow) S3NativeFontFamily());
+  if (!native || !native->load(family.nativeFontPath.c_str(), pointSize)) return false;
+  return registerNativeFamily(std::move(native), family.name.c_str(), family.nativeFontPath.c_str(), renderer,
+                              pointSize);
+}
+
+bool SdCardFontManager::loadBuiltinNativeTypeface(const S3BuiltinTypeface typeface, GfxRenderer& renderer,
+                                                   const uint8_t pointSize, const bool enableGlyphCache) {
+  if (pointSize < 8 || pointSize > 22) return false;
+  const char* familyName = nullptr;
+  switch (typeface) {
+    case S3BuiltinTypeface::LexendDeca:
+      familyName = "Lexend Deca";
+      break;
+    case S3BuiltinTypeface::Bitter:
+      familyName = "Bitter";
+      break;
+    default:
+      return false;
   }
 
+  if (!loadedFamilyName_.empty()) unloadAll(renderer);
+  auto source = openS3BuiltinTypeface(typeface);
+  std::unique_ptr<S3NativeFontFamily> native(new (std::nothrow) S3NativeFontFamily());
+  if (!source || !native || !native->load(std::move(source), pointSize, enableGlyphCache)) return false;
+  return registerNativeFamily(std::move(native), familyName, familyName, renderer, pointSize);
+}
+
+bool SdCardFontManager::registerNativeFamily(std::unique_ptr<S3NativeFontFamily> native, const char* familyName,
+                                            const char* sourceDescription, GfxRenderer& renderer,
+                                            const uint8_t pointSize) {
+  if (!native || !native->ready() || !familyName || !familyName[0] || pointSize == 0) return false;
   // Runtime font IDs must be positive. Mix a bounded file fingerprint with
   // the existing family/size identity, then refuse all collisions.
-  const uint32_t hash = static_cast<uint32_t>(computeFontId(native->contentFingerprint(), family.name.c_str(),
-                                                           pointSize)) & 0x7fffffffu;
+  const uint32_t hash = static_cast<uint32_t>(computeFontId(native->contentFingerprint(), familyName, pointSize)) &
+                        0x7fffffffu;
   const int fontId = static_cast<int>(hash == 0 ? 1 : hash);
   if (renderer.getFontMap().count(fontId) != 0 ||
       !renderer.registerRuntimeFontFamily(fontId, native->epdFamily(), pointSize)) {
-    LOG_ERR("SDMGR", "Native font ID collision for %s", family.name.c_str());
-    delete native;
+    LOG_ERR("SDMGR", "Native font ID collision for %s", familyName);
     return false;
   }
 
   renderer.bindArabicFallbackForPointSize(fontId, pointSize);
-  loaded_.push_back({nullptr, fontId, pointSize, native});
-  loadedFamilyName_ = family.name;
-  loadedPointSize_ = pointSize;
-  LOG_INF("SDMGR", "Loaded scalable family=%s path=%s point=%u id=%d", family.name.c_str(),
-          family.nativeFontPath.c_str(), static_cast<unsigned>(pointSize), fontId);
+  loaded_.push_back({nullptr, fontId, pointSize, native.release()});
+  if (loadedFamilyName_.empty()) loadedFamilyName_ = familyName;
+  if (loadedPointSize_ == 0 || loadedPointSize_ == pointSize) loadedPointSize_ = pointSize;
+  LOG_INF("SDMGR", "Loaded scalable family=%s source=%s point=%u id=%d", familyName, sourceDescription,
+          static_cast<unsigned>(pointSize), fontId);
   return true;
 }
 #endif
