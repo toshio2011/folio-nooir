@@ -88,7 +88,6 @@ TEST(ReaderPersonalization, ResetToGlobalCanBeDetectedWithoutPaddingSensitiveMem
   EXPECT_EQ(original, book);
 }
 
-
 TEST(ReaderFontPreference, PreservesLegacyIndicesAndPointMappings) {
   for (uint8_t index = 0; index < 4; ++index) {
     const uint8_t points = reader_font_preference::pointSizeFromLegacyIndex(index);
