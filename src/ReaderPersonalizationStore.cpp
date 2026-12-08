@@ -135,11 +135,13 @@ bool readSettings(JsonVariantConst object, ReaderSettingsSnapshot& s) {
   }
 
   const JsonVariantConst storedFamilyId = object["readerFontFamilyId"];
-  if (!storedFamilyId.isUnbound() && storedFamilyId.is<const char*>()) {
-    const char* familyId = storedFamilyId.as<const char*>();
+  if (!storedFamilyId.isUnbound()) {
+    const char* familyId = storedFamilyId.is<const char*>() ? storedFamilyId.as<const char*>() : "";
     if (reader_font_preference::isKnownFamilyId(familyId)) {
       std::strncpy(value.readerFontFamilyId, familyId, sizeof(value.readerFontFamilyId) - 1);
       value.readerFontFamilyId[sizeof(value.readerFontFamilyId) - 1] = '\0';
+    } else {
+      value.readerFontFamilyId[0] = '\0';
     }
   }
   const JsonVariantConst storedPointSize = object["fontSizePt"];
@@ -164,7 +166,7 @@ bool readSettings(JsonVariantConst object, ReaderSettingsSnapshot& s) {
   value.fontSizePt = reader_font_preference::isPointSizeSupported(value.fontSizePt) ? value.fontSizePt :
                      reader_font_preference::pointSizeFromLegacyIndex(value.fontSize);
   value.fontSize = reader_font_preference::legacyIndexFromPointSize(value.fontSizePt);
-  if (!reader_font_preference::isKnownFamilyId(value.readerFontFamilyId)) {
+  if (storedFamilyId.isUnbound() || !reader_font_preference::isKnownFamilyId(value.readerFontFamilyId)) {
     const char* familyId = reader_font_preference::familyIdFromLegacy(value.fontFamily, value.sdFontFamilyName);
     std::strncpy(value.readerFontFamilyId, familyId, sizeof(value.readerFontFamilyId) - 1);
     value.readerFontFamilyId[sizeof(value.readerFontFamilyId) - 1] = '\0';
