@@ -78,8 +78,7 @@ class ParsedText {
   ~ParsedText() = default;
 
   void addWord(std::string word, EpdFontFamily::Style fontStyle, bool underline = false, bool attachToPrevious = false,
-               uint16_t paddingBefore = 0,
-               const epub_publisher_font_catalog::CssRunSpan& cssRun = {});
+               uint16_t paddingBefore = 0, const epub_publisher_font_catalog::CssRunSpan& cssRun = {});
   void setBlockStyle(const BlockStyle& blockStyle) { this->blockStyle = blockStyle; }
   BlockStyle& getBlockStyle() { return blockStyle; }
   size_t size() const { return words.size(); }
