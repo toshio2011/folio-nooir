@@ -2,7 +2,7 @@
 
 ## Cloud evidence baseline — 2026-12-08
 
-Latest scalable font source candidate `0681e407caca62675dedd27318ab40a128fbe945`; Actions `47982306291` passed Pro/Classic firmware compilation, CTest 840/840 and Classic SDL2. The private LFS checkpoint `2026-12-08-scalable-builtin-fonts-0681e407` at archive commit `c21bb35cbbb7f3517bb19619d82334ce6d39ffbe` contains exact firmware/map pairs and verified host/simulator evidence. Current linked application flash is Pro 5,687,698/6,553,600 B and Classic 5,684,575/6,553,600 B; Noto Serif remains, so no font replacement savings are claimed. The candidate adds flash-backed Lexend Deca/Bitter source assets, but shared chooser/default/settings migration and production Reader rendering remain pending C3. Do not treat these binaries as physical-test-approved; use only after owner approves safe matching candidates.
+Latest stable built-in font adapter source `e89424a4f7230028a6dd1a1b979835fe216e5d4a` / implementation `0973c52bc9f86a14b5f1aa4df4c4562676aebebb`; Actions `47990128834` passed Pro/Classic builds, CTest 841/841 and Classic SDL2. Private LFS checkpoint `2026-12-08-stable-font-adapter-0973c52` at archive commit `c8e22748f618d4179b2f3265cc56a37739407862` contains exact BIN/ELF/MAP pairs and fresh-verified evidence. Linked flash is Pro 5,688,014/6,553,600 B and Classic 5,684,855/6,553,600 B. Noto Serif remains linked; new arrays are linker-discarded until the shared chooser uses them, so no font replacement savings are claimed. The candidate is not physical-test-approved; use only after owner approves safe matching binaries.
 
 ## Cloud evidence baseline — 2026-12-05
 

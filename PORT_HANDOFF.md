@@ -1,11 +1,12 @@
 # S3 continuation — 2026-12-04
 
-## Current unpublished adapter handoff — 2026-12-08
+## Latest handoff — stable built-in font adapter (2026-12-08)
 
-C3's PR #30 proposes stable shared IDs `lexend-deca`/`bitter` and physical `fontSizePt` 8–22 while preserving legacy numeric IDs and size indices; shared preferences/migration remain C3-owned. S3 local source `0973c52b` maps those strings to its existing flash-backed FreeInk/FreeType families, rejects numeric strings, bounds size to 8–22, registers through the existing font manager, and binds Arabic fallback. Focused host binary passes **7/7**. No C3 schema or settings were edited.
+S3 implementation commit `0973c52bc9f86a14b5f1aa4df4c4562676aebebb` consumes C3's proposed stable IDs `lexend-deca`/`bitter` and 8–22 pt values through the existing FreeInk/FreeType manager, bounded glyph cache, and Arabic fallback. Legacy numeric settings are not repurposed; persistence and chooser remain C3-owned. Focused host coverage passes 7/7.
 
-Publication is blocked: configured `GH_TOKEN` returns HTTP 401 and Git cannot push. `gh auth setup-git` could not write the read-only global config. The pre-contract Actions run was canceled; exact Pro/Classic firmware, CTest and SDL2 validation for `0973c52b` remains pending. Local recovery bundle: `/workspace/S3_unpublished_builtin_font_adapter.bundle` (verify with `git bundle verify`; SHA-256 recorded alongside the bundle). Restore GitHub auth, push normally, run exact-source validation, then privately archive matching BIN/ELF/MAP and evidence with fresh LFS retrieval. No physical write, partition change or release.
+Exact Actions `47990128834` at source `e89424a4f7230028a6dd1a1b979835fe216e5d4a` passed Pro and Classic firmware compilation, CTest 841/841, and Classic SDL2. Current firmware artifacts and evidence were uploaded through the LFS pointer gate and freshly recovered at private archive commit [`c8e2274`](https://github.com/toshio2011/nooir-artifact-archive/tree/c8e22748f618d4179b2f3265cc56a37739407862/folio-nooir/s3/checkpoints/2026-12-08-stable-font-adapter-0973c52). BIN/ELF/MAP hashes, artifact expiry and memory reports are in its manifest. Evidence ZIP SHA-256 `0911e815fd48a8a738d0c9447b366267cf0c70e5f9c33e576f18d304925663a1`.
 
+Flash use: Pro 5,688,014 B (86.8%); Classic 5,684,855 B (86.7%); static RAM unchanged at 101,484/101,324 B. The current map shows new font arrays remain linker-discarded and Noto Serif is still linked. No replacement savings or actual selected-font runtime heap/latency have been measured. Await the C3 shared chooser/settings wiring before further integration. Pro firmware QEMU and physical typography acceptance remain open. No flashing, OTA, partition changes or release. The previously verified recovery bundle remains at `/workspace/S3_unpublished_builtin_font_adapter.bundle`, SHA-256 `a7822acfee52bd02d5dcbfe112c7f824ba6aedce57ee46e3f93377d0680e0142`.
 
 ## Latest handoff — scalable Lexend Deca/Bitter source candidate (2026-12-08)
 
