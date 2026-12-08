@@ -1,5 +1,12 @@
 # S3 continuation — 2026-12-04
 
+## Current unpublished adapter handoff — 2026-12-08
+
+C3's PR #30 proposes stable shared IDs `lexend-deca`/`bitter` and physical `fontSizePt` 8–22 while preserving legacy numeric IDs and size indices; shared preferences/migration remain C3-owned. S3 local source `0973c52b` maps those strings to its existing flash-backed FreeInk/FreeType families, rejects numeric strings, bounds size to 8–22, registers through the existing font manager, and binds Arabic fallback. Focused host binary passes **7/7**. No C3 schema or settings were edited.
+
+Publication is blocked: configured `GH_TOKEN` returns HTTP 401 and Git cannot push. `gh auth setup-git` could not write the read-only global config. The pre-contract Actions run was canceled; exact Pro/Classic firmware, CTest and SDL2 validation for `0973c52b` remains pending. Local recovery bundle: `/workspace/S3_unpublished_builtin_font_adapter.bundle` (verify with `git bundle verify`; SHA-256 recorded alongside the bundle). Restore GitHub auth, push normally, run exact-source validation, then privately archive matching BIN/ELF/MAP and evidence with fresh LFS retrieval. No physical write, partition change or release.
+
+
 ## Latest handoff — scalable Lexend Deca/Bitter source candidate (2026-12-08)
 
 S3 source `0681e407caca62675dedd27318ab40a128fbe945` passed Actions `47982306291`: Pro/Classic builds, CTest 840/840 and Classic SDL2. Focused S3 native-font host coverage passed 6/6 for Lexend Deca/Bitter, 8–22 pt, Regular/Bold/Italic/Bold Italic. Private LFS checkpoint `c21bb35cbbb7f3517bb19619d82334ce6d39ffbe` freshly retrieved and verified exact BIN/ELF/MAP, logs, memory reports and simulator evidence. Current linked flash: Pro 5,687,698 B (86.8%); Classic 5,684,575 B (86.7%). The exact Pro linker map (`0034deae4878ecfebcbe72405d72253285b62c39a0f14eee59f76aa18896788e`) places both new font arrays (504,564 B total) in discarded input sections at address 0, so they add 0 B to the current linked app. Noto Serif remains linked (1,080,118 B/device in the earlier section attribution); no replacement savings are realized. Dynamic heap/latency after activation and post-removal flash remain unmeasured.
