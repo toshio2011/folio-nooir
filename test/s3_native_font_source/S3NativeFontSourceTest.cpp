@@ -122,16 +122,15 @@ TEST_F(S3NativeFontSourceTest, LoadsInjectedResourceRendersGlyphAndReleasesOwned
   ::testing::Test::RecordProperty("font_load_and_render_latency_us", static_cast<int>(elapsedUs));
 }
 
-TEST_F(S3NativeFontSourceTest, BundledLexendAndBitterRenderFourStylesAt8And22Points) {
+TEST_F(S3NativeFontSourceTest, BundledLexendAndBitterRenderFourStylesAtEveryPointSize8To22) {
   const std::array<S3BuiltinTypeface, 2> typefaces{S3BuiltinTypeface::LexendDeca, S3BuiltinTypeface::Bitter};
-  const std::array<uint8_t, 2> pointSizes{8, 22};
   const std::array<EpdFontFamily::Style, 4> styles{EpdFontFamily::REGULAR, EpdFontFamily::BOLD,
                                                   EpdFontFamily::ITALIC, EpdFontFamily::BOLD_ITALIC};
   int64_t maximumLoadAndGlyphUs = 0;
   size_t maximumFontHeapPeak = 0;
 
   for (const auto typeface : typefaces) {
-    for (const uint8_t pointSize : pointSizes) {
+    for (uint8_t pointSize = 8; pointSize <= 22; ++pointSize) {
       const auto start = std::chrono::steady_clock::now();
       {
         auto source = openS3BuiltinTypeface(typeface);
