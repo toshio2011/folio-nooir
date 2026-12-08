@@ -1,6 +1,7 @@
 # S3 native publisher-face adapter checkpoint — 2026-12-08
 
-Branch: `codex/nooir-crosspoint-hardware-foundation-feasibility-20261127`  
+Branch: `codex/nooir-crosspoint-hardware-foundation-feasibility-20261127`
+Current implementation: `cab217bc5cdce15d8ca9545d51b258246fd6cadb`
 Source before this candidate: `3af21afeeba5fc75d963b96a1311c0283541aa8c`
 
 ## Implemented
@@ -12,7 +13,7 @@ Source before this candidate: `3af21afeeba5fc75d963b96a1311c0283541aa8c`
 
 ## Validation
 
-- Focused `S3PublisherFontStagingTest`: **8/8 passed**. New coverage opens and renders the same staged TTF at 8, 22, and 8 pt; verifies there is still one SD file and only one provider stream; and checks glyph workspace/cache cleanup and final staged-file removal.
+- Focused `S3PublisherFontStagingTest`: **8/8 passed** at `7296637cb93d43dc827e09e6099b12270be596d1`. New coverage opens and renders the same staged TTF at 8, 22, and 8 pt; verifies there is still one SD file and only one provider stream; and checks glyph workspace/cache cleanup and final staged-file removal. The final shared-identity check is included in `cab217bc` and its exact-source Actions run is pending.
 - Existing staging tests also passed for random access, CRC/integrity rejection, interrupted stream abort, generation identity, orphan cleanup, and malformed point size.
 - This test does not yet exercise C3's `NativeFaceSession` or production `PageCssRunTable` measurement/drawing callsites. Pro/Classic exact-source firmware builds and simulator visual validation remain pending.
 
