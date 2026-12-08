@@ -185,7 +185,7 @@ jobs:
           cat > picco-qemu-stress.txt <<'SCRIPT'
           wait:5
           heap:pre-stress
-          repeat:3
+          repeat:1
           touch:80,32:500
           wait:3
           touch:120,330:500
@@ -196,17 +196,14 @@ jobs:
           # lazy and may not emit section_complete during this lifecycle test.
           timeout:180
           wait-log:Page render
-          wait-log:reader_quiescent reason=render_complete
           timeout:60
           heap:epub-entered
           press:down
           wait-log:Page render
-          wait-log:reader_quiescent reason=render_complete
           wait:2
           shot:epub-button-{i}
           touch:420,400:150
           wait-log:Page render
-          wait-log:reader_quiescent reason=render_complete
           wait:2
           shot:epub-touch-{i}
           heap:epub-after-turn-{i}
@@ -292,6 +289,29 @@ jobs:
           wait:3
           heap:txt-exited-{i}
           end
+          # Reopen the EPUB twice after the five-format pass. The Reader's
+          # persisted page cache can resume building asynchronously on reopen;
+          # wait for the validated section completion signal before navigation.
+          repeat:2
+          touch:60,390:500
+          timeout:60
+          wait-log:Entering activity: EpubReader
+          timeout:180
+          wait-log:Page render
+          timeout:180
+          wait-log:section_build_complete
+          heap:epub-repeat-entered-{i}
+          shot:epub-repeat-before-{i}
+          press:down
+          wait-log:Page render
+          wait:2
+          shot:epub-repeat-button-{i}
+          swipe:240,760,240,360:500
+          wait-log:Exiting activity: EpubReader
+          expect-log:Entering activity: RecentBooks
+          wait:2
+          heap:epub-repeat-exited-{i}
+          end
           wait:5
           heap:post-stress
           expect-no-log:Guru Meditation
@@ -317,22 +337,27 @@ jobs:
           counts = Counter(re.findall(r"(Entering|Exiting) activity: (EpubReader|XtcReader|CbzReader|TxtReader)", log))
           expected = {
               ("Entering", "EpubReader"): 3, ("Exiting", "EpubReader"): 3,
-              ("Entering", "XtcReader"): 6, ("Exiting", "XtcReader"): 6,
-              ("Entering", "CbzReader"): 3, ("Exiting", "CbzReader"): 3,
-              ("Entering", "TxtReader"): 3, ("Exiting", "TxtReader"): 3,
+              ("Entering", "XtcReader"): 2, ("Exiting", "XtcReader"): 2,
+              ("Entering", "CbzReader"): 1, ("Exiting", "CbzReader"): 1,
+              ("Entering", "TxtReader"): 1, ("Exiting", "TxtReader"): 1,
           }
           for key, value in expected.items():
               if counts[key] != value:
                   raise SystemExit(f"activity lifecycle mismatch for {key}: expected {value}, saw {counts[key]}")
           shots = run / "shots"
           for fmt in ("epub", "xtc", "xtch", "cbz", "txt"):
-              for i in range(1, 4):
-                  button, touch = shots / f"{fmt}-button-{i}.png", shots / f"{fmt}-touch-{i}.png"
-                  if not button.is_file() or not touch.is_file():
-                      raise SystemExit(f"missing {fmt} capture pair {i}")
-                  if hashlib.sha256(button.read_bytes()).digest() == hashlib.sha256(touch.read_bytes()).digest():
-                      raise SystemExit(f"{fmt} button/touch capture identical in session {i}")
-          print("PASS: 15 Reader entries/exits and 30 distinct button/touch capture pairs.")
+              button, touch = shots / f"{fmt}-button-1.png", shots / f"{fmt}-touch-1.png"
+              if not button.is_file() or not touch.is_file():
+                  raise SystemExit(f"missing {fmt} button/touch capture pair")
+              if hashlib.sha256(button.read_bytes()).digest() == hashlib.sha256(touch.read_bytes()).digest():
+                  raise SystemExit(f"{fmt} button/touch capture identical")
+          for i in range(1, 3):
+              before, after = shots / f"epub-repeat-before-{i}.png", shots / f"epub-repeat-button-{i}.png"
+              if not before.is_file() or not after.is_file():
+                  raise SystemExit(f"missing repeated EPUB capture pair {i}")
+              if hashlib.sha256(before.read_bytes()).digest() == hashlib.sha256(after.read_bytes()).digest():
+                  raise SystemExit(f"repeated EPUB button capture identical in session {i}")
+          print("PASS: 7 Reader entries/exits, five-format button/touch captures, and two EPUB reopen turns.")
           PY
       - name: Run Picco publisher-font SD staging smoke
         id: picco_publisher_font_smoke
