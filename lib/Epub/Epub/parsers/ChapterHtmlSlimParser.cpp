@@ -452,10 +452,14 @@ void ChapterHtmlSlimParser::pushDecorationStyleEntry(const CssTextDecoration def
   if (cssStyle.hasFontWeight()) {
     entry.hasBold = true;
     entry.bold = isCssBoldWeight(cssStyle.fontWeight);
+    entry.hasCssWeight = true;
+    entry.cssWeight = static_cast<uint16_t>(cssStyle.fontWeight);
   }
   if (cssStyle.hasFontStyle()) {
     entry.hasItalic = true;
     entry.italic = cssStyle.fontStyle != CssFontStyle::Normal;
+    entry.hasCssStyle = true;
+    entry.cssStyle = static_cast<uint8_t>(cssStyle.fontStyle);
   }
   if (cssStyle.hasFontVariant()) {
     entry.hasSmallCaps = true;
@@ -471,6 +475,8 @@ void ChapterHtmlSlimParser::updateEffectiveInlineStyle() {
   // Start with block-level styles
   effectiveBold = currentCssStyle.hasFontWeight() && isCssBoldWeight(currentCssStyle.fontWeight);
   effectiveItalic = currentCssStyle.hasFontStyle() && currentCssStyle.fontStyle != CssFontStyle::Normal;
+  effectiveCssWeight = currentCssStyle.hasFontWeight() ? static_cast<uint16_t>(currentCssStyle.fontWeight) : 400;
+  effectiveCssStyle = currentCssStyle.hasFontStyle() ? static_cast<uint8_t>(currentCssStyle.fontStyle) : 0;
   effectiveSmallCaps = currentCssStyle.hasFontVariant() &&
                        currentCssStyle.fontVariant == CssFontVariant::SmallCaps;
   effectiveTextDecoration =
@@ -489,6 +495,8 @@ void ChapterHtmlSlimParser::updateEffectiveInlineStyle() {
     if (entry.hasItalic) {
       effectiveItalic = entry.italic;
     }
+    if (entry.hasCssWeight) effectiveCssWeight = entry.cssWeight;
+    if (entry.hasCssStyle) effectiveCssStyle = entry.cssStyle;
     if (entry.hasSmallCaps) {
       effectiveSmallCaps = entry.smallCaps;
     }
@@ -590,7 +598,14 @@ void ChapterHtmlSlimParser::flushPartWordBuffer() {
 
   // flush the buffer
   partWordBuffer[partWordBufferIndex] = '\0';
-  currentTextBlock->addWord(partWordBuffer, fontStyle, false, nextWordContinues, pendingInlinePaddingLeft);
+  epub_publisher_font_catalog::CssRunSpan cssRun;
+  if (publisherCssRunsEnabled) {
+    cssRun.familyId = publisherFamilyId;
+    cssRun.cssWeight = (isBold || effectiveBold) ? 700 : effectiveCssWeight;
+    cssRun.cssStyle = (isItalic || effectiveItalic) ? 1 : effectiveCssStyle;
+    cssRun.cssPointSize = currentTypographyState().fontPointSize;
+  }
+  currentTextBlock->addWord(partWordBuffer, fontStyle, false, nextWordContinues, pendingInlinePaddingLeft, cssRun);
   partWordBufferIndex = 0;
   nextWordContinues = false;
   pendingInlinePaddingLeft = 0;
@@ -2333,6 +2348,12 @@ void ChapterHtmlSlimParser::addLineToPage(std::unique_ptr<TextBlock> line) {
       return;
     }
     currentPageNextY = 0;
+  }
+
+  if (line->cssRunCount() > 0 && !currentPage->admitPublisherCssRuns(line->cssRunCount())) {
+    // Admission is whole-line: do not retain a partial CSS prefix once the
+    // page contract is exhausted. The legacy bitmap geometry is already final.
+    line->clearCssRuns();
   }
 
   // Track cumulative words to assign footnotes to the page containing their anchor

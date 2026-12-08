@@ -24,4 +24,9 @@ struct ReaderRenderSpec {
   bool forceParagraphIndents = false;
   uint8_t wordSpacing = 4;
   int8_t characterSpacing = 0;
+  // Stable per-book publisher font preference used only by a profile whose
+  // device adapter is explicitly capability-enabled. Runtime FaceIds never
+  // enter the section cache identity.
+  uint64_t publisherFamilyId = 0;
+  bool publisherCssRunsEnabled = false;
 };

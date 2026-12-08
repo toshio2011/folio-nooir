@@ -60,6 +60,8 @@ class ChapterHtmlSlimParser {
   const CssParser* cssParser;
   bool embeddedStyle;
   uint8_t imageRendering;
+  epub_publisher_font_catalog::FamilyId publisherFamilyId = 0;
+  bool publisherCssRunsEnabled = false;
   std::string contentBase;
   std::string imageBasePath;
   int imageCounter = 0;
@@ -69,6 +71,10 @@ class ChapterHtmlSlimParser {
     int depth = 0;
     bool hasBold = false, bold = false;
     bool hasItalic = false, italic = false;
+    bool hasCssWeight = false;
+    uint16_t cssWeight = 400;
+    bool hasCssStyle = false;
+    uint8_t cssStyle = 0;
     bool hasSmallCaps = false, smallCaps = false;
     bool hasTextDecoration = false;
     CssTextDecoration textDecoration = CssTextDecoration::None;
@@ -98,6 +104,8 @@ class ChapterHtmlSlimParser {
   CssStyle currentCssStyle;
   bool effectiveBold = false;
   bool effectiveItalic = false;
+  uint16_t effectiveCssWeight = 400;
+  uint8_t effectiveCssStyle = 0;
   bool effectiveSmallCaps = false;
   CssTextDecoration effectiveTextDecoration = CssTextDecoration::None;
   bool effectiveDirectionDefined = false;
@@ -230,7 +238,9 @@ class ChapterHtmlSlimParser {
                                  const std::string& imageBasePath, const uint8_t imageRendering = 0,
                                  std::vector<std::string> tocAnchors = {},
                                  const std::function<void()>& popupFn = nullptr, const CssParser* cssParser = nullptr,
-                                 const bool recoverBareAmpersands = false, const int8_t characterSpacing = 0)
+                                 const bool recoverBareAmpersands = false, const int8_t characterSpacing = 0,
+                                 const epub_publisher_font_catalog::FamilyId publisherFamilyId = 0,
+                                 const bool publisherCssRunsEnabled = false)
 
       : epub(epub),
         filepath(filepath),
@@ -251,6 +261,8 @@ class ChapterHtmlSlimParser {
         cssParser(cssParser),
         embeddedStyle(embeddedStyle),
         imageRendering(imageRendering),
+        publisherFamilyId(publisherFamilyId),
+        publisherCssRunsEnabled(publisherCssRunsEnabled && publisherFamilyId != 0),
         contentBase(contentBase),
         imageBasePath(imageBasePath),
         tocAnchors(std::move(tocAnchors)),

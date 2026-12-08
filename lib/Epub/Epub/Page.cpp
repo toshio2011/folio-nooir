@@ -198,6 +198,17 @@ void Page::renderWithImagePlaceholders(GfxRenderer& renderer, const int fontId, 
 
 bool Page::serialize(HalFile& file) const {
   const uint16_t count = elements.size();
+  uint16_t cssRunCount = 0;
+  for (const auto& element : elements) {
+    if (element->getTag() != TAG_PageLine) continue;
+    const auto& line = static_cast<const PageLine&>(*element);
+    const auto* block = line.getBlock();
+    if (block && block->cssRunCount() > MAX_PUBLISHER_CSS_RUNS - cssRunCount) {
+      LOG_ERR("PGE", "Serialization failed: publisher CSS span cap exceeded");
+      return false;
+    }
+    if (block) cssRunCount = static_cast<uint16_t>(cssRunCount + block->cssRunCount());
+  }
   serialization::writePod(file, count);
 
   for (const auto& el : elements) {
@@ -254,6 +265,11 @@ std::unique_ptr<Page> Page::deserialize(HalFile& file) {
     if (tag == TAG_PageLine) {
       auto pl = PageLine::deserialize(file);
       if (!pl) {
+        return nullptr;
+      }
+      if (pl->getBlock() && pl->getBlock()->cssRunCount() > 0 &&
+          !page->admitPublisherCssRuns(pl->getBlock()->cssRunCount())) {
+        LOG_ERR("PGE", "Deserialization failed: publisher CSS span cap exceeded");
         return nullptr;
       }
       page->elements.push_back(std::move(pl));
