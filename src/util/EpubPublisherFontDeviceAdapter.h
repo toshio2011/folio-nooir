@@ -1,6 +1,6 @@
 #pragma once
 
-#include "util/EpubPublisherFontCatalog.h"
+#include "EpubPublisherFontCatalog.h"
 
 #include <memory>
 
