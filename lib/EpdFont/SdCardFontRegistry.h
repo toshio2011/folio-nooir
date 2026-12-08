@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -34,6 +35,16 @@ struct SdCardFontFileInfo {
 struct SdCardFontFamilyInfo {
   std::string name;  // directory name, e.g. "NotoSansCJK"
   std::vector<SdCardFontFileInfo> files;
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+  // S3-only scalable SD source. The existing CPFONT set always takes priority.
+  std::string nativeFontPath;
+  std::array<std::string, 4> nativeStylePaths{};
+  bool hasNativeStyleSet() const {
+    for (const auto& path : nativeStylePaths)
+      if (path.empty()) return false;
+    return true;
+  }
+#endif
 
   const SdCardFontFileInfo* findFile(uint8_t size, uint8_t style = 0) const;
   const SdCardFontFileInfo* findClosestReaderSize(uint8_t requestedPointSize, uint8_t style = 0) const;
