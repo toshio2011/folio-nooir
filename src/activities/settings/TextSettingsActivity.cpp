@@ -1,8 +1,8 @@
 #include "TextSettingsActivity.h"
 
+#include <Epub/WordSpacing.h>
 #include <GfxRenderer.h>
 #include <I18n.h>
-#include <Epub/WordSpacing.h>
 
 #include <algorithm>
 #include <cstdlib>
@@ -12,11 +12,11 @@
 #include <string>
 #include <vector>
 
-#include "CrossPointSettings.h"
-#include "ReaderPersonalizationStore.h"
 #include "BleInput.h"
+#include "CrossPointSettings.h"
 #include "FontSelectionCompatibility.h"
 #include "MappedInputManager.h"
+#include "ReaderPersonalizationStore.h"
 #include "SdCardFontSystem.h"
 #include "TextSettingsPreview.h"
 #include "activities/ActivityManager.h"
@@ -102,8 +102,7 @@ void TextSettingsActivity::rebuildReaderSizeOptions(const uint8_t preferredPoint
       registry_ && SETTINGS.sdFontFamilyName[0] != '\0' ? registry_->findFamily(SETTINGS.sdFontFamilyName) : nullptr;
   if (family != nullptr) {
     for (const uint8_t pointSize : family->availableSizes()) {
-      if (pointSize < reader_font_preference::kMinPointSize ||
-          pointSize > reader_font_preference::kMaxPointSize) {
+      if (pointSize < reader_font_preference::kMinPointSize || pointSize > reader_font_preference::kMaxPointSize) {
         continue;
       }
       sizes_.push_back({std::to_string(pointSize) + " pt", pointSize});
