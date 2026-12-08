@@ -13,6 +13,7 @@ on:
         options:
           - full
           - publisher-font
+          - picco-reader
           - s3-sdl2
 
 permissions:
@@ -24,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON((github.event_name == 'workflow_dispatch' && inputs.validation_scope == 'publisher-font' || github.event_name == 'push' && contains(github.event.head_commit.message, '[picco-font-validation]')) && '[{"profile":"nooir167_picco_exp","kind":"firmware"}]' || (github.event_name == 'workflow_dispatch' && inputs.validation_scope == 's3-sdl2' || github.event_name == 'push' && contains(github.event.head_commit.message, '[s3-sdl2-validation]')) && '[{"profile":"simulator_nooir167_x4pro","kind":"simulator"},{"profile":"simulator_nooir167_x4classic","kind":"simulator"}]' || '[{"profile":"nooir167_picco_exp","kind":"firmware"},{"profile":"simulator_nooir167_picco","kind":"simulator"},{"profile":"nooir167_x4pro","kind":"firmware"},{"profile":"nooir167_x4classic","kind":"firmware"},{"profile":"simulator_nooir167_x4pro","kind":"simulator"},{"profile":"simulator_nooir167_x4classic","kind":"simulator"}]') }}
+        include: ${{ fromJSON((github.event_name == 'workflow_dispatch' && (inputs.validation_scope == 'publisher-font' || inputs.validation_scope == 'picco-reader') || github.event_name == 'push' && (contains(github.event.head_commit.message, '[picco-font-validation]') || contains(github.event.head_commit.message, '[picco-reader-validation]'))) && '[{"profile":"nooir167_picco_exp","kind":"firmware"}]' || (github.event_name == 'workflow_dispatch' && inputs.validation_scope == 's3-sdl2' || github.event_name == 'push' && contains(github.event.head_commit.message, '[s3-sdl2-validation]')) && '[{"profile":"simulator_nooir167_x4pro","kind":"simulator"},{"profile":"simulator_nooir167_x4classic","kind":"simulator"}]' || '[{"profile":"nooir167_picco_exp","kind":"firmware"},{"profile":"simulator_nooir167_picco","kind":"simulator"},{"profile":"nooir167_x4pro","kind":"firmware"},{"profile":"nooir167_x4classic","kind":"firmware"},{"profile":"simulator_nooir167_x4pro","kind":"simulator"},{"profile":"simulator_nooir167_x4classic","kind":"simulator"}]') }}
     env:
       PROFILE: ${{ matrix.profile }}
       PLATFORMIO_SETTING_ENABLE_PROXY_STRICT_SSL: 'true'
@@ -94,7 +95,7 @@ jobs:
             --output picco-builtin-font-smoke
       - name: Run Picco QEMU extended Reader regression
         id: picco_qemu_reader
-        if: matrix.profile == 'nooir167_picco_exp' && (github.event_name == 'push' && !contains(github.event.head_commit.message, '[picco-font-validation]') || github.event_name == 'workflow_dispatch' && inputs.validation_scope == 'full')
+        if: matrix.profile == 'nooir167_picco_exp' && (github.event_name == 'push' && (!contains(github.event.head_commit.message, '[picco-font-validation]') || contains(github.event.head_commit.message, '[picco-reader-validation]')) || github.event_name == 'workflow_dispatch' && (inputs.validation_scope == 'full' || inputs.validation_scope == 'picco-reader'))
         run: |
           set -euo pipefail
           mkdir -p .cloud/picco-qemu
@@ -195,14 +196,17 @@ jobs:
           # lazy and may not emit section_complete during this lifecycle test.
           timeout:180
           wait-log:Page render
+          wait-log:reader_quiescent reason=render_complete
           timeout:60
           heap:epub-entered
           press:down
           wait-log:Page render
+          wait-log:reader_quiescent reason=render_complete
           wait:2
           shot:epub-button-{i}
           touch:420,400:150
           wait-log:Page render
+          wait-log:reader_quiescent reason=render_complete
           wait:2
           shot:epub-touch-{i}
           heap:epub-after-turn-{i}
@@ -358,6 +362,8 @@ jobs:
       - name: Run Picco native TTF and CFF endurance
         if: >-
           !cancelled() && matrix.profile == 'nooir167_picco_exp' &&
+          !(github.event_name == 'workflow_dispatch' && inputs.validation_scope == 'picco-reader') &&
+          !(github.event_name == 'push' && contains(github.event.head_commit.message, '[picco-reader-validation]')) &&
           steps.picco_builtin_font_smoke.outcome == 'success' &&
           steps.picco_publisher_font_smoke.outcome == 'success' &&
           (steps.picco_qemu_reader.outcome == 'success' ||
