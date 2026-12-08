@@ -747,8 +747,7 @@ void TxtReaderActivity::renderReaderSettingsDrawer() const {
           const uint8_t legacyIndex = reader_font_preference::legacyIndexFromPointSize(SETTINGS.fontSizePt);
           value = I18N.get(READER_DRAWER_FONT_SIZE_IDS[legacyIndex]);
         } else {
-          std::snprintf(valueBuffer, sizeof(valueBuffer), "%u pt",
-                        static_cast<unsigned>(SETTINGS.fontSizePt));
+          std::snprintf(valueBuffer, sizeof(valueBuffer), "%u pt", static_cast<unsigned>(SETTINGS.fontSizePt));
           value = valueBuffer;
         }
         break;
