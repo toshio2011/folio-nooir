@@ -1212,10 +1212,11 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
     drawSpinePageEdgeDetail(renderer, pageEdgeGeometry, detailedPhysical ? &bookishGeometry : nullptr);
   }
 
+  const bool spineTextInk = spineTextInk != renderer.isDarkMode();
   const uint8_t progressPercent = book.progressPercent;
   if (progressPercent > 0 && progressPercent < 100) {
     const int progressWidth = std::max(2, (rect.width - 8) * progressPercent / 100);
-    renderer.fillRect(rect.x + 4, rect.y + rect.height - 5, progressWidth, 2, blackDetailsAndText);
+    renderer.fillRect(rect.x + 4, rect.y + rect.height - 5, progressWidth, 2, spineTextInk);
   }
 
   titleLength = titleSupported ? titleLength : 0;
@@ -1233,7 +1234,7 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
       renderer.drawTextRotated90CW(titleFontId,
                                    SpineShelfPlanner::centeredRotatedBaselineX(bookishGeometry.titleFace, titleInk),
                                    SpineShelfPlanner::centeredRotatedBaselineY(bookishGeometry.titleFace, titleInk),
-                                   titleRenderText, blackDetailsAndText, titleStyle);
+                                   titleRenderText, spineTextInk, titleStyle);
     }
     if (profile) profile->slotUs += micros() - slotStartedUs;
     return;
@@ -1246,12 +1247,12 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
   if (drawBoth) {
     const int textTop = textRect.y + (textRect.height - titleLength - titleAuthorGap - authorLength) / 2;
     renderer.drawTextRotated90CW(titleFontId, rect.x + rect.width / 2, textTop + titleLength, titleRenderText,
-                                 blackDetailsAndText, EpdFontFamily::BOLD);
+                                 spineTextInk, EpdFontFamily::BOLD);
     drawSpineHorizontalRule(renderer, rect.x + 7, rect.x + rect.width - 8,
-                            textTop + titleLength + titleAuthorGap / 2, blackDetailsAndText);
+                            textTop + titleLength + titleAuthorGap / 2, spineTextInk);
     renderer.drawTextRotated90CW(authorFontId, rect.x + rect.width / 2,
                                  textTop + titleLength + titleAuthorGap + authorLength, authorRenderText,
-                                 blackDetailsAndText);
+                                 spineTextInk);
   } else if (drawTitle && titleLength <= textRect.height - textInset * 2) {
     const int titleY = textRect.y + (textRect.height + titleLength) / 2;
     if (rect.width >= 38) {
@@ -1263,7 +1264,7 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
       }
     }
     renderer.drawTextRotated90CW(titleFontId, rect.x + rect.width / 2, titleY, titleRenderText,
-                                 blackDetailsAndText, EpdFontFamily::BOLD);
+                                 spineTextInk, EpdFontFamily::BOLD);
   }
   if (profile) profile->slotUs += micros() - slotStartedUs;
 }
