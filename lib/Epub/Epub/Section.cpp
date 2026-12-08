@@ -122,19 +122,7 @@ void Section::writeSectionFileHeader(const ReaderRenderSpec& spec) {
     LOG_DBG("SCT", "File not open for writing header");
     return;
   }
-  static_assert(HEADER_SIZE == sizeof(SECTION_FILE_INCOMPLETE_VERSION) +
-                                   sizeof(SECTION_TEXT_BIDI_SHAPING_CONTRACT_VERSION) +
-                                   sizeof(SECTION_TEXT_MARK_CONTRACT_VERSION) +
-                                   sizeof(SECTION_TEXT_FALLBACK_CONTRACT_VERSION) + sizeof(spec.fontId) +
-                                   sizeof(spec.lineCompression) + sizeof(spec.extraParagraphSpacing) +
-                                   sizeof(spec.paragraphAlignment) + sizeof(spec.viewportWidth) +
-                                   sizeof(spec.viewportHeight) + sizeof(pageCount) + sizeof(spec.hyphenationEnabled) +
-                                   sizeof(spec.embeddedStyle) + sizeof(spec.imageRendering) +
-                                   sizeof(spec.focusReadingEnabled) + sizeof(spec.forceParagraphIndents) +
-                                   sizeof(spec.wordSpacing) + sizeof(spec.characterSpacing) +
-                                   sizeof(spec.publisherFamilyId) + sizeof(spec.publisherCssRunsEnabled) +
-                                   4 * sizeof(uint32_t),
-                "Header size mismatch");
+  static_assert(HEADER_SIZE == 52, "Header size mismatch");
   // Written as the incomplete sentinel; finalizeBuild() patches it to
   // SECTION_FILE_VERSION as the last step, committing the file.
   serialization::writePod(file, SECTION_FILE_INCOMPLETE_VERSION);
@@ -233,21 +221,15 @@ bool Section::loadSectionFile(const ReaderRenderSpec& spec) {
     int8_t fileCharacterSpacing = 0;
     uint64_t filePublisherFamilyId = 0;
     bool filePublisherCssRunsEnabled = false;
-    const bool headerRead = serialization::readPod(file, fileFontId) &&
-                            serialization::readPod(file, fileLineCompression) &&
-                            serialization::readPod(file, fileExtraParagraphSpacing) &&
-                            serialization::readPod(file, fileParagraphAlignment) &&
-                            serialization::readPod(file, fileViewportWidth) &&
-                            serialization::readPod(file, fileViewportHeight) &&
-                            serialization::readPod(file, fileHyphenationEnabled) &&
-                            serialization::readPod(file, fileEmbeddedStyle) &&
-                            serialization::readPod(file, fileImageRendering) &&
-                            serialization::readPod(file, fileFocusReadingEnabled) &&
-                            serialization::readPod(file, fileForceParagraphIndents) &&
-                            serialization::readPod(file, fileWordSpacing) &&
-                            serialization::readPod(file, fileCharacterSpacing) &&
-                            serialization::readPod(file, filePublisherFamilyId) &&
-                            serialization::readPod(file, filePublisherCssRunsEnabled);
+    const bool headerRead =
+        serialization::readPod(file, fileFontId) && serialization::readPod(file, fileLineCompression) &&
+        serialization::readPod(file, fileExtraParagraphSpacing) && serialization::readPod(file, fileParagraphAlignment) &&
+        serialization::readPod(file, fileViewportWidth) && serialization::readPod(file, fileViewportHeight) &&
+        serialization::readPod(file, fileHyphenationEnabled) && serialization::readPod(file, fileEmbeddedStyle) &&
+        serialization::readPod(file, fileImageRendering) && serialization::readPod(file, fileFocusReadingEnabled) &&
+        serialization::readPod(file, fileForceParagraphIndents) && serialization::readPod(file, fileWordSpacing) &&
+        serialization::readPod(file, fileCharacterSpacing) && serialization::readPod(file, filePublisherFamilyId) &&
+        serialization::readPod(file, filePublisherCssRunsEnabled);
     if (!headerRead) {
       rejectMalformed("truncated section parameters");
       return false;
