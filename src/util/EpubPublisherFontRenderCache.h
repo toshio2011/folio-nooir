@@ -114,12 +114,11 @@ struct ReaderFontCacheIdentity {
   bool operator==(const ReaderFontCacheIdentity& other) const {
     return schemaVersion == other.schemaVersion && profileFlags == other.profileFlags &&
            fontPointSize == other.fontPointSize && persistedFamilyId == other.persistedFamilyId &&
-           publisherCssRunsEnabled == other.publisherCssRunsEnabled &&
-           bitmapFontId == other.bitmapFontId && viewportWidth == other.viewportWidth &&
-           viewportHeight == other.viewportHeight && lineCompressionBits == other.lineCompressionBits &&
-           readerFlags == other.readerFlags && paragraphAlignment == other.paragraphAlignment &&
-           imageRendering == other.imageRendering && wordSpacing == other.wordSpacing &&
-           characterSpacing == other.characterSpacing &&
+           publisherCssRunsEnabled == other.publisherCssRunsEnabled && bitmapFontId == other.bitmapFontId &&
+           viewportWidth == other.viewportWidth && viewportHeight == other.viewportHeight &&
+           lineCompressionBits == other.lineCompressionBits && readerFlags == other.readerFlags &&
+           paragraphAlignment == other.paragraphAlignment && imageRendering == other.imageRendering &&
+           wordSpacing == other.wordSpacing && characterSpacing == other.characterSpacing &&
            publicationContentIdentity == other.publicationContentIdentity &&
            publicationGeneration == other.publicationGeneration && catalogGeneration == other.catalogGeneration;
   }
