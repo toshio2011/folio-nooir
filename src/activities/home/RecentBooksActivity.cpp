@@ -628,28 +628,20 @@ void drawBookishPaperTop(const GfxRenderer& renderer,
   const bool paperState = renderer.isDarkMode();
   const bool inkState = !paperState;
   renderer.fillPolygon(xPoints, yPoints, 4, paperState);
-  renderer.drawLine(xPoints[0], yPoints[0], xPoints[1], yPoints[1], 1,
-                    inkState);
-  renderer.drawLine(xPoints[1], yPoints[1], xPoints[2], yPoints[2], 1,
-                    inkState);
-  renderer.drawLine(xPoints[2], yPoints[2], xPoints[3], yPoints[3], 1,
-                    inkState);
+  renderer.drawLine(xPoints[0], yPoints[0], xPoints[1], yPoints[1], 1, inkState);
+  renderer.drawLine(xPoints[1], yPoints[1], xPoints[2], yPoints[2], 1, inkState);
+  renderer.drawLine(xPoints[2], yPoints[2], xPoints[3], yPoints[3], 1, inkState);
   // A couple of fine angled leaf lines read as cut paper edges without the
   // old dense, evenly striped block.
   if (pages.width >= 20 && pages.height >= 8) {
-    renderer.drawLine(left + 3, pages.y + 3, right - 3, pages.y + 4, 1,
-                      inkState);
-    renderer.drawLine(left + 2, pages.y + pages.height - 4, right - 2,
-                      pages.y + pages.height - 5, 1, inkState);
+    renderer.drawLine(left + 3, pages.y + 3, right - 3, pages.y + 4, 1, inkState);
+    renderer.drawLine(left + 2, pages.y + pages.height - 4, right - 2, pages.y + pages.height - 5, 1, inkState);
   }
 }
 
-void drawRealisticPageBlock(
-    const GfxRenderer &renderer,
-    const SpineShelfPlanner::BookishSpineGeometry &geometry) {
-  const auto &pages = geometry.paperTop;
-  if (!geometry.valid() || pages.width < 8 || pages.height < 8)
-    return;
+void drawRealisticPageBlock(const GfxRenderer& renderer, const SpineShelfPlanner::BookishSpineGeometry& geometry) {
+  const auto& pages = geometry.paperTop;
+  if (!geometry.valid() || pages.width < 8 || pages.height < 8) return;
   const int left = pages.x;
   const int right = pages.x + pages.width - 1;
   const int bottom = pages.y + pages.height - 1;
@@ -659,9 +651,7 @@ void drawRealisticPageBlock(
   // A shallow stepped silhouette softens both lower corners while keeping the
   // exposed leaves inside the existing bounded spine geometry.
   const int corner = std::min(3, std::max(1, pages.width / 10));
-  const int xPoints[] = {
-      left,           right,         right,         right - corner,
-      right - corner, left + corner, left + corner, left};
+  const int xPoints[] = {left, right, right, right - corner, right - corner, left + corner, left + corner, left};
   const int yPoints[] = {pages.y, pages.y, bottom - corner, bottom - corner,
                          bottom,  bottom,  bottom - corner, bottom - corner};
   renderer.fillPolygon(xPoints, yPoints, 8, paperState);
@@ -673,29 +663,22 @@ void drawRealisticPageBlock(
   }
   drawSpineVerticalRule(renderer, left, pages.y, bottom - corner, inkState);
   drawSpineVerticalRule(renderer, right, pages.y, bottom - corner, inkState);
-  drawSpineHorizontalRule(renderer, left + corner, right - corner, bottom,
-                          inkState);
+  drawSpineHorizontalRule(renderer, left + corner, right - corner, bottom, inkState);
 }
 
-void drawRealisticBinding(
-    const GfxRenderer &renderer, const SpineShelfPlanner::Rect &rect,
-    const SpineShelfPlanner::BookishSpineGeometry &geometry) {
+void drawRealisticBinding(const GfxRenderer& renderer, const SpineShelfPlanner::Rect& rect,
+                          const SpineShelfPlanner::BookishSpineGeometry& geometry) {
   const int bottom = rect.y + rect.height - 1;
   const int pagesBottom = geometry.paperTop.y + geometry.paperTop.height - 1;
   const bool bindingInk = !renderer.isDarkMode();
-  drawSpineVerticalRule(renderer, rect.x + 1, rect.y + 2, bottom - 2,
-                        bindingInk);
-  drawSpineVerticalRule(renderer, rect.x + rect.width - 2, rect.y + 2,
-                        bottom - 2, bindingInk);
-  drawSpineVerticalRule(renderer, rect.x + 3, pagesBottom + 1, bottom - 5,
-                        !bindingInk);
-  drawSpineVerticalRule(renderer, rect.x + rect.width - 4, pagesBottom + 1,
-                        bottom - 5, !bindingInk);
+  drawSpineVerticalRule(renderer, rect.x + 1, rect.y + 2, bottom - 2, bindingInk);
+  drawSpineVerticalRule(renderer, rect.x + rect.width - 2, rect.y + 2, bottom - 2, bindingInk);
+  drawSpineVerticalRule(renderer, rect.x + 3, pagesBottom + 1, bottom - 5, !bindingInk);
+  drawSpineVerticalRule(renderer, rect.x + rect.width - 4, pagesBottom + 1, bottom - 5, !bindingInk);
 }
 
 void drawBookishSpineDetails(const GfxRenderer& renderer, const SpineShelfPlanner::Rect& rect,
-                             const SpineShelfPlanner::BookishSpineGeometry& geometry,
-                             const bool darkFill) {
+                             const SpineShelfPlanner::BookishSpineGeometry& geometry, const bool darkFill) {
   if (!geometry.valid() || rect.width < 28 || rect.height < 48) return;
   const int right = rect.x + rect.width - 1;
   const int bottom = rect.y + rect.height - 1;
@@ -1077,14 +1060,10 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
     } else if (realistic && rect.width >= 24 && rect.height >= 44) {
       // Keep the face art's crop intact and use its existing edge gutter for
       // a simple binding shoulder and visible paper leaves.
-      drawSpineVerticalRule(renderer, rect.x + 2, rect.y + 4,
-                            rect.y + rect.height - 5, true);
-      drawSpineVerticalRule(renderer, rect.x + 4, rect.y + 5,
-                            rect.y + rect.height - 6, false);
-      drawSpineHorizontalRule(renderer, rect.x + 2, rect.x + rect.width - 3,
-                              rect.y + 2, true);
-      drawSpineHorizontalRule(renderer, rect.x + 3, rect.x + rect.width - 4,
-                              rect.y + 4, false);
+      drawSpineVerticalRule(renderer, rect.x + 2, rect.y + 4, rect.y + rect.height - 5, true);
+      drawSpineVerticalRule(renderer, rect.x + 4, rect.y + 5, rect.y + rect.height - 6, false);
+      drawSpineHorizontalRule(renderer, rect.x + 2, rect.x + rect.width - 3, rect.y + 2, true);
+      drawSpineHorizontalRule(renderer, rect.x + 3, rect.x + rect.width - 4, rect.y + 4, false);
     }
     drawSpineRectStroke(renderer, rect.x, rect.y, rect.width, rect.height, selected ? 2 : 1, true);
     if (selected && !bookish && rect.width > 10 && rect.height > 10) {
@@ -1100,12 +1079,10 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
   }
 
   const SpineShelfPlanner::BookishSpineGeometry bookishGeometry =
-      (bookish || realistic)
-          ? SpineShelfPlanner::bookishSpineGeometryFor(book, rect)
-          : SpineShelfPlanner::BookishSpineGeometry{};
+      (bookish || realistic) ? SpineShelfPlanner::bookishSpineGeometryFor(book, rect)
+                             : SpineShelfPlanner::BookishSpineGeometry{};
   const bool detailedPhysical = bookishGeometry.valid();
-  SpineShelfPlanner::Rect textRect =
-      detailedPhysical ? bookishGeometry.titleFace : rect;
+  SpineShelfPlanner::Rect textRect = detailedPhysical ? bookishGeometry.titleFace : rect;
 
   char title[40];
   char author[32];
@@ -1114,8 +1091,7 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
   const EpdFontFamily::Style titleStyle = bookish ? EpdFontFamily::REGULAR : EpdFontFamily::BOLD;
   int titleLength = titleReady ? renderer.getTextWidth(titleFontId, title, titleStyle) : 0;
   SpineShelfPlanner::RotatedInkBounds titleInk{};
-  if (bookish && detailedPhysical && titleReady &&
-      !utf8ContainsRtlScript(title)) {
+  if (bookish && detailedPhysical && titleReady && !utf8ContainsRtlScript(title)) {
     const int candidateFontIds[] = {UI_12_FONT_ID, UI_10_FONT_ID, SMALL_FONT_ID};
     bool fitted = false;
     for (const int candidateFontId : candidateFontIds) {
@@ -1125,7 +1101,8 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
       std::memcpy(candidateTitle, title, titleBytes);
       SpineShelfPlanner::RotatedInkBounds candidateInk{};
       if (!fitBookishTitleToFace(renderer, candidateTitle, sizeof(candidateTitle), candidateFontId,
-                                 EpdFontFamily::REGULAR, bookishGeometry.titleFace, candidateInk)) continue;
+                                 EpdFontFamily::REGULAR, bookishGeometry.titleFace, candidateInk))
+        continue;
       std::memcpy(title, candidateTitle, std::strlen(candidateTitle) + 1);
       titleFontId = candidateFontId;
       titleLength = renderer.getTextWidth(titleFontId, title, EpdFontFamily::REGULAR);
@@ -1167,15 +1144,12 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
 
   const auto tone = SpineShelfPlanner::toneFor(book);
   bool darkFill = tone == SpineShelfPlanner::SpineTone::DarkGray;
-  Color fillColor = darkFill ? Color::DarkGray
-                             : (tone == SpineShelfPlanner::SpineTone::LightGray
-                                    ? Color::LightGray
-                                    : Color::White);
+  Color fillColor =
+      darkFill ? Color::DarkGray : (tone == SpineShelfPlanner::SpineTone::LightGray ? Color::LightGray : Color::White);
   // Match the ink to the chosen body tone so DarkGray spines keep readable
   // titles, authors, and decoration marks in every theme.
   bool blackDetailsAndText = !darkFill;
-  const uint8_t finish =
-      static_cast<uint8_t>(SpineShelfPlanner::finishFor(book));
+  const uint8_t finish = static_cast<uint8_t>(SpineShelfPlanner::finishFor(book));
   if (finish == CrossPointSettings::SPINE_FINISH_WHITE) {
     darkFill = false;
     fillColor = Color::White;
@@ -1198,45 +1172,31 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
     drawSpineBookShadow(renderer, rect);
     renderer.fillRectDither(rect.x, rect.y, rect.width, rect.height, fillColor);
     if (!realistic) {
-      drawSpineRectStroke(renderer, rect.x, rect.y, rect.width, rect.height,
-                          selected ? 2 : 1, true);
+      drawSpineRectStroke(renderer, rect.x, rect.y, rect.width, rect.height, selected ? 2 : 1, true);
       drawSpineBookLean(renderer, rect, pageEdgeGeometry.leanTopOffset);
       drawSpineBindingDetails(renderer, rect);
     }
     if (selected && !realistic && rect.width > 10 && rect.height > 10) {
       drawSpineRectFast(renderer, rect.x + 3, rect.y + 3, rect.width - 6, rect.height - 6, true);
     }
-    if (!realistic)
-      drawSpineBookDetails(renderer, rect, SpineShelfPlanner::styleFor(book),
-                           blackDetailsAndText);
+    if (!realistic) drawSpineBookDetails(renderer, rect, SpineShelfPlanner::styleFor(book), blackDetailsAndText);
   }
   bool coverArtDrawn = false;
-  if (!coverFace && finish == CrossPointSettings::SPINE_FINISH_COVER_ART &&
-      !thumbnailUnavailable && book.coverBmpPath != nullptr &&
-      *book.coverBmpPath != '\0' && resolveThumbnail != nullptr &&
+  if (!coverFace && finish == CrossPointSettings::SPINE_FINISH_COVER_ART && !thumbnailUnavailable &&
+      book.coverBmpPath != nullptr && *book.coverBmpPath != '\0' && resolveThumbnail != nullptr &&
       !spineThumbnailPathMisses.contains(book.coverBmpPath)) {
-    Bitmap *bitmap = resolveThumbnail(resolverContext, book.coverBmpPath);
-    if (bitmap != nullptr && bitmap->getWidth() > 0 &&
-        bitmap->getHeight() > 0) {
+    Bitmap* bitmap = resolveThumbnail(resolverContext, book.coverBmpPath);
+    if (bitmap != nullptr && bitmap->getWidth() > 0 && bitmap->getHeight() > 0) {
       const int inset = realistic ? 0 : 2;
       const int imageY =
-          realistic && detailedPhysical
-              ? bookishGeometry.paperTop.y + bookishGeometry.paperTop.height
-              : rect.y + inset;
+          realistic && detailedPhysical ? bookishGeometry.paperTop.y + bookishGeometry.paperTop.height : rect.y + inset;
       const int innerWidth = std::max(1, rect.width - inset * 2);
-      const int innerHeight =
-          std::max(1, rect.y + rect.height - imageY - (realistic ? 0 : inset));
-      const float sourceAspect =
-          static_cast<float>(bitmap->getWidth()) / bitmap->getHeight();
+      const int innerHeight = std::max(1, rect.y + rect.height - imageY - (realistic ? 0 : inset));
+      const float sourceAspect = static_cast<float>(bitmap->getWidth()) / bitmap->getHeight();
       const float targetAspect = static_cast<float>(innerWidth) / innerHeight;
-      const float cropX = sourceAspect > targetAspect
-                              ? 1.0f - targetAspect / sourceAspect
-                              : 0.0f;
-      const float cropY = sourceAspect < targetAspect
-                              ? 1.0f - sourceAspect / targetAspect
-                              : 0.0f;
-      renderer.drawBitmap(*bitmap, rect.x + inset, imageY, innerWidth,
-                          innerHeight, cropX, cropY);
+      const float cropX = sourceAspect > targetAspect ? 1.0f - targetAspect / sourceAspect : 0.0f;
+      const float cropY = sourceAspect < targetAspect ? 1.0f - sourceAspect / targetAspect : 0.0f;
+      renderer.drawBitmap(*bitmap, rect.x + inset, imageY, innerWidth, innerHeight, cropX, cropY);
       coverArtDrawn = true;
     } else {
       thumbnailUnavailable = true;
@@ -1247,23 +1207,20 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
     drawRealisticPageBlock(renderer, bookishGeometry);
     drawRealisticBinding(renderer, rect, bookishGeometry);
   } else if (!bookish || detailedPhysical) {
-    drawSpinePageEdgeDetail(renderer, pageEdgeGeometry,
-                            detailedPhysical ? &bookishGeometry : nullptr);
+    drawSpinePageEdgeDetail(renderer, pageEdgeGeometry, detailedPhysical ? &bookishGeometry : nullptr);
   }
 
   const bool spineTextInk = blackDetailsAndText != renderer.isDarkMode();
   const uint8_t progressPercent = book.progressPercent;
   if (progressPercent > 0 && progressPercent < 100) {
     const int progressWidth = std::max(2, (rect.width - 8) * progressPercent / 100);
-    renderer.fillRect(rect.x + 4, rect.y + rect.height - 5, progressWidth, 2,
-                      spineTextInk);
+    renderer.fillRect(rect.x + 4, rect.y + rect.height - 5, progressWidth, 2, spineTextInk);
   }
 
   titleLength = titleSupported ? titleLength : 0;
   const int authorLength = authorSupported ? renderer.getTextWidth(authorFontId, author) : 0;
   const bool drawTitle = titleRenderReady && titleLength > 0 && !coverArtDrawn;
-  const bool drawAuthor =
-      authorRenderReady && authorLength > 0 && !coverArtDrawn;
+  const bool drawAuthor = authorRenderReady && authorLength > 0 && !coverArtDrawn;
   if (bookish && detailedPhysical) {
     if (drawTitle && (!titleInk.valid() || titleRenderText != title)) {
       measureSpineRotatedInk(renderer, titleFontId, titleRenderText, titleStyle, titleInk);
@@ -1273,10 +1230,8 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
                              titleInk.maxY - titleInk.minY + 1 <= bookishGeometry.titleFace.height;
     if (fittedTitle) {
       renderer.drawTextRotated90CW(titleFontId,
-                                   SpineShelfPlanner::centeredRotatedBaselineX(
-                                       bookishGeometry.titleFace, titleInk),
-                                   SpineShelfPlanner::centeredRotatedBaselineY(
-                                       bookishGeometry.titleFace, titleInk),
+                                   SpineShelfPlanner::centeredRotatedBaselineX(bookishGeometry.titleFace, titleInk),
+                                   SpineShelfPlanner::centeredRotatedBaselineY(bookishGeometry.titleFace, titleInk),
                                    titleRenderText, spineTextInk, titleStyle);
     }
     if (profile) profile->slotUs += micros() - slotStartedUs;
@@ -1289,16 +1244,12 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
                         titleLength + titleAuthorGap + authorLength <= rect.height - textInset * 2;
   if (drawBoth) {
     const int textTop = textRect.y + (textRect.height - titleLength - titleAuthorGap - authorLength) / 2;
-    renderer.drawTextRotated90CW(titleFontId, rect.x + rect.width / 2,
-                                 textTop + titleLength, titleRenderText,
+    renderer.drawTextRotated90CW(titleFontId, rect.x + rect.width / 2, textTop + titleLength, titleRenderText,
                                  spineTextInk, EpdFontFamily::BOLD);
-    drawSpineHorizontalRule(renderer, rect.x + 7, rect.x + rect.width - 8,
-                            textTop + titleLength + titleAuthorGap / 2,
+    drawSpineHorizontalRule(renderer, rect.x + 7, rect.x + rect.width - 8, textTop + titleLength + titleAuthorGap / 2,
                             spineTextInk);
     renderer.drawTextRotated90CW(authorFontId, rect.x + rect.width / 2,
-                                 textTop + titleLength + titleAuthorGap +
-                                     authorLength,
-                                 authorRenderText, spineTextInk);
+                                 textTop + titleLength + titleAuthorGap + authorLength, authorRenderText, spineTextInk);
   } else if (drawTitle && titleLength <= textRect.height - textInset * 2) {
     const int titleY = textRect.y + (textRect.height + titleLength) / 2;
     if (rect.width >= 38) {
@@ -1309,8 +1260,7 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
         drawSpineVerticalRule(renderer, rect.x + rect.width - 9, railTop, railBottom, true);
       }
     }
-    renderer.drawTextRotated90CW(titleFontId, rect.x + rect.width / 2, titleY,
-                                 titleRenderText, spineTextInk,
+    renderer.drawTextRotated90CW(titleFontId, rect.x + rect.width / 2, titleY, titleRenderText, spineTextInk,
                                  EpdFontFamily::BOLD);
   }
   if (profile) profile->slotUs += micros() - slotStartedUs;
@@ -1361,7 +1311,8 @@ void drawSpineShelfFurniture(const GfxRenderer& renderer, const SpineShelfPlanne
     const int grainLeft = shelf.x + shelf.width / 4;
     const int grainRight = grainLeft + std::min(34, shelf.width / 9);
     drawSpineHorizontalRule(renderer, grainLeft, grainRight, shelf.y + 11, true);
-    drawSpineHorizontalRule(renderer, shelfRight - shelf.width / 4 - 24, shelfRight - shelf.width / 4, shelf.y + 11, true);
+    drawSpineHorizontalRule(renderer, shelfRight - shelf.width / 4 - 24, shelfRight - shelf.width / 4, shelf.y + 11,
+                            true);
   }
 
   if (SETTINGS.spineDecorationStyle == CrossPointSettings::SPINE_DECORATION_BOOKISH) {
@@ -1865,13 +1816,10 @@ size_t RecentBooksActivity::recentIndexForVisibleIndex(const size_t visibleIndex
 const RecentBooksActivity::SpinePageWindow& RecentBooksActivity::spinePageForSelection(
     const SpineShelfPlanner::Rect& bounds) {
   const auto* cached = std::get_if<SpinePageWindow>(&spinePageWindow);
-  if (cached != nullptr && cached->valid && cached->bounds.x == bounds.x &&
-      cached->bounds.y == bounds.y && cached->bounds.width == bounds.width &&
-      cached->bounds.height == bounds.height &&
-      cached->visualSeed == spineSessionSeed &&
-      cached->decorationStyle == SETTINGS.spineDecorationStyle &&
-      cached->appearanceMode == SETTINGS.spineAppearanceMode &&
-      cached->finishStyle == SETTINGS.spineFinishStyle &&
+  if (cached != nullptr && cached->valid && cached->bounds.x == bounds.x && cached->bounds.y == bounds.y &&
+      cached->bounds.width == bounds.width && cached->bounds.height == bounds.height &&
+      cached->visualSeed == spineSessionSeed && cached->decorationStyle == SETTINGS.spineDecorationStyle &&
+      cached->appearanceMode == SETTINGS.spineAppearanceMode && cached->finishStyle == SETTINGS.spineFinishStyle &&
       cached->page.itemCount > 0 && selectorIndex >= cached->page.firstIndex &&
       selectorIndex < cached->page.firstIndex + cached->page.itemCount) {
     return *cached;
@@ -1907,8 +1855,7 @@ const RecentBooksActivity::SpinePageWindow& RecentBooksActivity::spinePageForSel
                                   spineSessionSeed,
                                   SETTINGS.spineDecorationStyle,
                                   false,
-                                  static_cast<SpineShelfPlanner::Appearance>(
-                                      SETTINGS.spineAppearanceMode),
+                                  static_cast<SpineShelfPlanner::Appearance>(SETTINGS.spineAppearanceMode),
                                   book.coverBmpPath.c_str(),
                                   SETTINGS.spineFinishStyle};
     }
@@ -1948,13 +1895,10 @@ const RecentBooksActivity::SpinePageWindow& RecentBooksActivity::spinePageForSel
 const RecentBooksActivity::TwoRowSpinePageWindow& RecentBooksActivity::twoRowSpinePageForSelection(
     const SpineShelfPlanner::Rect& bounds) {
   const auto* cached = std::get_if<TwoRowSpinePageWindow>(&spinePageWindow);
-  if (cached != nullptr && cached->valid && cached->bounds.x == bounds.x &&
-      cached->bounds.y == bounds.y && cached->bounds.width == bounds.width &&
-      cached->bounds.height == bounds.height &&
-      cached->visualSeed == spineSessionSeed &&
-      cached->decorationStyle == SETTINGS.spineDecorationStyle &&
-      cached->appearanceMode == SETTINGS.spineAppearanceMode &&
-      cached->finishStyle == SETTINGS.spineFinishStyle &&
+  if (cached != nullptr && cached->valid && cached->bounds.x == bounds.x && cached->bounds.y == bounds.y &&
+      cached->bounds.width == bounds.width && cached->bounds.height == bounds.height &&
+      cached->visualSeed == spineSessionSeed && cached->decorationStyle == SETTINGS.spineDecorationStyle &&
+      cached->appearanceMode == SETTINGS.spineAppearanceMode && cached->finishStyle == SETTINGS.spineFinishStyle &&
       cached->page.itemCount > 0 && selectorIndex >= cached->page.firstIndex &&
       selectorIndex < cached->page.firstIndex + cached->page.itemCount) {
     return *cached;
@@ -1990,8 +1934,7 @@ const RecentBooksActivity::TwoRowSpinePageWindow& RecentBooksActivity::twoRowSpi
                                   spineSessionSeed,
                                   SETTINGS.spineDecorationStyle,
                                   true,
-                                  static_cast<SpineShelfPlanner::Appearance>(
-                                      SETTINGS.spineAppearanceMode),
+                                  static_cast<SpineShelfPlanner::Appearance>(SETTINGS.spineAppearanceMode),
                                   book.coverBmpPath.c_str(),
                                   SETTINGS.spineFinishStyle};
     }
@@ -2031,13 +1974,10 @@ const RecentBooksActivity::TwoRowSpinePageWindow& RecentBooksActivity::twoRowSpi
 const RecentBooksActivity::ThreeRowSpinePageWindow& RecentBooksActivity::threeRowSpinePageForSelection(
     const SpineShelfPlanner::Rect& bounds) {
   const auto* cached = std::get_if<ThreeRowSpinePageWindow>(&spinePageWindow);
-  if (cached != nullptr && cached->valid && cached->bounds.x == bounds.x &&
-      cached->bounds.y == bounds.y && cached->bounds.width == bounds.width &&
-      cached->bounds.height == bounds.height &&
-      cached->visualSeed == spineSessionSeed &&
-      cached->decorationStyle == SETTINGS.spineDecorationStyle &&
-      cached->appearanceMode == SETTINGS.spineAppearanceMode &&
-      cached->finishStyle == SETTINGS.spineFinishStyle &&
+  if (cached != nullptr && cached->valid && cached->bounds.x == bounds.x && cached->bounds.y == bounds.y &&
+      cached->bounds.width == bounds.width && cached->bounds.height == bounds.height &&
+      cached->visualSeed == spineSessionSeed && cached->decorationStyle == SETTINGS.spineDecorationStyle &&
+      cached->appearanceMode == SETTINGS.spineAppearanceMode && cached->finishStyle == SETTINGS.spineFinishStyle &&
       cached->page.itemCount > 0 && selectorIndex >= cached->page.firstIndex &&
       selectorIndex < cached->page.firstIndex + cached->page.itemCount) {
     return *cached;
@@ -2081,8 +2021,7 @@ const RecentBooksActivity::ThreeRowSpinePageWindow& RecentBooksActivity::threeRo
                                   spineSessionSeed,
                                   SETTINGS.spineDecorationStyle,
                                   true,
-                                  static_cast<SpineShelfPlanner::Appearance>(
-                                      SETTINGS.spineAppearanceMode),
+                                  static_cast<SpineShelfPlanner::Appearance>(SETTINGS.spineAppearanceMode),
                                   book.coverBmpPath.c_str(),
                                   SETTINGS.spineFinishStyle};
     }
@@ -2124,8 +2063,7 @@ const RecentBooksActivity::ThreeRowSpinePageWindow& RecentBooksActivity::threeRo
                                   spineSessionSeed,
                                   SETTINGS.spineDecorationStyle,
                                   true,
-                                  static_cast<SpineShelfPlanner::Appearance>(
-                                      SETTINGS.spineAppearanceMode),
+                                  static_cast<SpineShelfPlanner::Appearance>(SETTINGS.spineAppearanceMode),
                                   book.coverBmpPath.c_str(),
                                   SETTINGS.spineFinishStyle};
     }
@@ -2180,8 +2118,9 @@ size_t RecentBooksActivity::moveThreeRowSpinePage(const FolioShelfLayout& layout
   const auto bounds = threeRowSpineBounds(renderer.getScreenWidth(), layout);
   const auto& page = threeRowSpinePageForSelection(bounds);
   if (page.pageCount <= 1) {
-    return next ? static_cast<size_t>(ButtonNavigator::nextIndex(static_cast<int>(selectorIndex), visibleBookCount))
-                : static_cast<size_t>(ButtonNavigator::previousIndex(static_cast<int>(selectorIndex), visibleBookCount));
+    return next
+               ? static_cast<size_t>(ButtonNavigator::nextIndex(static_cast<int>(selectorIndex), visibleBookCount))
+               : static_cast<size_t>(ButtonNavigator::previousIndex(static_cast<int>(selectorIndex), visibleBookCount));
   }
   return next ? page.nextPageStart : page.previousPageStart;
 }
@@ -2329,8 +2268,7 @@ uint64_t RecentBooksActivity::snapshotKey(const bool exactThemeKey, const bool i
   if (spineSnapshot) {
     hashBytes(hash, &SETTINGS.spineAppearanceMode, sizeof(SETTINGS.spineAppearanceMode));
     hashBytes(hash, &SETTINGS.spineDecorationStyle, sizeof(SETTINGS.spineDecorationStyle));
-    hashBytes(hash, &SETTINGS.spineFinishStyle,
-              sizeof(SETTINGS.spineFinishStyle));
+    hashBytes(hash, &SETTINGS.spineFinishStyle, sizeof(SETTINGS.spineFinishStyle));
     hashBytes(hash, &spineSessionSeed, sizeof(spineSessionSeed));
   }
   const bool patchLiteThreeRowSlots = HomeSnapshotPolicy::threeRowProgressIsDynamic(
