@@ -20,6 +20,12 @@ on:
       - 'scripts/cloud/**'
       - 'docs/cloud/FOLIO_NOOIR_1.6.8_CLOUD_SIMULATOR_MIGRATION.md'
   workflow_dispatch:
+    inputs:
+      full_matrix:
+        description: "Run all 72 shelf screenshots (focused Realistic review is the default)"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -67,7 +73,7 @@ jobs:
         run: git -C .pio/libdeps/simulator_x4/simulator rev-parse HEAD | tee -a "$RUNNER_TEMP/nooir-simulator-toolchain.log"
       - name: Assert headless SDL2 navigation and reader formats
         env:
-          NOOIR_SPINE_FOCUSED_ONLY: "1"
+          NOOIR_SPINE_FOCUSED_ONLY: ${{ inputs.full_matrix != true && '1' || '0' }}
         run: |
           set -euo pipefail
           output="$RUNNER_TEMP/nooir-simulator"
