@@ -164,11 +164,11 @@ jobs:
           touch:120,330:500
           timeout:60
           wait-log:Entering activity: EpubReader
-          # The large stress EPUB lays out its first section asynchronously.
-          # Wait for its ready diagnostic before sending navigation input so
-          # a busy render cannot consume the key event without turning pages.
-          timeout:300
-          wait-log:reader_quiescent reason=section_complete
+          # The large stress EPUB lays out its first page asynchronously. Wait
+          # for that page before sending navigation input; the whole section is
+          # lazy and may not emit section_complete during this lifecycle test.
+          timeout:180
+          wait-log:Page render
           timeout:60
           heap:epub-entered
           press:down
