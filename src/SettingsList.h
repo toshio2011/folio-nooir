@@ -2,12 +2,13 @@
 
 #include <BoardConfig.h>
 #include <HalClock.h>
-#include <HalTiltSensor.h>
 #include <HalFrontlight.h>
+#include <HalTiltSensor.h>
 #include <I18n.h>
 #include <SdCardFontRegistry.h>
 
 #include <algorithm>
+#include <cstdlib>
 #include <cstring>
 #include <iterator>
 #include <vector>
@@ -19,6 +20,7 @@
 #include "activities/settings/SettingsActivity.h"
 #include "util/DictionaryNameResolver.h"
 #include "util/DictionaryRegistry.h"
+#include "util/ReaderFontPreference.h"
 #include "util/SettingsControlAvailability.h"
 
 // Build the font family setting dynamically. When registry is non-null, SD card fonts
@@ -97,6 +99,59 @@ inline SettingInfo buildFontFamilySetting(const SdCardFontRegistry* registry) {
   };
 
   return s;
+}
+
+inline SettingInfo buildReaderFontSizeSetting(const SdCardFontRegistry* registry) {
+  std::vector<uint8_t> values;
+  std::vector<std::string> labels;
+  values.reserve(reader_font_preference::kMaxPointSize - reader_font_preference::kMinPointSize + 1);
+  labels.reserve(reader_font_preference::kMaxPointSize - reader_font_preference::kMinPointSize + 1);
+  const SdCardFontFamilyInfo* family =
+      registry && SETTINGS.sdFontFamilyName[0] != '\0' ? registry->findFamily(SETTINGS.sdFontFamilyName) : nullptr;
+  if (family != nullptr) {
+    for (const uint8_t pointSize : family->availableSizes()) {
+      if (pointSize < reader_font_preference::kMinPointSize || pointSize > reader_font_preference::kMaxPointSize) {
+        continue;
+      }
+      values.push_back(pointSize);
+      labels.push_back(std::to_string(pointSize) + " pt");
+    }
+  }
+  if (values.empty()) {
+    values = {12, 14, 16, 18};
+    labels = {I18N.get(StrId::STR_FONT_12_PT), I18N.get(StrId::STR_FONT_14_PT), I18N.get(StrId::STR_FONT_16_PT),
+              I18N.get(StrId::STR_FONT_18_PT)};
+  }
+
+  SettingInfo setting;
+  setting.nameId = StrId::STR_FONT_SIZE;
+  setting.type = SettingType::ENUM;
+  setting.valuePtr = &CrossPointSettings::fontSizePt;
+  setting.enumStringValues = std::move(labels);
+  setting.key = "fontSizePt";
+  setting.category = StrId::STR_CAT_READER;
+  setting.inTextSettings = true;
+  setting.valueGetter = [values]() -> uint8_t {
+    const uint8_t selectedPoint = SETTINGS.fontSizePt;
+    size_t closestIndex = 0;
+    int closestDistance = 1000;
+    for (size_t i = 0; i < values.size(); ++i) {
+      const uint8_t optionPoint = values[i];
+      const int distance = std::abs(static_cast<int>(optionPoint) - selectedPoint);
+      if (distance < closestDistance) {
+        closestIndex = i;
+        closestDistance = distance;
+      }
+    }
+    return static_cast<uint8_t>(closestIndex);
+  };
+  setting.valueSetter = [values](const uint8_t index) {
+    if (index < values.size()) {
+      SETTINGS.fontSizePt = values[index];
+      SETTINGS.fontSize = reader_font_preference::legacyIndexFromPointSize(values[index]);
+    }
+  };
+  return setting;
 }
 
 // Interface fonts are independent of reader typography. Offer only complete
@@ -765,6 +820,8 @@ inline void forEachEffectiveSetting(const SdCardFontRegistry* registry, const st
       callback(effective);
     } else if (base.nameId == StrId::STR_FONT_FAMILY) {
       callback(buildFontFamilySetting(registry));
+    } else if (base.nameId == StrId::STR_FONT_SIZE) {
+      callback(buildReaderFontSizeSetting(registry));
     } else if (base.nameId == StrId::STR_INTERFACE_FONT) {
       if (includeInterfaceFontFamilies) callback(buildInterfaceFontSetting(registry));
     } else if (base.nameId == StrId::STR_DICTIONARY_FONT) {
