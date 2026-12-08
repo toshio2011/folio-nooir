@@ -1,27 +1,27 @@
 #include "CrossPointSettings.h"
-#include "util/StatusBarEdgeOverride.h"
 
 #include <HalStorage.h>
 #include <I18n.h>
 #include <LanguageCache.h>
 #include <Logging.h>
 #include <ObfuscationUtils.h>
+#include <PersistableStorePolicy.h>
 
 #include <algorithm>
 #include <array>
 #include <cstring>
 #include <string>
 
+#include "FontSelectionCompatibility.h"
 #include "I18nKeys.h"
 #include "MappedInputManager.h"
 #include "SettingsList.h"
-#include "FontSelectionCompatibility.h"
-#include "util/ReaderFontPreference.h"
 #include "fontIds.h"
-#include <PersistableStorePolicy.h>
 #include "util/FolioLiteLayoutPolicy.h"
 #include "util/HomeThemePolicy.h"
 #include "util/RandomSleepPreferences.h"
+#include "util/ReaderFontPreference.h"
+#include "util/StatusBarEdgeOverride.h"
 
 static_assert(FolioLiteLayoutPolicy::FOLIO_LAYOUT_GRID == CrossPointSettings::FOLIO_LAYOUT_GRID);
 static_assert(FolioLiteLayoutPolicy::FOLIO_LAYOUT_THREE_COVERS == CrossPointSettings::FOLIO_LAYOUT_THREE_COVERS);
