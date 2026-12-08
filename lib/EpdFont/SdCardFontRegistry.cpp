@@ -31,7 +31,8 @@ int nativeStyleIndex(const std::string& family, const char* filename) {
   std::transform(stem.begin(), stem.end(), stem.begin(),
                  [](const unsigned char c) { return static_cast<char>(std::tolower(c)); });
   if (stem.size() <= familyLower.size() || stem.compare(0, familyLower.size(), familyLower) != 0 ||
-      (stem[familyLower.size()] != '-' && stem[familyLower.size()] != '_')) return -1;
+      (stem[familyLower.size()] != '-' && stem[familyLower.size()] != '_'))
+    return -1;
   const std::string suffix = stem.substr(familyLower.size() + 1);
   if (suffix == "regular") return 0;
   if (suffix == "bold") return 1;

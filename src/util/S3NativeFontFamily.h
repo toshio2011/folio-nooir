@@ -69,13 +69,13 @@ class S3NativeFontFamily {
   };
 
   static unsigned long readAt(void* context, unsigned long offset, unsigned char* buffer, unsigned long count);
-  static bool loadGlyphMetrics(void* context, freeink::font::RasterFont& font, uint32_t codepoint,
-                               uint16_t pixelSize, uint8_t styleFlags, EpdGlyph& metrics);
+  static bool loadGlyphMetrics(void* context, freeink::font::RasterFont& font, uint32_t codepoint, uint16_t pixelSize,
+                               uint8_t styleFlags, EpdGlyph& metrics);
   static constexpr uint8_t styleForFace(size_t index) {
-    return index == 1 ? freeink::font::StyleBold
-         : index == 2 ? freeink::font::StyleItalic
-         : index == 3 ? static_cast<uint8_t>(freeink::font::StyleBold | freeink::font::StyleItalic)
-                      : freeink::font::StyleNone;
+    return index == 1   ? freeink::font::StyleBold
+           : index == 2 ? freeink::font::StyleItalic
+           : index == 3 ? static_cast<uint8_t>(freeink::font::StyleBold | freeink::font::StyleItalic)
+                        : freeink::font::StyleNone;
   }
   static constexpr int weightForFace(size_t index) { return (index == 1 || index == 3) ? 700 : 400; }
   static constexpr bool italicForFace(size_t index) { return index == 2 || index == 3; }

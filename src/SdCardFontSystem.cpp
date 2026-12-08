@@ -167,8 +167,8 @@ void SdCardFontSystem::ensureLoaded(GfxRenderer& renderer) {
     if (manager_.loadFamily(*family, renderer, pointSize, pointSize)) {
       if (isNativeOnlyFamily(family)) {
         // Avoid retaining three extra native UI faces beside the Reader face.
-        LOG_INF("SDFS", "Loaded native SD family=%s point=%u with UI bitmap fallbacks",
-                wantedFamily, static_cast<unsigned>(pointSize));
+        LOG_INF("SDFS", "Loaded native SD family=%s point=%u with UI bitmap fallbacks", wantedFamily,
+                static_cast<unsigned>(pointSize));
         return;
       }
       setupUiFallbacks(renderer);

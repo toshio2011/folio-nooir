@@ -82,7 +82,7 @@ S3NativeFontFamily::~S3NativeFontFamily() {
 }
 
 unsigned long S3NativeFontFamily::readAt(void* context, const unsigned long offset, unsigned char* buffer,
-                                        const unsigned long count) {
+                                         const unsigned long count) {
   auto* self = static_cast<S3NativeFontFamily*>(context);
   if (!self || !self->source_) return 0;
   return self->source_->readAt(offset, buffer, count);
@@ -103,8 +103,7 @@ bool S3NativeFontFamily::loadGlyphMetrics(void* context, freeink::font::RasterFo
   }
   freeink::font::FtFont::GlyphMetrics metrics{};
   if (!face->metrics26_6(codepoint, static_cast<uint32_t>(pixelSize) * 64u, metrics) ||
-      metrics.width > std::numeric_limits<uint8_t>::max() ||
-      metrics.height > std::numeric_limits<uint8_t>::max()) {
+      metrics.width > std::numeric_limits<uint8_t>::max() || metrics.height > std::numeric_limits<uint8_t>::max()) {
     return false;
   }
 
@@ -135,8 +134,7 @@ bool S3NativeFontFamily::load(std::unique_ptr<S3NativeFontSource> source, const 
   glyphCacheRequested_ = enableGlyphCache;
   source_ = std::move(source);
   const uint64_t size64 = source_->size();
-  if (size64 < 12 || size64 > kMaximumFontFileBytes ||
-      size64 > std::numeric_limits<unsigned long>::max()) {
+  if (size64 < 12 || size64 > kMaximumFontFileBytes || size64 > std::numeric_limits<unsigned long>::max()) {
     LOG_ERR("NATFONT", "Rejected native font size=%llu max=%llu", static_cast<unsigned long long>(size64),
             static_cast<unsigned long long>(kMaximumFontFileBytes));
     return false;
@@ -168,8 +166,8 @@ bool S3NativeFontFamily::load(std::unique_ptr<S3NativeFontSource> source, const 
   const unsigned long startBytes = source_->readAt(0, sample, sizeof(sample));
   if (startBytes > 0) hashBytes(sample, static_cast<size_t>(startBytes));
   if (size64 > sizeof(sample)) {
-    const unsigned long endBytes = source_->readAt(static_cast<unsigned long>(size64 - sizeof(sample)), sample,
-                                                   sizeof(sample));
+    const unsigned long endBytes =
+        source_->readAt(static_cast<unsigned long>(size64 - sizeof(sample)), sample, sizeof(sample));
     if (endBytes > 0) hashBytes(sample, static_cast<size_t>(endBytes));
   }
   contentFingerprint_ = hash;
@@ -192,7 +190,8 @@ bool S3NativeFontFamily::load(std::unique_ptr<S3NativeFontSource> source, const 
     auto& face = faces_[i];
     face.setGsubByteBudget(kGsubByteBudget);
     face.setGposByteBudget(kGposByteBudget);
-    if (!face.initStream(&S3NativeFontFamily::readAt, this, fileSize_, pixelSize_, weightForFace(i), italicForFace(i))) {
+    if (!face.initStream(&S3NativeFontFamily::readAt, this, fileSize_, pixelSize_, weightForFace(i),
+                         italicForFace(i))) {
       LOG_ERR("NATFONT", "FreeType face initialization failed style=%u error=%d",
               static_cast<unsigned>(styleForFace(i)), face.lastInitError());
       return false;
@@ -203,13 +202,13 @@ bool S3NativeFontFamily::load(std::unique_ptr<S3NativeFontSource> source, const 
     }
   }
 
-  glyphCacheArena_ = glyphCacheRequested_
-      ? static_cast<uint8_t*>(freeink_memory::allocateGlyphBitmapCache(S3NativeGlyphCache::kArenaBytes))
-      : nullptr;
+  glyphCacheArena_ =
+      glyphCacheRequested_
+          ? static_cast<uint8_t*>(freeink_memory::allocateGlyphBitmapCache(S3NativeGlyphCache::kArenaBytes))
+          : nullptr;
   glyphCache_.reset(glyphCacheArena_, glyphCacheArena_ ? S3NativeGlyphCache::kArenaBytes : 0);
   if (glyphCache_.enabled()) {
-    LOG_INF("NATFONT", "glyph_cache enabled bytes=%u slots=%u",
-            static_cast<unsigned>(S3NativeGlyphCache::kArenaBytes),
+    LOG_INF("NATFONT", "glyph_cache enabled bytes=%u slots=%u", static_cast<unsigned>(S3NativeGlyphCache::kArenaBytes),
             static_cast<unsigned>(glyphCache_.capacity()));
   } else if (glyphCacheRequested_) {
     LOG_INF("NATFONT", "glyph_cache disabled reason=psram_reserve_unavailable");
@@ -225,8 +224,8 @@ bool S3NativeFontFamily::load(std::unique_ptr<S3NativeFontSource> source, const 
   }
 
   ready_ = true;
-  LOG_INF("NATFONT", "Loaded family=%s point=%u pixel=%u bytes=%lu styles=4 gsub_budget=%u gpos_budget=%u",
-          familyName, static_cast<unsigned>(pointSize_), static_cast<unsigned>(pixelSize_), fileSize_,
+  LOG_INF("NATFONT", "Loaded family=%s point=%u pixel=%u bytes=%lu styles=4 gsub_budget=%u gpos_budget=%u", familyName,
+          static_cast<unsigned>(pointSize_), static_cast<unsigned>(pixelSize_), fileSize_,
           static_cast<unsigned>(kGsubByteBudget), static_cast<unsigned>(kGposByteBudget));
   return true;
 }
@@ -244,13 +243,13 @@ bool S3NativeFontFamily::initializeGlyphResources(const uint8_t pointSize, const
     LOG_ERR("NATFONT", "No bounded glyph workspace; retaining built-in/cpfont fallback");
     return false;
   }
-  glyphCacheArena_ = glyphCacheRequested_
-      ? static_cast<uint8_t*>(freeink_memory::allocateGlyphBitmapCache(S3NativeGlyphCache::kArenaBytes))
-      : nullptr;
+  glyphCacheArena_ =
+      glyphCacheRequested_
+          ? static_cast<uint8_t*>(freeink_memory::allocateGlyphBitmapCache(S3NativeGlyphCache::kArenaBytes))
+          : nullptr;
   glyphCache_.reset(glyphCacheArena_, glyphCacheArena_ ? S3NativeGlyphCache::kArenaBytes : 0);
   if (glyphCache_.enabled()) {
-    LOG_INF("NATFONT", "glyph_cache enabled bytes=%u slots=%u",
-            static_cast<unsigned>(S3NativeGlyphCache::kArenaBytes),
+    LOG_INF("NATFONT", "glyph_cache enabled bytes=%u slots=%u", static_cast<unsigned>(S3NativeGlyphCache::kArenaBytes),
             static_cast<unsigned>(glyphCache_.capacity()));
   } else if (glyphCacheRequested_) {
     LOG_INF("NATFONT", "glyph_cache disabled reason=psram_reserve_unavailable");
@@ -273,8 +272,8 @@ bool S3NativeFontFamily::initializeStaticStyleSet(const std::array<std::string, 
   char expectedFamilyName[64]{};
   for (size_t style = 0; style < staticStylePaths_.size(); ++style) {
     if (staticStylePaths_[style].empty()) return false;
-    auto source = std::unique_ptr<HalStorageFontSource>(
-        new (std::nothrow) HalStorageFontSource(staticStylePaths_[style].c_str()));
+    auto source = std::unique_ptr<HalStorageFontSource>(new (std::nothrow)
+                                                            HalStorageFontSource(staticStylePaths_[style].c_str()));
     if (!source || !source->valid()) return false;
     const uint64_t size = source->size();
     if (size < 12 || size > kMaximumFontFileBytes || size > std::numeric_limits<unsigned long>::max()) return false;
@@ -283,14 +282,15 @@ bool S3NativeFontFamily::initializeStaticStyleSet(const std::array<std::string, 
     const auto inspect = freeink::font::FtFont::inspectStream(
         [](void* context, unsigned long offset, unsigned char* buffer, unsigned long count) {
           return static_cast<HalStorageFontSource*>(context)->readAt(offset, buffer, count);
-        }, source.get(), static_cast<unsigned long>(size), info, actualFamilyName, sizeof(actualFamilyName));
+        },
+        source.get(), static_cast<unsigned long>(size), info, actualFamilyName, sizeof(actualFamilyName));
     if (inspect != freeink::font::FtFont::InspectResult::Ok) return false;
     if (info.familyLength >= sizeof(expectedFamilyName)) return false;
     if (style == 0) {
       std::copy_n(actualFamilyName, sizeof(expectedFamilyName), expectedFamilyName);
     } else if (std::strcmp(actualFamilyName, expectedFamilyName) != 0) {
-      LOG_ERR("NATFONT", "Native style family name mismatch style=%u path=%s",
-              static_cast<unsigned>(style), staticStylePaths_[style].c_str());
+      LOG_ERR("NATFONT", "Native style family name mismatch style=%u path=%s", static_cast<unsigned>(style),
+              staticStylePaths_[style].c_str());
       return false;
     }
     const bool shouldBold = style == 1 || style == 3;
@@ -310,8 +310,8 @@ bool S3NativeFontFamily::initializeStaticStyleSet(const std::array<std::string, 
     if (startRead != sizeof(sample)) return false;
     hashBytes(sample, startRead);
     if (size > sizeof(sample)) {
-      const unsigned long endRead = source->readAt(static_cast<unsigned long>(size - sizeof(sample)), sample,
-                                                   sizeof(sample));
+      const unsigned long endRead =
+          source->readAt(static_cast<unsigned long>(size - sizeof(sample)), sample, sizeof(sample));
       if (endRead != sizeof(sample)) return false;
       hashBytes(sample, endRead);
     }
@@ -325,7 +325,7 @@ bool S3NativeFontFamily::initializeStaticStyleSet(const std::array<std::string, 
 }
 
 bool S3NativeFontFamily::loadStyleSet(const std::array<std::string, 4>& paths, const uint8_t pointSize,
-                                     const bool enableGlyphCache) {
+                                      const bool enableGlyphCache) {
   ready_ = false;
   if (!initializeGlyphResources(pointSize, enableGlyphCache) || !initializeStaticStyleSet(paths) ||
       !activateStaticStyle(0)) {
@@ -339,8 +339,8 @@ bool S3NativeFontFamily::loadStyleSet(const std::array<std::string, 4>& paths, c
   }
   ready_ = true;
   LOG_INF("NATFONT", "Loaded static style family point=%u resident_faces=1 styles=4 cache_bytes=%u",
-          static_cast<unsigned>(pointSize_), static_cast<unsigned>(glyphCache_.enabled()
-              ? S3NativeGlyphCache::kArenaBytes : 0));
+          static_cast<unsigned>(pointSize_),
+          static_cast<unsigned>(glyphCache_.enabled() ? S3NativeGlyphCache::kArenaBytes : 0));
   return true;
 }
 
@@ -350,8 +350,8 @@ bool S3NativeFontFamily::activateStaticStyle(const uint8_t style) {
   activeStaticFace_.deinit();
   source_.reset();
   activeStaticStyle_ = 0xFF;
-  auto source = std::unique_ptr<HalStorageFontSource>(
-      new (std::nothrow) HalStorageFontSource(staticStylePaths_[style].c_str()));
+  auto source =
+      std::unique_ptr<HalStorageFontSource>(new (std::nothrow) HalStorageFontSource(staticStylePaths_[style].c_str()));
   if (!source || !source->valid()) return false;
   const uint64_t size = source->size();
   if (size < 12 || size > kMaximumFontFileBytes || size > std::numeric_limits<unsigned long>::max()) return false;
@@ -371,8 +371,7 @@ bool S3NativeFontFamily::StaticStyleProxy::hasGlyph(const uint32_t codepoint) co
   return owner_ && owner_->activateStaticStyle(style_) && owner_->activeStaticFace_.hasGlyph(codepoint);
 }
 
-int16_t S3NativeFontFamily::StaticStyleProxy::advance(const uint32_t codepoint, const uint16_t sizePx,
-                                                      const uint8_t) {
+int16_t S3NativeFontFamily::StaticStyleProxy::advance(const uint32_t codepoint, const uint16_t sizePx, const uint8_t) {
   return owner_ && owner_->activateStaticStyle(style_)
              ? owner_->activeStaticFace_.advance(codepoint, sizePx, freeink::font::StyleNone)
              : 0;
@@ -386,15 +385,14 @@ int16_t S3NativeFontFamily::StaticStyleProxy::ascent(const uint16_t sizePx) {
   return owner_ && owner_->activateStaticStyle(style_) ? owner_->activeStaticFace_.ascent(sizePx) : sizePx;
 }
 
-int16_t S3NativeFontFamily::StaticStyleProxy::kerning(const uint32_t left, const uint32_t right,
-                                                      const uint16_t sizePx, const uint8_t) {
+int16_t S3NativeFontFamily::StaticStyleProxy::kerning(const uint32_t left, const uint32_t right, const uint16_t sizePx,
+                                                      const uint8_t) {
   return owner_ && owner_->activateStaticStyle(style_)
              ? owner_->activeStaticFace_.kerning(left, right, sizePx, freeink::font::StyleNone)
              : 0;
 }
 
-uint32_t S3NativeFontFamily::StaticStyleProxy::ligature(const uint32_t left, const uint32_t right,
-                                                        const uint8_t) {
+uint32_t S3NativeFontFamily::StaticStyleProxy::ligature(const uint32_t left, const uint32_t right, const uint8_t) {
   return owner_ && owner_->activateStaticStyle(style_)
              ? owner_->activeStaticFace_.ligature(left, right, freeink::font::StyleNone)
              : 0;
@@ -402,9 +400,8 @@ uint32_t S3NativeFontFamily::StaticStyleProxy::ligature(const uint32_t left, con
 
 const freeink::font::GlyphBitmap* S3NativeFontFamily::StaticStyleProxy::rasterize(const uint32_t codepoint,
                                                                                   const uint16_t sizePx) {
-  return owner_ && owner_->activateStaticStyle(style_)
-             ? owner_->activeStaticFace_.rasterize(codepoint, sizePx)
-             : nullptr;
+  return owner_ && owner_->activateStaticStyle(style_) ? owner_->activeStaticFace_.rasterize(codepoint, sizePx)
+                                                       : nullptr;
 }
 
 EpdFontFamily S3NativeFontFamily::epdFamily() const {

@@ -1,11 +1,11 @@
 #include "FreeInkFontMemory.h"
 
-#include "S3MemoryPolicy.h"
-
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <limits>
+
+#include "S3MemoryPolicy.h"
 
 #if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
 #include <FtFont.h>
@@ -23,8 +23,7 @@ struct alignas(std::max_align_t) Header {
 };
 
 uint32_t capsFor(const Pool pool) {
-  return pool == Pool::Psram ? (MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)
-                             : (MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+  return pool == Pool::Psram ? (MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT) : (MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
 }
 
 bool g_reserveAwareAllocatorInstalled = false;
@@ -35,8 +34,7 @@ bool poolHasRoom(const Pool pool, const size_t totalBytes) {
   if (pool == Pool::Psram) {
     return s3_memory::canAllocatePsramTransient(totalBytes, freeBytes, largest);
   }
-  return s3_memory::canAllocateInternalTransient(totalBytes, freeBytes, largest,
-                                                 s3_memory::kFontInternalHeapReserve);
+  return s3_memory::canAllocateInternalTransient(totalBytes, freeBytes, largest, s3_memory::kFontInternalHeapReserve);
 }
 
 void* allocateFrom(const Pool pool, const size_t payloadBytes) {
@@ -54,12 +52,11 @@ void* allocateFrom(const Pool pool, const size_t payloadBytes) {
 void* allocate(void*, const size_t payloadBytes) {
   if (payloadBytes == 0 || payloadBytes > std::numeric_limits<size_t>::max() - sizeof(Header)) return nullptr;
   const size_t totalBytes = sizeof(Header) + payloadBytes;
-  const auto pool = s3_memory::chooseFontEnginePool(
-      totalBytes,
-      heap_caps_get_free_size(MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT),
-      heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT),
-      heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
-      heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
+  const auto pool =
+      s3_memory::chooseFontEnginePool(totalBytes, heap_caps_get_free_size(MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT),
+                                      heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT),
+                                      heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
+                                      heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
   if (pool == s3_memory::FontEnginePool::Psram) {
     if (void* p = allocateFrom(Pool::Psram, payloadBytes)) return p;
     return allocateFrom(Pool::Internal, payloadBytes);
@@ -130,12 +127,11 @@ bool reserveAwareAllocatorInstalled() {
 void* allocateGlyphWorkspace(const size_t bytes) {
 #if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
   if (bytes == 0) return nullptr;
-  const auto pool = s3_memory::chooseFontEnginePool(
-      bytes,
-      heap_caps_get_free_size(MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT),
-      heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT),
-      heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
-      heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
+  const auto pool =
+      s3_memory::chooseFontEnginePool(bytes, heap_caps_get_free_size(MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT),
+                                      heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT),
+                                      heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
+                                      heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
   if (pool == s3_memory::FontEnginePool::Psram) {
     if (void* workspace = heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)) return workspace;
     // Heap state can change between the policy snapshot and malloc. Preserve a
@@ -166,10 +162,10 @@ void releaseGlyphWorkspace(void* workspace) {
 
 void* allocateGlyphBitmapCache(const size_t bytes) {
 #if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
-  if (!s3_memory::canPlaceFontBitmapCacheInPsram(
-          bytes, heap_caps_get_free_size(MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT),
-          heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT),
-          heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT), s3_memory::kFontInternalHeapReserve)) {
+  if (!s3_memory::canPlaceFontBitmapCacheInPsram(bytes, heap_caps_get_free_size(MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT),
+                                                 heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT),
+                                                 heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
+                                                 s3_memory::kFontInternalHeapReserve)) {
     return nullptr;
   }
   return heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);

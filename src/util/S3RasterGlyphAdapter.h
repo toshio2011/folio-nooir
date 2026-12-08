@@ -17,8 +17,8 @@ constexpr uint8_t coverageToEpd2Bit(const uint8_t coverage) {
   return static_cast<uint8_t>((static_cast<uint16_t>(coverage) * 3u + 127u) / 255u);
 }
 
-inline bool packCoverageToEpd2Bit(const uint8_t* coverage, const uint16_t width, const uint16_t height,
-                                  uint8_t* output, const size_t outputCapacity, size_t* bytesWritten = nullptr) {
+inline bool packCoverageToEpd2Bit(const uint8_t* coverage, const uint16_t width, const uint16_t height, uint8_t* output,
+                                  const size_t outputCapacity, size_t* bytesWritten = nullptr) {
   if (bytesWritten) *bytesWritten = 0;
   if (width > 255u || height > 255u) return false;
   if (width == 0u || height == 0u) return true;

@@ -107,7 +107,8 @@ bool SdCardFontManager::loadFile(const SdCardFontFileInfo& file, const char* fam
   return true;
 }
 
-bool SdCardFontManager::loadFamily(const SdCardFontFamilyInfo& family, GfxRenderer& renderer, const uint8_t fontSizeEnum) {
+bool SdCardFontManager::loadFamily(const SdCardFontFamilyInfo& family, GfxRenderer& renderer,
+                                   const uint8_t fontSizeEnum) {
   return loadFamily(family, renderer, fontSizeEnum, fontSizeEnum);
 }
 
@@ -170,8 +171,8 @@ bool SdCardFontManager::registerNativeFamily(std::unique_ptr<S3NativeFontFamily>
                                              const char* sourceDescription, GfxRenderer& renderer,
                                              const uint8_t pointSize) {
   if (!native || !native->ready() || !familyName || !familyName[0] || pointSize == 0) return false;
-  const uint32_t hash = static_cast<uint32_t>(computeFontId(native->contentFingerprint(), familyName, pointSize)) &
-                        0x7fffffffu;
+  const uint32_t hash =
+      static_cast<uint32_t>(computeFontId(native->contentFingerprint(), familyName, pointSize)) & 0x7fffffffu;
   const int fontId = static_cast<int>(hash == 0 ? 1 : hash);
   if (renderer.getFontMap().count(fontId) != 0) {
     LOG_ERR("SDMGR", "Native font ID %d collides with existing font, skipping %s", fontId, familyName);
@@ -211,7 +212,8 @@ bool SdCardFontManager::beginFamilyUiSizes(const SdCardFontFamilyInfo& family, G
 #if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
       && family.nativeFontPath.empty()
 #endif
-  ) return false;
+  )
+    return false;
   loadedFamilyName_ = family.name;
   loadedPointSize_ = 0;
   return true;

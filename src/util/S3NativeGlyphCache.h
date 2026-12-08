@@ -1,11 +1,11 @@
 #pragma once
 
-#include "../../lib/EpdFont/EpdFontData.h"
-
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+
+#include "../../lib/EpdFont/EpdFontData.h"
 
 // Small fixed-slot LRU for already-packed 2-bit native glyphs. The owner
 // supplies one bounded PSRAM arena; metadata stays with the font-family owner
@@ -56,8 +56,8 @@ class S3NativeGlyphCache {
     return false;
   }
 
-  bool insert(const uint32_t codepoint, const uint8_t style, const EpdGlyph& glyph,
-              const uint8_t* packedBitmap, const size_t packedBytes) {
+  bool insert(const uint32_t codepoint, const uint8_t style, const EpdGlyph& glyph, const uint8_t* packedBitmap,
+              const size_t packedBytes) {
     if (!enabled() || packedBytes > kBytesPerEntry || (packedBytes != 0 && packedBitmap == nullptr)) return false;
 
     size_t target = slotCount_;

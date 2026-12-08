@@ -1,7 +1,7 @@
 #pragma once
 
-#include <cstdint>
 #include <atomic>
+#include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <memory>
@@ -24,7 +24,8 @@ inline void resetStats() {
 inline void opened() {
   const size_t count = activeFiles().fetch_add(1) + 1;
   size_t peak = peakFiles().load();
-  while (count > peak && !peakFiles().compare_exchange_weak(peak, count)) {}
+  while (count > peak && !peakFiles().compare_exchange_weak(peak, count)) {
+  }
 }
 inline void closed() { activeFiles().fetch_sub(1); }
 }  // namespace s3_test_storage

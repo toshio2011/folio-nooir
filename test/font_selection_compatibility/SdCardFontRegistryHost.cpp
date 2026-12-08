@@ -1,5 +1,6 @@
-#include "SdCardFontRegistry.h"
 #include <HalStorage.h>
+
+#include "SdCardFontRegistry.h"
 
 HalStorage Storage;
 

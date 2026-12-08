@@ -1,3 +1,4 @@
+#include <HalStorage.h>
 #include <gtest/gtest.h>
 
 #include <algorithm>
@@ -9,7 +10,6 @@
 #include "GlyphFallbackResolver.h"
 #include "InterfaceFontSelection.h"
 #include "SdCardFontRegistry.h"
-#include <HalStorage.h>
 
 namespace {
 

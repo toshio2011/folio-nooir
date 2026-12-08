@@ -16,17 +16,17 @@ constexpr bool canAllocatePsramWorkspace(const size_t workspaceBytes, const size
                                          const size_t freeReserve = kTransientPsramFreeReserve,
                                          const size_t largestBlockReserve = kTransientPsramLargestBlockReserve) {
   if (workspaceBytes == 0 || largestAllocationBytes == 0 || freeBytes < workspaceBytes ||
-      largestFreeBlock < largestAllocationBytes) return false;
-  return freeBytes - workspaceBytes >= freeReserve &&
-         largestFreeBlock - largestAllocationBytes >= largestBlockReserve;
+      largestFreeBlock < largestAllocationBytes)
+    return false;
+  return freeBytes - workspaceBytes >= freeReserve && largestFreeBlock - largestAllocationBytes >= largestBlockReserve;
 }
 
 constexpr bool canAllocatePsramTransient(const size_t requestedBytes, const size_t freeBytes,
                                          const size_t largestFreeBlock,
                                          const size_t freeReserve = kTransientPsramFreeReserve,
                                          const size_t largestBlockReserve = kTransientPsramLargestBlockReserve) {
-  return canAllocatePsramWorkspace(requestedBytes, requestedBytes, freeBytes, largestFreeBlock,
-                                   freeReserve, largestBlockReserve);
+  return canAllocatePsramWorkspace(requestedBytes, requestedBytes, freeBytes, largestFreeBlock, freeReserve,
+                                   largestBlockReserve);
 }
 
 // Font bitmap caches are CPU-read-only during glyph drawing. Keep their
@@ -34,7 +34,7 @@ constexpr bool canAllocatePsramTransient(const size_t requestedBytes, const size
 // large disposable bitmap arena to byte-addressable PSRAM when both external
 // reserves survive the allocation.
 constexpr bool shouldPlaceFontBitmapCacheInPsram(const size_t requestedBytes, const size_t freeBytes,
-                                                const size_t largestFreeBlock) {
+                                                 const size_t largestFreeBlock) {
   return requestedBytes >= kFontBitmapPsramThreshold &&
          canAllocatePsramTransient(requestedBytes, freeBytes, largestFreeBlock);
 }
@@ -51,23 +51,20 @@ constexpr bool canAllocateInternalTransient(const size_t requestedBytes, const s
                                             const size_t largestFreeBlock, const size_t freeReserve,
                                             const size_t largestBlockReserve = 0) {
   if (requestedBytes == 0 || freeBytes < requestedBytes || largestFreeBlock < requestedBytes) return false;
-  return freeBytes - requestedBytes >= freeReserve &&
-         largestFreeBlock - requestedBytes >= largestBlockReserve;
+  return freeBytes - requestedBytes >= freeReserve && largestFreeBlock - requestedBytes >= largestBlockReserve;
 }
 
 constexpr size_t kFontInternalHeapReserve = 24u * 1024u;
 constexpr bool canFallbackFontWorkspaceToInternal(const size_t requestedBytes, const size_t freeBytes,
-                                                   const size_t largestFreeBlock,
-                                                   const size_t internalReserve = kFontInternalHeapReserve) {
+                                                  const size_t largestFreeBlock,
+                                                  const size_t internalReserve = kFontInternalHeapReserve) {
   return canAllocateInternalTransient(requestedBytes, freeBytes, largestFreeBlock, internalReserve);
 }
 enum class FontEnginePool : unsigned char { None, Psram, Internal };
-constexpr FontEnginePool chooseFontEnginePool(const size_t requestedBytes,
-                                               const size_t psramFreeBytes,
-                                               const size_t psramLargestBlock,
-                                               const size_t internalFreeBytes,
-                                               const size_t internalLargestBlock,
-                                               const size_t internalReserve = kFontInternalHeapReserve) {
+constexpr FontEnginePool chooseFontEnginePool(const size_t requestedBytes, const size_t psramFreeBytes,
+                                              const size_t psramLargestBlock, const size_t internalFreeBytes,
+                                              const size_t internalLargestBlock,
+                                              const size_t internalReserve = kFontInternalHeapReserve) {
   if (canAllocatePsramTransient(requestedBytes, psramFreeBytes, psramLargestBlock)) {
     return FontEnginePool::Psram;
   }

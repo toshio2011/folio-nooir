@@ -1,7 +1,7 @@
 #include <EpdFontFamily.h>
 #include <FtFont.h>
-#include <gtest/gtest.h>
 #include <HalStorage.h>
+#include <gtest/gtest.h>
 
 #include <algorithm>
 #include <array>
@@ -225,7 +225,7 @@ TEST(EpdFontRuntimeHooks, NullMetricsUseReplacementAndInactiveLigaturesPreserveI
   const char* untouched = "x";
   EXPECT_EQ(font.applyLigatures('x', untouched), static_cast<uint32_t>('x'));
   EXPECT_EQ(untouched, "x");
-  EXPECT_EQ(hooks.ligatureCalls, 1u);  // callback is queried once and a nonmatch preserves the input
+  EXPECT_EQ(hooks.ligatureCalls, 1u);            // callback is queried once and a nonmatch preserves the input
   EXPECT_EQ(font.getLigature(0xFEFB, 'x'), 0u);  // shaped Arabic presentation forms bypass callbacks
   EXPECT_EQ(hooks.ligatureCalls, 1u);
   EXPECT_EQ(font.getKerning(0x3000, 'x'), 0);  // CJK break spacing bypasses callbacks
@@ -239,8 +239,8 @@ TEST_F(S3NativeFontSourceTest, StaticNotoFacesRenderAllStylesAndSizesWithOneStre
       std::string(S3_NATIVE_FONT_NOTO_SERIF_DIR) + "/NotoSerif-Italic.ttf",
       std::string(S3_NATIVE_FONT_NOTO_SERIF_DIR) + "/NotoSerif-BoldItalic.ttf",
   };
-  const std::array<EpdFontFamily::Style, 4> styles{
-      EpdFontFamily::REGULAR, EpdFontFamily::BOLD, EpdFontFamily::ITALIC, EpdFontFamily::BOLD_ITALIC};
+  const std::array<EpdFontFamily::Style, 4> styles{EpdFontFamily::REGULAR, EpdFontFamily::BOLD, EpdFontFamily::ITALIC,
+                                                   EpdFontFamily::BOLD_ITALIC};
   for (uint8_t pointSize = 8; pointSize <= 22; ++pointSize) {
     s3_test_storage::resetStats();
     {
@@ -257,8 +257,7 @@ TEST_F(S3NativeFontSourceTest, StaticNotoFacesRenderAllStylesAndSizesWithOneStre
         EXPECT_EQ(1u, s3_test_storage::activeFiles());
       }
       EXPECT_EQ(1u, s3_test_storage::peakFiles());
-      EXPECT_EQ(S3NativeFontFamily::kGlyphWorkspaceBytes,
-                s3_native_font_test::allocationSnapshot().workspaceLive);
+      EXPECT_EQ(S3NativeFontFamily::kGlyphWorkspaceBytes, s3_native_font_test::allocationSnapshot().workspaceLive);
       EXPECT_EQ(0u, s3_native_font_test::allocationSnapshot().cacheLive);
     }
     EXPECT_EQ(0u, s3_test_storage::activeFiles());
