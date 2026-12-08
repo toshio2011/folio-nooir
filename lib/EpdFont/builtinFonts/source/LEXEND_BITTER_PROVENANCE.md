@@ -19,3 +19,9 @@ CrossInk's public [`crossink-assets`](https://github.com/uxjulia/crossink-assets
 | `Bitter[wght].ttf` | 328,636 | `ef2b9a711fb02f1e5823b34da1b7450e0fc76793b7d733a8b41006e24916d4a7` |
 
 All files were downloaded over HTTPS with certificate verification enabled. The selected scalable data totals **504,564 bytes** before generated wrapper overhead. Confirm bytes with `sha256sum` before use. Asset inclusion is not production registration: family IDs, legacy settings migration, reader defaults, fallback routing and bitmap-resource removal remain gated on the shared C3 contract and exact-source Pro/Classic validation.
+
+## Exact-source candidate validation — 2026-12-08
+
+The existing S3 FreeInk/FreeType source factory and generated flash arrays were compiled at `0681e407caca62675dedd27318ab40a128fbe945`. Host coverage exercised both families at 8–22 pt and four styles; Actions `47982306291` passed Pro/Classic firmware builds, CTest 840/840 and Classic SDL2. Private archive checkpoint `c21bb35cbbb7f3517bb19619d82334ce6d39ffbe` preserves BIN/ELF/MAP, memory reports, logs and simulator evidence; fresh retrieval passed LFS pointers, hashes and ZIP checks.
+
+This is still a source candidate, not chooser/default integration. Noto Serif has not been removed and the current flash figures (Pro 5,687,698 B; Classic 5,684,575 B) do not demonstrate savings. C3 family IDs and legacy family/font-size migration are requested on PR #30. Preserve the Arabic/Quran fallback.

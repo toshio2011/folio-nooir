@@ -1,5 +1,12 @@
 # S3 continuation — 2026-12-04
 
+## Latest handoff — scalable Lexend Deca/Bitter source candidate (2026-12-08)
+
+S3 source `0681e407caca62675dedd27318ab40a128fbe945` passed Actions `47982306291`: Pro/Classic builds, CTest 840/840 and Classic SDL2. Focused S3 native-font host coverage passed 6/6 for Lexend Deca/Bitter, 8–22 pt, Regular/Bold/Italic/Bold Italic. Private LFS checkpoint `c21bb35cbbb7f3517bb19619d82334ce6d39ffbe` freshly retrieved and verified exact BIN/ELF/MAP, logs, memory reports and simulator evidence. Current linked flash: Pro 5,687,698 B (86.8%); Classic 5,684,575 B (86.7%). These builds still include Noto Serif and show no realized font-data savings; dynamic heap/latency and post-removal flash remain unmeasured.
+
+C3 contract request is on [PR #30](https://github.com/toshio2011/folio-nooir/pull/30#issuecomment-7505720241): stable family IDs/default and migration for persisted family 0/1, plus shared 8–22 pt `ReaderPersonalizationStore` representation/migration. Next after contract: wire the shared chooser, preserve Arabic/Quran fallback, remove only redundant Noto Serif bitmap resources, then measure matched Pro/Classic builds and runtime typography. No physical flashing, OTA, partition change or release.
+
+
 ## Latest handoff — shared settings PR #6 adopted and validated (2026-12-05)
 
 S3 source `aecd8fb66503550cc8026b38dc94e9a9db9ad371` passed Actions `47513244324`: Pro and Classic app-only builds, CTest 834/834, and Classic SDL2 button/five-format/settings/reflow/restart/static OTF-CFF/native UI font coverage. Pro firmware-QEMU using the exact current BIN/ELF passed settings migration temp validation/atomic promotion, backup-only recovery and cold restart. Matching firmware pairs/maps and sanitized evidence are privately archived at `folio-nooir/s3/checkpoints/2026-12-05-reader-settings-pr6-aecd8fb/bundle.zip`; fresh LFS recovery and all 141 inner checksums passed. Full hashes, static memory and limits: [`docs/validation/S3_SETTINGS_PR6_ADOPTION_2026-12-05.md`](docs/validation/S3_SETTINGS_PR6_ADOPTION_2026-12-05.md).
