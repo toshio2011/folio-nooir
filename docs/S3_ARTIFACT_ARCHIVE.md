@@ -1,5 +1,13 @@
 # Folio Nooir centralized artifact archive
 
+## S3 shared per-book native font activation — 2026-12-08
+
+- Firmware source `d3470ade0b6ecb9ab5d555ef97c92503458a7539`; Actions `48010780154` passed Pro/Classic firmware builds, CTest **847/847**, and Classic SDL2. Pro firmware-QEMU confirmed per-book Bitter 22 pt overrides global Lexend Deca 14 pt and restores after cold restart.
+- Private LFS path `folio-nooir/s3/checkpoints/2026-12-08-per-book-native-font-d3470ade/bundle.zip`: 101,808,577 bytes; SHA-256/OID `a17c53440211f2fd000da00562b013511ccf2c11d85ca5ab606df6833e6e0fb1`. It contains matching BIN/ELF/MAP and boot/partition artifacts, memory/build/dependency logs, CTest and Classic SDL2 evidence, Pro QEMU logs/screens/heap snapshots and runner, with 209 embedded SHA-256 entries.
+- The mandatory staged-pointer verifier passed before payload commit [`1cdce89`](https://github.com/toshio2011/nooir-artifact-archive/commit/1cdce894dabf4d18ec3a3b594da2d5ddd4f031b6). A fresh depth-one clone pulled the LFS object and passed sidecar SHA-256, ZIP integrity and all 209 embedded hashes. Recovery record commit: [`6154007`](https://github.com/toshio2011/nooir-artifact-archive/commit/6154007).
+- Actions artifacts: Pro `16145806352` and Classic `16144959063` expire 2027-03-08; CTest `16145561983` and Classic SDL2 `16145543202` expire 2027-01-07. The private LFS bundle is the durable copy.
+- QEMU memory and timings are emulator-only; no physical testing or firmware write occurred. Noto Serif and Arabic/Quran fallback remain. CSS face activation remains gated on PRs #28/#30. See [`S3_SHARED_BUILTIN_FONTS_2026-12-08.md`](validation/S3_SHARED_BUILTIN_FONTS_2026-12-08.md).
+
 ## S3 PR #32 shared built-in fonts — 2026-12-08
 
 - Firmware source `49b9a3634f0fbb509b63021c29a1a4380505572b`; shared settings contract `dc7447b0e2771eadcf644aae731f75b06ec6d110`; Actions `48004361162` passed Pro/Classic firmware, CTest **847/847**, and Classic SDL2.

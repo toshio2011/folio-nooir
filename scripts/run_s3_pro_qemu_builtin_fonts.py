@@ -132,13 +132,15 @@ def main() -> int:
             log=case_dir / "card-book.log")
         if args.per_book_profile:
             book_path = "/" + book.name
-            profile_file = case_dir / "per-book-profile.json"
+            profile_path = book_settings_path(book_path)
+            # `eink-qemu sd put` copies by basename into a destination folder;
+            # name the fixture exactly as ReaderPersonalizationStore expects.
+            profile_file = case_dir / Path(profile_path).name
             profile_file.write_text(json.dumps({
                 "schema": 1,
                 "bookPath": book_path,
                 "reader": {"readerFontFamilyId": family, "fontSizePt": point_size},
             }, separators=(",", ":")) + "\n", encoding="utf-8")
-            profile_path = book_settings_path(book_path)
             run([str(qemu), "sd", "mkdir", str(card), "/.crosspoint/reader-books"], cwd=ROOT, env=env,
                 log=case_dir / "card-reader-profiles-dir.log")
             run([str(qemu), "sd", "put", str(card), str(profile_file), "--to", "/.crosspoint/reader-books"],

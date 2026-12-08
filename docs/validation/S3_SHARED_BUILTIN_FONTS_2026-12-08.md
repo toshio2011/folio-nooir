@@ -42,3 +42,15 @@ Compared with the previously accepted stable-adapter build reports (Pro 5,688,01
 - Before replacing any Noto Serif data, measure the resulting matched Pro/Classic link maps and verify Arabic/Quran and multilingual fallback packs are accepted.
 
 Artifact archive and recovery reference: see the 2026-12-08 shared-font-contract entry in [`S3_ARTIFACT_ARCHIVE.md`](../S3_ARTIFACT_ARCHIVE.md).
+
+## Follow-up: per-book renderer activation — 2026-12-08
+
+The shared per-book profile loaded after the base `ReaderActivity` had already selected the global native face. S3 now calls the existing `SdCardFontSystem::ensureLoaded()` under the render lock immediately after `ReaderPersonalizationStore::enterBook()` applies the per-book snapshot (`d3470ade0b6ecb9ab5d555ef97c92503458a7539`). This reuses the shared profile and existing renderer; it adds no settings field or persistence implementation.
+
+Exact-source Actions [48010780154](https://github.com/toshio2011/folio-nooir/actions/runs/48010780154) passed Pro and Classic builds, CTest **847/847**, and Classic SDL2. Pro QEMU 0.9.2 ran the matching BIN/ELF with global Lexend Deca 14 pt and a shared per-book profile selecting Bitter 22 pt. Firmware activated Bitter 22 pt before layout/render, completed page turn and Reader exit, then selected Bitter 22 pt again after a cold guest restart. Global defaults remained Lexend 14 pt. This independently validates per-book native-family/size activation through the shared store; it does not validate publisher CSS face activation.
+
+For this Bitter 22 pt Reader session, QEMU reported 5,439 ms first render and 2,965/1,519 ms subsequent render totals. Internal free heap ranged 167,548–195,848 B, largest internal block 126,648–146,772 B, PSRAM free 7,232,572–7,669,516 B, and largest PSRAM block 7,224,652–7,518,348 B. Reader exit restored 195,848 B internal free heap. These counters and timings are emulator measurements, not device measurements.
+
+The same exact-source build reports Pro app flash **6,197,158/6,553,600 B** (94.6%; 356,442 B free), static RAM 101,556 B; Classic **6,194,123/6,553,600 B** (94.5%; 359,477 B free), static RAM 101,396 B. Relative to source `49b9a363`, the S3 entry hook adds 16 B Pro and 20 B Classic. Noto Serif remains linked and Arabic/Quran fallback remains unchanged. No partitions were changed.
+
+The first attempt used a test fixture named `per-book-profile.json`; the emulator's `sd put` copies by basename, so the shared hashed profile path was not populated. After correcting the fixture filename to the shared store's hashed basename, the exact firmware passed. This was a test-harness correction, not a production persistence change. The saved QEMU runner and raw screenshots/logs are in the `d3470ade` private archive checkpoint. Publisher CSS remains gated on PRs #28/#30; physical validation remains deferred.

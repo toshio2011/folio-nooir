@@ -1,5 +1,9 @@
 # S3 continuation — 2026-12-04
 
+## Latest handoff — shared per-book native font activation (2026-12-08)
+
+Source `d3470ade0b6ecb9ab5d555ef97c92503458a7539` passed exact Actions `48010780154`: Pro and Classic firmware builds, host CTest 847/847, and Classic SDL2. Pro firmware-QEMU confirmed per-book Bitter 22 pt overrides global Lexend Deca 14 pt and is restored after cold restart. The S3 adapter now reloads its existing native face after the shared `ReaderPersonalizationStore` applies the per-book snapshot; there is no competing settings model. Latest app use is Pro 6,197,158 B (94.6%) and Classic 6,194,123 B (94.5%); Noto Serif and Arabic/Quran fallback remain. PRs #28/#30 still gate CSS face activation. QEMU heap/performance is emulator-only; physical acceptance is pending. The exact artifact bundle was uploaded and recovered from a fresh clone at private archive commits `1cdce89`/`6154007`; bundle SHA-256 is `a17c53440211f2fd000da00562b013511ccf2c11d85ca5ab606df6833e6e0fb1`. Details: [`S3_SHARED_BUILTIN_FONTS_2026-12-08.md`](docs/validation/S3_SHARED_BUILTIN_FONTS_2026-12-08.md), [`S3_ARTIFACT_ARCHIVE.md`](docs/S3_ARTIFACT_ARCHIVE.md).
+
 ## Latest handoff — PR #32 shared settings and active native fonts (2026-12-08)
 
 S3 source `49b9a3634f0fbb509b63021c29a1a4380505572b` adopts the merged `readerFontFamilyId`/`fontSizePt` contract from PR #32 / `dc7447b0e2771eadcf644aae731f75b06ec6d110` and routes Lexend Deca/Bitter through the existing FreeInk/FreeType manager. The shared chooser, `ReaderPersonalizationStore`, legacy migration and per-book model remain authoritative; no parallel settings model or CSS parser was added. Noto Serif and Arabic/Quran fallback remain linked.
