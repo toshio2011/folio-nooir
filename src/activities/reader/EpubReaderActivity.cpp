@@ -24,39 +24,39 @@
 #include <limits>
 
 #include "../../util/BookmarkFile.h"
+#include "BleInput.h"
+#include "BookStateStore.h"
 #include "BookmarkEntry.h"
+#include "ClipSelectionActivity.h"
 #include "ClippingEntry.h"
 #include "CrossPointSettings.h"
-#include "util/ReaderFontPreference.h"
 #include "CrossPointState.h"
-#include "ClipSelectionActivity.h"
 #include "DictionaryWordSelectActivity.h"
-#include "BleInput.h"
+#include "EpubPublisherFontChooserActivity.h"
 #include "EpubReaderBookmarksActivity.h"
 #include "EpubReaderChapterSelectionActivity.h"
 #include "EpubReaderClippingListActivity.h"
 #include "EpubReaderFootnotesActivity.h"
 #include "EpubReaderPercentSelectionActivity.h"
-#include "ReaderPresetsActivity.h"
-#include "ReaderAutoPageTurn.h"
 #include "EpubReaderUtils.h"
 #include "KOReaderCredentialStore.h"
 #include "KOReaderSyncActivity.h"
-#include "NearbyPositionSyncActivity.h"
-#include "EpubPublisherFontChooserActivity.h"
-#include "util/EpubPublisherFontEpubAdapter.h"
-#include "sync/SyncIds.h"
-#include "sync/SyncPending.h"
 #include "MappedInputManager.h"
+#include "NearbyPositionSyncActivity.h"
 #include "ProgressMapper.h"
 #include "QrDisplayActivity.h"
-#include "ReaderUtils.h"
-#include "RecentBooksStore.h"
+#include "ReaderAutoPageTurn.h"
 #include "ReaderPersonalizationStore.h"
-#include "BookStateStore.h"
+#include "ReaderPresetsActivity.h"
+#include "ReaderUtils.h"
 #include "ReadingStatsStore.h"
+#include "RecentBooksStore.h"
 #include "SdCardFontSystem.h"
 #include "activities/home/ReadingStatsActivity.h"
+#include "sync/SyncIds.h"
+#include "sync/SyncPending.h"
+#include "util/EpubPublisherFontEpubAdapter.h"
+#include "util/ReaderFontPreference.h"
 #if FREEINK_CAP_BLE_HID_HOST
 #include "activities/settings/BluetoothSettingsActivity.h"
 #endif
@@ -1903,8 +1903,7 @@ void EpubReaderActivity::renderReaderSettingsDrawer() const {
           const uint8_t legacyIndex = reader_font_preference::legacyIndexFromPointSize(SETTINGS.fontSizePt);
           value = I18N.get(READER_DRAWER_FONT_SIZE_IDS[legacyIndex]);
         } else {
-          std::snprintf(valueBuffer, sizeof(valueBuffer), "%u pt",
-                        static_cast<unsigned>(SETTINGS.fontSizePt));
+          std::snprintf(valueBuffer, sizeof(valueBuffer), "%u pt", static_cast<unsigned>(SETTINGS.fontSizePt));
           value = valueBuffer;
         }
         break;
