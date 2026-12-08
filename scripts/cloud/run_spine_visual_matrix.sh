@@ -39,21 +39,25 @@ for index in $(seq -w 1 20); do
       convert -size 120x180 xc:white -fill '#d4d4d4' -draw 'rectangle 0,0 119,24' \
         -fill '#969696' -draw 'circle 62,92 62,54' -fill '#555555' \
         -draw 'polygon 8,150 50,78 112,150' -fill '#b0b0b0' \
-        -draw 'rectangle 8,158 112,171' "BMP3:$cover" ;;
+        -draw 'rectangle 8,158 112,171' -font DejaVu-Sans -fill '#222222' -pointsize 10 \
+        -gravity center -annotate +0+3 'IN THE DARK' "BMP3:$cover" ;;
     1)
       convert -size 120x180 xc:'#eeeeee' -fill '#aaaaaa' -draw 'rectangle 0,0 119,18' \
         -fill '#777777' -draw 'rectangle 17,44 102,124' -fill '#d0d0d0' \
         -draw 'circle 60,84 60,56' -fill '#4f4f4f' -draw 'polygon 22,128 60,96 98,128' \
-        -fill '#b8b8b8' -draw 'rectangle 8,151 112,168' "BMP3:$cover" ;;
+        -fill '#b8b8b8' -draw 'rectangle 8,151 112,168' -font DejaVu-Sans -fill '#111111' \
+        -pointsize 10 -gravity center -annotate +0+0 'STARS\nOVER\nWATER' "BMP3:$cover" ;;
     2)
       convert -size 120x180 xc:'#dcdcdc' -fill '#888888' -draw 'rectangle 0,0 119,30' \
         -fill '#b8b8b8' -draw 'circle 44,83 44,53' -fill '#656565' \
         -draw 'circle 81,94 81,65' -fill '#ededed' -draw 'polygon 6,144 38,103 71,144' \
-        -fill '#999999' -draw 'polygon 52,144 88,88 116,144' "BMP3:$cover" ;;
+        -fill '#999999' -draw 'polygon 52,144 88,88 116,144' -font DejaVu-Sans -fill '#222222' \
+        -pointsize 10 -gravity center -annotate +0+0 'THE\nLAST\nFOREST' "BMP3:$cover" ;;
     3)
       convert -size 120x180 xc:'#f2f2f2' -fill '#b0b0b0' -draw 'rectangle 12,12 108,168' \
         -fill '#626262' -draw 'polygon 20,123 61,49 100,123' -fill '#d8d8d8' \
         -draw 'circle 60,79 60,67' -fill '#8a8a8a' -draw 'rectangle 22,138 98,154' \
+        -font DejaVu-Sans -fill '#111111' -pointsize 10 -gravity south -annotate +0+24 'THE QUIET SEA' \
         "BMP3:$cover" ;;
   esac
 done
@@ -187,6 +191,61 @@ record_case() {
 printf 'profile=%s\nsource_commit=%s\n' "$PROFILE" "$(git -C "$ROOT" rev-parse HEAD)" \
   > "$OUTPUT_DIR/report.txt"
 printf 'case,startup_ms,peak_process_rss_kb\n' > "$OUTPUT_DIR/performance.csv"
+if [[ "${NOOIR_SPINE_FOCUSED_ONLY:-0}" == "1" ]]; then
+  record_case "focused-bookish-white-reference-light" 3 0 0 4 8 recent 0 all
+  record_case "focused-realistic-white-light" 4 0 0 4 8 recent 0 all
+  record_case "focused-realistic-shaded-light" 4 1 0 4 8 recent 0 all
+  record_case "focused-realistic-cover-art-light" 4 2 0 4 8 recent 0 all
+  record_case "focused-realistic-mixed-light" 4 3 0 4 8 recent 0 mixed
+  record_case "focused-realistic-white-dark" 4 0 1 4 8 recent 0 all
+  record_case "focused-realistic-cover-art-dark" 4 2 1 4 8 recent 0 mixed
+  record_case "focused-realistic-cover-proof-light" 4 2 0 4 8 recent 0 all
+  record_case "focused-realistic-coverless-light" 4 2 0 4 8 recent 0 none
+  record_case "focused-realistic-cover-proof-dark" 4 2 1 4 8 recent 0 all
+  record_case "focused-realistic-coverless-dark" 4 2 1 4 8 recent 0 none
+  for dark in 0 1; do
+    with_covers="$OUTPUT_DIR/focused-realistic-cover-proof-$( [[ "$dark" == "1" ]] && echo dark || echo light ).png"
+    coverless="$OUTPUT_DIR/focused-realistic-coverless-$( [[ "$dark" == "1" ]] && echo dark || echo light ).png"
+    proof_crop_a="$OUTPUT_DIR/focused-realistic-cover-proof-crop.png"
+    proof_crop_b="$OUTPUT_DIR/focused-realistic-coverless-crop.png"
+    read -r image_width image_height <<<"$(identify -format '%w %h' "$with_covers")"
+    shelf_top="$((image_height * 18 / 100))"
+    shelf_height="$((image_height * 70 / 100))"
+    convert "$with_covers" -crop "${image_width}x${shelf_height}+0+${shelf_top}" +repage "$proof_crop_a"
+    convert "$coverless" -crop "${image_width}x${shelf_height}+0+${shelf_top}" +repage "$proof_crop_b"
+    difference="$(compare -metric AE "$proof_crop_a" "$proof_crop_b" null: 2>&1 || true)"
+    [[ "$difference" =~ ^[0-9]+$ ]] && (( difference > 1000 )) || {
+      echo "Realistic Cover Art pixels did not change with cover artwork (Dark=$dark)." >&2
+      matrix_status=1
+      echo "failed_case=focused-realistic-cover-art-pixel-diff-dark${dark}" >> "$OUTPUT_DIR/failures.txt"
+    }
+    echo "realistic_cover_art_pixel_difference_dark${dark}=${difference}" >> "$OUTPUT_DIR/report.txt"
+  done
+  rm -f "$OUTPUT_DIR/focused-realistic-cover-proof-crop.png" "$OUTPUT_DIR/focused-realistic-coverless-crop.png"
+  focused_pngs=()
+  for png in "$OUTPUT_DIR"/focused-*.png; do
+    [[ "$png" == *-ocr.png ]] || focused_pngs+=("$png")
+  done
+  screenshots="${#focused_pngs[@]}"
+  test "$screenshots" -eq 11
+  montage "${focused_pngs[@]}" -set label '%t' -font DejaVu-Sans -pointsize 12 \
+    -tile 5x2 -geometry 240x400+6+6 "$OUTPUT_DIR/focused-reference-comparison.png"
+  echo "focused_reference_comparison=Bookish,Realistic(White,Shaded,Cover Art,Mixed),Dark Mode" \
+    >> "$OUTPUT_DIR/report.txt"
+  echo "screenshots=$screenshots" >> "$OUTPUT_DIR/report.txt"
+  echo "contact_sheet=focused-reference-comparison.png" >> "$OUTPUT_DIR/report.txt"
+  (
+    cd "$OUTPUT_DIR"
+    sha256sum -- ./*.png > screenshots.sha256
+    sha256sum --check screenshots.sha256 >/dev/null
+  )
+  if (( matrix_status != 0 )); then
+    echo "focused_visual_assertions=failed" >> "$OUTPUT_DIR/report.txt"
+    exit "$matrix_status"
+  fi
+  echo "focused_visual_assertions=passed" >> "$OUTPUT_DIR/report.txt"
+  exit 0
+fi
 for dark in 0 1; do
   for decoration in 0 1 2 3 4; do
     for finish in 0 1 2 3; do

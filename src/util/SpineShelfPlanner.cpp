@@ -543,8 +543,12 @@ BookishSpineGeometry bookishSpineGeometryFor(const Book& book, const Rect& spine
   if ((!isBookish(book) && !isRealistic(book)) || spine.width < THREE_ROW_BOOK_MIN_WIDTH || spine.height < 48) return geometry;
 
   const uint32_t seed = stableHash(book, 47);
-  const int paperHeight = std::clamp(spine.height / 24, 4, 11);
-  geometry.paperTop = Rect{spine.x + 6, spine.y + 5, spine.width - 16, paperHeight};
+  const bool realistic = isRealistic(book);
+  const int paperHeight = realistic ? std::clamp(spine.height / 6, 12, 22) : std::clamp(spine.height / 24, 4, 11);
+  const int paperInsetX = realistic ? 3 : 6;
+  const int paperInsetY = realistic ? 3 : 5;
+  geometry.paperTop = Rect{spine.x + paperInsetX, spine.y + paperInsetY,
+                           spine.width - paperInsetX * 2, paperHeight};
   const int titleTop = geometry.paperTop.y + paperHeight + 8;
   const int titleBottom = spine.y + spine.height - 18;
   // Keep the type block clear of the exposed right-hand page leaves as well
@@ -553,7 +557,7 @@ BookishSpineGeometry bookishSpineGeometryFor(const Book& book, const Rect& spine
                             std::max(1, titleBottom - titleTop + 1)};
 
   const PageEdgeGeometry edge = pageEdgeGeometryFor(book, spine);
-  geometry.pageEdge = edge.pageBlock;
+  geometry.pageEdge = realistic ? geometry.paperTop : edge.pageBlock;
   geometry.leanTopOffset = edge.leanTopOffset;
   geometry.paperSkew = static_cast<uint8_t>(1u + ((seed >> 5) & 1u));
   geometry.edgeSkew = static_cast<uint8_t>(1u + ((seed >> 9) & 1u));

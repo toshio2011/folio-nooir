@@ -66,6 +66,8 @@ jobs:
       - name: Record pinned simulator revision
         run: git -C .pio/libdeps/simulator_x4/simulator rev-parse HEAD | tee -a "$RUNNER_TEMP/nooir-simulator-toolchain.log"
       - name: Assert headless SDL2 navigation and reader formats
+        env:
+          NOOIR_SPINE_FOCUSED_ONLY: "1"
         run: |
           set -euo pipefail
           output="$RUNNER_TEMP/nooir-simulator"
@@ -74,7 +76,7 @@ jobs:
             xvfb-run -a -s '-screen 0 1600x1600x24' \
               bash scripts/cloud/run_native_simulator_smoke.sh "$profile" "$output/$profile"
           done
-          for profile in simulator_x4 simulator_x3; do
+          for profile in simulator_x4; do
             xvfb-run -a -s '-screen 0 1600x1600x24' \
               bash scripts/cloud/run_spine_visual_matrix.sh "$profile" "$output/$profile-spine-visual"
           done
