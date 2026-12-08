@@ -94,7 +94,10 @@ class TextBlock final : public Block {
   uint16_t focusSuffixX(const uint16_t i) const { return focusPresent ? focusSuffixXArr[i] : 0; }
   uint8_t cssRunCount() const { return cssRunCount_; }
   const epub_publisher_font_catalog::CssRunSpan* cssRuns() const { return cssRunsArr; }
-  void clearCssRuns() { cssRunCount_ = 0; cssRunsArr = nullptr; }
+  void clearCssRuns() {
+    cssRunCount_ = 0;
+    cssRunsArr = nullptr;
+  }
 
   void render(const GfxRenderer& renderer, int fontId, int x, int y, bool guideDots = false) const;
   BlockType getType() override { return TEXT_BLOCK; }
