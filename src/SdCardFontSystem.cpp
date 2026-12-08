@@ -13,8 +13,8 @@
 namespace {
 
 static uint8_t fontPointSizeFromSettings() {
-  return reader_font_preference::isPointSizeSupported(SETTINGS.fontSizePt) ? SETTINGS.fontSizePt
-                                                                         : reader_font_preference::kDefaultPointSize;
+  if (reader_font_preference::isPointSizeSupported(SETTINGS.fontSizePt)) return SETTINGS.fontSizePt;
+  return reader_font_preference::kDefaultPointSize;
 }
 
 // Built-in UI fonts and their physical point sizes (at 150 DPI, matching the
@@ -149,7 +149,7 @@ void SdCardFontSystem::ensureLoaded(GfxRenderer& renderer) {
 
   const auto* family = registry_.findFamily(wantedFamily);
   if (family) {
-    if (manager_.loadFamily(*family, renderer, pointSize)) {
+  if (manager_.loadFamily(*family, renderer, pointSize)) {
       setupUiFallbacks(renderer);
       LOG_DBG("SDFS", "Loaded SD font family: %s", wantedFamily);
     } else {
