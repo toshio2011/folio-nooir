@@ -17,6 +17,15 @@ static uint8_t fontPointSizeFromSettings() {
   return reader_font_preference::kDefaultPointSize;
 }
 
+bool isNativeOnlyFamily(const SdCardFontFamilyInfo* family) {
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+  return family && family->files.empty() && !family->nativeFontPath.empty();
+#else
+  (void)family;
+  return false;
+#endif
+}
+
 // Built-in UI fonts and their physical point sizes (at 150 DPI, matching the
 // SD-font converter). Each is paired with a same-size SD fallback so CJK UI
 // text matches the surrounding Latin. See SdCardFontSystem::setupUiFallbacks.
@@ -82,7 +91,10 @@ void SdCardFontSystem::begin(GfxRenderer& renderer) {
   if (SETTINGS.sdFontFamilyName[0] != '\0') {
     const auto* family = registry_.findFamily(SETTINGS.sdFontFamilyName);
     if (family) {
-      if (manager_.loadFamily(*family, renderer, fontPointSizeFromSettings())) {
+      if (isNativeOnlyFamily(family)) {
+        // Keep FreeType and streamed SD state out of the boot/Home memory peak.
+        LOG_INF("SDFS", "Deferred native SD family until Reader entry: %s", SETTINGS.sdFontFamilyName);
+      } else if (manager_.loadFamily(*family, renderer, fontPointSizeFromSettings())) {
         setupUiFallbacks(renderer);
         LOG_DBG("SDFS", "Loaded SD card font family: %s", SETTINGS.sdFontFamilyName);
       } else {
@@ -137,7 +149,10 @@ void SdCardFontSystem::ensureLoaded(GfxRenderer& renderer) {
       return;
     }
     const auto* selected = family->findClosestReaderSize(pointSize);
-    const uint8_t wantedPt = selected ? selected->pointSize : 0;
+    uint8_t wantedPt = selected ? selected->pointSize : 0;
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+    if (isNativeOnlyFamily(family)) wantedPt = pointSize;
+#endif
     if (!registryWasDirty && wantedPt == manager_.currentPointSize()) return;
     LOG_DBG("SDFS", "Reloading %s: size %u -> %u (requested %u pt)%s", wantedFamily, manager_.currentPointSize(),
             wantedPt, pointSize, registryWasDirty ? " [registry dirty]" : "");
@@ -149,7 +164,13 @@ void SdCardFontSystem::ensureLoaded(GfxRenderer& renderer) {
 
   const auto* family = registry_.findFamily(wantedFamily);
   if (family) {
-    if (manager_.loadFamily(*family, renderer, pointSize)) {
+    if (manager_.loadFamily(*family, renderer, pointSize, pointSize)) {
+      if (isNativeOnlyFamily(family)) {
+        // Avoid retaining three extra native UI faces beside the Reader face.
+        LOG_INF("SDFS", "Loaded native SD family=%s point=%u with UI bitmap fallbacks", wantedFamily,
+                static_cast<unsigned>(pointSize));
+        return;
+      }
       setupUiFallbacks(renderer);
       LOG_DBG("SDFS", "Loaded SD font family: %s", wantedFamily);
     } else {

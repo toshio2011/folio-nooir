@@ -1,3 +1,4 @@
+#include <HalStorage.h>
 #include <gtest/gtest.h>
 
 #include <algorithm>
@@ -37,6 +38,22 @@ TEST(FontSelectionCompatibility, GenericGlyphFallbackUsesOnlyCoveredCodepointsAn
   EXPECT_EQ(resolveMappedGlyphFallback(fonts, fallback, 10, 10, 0x03A9, kBold), 10);
   EXPECT_EQ(resolveMappedGlyphFallback(fonts, fallback, 10, 10, 0x2603, kRegular), 10);
   EXPECT_EQ(resolveMappedGlyphFallback(fonts, fallback, 99, 10, 0x03A9, kRegular), 10);
+}
+
+TEST(FontSelectionCompatibility, MixedScriptsKeepArabicOnTheBoundBitmapFallbackRoute) {
+  constexpr uint8_t kRegular = 1;
+  constexpr uint8_t kBold = 2;
+  std::map<int, TestGlyphFont> fonts{
+      {10, {{{'A', 0x03A9, 0, 0}}, kRegular | kBold}},
+      {20, {{{0x0627, 0x0644, 0, 0}}, kRegular}},
+  };
+  std::map<int, int> fallback{{10, 20}};
+
+  EXPECT_EQ(resolveMappedGlyphFallback(fonts, fallback, 10, 10, 'A', kRegular), 10);
+  EXPECT_EQ(resolveMappedGlyphFallback(fonts, fallback, 10, 10, 0x03A9, kRegular), 10);
+  EXPECT_EQ(resolveMappedGlyphFallback(fonts, fallback, 10, 10, 0x0627, kRegular), 20);
+  EXPECT_EQ(resolveMappedGlyphFallback(fonts, fallback, 10, 10, 0x0644, kRegular), 20);
+  EXPECT_EQ(resolveMappedGlyphFallback(fonts, fallback, 10, 10, 0x0627, kBold), 10);
 }
 
 TEST(FontSelectionCompatibility, LegacyReaderValueUsesSerifWithoutChangingRawValue) {
@@ -110,6 +127,41 @@ TEST(SdCardFontRegistry, ExactReaderPointSizesUseNearestAvailableFace) {
   // increasing the requested line height.
   EXPECT_EQ(SdCardFontSizeSelection::nearestAvailablePointSize(availableSizes, 15), 12);
   EXPECT_EQ(SdCardFontSizeSelection::nearestAvailablePointSize({}, 15), 0);
+}
+
+TEST(SdCardFontRegistry, DiscoversAuthenticStaticStyleSetAndKeepsCpfFontMetadata) {
+  Storage.reset();
+  Storage.addFile("/.fonts/NotoSerif/NotoSerif-Regular.ttf");
+  Storage.addFile("/.fonts/NotoSerif/NotoSerif-Bold.ttf");
+  Storage.addFile("/.fonts/NotoSerif/NotoSerif-Italic.ttf");
+  Storage.addFile("/.fonts/NotoSerif/NotoSerif-BoldItalic.ttf");
+  Storage.addFile("/.fonts/NotoSerif/NotoSerif_14.cpfont");
+
+  SdCardFontRegistry registry;
+  ASSERT_TRUE(registry.discover());
+  const auto* family = registry.findFamily("NotoSerif");
+  ASSERT_NE(nullptr, family);
+  ASSERT_TRUE(family->hasNativeStyleSet());
+  EXPECT_EQ("/.fonts/NotoSerif/NotoSerif-Regular.ttf", family->nativeStylePaths[0]);
+  EXPECT_EQ("/.fonts/NotoSerif/NotoSerif-Bold.ttf", family->nativeStylePaths[1]);
+  EXPECT_EQ("/.fonts/NotoSerif/NotoSerif-Italic.ttf", family->nativeStylePaths[2]);
+  EXPECT_EQ("/.fonts/NotoSerif/NotoSerif-BoldItalic.ttf", family->nativeStylePaths[3]);
+  EXPECT_EQ(family->nativeStylePaths[0], family->nativeFontPath);
+  ASSERT_EQ(1u, family->files.size());
+  EXPECT_EQ(14, family->files[0].pointSize);
+}
+
+TEST(SdCardFontRegistry, IncompleteStyleSetDoesNotClaimAuthenticBoldItalicSet) {
+  Storage.reset();
+  Storage.addFile("/fonts/Book/Book-Regular.otf");
+  Storage.addFile("/fonts/Book/Book-Bold.otf");
+  Storage.addFile("/fonts/Book/Book-Italic.otf");
+  SdCardFontRegistry registry;
+  ASSERT_TRUE(registry.discover());
+  const auto* family = registry.findFamily("Book");
+  ASSERT_NE(nullptr, family);
+  EXPECT_FALSE(family->hasNativeStyleSet());
+  EXPECT_FALSE(family->nativeFontPath.empty());
 }
 
 TEST(FontSelectionCompatibility, InterfaceFontsStayUnloadedDuringHeavyModes) {
