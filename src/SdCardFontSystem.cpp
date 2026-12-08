@@ -8,6 +8,9 @@
 #include "CrossPointSettings.h"
 #include "InterfaceFontSelection.h"
 #include "fontIds.h"
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+#include "util/S3BuiltinFontSource.h"
+#endif
 
 namespace {
 
@@ -123,6 +126,26 @@ void SdCardFontSystem::ensureLoaded(GfxRenderer& renderer) {
     registry_.discover();
     uiReloadRequested_.store(true, std::memory_order_release);
   }
+
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+  // Stable built-in IDs use the S3 native adapter. Legacy custom SD families
+  // continue through the registry path and keep their existing ownership.
+  S3BuiltinTypeface builtinTypeface{};
+  if (SETTINGS.sdFontFamilyName[0] == '\0' &&
+      s3BuiltinTypefaceFromStableId(SETTINGS.readerFontFamilyId, builtinTypeface)) {
+    const char* familyName = builtinTypeface == S3BuiltinTypeface::LexendDeca ? "Lexend Deca" : "Bitter";
+    if (manager_.currentFamilyName() == familyName && manager_.currentPointSize() == SETTINGS.fontSizePt) return;
+    if (!manager_.loadBuiltinNativeTypeface(SETTINGS.readerFontFamilyId, renderer, SETTINGS.fontSizePt, true)) {
+      LOG_ERR("SDFS", "Failed to load native built-in family id=%s size=%u; keeping bitmap fallback",
+              SETTINGS.readerFontFamilyId, static_cast<unsigned>(SETTINGS.fontSizePt));
+      return;
+    }
+    setupUiFallbacks(renderer);
+    LOG_INF("SDFS", "Loaded native built-in family=%s point=%u", familyName,
+            static_cast<unsigned>(SETTINGS.fontSizePt));
+    return;
+  }
+#endif
 
   const char* wantedFamily = SETTINGS.sdFontFamilyName;
   const std::string& currentFamily = manager_.currentFamilyName();
@@ -536,7 +559,15 @@ void SdCardFontSystem::diagnosticCheckpoint(const char* stage) {
 }
 #endif
 
-int SdCardFontSystem::resolveFontId(const char* familyName, uint8_t /*fontSizeEnum*/) const {
+int SdCardFontSystem::resolveFontId(const char* familyName, const uint8_t sizeOrLegacyEnum) const {
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+  S3BuiltinTypeface builtinTypeface{};
+  if (s3BuiltinTypefaceFromStableId(familyName, builtinTypeface)) {
+    const char* expectedName = builtinTypeface == S3BuiltinTypeface::LexendDeca ? "Lexend Deca" : "Bitter";
+    if (manager_.currentFamilyName() != expectedName || manager_.currentPointSize() != sizeOrLegacyEnum) return 0;
+    return manager_.getFontIdForPointSize(sizeOrLegacyEnum);
+  }
+#endif
   // The manager loads exactly one size (closest to SETTINGS.fontSize), so the
   // enum is implicit — always return the single loaded font ID for this family.
   // ensureLoaded() must have been called with the current settings before this.

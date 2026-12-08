@@ -2,10 +2,10 @@
 
 #include <BoardConfig.h>
 #include <HalClock.h>
+#include <HalFrontlight.h>
 #include <HalTiltSensor.h>
 #include <I18n.h>
 #include <SdCardFontRegistry.h>
-#include <HalFrontlight.h>
 
 #include <algorithm>
 #include <cstring>
@@ -19,6 +19,7 @@
 #include "activities/settings/SettingsActivity.h"
 #include "util/DictionaryNameResolver.h"
 #include "util/DictionaryRegistry.h"
+#include "util/ReaderFontPreference.h"
 #include "util/SettingsControlAvailability.h"
 
 // Build the font family setting dynamically. When registry is non-null, SD card fonts
@@ -87,11 +88,18 @@ inline SettingInfo buildFontFamilySetting(const SdCardFontRegistry* registry) {
     if (v < CrossPointSettings::VISIBLE_BUILTIN_FONT_COUNT) {
       SETTINGS.fontFamily = v;
       SETTINGS.sdFontFamilyName[0] = '\0';
+      const char* stableId = reader_font_preference::familyIdFromLegacy(v, "");
+      strncpy(SETTINGS.readerFontFamilyId, stableId, sizeof(SETTINGS.readerFontFamilyId) - 1);
+      SETTINGS.readerFontFamilyId[sizeof(SETTINGS.readerFontFamilyId) - 1] = '\0';
     } else {
       int sdIdx = v - CrossPointSettings::VISIBLE_BUILTIN_FONT_COUNT;
       if (sdIdx < static_cast<int>(sdFamilyNames.size())) {
         strncpy(SETTINGS.sdFontFamilyName, sdFamilyNames[sdIdx].c_str(), sizeof(SETTINGS.sdFontFamilyName) - 1);
         SETTINGS.sdFontFamilyName[sizeof(SETTINGS.sdFontFamilyName) - 1] = '\0';
+        const char* stableId =
+            reader_font_preference::familyIdFromLegacy(SETTINGS.fontFamily, SETTINGS.sdFontFamilyName);
+        strncpy(SETTINGS.readerFontFamilyId, stableId, sizeof(SETTINGS.readerFontFamilyId) - 1);
+        SETTINGS.readerFontFamilyId[sizeof(SETTINGS.readerFontFamilyId) - 1] = '\0';
       }
     }
   };

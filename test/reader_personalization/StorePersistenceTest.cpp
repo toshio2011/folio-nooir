@@ -296,3 +296,59 @@ TEST_F(ReaderPersonalizationStorePersistenceTest, ValidBackupRecoversAfterMalfor
   EXPECT_STREQ(SETTINGS.sdFontFamilyName, "Backup Inherited Serif");
 }
 }  // namespace
+
+TEST_F(ReaderPersonalizationStorePersistenceTest, LegacyFontSettingsMigrateAndDualWriteForDowngrade) {
+  const std::string bookPath = "/books/legacy-font.epub";
+  const std::string path = profilePathFor(bookPath);
+  Storage.inject(path, R"json({"schema":1,"bookPath":"/books/legacy-font.epub","reader":{
+    "fontFamily":2,"fontSize":3,"sdFontFamilyName":"OpenDyslexic","wordSpacing":6}})json");
+
+  ASSERT_TRUE(ReaderPersonalizationStore::enterBook(bookPath));
+  EXPECT_EQ(SETTINGS.fontFamily, 2);  // Reserved legacy ID, never Lexend.
+  EXPECT_STREQ(SETTINGS.readerFontFamilyId, "opendyslexic");
+  EXPECT_EQ(SETTINGS.fontSizePt, 18);
+  EXPECT_EQ(SETTINGS.fontSize, 3);
+  EXPECT_STREQ(SETTINGS.sdFontFamilyName, "OpenDyslexic");
+  EXPECT_EQ(SETTINGS.wordSpacing, 6);
+
+  SETTINGS.fontSizePt = 22;
+  std::strncpy(SETTINGS.readerFontFamilyId, "bitter", sizeof(SETTINGS.readerFontFamilyId) - 1);
+  ASSERT_TRUE(ReaderPersonalizationStore::saveCurrent());
+  JsonDocument saved;
+  ASSERT_TRUE(readProfile(path, saved));
+  EXPECT_EQ(saved["reader"]["fontSizePt"].as<uint8_t>(), 22);
+  EXPECT_EQ(saved["reader"]["fontSize"].as<uint8_t>(), 3);  // Nearest safe legacy value.
+  EXPECT_STREQ(saved["reader"]["readerFontFamilyId"].as<const char*>(), "bitter");
+  EXPECT_EQ(saved["reader"]["fontFamily"].as<uint8_t>(), 0);  // Safe Noto fallback on downgrade.
+
+  ASSERT_TRUE(ReaderPersonalizationStore::leaveBook());
+  ASSERT_TRUE(ReaderPersonalizationStore::enterBook(bookPath));
+  EXPECT_STREQ(SETTINGS.readerFontFamilyId, "bitter");
+  EXPECT_EQ(SETTINGS.fontSizePt, 22);
+}
+
+TEST_F(ReaderPersonalizationStorePersistenceTest, InvalidPhysicalSizeFallsBackToSavedLegacyIndex) {
+  const std::string bookPath = "/books/invalid-font-size.epub";
+  Storage.inject(profilePathFor(bookPath), R"json({
+    "schema":1,"bookPath":"/books/invalid-font-size.epub",
+    "reader":{"fontSize":2,"fontSizePt":23}
+  })json");
+  ASSERT_TRUE(ReaderPersonalizationStore::enterBook(bookPath));
+  EXPECT_EQ(SETTINGS.fontSizePt, 16);
+  EXPECT_EQ(SETTINGS.fontSize, 2);
+}
+
+TEST_F(ReaderPersonalizationStorePersistenceTest, NamedPresetRetainsStableFamilyAndPhysicalSize) {
+  ReaderSettingsSnapshot preset{};
+  preset.fontFamily = 0;
+  preset.fontSize = 3;
+  std::strncpy(preset.readerFontFamilyId, "bitter", sizeof(preset.readerFontFamilyId) - 1);
+  preset.fontSizePt = 22;
+
+  ASSERT_TRUE(ReaderPersonalizationStore::savePreset("large serif", preset));
+  ReaderSettingsSnapshot loaded{};
+  ASSERT_TRUE(ReaderPersonalizationStore::loadPreset("large serif", loaded));
+  EXPECT_STREQ(loaded.readerFontFamilyId, "bitter");
+  EXPECT_EQ(loaded.fontSizePt, 22);
+  EXPECT_EQ(loaded.fontSize, 3);
+}

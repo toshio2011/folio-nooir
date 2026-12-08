@@ -23,13 +23,14 @@
 #include <limits>
 
 #include "../../util/BookmarkFile.h"
+#include "BleInput.h"
+#include "BookStateStore.h"
 #include "BookmarkEntry.h"
+#include "ClipSelectionActivity.h"
 #include "ClippingEntry.h"
 #include "CrossPointSettings.h"
 #include "CrossPointState.h"
-#include "ClipSelectionActivity.h"
 #include "DictionaryWordSelectActivity.h"
-#include "BleInput.h"
 #include "EpubReaderBookmarksActivity.h"
 #include "EpubReaderChapterSelectionActivity.h"
 #include "EpubReaderClippingListActivity.h"
@@ -41,13 +42,13 @@
 #include "MappedInputManager.h"
 #include "ProgressMapper.h"
 #include "QrDisplayActivity.h"
-#include "ReaderUtils.h"
-#include "RecentBooksStore.h"
 #include "ReaderPersonalizationStore.h"
-#include "BookStateStore.h"
+#include "ReaderUtils.h"
 #include "ReadingStatsStore.h"
+#include "RecentBooksStore.h"
 #include "SdCardFontSystem.h"
 #include "activities/home/ReadingStatsActivity.h"
+#include "util/ReaderFontPreference.h"
 #if FREEINK_CAP_BLE_HID_HOST
 #include "activities/settings/BluetoothSettingsActivity.h"
 #endif
@@ -1579,13 +1580,15 @@ void EpubReaderActivity::openReaderOptions() {
 }
 
 void EpubReaderActivity::refreshAfterReaderSettings() {
+  RenderLock lock(*this);
+  // Resolve stable family IDs and physical sizes before rebuilding layout.
+  sdFontSystem.ensureLoaded(renderer);
   updatePublisherFont();
   pendingPageTurns.clear();
   // Typography, margins, line spacing, alignment, and embedded-style options
   // are part of ReaderRenderSpec. Drop the live section so render() reloads or
   // rebuilds it with the new spec. Preserve an approximate page position and
   // let applyDeferredReposition() correct it once the new page count is known.
-  RenderLock lock(*this);
   cachedSpineIndex = currentSpineIndex;
   if (section) {
     cachedChapterTotalPageCount = section->estimatedTotalPages();
@@ -2584,6 +2587,11 @@ void EpubReaderActivity::loop() {
   if (longPress && fromSide && SETTINGS.sideLongPressAction == CrossPointSettings::SIDE_LONG_FONT_SIZE) {
     pendingPageTurns.clear();
     SETTINGS.fontSize = static_cast<uint8_t>((SETTINGS.fontSize + 1) % CrossPointSettings::FONT_SIZE_COUNT);
+    SETTINGS.fontSizePt = reader_font_preference::pointSizeFromLegacyIndex(SETTINGS.fontSize);
+    {
+      RenderLock lock(*this);
+      sdFontSystem.ensureLoaded(renderer);
+    }
     ReaderPersonalizationStore::saveCurrent();
     updatePublisherFont();
     // Rebuild the current chapter with the new typography while retaining the
@@ -2605,6 +2613,11 @@ void EpubReaderActivity::loop() {
   if (longPress && !fromSide && SETTINGS.longPressButtonBehavior == CrossPointSettings::CHANGE_FONT_SIZE) {
     pendingPageTurns.clear();
     SETTINGS.fontSize = static_cast<uint8_t>((SETTINGS.fontSize + 1) % CrossPointSettings::FONT_SIZE_COUNT);
+    SETTINGS.fontSizePt = reader_font_preference::pointSizeFromLegacyIndex(SETTINGS.fontSize);
+    {
+      RenderLock lock(*this);
+      sdFontSystem.ensureLoaded(renderer);
+    }
     ReaderPersonalizationStore::saveCurrent();
     updatePublisherFont();
     nextPageNumber = section ? section->currentPage : nextPageNumber;

@@ -7,6 +7,7 @@
 #include <HalGPIO.h>
 #include <HalStorage.h>
 #include <Logging.h>
+#include <TaskWatchdog.h>
 #include <WiFi.h>
 #include <Xtc.h>
 #include <esp_efuse.h>
@@ -17,47 +18,47 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
-#include <cstdlib>
-#include <cstdio>
-#include <cstring>
 #include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
 #include <string_view>
 #include <utility>
 
-#include "CrossPointSettings.h"
-#include "activities/ActivityManager.h"
 #include "BleInput.h"
+#include "BookMetadataOverridesStore.h"
+#include "BookStateStore.h"
+#include "BoundedWebChunkWriter.h"
 #include "BoundedWebJsonWriter.h"
 #include "ClockWeatherSyncService.h"
-#include "components/UITheme.h"
+#include "CrossPointSettings.h"
 #include "FontInstaller.h"
-#include "OpdsServerStore.h"
-#include "BookStateStore.h"
-#include "BookMetadataOverridesStore.h"
-#include "RecentBooksStore.h"
-#include "ReadingStatsStore.h"
-#include "BoundedWebChunkWriter.h"
 #include "HalClock.h"
+#include "OpdsServerStore.h"
+#include "ReadingStatsStore.h"
+#include "RecentBooksStore.h"
 #include "SdCardFontSystem.h"
-#include "SettingsList.h"
 #include "SettingsGroups.h"
-#include "WebSettingsApiPolicy.h"
+#include "SettingsList.h"
+#include "ToDoStore.h"
+#include "WeatherStore.h"
 #include "WebDAVHandler.h"
+#include "WebSettingsApiPolicy.h"
 #include "WebSettingsMemoryPolicy.h"
 #include "WifiCredentialStore.h"
-#include "WeatherStore.h"
-#include "ToDoStore.h"
+#include "activities/ActivityManager.h"
+#include "components/UITheme.h"
 #include "html/FilesPageHtml.generated.h"
 #include "html/FontsPageHtml.generated.h"
 #include "html/HomePageHtml.generated.h"
 #include "html/LibraryPageHtml.generated.h"
-#include "html/StatsPageHtml.generated.h"
 #include "html/SettingsPageHtml.generated.h"
+#include "html/StatsPageHtml.generated.h"
 #include "html/ToDoPageHtml.generated.h"
 #include "html/js/jszip_minJs.generated.h"
 #include "util/BookCacheUtils.h"
 #include "util/BookProgressReset.h"
-#include <TaskWatchdog.h>
+#include "util/ReaderFontPreference.h"
 
 namespace {
 // Folders/files to hide from the web interface file browser
@@ -2901,12 +2902,19 @@ void CrossPointWebServer::handlePostSettings() {
         changed |= SETTINGS.fontFamily != value || SETTINGS.sdFontFamilyName[0] != '\0';
         SETTINGS.fontFamily = static_cast<uint8_t>(value);
         SETTINGS.sdFontFamilyName[0] = '\0';
+        const char* stableId = reader_font_preference::familyIdFromLegacy(SETTINGS.fontFamily, "");
+        strncpy(SETTINGS.readerFontFamilyId, stableId, sizeof(SETTINGS.readerFontFamilyId) - 1);
+        SETTINGS.readerFontFamilyId[sizeof(SETTINGS.readerFontFamilyId) - 1] = '\0';
       } else {
         const size_t familyIndex = static_cast<size_t>(value - CrossPointSettings::VISIBLE_BUILTIN_FONT_COUNT);
         changed |= strncmp(SETTINGS.sdFontFamilyName, families[familyIndex].name.c_str(),
                            sizeof(SETTINGS.sdFontFamilyName)) != 0;
         strncpy(SETTINGS.sdFontFamilyName, families[familyIndex].name.c_str(), sizeof(SETTINGS.sdFontFamilyName) - 1);
         SETTINGS.sdFontFamilyName[sizeof(SETTINGS.sdFontFamilyName) - 1] = '\0';
+        const char* stableId =
+            reader_font_preference::familyIdFromLegacy(SETTINGS.fontFamily, SETTINGS.sdFontFamilyName);
+        strncpy(SETTINGS.readerFontFamilyId, stableId, sizeof(SETTINGS.readerFontFamilyId) - 1);
+        SETTINGS.readerFontFamilyId[sizeof(SETTINGS.readerFontFamilyId) - 1] = '\0';
       }
       ++applied;
     }

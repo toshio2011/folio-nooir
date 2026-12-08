@@ -15,37 +15,37 @@
 #include <HalClock.h>
 #include <HalStorage.h>
 #include <I18n.h>
+#include <XtcFrameGeometry.h>
 
 #include <algorithm>
 #include <climits>
 
+#include "BleInput.h"
+#include "BookStateStore.h"
 #include "CrossPointSettings.h"
 #include "CrossPointState.h"
-#include "BleInput.h"
-#include "MappedInputManager.h"
-#include "SdCardFontSystem.h"
-#include "activities/home/ReadingStatsActivity.h"
-#include "activities/settings/TextSettingsActivity.h"
-#include "ProgressFile.h"
-#include "ReaderUtils.h"
-#include "RecentBooksStore.h"
-#include "BookStateStore.h"
-#include "ReadingStatsStore.h"
+#include "EpubReaderPercentSelectionActivity.h"
 #include "KOReaderCredentialStore.h"
 #include "KOReaderSyncActivity.h"
-#include "XtcReaderChapterSelectionActivity.h"
+#include "MappedInputManager.h"
+#include "ProgressFile.h"
+#include "ReaderUtils.h"
+#include "ReadingStatsStore.h"
+#include "RecentBooksStore.h"
+#include "SdCardFontSystem.h"
 #include "XtcReaderBookmarksActivity.h"
-#include "EpubReaderPercentSelectionActivity.h"
+#include "XtcReaderChapterSelectionActivity.h"
+#include "activities/home/ReadingStatsActivity.h"
+#include "activities/reader/XtcRenderMemoryPolicy.h"
+#include "activities/settings/TextSettingsActivity.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 #include "util/BookmarkFile.h"
 #include "util/HeapLifetimeDiagnostics.h"
 #include "util/QuickActions.h"
-#include "util/ScreenshotUtil.h"
-#include "activities/reader/XtcRenderMemoryPolicy.h"
-#include <XtcFrameGeometry.h>
-
+#include "util/ReaderFontPreference.h"
 #include "util/ReaderMemoryDiagnostics.h"
+#include "util/ScreenshotUtil.h"
 
 namespace {
 enum class XtchRenderPass { Base, Lsb, Msb };
@@ -806,6 +806,7 @@ void XtcReaderActivity::loop() {
   if (!fromTilt && !fromSide && longPressBehavior == CrossPointSettings::CHANGE_FONT_SIZE &&
       heldMs > ReaderUtils::SKIP_HOLD_MS) {
     SETTINGS.fontSize = static_cast<uint8_t>((SETTINGS.fontSize + 1) % CrossPointSettings::FONT_SIZE_COUNT);
+    SETTINGS.fontSizePt = reader_font_preference::pointSizeFromLegacyIndex(SETTINGS.fontSize);
     SETTINGS.saveToFile();
     requestUpdate();
     return;

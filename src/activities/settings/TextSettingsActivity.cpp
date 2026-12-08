@@ -10,8 +10,8 @@
 #include <string>
 #include <vector>
 
-#include "CrossPointSettings.h"
 #include "BleInput.h"
+#include "CrossPointSettings.h"
 #include "FontSelectionCompatibility.h"
 #include "MappedInputManager.h"
 #include "SdCardFontSystem.h"
@@ -20,6 +20,7 @@
 #include "activities/util/IntervalSelectionActivity.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
+#include "util/ReaderFontPreference.h"
 
 namespace {
 // Tab labels for Font | Size | Layout | Style | Dict. | Controls (shared by
@@ -461,6 +462,9 @@ void TextSettingsActivity::applyFamily(int listIndex) {
   if (font.isBuiltin) {
     SETTINGS.fontFamily = font.settingIndex;
     SETTINGS.sdFontFamilyName[0] = '\0';
+    const char* stableId = reader_font_preference::familyIdFromLegacy(font.settingIndex, "");
+    strncpy(SETTINGS.readerFontFamilyId, stableId, sizeof(SETTINGS.readerFontFamilyId) - 1);
+    SETTINGS.readerFontFamilyId[sizeof(SETTINGS.readerFontFamilyId) - 1] = '\0';
     sdFontSystem.ensureLoaded(renderer);  // unloads the previously resident SD font
     currentFamilyIndex_ = listIndex;
   } else if (registry_) {
@@ -469,6 +473,9 @@ void TextSettingsActivity::applyFamily(int listIndex) {
     if (sdIdx < static_cast<int>(families.size())) {
       strncpy(SETTINGS.sdFontFamilyName, families[sdIdx].name.c_str(), sizeof(SETTINGS.sdFontFamilyName) - 1);
       SETTINGS.sdFontFamilyName[sizeof(SETTINGS.sdFontFamilyName) - 1] = '\0';
+      const char* stableId = reader_font_preference::familyIdFromLegacy(SETTINGS.fontFamily, SETTINGS.sdFontFamilyName);
+      strncpy(SETTINGS.readerFontFamilyId, stableId, sizeof(SETTINGS.readerFontFamilyId) - 1);
+      SETTINGS.readerFontFamilyId[sizeof(SETTINGS.readerFontFamilyId) - 1] = '\0';
       sdFontSystem.ensureLoaded(renderer);
       currentFamilyIndex_ = listIndex;
     }
@@ -528,6 +535,7 @@ void TextSettingsActivity::applySize(int listIndex) {
 
   currentSizeIndex_ = listIndex;
   SETTINGS.fontSize = sizes_[listIndex].settingIndex;
+  SETTINGS.fontSizePt = reader_font_preference::pointSizeFromLegacyIndex(SETTINGS.fontSize);
   sdFontSystem.ensureLoaded(renderer);
 }
 

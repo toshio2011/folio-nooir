@@ -35,8 +35,8 @@ class SdCardFontSystem {
   /// load attempt finished and the caller should repaint.
   bool progressUiLoad(GfxRenderer& renderer);
 
-  /// Resolve an SD card font ID from family name + fontSize enum.
-  /// Returns 0 if not found. Used by CrossPointSettings::getReaderFontId().
+  /// Resolve an SD family or supported stable native family ID to a loaded
+  /// renderer ID. Returns 0 if the requested face is unavailable.
   int resolveFontId(const char* familyName, uint8_t fontSizeEnum) const;
 
   /// Access the registry (e.g. for settings UI to enumerate available fonts).

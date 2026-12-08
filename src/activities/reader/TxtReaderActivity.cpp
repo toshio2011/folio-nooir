@@ -9,21 +9,22 @@
 #include <Serialization.h>
 #include <Utf8.h>
 
+#include "BleInput.h"
+#include "BookStateStore.h"
 #include "CrossPointSettings.h"
 #include "CrossPointState.h"
-#include "BleInput.h"
 #include "MappedInputManager.h"
+#include "ProgressFile.h"
+#include "ReaderUtils.h"
+#include "ReadingStatsStore.h"
+#include "RecentBooksStore.h"
 #include "SdCardFontSystem.h"
 #include "activities/home/ReadingStatsActivity.h"
 #include "activities/settings/TextSettingsActivity.h"
-#include "util/ScreenshotUtil.h"
-#include "ProgressFile.h"
-#include "ReaderUtils.h"
-#include "RecentBooksStore.h"
-#include "BookStateStore.h"
-#include "ReadingStatsStore.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
+#include "util/ReaderFontPreference.h"
+#include "util/ScreenshotUtil.h"
 
 namespace {
 constexpr size_t CHUNK_SIZE = 8 * 1024;  // 8KB chunk for reading
@@ -257,6 +258,11 @@ void TxtReaderActivity::loop() {
   if (!fromTilt && fromSide && heldMs > ReaderUtils::SKIP_HOLD_MS &&
       SETTINGS.sideLongPressAction == CrossPointSettings::SIDE_LONG_FONT_SIZE) {
     SETTINGS.fontSize = static_cast<uint8_t>((SETTINGS.fontSize + 1) % CrossPointSettings::FONT_SIZE_COUNT);
+    SETTINGS.fontSizePt = reader_font_preference::pointSizeFromLegacyIndex(SETTINGS.fontSize);
+    {
+      RenderLock lock(*this);
+      sdFontSystem.ensureLoaded(renderer);
+    }
     SETTINGS.saveToFile();
     initialized = false;
     pageOffsets.clear();
@@ -268,6 +274,11 @@ void TxtReaderActivity::loop() {
   if (!fromTilt && !fromSide && heldMs > ReaderUtils::SKIP_HOLD_MS &&
       SETTINGS.longPressButtonBehavior == CrossPointSettings::CHANGE_FONT_SIZE) {
     SETTINGS.fontSize = static_cast<uint8_t>((SETTINGS.fontSize + 1) % CrossPointSettings::FONT_SIZE_COUNT);
+    SETTINGS.fontSizePt = reader_font_preference::pointSizeFromLegacyIndex(SETTINGS.fontSize);
+    {
+      RenderLock lock(*this);
+      sdFontSystem.ensureLoaded(renderer);
+    }
     SETTINGS.saveToFile();
     initialized = false;
     pageOffsets.clear();
