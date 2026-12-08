@@ -144,6 +144,24 @@ Owner direction: evaluate EEGO and Metalio after 1.6.8 stabilization, using the 
 
 References for later review: [Metalio E-Ink 4 official hardware](https://github.com/CloudZao/Metalio-E-INK4), [Metalio E-Ink 4 Plus official hardware](https://github.com/CloudZao/Metalio-E-INK4-Plus), [FreeInk SDK](https://github.com/Free-Ink/freeink-sdk), [CrossPoint simulator](https://github.com/crosspoint-reader/crosspoint-simulator), [CrossInk A4 hardware reference](https://upd.dev/uxjulia/CrossInk/src/commit/eb68a7ddafe1b149b957dd681c64e29225ec3f3c/docs/development/eego-a4-hardware.md). Recheck exact upstream revisions and licenses at intake.
 
+#### Audio reference register — deferred research (2026-12-08)
+
+| Reference | What to investigate | Evidence / limitations |
+| --- | --- | --- |
+| [CrossPoint Metalio port #3825](https://upd.dev/daveallie/crosspoint-reader/commit/a68548d9c43793b90cff8e7bf8a8da735c1535e1) | Board support and haptic integration | Hardware port, not proof of an audio player. |
+| [CrossPoint audiobook discussion #222](https://github.com/crosspoint-reader/crosspoint-reader/discussions/222) | Prior scope decision and community requirements | Historical discussion; recheck current status. |
+| [CrossInk](https://upd.dev/uxjulia/CrossInk) | Shared hardware and reader capabilities | No confirmed audiobook/TTS feature in this review. |
+| [FreeInk SDK Metalio support notes](https://github.com/Free-Ink/freeink-sdk/blob/aef1a6c89e36f331b2e1aacbbf7ce0debdeb732a/docs/metalio-eink4-support.md) and [simulator notes](https://upd.dev/crosspoint-reader/crosspoint-simulator/blame/commit/1915ee0a15564c3f49d74fa2334f773f282c5364/docs/metalio-eink4.md) | Capability abstraction, board sequencing, audio/mic interfaces and simulation limitations | Verify actual implemented drivers; do not infer audio readiness from capability declarations. |
+| [Metalio E-Ink 4 stock source](https://github.com/CloudZao/Metalio-E-INK4) | I2S microphone, external Bluetooth audio module, PA/source routing, cloud ASR/TTS | Manufacturer reference; separate cloud voice from offline read-aloud. |
+| [Metalio Plus stock source](https://github.com/CloudZao/Metalio-E-INK4-Plus) and [audio app development notes](https://github.com/CloudZao/Metalio-E-INK4-Plus/blob/main/tools/elf_app/DEVELOPMENT.md) | ESP32-S31 audio, Ogg Opus/PCM WAV and SD playback interfaces | Separate MCU/SDK; not automatically portable to S3. |
+| [DoceInk](https://github.com/Faga250885/Doceink) | Regular S3 Metalio audiobook playback, chapter/position handling and voice recording | Firmware/download project; confirm source availability, license and supported codecs before reuse. |
+| [DuoReader v2.0 report](https://www.reddit.com/r/ereader/comments/1yav7vr/audiobooks_offline_texttospeech_metalio_eink_4/) and [background/Bluetooth audio report](https://www.reddit.com/r/ereader/comments/1y8emtt/immersive_reading_now_kinda_possible_with_metalio/) | MP3/WAV background audio, offline TTS and Bluetooth output | Community demonstrations on Metalio Plus; source/license/engine not verified. |
+| [INX](https://github.com/obijuankenobiii/inx) and [Metalio Plus audiobook announcement, 6 Dec](https://www.reddit.com/r/MetalioEreader/comments/1yeg0yp/its_gorgeous_its_fast_its_inx/) | Audiobook UX and reader coexistence | Announcement/community evidence, not accepted source or a released feature claim. |
+| [InkFollowPoint](https://github.com/gittezla/InkFollowPoint-Firmware) | Phone-assisted audiobook/text position synchronization | Research lead; verify protocol, source/license and alignment approach. |
+| [CrossMux Metalio engineering notes](https://github.com/0x1abin/crossmux/blob/main/docs/engineering/metalio-eink4.md) | Audio routing and hardware capability exclusions | Explicitly leaves audio/mic disabled; codec/module control requires a separate port. |
+
+At intake, pin exact source revisions and licenses, distinguish downloadable firmware from reusable source, and compare existing implementations before writing new code. First establish a safe basic board port; then evaluate bounded playback, resume/chapter handling, concurrent reading, Bluetooth audio and power/heap measurements before TTS or speech features. Do not duplicate existing drivers or introduce these tasks into 1.6.8.
+
 ## 10. Backlog maintenance
 
 For every new deferred idea record date, scope, owner decision, reference/evidence, dependencies, acceptance and status (idea / research / approved / implemented / accepted / superseded). Never equate backlog inclusion with approval. On 1.6.8 closure, record actual shipped items and review carryovers before starting 1.6.9. Keep unrelated Nooir Hub/Mihon and Nooir Live roadmaps separate. No firmware change, merge, release, build or new task is triggered by this document.
