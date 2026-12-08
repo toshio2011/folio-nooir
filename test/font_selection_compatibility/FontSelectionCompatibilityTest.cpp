@@ -100,6 +100,18 @@ TEST(FontSelectionCompatibility, InterfaceFamiliesRequireEveryExactUiSize) {
   }
 }
 
+TEST(SdCardFontRegistry, ExactReaderPointSizesUseNearestAvailableFace) {
+  const std::vector<uint8_t> availableSizes = {8, 12, 18, 22};
+
+  EXPECT_EQ(SdCardFontSizeSelection::nearestAvailablePointSize(availableSizes, 8), 8);
+  EXPECT_EQ(SdCardFontSizeSelection::nearestAvailablePointSize(availableSizes, 20), 18);
+  EXPECT_EQ(SdCardFontSizeSelection::nearestAvailablePointSize(availableSizes, 22), 22);
+  // When equally close, choose the smaller face to avoid unexpectedly
+  // increasing the requested line height.
+  EXPECT_EQ(SdCardFontSizeSelection::nearestAvailablePointSize(availableSizes, 15), 12);
+  EXPECT_EQ(SdCardFontSizeSelection::nearestAvailablePointSize({}, 15), 0);
+}
+
 TEST(FontSelectionCompatibility, InterfaceFontsStayUnloadedDuringHeavyModes) {
   EXPECT_TRUE(InterfaceFontSelection::mayLoadUiFontsNow(false, false, false, false));
   EXPECT_FALSE(InterfaceFontSelection::mayLoadUiFontsNow(true, false, false, false));
