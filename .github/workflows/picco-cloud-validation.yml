@@ -293,7 +293,9 @@ jobs:
           # persisted page cache can resume building asynchronously on reopen;
           # wait for the validated section completion signal before navigation.
           repeat:2
-          touch:60,390:500
+          touch:80,32:500
+          wait:3
+          touch:120,330:500
           timeout:60
           wait-log:Entering activity: EpubReader
           timeout:180
