@@ -1212,7 +1212,7 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
     drawSpinePageEdgeDetail(renderer, pageEdgeGeometry, detailedPhysical ? &bookishGeometry : nullptr);
   }
 
-  const bool spineTextInk = spineTextInk != renderer.isDarkMode();
+  const bool spineTextInk = blackDetailsAndText != renderer.isDarkMode();
   const uint8_t progressPercent = book.progressPercent;
   if (progressPercent > 0 && progressPercent < 100) {
     const int progressWidth = std::max(2, (rect.width - 8) * progressPercent / 100);
