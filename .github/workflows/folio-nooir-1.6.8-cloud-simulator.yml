@@ -74,6 +74,10 @@ jobs:
             xvfb-run -a -s '-screen 0 1600x1600x24' \
               bash scripts/cloud/run_native_simulator_smoke.sh "$profile" "$output/$profile"
           done
+          for profile in simulator_x4 simulator_x3; do
+            xvfb-run -a -s '-screen 0 1600x1600x24' \
+              bash scripts/cloud/run_spine_visual_matrix.sh "$profile" "$output/$profile-spine-visual"
+          done
           cp "$RUNNER_TEMP/nooir-simulator-toolchain.log" "$output/toolchain.log"
       - name: Preserve screenshots, logs, and host measurements
         if: always()
