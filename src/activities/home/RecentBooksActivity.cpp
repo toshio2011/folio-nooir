@@ -1188,12 +1188,12 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
       !spineThumbnailPathMisses.contains(book.coverBmpPath)) {
     Bitmap* bitmap = resolveThumbnail(resolverContext, book.coverBmpPath);
     if (bitmap != nullptr && bitmap->getWidth() > 0 && bitmap->getHeight() > 0) {
-      const int inset = realistic ? 1 : 2;
+      const int inset = realistic ? 0 : 2;
       const int imageY = realistic && detailedPhysical
                              ? bookishGeometry.paperTop.y + bookishGeometry.paperTop.height
                              : rect.y + inset;
       const int innerWidth = std::max(1, rect.width - inset * 2);
-      const int innerHeight = std::max(1, rect.y + rect.height - imageY - inset);
+      const int innerHeight = std::max(1, rect.y + rect.height - imageY - (realistic ? 0 : inset));
       const float sourceAspect = static_cast<float>(bitmap->getWidth()) / bitmap->getHeight();
       const float targetAspect = static_cast<float>(innerWidth) / innerHeight;
       const float cropX = sourceAspect > targetAspect ? 1.0f - targetAspect / sourceAspect : 0.0f;

@@ -369,8 +369,8 @@ TEST(SpineShelfPlanner, RealisticDecorationKeepsPhysicalPaperGeometryWithoutBook
   EXPECT_FALSE(SpineShelfPlanner::isBookish(book));
   const auto geometry = SpineShelfPlanner::bookishSpineGeometryFor(book, spine);
   ASSERT_TRUE(geometry.valid());
-  EXPECT_GE(geometry.paperTop.height, 12);
-  EXPECT_LE(geometry.paperTop.height, 22);
+  EXPECT_GE(geometry.paperTop.height * 100, spine.height * 15);
+  EXPECT_LE(geometry.paperTop.height * 100, spine.height * 25);
   EXPECT_GE(geometry.paperTop.x, spine.x);
   EXPECT_LT(geometry.paperTop.x + geometry.paperTop.width, spine.x + spine.width);
   EXPECT_EQ(geometry.pageEdge.x, geometry.paperTop.x);

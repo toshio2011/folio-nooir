@@ -383,11 +383,13 @@ ThreeRowGeometry threeRowGeometry(const Rect& bounds, const size_t row) {
 
 int threeRowBookHeight(const Book& book, const Rect& bounds) {
   const int available = std::max(20, threeRowGeometry(bounds, 0).height - THREE_ROW_SHELF_HEIGHT - 5);
+  const bool realistic = isRealistic(book);
   const bool bookish = isBookish(book);
-  const int lower = std::min(available, std::max(42, available * (bookish ? 66 : 76) / 100));
+  const bool physicalBook = bookish || realistic;
+  const int lower = std::min(available, std::max(42, available * (physicalBook ? 66 : 76) / 100));
   const int upper = std::max(lower, available - 1);
-  const int target = available * (bookish ? 82 : 87) / 100;
-  const int variation = std::max(bookish ? 4 : 2, available * (bookish ? 12 : 4) / 100);
+  const int target = available * (physicalBook ? 82 : 87) / 100;
+  const int variation = std::max(physicalBook ? 4 : 2, available * (realistic ? 15 : (bookish ? 12 : 4)) / 100);
   const int offset = static_cast<int>((stableHash(book, 31) >> 8) % (variation * 2 + 1)) - variation;
   return std::clamp(target + offset, lower, upper);
 }
@@ -397,9 +399,9 @@ int threeRowBookWidth(const Book& book, const Rect& bounds) {
   if (isCoverFace(book)) {
     return std::min(available, std::max(THREE_ROW_BOOK_MIN_WIDTH, threeRowBookHeight(book, bounds) * 2 / 3));
   }
-  const bool bookish = isBookish(book);
+  const bool physicalBook = isBookish(book) || isRealistic(book);
   const int minimumWidth = THREE_ROW_BOOK_MIN_WIDTH;
-  const int maximumWidth = bookish ? THREE_ROW_BOOK_MAX_WIDTH + 4 : THREE_ROW_BOOK_MAX_WIDTH;
+  const int maximumWidth = physicalBook ? THREE_ROW_BOOK_MAX_WIDTH + 8 : THREE_ROW_BOOK_MAX_WIDTH;
   if (available <= minimumWidth) return available;
   return std::min(available, minimumWidth + static_cast<int>(
       stableHash(book, 37) % static_cast<uint32_t>(maximumWidth - minimumWidth + 1)));
@@ -544,7 +546,7 @@ BookishSpineGeometry bookishSpineGeometryFor(const Book& book, const Rect& spine
 
   const uint32_t seed = stableHash(book, 47);
   const bool realistic = isRealistic(book);
-  const int paperHeight = realistic ? std::clamp(spine.height / 6, 12, 22) : std::clamp(spine.height / 24, 4, 11);
+  const int paperHeight = realistic ? std::clamp(spine.height / 5, 12, 30) : std::clamp(spine.height / 24, 4, 11);
   const int paperInsetX = realistic ? 3 : 6;
   const int paperInsetY = realistic ? 3 : 5;
   const int paperWidth = realistic ? spine.width - paperInsetX * 2 : spine.width - 16;
