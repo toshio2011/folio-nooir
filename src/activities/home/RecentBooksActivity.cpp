@@ -1106,8 +1106,9 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
 
   const auto tone = SpineShelfPlanner::toneFor(book);
   bool darkFill = tone == SpineShelfPlanner::SpineTone::DarkGray;
-  Color fillColor = darkFill ? Color::DarkGray
-                             : (tone == SpineShelfPlanner::SpineTone::LightGray ? Color::LightGray : Color::White);
+  Color fillColor =
+      darkFill ? Color::DarkGray
+               : (tone == SpineShelfPlanner::SpineTone::LightGray ? Color::LightGray : Color::White);
   // Match the ink to the chosen body tone so DarkGray spines keep readable
   // titles, authors, and decoration marks in every theme.
   bool blackDetailsAndText = !darkFill;
@@ -1162,9 +1163,8 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
   if (realistic && detailedPhysical) {
     // Keep the exposed paper edge above full-spine cover artwork.
     drawBookishPaperTop(renderer, bookishGeometry);
-    drawSpineVerticalRule(renderer, rect.x + 3,
-                          bookishGeometry.paperTop.y + bookishGeometry.paperTop.height + 3, rect.y + rect.height - 8,
-                          blackDetailsAndText ? false : true);
+    drawSpineVerticalRule(renderer, rect.x + 3, bookishGeometry.paperTop.y + bookishGeometry.paperTop.height + 3,
+                          rect.y + rect.height - 8, blackDetailsAndText ? false : true);
     drawSpineVerticalRule(renderer, rect.x + 5, bookishGeometry.paperTop.y + bookishGeometry.paperTop.height + 4,
                           rect.y + rect.height - 9, blackDetailsAndText);
   }
@@ -1780,8 +1780,8 @@ const RecentBooksActivity::SpinePageWindow& RecentBooksActivity::spinePageForSel
   if (cached != nullptr && cached->valid && cached->bounds.x == bounds.x && cached->bounds.y == bounds.y &&
       cached->bounds.width == bounds.width && cached->bounds.height == bounds.height &&
       cached->visualSeed == spineSessionSeed && cached->decorationStyle == SETTINGS.spineDecorationStyle &&
-      cached->appearanceMode == SETTINGS.spineAppearanceMode && cached->finishStyle == SETTINGS.spineFinishStyle &&
-      cached->page.itemCount > 0 &&
+      cached->appearanceMode == SETTINGS.spineAppearanceMode &&
+      cached->finishStyle == SETTINGS.spineFinishStyle && cached->page.itemCount > 0 &&
       selectorIndex >= cached->page.firstIndex && selectorIndex < cached->page.firstIndex + cached->page.itemCount) {
     return *cached;
   }
@@ -1809,15 +1809,9 @@ const RecentBooksActivity::SpinePageWindow& RecentBooksActivity::spinePageForSel
       const auto& book = recentBooks[raw];
       candidateIndexes[candidateCount] = raw;
       candidateBooks[candidateCount++] = SpineShelfPlanner::Book{
-          book.path.c_str(),
-          book.title.c_str(),
-          bookProgress(book).percent,
-          book.author.c_str(),
-          spineSessionSeed,
-          SETTINGS.spineDecorationStyle,
-          false,
-          static_cast<SpineShelfPlanner::Appearance>(SETTINGS.spineAppearanceMode),
-          book.coverBmpPath.c_str(),
+          book.path.c_str(), book.title.c_str(), bookProgress(book).percent, book.author.c_str(), spineSessionSeed,
+          SETTINGS.spineDecorationStyle, false,
+          static_cast<SpineShelfPlanner::Appearance>(SETTINGS.spineAppearanceMode), book.coverBmpPath.c_str(),
           SETTINGS.spineFinishStyle};
     }
     if (candidateCount == 0) break;
@@ -1859,8 +1853,8 @@ const RecentBooksActivity::TwoRowSpinePageWindow& RecentBooksActivity::twoRowSpi
   if (cached != nullptr && cached->valid && cached->bounds.x == bounds.x && cached->bounds.y == bounds.y &&
       cached->bounds.width == bounds.width && cached->bounds.height == bounds.height &&
       cached->visualSeed == spineSessionSeed && cached->decorationStyle == SETTINGS.spineDecorationStyle &&
-      cached->appearanceMode == SETTINGS.spineAppearanceMode && cached->finishStyle == SETTINGS.spineFinishStyle &&
-      cached->page.itemCount > 0 &&
+      cached->appearanceMode == SETTINGS.spineAppearanceMode &&
+      cached->finishStyle == SETTINGS.spineFinishStyle && cached->page.itemCount > 0 &&
       selectorIndex >= cached->page.firstIndex && selectorIndex < cached->page.firstIndex + cached->page.itemCount) {
     return *cached;
   }
@@ -1888,15 +1882,9 @@ const RecentBooksActivity::TwoRowSpinePageWindow& RecentBooksActivity::twoRowSpi
       const auto& book = recentBooks[raw];
       candidateIndexes[candidateCount] = raw;
       candidateBooks[candidateCount++] = SpineShelfPlanner::Book{
-          book.path.c_str(),
-          book.title.c_str(),
-          bookProgress(book).percent,
-          book.author.c_str(),
-          spineSessionSeed,
-          SETTINGS.spineDecorationStyle,
-          true,
-          static_cast<SpineShelfPlanner::Appearance>(SETTINGS.spineAppearanceMode),
-          book.coverBmpPath.c_str(),
+          book.path.c_str(), book.title.c_str(), bookProgress(book).percent, book.author.c_str(), spineSessionSeed,
+          SETTINGS.spineDecorationStyle, true,
+          static_cast<SpineShelfPlanner::Appearance>(SETTINGS.spineAppearanceMode), book.coverBmpPath.c_str(),
           SETTINGS.spineFinishStyle};
     }
     if (candidateCount == 0) break;
@@ -1938,8 +1926,8 @@ const RecentBooksActivity::ThreeRowSpinePageWindow& RecentBooksActivity::threeRo
   if (cached != nullptr && cached->valid && cached->bounds.x == bounds.x && cached->bounds.y == bounds.y &&
       cached->bounds.width == bounds.width && cached->bounds.height == bounds.height &&
       cached->visualSeed == spineSessionSeed && cached->decorationStyle == SETTINGS.spineDecorationStyle &&
-      cached->appearanceMode == SETTINGS.spineAppearanceMode && cached->finishStyle == SETTINGS.spineFinishStyle &&
-      cached->page.itemCount > 0 &&
+      cached->appearanceMode == SETTINGS.spineAppearanceMode &&
+      cached->finishStyle == SETTINGS.spineFinishStyle && cached->page.itemCount > 0 &&
       selectorIndex >= cached->page.firstIndex && selectorIndex < cached->page.firstIndex + cached->page.itemCount) {
     return *cached;
   }
@@ -1975,15 +1963,9 @@ const RecentBooksActivity::ThreeRowSpinePageWindow& RecentBooksActivity::threeRo
       const auto& book = recentBooks[raw];
       window.recentIndexes[candidateCount] = raw;
       window.books[candidateCount++] = SpineShelfPlanner::Book{
-          book.path.c_str(),
-          book.title.c_str(),
-          bookProgress(book).percent,
-          book.author.c_str(),
-          spineSessionSeed,
-          SETTINGS.spineDecorationStyle,
-          true,
-          static_cast<SpineShelfPlanner::Appearance>(SETTINGS.spineAppearanceMode),
-          book.coverBmpPath.c_str(),
+          book.path.c_str(), book.title.c_str(), bookProgress(book).percent, book.author.c_str(), spineSessionSeed,
+          SETTINGS.spineDecorationStyle, true,
+          static_cast<SpineShelfPlanner::Appearance>(SETTINGS.spineAppearanceMode), book.coverBmpPath.c_str(),
           SETTINGS.spineFinishStyle};
     }
     if (candidateCount == 0) break;
@@ -2017,15 +1999,9 @@ const RecentBooksActivity::ThreeRowSpinePageWindow& RecentBooksActivity::threeRo
       const auto& book = recentBooks[raw];
       window.recentIndexes[candidateCount] = raw;
       window.books[candidateCount++] = SpineShelfPlanner::Book{
-          book.path.c_str(),
-          book.title.c_str(),
-          bookProgress(book).percent,
-          book.author.c_str(),
-          spineSessionSeed,
-          SETTINGS.spineDecorationStyle,
-          true,
-          static_cast<SpineShelfPlanner::Appearance>(SETTINGS.spineAppearanceMode),
-          book.coverBmpPath.c_str(),
+          book.path.c_str(), book.title.c_str(), bookProgress(book).percent, book.author.c_str(), spineSessionSeed,
+          SETTINGS.spineDecorationStyle, true,
+          static_cast<SpineShelfPlanner::Appearance>(SETTINGS.spineAppearanceMode), book.coverBmpPath.c_str(),
           SETTINGS.spineFinishStyle};
     }
     SpineShelfPlanner::threeRowPageForSelection(window.books.data(), candidateCount, 0, bounds, window.page);
