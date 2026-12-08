@@ -38,9 +38,9 @@ class SdCardFontManager {
 
 #if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
   // Register one flash-backed built-in face through the existing S3 native
-  // family engine. The caller supplies a shared-contract selection; this
-  // adapter does not own persisted family IDs or preferences.
-  bool loadBuiltinNativeTypeface(S3BuiltinTypeface typeface, GfxRenderer& renderer, uint8_t pointSize,
+  // family engine. The caller supplies the shared stable family ID and
+  // physical size; this adapter does not own persisted preferences.
+  bool loadBuiltinNativeTypeface(const char* stableFamilyId, GfxRenderer& renderer, uint8_t pointSize,
                                  bool enableGlyphCache = true);
 #endif
 

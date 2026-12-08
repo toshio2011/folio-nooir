@@ -1,10 +1,6 @@
-#include <gtest/gtest.h>
-
-#include <FtFont.h>
 #include <EpdFontFamily.h>
-#include "MockS3FontRuntime.h"
-#include "S3BuiltinFontSource.h"
-#include "S3NativeFontFamily.h"
+#include <FtFont.h>
+#include <gtest/gtest.h>
 
 #include <algorithm>
 #include <array>
@@ -15,6 +11,10 @@
 #include <memory>
 #include <string>
 #include <vector>
+
+#include "MockS3FontRuntime.h"
+#include "S3BuiltinFontSource.h"
+#include "S3NativeFontFamily.h"
 
 namespace {
 struct SourceStats {
@@ -110,8 +110,8 @@ TEST_F(S3NativeFontSourceTest, LoadsInjectedResourceRendersGlyphAndReleasesOwned
     ::testing::Test::RecordProperty("font_source_peak_heap_bytes", static_cast<int>(allocations.fontHeapPeak));
     ::testing::Test::RecordProperty("mock_psram_cache_bytes", static_cast<int>(allocations.cacheLive));
   }
-  const auto elapsedUs = std::chrono::duration_cast<std::chrono::microseconds>(
-      std::chrono::steady_clock::now() - start).count();
+  const auto elapsedUs =
+      std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - start).count();
   const auto after = s3_native_font_test::allocationSnapshot();
   EXPECT_TRUE(stats->destroyed);
   EXPECT_EQ(baseline.fontHeapLive, after.fontHeapLive);
@@ -124,8 +124,8 @@ TEST_F(S3NativeFontSourceTest, LoadsInjectedResourceRendersGlyphAndReleasesOwned
 
 TEST_F(S3NativeFontSourceTest, BundledLexendAndBitterRenderFourStylesAtEveryPointSize8To22) {
   const std::array<S3BuiltinTypeface, 2> typefaces{S3BuiltinTypeface::LexendDeca, S3BuiltinTypeface::Bitter};
-  const std::array<EpdFontFamily::Style, 4> styles{EpdFontFamily::REGULAR, EpdFontFamily::BOLD,
-                                                  EpdFontFamily::ITALIC, EpdFontFamily::BOLD_ITALIC};
+  const std::array<EpdFontFamily::Style, 4> styles{EpdFontFamily::REGULAR, EpdFontFamily::BOLD, EpdFontFamily::ITALIC,
+                                                   EpdFontFamily::BOLD_ITALIC};
   int64_t maximumLoadAndGlyphUs = 0;
   size_t maximumFontHeapPeak = 0;
 
@@ -169,13 +169,24 @@ TEST_F(S3NativeFontSourceTest, BundledLexendAndBitterRenderFourStylesAtEveryPoin
   ::testing::Test::RecordProperty("bundled_fonts_peak_freetype_heap_bytes", static_cast<int>(maximumFontHeapPeak));
 }
 
+TEST_F(S3NativeFontSourceTest, SharedStableFamilyIdsMapWithoutReusingLegacyNumericValues) {
+  S3BuiltinTypeface typeface = S3BuiltinTypeface::Bitter;
+  ASSERT_TRUE(s3BuiltinTypefaceFromStableId("lexend-deca", typeface));
+  EXPECT_EQ(S3BuiltinTypeface::LexendDeca, typeface);
+  ASSERT_TRUE(s3BuiltinTypefaceFromStableId("bitter", typeface));
+  EXPECT_EQ(S3BuiltinTypeface::Bitter, typeface);
+  EXPECT_FALSE(s3BuiltinTypefaceFromStableId("0", typeface));
+  EXPECT_FALSE(s3BuiltinTypefaceFromStableId("1", typeface));
+  EXPECT_FALSE(s3BuiltinTypefaceFromStableId("2", typeface));
+  EXPECT_FALSE(s3BuiltinTypefaceFromStableId(nullptr, typeface));
+}
+
 TEST_F(S3NativeFontSourceTest, RejectsMalformedAndShortReadsAndStillDestroysProviders) {
   auto malformedStats = std::make_shared<SourceStats>();
   {
     std::vector<uint8_t> malformed(128, 0xA5);
     S3NativeFontFamily family;
-    EXPECT_FALSE(family.load(std::make_unique<MemoryFontSource>(std::move(malformed), 1u, malformedStats), 16,
-                             true));
+    EXPECT_FALSE(family.load(std::make_unique<MemoryFontSource>(std::move(malformed), 1u, malformedStats), 16, true));
     EXPECT_FALSE(family.ready());
     EXPECT_FALSE(malformedStats->destroyed);
   }
@@ -216,8 +227,7 @@ TEST_F(S3NativeFontSourceTest, ChangedResourceIdentityAndContentInvalidateFinger
   {
     auto stats = std::make_shared<SourceStats>();
     S3NativeFontFamily family;
-    ASSERT_TRUE(family.load(std::make_unique<MemoryFontSource>(std::move(replacedBytes), 0xCAFEu, stats), 16,
-                            false));
+    ASSERT_TRUE(family.load(std::make_unique<MemoryFontSource>(std::move(replacedBytes), 0xCAFEu, stats), 16, false));
     EXPECT_NE(originalFingerprint, family.contentFingerprint());
   }
   const auto after = s3_native_font_test::allocationSnapshot();
@@ -250,9 +260,7 @@ TEST_F(S3NativeFontSourceTest, RepeatedFamilySwitchingKeepsCacheBoundedAndReclai
       peakFontHeap = std::max(peakFontHeap, active.fontHeapPeak);
       peakCache = std::max(peakCache, active.cacheLive);
     }
-    totalUs += std::chrono::duration_cast<std::chrono::microseconds>(
-                   std::chrono::steady_clock::now() - start)
-                   .count();
+    totalUs += std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - start).count();
     EXPECT_TRUE(stats->destroyed);
     const auto afterSwitch = s3_native_font_test::allocationSnapshot();
     EXPECT_EQ(baseline.fontHeapLive, afterSwitch.fontHeapLive);
@@ -280,6 +288,7 @@ TEST_F(S3NativeFontSourceTest, RejectsOversizedResourceBeforeReadingAndReleasesI
       ++stats_->calls;
       return 0;
     }
+
    private:
     std::shared_ptr<SourceStats> stats_;
   };

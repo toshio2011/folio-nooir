@@ -160,9 +160,11 @@ bool SdCardFontManager::loadNativeSize(const SdCardFontFamilyInfo& family, GfxRe
                               pointSize);
 }
 
-bool SdCardFontManager::loadBuiltinNativeTypeface(const S3BuiltinTypeface typeface, GfxRenderer& renderer,
+bool SdCardFontManager::loadBuiltinNativeTypeface(const char* stableFamilyId, GfxRenderer& renderer,
                                                   const uint8_t pointSize, const bool enableGlyphCache) {
   if (pointSize < 8 || pointSize > 22) return false;
+  S3BuiltinTypeface typeface{};
+  if (!s3BuiltinTypefaceFromStableId(stableFamilyId, typeface)) return false;
   const char* familyName = nullptr;
   switch (typeface) {
     case S3BuiltinTypeface::LexendDeca:
