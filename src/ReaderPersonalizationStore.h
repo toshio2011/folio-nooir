@@ -52,20 +52,17 @@ inline bool operator==(const ReaderSettingsSnapshot& left, const ReaderSettingsS
   return left.orientation == right.orientation && left.fontFamily == right.fontFamily &&
          left.fontSize == right.fontSize &&
          std::strncmp(left.readerFontFamilyId, right.readerFontFamilyId, sizeof(left.readerFontFamilyId)) == 0 &&
-         left.fontSizePt == right.fontSizePt &&
-         left.epubPublisherFontFamilyId == right.epubPublisherFontFamilyId &&
-         left.lineSpacingPercent == right.lineSpacingPercent &&
-         left.paragraphAlignment == right.paragraphAlignment &&
+         left.fontSizePt == right.fontSizePt && left.epubPublisherFontFamilyId == right.epubPublisherFontFamilyId &&
+         left.lineSpacingPercent == right.lineSpacingPercent && left.paragraphAlignment == right.paragraphAlignment &&
          left.extraParagraphSpacing == right.extraParagraphSpacing &&
          left.forceParagraphIndents == right.forceParagraphIndents && left.screenMargin == right.screenMargin &&
          left.hyphenationEnabled == right.hyphenationEnabled && left.embeddedStyle == right.embeddedStyle &&
          left.readerDarkMode == right.readerDarkMode && left.textAntiAliasing == right.textAntiAliasing &&
          left.textDarkness == right.textDarkness && left.wordSpacing == right.wordSpacing &&
-         left.characterSpacing == right.characterSpacing &&
-         left.focusReadingEnabled == right.focusReadingEnabled && left.guideDots == right.guideDots &&
-         left.highlightColor == right.highlightColor && left.imageRendering == right.imageRendering &&
-         left.xtcReadingDirection == right.xtcReadingDirection && left.xtcPageFitMode == right.xtcPageFitMode &&
-         left.xtcStatusBarMode == right.xtcStatusBarMode &&
+         left.characterSpacing == right.characterSpacing && left.focusReadingEnabled == right.focusReadingEnabled &&
+         left.guideDots == right.guideDots && left.highlightColor == right.highlightColor &&
+         left.imageRendering == right.imageRendering && left.xtcReadingDirection == right.xtcReadingDirection &&
+         left.xtcPageFitMode == right.xtcPageFitMode && left.xtcStatusBarMode == right.xtcStatusBarMode &&
          left.readerStatusBarTop == right.readerStatusBarTop &&
          left.readerStatusBarBottom == right.readerStatusBarBottom &&
          left.autoPageTurnOption == right.autoPageTurnOption && left.cbzViewMode == right.cbzViewMode &&
