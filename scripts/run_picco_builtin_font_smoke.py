@@ -99,6 +99,7 @@ def main() -> int:
                 case_dir / "settings-stage.log")
             steps = case_dir / "steps.txt"
             steps.write_text("\n".join([
+                "repeat:1",
                 "wait-log:Hardware detect: Picco",
                 "wait-log:Settings loaded from file",
                 "expect-no-log:settings_source=defaults",
