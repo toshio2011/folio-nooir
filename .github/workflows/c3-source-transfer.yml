@@ -32,6 +32,7 @@ jobs:
           import hashlib
           import io
           import json
+          import posixpath
           import re
           import shutil
           import subprocess
@@ -130,7 +131,10 @@ jobs:
                       if member.isfile():
                           output_tar.addfile(member, io.BytesIO(data))
                       elif member.issym():
-                          if PurePosixPath(member.linkname).is_absolute() or ".." in PurePosixPath(member.linkname).parts:
+                          link_target = PurePosixPath(posixpath.normpath(str(
+                              PurePosixPath("folio-nooir") / PurePosixPath(prefix) / path.parent / PurePosixPath(member.linkname)
+                          )))
+                          if link_target.is_absolute() or not link_target.parts or link_target.parts[0] != "folio-nooir":
                               raise SystemExit("unsafe symlink in source tree: " + member.name)
                           output_tar.addfile(member)
                       elif not member.isdir():
