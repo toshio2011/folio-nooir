@@ -156,7 +156,9 @@ jobs:
           history_dir = package / "history"
           history_dir.mkdir()
           root_bundle = history_dir / "folio-nooir.bundle"
-          git(root, "bundle", "create", str(root_bundle), source_sha, wip_base_sha, capture=False)
+          root_ref = "refs/heads/c3-source-transfer-integration"
+          git(root, "update-ref", root_ref, source_sha)
+          git(root, "bundle", "create", str(root_bundle), root_ref, capture=False)
           git(root, "bundle", "verify", str(root_bundle), capture=False)
 
           for record in submodules:
@@ -165,7 +167,9 @@ jobs:
                   subprocess.run(["git", "-C", str(repo), "fetch", "--unshallow", "origin"], check=True)
               safe = hashlib.sha256(record["path"].encode()).hexdigest()[:12]
               bundle = history_dir / ("submodule-" + safe + ".bundle")
-              git(repo, "bundle", "create", str(bundle), record["sha"], capture=False)
+              pin_ref = "refs/heads/c3-source-transfer-pin"
+              git(repo, "update-ref", pin_ref, record["sha"])
+              git(repo, "bundle", "create", str(bundle), pin_ref, capture=False)
               git(repo, "bundle", "verify", str(bundle), capture=False)
 
           dep_names = {
