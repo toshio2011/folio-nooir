@@ -34,11 +34,13 @@ uint32_t crcUpdate(uint32_t crc, const uint8_t* bytes, const size_t size) {
 
 class StagedPublisherFontSource final : public S3NativeFontSource {
  public:
-  StagedPublisherFontSource(HalFile file, std::string path, const uint64_t size, const uint32_t identity)
-      : file_(std::move(file)), path_(std::move(path)), size_(size), identity_(identity) {}
+  StagedPublisherFontSource(HalFile file, std::string path, const uint64_t size, const uint32_t identity,
+                            const bool removeOnDestroy)
+      : file_(std::move(file)), path_(std::move(path)), size_(size), identity_(identity),
+        removeOnDestroy_(removeOnDestroy) {}
   ~StagedPublisherFontSource() override {
     if (file_.isOpen()) file_.close();
-    if (!path_.empty() && Storage.exists(path_.c_str())) {
+    if (removeOnDestroy_ && !path_.empty() && Storage.exists(path_.c_str())) {
       if (!Storage.remove(path_.c_str())) {
         LOG_ERR("PUBFONT", "Could not remove staged face after renderer release");
       } else {
@@ -63,6 +65,7 @@ class StagedPublisherFontSource final : public S3NativeFontSource {
   std::string path_;
   uint64_t size_ = 0;
   uint32_t identity_ = 0;
+  bool removeOnDestroy_ = true;
 };
 
 class StageContext final {
@@ -165,7 +168,8 @@ class StageContext final {
       return {};
     }
     const uint32_t identity = makeIdentity(faceId_, generation_, expectedSize_, expectedCrc_);
-    auto* source = new (std::nothrow) StagedPublisherFontSource(std::move(file), finalPath_, expectedSize_, identity);
+    auto* source = new (std::nothrow)
+        StagedPublisherFontSource(std::move(file), finalPath_, expectedSize_, identity, true);
     if (!source) {
       file.close();
       Storage.remove(finalPath_.c_str());
@@ -177,6 +181,30 @@ class StageContext final {
     committed_ = false;
     started_ = false;
     return std::unique_ptr<S3NativeFontSource>(source);
+  }
+
+  struct ResourceData {
+    std::string path;
+    uint64_t size = 0;
+    uint32_t identity = 0;
+  };
+
+  ResourceData takeResourceData() {
+    if (!committed_ || finalPath_.empty()) return {};
+    auto verify = Storage.open(finalPath_.c_str(), O_RDONLY);
+    if (!verify.isOpen() || verify.fileSize64() != expectedSize_ || !verify.close()) {
+      verify.close();
+      Storage.remove(finalPath_.c_str());
+      resetPaths();
+      return {};
+    }
+    const uint32_t identity = makeIdentity(faceId_, generation_, expectedSize_, expectedCrc_);
+    ResourceData data{finalPath_, expectedSize_, identity};
+    finalPath_.clear();
+    tempPath_.clear();
+    committed_ = false;
+    started_ = false;
+    return data;
   }
 
  private:
@@ -225,6 +253,27 @@ class StageContext final {
 };
 }  // namespace
 
+S3PublisherFontStagedResource::S3PublisherFontStagedResource(std::string path, const uint64_t size,
+                                                             const uint32_t identity)
+    : path_(std::move(path)), size_(size), identity_(identity) {}
+
+S3PublisherFontStagedResource::~S3PublisherFontStagedResource() {
+  if (!path_.empty() && Storage.exists(path_.c_str()) && !Storage.remove(path_.c_str()))
+    LOG_ERR("PUBFONT", "Could not remove retained staged publisher face");
+}
+
+std::unique_ptr<S3NativeFontSource> S3PublisherFontStagedResource::openSource() const {
+  if (path_.empty() || size_ == 0 || identity_ == 0) return {};
+  auto file = Storage.open(path_.c_str(), O_RDONLY);
+  if (!file.isOpen() || file.fileSize64() != size_) {
+    file.close();
+    return {};
+  }
+  auto* source = new (std::nothrow)
+      StagedPublisherFontSource(std::move(file), path_, size_, identity_, false);
+  return source ? std::unique_ptr<S3NativeFontSource>(source) : nullptr;
+}
+
 bool S3PublisherFontStaging::cleanupOrphanedFiles() {
   if (!Storage.ensureDirectoryExists(kStageDirectory)) return false;
   constexpr int kFilesPerPass = 64;
@@ -243,6 +292,27 @@ bool S3PublisherFontStaging::cleanupOrphanedFiles() {
   }
   LOG_ERR("PUBFONT", "Too many orphaned staged publisher fonts; refusing unbounded cleanup");
   return false;
+}
+
+epub_publisher_font_catalog::ResourceStatus S3PublisherFontStaging::stageResource(
+    const epub_publisher_font_catalog::ReadOnlyFontResourceProvider& provider,
+    const epub_publisher_font_catalog::FaceId faceId, const uint64_t expectedGeneration,
+    std::unique_ptr<S3PublisherFontStagedResource>& resource,
+    epub_publisher_font_catalog::ResourceInfo* resultInfo) {
+  using namespace epub_publisher_font_catalog;
+  resource.reset();
+  StageContext context;
+  const StagedResourceSink sink{&context, StageContext::begin, StageContext::write, StageContext::commit,
+                                StageContext::abort};
+  const ResourceStatus status = provider.stream(faceId, expectedGeneration, kMaximumFontBytes, sink, resultInfo);
+  if (status != ResourceStatus::Ok) return status;
+  const auto data = context.takeResourceData();
+  if (!data.path.empty()) {
+    auto* staged = new (std::nothrow) S3PublisherFontStagedResource(data.path, data.size, data.identity);
+    if (staged) resource.reset(staged);
+    else Storage.remove(data.path.c_str());
+  }
+  return resource ? ResourceStatus::Ok : ResourceStatus::IoError;
 }
 
 epub_publisher_font_catalog::ResourceStatus S3PublisherFontStaging::stage(

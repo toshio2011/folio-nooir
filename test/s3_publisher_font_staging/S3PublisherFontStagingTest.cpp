@@ -38,6 +38,7 @@ struct EpubResource {
   bool stopAfterFirstChunk = false;
   bool valid = false;
   FaceId faceId = 0;
+  size_t streamCalls = 0;
 
   EpubResource() {
     bytes = {0, 1, 0, 0};
@@ -56,6 +57,7 @@ struct EpubResource {
   static bool stream(const void* context, std::string_view path, ResourceChunkConsumer consume, void* consumeContext) {
     auto& self = *const_cast<EpubResource*>(static_cast<const EpubResource*>(context));
     if (path != "Fonts/publisher.ttf" || !consume) return false;
+    ++self.streamCalls;
     size_t offset = 0;
     size_t chunkIndex = 0;
     while (offset < self.bytes.size()) {
@@ -112,6 +114,47 @@ TEST_F(S3PublisherFontStagingTest, StreamsVerifiedResourceIntoOwningRandomAccess
 
   source.reset();
   EXPECT_TRUE(stagedFiles().empty());
+}
+
+TEST_F(S3PublisherFontStagingTest, RetainedStageReopensAcrossPointSizesWithoutRestreamingOrDuplicatingFiles) {
+  std::ifstream fixture(S3_NATIVE_FONT_TTF_FIXTURE, std::ios::binary);
+  ASSERT_TRUE(fixture.good());
+  EpubResource epub;
+  epub.bytes = {std::istreambuf_iterator<char>(fixture), std::istreambuf_iterator<char>()};
+  ASSERT_GT(epub.bytes.size(), 512u);
+  ASSERT_TRUE(epub.catalog.addResourceFace(kFamilyId, "Publisher Serif", 400, 400, kNormalStyle,
+                                           "Fonts/publisher.ttf", FontFormat::TrueType));
+  epub.faceId = epub.catalog.faces[0].id;
+
+  std::unique_ptr<S3PublisherFontStagedResource> resource;
+  ASSERT_EQ(ResourceStatus::Ok,
+            S3PublisherFontStaging::stageResource(epub.provider(), epub.faceId, epub.generation, resource));
+  ASSERT_TRUE(resource);
+  const uint32_t identity = resource->stableIdentity();
+  ASSERT_NE(identity, 0u);
+  ASSERT_EQ(1u, stagedFiles().size());
+  ASSERT_EQ(1u, epub.streamCalls);
+
+  for (const uint8_t pointSize : {uint8_t{8}, uint8_t{22}, uint8_t{8}}) {
+    auto source = resource->openSource();
+    ASSERT_TRUE(source);
+    EXPECT_EQ(identity, source->stableIdentity());
+    {
+      S3NativeFontFamily family;
+      ASSERT_TRUE(family.load(std::move(source), pointSize, true));
+      EXPECT_EQ(pointSize, family.pointSize());
+      EXPECT_TRUE(family.epdFamily().hasCodepoint('A'));
+    }
+    EXPECT_EQ(1u, stagedFiles().size());
+    EXPECT_EQ(1u, epub.streamCalls);
+  }
+
+  resource.reset();
+  EXPECT_TRUE(stagedFiles().empty());
+  const auto allocations = s3_native_font_test::allocationSnapshot();
+  EXPECT_EQ(0u, allocations.workspaceLive);
+  EXPECT_EQ(0u, allocations.cacheLive);
+  EXPECT_EQ(allocations.cacheAllocations, allocations.cacheFrees);
 }
 
 TEST_F(S3PublisherFontStagingTest, StagedEpubFaceLoadsAndRendersThroughNativeRandomAccessAdapter) {
