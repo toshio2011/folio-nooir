@@ -7,17 +7,19 @@
 
 namespace SdCardFontSizeSelection {
 
-inline uint8_t nearestAvailablePointSize(
-    const std::vector<uint8_t>& availableSizes, const uint8_t requestedPointSize) {
+inline uint8_t nearestAvailablePointSize(const std::vector<uint8_t>& availableSizes, uint8_t requestedSize) {
   if (availableSizes.empty()) return 0;
   return *std::min_element(
-      availableSizes.begin(), availableSizes.end(),
-      [requestedPointSize](const uint8_t left, const uint8_t right) {
-        const int leftDistance =
-            left > requestedPointSize ? left - requestedPointSize : requestedPointSize - left;
-        const int rightDistance =
-            right > requestedPointSize ? right - requestedPointSize : requestedPointSize - right;
-        return leftDistance == rightDistance ? left < right : leftDistance < rightDistance;
+      availableSizes.begin(), availableSizes.end(), [requestedSize](const uint8_t left, const uint8_t right) {
+        const int leftDistance = left > requestedSize
+                                     ? left - requestedSize
+                                     : requestedSize - left;
+        const int rightDistance = right > requestedSize
+                                      ? right - requestedSize
+                                      : requestedSize - right;
+        return leftDistance == rightDistance
+                   ? left < right
+                   : leftDistance < rightDistance;
       });
 }
 
