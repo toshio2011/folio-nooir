@@ -1,5 +1,14 @@
 # Folio Nooir centralized artifact archive
 
+## S3 native SD style resolver — 2026-12-08
+
+- Exact firmware source `a3fdceb12c83bd82c1822e1e203aca7d17835ee5`; Actions `48024507099` passed Pro and Classic firmware builds, CTest **851/851**, and Classic SDL2 including static OTF/CFF Reader rendering, chooser/restart, and native UI fallback.
+- Pro build report: application flash 6,201,426/6,553,600 B (94.6%), static RAM 101,556/327,680 B (31.0%). Classic: 6,198,331/6,553,600 B (94.6%), static RAM 101,396/327,680 B (30.9%). These are link/build measurements; runtime heap and PSRAM behavior remain unmeasured.
+- Private LFS bundle: `folio-nooir/s3/checkpoints/2026-12-08-native-sd-style-resolver-a3fdceb1/bundle.zip`, 101,531,444 bytes, SHA-256/OID `0760ee94d5f73587964897faa9a78f42365c074d71c26abd87f3606438271f03`. It includes matching Pro/Classic BIN/ELF/MAP and boot/partition artifacts, dependency/build/memory/test logs, Classic SDL2 screenshots/fixtures, source report and 138 inner checksums. Payload commit `b64d581cae097e027a2650cc543c007017b89be2`; recovery/index record `89706f0b356cf317582537bf4ed250165c7bd759`.
+- Mandatory LFS pointer verification passed before upload. A separate depth-one checkout retrieved the current LFS object and verified the sidecar SHA-256, ZIP integrity and all 138 embedded SHA-256 entries.
+- Actions artifacts: Pro `16152470277`, Classic `16151362530` expire 2027-03-08 08:57:25 UTC; CTest `16151587359` expires 2027-01-07 09:02:02 UTC; Classic SDL2 `16152515908` expires 2027-01-07 09:09:48 UTC. Private LFS is the durable copy.
+- Pro firmware-QEMU style-set rendering, actual SD-pack lifecycle/runtime measurements and physical acceptance remain open. Embedded Noto Serif and Arabic/Quran fallback remain. No device was flashed and no firmware-write safeguards changed.
+
 ## S3 shared per-book native font activation — 2026-12-08
 
 - Firmware source `d3470ade0b6ecb9ab5d555ef97c92503458a7539`; Actions `48010780154` passed Pro/Classic firmware builds, CTest **847/847**, and Classic SDL2. Pro firmware-QEMU confirmed per-book Bitter 22 pt overrides global Lexend Deca 14 pt and restores after cold restart.
