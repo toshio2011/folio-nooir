@@ -60,4 +60,14 @@ inline const char* safeFamilyId(const char* requested, const uint8_t legacyFamil
                                 const char* sdFamilyName) {
   return isKnownFamilyId(requested) ? requested : familyIdFromLegacy(legacyFamily, sdFamilyName);
 }
+
+// Legacy firmware cannot read string IDs. Keep every stored family value safe:
+// modern scalable faces fall back to Noto Serif; OpenDyslexic remains ID 2.
+inline uint8_t legacyFamilyForStableId(const char* id, const uint8_t fallback) {
+  if (std::strcmp(id ? id : "", kNotoSans) == 0) return 1;
+  if (std::strcmp(id ? id : "", kOpenDyslexic) == 0) return 2;
+  if (std::strcmp(id ? id : "", kLexendDeca) == 0 || std::strcmp(id ? id : "", kBitter) == 0 ||
+      std::strcmp(id ? id : "", kNotoSerif) == 0) return 0;
+  return fallback;
+}
 }  // namespace reader_font_preference
