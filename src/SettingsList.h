@@ -2,8 +2,8 @@
 
 #include <BoardConfig.h>
 #include <HalClock.h>
-#include <HalTiltSensor.h>
 #include <HalFrontlight.h>
+#include <HalTiltSensor.h>
 #include <I18n.h>
 #include <SdCardFontRegistry.h>
 
@@ -110,8 +110,7 @@ inline SettingInfo buildReaderFontSizeSetting(const SdCardFontRegistry* registry
       registry && SETTINGS.sdFontFamilyName[0] != '\0' ? registry->findFamily(SETTINGS.sdFontFamilyName) : nullptr;
   if (family != nullptr) {
     for (const uint8_t pointSize : family->availableSizes()) {
-      if (pointSize < reader_font_preference::kMinPointSize ||
-          pointSize > reader_font_preference::kMaxPointSize) {
+      if (pointSize < reader_font_preference::kMinPointSize || pointSize > reader_font_preference::kMaxPointSize) {
         continue;
       }
       values.push_back(pointSize);
