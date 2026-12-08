@@ -319,18 +319,14 @@ inline const std::vector<SettingInfo>& getBaseSettingsList() {
                             "featuredShowReadingTime", StrId::STR_CAT_DISPLAY),
         SettingInfo::Toggle(StrId::STR_FEATURED_SHOW_SESSIONS, &CrossPointSettings::featuredShowSessions,
                             "featuredShowSessions", StrId::STR_CAT_DISPLAY),
+        SettingInfo::Enum(StrId::STR_SPINE_DECORATION, &CrossPointSettings::spineDecorationStyle,
+                          {StrId::STR_SPINE_BALANCED, StrId::STR_SPINE_SUBTLE, StrId::STR_SPINE_EXPRESSIVE,
+                           StrId::STR_SPINE_BOOKISH},
+                          "spineDecorationStyle", StrId::STR_CAT_DISPLAY),
         SettingInfo::Enum(StrId::STR_SPINE_APPEARANCE, &CrossPointSettings::spineAppearanceMode,
                           {StrId::STR_SPINE_ALL_SPINES, StrId::STR_SPINE_SPINES_AND_COVERS,
                            StrId::STR_SPINE_COVERS_ONLY},
                           "spineAppearanceMode", StrId::STR_CAT_DISPLAY),
-        SettingInfo::Enum(StrId::STR_SPINE_DECORATION, &CrossPointSettings::spineDecorationStyle,
-                          {StrId::STR_SPINE_BALANCED, StrId::STR_SPINE_SUBTLE, StrId::STR_SPINE_EXPRESSIVE,
-                           StrId::STR_SPINE_BOOKISH, StrId::STR_SPINE_REALISTIC},
-                          "spineDecorationStyle", StrId::STR_CAT_DISPLAY),
-        SettingInfo::Enum(StrId::STR_SPINE_FINISH, &CrossPointSettings::spineFinishStyle,
-                          {StrId::STR_SPINE_WHITE, StrId::STR_SPINE_SHADED, StrId::STR_SPINE_COVER_ART,
-                           StrId::STR_SPINE_MIXED},
-                          "spineFinishStyle", StrId::STR_CAT_DISPLAY),
         SettingInfo::Value(StrId::STR_UI_SCALE, &CrossPointSettings::uiScalePercent, {80, 120, 10}, "uiScalePercent",
                            StrId::STR_CAT_DISPLAY),
         SettingInfo::Toggle(StrId::STR_DARK, &CrossPointSettings::uiDarkMode, "uiDarkMode", StrId::STR_CAT_DISPLAY),
@@ -647,6 +643,26 @@ inline const std::vector<SettingInfo>& getBaseSettingsList() {
         SettingInfo::Toggle(StrId::STR_CLOCK_SYNCED, &CrossPointSettings::clockHasBeenSynced, "clockHasBeenSynced",
                             StrId::STR_CUSTOMISE_STATUS_BAR),
     };
+    const auto settingForKey = [&v](const char* key) {
+      return std::find_if(v.begin(), v.end(), [key](const SettingInfo& setting) {
+        return setting.key != nullptr && std::strcmp(setting.key, key) == 0;
+      });
+    };
+    auto spineAppearance = settingForKey("spineAppearanceMode");
+    auto spineDecoration = settingForKey("spineDecorationStyle");
+    if (spineAppearance != v.end() && spineDecoration != v.end()) {
+      std::iter_swap(spineAppearance, spineDecoration);
+      if (settingForKey("spineFinishStyle") == v.end()) {
+        spineDecoration = settingForKey("spineDecorationStyle");
+        if (spineDecoration != v.end()) {
+          v.insert(std::next(spineDecoration),
+                   SettingInfo::Enum(StrId::STR_SPINE_FINISH, &CrossPointSettings::spineFinishStyle,
+                                     {StrId::STR_SPINE_WHITE, StrId::STR_SPINE_SHADED, StrId::STR_SPINE_COVER_ART,
+                                      StrId::STR_SPINE_MIXED},
+                                     "spineFinishStyle", StrId::STR_CAT_DISPLAY));
+        }
+      }
+    }
 #if NOOIR_FRONTLIGHT_UI_ENABLED
     if (Frontlight.present()) {
       v.insert(v.begin(), {SettingInfo::Toggle(StrId::STR_FRONTLIGHT, &CrossPointSettings::frontlightOn, "frontlightOn",
