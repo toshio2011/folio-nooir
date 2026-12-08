@@ -5,8 +5,9 @@
 - Firmware source `d3470ade0b6ecb9ab5d555ef97c92503458a7539`; Actions `48010780154` passed Pro/Classic firmware builds, CTest **847/847**, and Classic SDL2. Pro firmware-QEMU confirmed per-book Bitter 22 pt overrides global Lexend Deca 14 pt and restores after cold restart.
 - Private LFS path `folio-nooir/s3/checkpoints/2026-12-08-per-book-native-font-d3470ade/bundle.zip`: 101,808,577 bytes; SHA-256/OID `a17c53440211f2fd000da00562b013511ccf2c11d85ca5ab606df6833e6e0fb1`. It contains matching BIN/ELF/MAP and boot/partition artifacts, memory/build/dependency logs, CTest and Classic SDL2 evidence, Pro QEMU logs/screens/heap snapshots and runner, with 209 embedded SHA-256 entries.
 - The mandatory staged-pointer verifier passed before payload commit [`1cdce89`](https://github.com/toshio2011/nooir-artifact-archive/commit/1cdce894dabf4d18ec3a3b594da2d5ddd4f031b6). A fresh depth-one clone pulled the LFS object and passed sidecar SHA-256, ZIP integrity and all 209 embedded hashes. Recovery record commit: [`6154007`](https://github.com/toshio2011/nooir-artifact-archive/commit/6154007).
+- Current archive summary/index status was refreshed without changing payload history at `cdba624`.
 - Actions artifacts: Pro `16145806352` and Classic `16144959063` expire 2027-03-08; CTest `16145561983` and Classic SDL2 `16145543202` expire 2027-01-07. The private LFS bundle is the durable copy.
-- QEMU memory and timings are emulator-only; no physical testing or firmware write occurred. Noto Serif and Arabic/Quran fallback remain. CSS face activation remains gated on PRs #28/#30. See [`S3_SHARED_BUILTIN_FONTS_2026-12-08.md`](validation/S3_SHARED_BUILTIN_FONTS_2026-12-08.md).
+- QEMU memory and timings are emulator-only; no physical testing or firmware write occurred. Noto Serif and Arabic/Quran fallback remain. PR #28 merged to unified integration at `d47c2952`; PR #30 remains open and gates CSS face activation. See [`S3_SHARED_BUILTIN_FONTS_2026-12-08.md`](validation/S3_SHARED_BUILTIN_FONTS_2026-12-08.md).
 
 ## S3 PR #32 shared built-in fonts — 2026-12-08
 
@@ -14,7 +15,7 @@
 - Private LFS payload `folio-nooir/s3/checkpoints/2026-12-08-shared-font-contract-49b9a36/bundle.zip`: 102,264,392 bytes; SHA-256/OID `10e3a494c110d879396c27b4e228e3d36a3e6714c363e98cdae3ab1e996e8319`. It includes BIN/ELF/MAP and boot/partition pairs, memory/build/dependency logs, CTest and Classic SDL2 evidence, active Pro QEMU screenshots/logs/heap snapshots, runner source and 265 embedded hashes.
 - The mandatory staged-pointer gate passed before payload commit `bc894780579c28fd051c50e856a581a0930fb4d0`. Fresh depth-one LFS retrieval at that commit verified the outer checksum, ZIP CRC and all **265** embedded hashes. Archive index update: `c9c0fab`.
 - Actions artifact IDs/expiry: Pro `16143086750` and Classic `16143162088` expire 2027-03-08; CTest `16143220857` and Classic SDL2 `16142343758` expire 2027-01-07. The private archive is the durable recovery source beyond Actions retention.
-- Pro firmware-QEMU confirmed active Lexend Deca at 8/14/22 pt and Bitter at 14 pt. Linked app use is 6,197,142/6,553,600 B Pro and 6,194,103/6,553,600 B Classic. Noto Serif/Arabic fallback remain; CSS face activation waits for PRs #28/#30. No physical validation or firmware write occurred.
+- Pro firmware-QEMU confirmed active Lexend Deca at 8/14/22 pt and Bitter at 14 pt. Linked app use is 6,197,142/6,553,600 B Pro and 6,194,103/6,553,600 B Classic. Noto Serif/Arabic fallback remain. At this checkpoint CSS face activation awaited PRs #28/#30; PR #28 later merged at `d47c2952`, while PR #30 remains open. No physical validation or firmware write occurred.
 - Full measurements and validation limits: [`S3_SHARED_BUILTIN_FONTS_2026-12-08.md`](validation/S3_SHARED_BUILTIN_FONTS_2026-12-08.md).
 
 ## S3 production Reader font callback — 2026-12-06

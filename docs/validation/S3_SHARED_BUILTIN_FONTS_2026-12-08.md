@@ -6,7 +6,7 @@
 - Shared contract: PR #32 merge `dc7447b0e2771eadcf644aae731f75b06ec6d110`.
 - Exact-source Actions: [48004361162](https://github.com/toshio2011/folio-nooir/actions/runs/48004361162), all jobs passed: Pro and Classic firmware, CTest **847/847**, and Classic SDL2.
 - Stable IDs and physical sizes use the shared `readerFontFamilyId` and `fontSizePt` contract and `ReaderPersonalizationStore`; S3 reuses FreeInk/FreeType and its existing native-font manager/source. No alternate settings model, font engine, or EPUB CSS parser was added.
-- PRs #28 and #30 remain open. Publisher CSS face activation remains gated on those shared dependencies.
+- At this report's latest refresh, PR #28 merged to unified integration at `d47c2952`; PR #30 remains open. Publisher CSS face activation remains gated on the remaining shared layout/wiring contract.
 
 ## Pro firmware-QEMU typography
 
@@ -38,7 +38,7 @@ Compared with the previously accepted stable-adapter build reports (Pro 5,688,01
 - Host-tested: full Actions CTest 847/847, including shared family/size persistence and migration tests.
 - Simulator-tested: Pro firmware QEMU for active Lexend Deca/Bitter at the sizes listed; Classic SDL2 and firmware builds passed. No Classic firmware Reader-QEMU model is available.
 - Physical acceptance: not performed. Panel appearance, real PSRAM behavior, device latency, and sleep/USB/SD lifecycle remain deferred to safe internal BIN testing.
-- Shared application ownership remains with C3/master. Use the shared chooser and per-book store; S3 only resolves supported stable IDs through the hardware font adapter. Do not enable CSS face activation until PRs #28/#30 are accepted.
+- Shared application ownership remains with C3/master. Use the shared chooser and per-book store; S3 only resolves supported stable IDs through the hardware font adapter. Do not enable CSS face activation until the remaining PR #30 contract/wiring dependency is accepted.
 - Before replacing any Noto Serif data, measure the resulting matched Pro/Classic link maps and verify Arabic/Quran and multilingual fallback packs are accepted.
 
 Artifact archive and recovery reference: see the 2026-12-08 shared-font-contract entry in [`S3_ARTIFACT_ARCHIVE.md`](../S3_ARTIFACT_ARCHIVE.md).
@@ -53,4 +53,4 @@ For this Bitter 22 pt Reader session, QEMU reported 5,439 ms first render and 2,
 
 The same exact-source build reports Pro app flash **6,197,158/6,553,600 B** (94.6%; 356,442 B free), static RAM 101,556 B; Classic **6,194,123/6,553,600 B** (94.5%; 359,477 B free), static RAM 101,396 B. Relative to source `49b9a363`, the S3 entry hook adds 16 B Pro and 20 B Classic. Noto Serif remains linked and Arabic/Quran fallback remains unchanged. No partitions were changed.
 
-The first attempt used a test fixture named `per-book-profile.json`; the emulator's `sd put` copies by basename, so the shared hashed profile path was not populated. After correcting the fixture filename to the shared store's hashed basename, the exact firmware passed. This was a test-harness correction, not a production persistence change. The saved QEMU runner and raw screenshots/logs are in the `d3470ade` private archive checkpoint. Publisher CSS remains gated on PRs #28/#30; physical validation remains deferred.
+The first attempt used a test fixture named `per-book-profile.json`; the emulator's `sd put` copies by basename, so the shared hashed profile path was not populated. After correcting the fixture filename to the shared store's hashed basename, the exact firmware passed. This was a test-harness correction, not a production persistence change. The saved QEMU runner and raw screenshots/logs are in the `d3470ade` private archive checkpoint. PR #28 is merged; CSS face activation remains gated on PR #30, and physical validation remains deferred.
