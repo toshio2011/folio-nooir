@@ -337,3 +337,19 @@ TEST_F(ReaderPersonalizationStorePersistenceTest, InvalidPhysicalSizeFallsBackTo
   EXPECT_EQ(SETTINGS.fontSizePt, 16);
   EXPECT_EQ(SETTINGS.fontSize, 2);
 }
+
+
+TEST_F(ReaderPersonalizationStorePersistenceTest, NamedPresetRetainsStableFamilyAndPhysicalSize) {
+  ReaderSettingsSnapshot preset{};
+  preset.fontFamily = 0;
+  preset.fontSize = 3;
+  std::strncpy(preset.readerFontFamilyId, "bitter", sizeof(preset.readerFontFamilyId) - 1);
+  preset.fontSizePt = 22;
+
+  ASSERT_TRUE(ReaderPersonalizationStore::savePreset("large serif", preset));
+  ReaderSettingsSnapshot loaded{};
+  ASSERT_TRUE(ReaderPersonalizationStore::loadPreset("large serif", loaded));
+  EXPECT_STREQ(loaded.readerFontFamilyId, "bitter");
+  EXPECT_EQ(loaded.fontSizePt, 22);
+  EXPECT_EQ(loaded.fontSize, 3);
+}
