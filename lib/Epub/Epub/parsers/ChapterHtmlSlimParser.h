@@ -227,66 +227,64 @@ class ChapterHtmlSlimParser {
   static void XMLCALL endElement(void* userData, const XML_Char* name);
 
  public:
-   explicit ChapterHtmlSlimParser(
-       std::shared_ptr<Epub> epub, const std::string &filepath,
-       GfxRenderer &renderer, const int fontId, const float lineCompression,
-       const bool extraParagraphSpacing, const uint8_t paragraphAlignment,
-       const uint16_t viewportWidth, const uint16_t viewportHeight,
-       const bool hyphenationEnabled, const bool focusReadingEnabled,
-       const bool forceParagraphIndents, const uint8_t wordSpacing,
-       const std::function<void(std::unique_ptr<Page>, uint16_t, uint16_t)>
-           &completePageFn,
-       const bool embeddedStyle, const std::string &contentBase,
-       const std::string &imageBasePath, const uint8_t imageRendering = 0,
-       std::vector<std::string> tocAnchors = {},
-       const std::function<void()> &popupFn = nullptr,
-       const CssParser *cssParser = nullptr,
-       const bool recoverBareAmpersands = false,
-       const int8_t characterSpacing = 0,
-       const epub_publisher_font_catalog::FamilyId publisherFamilyId = 0,
-       const bool publisherCssRunsEnabled = false)
+  explicit ChapterHtmlSlimParser(
+      std::shared_ptr<Epub> epub, const std::string& filepath, GfxRenderer& renderer, const int fontId,
+      const float lineCompression, const bool extraParagraphSpacing, const uint8_t paragraphAlignment,
+      const uint16_t viewportWidth, const uint16_t viewportHeight, const bool hyphenationEnabled,
+      const bool focusReadingEnabled, const bool forceParagraphIndents, const uint8_t wordSpacing,
+      const std::function<void(std::unique_ptr<Page>, uint16_t, uint16_t)>& completePageFn, const bool embeddedStyle,
+      const std::string& contentBase, const std::string& imageBasePath, const uint8_t imageRendering = 0,
+      std::vector<std::string> tocAnchors = {}, const std::function<void()>& popupFn = nullptr,
+      const CssParser* cssParser = nullptr, const bool recoverBareAmpersands = false, const int8_t characterSpacing = 0,
+      const epub_publisher_font_catalog::FamilyId publisherFamilyId = 0, const bool publisherCssRunsEnabled = false)
 
-       : epub(epub), filepath(filepath), renderer(renderer), fontId(fontId),
-         lineCompression(lineCompression),
-         extraParagraphSpacing(extraParagraphSpacing),
-         paragraphAlignment(paragraphAlignment), viewportWidth(viewportWidth),
-         viewportHeight(viewportHeight), hyphenationEnabled(hyphenationEnabled),
-         focusReadingEnabled(focusReadingEnabled),
-         forceParagraphIndents(forceParagraphIndents),
-         wordSpacing(wordSpacing <= 8 ? wordSpacing : 4),
-         characterSpacing(characterSpacing < -5
-                              ? -5
-                              : (characterSpacing > 5 ? 5 : characterSpacing)),
-         completePageFn(completePageFn), popupFn(popupFn), cssParser(cssParser),
-         embeddedStyle(embeddedStyle), imageRendering(imageRendering),
-         publisherFamilyId(publisherFamilyId),
-         publisherCssRunsEnabled(publisherCssRunsEnabled &&
-                                 publisherFamilyId != 0),
-         contentBase(contentBase), imageBasePath(imageBasePath),
-         tocAnchors(std::move(tocAnchors)),
-         recoverBareAmpersands_(recoverBareAmpersands) {}
+      : epub(epub),
+        filepath(filepath),
+        renderer(renderer),
+        fontId(fontId),
+        lineCompression(lineCompression),
+        extraParagraphSpacing(extraParagraphSpacing),
+        paragraphAlignment(paragraphAlignment),
+        viewportWidth(viewportWidth),
+        viewportHeight(viewportHeight),
+        hyphenationEnabled(hyphenationEnabled),
+        focusReadingEnabled(focusReadingEnabled),
+        forceParagraphIndents(forceParagraphIndents),
+        wordSpacing(wordSpacing <= 8 ? wordSpacing : 4),
+        characterSpacing(characterSpacing < -5 ? -5 : (characterSpacing > 5 ? 5 : characterSpacing)),
+        completePageFn(completePageFn),
+        popupFn(popupFn),
+        cssParser(cssParser),
+        embeddedStyle(embeddedStyle),
+        imageRendering(imageRendering),
+        publisherFamilyId(publisherFamilyId),
+        publisherCssRunsEnabled(publisherCssRunsEnabled && publisherFamilyId != 0),
+        contentBase(contentBase),
+        imageBasePath(imageBasePath),
+        tocAnchors(std::move(tocAnchors)),
+        recoverBareAmpersands_(recoverBareAmpersands) {}
 
-   ~ChapterHtmlSlimParser();
+  ~ChapterHtmlSlimParser();
 
-   // One-shot parse: builds every page before returning (begin + step* +
-   // finish).
-   bool parseAndBuildPages();
+  // One-shot parse: builds every page before returning (begin + step* +
+  // finish).
+  bool parseAndBuildPages();
 
-   // Resumable parse, for the incremental section builder. Drive as:
-   //   if (!beginParse()) fail;
-   //   loop: switch (parseStep()) { More: keep going / yield; Done:
-   //   finishParse(); Error: abortParse(); }
-   // Pages are emitted via completePageFn as they complete during parseStep(),
-   // so the caller can stop once enough pages are built and resume on a later
-   // tick.
-   enum class ParseStatus { More, Done, Error };
-   bool beginParse();
-   ParseStatus parseStep();
-   bool finishParse(); // flush the trailing page and tear down; returns true
-   void abortParse();  // tear down without flushing (error / abandon)
-   bool shouldRetryWithAmpersandRecovery() const {
-     return !recoverBareAmpersands_ && parseError_ == XML_ERROR_INVALID_TOKEN;
-   }
+  // Resumable parse, for the incremental section builder. Drive as:
+  //   if (!beginParse()) fail;
+  //   loop: switch (parseStep()) { More: keep going / yield; Done:
+  //   finishParse(); Error: abortParse(); }
+  // Pages are emitted via completePageFn as they complete during parseStep(),
+  // so the caller can stop once enough pages are built and resume on a later
+  // tick.
+  enum class ParseStatus { More, Done, Error };
+  bool beginParse();
+  ParseStatus parseStep();
+  bool finishParse();  // flush the trailing page and tear down; returns true
+  void abortParse();   // tear down without flushing (error / abandon)
+  bool shouldRetryWithAmpersandRecovery() const {
+    return !recoverBareAmpersands_ && parseError_ == XML_ERROR_INVALID_TOKEN;
+  }
 
   void addLineToPage(std::unique_ptr<TextBlock> line);
   const std::vector<std::pair<std::string, uint16_t>>& getAnchors() const { return anchorData; }
@@ -297,4 +295,3 @@ class ChapterHtmlSlimParser {
   size_t parseBytesConsumed() { return parseFile_ ? parseFile_.position() : 0; }
   size_t parseTotalBytes() { return parseFile_ ? parseFile_.size() : 0; }
 };
-
