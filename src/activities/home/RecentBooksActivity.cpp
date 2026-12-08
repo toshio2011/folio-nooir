@@ -625,16 +625,17 @@ void drawBookishPaperTop(const GfxRenderer& renderer,
   const int xPoints[] = {left + skew + std::max(0, lean), right + std::min(0, lean),
                          right - skew - std::max(0, lean), left + std::max(0, -lean)};
   const int yPoints[] = {pages.y, pages.y + 1, bottom, bottom - 1};
-  renderer.fillPolygon(xPoints, yPoints, 4, false);
-  renderer.drawLine(xPoints[0], yPoints[0], xPoints[1], yPoints[1], 1, true);
-  renderer.drawLine(xPoints[1], yPoints[1], xPoints[2], yPoints[2], 1, true);
-  renderer.drawLine(xPoints[2], yPoints[2], xPoints[3], yPoints[3], 1, true);
+  const bool paperState = renderer.isDarkMode();
+  const bool inkState = !paperState;
+  renderer.fillPolygon(xPoints, yPoints, 4, paperState);
+  renderer.drawLine(xPoints[0], yPoints[0], xPoints[1], yPoints[1], 1, inkState);
+  renderer.drawLine(xPoints[1], yPoints[1], xPoints[2], yPoints[2], 1, inkState);
+  renderer.drawLine(xPoints[2], yPoints[2], xPoints[3], yPoints[3], 1, inkState);
   // A couple of fine angled leaf lines read as cut paper edges without the
   // old dense, evenly striped block.
   if (pages.width >= 20 && pages.height >= 8) {
-    renderer.drawLine(left + 3, pages.y + 3, right - 3, pages.y + 4, 1, true);
-    renderer.drawLine(left + 2, pages.y + pages.height - 4, right - 2,
-                      pages.y + pages.height - 5, 1, true);
+    renderer.drawLine(left + 3, pages.y + 3, right - 3, pages.y + 4, 1, inkState);
+    renderer.drawLine(left + 2, pages.y + pages.height - 4, right - 2, pages.y + pages.height - 5, 1, inkState);
   }
 }
 
@@ -1140,7 +1141,6 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
     }
     if (!realistic) drawSpineBookDetails(renderer, rect, SpineShelfPlanner::styleFor(book), blackDetailsAndText);
   }
-  bool coverArtworkDrawn = false;
   if (!coverFace && finish == CrossPointSettings::SPINE_FINISH_COVER_ART && !thumbnailUnavailable &&
       book.coverBmpPath != nullptr && *book.coverBmpPath != '\0' && resolveThumbnail != nullptr &&
       !spineThumbnailPathMisses.contains(book.coverBmpPath)) {
@@ -1154,16 +1154,17 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
       const float cropX = sourceAspect > targetAspect ? 1.0f - targetAspect / sourceAspect : 0.0f;
       const float cropY = sourceAspect < targetAspect ? 1.0f - sourceAspect / targetAspect : 0.0f;
       renderer.drawBitmap(*bitmap, rect.x + inset, rect.y + inset, innerWidth, innerHeight, cropX, cropY);
-      coverArtworkDrawn = true;
     } else {
       thumbnailUnavailable = true;
       spineThumbnailPathMisses.markMissing(book.coverBmpPath);
     }
   }
   if (realistic && detailedPhysical) {
-    if (finish != CrossPointSettings::SPINE_FINISH_COVER_ART || !coverArtworkDrawn) drawBookishPaperTop(renderer, bookishGeometry);
-    drawSpineVerticalRule(renderer, rect.x + 3, bookishGeometry.paperTop.y + bookishGeometry.paperTop.height + 3,
-                          rect.y + rect.height - 8, blackDetailsAndText ? false : true);
+    // Keep the exposed paper edge above full-spine cover artwork.
+    drawBookishPaperTop(renderer, bookishGeometry);
+    drawSpineVerticalRule(renderer, rect.x + 3,
+                          bookishGeometry.paperTop.y + bookishGeometry.paperTop.height + 3, rect.y + rect.height - 8,
+                          blackDetailsAndText ? false : true);
     drawSpineVerticalRule(renderer, rect.x + 5, bookishGeometry.paperTop.y + bookishGeometry.paperTop.height + 4,
                           rect.y + rect.height - 9, blackDetailsAndText);
   }
