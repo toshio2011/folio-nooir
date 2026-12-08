@@ -28,10 +28,12 @@ jobs:
         run: |
           set -euo pipefail
           python3 - <<'PY'
+          import gzip
           import hashlib
           import io
           import json
           import re
+          import shutil
           import subprocess
           import tarfile
           from pathlib import Path, PurePosixPath
@@ -44,16 +46,21 @@ jobs:
           wip_base_sha = "408572556d5828678e6df1275b5fdf5ab07176d1"
 
           def git(repo, *args, capture=True):
-              return subprocess.run(
+              result = subprocess.run(
                   ["git", "-C", str(repo), *args],
                   check=True,
                   stdout=subprocess.PIPE if capture else None,
                   text=capture,
-              ).stdout.strip() if capture else None
+              )
+              return result.stdout.strip() if capture else None
 
           if git(root, "rev-parse", "HEAD") != source_sha:
               raise SystemExit("checkout is not the exact unified integration source")
           git(root, "cat-file", "-e", wip_base_sha + "^{commit}")
+          subprocess.run(
+              ["git", "-C", str(root), "merge-base", "--is-ancestor", wip_base_sha, source_sha],
+              check=True,
+          )
           if git(root, "status", "--porcelain", "--untracked-files=all"):
               raise SystemExit("integration checkout is not clean")
 
@@ -87,17 +94,16 @@ jobs:
           key_re = re.compile(rb"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----")
           lfs_prefix = b"version https://git-lfs.github.com/spec/v1"
           excluded_paths = []
-          checked_files = 0
+          scan = {"files": 0}
 
-          def export_repo(repo, revision, prefix, destination):
-              nonlocal checked_files
+          def export_repo(repo, revision, prefix, output_tar):
               archive_path = temp / ("git-archive-" + hashlib.sha256((str(repo) + revision).encode()).hexdigest()[:16] + ".tar")
               with archive_path.open("wb") as output:
                   subprocess.run(
                       ["git", "-C", str(repo), "archive", "--format=tar", revision],
                       check=True, stdout=output,
                   )
-              with tarfile.open(archive_path, "r:") as source_tar, tarfile.open(destination, "a:gz") as output_tar:
+              with tarfile.open(archive_path, "r:") as source_tar:
                   for member in source_tar:
                       path = PurePosixPath(member.name)
                       if any(part in excluded_dirs for part in path.parts) or path.suffix.lower() in excluded_suffixes:
@@ -105,43 +111,51 @@ jobs:
                           continue
                       if any(part in sensitive_names for part in path.parts):
                           raise SystemExit("sensitive path in source tree; refusing export: " + member.name)
-                      new_name = PurePosixPath("folio-nooir") / PurePosixPath(prefix) / path
-                      member.name = new_name.as_posix()
+                      data = None
                       if member.isfile():
                           stream = source_tar.extractfile(member)
                           if stream is None:
                               raise SystemExit("could not read source member: " + member.name)
                           data = stream.read()
-                          checked_files += 1
+                          scan["files"] += 1
                           if data.startswith(lfs_prefix):
                               raise SystemExit("unmaterialized Git LFS object in source tree: " + member.name)
                           if token_re.search(data) or key_re.search(data):
                               raise SystemExit("credential or private key pattern in source tree: " + member.name)
+                      new_name = PurePosixPath("folio-nooir") / PurePosixPath(prefix) / path
+                      member.name = new_name.as_posix()
+                      if member.isfile():
                           output_tar.addfile(member, io.BytesIO(data))
                       elif member.issym():
                           if PurePosixPath(member.linkname).is_absolute() or ".." in PurePosixPath(member.linkname).parts:
                               raise SystemExit("unsafe symlink in source tree: " + member.name)
                           output_tar.addfile(member)
-                      elif member.isdir():
-                          continue
-                      else:
+                      elif not member.isdir():
                           raise SystemExit("unsupported source tree member: " + member.name)
               archive_path.unlink()
 
+          raw_tree = temp / "source-tree.tar"
+          with tarfile.open(raw_tree, "w:") as output_tar:
+              export_repo(root, source_sha, ".", output_tar)
+              for record in submodules:
+                  export_repo(root / record["path"], record["sha"], record["path"], output_tar)
+
           source_tree = package / "source-tree.tar.gz"
-          export_repo(root, source_sha, ".", source_tree)
-          for record in submodules:
-              export_repo(root / record["path"], record["sha"], record["path"], source_tree)
+          with raw_tree.open("rb") as input_file, source_tree.open("wb") as output_file:
+              with gzip.GzipFile(filename="", mode="wb", fileobj=output_file, mtime=0) as compressed:
+                  shutil.copyfileobj(input_file, compressed)
+          raw_tree.unlink()
 
           history_dir = package / "history"
           history_dir.mkdir()
           root_bundle = history_dir / "folio-nooir.bundle"
           git(root, "bundle", "create", str(root_bundle), source_sha, wip_base_sha, capture=False)
           git(root, "bundle", "verify", str(root_bundle), capture=False)
-          git(root, "bundle", "list-heads", str(root_bundle), capture=False)
 
           for record in submodules:
               repo = root / record["path"]
+              if git(repo, "rev-parse", "--is-shallow-repository") == "true":
+                  subprocess.run(["git", "-C", str(repo), "fetch", "--unshallow", "origin"], check=True)
               safe = hashlib.sha256(record["path"].encode()).hexdigest()[:12]
               bundle = history_dir / ("submodule-" + safe + ".bundle")
               git(repo, "bundle", "create", str(bundle), record["sha"], capture=False)
@@ -154,10 +168,10 @@ jobs:
           }
           deps = []
           listing = git(root, "ls-tree", "-r", "-z", source_sha)
-          for row in listing.split("\\x00"):
+          for row in listing.split("\x00"):
               if not row:
                   continue
-              metadata, path = row.split("\\t", 1)
+              metadata, path = row.split("\t", 1)
               mode, kind, blob = metadata.split()
               if kind == "blob" and PurePosixPath(path).name in dep_names:
                   deps.append({"path": path, "blob": blob, "mode": mode})
@@ -168,11 +182,11 @@ jobs:
               "source_commit": source_sha,
               "source_tree": git(root, "rev-parse", source_sha + "^{tree}"),
               "wip_bundle_required_base": wip_base_sha,
-              "wip_base_is_ancestor": git(root, "merge-base", "--is-ancestor", wip_base_sha, source_sha) is None,
+              "wip_base_is_ancestor": True,
               "recursive_submodules": submodules,
               "dependency_definition_blobs": deps,
               "excluded_generated_paths": excluded_paths,
-              "source_files_scanned": checked_files,
+              "source_files_scanned": scan["files"],
               "history_bundles": ["history/folio-nooir.bundle"] + [
                   "history/submodule-" + hashlib.sha256(item["path"].encode()).hexdigest()[:12] + ".bundle"
                   for item in submodules
@@ -213,7 +227,7 @@ jobs:
           print(json.dumps({
               "source_commit": source_sha,
               "submodules": len(submodules),
-              "source_files_scanned": checked_files,
+              "source_files_scanned": scan["files"],
               "excluded_generated_paths": len(excluded_paths),
               "package_bytes": archive.stat().st_size,
               "package_sha256": digest,
