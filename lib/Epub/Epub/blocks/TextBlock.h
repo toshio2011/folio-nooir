@@ -114,4 +114,3 @@ class TextBlock final : public Block {
   bool serialize(HalFile& file) const;
   static std::unique_ptr<TextBlock> deserialize(HalFile& file);
 };
-
