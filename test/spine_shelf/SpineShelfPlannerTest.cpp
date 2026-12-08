@@ -361,6 +361,26 @@ TEST(SpineShelfPlanner, BookishGeometryReservesPaperBindingAndPageEdgeSpace) {
   EXPECT_FALSE(SpineShelfPlanner::bookishSpineGeometryFor(book, Rect{0, 0, 27, 128}).valid());
 }
 
+TEST(SpineShelfPlanner, RealisticDecorationKeepsPhysicalPaperGeometryWithoutBookishIdentity) {
+  SpineShelfPlanner::Book book{"/books/realistic.epub", "A realistic example", 0, "Author", 37,
+                               static_cast<uint8_t>(SpineShelfPlanner::DecorationStyle::Realistic)};
+  const SpineShelfPlanner::Rect spine{8, 12, 38, 150};
+  EXPECT_TRUE(SpineShelfPlanner::isRealistic(book));
+  EXPECT_FALSE(SpineShelfPlanner::isBookish(book));
+  EXPECT_TRUE(SpineShelfPlanner::bookishSpineGeometryFor(book, spine).valid());
+  EXPECT_GT(SpineShelfPlanner::pageEdgeGeometryFor(book, spine).pageBlock.width, 0);
+}
+
+TEST(SpineShelfPlanner, MixedFinishIsStablePerBookAndIndependentOfAppearance) {
+  SpineShelfPlanner::Book first{"/books/a.epub", "A", 0, "Author", 77};
+  first.finishStyle = static_cast<uint8_t>(SpineShelfPlanner::FinishStyle::Mixed);
+  SpineShelfPlanner::Book refreshed = first;
+  refreshed.appearance = SpineShelfPlanner::Appearance::CoversOnly;
+  EXPECT_EQ(SpineShelfPlanner::finishFor(first), SpineShelfPlanner::finishFor(refreshed));
+  EXPECT_LT(static_cast<uint8_t>(SpineShelfPlanner::finishFor(first)),
+            static_cast<uint8_t>(SpineShelfPlanner::FinishStyle::Mixed));
+}
+
 TEST(SpineShelfPlanner, RotatedTitleCenteringUsesVisibleGlyphBounds) {
   SpineShelfPlanner::RotatedInkBounds ink{};
   SpineShelfPlanner::includeRotatedGlyphInk(ink, 0, 0, 12, -2, 9, 5, 8);

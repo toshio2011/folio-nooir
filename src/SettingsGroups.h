@@ -84,7 +84,8 @@ inline SettingsGroupId settingsGroupIdForSettingKey(const char* key) {
       "liteRecentBookLayout",   "liteFinishedBookLayout",
       "featuredShowFileType",   "featuredShowAuthor",    "featuredShowSynopsis",    "featuredShowStatus",
       "featuredShowProgress",   "featuredShowStartedDate", "featuredShowFinishedDate", "featuredShowReadingTime",
-      "featuredShowSessions",   "spineDecorationStyle",  "spineAppearanceMode",     "uiScalePercent",
+      "featuredShowSessions",   "spineAppearanceMode",   "spineDecorationStyle",    "spineFinishStyle",
+      "uiScalePercent",
       "fadingFix", "frontlightOn", "frontlightBrightness", "frontlightWarmth",
   };
   if (settingsKeyIn(key, homeKeys)) return SettingsGroupId::HomeAppearance;

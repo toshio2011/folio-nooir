@@ -39,7 +39,8 @@ constexpr int THREE_ROW_BOTTOM_GAP = 16;
 constexpr size_t THREE_ROW_SLOT_CAPACITY = 42;
 
 enum class Appearance : uint8_t { AllSpines = 0, SpinesAndCovers = 1, CoversOnly = 2 };
-enum class DecorationStyle : uint8_t { Balanced = 0, Subtle = 1, Expressive = 2, Bookish = 3 };
+enum class DecorationStyle : uint8_t { Balanced = 0, Subtle = 1, Expressive = 2, Bookish = 3, Realistic = 4 };
+enum class FinishStyle : uint8_t { White = 0, Shaded = 1, CoverArt = 2, Mixed = 3 };
 
 struct Book {
   const char* key = nullptr;
@@ -53,6 +54,7 @@ struct Book {
   bool compact = false;
   Appearance appearance = Appearance::AllSpines;
   const char* coverBmpPath = nullptr;
+  uint8_t finishStyle = static_cast<uint8_t>(FinishStyle::White);
 };
 
 struct Rect {
@@ -254,6 +256,8 @@ uint32_t stableHash(const Book& book, size_t itemIndex = 0);
 SpineStyle styleFor(const Book& book);
 SpineTone toneFor(const Book& book);
 bool isBookish(const Book& book);
+bool isRealistic(const Book& book);
+FinishStyle finishFor(const Book& book);
 PageEdgeGeometry pageEdgeGeometryFor(const Book& book, const Rect& spine);
 BookishSpineGeometry bookishSpineGeometryFor(const Book& book, const Rect& spine);
 int bookWidth(const Book& book, const Rect& bounds);

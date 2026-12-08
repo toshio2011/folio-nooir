@@ -8,6 +8,7 @@ on:
       - codex/nooir-reader-settings-a077-2026-12-05
       - codex/nooir-settings-intake-90f280-2026-12-05
       - codex/nooir-settings-forwardport-ea860
+      - codex/spine-finish-realistic-20261208
     paths:
       - '.github/workflows/folio-nooir-1.6.8-cloud-simulator.yml'
       - 'platformio.ini'

@@ -234,7 +234,7 @@ int twoRowBookHeight(const Book& book, const Rect& bounds) {
   const int rowHeight = twoRowGeometry(bounds, 0).height;
   const int available = std::max(30, rowHeight - TWO_ROW_SHELF_HEIGHT - 8);
   if (available <= 48) return available;
-  const bool bookish = isBookish(book);
+  const bool bookish = isBookish(book) || isRealistic(book);
   const int lower = std::max(48, available * (bookish ? 70 : 78) / 100);
   const int upper = std::max(lower, available - (bookish ? 1 : 2));
   const int target = available * (bookish ? 84 : 87) / 100;
@@ -249,7 +249,7 @@ int twoRowBookWidth(const Book& book, const Rect& bounds) {
     const int coverWidth = std::max(TWO_ROW_MIN_BOOK_WIDTH, twoRowBookHeight(book, bounds) * 2 / 3);
     return std::min(coverWidth, available);
   }
-  const bool bookish = isBookish(book);
+  const bool bookish = isBookish(book) || isRealistic(book);
   const int minimumWidth = bookish ? TWO_ROW_MIN_BOOK_WIDTH - 2 : TWO_ROW_MIN_BOOK_WIDTH;
   const int maximumWidth = bookish ? TWO_ROW_MAX_BOOK_WIDTH + 4 : TWO_ROW_MAX_BOOK_WIDTH;
   const int width = minimumWidth +
@@ -503,7 +503,7 @@ uint32_t stableHash(const Book& book, const size_t itemIndex) {
 
 PageEdgeGeometry pageEdgeGeometryFor(const Book& book, const Rect& spine) {
   PageEdgeGeometry geometry{};
-  const bool bookish = isBookish(book);
+  const bool bookish = isBookish(book) || isRealistic(book);
   if (spine.width < THREE_ROW_BOOK_MIN_WIDTH || spine.height < (bookish ? 48 : 60)) return geometry;
 
   const int top = spine.y + 8;
@@ -540,7 +540,7 @@ PageEdgeGeometry pageEdgeGeometryFor(const Book& book, const Rect& spine) {
 
 BookishSpineGeometry bookishSpineGeometryFor(const Book& book, const Rect& spine) {
   BookishSpineGeometry geometry{};
-  if (!isBookish(book) || spine.width < THREE_ROW_BOOK_MIN_WIDTH || spine.height < 48) return geometry;
+  if ((!isBookish(book) && !isRealistic(book)) || spine.width < THREE_ROW_BOOK_MIN_WIDTH || spine.height < 48) return geometry;
 
   const uint32_t seed = stableHash(book, 47);
   const int paperHeight = std::clamp(spine.height / 24, 4, 11);
@@ -597,7 +597,7 @@ int bookWidth(const Book& book, const Rect& bounds) {
     const int coverWidth = std::max(MIN_BOOK_WIDTH, bookHeight(book, bounds) * 2 / 3);
     return std::min(coverWidth, available);
   }
-  const bool bookish = isBookish(book);
+  const bool bookish = isBookish(book) || isRealistic(book);
   const int minimumWidth = bookish ? MIN_BOOK_WIDTH - 4 : MIN_BOOK_WIDTH;
   const int maximumWidth = bookish ? MAX_BOOK_WIDTH + 8 : MAX_BOOK_WIDTH;
   const int width = minimumWidth +
@@ -613,7 +613,7 @@ int bookHeight(const Book& book, const Rect& bounds) {
   // Use the actual book region rather than a fixed pixel height. Most books
   // sit around 82% of the available height, with a bounded spread and a hard
   // 74-90% envelope so the row stays book-like instead of becoming a chart.
-  const bool bookish = isBookish(book);
+  const bool bookish = isBookish(book) || isRealistic(book);
   const int lower = std::max(MIN_BOOK_HEIGHT, available * (bookish ? 68 : 74) / 100);
   const int upper = std::min(MAX_BOOK_HEIGHT, available * (bookish ? 94 : 90) / 100);
   if (upper <= lower) return available;
@@ -677,6 +677,16 @@ SpineTone toneFor(const Book& book) {
 
 bool isBookish(const Book& book) {
   return book.decorationStyle == static_cast<uint8_t>(DecorationStyle::Bookish);
+}
+
+bool isRealistic(const Book& book) {
+  return book.decorationStyle == static_cast<uint8_t>(DecorationStyle::Realistic);
+}
+
+FinishStyle finishFor(const Book& book) {
+  const auto requested = static_cast<FinishStyle>(book.finishStyle);
+  if (requested != FinishStyle::Mixed) return requested;
+  return static_cast<FinishStyle>(stableHash(book, 71) % 3u);
 }
 
 Rect shelfRect(const Page& page, const Rect& bounds) {

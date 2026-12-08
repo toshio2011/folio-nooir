@@ -41,6 +41,7 @@ bool hasCurrentRc1ProfileShape(JsonVariantConst profile) {
       "finishedBookLayout",     "statusBarPercentageFormat", "lineSpacing",
       "quickActionSlot1",       "quickActionSlot2",        "quickActionSlot3",
       "quickActionSlot4",       "coverProgressStyle",      "spineDecorationStyle", "spineAppearanceMode",
+      "spineFinishStyle",
       "featuredShowCover",      "featuredShowFileType",   "featuredShowAuthor",      "featuredShowSynopsis",
       "featuredShowStatus",     "featuredShowProgress",    "featuredShowStartedDate",
       "featuredShowFinishedDate", "featuredShowReadingTime", "featuredShowSessions",
