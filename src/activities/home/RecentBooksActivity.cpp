@@ -1019,6 +1019,13 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
     if (bookish) {
       drawBookishCoverDetails(renderer, rect);
       drawSpineBookShadow(renderer, rect);
+    } else if (realistic && rect.width >= 24 && rect.height >= 44) {
+      // Keep the face art's crop intact and use its existing edge gutter for
+      // a simple binding shoulder and visible paper leaves.
+      drawSpineVerticalRule(renderer, rect.x + 2, rect.y + 4, rect.y + rect.height - 5, true);
+      drawSpineVerticalRule(renderer, rect.x + 4, rect.y + 5, rect.y + rect.height - 6, false);
+      drawSpineHorizontalRule(renderer, rect.x + 2, rect.x + rect.width - 3, rect.y + 2, true);
+      drawSpineHorizontalRule(renderer, rect.x + 3, rect.x + rect.width - 4, rect.y + 4, false);
     }
     drawSpineRectStroke(renderer, rect.x, rect.y, rect.width, rect.height, selected ? 2 : 1, true);
     if (selected && !bookish && rect.width > 10 && rect.height > 10) {
@@ -1100,8 +1107,8 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
   bool darkFill = tone == SpineShelfPlanner::SpineTone::DarkGray;
   Color fillColor = darkFill ? Color::DarkGray
                              : (tone == SpineShelfPlanner::SpineTone::LightGray ? Color::LightGray : Color::White);
-  // Existing Nooir UI uses DarkGray with normal black text. Keep that proven
-  // contrast treatment on Original Spine. Bookish uses its own binary ink.
+  // Match the ink to the chosen body tone so DarkGray spines keep readable
+  // titles, authors, and decoration marks in every theme.
   bool blackDetailsAndText = !darkFill;
   const uint8_t finish = static_cast<uint8_t>(SpineShelfPlanner::finishFor(book));
   if (finish == CrossPointSettings::SPINE_FINISH_WHITE) {
@@ -1131,7 +1138,7 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
     if (selected && rect.width > 10 && rect.height > 10) {
       drawSpineRectFast(renderer, rect.x + 3, rect.y + 3, rect.width - 6, rect.height - 6, true);
     }
-    drawSpineBookDetails(renderer, rect, SpineShelfPlanner::styleFor(book), blackDetailsAndText);
+    if (!realistic) drawSpineBookDetails(renderer, rect, SpineShelfPlanner::styleFor(book), blackDetailsAndText);
   }
   bool coverArtworkDrawn = false;
   if (!coverFace && finish == CrossPointSettings::SPINE_FINISH_COVER_ART && !thumbnailUnavailable &&
