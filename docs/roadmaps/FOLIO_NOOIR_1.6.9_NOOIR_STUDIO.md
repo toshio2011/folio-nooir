@@ -1,0 +1,120 @@
+# Folio Nooir 1.6.9 — Nooir Studio: Make It Yours
+
+**Design discussion: 2026-12-08 (MYT). Status: agreed product direction / deferred engineering roadmap.**
+This is a future planning document, not an implementation authorization or release promise. Complete 1.6.8 integration, safe internal test BINs and physical acceptance first. Do not add this work to current Codex queues. Existing 1.6.8 requirements remain in their own roadmap; unfinished work is not silently downgraded or deferred. The backlog below is a parking lot, not a promise to ship everything in 1.6.9.
+
+## 1. Product direction
+
+An optional Custom Home / Nooir Studio experience that reuses Folio Nooir's existing features rather than creating a separate application or replacing the original bookshelf. Simple by default, flexible when wanted. Keep all existing themes, Folio Main/Lite, reader behavior, global and per-book preferences, and existing user data compatible. No runtime widget overhead for users who keep the original Home. Reading stability, accessibility and responsiveness precede customization.
+
+## 2. Layout contract
+
+- Fixed logical 2-column × 3-row grid; maximum six visible built-in widgets, subject to measured device capacity.
+- Widget spans: 1×1, 2×1, 1×2, 2×2, 1×3, 2×3 (width × height in cells). Example: one full-width Featured Book row above a bookshelf spanning two rows; alternatively a tall calendar beside two small utility widgets.
+- No arbitrary pixel placement, overlapping cells, scrolling Home, or arbitrary executable widgets in the initial scope. Validate legal spans, minimum readable dimensions, orientation, screen size, font/UI scale and device capabilities. Do not silently clip or shrink text beyond readability. Reject incompatible edits and retain last-good layout; safe default for missing, invalid or unsupported configuration.
+- Header: optional configurable time/date/battery/network/BLE indicators. Header and fixed dock are outside the six-cell budget.
+- Book-heavy widgets initially limited to two active instances; a proposed conservative budget, not a measured hardware limit. Full-width for spine and carousel unless a compact variant passes readability/navigation tests. Featured, grid and utility widgets adapt visible content to allowed sizes. Actual row/widget/cached-image/heap budgets must be measured on C3 and S3 before acceptance; same logical grid on all five targets.
+- No hidden or offscreen widgets allocating resources. Keep page/selection state independently for each visible book component. A layout may contain multiple instances of the same type if supported by measured limits; do not force unique widget types.
+
+## 3. Mandatory navigation and accessibility
+
+Library, Menu and Settings are always present and cannot be hidden. Menu provides access to every existing firmware feature, including Recent, Finished, Statistics, Journal, Calendar, To-Do, File Transfer, available resources and Plugin Hub, even if no corresponding widget is installed. No accidental loss of navigation or settings due to invalid layouts. Restore default is always reachable.
+
+Physical buttons first: X3, Original X4 and X4 Classic have no touch; Pro and Picco must also work with their supported physical controls. Respect device mappings and existing short/long/repeat semantics. Define deterministic directional focus traversal using widget geometry, visible selection, entry/exit from nested book selection, and a route to dock/Back from every widget. No focus traps. Touch taps, swipe and long press on capable devices invoke equivalent existing actions. Normal Home hold on a book opens existing details/context actions; Customize Home is entered explicitly through Menu/Settings and uses separate edit controls. Do not repurpose book long-press as widget editing.
+
+## 4. Built-in widget inventory and per-instance settings
+
+Existing foundations are present in the 1.6.8 source, not proof of finished widgets or accepted hardware behavior. Share model/data/action interfaces and bounded renderers; do not maintain copies of feature logic.
+
+| Widget | Existing foundation | Proposed configuration |
+| --- | --- | --- |
+| Featured Book / Details | Featured metadata and progress | Follow focused/linked book widget (default to current selection behavior), Last Read, Pinned Book; optional cover, title, author, format, progress/bar, chapter, reading time, estimated remaining time, last read and synopsis where available |
+| Spine Bookshelf | SpineShelfPlanner and Main/Lite renderer | Library/Recent/Finished/selected books; sort, rows, appearance, decoration, finish, progress markers |
+| Carousel | Existing 3/5-cover layouts | Source, sort, three/five covers where size allows, selection and progress |
+| Book Grid | Existing cover-grid view | Source, sort, rows/columns, cover treatment, progress |
+| Clock / Date | ClockWeatherSyncService | Digital/analog, date, 12/24-hour format, device clock support, low-frequency updates |
+| Weather | WeatherStore, ClockWeatherActivity | Location, units, current/forecast, last update/staleness; cached and refresh only by approved policy |
+| Reading Statistics / Streak | ReadingStatsStore, StatisticsSnapshot | Day/week/month, reading time, completed books, streak, goals/achievements if available |
+| Calendar | Statistics date/calendar view | Normal calendar or reading heatmap, first day of week |
+| Journal | ReadingJournalStore | Recent entries/reading history, time period, select entry to open original activity |
+| To-Do | ToDoStore | Tasks, completion, filter, reading goals where supported |
+| Quotes / Clippings | ClippingEntry and clipping storage | Selected or rotating saved passage, source, optional custom text |
+| Bookmarks | Bookmark storage and existing activities | Recent or selected book, open original bookmark action |
+| Picture | SleepComposer/image handling | Selected or random local image, crop/fit; cached conversion |
+| Synopsis | SynopsisActivity | Linked selection, last read or pinned book; bounded text |
+| Shortcuts | Existing activity/navigation registry | User-selected destinations; does not replace mandatory dock |
+
+For every book widget preserve tap/Confirm to open, hold for existing detail/context actions, progress, sorting, navigation and original semantics. Do not fake unavailable metadata. Featured Book is independent: follow current focus or explicitly linked widget by stable instance ID; fallback to Last Read if source removed/absent; pinned missing book has safe empty/fallback state. Multiple featured instances possible within limits. Never confuse selected book with last read. Update only affected widgets when focus changes.
+
+Each instance supports Use Global Settings or Customize This Widget. Independent content, appearance and layout overrides (e.g. Recent Bookish + White; Finished Realistic + Mixed). Preserve existing enum IDs and defaults, no settings cross-contamination; hidden options retain values. Use accepted 1.6.8 spine settings as baseline, not hypothetical features. Cover Art uses aspect-preserving crop to fill main spine body, not a squashed cover or tiny panel. Mixed deterministic per-book white/shaded/cropped artwork; independent of face-out cover arrangement. Decoration governs geometry, finish surface, appearance arrangement. If current approved bookshelf refinement cannot fit 1.6.8, retain isolated changes and review in future backlog; do not discard or force postponement of current readability/acceptance fixes.
+
+## 5. Presets and Nooir Studio editor
+
+Built-in immutable presets with device-validated variants:
+- Folio Original: featured selection + signature shelf.
+- Minimal: large current book and clock.
+- Bookshelf: book-first full area.
+- Dashboard: featured, clock, weather, reading stats.
+- Gallery: picture and carousel.
+- Reading Journal: featured, calendar, stats, tasks.
+
+Select a preset to apply without manual editing. Custom edits fork into a personal preset rather than changing originals. Save personal presets, restore default, export/import versioned bounded declarative JSON; no private book library, identifiers/paths, credentials or reading history in a shareable preset by default. Validate imports and version, unknown types, duplicate IDs, spans, device fit, limits and atomic save/recovery. No executable packages. Basic device editing must work without touch; richer editor in Nooir Tools (mobile/desktop, previews for X3/OG X4/Classic/Pro/Picco, add/remove/reorder/resize, per-widget options, preview and export). Direct push requires existing trusted device API gates. Manual file export/import first if connected transport is unavailable. No cloud service dependency; marketplace is a later optional idea, not required for release.
+
+## 6. Performance / safety contract
+
+- Fixed-size layout records, bounded config and parser; choose byte limits after measuring. Witch Reader's 4 KiB example is a reference, not our established limit.
+- Shared data snapshots, cover/thumbnail cache and existing renderer/geometry. No duplicate per-widget library scans, decodes, unbounded allocations, or full-screen buffers per widget. Prioritize input over lazy image loading. Release unused Home resources before reader entry; no page-turn regressions.
+- Dirty-region/partial updates where supported by actual display driver, including linked Featured Book and focus; preserve Lite fast path and avoid ghosting. Keep current selection, no layout reflow during navigation. Lite uses tighter update/cache budgets, not arbitrarily missing essential functionality.
+- Cached weather/statistics/calendar; no periodic full-library scan, always-on Wi-Fi, new sleep wakeups or unnecessary screen refreshes. Clock refresh policy based on hardware/idle; no continuous seconds redraw. Display stale state and let user manually refresh. No automatic remote fetching/executable widgets before approved permissions, trust, timeout and sleep budgets.
+- Before/after matched exact-source measurements on X3, OG X4, X4 Classic, Pro, Picco: cold/warm Home open, input-to-visible feedback, cover cache misses, selection and linked updates, reader open/page turn/exit, peak/minimum/largest free heap, stack, PSRAM, app flash, 400+ library, sleep/standby/power, ghosting and battery. Respect existing agreed performance/BLE non-regression budgets and physical board safety gates; do not assume simulator timing predicts device latency.
+- Test Light/Dark, orientation, small/large UI font, empty/missing books/covers, corrupt layout/recovery, save/reboot, all legal spans and invalid overlaps, multiple widgets, keyboard/touch traversal and long-press preservation. Capture actual screenshot evidence, exact source/profile manifests, full host/firmware/simulator regression at meaningful integration milestones, physical validation before stable. No reduction in mandatory tests to save tokens.
+
+## 7. Phased delivery (after 1.6.8)
+
+0. Freeze accepted 1.6.8 baseline and reuse its evidence; record any explicitly owner-approved carryover.
+1. Layout/configuration, presets, mandatory dock, focus and recovery with lightweight test widgets.
+2. Extract/reuse book components, Featured linkage, per-widget overrides and existing context actions.
+3. Add utility widgets with cached snapshots and bounded refresh.
+4. Nooir Studio web editor, versioned offline import/export and optional trusted transfer.
+5. Optimize and validate all five boards and user guides. Ship only accepted scope; park remaining features with explicit reasons.
+
+C3/shared application owner implements shared components once; S3/Picco validate adapters; Master controls intake and acceptance; website owner implements editor using same versioned contract. Reuse existing tests and investigation; avoid repeated large audits and unrelated scope changes. Commit focused checkpoints, use Actions for heavy build evidence, preserve recovery on limited workspace/context. No new implementation assignment yet.
+
+## 8. Reference implementation
+
+Witch(hunt) Reader (MIT repository license; verify specific files/third-party attribution before reuse):
+- https://github.com/jpirnay/witchhunt-reader/blob/master/docs/home-layout.md
+- https://github.com/jpirnay/witchhunt-reader/blob/master/src/components/themes/lyra/HomeTilesLayout.h
+- https://github.com/jpirnay/witchhunt-reader/blob/master/src/components/themes/lyra/HomeLayoutFile.cpp
+- https://github.com/jpirnay/witchhunt-reader/blob/master/src/network/html/js/home-layout.js
+- https://github.com/jpirnay/witchhunt-reader/blob/master/USER_GUIDE.md#31-home-screen
+
+Its bounded rows, integer layout, fallback and button navigation are useful references. Nooir deliberately chooses a six-cell mergeable grid, mandatory Library/Menu/Settings, independent book widgets and existing Nooir identity. Do not port its whole application or automatic web-picture/plugin behavior without separate review.
+
+## 9. Deferred ideas / parking lot beyond Custom Home
+
+This is an inventory of previous discussions and known blocked/optional extensions, **not** an instruction to move current 1.6.8 scope. Reconcile against the final accepted 1.6.8 source before scheduling. A candidate already delivered in 1.6.8 is closed here, not rebuilt. Any blocked 1.6.8 item requires explicit owner decision and safe documented fallback before moving. Some older ideas are research-only and may land later than 1.6.9.
+
+| ID | Candidate | Status / boundaries |
+| --- | --- | --- |
+| D01 | FB2 native reading | Previously deferred feasibility; reuse existing EPUB/layout and bounded XML work; consult prior PDF/FB2 investigation first. FB2 first if feasible. Not authorized yet. |
+| D02 | PDF native reading | Research only; preserve conversion workflow in Nooir Tools/Hub; investigate bounded PDF rendering only if flash, heap, legal dependencies and stability permit. Prior PDFio/Expat feasibility references are leads, not selected architecture. Do not replace working formats. |
+| D03 | Standalone Folio Nooir web emulator | Explicitly deferred. Actual firmware execution via existing eink-qemu/appropriate simulator, model/stable version/custom BIN selection, console, SD files and persistence, safe unsupported-image rejection. Per-board exact capability checks; Classic is not a Pro alias; no claim of device parity without tests. Keep separate from Nooir Tools raster conversion/editor. |
+| D04 | Trusted resource delivery | Beyond accepted manual/local delivery: signed canonical catalogs, versioned translation/hyphen/font/dictionary packs, trust anchors, rotation/revocation, compatibility, bounded staging, rollback. Reuse existing repo/release assets; no duplicate resource repo. Additional font/dictionary collections only after licensing, device compatibility and storage/performance checks. Current 1.6.8 resource gates unchanged. |
+| D05 | Extended Plugin Hub | Remote install/update/uninstall and permissions only after trust, bounded execution, rollback and recovery. Preserve local read-only scope where that is the accepted baseline. Native executable/ELF plugins remain research-only/security review, not initial Custom Home. Optional remote widgets/pictures are later trusted declarative capability, not arbitrary execution. |
+| D06 | Live companion integration | Trusted pairing/identity/revocation, capability discovery, transport and bounded operations across Nooir Tools/Hub; hosted HTTPS/local relay decision, real phone/browser validation, device-safe backup/restore/update. Existing manual file workflows remain. No unauthenticated remote writes. Link website issue #2. Do not supersede current 1.6.8 website work. |
+| D07 | Richer sync | Review gaps after CrossPoint Sync/Nearby acceptance: per-book stats, annotation/clipping deltas, bulk reconciliation and resumable book/folder transfer beyond shipped baseline; consent, conflicts, bounded memory, radio coexistence. Existing 1.6.8 sync/transfer requirements stay active until explicitly resolved. |
+| D08 | Further reading/performance research | Reuse earlier XTC/XTCH streaming/cache and SD/SPI research; larger-book endurance and page-turn optimization. XTCZ/LZ4 is speculative, no new format commitment. Evaluate C3 scalable fonts or richer shaping only if measured feasible and not required by current contract; preserve bitmap and Quran/Arabic correctness. |
+| D09 | Additional hardware | Evaluate other devices (e.g. Metalio, Murphy, EEGO, LilyGo, Seeed) only after existing five-device acceptance and verified hardware access, license/SDK, flash/recovery, power/input/display/storage. No speculative support claim. Current Metalio investigation remains where scoped. |
+| D10 | Additional upstream feature candidates | Audit actual accepted baseline before bringing forward older Quick Actions/OPDS ideas; if still absent and desired, assess bounded implementation. Do not duplicate existing actions/catalog support. Further upstream SDK changes require exact-board safety and non-regression review. |
+| D11 | Optional bookshelf refinement carryover | If owner explicitly defers new Realistic decoration / full cropped Cover Art / Mixed finishes, preserve branch, screenshots and agreed spec; do not defer mandatory dark readability or current acceptance silently. |
+| D12 | Expanded Nooir Studio | Optional community preset gallery, additional widget types, trusted remote content, more cells or scrolling only after initial bounded design is validated. No marketplace, external service or third-party plugin required for first release. |
+
+Historical references / reconcile first:
+- 1.6.8 [original roadmap](FOLIO_NOOIR_1.6.8_ORIGINAL_X4_ROADMAP.md), [enhancement checklist](FOLIO_NOOIR_1.6.8_CROSSINK_ENHANCEMENT_CHECKLIST.md), [queue](../integration/QUEUE.md), [progress](../integration/PROGRESS.md), [resource contract](../integration/FOLIO_NOOIR_RESOURCE_PACK_CONTRACT_2026-12-04.md), [guide](../user-guide/en.md). Historical PDF/FB2 feasibility brief and emulator handover were discussed; recover prior evidence rather than re-audit blindly. Their current file availability is not verified here.
+- Companion trust: https://github.com/toshio2011/nooir-website/issues/2
+- INX visual reference: https://github.com/obijuankenobiii/inx/releases/tag/1.0.20-BETA (visual inspiration, no source reuse authorized).
+
+## 10. Backlog maintenance
+
+For every new deferred idea record date, scope, owner decision, reference/evidence, dependencies, acceptance and status (idea / research / approved / implemented / accepted / superseded). Never equate backlog inclusion with approval. On 1.6.8 closure, record actual shipped items and review carryovers before starting 1.6.9. Keep unrelated Nooir Hub/Mihon and Nooir Live roadmaps separate. No firmware change, merge, release, build or new task is triggered by this document.
