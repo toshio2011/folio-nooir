@@ -6,6 +6,8 @@
 #include <string>
 #include <vector>
 
+#include "util/ReaderFontPreference.h"
+
 class CrossPointSettings;
 
 // Reader-only settings snapshot. Fixed-size fields keep the live per-book
@@ -14,6 +16,8 @@ struct ReaderSettingsSnapshot {
   uint8_t orientation = 0;
   uint8_t fontFamily = 0;
   uint8_t fontSize = 0;
+  char readerFontFamilyId[reader_font_preference::kFamilyIdCapacity] = {};
+  uint8_t fontSizePt = reader_font_preference::kDefaultPointSize;
   // Stable normalized EPUB CSS family ID; zero selects the Reader default.
   uint64_t epubPublisherFontFamilyId = 0;
   uint8_t lineSpacingPercent = 100;
@@ -47,6 +51,8 @@ struct ReaderSettingsSnapshot {
 inline bool operator==(const ReaderSettingsSnapshot& left, const ReaderSettingsSnapshot& right) {
   return left.orientation == right.orientation && left.fontFamily == right.fontFamily &&
          left.fontSize == right.fontSize &&
+         std::strncmp(left.readerFontFamilyId, right.readerFontFamilyId, sizeof(left.readerFontFamilyId)) == 0 &&
+         left.fontSizePt == right.fontSizePt &&
          left.epubPublisherFontFamilyId == right.epubPublisherFontFamilyId &&
          left.lineSpacingPercent == right.lineSpacingPercent &&
          left.paragraphAlignment == right.paragraphAlignment &&
