@@ -263,7 +263,7 @@ void CrossPointSettings::toJson(JsonDocument& doc) const {
     if (entry.inputLabel[0]) item["n"] = entry.inputLabel;
   }
   // Stable ID is additive; preserve numeric enum values for older firmware.
-  doc["fontFamily"] = fontFamily;
+  doc["fontFamily"] = reader_font_preference::legacyFamilyForStableId(readerFontFamilyId, fontFamily);
   doc["readerFontFamilyId"] = reader_font_preference::safeFamilyId(readerFontFamilyId, fontFamily, sdFontFamilyName);
   doc["fontSizePt"] = fontSizePt;
   doc["fontSize"] = reader_font_preference::legacyIndexFromPointSize(fontSizePt);
