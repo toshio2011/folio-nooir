@@ -511,6 +511,15 @@ void EpubReaderActivity::onEnter() {
           static_cast<unsigned long long>(SETTINGS.epubPublisherFontFamilyId),
           static_cast<unsigned>(SETTINGS.fontSize));
 
+  // ReaderActivity resolves the global face before this EPUB activity is
+  // created. The shared per-book store may then replace the stable family ID
+  // or physical size, so refresh the S3 renderer adapter before any layout or
+  // drawing consumes that preference.
+  {
+    RenderLock lock(*this);
+    sdFontSystem.ensureLoaded(renderer);
+  }
+
   ImageBlock::clearSessionRenderFailures();
   // Lazy image extraction: section builds only header-probe images, so the first
   // render of an image page pulls the file out of the EPUB through this hook.

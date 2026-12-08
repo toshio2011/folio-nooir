@@ -45,6 +45,13 @@ def nearest_legacy_index(point_size: int) -> int:
     return min(range(len(LEGACY_POINTS)), key=lambda index: (abs(LEGACY_POINTS[index] - point_size), index))
 
 
+def book_settings_path(book_path: str) -> str:
+    value = 14695981039346656037
+    for byte in book_path.encode("utf-8"):
+        value = ((value ^ byte) * 1099511628211) & 0xFFFFFFFFFFFFFFFF
+    return f"/.crosspoint/reader-books/{value:016x}.json"
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--qemu", type=Path, default=DEFAULT_QEMU)
@@ -55,6 +62,8 @@ def main() -> int:
     parser.add_argument("--case", action="append", default=[], metavar="FAMILY:POINTS",
                         help="repeat for cases; defaults to both families at 14 and 22 pt")
     parser.add_argument("--page-turns", type=int, default=2)
+    parser.add_argument("--per-book-profile", action="store_true",
+                        help="seed the shared per-book store against different global defaults and verify a cold restart")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
 
@@ -78,6 +87,8 @@ def main() -> int:
         if family not in SUPPORTED or not 8 <= point_size <= 22:
             parser.error(f"unsupported case {value!r}; use Lexend/Bitter and 8–22 pt")
         cases.append((family, point_size))
+    if args.per_book_profile and len(cases) != 1:
+        parser.error("--per-book-profile requires exactly one --case")
 
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     output = (args.output or ROOT / ".cloud/qemu/runs" / f"pro-builtin-fonts-{stamp}").resolve()
@@ -99,13 +110,16 @@ def main() -> int:
         run([str(qemu), "sd", "mkdir", str(card), "/.crosspoint"], cwd=ROOT, env=env,
             log=case_dir / "card-settings-dir.log")
 
+        global_family, global_size = family, point_size
+        if args.per_book_profile:
+            global_family, global_size = ("bitter", 14) if family == "lexend-deca" else ("lexend-deca", 14)
         settings = {
             "fontFamily": 0,
-            "fontSize": nearest_legacy_index(point_size),
+            "fontSize": nearest_legacy_index(global_size),
             "sleepScreen": 3,
             "sleepTimeout": 2,
-            "readerFontFamilyId": family,
-            "fontSizePt": point_size,
+            "readerFontFamilyId": global_family,
+            "fontSizePt": global_size,
             "orientation": 0,
             "fadingFix": 1,
             "sdFontFamilyName": "",
@@ -116,6 +130,20 @@ def main() -> int:
             log=case_dir / "card-settings.log")
         run([str(qemu), "sd", "put", str(card), str(book), "--to", "/"], cwd=ROOT, env=env,
             log=case_dir / "card-book.log")
+        if args.per_book_profile:
+            book_path = "/" + book.name
+            profile_file = case_dir / "per-book-profile.json"
+            profile_file.write_text(json.dumps({
+                "schema": 1,
+                "bookPath": book_path,
+                "reader": {"readerFontFamilyId": family, "fontSizePt": point_size},
+            }, separators=(",", ":")) + "\n", encoding="utf-8")
+            profile_path = book_settings_path(book_path)
+            run([str(qemu), "sd", "mkdir", str(card), "/.crosspoint/reader-books"], cwd=ROOT, env=env,
+                log=case_dir / "card-reader-profiles-dir.log")
+            run([str(qemu), "sd", "put", str(card), str(profile_file), "--to", "/.crosspoint/reader-books"],
+                cwd=ROOT, env=env, log=case_dir / "card-per-book-profile.log")
+            (case_dir / "per-book-profile-path.txt").write_text(profile_path + "\n", encoding="utf-8")
 
         steps = [
             "heap-on-log:reader-exit=stage=after_activity_destroyed",
@@ -196,6 +224,54 @@ def main() -> int:
     if ("lexend-deca", 14) in screenshots and ("lexend-deca", 22) in screenshots and \
             screenshots[("lexend-deca", 14)] == screenshots[("lexend-deca", 22)]:
         raise RuntimeError("Lexend 14 pt and 22 pt produced identical post-turn Reader screenshots")
+
+    if args.per_book_profile:
+        family, point_size = cases[0]
+        label = f"{family}-{point_size}pt"
+        case_dir = output / label
+        restart_dir = case_dir / "cold-restart"
+        restart_dir.mkdir()
+        restart_steps = [
+            "heap-on-log:reader-exit=stage=after_activity_destroyed",
+            "wait:51", "expect-log:Hardware detect: X4 Pro",
+            "touch:17%,4%", "wait-screen:15", "touch:20%,40%",
+            f"wait-log:Loaded native built-in family={SUPPORTED[family]} point={point_size}",
+            "wait-log:Page render", "heap:per-book-open", "shot:per-book-first-page",
+            "press:down", "wait-log:Page render", "heap:per-book-page-turn", "shot:per-book-text-page",
+            "press:home", "wait-log:Entering activity: RecentBooks", "heap:per-book-reader-exit",
+        ]
+        restart_script = restart_dir / "steps.txt"
+        restart_script.write_text("\n".join(restart_steps) + "\n", encoding="utf-8")
+        restart_run_dir = restart_dir / "run"
+        restart_stdout = run([
+            str(qemu), "run", str(build), "--machine", "x4pro", "--panel", "uc8279-68",
+            "--power-hold", "50000", "--sleep", "off", "--timeout", "45",
+            "--sd", str(case_dir / "reader-card.img"), "--sd-in-place", "--out", str(restart_run_dir),
+            "--script", str(restart_script),
+        ], cwd=ROOT, env=env, log=restart_dir / "qemu-run.log")
+        restart_records = [json.loads(line) for line in restart_stdout.splitlines() if line.startswith("{")]
+        restart_end = next((record for record in reversed(restart_records) if record.get("type") == "end"), None)
+        if not restart_end or not restart_end.get("ok"):
+            raise RuntimeError(f"per-book cold-restart scenario failed; see {restart_dir}")
+        restart_log = (restart_run_dir / "log.txt").read_text(encoding="utf-8", errors="replace")
+        expected_log = f"Loaded native built-in family={SUPPORTED[family]} point={point_size}"
+        if expected_log not in restart_log:
+            raise RuntimeError("cold restart did not restore the shared per-book family/point-size selection")
+        if "Ignoring invalid reader settings" in restart_log:
+            raise RuntimeError("shared per-book profile was rejected on cold restart")
+        restart_shot = restart_run_dir / "shots" / "per-book-text-page.png"
+        if not restart_shot.is_file() or restart_shot.stat().st_size == 0:
+            raise RuntimeError("cold restart did not capture a per-book text page")
+        results[0]["per_book_cold_restart"] = {
+            "global_default_family_id": global_family,
+            "global_default_point_size_pt": global_size,
+            "restored_family_id": family,
+            "restored_point_size_pt": point_size,
+            "activated_after_restart": True,
+            "settings_file_accepted": "settings_candidate=main exists=1 read=1 parse=1 validation=1" in restart_log,
+            "text_page_screenshot": str(restart_shot.relative_to(output)),
+            "text_page_screenshot_sha256": sha256(restart_shot),
+        }
 
     evidence = {
         "schema": "folio-nooir.s3.pro-qemu-builtin-fonts.v1",
