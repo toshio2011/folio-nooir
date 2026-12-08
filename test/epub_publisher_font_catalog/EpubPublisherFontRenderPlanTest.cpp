@@ -1,8 +1,8 @@
-#include "util/EpubPublisherFontRenderCache.h"
-
 #include <gtest/gtest.h>
 
 #include <string_view>
+
+#include "util/EpubPublisherFontRenderCache.h"
 
 using namespace epub_publisher_font_catalog;
 
@@ -49,8 +49,8 @@ DeviceAdapterCallbacks callbacks() {
 TEST(EpubPublisherFontRenderPlan, MeasurementAndDrawingUseTheSameFinalizedFaceAndSize) {
   Catalog catalog{};
   const FamilyId family = stableFamilyId("Book Serif");
-  ASSERT_TRUE(catalog.addResourceFace(family, "Book Serif", 400, 400, kNormalStyle, "Fonts/Regular.ttf",
-                                      FontFormat::TrueType));
+  ASSERT_TRUE(
+      catalog.addResourceFace(family, "Book Serif", 400, 400, kNormalStyle, "Fonts/Regular.ttf", FontFormat::TrueType));
 
   ReaderRenderSpec spec;
   spec.fontId = 3;
@@ -87,8 +87,8 @@ TEST(EpubPublisherFontRenderPlan, MeasurementAndDrawingUseTheSameFinalizedFaceAn
 TEST(EpubPublisherFontRenderPlan, RejectsWholeArabicRunForBitmapFallback) {
   Catalog catalog{};
   const FamilyId family = stableFamilyId("Book Serif");
-  ASSERT_TRUE(catalog.addResourceFace(family, "Book Serif", 400, 400, kNormalStyle, "Fonts/Regular.ttf",
-                                      FontFormat::TrueType));
+  ASSERT_TRUE(
+      catalog.addResourceFace(family, "Book Serif", 400, 400, kNormalStyle, "Fonts/Regular.ttf", FontFormat::TrueType));
   ReaderRenderSpec spec;
   spec.publisherFamilyId = family;
   spec.publisherCssRunsEnabled = true;
@@ -102,10 +102,8 @@ TEST(EpubPublisherFontRenderPlan, RejectsWholeArabicRunForBitmapFallback) {
 
   ControlledAdapter adapter;
   int width = 0;
-  EXPECT_FALSE(plan.measureRun(0, identity, adapter, "\xd8\xa7\xd9\x84\xd9\x82\xd8\xb1\xd8\xa2\xd9\x86", 0,
-                               width));
-  EXPECT_FALSE(plan.drawRun(0, identity, adapter, "\xd8\xa7\xd9\x84\xd9\x82\xd8\xb1\xd8\xa2\xd9\x86", 0,
-                            0, 0, true));
+  EXPECT_FALSE(plan.measureRun(0, identity, adapter, "\xd8\xa7\xd9\x84\xd9\x82\xd8\xb1\xd8\xa2\xd9\x86", 0, width));
+  EXPECT_FALSE(plan.drawRun(0, identity, adapter, "\xd8\xa7\xd9\x84\xd9\x82\xd8\xb1\xd8\xa2\xd9\x86", 0, 0, 0, true));
   EXPECT_EQ(adapter.measuredFace, 0u);
   EXPECT_EQ(adapter.drawnFace, 0u);
 }
@@ -132,4 +130,3 @@ TEST(EpubPublisherFontRenderPlan, StableIdentityInvalidatesOnFamilyGenerationOrP
   ++source.catalogGeneration;
   EXPECT_NE(original, ReaderFontCacheIdentity::from(spec, source));
 }
-
