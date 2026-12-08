@@ -2569,7 +2569,9 @@ void EpubReaderActivity::loop() {
       !partialRebuildStartFailed) {
     RenderLock lock;
     // Reuse the last render's viewport so the extension paginates identically to the partial.
-    const ReaderRenderSpec buildSpec = SETTINGS.readerRenderSpec(buildViewportWidth, buildViewportHeight);
+    ReaderRenderSpec buildSpec = SETTINGS.readerRenderSpec(buildViewportWidth, buildViewportHeight);
+    buildSpec.publisherCssRunsEnabled = publisherFontDeviceAdapter.capabilities.publisherFonts;
+    buildSpec.publisherFamilyId = buildSpec.publisherCssRunsEnabled ? SETTINGS.epubPublisherFontFamilyId : 0;
     if (!section->startBuild(buildSpec)) {
       // Not fatal: the partial keeps serving its pages; crossing the watermark falls back to
       // the blocking extension in render(). Don't retry every tick.
@@ -4419,7 +4421,9 @@ void EpubReaderActivity::render(RenderLock&& lock) {
   buildViewportWidth = viewportWidth;
   buildViewportHeight = viewportHeight;
 
-  const ReaderRenderSpec renderSpec = SETTINGS.readerRenderSpec(viewportWidth, viewportHeight);
+  ReaderRenderSpec renderSpec = SETTINGS.readerRenderSpec(viewportWidth, viewportHeight);
+  renderSpec.publisherCssRunsEnabled = publisherFontDeviceAdapter.capabilities.publisherFonts;
+  renderSpec.publisherFamilyId = renderSpec.publisherCssRunsEnabled ? SETTINGS.epubPublisherFontFamilyId : 0;
 
   if (!section) {
     buildSuspendedAwaitingDemand = false;
