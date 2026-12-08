@@ -1,8 +1,23 @@
 #pragma once
 
+#include <algorithm>
 #include <cstdint>
 #include <string>
 #include <vector>
+
+namespace SdCardFontSizeSelection {
+
+inline uint8_t nearestAvailablePointSize(const std::vector<uint8_t>& availableSizes, const uint8_t requestedPointSize) {
+  if (availableSizes.empty()) return 0;
+  return *std::min_element(availableSizes.begin(), availableSizes.end(), [requestedPointSize](const uint8_t left,
+                                                                                              const uint8_t right) {
+    const int leftDistance = left > requestedPointSize ? left - requestedPointSize : requestedPointSize - left;
+    const int rightDistance = right > requestedPointSize ? right - requestedPointSize : requestedPointSize - right;
+    return leftDistance == rightDistance ? left < right : leftDistance < rightDistance;
+  });
+}
+
+}  // namespace SdCardFontSizeSelection
 
 struct SdCardFontFileInfo {
   std::string path;   // v4 on-disk naming: "/<root>/<Family>/<Family>_<size>.cpfont"
@@ -18,7 +33,7 @@ struct SdCardFontFamilyInfo {
   std::vector<SdCardFontFileInfo> files;
 
   const SdCardFontFileInfo* findFile(uint8_t size, uint8_t style = 0) const;
-  const SdCardFontFileInfo* findClosestReaderSize(uint8_t fontSizeEnum, uint8_t style = 0) const;
+  const SdCardFontFileInfo* findClosestReaderSize(uint8_t requestedPointSize, uint8_t style = 0) const;
   bool hasSize(uint8_t size) const;
   // Interface-font families must provide the three built-in UI sizes so every
   // UI font ID can be mapped without scaling or changing screen geometry.

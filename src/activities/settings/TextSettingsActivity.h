@@ -43,6 +43,8 @@ class TextSettingsActivity final : public Activity {
   enum class PendingFontOperation : uint8_t { None, Family, Size };
 
   void applyFamily(int listIndex);
+  void rebuildReaderSizeOptions(uint8_t preferredPointSize);
+  void rebuildDictionarySizeOptions(uint8_t preferredPointSize);
   void applySize(int listIndex);
   void applyDictionaryFamily(int listIndex);
   void applyDictionarySize(int listIndex);

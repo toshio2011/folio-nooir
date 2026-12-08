@@ -424,6 +424,8 @@ void SettingsActivity::rebuildSettingsLists() {
       currentGroupSettings.push_back(std::move(effective));
     } else if (base.nameId == StrId::STR_FONT_FAMILY) {
       currentGroupSettings.push_back(buildFontFamilySetting(&sdFontSystem.registry()));
+    } else if (base.nameId == StrId::STR_FONT_SIZE) {
+      currentGroupSettings.push_back(buildReaderFontSizeSetting(&sdFontSystem.registry()));
     } else if (base.nameId == StrId::STR_DICTIONARY_FONT) {
       currentGroupSettings.push_back(buildDictionaryFontSetting());
     } else {

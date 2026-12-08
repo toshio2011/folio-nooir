@@ -5,6 +5,7 @@
 #include <Epub/WordSpacing.h>
 
 #include <algorithm>
+#include <cstdlib>
 #include <cstring>
 #include <functional>
 #include <iterator>
@@ -22,6 +23,7 @@
 #include "activities/util/IntervalSelectionActivity.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
+#include "util/ReaderFontPreference.h"
 
 namespace {
 // Tab labels for Font | Size | Layout | Style | Dict. | Controls (shared by
@@ -82,10 +84,6 @@ int findCurrentFontIndex(const SdCardFontRegistry* registry, const char* sdFontF
   return FontSelectionCompatibility::readerVisibleIndex(fontFamily);
 }
 
-int findCurrentFontSizeIndex(uint8_t fontSize, size_t listSize) {
-  return fontSize < listSize ? fontSize : 1;  // default MEDIUM
-}
-
 constexpr StrId ALIGNMENT_IDS[] = {StrId::STR_JUSTIFY, StrId::STR_ALIGN_LEFT, StrId::STR_CENTER, StrId::STR_ALIGN_RIGHT,
                                    StrId::STR_BOOK_S_STYLE};
 constexpr int MARGIN_MIN = CrossPointSettings::SCREEN_MARGIN_MIN;
@@ -96,6 +94,62 @@ constexpr int MARGIN_STEP = CrossPointSettings::SCREEN_MARGIN_STEP;
 TextSettingsActivity::TextSettingsActivity(GfxRenderer& renderer, MappedInputManager& mappedInput,
                                            const SdCardFontRegistry* registry, Tab initialTab)
     : Activity("TextSettings", renderer, mappedInput), registry_(registry), tab_(initialTab) {}
+
+void TextSettingsActivity::rebuildReaderSizeOptions(const uint8_t preferredPointSize) {
+  sizes_.clear();
+  sizes_.reserve(reader_font_preference::kMaxPointSize - reader_font_preference::kMinPointSize + 1);
+  const SdCardFontFamilyInfo* family =
+      registry_ && SETTINGS.sdFontFamilyName[0] != '\0' ? registry_->findFamily(SETTINGS.sdFontFamilyName) : nullptr;
+  if (family != nullptr) {
+    for (const uint8_t pointSize : family->availableSizes()) {
+      if (pointSize < reader_font_preference::kMinPointSize ||
+          pointSize > reader_font_preference::kMaxPointSize) {
+        continue;
+      }
+      sizes_.push_back({std::to_string(pointSize) + " pt", pointSize});
+    }
+  }
+
+  if (sizes_.empty()) {
+    sizes_.push_back({I18N.get(StrId::STR_FONT_12_PT), 12});
+    sizes_.push_back({I18N.get(StrId::STR_FONT_14_PT), 14});
+    sizes_.push_back({I18N.get(StrId::STR_FONT_16_PT), 16});
+    sizes_.push_back({I18N.get(StrId::STR_FONT_18_PT), 18});
+  }
+
+  int closestIndex = 0;
+  int closestDistance = 1000;
+  for (int i = 0; i < static_cast<int>(sizes_.size()); ++i) {
+    const uint8_t optionPointSize = sizes_[i].settingIndex;
+    const int distance = std::abs(static_cast<int>(optionPointSize) - preferredPointSize);
+    if (distance < closestDistance) {
+      closestIndex = i;
+      closestDistance = distance;
+    }
+  }
+  currentSizeIndex_ = closestIndex;
+}
+
+void TextSettingsActivity::rebuildDictionarySizeOptions(const uint8_t preferredPointSize) {
+  dictionarySizes_.clear();
+  dictionarySizes_.reserve(4);
+  dictionarySizes_.push_back({I18N.get(StrId::STR_FONT_12_PT), static_cast<uint8_t>(CrossPointSettings::SMALL)});
+  dictionarySizes_.push_back({I18N.get(StrId::STR_FONT_14_PT), static_cast<uint8_t>(CrossPointSettings::MEDIUM)});
+  dictionarySizes_.push_back({I18N.get(StrId::STR_FONT_16_PT), static_cast<uint8_t>(CrossPointSettings::LARGE)});
+  dictionarySizes_.push_back({I18N.get(StrId::STR_FONT_18_PT), static_cast<uint8_t>(CrossPointSettings::EXTRA_LARGE)});
+
+  currentDictionarySizeIndex_ = 0;
+  int bestDistance = 1000;
+  for (int i = 0; i < static_cast<int>(dictionarySizes_.size()); ++i) {
+    const uint8_t storedSize = dictionarySizes_[i].settingIndex;
+    const uint8_t pointSize = reader_font_preference::pointSizeFromLegacyIndex(storedSize);
+    const int distance = std::abs(static_cast<int>(pointSize) - preferredPointSize);
+    if (distance < bestDistance) {
+      currentDictionarySizeIndex_ = i;
+      bestDistance = distance;
+    }
+  }
+}
 
 void TextSettingsActivity::onEnter() {
   Activity::onEnter();
@@ -117,22 +171,16 @@ void TextSettingsActivity::onEnter() {
     }
   }
 
-  sizes_.clear();
-  sizes_.reserve(CrossPointSettings::FONT_SIZE_COUNT);
-  sizes_.push_back({I18N.get(StrId::STR_FONT_12_PT), static_cast<uint8_t>(CrossPointSettings::SMALL)});
-  sizes_.push_back({I18N.get(StrId::STR_FONT_14_PT), static_cast<uint8_t>(CrossPointSettings::MEDIUM)});
-  sizes_.push_back({I18N.get(StrId::STR_FONT_16_PT), static_cast<uint8_t>(CrossPointSettings::LARGE)});
-  sizes_.push_back({I18N.get(StrId::STR_FONT_18_PT), static_cast<uint8_t>(CrossPointSettings::EXTRA_LARGE)});
+  const uint8_t currentReaderPointSize = SETTINGS.fontSizePt;
+  rebuildReaderSizeOptions(currentReaderPointSize);
 
   dictionaryFonts_.clear();
   dictionaryFonts_.push_back({I18N.get(StrId::STR_USE_READER_FONT), false,
                               static_cast<uint8_t>(CrossPointSettings::DICT_USE_READER)});
   dictionaryFonts_.push_back({I18N.get(StrId::STR_NOTO_SERIF), true,
                               static_cast<uint8_t>(CrossPointSettings::DICT_NOTOSERIF)});
-  dictionarySizes_ = sizes_;
-
   currentFamilyIndex_ = findCurrentFontIndex(registry_, SETTINGS.sdFontFamilyName, SETTINGS.fontFamily);
-  currentSizeIndex_ = findCurrentFontSizeIndex(SETTINGS.fontSize, sizes_.size());
+  currentSizeIndex_ = std::clamp(currentSizeIndex_, 0, static_cast<int>(sizes_.size()) - 1);
   currentDictionaryFamilyIndex_ = 0;
   const uint8_t visibleDictionaryFamily =
       FontSelectionCompatibility::dictionaryFamilyForUi(SETTINGS.dictionaryFontFamily);
@@ -142,7 +190,7 @@ void TextSettingsActivity::onEnter() {
       break;
     }
   }
-  currentDictionarySizeIndex_ = findCurrentFontSizeIndex(SETTINGS.dictionaryFontSize, dictionarySizes_.size());
+  rebuildDictionarySizeOptions(reader_font_preference::pointSizeFromLegacyIndex(SETTINGS.dictionaryFontSize));
   std::fill(std::begin(selectedIndex_), std::end(selectedIndex_), 1);       // default to the first list row
   selectedIndex_[static_cast<int>(Tab::Family)] = currentFamilyIndex_ + 1;  // Family/Size open on current selection
   selectedIndex_[static_cast<int>(Tab::Size)] = currentSizeIndex_ + 1;
@@ -480,11 +528,11 @@ void TextSettingsActivity::render(RenderLock&&) {
 // arrays out from under prewarmStyle() (crash: null s.miniGlyphs mid-read/sort).
 void TextSettingsActivity::applyFamily(int listIndex) {
   RenderLock lock;
+  const uint8_t preferredPointSize = SETTINGS.fontSizePt;
   const auto& font = fonts_[listIndex];
   if (font.isBuiltin) {
     SETTINGS.fontFamily = font.settingIndex;
     SETTINGS.sdFontFamilyName[0] = '\0';
-    sdFontSystem.ensureLoaded(renderer);  // unloads the previously resident SD font
     currentFamilyIndex_ = listIndex;
   } else if (registry_) {
     const int sdIdx = font.settingIndex - CrossPointSettings::VISIBLE_BUILTIN_FONT_COUNT;
@@ -492,10 +540,17 @@ void TextSettingsActivity::applyFamily(int listIndex) {
     if (sdIdx < static_cast<int>(families.size())) {
       strncpy(SETTINGS.sdFontFamilyName, families[sdIdx].name.c_str(), sizeof(SETTINGS.sdFontFamilyName) - 1);
       SETTINGS.sdFontFamilyName[sizeof(SETTINGS.sdFontFamilyName) - 1] = '\0';
-      sdFontSystem.ensureLoaded(renderer);
       currentFamilyIndex_ = listIndex;
     }
   }
+  rebuildReaderSizeOptions(preferredPointSize);
+  SETTINGS.fontSizePt = sizes_[currentSizeIndex_].settingIndex;
+  SETTINGS.fontSize = reader_font_preference::legacyIndexFromPointSize(SETTINGS.fontSizePt);
+  rebuildDictionarySizeOptions(reader_font_preference::pointSizeFromLegacyIndex(SETTINGS.dictionaryFontSize));
+  selectedIndex_[static_cast<int>(Tab::Size)] = currentSizeIndex_ + 1;
+  selectedIndex_[static_cast<int>(Tab::Dictionary)] = currentDictionaryFamilyIndex_ + 1;
+  sdFontSystem.ensureLoaded(renderer);
+  requestUpdate();
 }
 
 void TextSettingsActivity::activateRow(int row) {
@@ -550,14 +605,17 @@ void TextSettingsActivity::applySize(int listIndex) {
   RenderLock lock;
 
   currentSizeIndex_ = listIndex;
-  SETTINGS.fontSize = sizes_[listIndex].settingIndex;
+  SETTINGS.fontSizePt = sizes_[listIndex].settingIndex;
+  SETTINGS.fontSize = reader_font_preference::legacyIndexFromPointSize(SETTINGS.fontSizePt);
   sdFontSystem.ensureLoaded(renderer);
+  requestUpdate();
 }
 
 void TextSettingsActivity::applyDictionaryFamily(int listIndex) {
   if (listIndex < 0 || listIndex >= static_cast<int>(dictionaryFonts_.size())) return;
   currentDictionaryFamilyIndex_ = listIndex;
   SETTINGS.dictionaryFontFamily = dictionaryFonts_[listIndex].settingIndex;
+  rebuildDictionarySizeOptions(reader_font_preference::pointSizeFromLegacyIndex(SETTINGS.dictionaryFontSize));
 }
 
 void TextSettingsActivity::applyDictionarySize(int listIndex) {
