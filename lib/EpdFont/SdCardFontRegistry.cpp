@@ -15,7 +15,7 @@ const SdCardFontFileInfo* SdCardFontFamilyInfo::findFile(uint8_t size, uint8_t s
   return nullptr;
 }
 
-const SdCardFontFileInfo* SdCardFontFamilyInfo::findClosestReaderSize(const uint8_t fontSizeEnum,
+const SdCardFontFileInfo* SdCardFontFamilyInfo::findClosestReaderSize(const uint8_t requestedPointSize,
                                                                       const uint8_t style) const {
   if (files.empty()) return nullptr;
 
@@ -28,6 +28,14 @@ const SdCardFontFileInfo* SdCardFontFamilyInfo::findClosestReaderSize(const uint
   if (sizes.empty()) return nullptr;
   std::sort(sizes.begin(), sizes.end());
 
+  // New settings store an exact requested point size (8–22). Select the
+  // nearest installed size and prefer the smaller size on a tie, keeping
+  // layout conservative when a particular family omits an intermediate face.
+  if (requestedPointSize >= 8 && requestedPointSize <= 22) {
+    const uint8_t selected = SdCardFontSizeSelection::nearestAvailablePointSize(sizes, requestedPointSize);
+    return findFile(selected, style);
+  }
+
   // If the family provides the standard reader sizes, map the enum straight to
   // them. This keeps body text correct even when the family also ships smaller
   // UI-fallback sizes (e.g. 8/10 for CJK book titles) that would otherwise
@@ -35,7 +43,7 @@ const SdCardFontFileInfo* SdCardFontFamilyInfo::findClosestReaderSize(const uint
   static constexpr uint8_t kReaderTargets[] = {12, 14, 16, 18};
   const auto hasSizeForStyle = [&](uint8_t s) { return std::find(sizes.begin(), sizes.end(), s) != sizes.end(); };
   if (hasSizeForStyle(12) && hasSizeForStyle(14) && hasSizeForStyle(16) && hasSizeForStyle(18)) {
-    const uint8_t idx = fontSizeEnum < 4 ? fontSizeEnum : 3;
+    const uint8_t idx = requestedPointSize < 4 ? requestedPointSize : 3;
     return findFile(kReaderTargets[idx], style);
   }
 
@@ -43,7 +51,7 @@ const SdCardFontFileInfo* SdCardFontFamilyInfo::findClosestReaderSize(const uint
   // selection so custom-built font sets (e.g. 10/12/14/16) map SMALL to
   // the smallest file, not to a hardcoded 12pt target.
   if (sizes.size() >= 4) {
-    uint8_t idx = fontSizeEnum;
+    uint8_t idx = requestedPointSize;
     if (idx >= sizes.size()) idx = sizes.size() - 1;
     return findFile(sizes[idx], style);
   }
@@ -51,7 +59,7 @@ const SdCardFontFileInfo* SdCardFontFamilyInfo::findClosestReaderSize(const uint
   // Fewer sizes than enum slots (e.g. CJK packs with only 2-3 sizes):
   // fall back to closest-match against the built-in reader targets.
   uint8_t target = 14;
-  switch (fontSizeEnum) {
+  switch (requestedPointSize) {
     case 0:
       target = 12;
       break;
