@@ -136,22 +136,48 @@ jobs:
           epub = Path(".cloud/picco-qemu/001-archive.epub")
           container = """<?xml version="1.0" encoding="UTF-8"?>
           <container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="EPUB/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>"""
-          package = """<?xml version="1.0" encoding="UTF-8"?>
-          <package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid" xml:lang="en"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="bookid">urn:uuid:picco-qemu-multipage</dc:identifier><dc:title>Picco QEMU Multipage</dc:title><dc:language>en</dc:language></metadata><manifest><item id="chapter" href="chapter.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="chapter"/></spine></package>"""
-          body = "".join(
+          paragraphs = [
               f"<p>Page fixture paragraph {i}. The quick brown fox walks across a quiet library while each line gives the reader enough text to turn several distinct pages. "
               + ("A reader test needs reliable content beyond its opening screen. " * 8)
               + "</p>"
               for i in range(1200)
+          ]
+          chapter_count = 12
+          paragraphs_per_chapter = len(paragraphs) // chapter_count
+          chapter_paths = [f"EPUB/chapter_{i:02d}.xhtml" for i in range(chapter_count)]
+          manifest = "".join(
+              f'<item id="chapter{i:02d}" href="chapter_{i:02d}.xhtml" media-type="application/xhtml+xml"/>'
+              for i in range(chapter_count)
           )
-          chapter = '<?xml version="1.0" encoding="UTF-8"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>Picco QEMU Multipage</title></head><body><h1>Multipage Reader Fixture</h1>' + body + '</body></html>'
+          spine = "".join(f'<itemref idref="chapter{i:02d}"/>' for i in range(chapter_count))
+          package = (
+              '<?xml version="1.0" encoding="UTF-8"?>'
+              '<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid" xml:lang="en">'
+              '<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">'
+              '<dc:identifier id="bookid">urn:uuid:picco-qemu-multipage</dc:identifier>'
+              '<dc:title>Picco QEMU Multipage</dc:title><dc:language>en</dc:language></metadata>'
+              f'<manifest>{manifest}</manifest><spine>{spine}</spine></package>'
+          )
           with zipfile.ZipFile(epub, "w") as archive:
               archive.writestr("mimetype", "application/epub+zip", compress_type=zipfile.ZIP_STORED)
               archive.writestr("META-INF/container.xml", container)
               archive.writestr("EPUB/content.opf", package)
-              archive.writestr("EPUB/chapter.xhtml", chapter)
+              for index, chapter_path in enumerate(chapter_paths):
+                  start = index * paragraphs_per_chapter
+                  chapter_body = "".join(paragraphs[start:start + paragraphs_per_chapter])
+                  chapter = (
+                      '<?xml version="1.0" encoding="UTF-8"?>'
+                      '<html xmlns="http://www.w3.org/1999/xhtml"><head>'
+                      '<title>Picco QEMU Multipage</title></head><body>'
+                      f'<h1>Multipage Reader Fixture {index + 1}</h1>{chapter_body}</body></html>'
+                  )
+                  archive.writestr(chapter_path, chapter)
           with zipfile.ZipFile(epub) as archive:
-              if archive.read("mimetype") != b"application/epub+zip" or len(archive.read("EPUB/chapter.xhtml")) < 500000:
+              if (
+                  archive.read("mimetype") != b"application/epub+zip"
+                  or len(archive.namelist()) != chapter_count + 3
+                  or sum(len(archive.read(path)) for path in chapter_paths) < 500000
+              ):
                   raise SystemExit("multipage EPUB fixture did not validate")
 
           PY
