@@ -1,5 +1,3 @@
-#include "SdCardFontSystem.h"
-
 #include <GfxRenderer.h>
 #include <Logging.h>
 
@@ -7,14 +5,14 @@
 
 #include "CrossPointSettings.h"
 #include "InterfaceFontSelection.h"
+#include "SdCardFontSystem.h"
 #include "fontIds.h"
 #include "util/ReaderFontPreference.h"
 
 namespace {
 
 static uint8_t fontPointSizeFromSettings() {
-  if (reader_font_preference::isPointSizeSupported(SETTINGS.fontSizePt))
-    return SETTINGS.fontSizePt;
+  if (reader_font_preference::isPointSizeSupported(SETTINGS.fontSizePt)) return SETTINGS.fontSizePt;
   return reader_font_preference::kDefaultPointSize;
 }
 
@@ -74,10 +72,8 @@ void SdCardFontSystem::begin(GfxRenderer& renderer) {
 
   // Register this system as the SD font ID resolver in settings.
   // Uses a static trampoline since CrossPointSettings stores a plain function pointer.
-  SETTINGS.sdFontIdResolver = [](void *ctx, const char *familyName,
-                                 uint8_t requestedPointSize) -> int {
-    return static_cast<SdCardFontSystem *>(ctx)->resolveFontId(
-        familyName, requestedPointSize);
+  SETTINGS.sdFontIdResolver = [](void* ctx, const char* familyName, uint8_t requestedPointSize) -> int {
+    return static_cast<SdCardFontSystem*>(ctx)->resolveFontId(familyName, requestedPointSize);
   };
   SETTINGS.sdFontResolverCtx = this;
 
@@ -139,12 +135,11 @@ void SdCardFontSystem::ensureLoaded(GfxRenderer& renderer) {
       SETTINGS.saveToFile();
       return;
     }
-    const auto *selected = family->findClosestReaderSize(pointSize);
+    const auto* selected = family->findClosestReaderSize(pointSize);
     const uint8_t wantedPt = selected ? selected->pointSize : 0;
     if (!registryWasDirty && wantedPt == manager_.currentPointSize()) return;
-    LOG_DBG("SDFS", "Reloading %s: size %u -> %u (requested %u pt)%s",
-            wantedFamily, manager_.currentPointSize(), wantedPt, pointSize,
-            registryWasDirty ? " [registry dirty]" : "");
+    LOG_DBG("SDFS", "Reloading %s: size %u -> %u (requested %u pt)%s", wantedFamily, manager_.currentPointSize(),
+            wantedPt, pointSize, registryWasDirty ? " [registry dirty]" : "");
   }
 
   if (!currentFamily.empty()) {
@@ -509,8 +504,7 @@ void SdCardFontSystem::diagnosticCheckpoint(const char* stage) {
 }
 #endif
 
-int SdCardFontSystem::resolveFontId(const char *familyName,
-                                    uint8_t /*requestedPointSize*/) const {
+int SdCardFontSystem::resolveFontId(const char* familyName, uint8_t /*requestedPointSize*/) const {
   // The manager loads exactly one size (closest to SETTINGS.fontSizePt), so the
   // enum is implicit — always return the single loaded font ID for this family.
   // ensureLoaded() must have been called with the current settings before this.
