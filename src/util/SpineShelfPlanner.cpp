@@ -542,7 +542,8 @@ PageEdgeGeometry pageEdgeGeometryFor(const Book& book, const Rect& spine) {
 
 BookishSpineGeometry bookishSpineGeometryFor(const Book& book, const Rect& spine) {
   BookishSpineGeometry geometry{};
-  if ((!isBookish(book) && !isRealistic(book)) || spine.width < THREE_ROW_BOOK_MIN_WIDTH || spine.height < 48) return geometry;
+  if ((!isBookish(book) && !isRealistic(book)) || spine.width < THREE_ROW_BOOK_MIN_WIDTH || spine.height < 48)
+    return geometry;
 
   const uint32_t seed = stableHash(book, 47);
   const bool realistic = isRealistic(book);
@@ -685,9 +686,7 @@ bool isBookish(const Book& book) {
   return book.decorationStyle == static_cast<uint8_t>(DecorationStyle::Bookish);
 }
 
-bool isRealistic(const Book& book) {
-  return book.decorationStyle == static_cast<uint8_t>(DecorationStyle::Realistic);
-}
+bool isRealistic(const Book& book) { return book.decorationStyle == static_cast<uint8_t>(DecorationStyle::Realistic); }
 
 FinishStyle finishFor(const Book& book) {
   const auto requested = static_cast<FinishStyle>(book.finishStyle);
