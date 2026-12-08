@@ -5,6 +5,8 @@ file(GLOB FREETYPE_SOURCES CONFIGURE_DEPENDS "${FREEINK_FONT_ROOT}/src/freetype/
 add_executable(S3NativeFontSourceTest
   S3NativeFontSourceTest.cpp
   MockS3FontRuntime.cpp
+  ${REPO_ROOT}/src/util/S3BuiltinFontSource.cpp
+  ${REPO_ROOT}/src/util/S3BuiltinFontData.generated.cpp
   ${REPO_ROOT}/src/util/S3NativeFontFamily.cpp
   ${REPO_ROOT}/lib/EpdFont/FreeInkRasterEpdAdapter.cpp
   ${REPO_ROOT}/lib/EpdFont/EpdFont.cpp

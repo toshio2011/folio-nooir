@@ -3,9 +3,11 @@
 #include <FtFont.h>
 #include <EpdFontFamily.h>
 #include "MockS3FontRuntime.h"
+#include "S3BuiltinFontSource.h"
 #include "S3NativeFontFamily.h"
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cstdint>
 #include <fstream>
@@ -118,6 +120,54 @@ TEST_F(S3NativeFontSourceTest, LoadsInjectedResourceRendersGlyphAndReleasesOwned
   EXPECT_EQ(after.cacheAllocations, after.cacheFrees);
   EXPECT_GT(elapsedUs, 0);
   ::testing::Test::RecordProperty("font_load_and_render_latency_us", static_cast<int>(elapsedUs));
+}
+
+TEST_F(S3NativeFontSourceTest, BundledLexendAndBitterRenderFourStylesAt8And22Points) {
+  const std::array<S3BuiltinTypeface, 2> typefaces{S3BuiltinTypeface::LexendDeca, S3BuiltinTypeface::Bitter};
+  const std::array<uint8_t, 2> pointSizes{8, 22};
+  const std::array<EpdFontFamily::Style, 4> styles{EpdFontFamily::REGULAR, EpdFontFamily::BOLD,
+                                                  EpdFontFamily::ITALIC, EpdFontFamily::BOLD_ITALIC};
+  int64_t maximumLoadAndGlyphUs = 0;
+  size_t maximumFontHeapPeak = 0;
+
+  for (const auto typeface : typefaces) {
+    for (const uint8_t pointSize : pointSizes) {
+      const auto start = std::chrono::steady_clock::now();
+      {
+        auto source = openS3BuiltinTypeface(typeface);
+        ASSERT_NE(nullptr, source);
+        EXPECT_NE(0u, source->stableIdentity());
+        EXPECT_GT(source->size(), 100000u);
+
+        S3NativeFontFamily family;
+        ASSERT_TRUE(family.load(std::move(source), pointSize, true));
+        ASSERT_TRUE(family.ready());
+        ASSERT_EQ(pointSize, family.pointSize());
+        const EpdFontFamily epd = family.epdFamily();
+        for (const auto style : styles) {
+          ASSERT_TRUE(epd.hasCodepoint('A', style));
+          const EpdGlyph* glyph = epd.getGlyph('A', style);
+          ASSERT_NE(nullptr, glyph);
+          EXPECT_GT(glyph->width, 0);
+          EXPECT_GT(glyph->height, 0);
+        }
+        const auto allocations = s3_native_font_test::allocationSnapshot();
+        EXPECT_EQ(S3NativeFontFamily::kGlyphWorkspaceBytes, allocations.workspaceLive);
+        EXPECT_LE(allocations.cacheLive, S3NativeGlyphCache::kArenaBytes);
+        maximumFontHeapPeak = std::max(maximumFontHeapPeak, allocations.fontHeapPeak);
+      }
+      const auto after = s3_native_font_test::allocationSnapshot();
+      EXPECT_EQ(baseline.fontHeapLive, after.fontHeapLive);
+      EXPECT_EQ(0u, after.workspaceLive);
+      EXPECT_EQ(0u, after.cacheLive);
+      maximumLoadAndGlyphUs = std::max<int64_t>(
+          maximumLoadAndGlyphUs,
+          std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - start).count());
+    }
+  }
+
+  ::testing::Test::RecordProperty("bundled_fonts_max_load_and_glyph_us", static_cast<int>(maximumLoadAndGlyphUs));
+  ::testing::Test::RecordProperty("bundled_fonts_peak_freetype_heap_bytes", static_cast<int>(maximumFontHeapPeak));
 }
 
 TEST_F(S3NativeFontSourceTest, RejectsMalformedAndShortReadsAndStillDestroysProviders) {
