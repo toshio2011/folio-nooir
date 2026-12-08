@@ -64,7 +64,7 @@ jobs:
           if git(root, "status", "--porcelain", "--untracked-files=all"):
               raise SystemExit("integration checkout is not clean")
 
-          raw_status = git(root, "submodule", "status", "--recursive")
+          raw_status = subprocess.run(\n    ["git", "-C", str(root), "submodule", "status", "--recursive"],\n    check=True, stdout=subprocess.PIPE, text=True,\n).stdout.rstrip("\\n")
           submodules = []
           for line in raw_status.splitlines():
               if not line or line[0] != " ":
