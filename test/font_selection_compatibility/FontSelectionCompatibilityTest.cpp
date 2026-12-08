@@ -1,4 +1,5 @@
 #include <gtest/gtest.h>
+#include <HalStorage.h>
 
 #include <algorithm>
 
@@ -194,6 +195,44 @@ TEST(FontSelectionCompatibility, ScalableNativeFamilyCanSupplyUIRolesWithoutCpfo
       InterfaceFontSelection::kCustomUiFontsEnabledForCurrentRelease || selectedNativeFamily, true));
   EXPECT_FALSE(InterfaceFontSelection::mayApplyCustomUiFont(
       InterfaceFontSelection::kCustomUiFontsEnabledForCurrentRelease, true));
+}
+
+TEST(FontSelectionCompatibility, RegistryMapsStaticNativeFilesByAuthenticStyleAndKeepsLegacyPack) {
+  Storage.reset();
+  Storage.addFile("/.fonts/NotoSerif/NotoSerif-Regular.ttf");
+  Storage.addFile("/.fonts/NotoSerif/NotoSerif-Bold.ttf");
+  Storage.addFile("/.fonts/NotoSerif/NotoSerif-Italic.ttf");
+  Storage.addFile("/.fonts/NotoSerif/NotoSerif-BoldItalic.ttf");
+  Storage.addFile("/.fonts/NotoSerif/NotoSerif_14.cpfont");
+
+  SdCardFontRegistry registry;
+  ASSERT_TRUE(registry.discover());
+  const auto* family = registry.findFamily("NotoSerif");
+  ASSERT_NE(nullptr, family);
+  ASSERT_TRUE(family->hasNativeStyleSet());
+  EXPECT_EQ("/.fonts/NotoSerif/NotoSerif-Regular.ttf", family->nativeStylePaths[0]);
+  EXPECT_EQ("/.fonts/NotoSerif/NotoSerif-Bold.ttf", family->nativeStylePaths[1]);
+  EXPECT_EQ("/.fonts/NotoSerif/NotoSerif-Italic.ttf", family->nativeStylePaths[2]);
+  EXPECT_EQ("/.fonts/NotoSerif/NotoSerif-BoldItalic.ttf", family->nativeStylePaths[3]);
+  EXPECT_EQ(family->nativeStylePaths[0], family->nativeFontPath);
+  ASSERT_EQ(1u, family->files.size());
+  EXPECT_EQ(14, family->files[0].pointSize);
+}
+
+TEST(FontSelectionCompatibility, IncompleteNativeStyleSetIsNotMisreportedAsFourFaces) {
+  Storage.reset();
+  Storage.addFile("/fonts/Example/Example-Regular.ttf");
+  Storage.addFile("/fonts/Example/Example-Bold.ttf");
+
+  SdCardFontRegistry registry;
+  ASSERT_TRUE(registry.discover());
+  const auto* family = registry.findFamily("Example");
+  ASSERT_NE(nullptr, family);
+  EXPECT_FALSE(family->hasNativeStyleSet());
+  EXPECT_FALSE(family->nativeStylePaths[0].empty());
+  EXPECT_FALSE(family->nativeStylePaths[1].empty());
+  EXPECT_TRUE(family->nativeStylePaths[2].empty());
+  EXPECT_TRUE(family->nativeStylePaths[3].empty());
 }
 
 }  // namespace

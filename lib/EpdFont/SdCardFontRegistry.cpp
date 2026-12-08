@@ -4,6 +4,7 @@
 #include <Logging.h>
 
 #include <algorithm>
+#include <cctype>
 #include <cstring>
 
 #if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
@@ -24,6 +25,41 @@ int nativeFontCandidateRank(const std::string& family, const char* filename) {
   if (name == family + ".ttf" || name == family + ".TTF") return 0;
   if (name == family + ".otf" || name == family + ".OTF") return 1;
   return 2;
+}
+
+int nativeStyleIndex(const std::string& family, const char* filename) {
+  if (!filename) return -1;
+  std::string stem(filename);
+  const size_t dot = stem.find_last_of('.');
+  if (dot == std::string::npos) return -1;
+  stem.resize(dot);
+  std::string familyLower(family);
+  std::transform(familyLower.begin(), familyLower.end(), familyLower.begin(),
+                 [](const unsigned char c) { return static_cast<char>(std::tolower(c)); });
+  std::transform(stem.begin(), stem.end(), stem.begin(),
+                 [](const unsigned char c) { return static_cast<char>(std::tolower(c)); });
+  if (stem.size() <= familyLower.size() || stem.compare(0, familyLower.size(), familyLower) != 0 ||
+      (stem[familyLower.size()] != '-' && stem[familyLower.size()] != '_')) {
+    return -1;
+  }
+  const std::string suffix = stem.substr(familyLower.size() + 1);
+  if (suffix == "regular") return 0;
+  if (suffix == "bold") return 1;
+  if (suffix == "italic") return 2;
+  if (suffix == "bolditalic" || suffix == "bold-italic" || suffix == "bold_italic") return 3;
+  return -1;
+}
+
+bool preferNativePath(const std::string& candidate, const std::string& current) {
+  if (current.empty()) return true;
+  const bool candidateTtf = candidate.size() >= 4 &&
+      (candidate.compare(candidate.size() - 4, 4, ".ttf") == 0 ||
+       candidate.compare(candidate.size() - 4, 4, ".TTF") == 0);
+  const bool currentTtf = current.size() >= 4 &&
+      (current.compare(current.size() - 4, 4, ".ttf") == 0 ||
+       current.compare(current.size() - 4, 4, ".TTF") == 0);
+  if (candidateTtf != currentTtf) return candidateTtf;
+  return candidate < current;
 }
 }  // namespace
 #endif
@@ -185,6 +221,11 @@ void SdCardFontRegistry::scanDirectory(const char* dirPath, SdCardFontFamilyInfo
 #if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
     if (hasNativeFontExtension(nameBuffer)) {
       const std::string candidatePath = std::string(dirPath) + "/" + nameBuffer;
+      const int styleIndex = nativeStyleIndex(family.name, nameBuffer);
+      if (styleIndex >= 0) {
+        auto& stylePath = family.nativeStylePaths[static_cast<size_t>(styleIndex)];
+        if (preferNativePath(candidatePath, stylePath)) stylePath = candidatePath;
+      }
       if (family.nativeFontPath.empty()) {
         family.nativeFontPath = candidatePath;
       } else {
@@ -227,6 +268,9 @@ void SdCardFontRegistry::scanDirectory(const char* dirPath, SdCardFontFamilyInfo
     info.style = style;
     family.files.push_back(std::move(info));
   }
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+  if (family.hasNativeStyleSet()) family.nativeFontPath = family.nativeStylePaths[0];
+#endif
 }
 
 // Scan a single root (e.g. "/.fonts") and append its families to `out`.

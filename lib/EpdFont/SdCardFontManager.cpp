@@ -109,6 +109,13 @@ bool SdCardFontManager::loadFile(const SdCardFontFileInfo& file, const char* fam
 }
 
 bool SdCardFontManager::loadFamily(const SdCardFontFamilyInfo& family, GfxRenderer& renderer, uint8_t fontSizeEnum) {
+  static constexpr uint8_t kReaderPointSizes[] = {12, 14, 16, 18};
+  const uint8_t sizeIndex = fontSizeEnum < 4 ? fontSizeEnum : 1;
+  return loadFamily(family, renderer, fontSizeEnum, kReaderPointSizes[sizeIndex]);
+}
+
+bool SdCardFontManager::loadFamily(const SdCardFontFamilyInfo& family, GfxRenderer& renderer,
+                                   const uint8_t fontSizeEnum, const uint8_t physicalPointSize) {
   // Unload any previously loaded family first
   if (!loadedFamilyName_.empty()) {
     unloadAll(renderer);
@@ -118,7 +125,8 @@ bool SdCardFontManager::loadFamily(const SdCardFontFamilyInfo& family, GfxRender
   // Preserve the established .cpfont path whenever the family contains one.
   // A scalable face is used only for a native-only family discovered on S3.
   if (family.files.empty() && !family.nativeFontPath.empty()) {
-    return loadNativeFamily(family, renderer, fontSizeEnum);
+    if (family.hasNativeStyleSet()) return loadNativeStyleSet(family, renderer, physicalPointSize);
+    return loadNativePointSize(family, renderer, physicalPointSize);
   }
 #endif
 
@@ -147,7 +155,21 @@ bool SdCardFontManager::loadNativeFamily(const SdCardFontFamilyInfo& family, Gfx
                                          const uint8_t fontSizeEnum) {
   static constexpr uint8_t kReaderPointSizes[] = {12, 14, 16, 18};
   const uint8_t sizeIndex = fontSizeEnum < 4 ? fontSizeEnum : 1;
-  return loadNativeSize(family, renderer, kReaderPointSizes[sizeIndex], true);
+  return loadNativePointSize(family, renderer, kReaderPointSizes[sizeIndex]);
+}
+
+bool SdCardFontManager::loadNativePointSize(const SdCardFontFamilyInfo& family, GfxRenderer& renderer,
+                                            const uint8_t pointSize) {
+  return loadNativeSize(family, renderer, pointSize, true);
+}
+
+bool SdCardFontManager::loadNativeStyleSet(const SdCardFontFamilyInfo& family, GfxRenderer& renderer,
+                                           const uint8_t pointSize) {
+  if (!family.hasNativeStyleSet() || pointSize < 8 || pointSize > 22) return false;
+  std::unique_ptr<S3NativeFontFamily> native(new (std::nothrow) S3NativeFontFamily());
+  if (!native || !native->loadStyleSet(family.nativeStylePaths, pointSize, true)) return false;
+  return registerNativeFamily(std::move(native), family.name.c_str(), family.nativeStylePaths[0].c_str(), renderer,
+                              pointSize);
 }
 
 bool SdCardFontManager::loadNativeSize(const SdCardFontFamilyInfo& family, GfxRenderer& renderer,

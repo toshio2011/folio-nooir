@@ -35,6 +35,10 @@ class SdCardFontManager {
   // interval + kern/ligature tables to one size's worth of memory.
   // Returns true on success.
   bool loadFamily(const SdCardFontFamilyInfo& family, GfxRenderer& renderer, uint8_t fontSizeEnum);
+  // Native scalable families use physical point sizes. CPFONT continues to
+  // use the legacy enum path above so existing bitmap packs retain behavior.
+  bool loadFamily(const SdCardFontFamilyInfo& family, GfxRenderer& renderer, uint8_t fontSizeEnum,
+                  uint8_t physicalPointSize);
 
 #if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
   // Register one flash-backed built-in face through the existing S3 native
@@ -111,6 +115,8 @@ class SdCardFontManager {
                 int& fontId, uint8_t* loadedStyleMask = nullptr);
 #if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
   bool loadNativeFamily(const SdCardFontFamilyInfo& family, GfxRenderer& renderer, uint8_t fontSizeEnum);
+  bool loadNativePointSize(const SdCardFontFamilyInfo& family, GfxRenderer& renderer, uint8_t pointSize);
+  bool loadNativeStyleSet(const SdCardFontFamilyInfo& family, GfxRenderer& renderer, uint8_t pointSize);
   bool loadNativeSize(const SdCardFontFamilyInfo& family, GfxRenderer& renderer, uint8_t pointSize,
                       bool enableGlyphCache);
   bool registerNativeFamily(std::unique_ptr<S3NativeFontFamily> native, const char* familyName,

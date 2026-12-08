@@ -8,6 +8,7 @@
 
 #include <array>
 #include <memory>
+#include <string>
 
 #include "../../lib/EpdFont/FreeInkRasterEpdAdapter.h"
 #include "S3NativeGlyphCache.h"
@@ -41,6 +42,7 @@ class S3NativeFontFamily {
 
   bool load(const char* path, uint8_t pointSize, bool enableGlyphCache = true);
   bool load(std::unique_ptr<S3NativeFontSource> source, uint8_t pointSize, bool enableGlyphCache = true);
+  bool loadStyleSet(const std::array<std::string, 4>& paths, uint8_t pointSize, bool enableGlyphCache = true);
   bool ready() const { return ready_; }
   uint8_t pointSize() const { return pointSize_; }
   uint16_t pixelSize() const { return pixelSize_; }
@@ -48,6 +50,24 @@ class S3NativeFontFamily {
   EpdFontFamily epdFamily() const;
 
  private:
+  class StaticStyleProxy final : public freeink::font::RasterFont {
+   public:
+    StaticStyleProxy() = default;
+    StaticStyleProxy(S3NativeFontFamily* owner, uint8_t style) : owner_(owner), style_(style) {}
+    bool hasGlyph(uint32_t codepoint) const override;
+    int16_t advance(uint32_t codepoint, uint16_t sizePx, uint8_t styleFlags) override;
+    int16_t lineHeight(uint16_t sizePx) override;
+    int16_t ascent(uint16_t sizePx) override;
+    int16_t kerning(uint32_t left, uint32_t right, uint16_t sizePx, uint8_t styleFlags) override;
+    uint32_t ligature(uint32_t left, uint32_t right, uint8_t styleFlags) override;
+    const freeink::font::GlyphBitmap* rasterize(uint32_t codepoint, uint16_t sizePx) override;
+    uint8_t style() const { return style_; }
+
+   private:
+    S3NativeFontFamily* owner_ = nullptr;
+    uint8_t style_ = 0;
+  };
+
   static unsigned long readAt(void* context, unsigned long offset, unsigned char* buffer, unsigned long count);
   static bool loadGlyphMetrics(void* context, freeink::font::RasterFont& font, uint32_t codepoint,
                                uint16_t pixelSize, uint8_t styleFlags, EpdGlyph& metrics);
@@ -59,8 +79,16 @@ class S3NativeFontFamily {
   }
   static constexpr int weightForFace(size_t index) { return (index == 1 || index == 3) ? 700 : 400; }
   static constexpr bool italicForFace(size_t index) { return index == 2 || index == 3; }
+  bool activateStaticStyle(uint8_t style);
+  bool initializeGlyphResources(uint8_t pointSize, bool enableGlyphCache);
+  bool initializeStaticStyleSet(const std::array<std::string, 4>& paths);
 
   std::unique_ptr<S3NativeFontSource> source_;
+  std::array<std::string, 4> staticStylePaths_{};
+  std::array<StaticStyleProxy, 4> staticStyleProxies_{};
+  freeink::font::FtFont activeStaticFace_{};
+  uint8_t activeStaticStyle_ = 0xFF;
+  bool staticStyleSet_ = false;
   std::array<freeink::font::FtFont, 4> faces_{};
   freeink::font::FontChain chain_{};
   std::array<std::unique_ptr<FreeInkRasterEpdAdapter>, 4> adapters_{};

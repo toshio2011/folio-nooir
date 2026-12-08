@@ -1,6 +1,7 @@
 #include <EpdFontFamily.h>
 #include <FtFont.h>
 #include <gtest/gtest.h>
+#include <HalStorage.h>
 
 #include <algorithm>
 #include <array>
@@ -167,6 +168,60 @@ TEST_F(S3NativeFontSourceTest, BundledLexendAndBitterRenderFourStylesAtEveryPoin
 
   ::testing::Test::RecordProperty("bundled_fonts_max_load_and_glyph_us", static_cast<int>(maximumLoadAndGlyphUs));
   ::testing::Test::RecordProperty("bundled_fonts_peak_freetype_heap_bytes", static_cast<int>(maximumFontHeapPeak));
+}
+
+TEST_F(S3NativeFontSourceTest, StaticNotoFacesRenderAllStylesAndSizesWithOneStreamedFaceResident) {
+  const std::array<std::string, 4> paths{
+      std::string(S3_NATIVE_FONT_NOTO_SERIF_DIR) + "/NotoSerif-Regular.ttf",
+      std::string(S3_NATIVE_FONT_NOTO_SERIF_DIR) + "/NotoSerif-Bold.ttf",
+      std::string(S3_NATIVE_FONT_NOTO_SERIF_DIR) + "/NotoSerif-Italic.ttf",
+      std::string(S3_NATIVE_FONT_NOTO_SERIF_DIR) + "/NotoSerif-BoldItalic.ttf",
+  };
+  const std::array<EpdFontFamily::Style, 4> styles{
+      EpdFontFamily::REGULAR, EpdFontFamily::BOLD, EpdFontFamily::ITALIC, EpdFontFamily::BOLD_ITALIC};
+  for (uint8_t pointSize = 8; pointSize <= 22; ++pointSize) {
+    s3_test_storage::resetStats();
+    {
+      S3NativeFontFamily family;
+      ASSERT_TRUE(family.loadStyleSet(paths, pointSize, false)) << "point size " << static_cast<int>(pointSize);
+      EXPECT_EQ(pointSize, family.pointSize());
+      const EpdFontFamily epd = family.epdFamily();
+      for (const auto style : styles) {
+        ASSERT_TRUE(epd.hasCodepoint('M', style));
+        const EpdGlyph* glyph = epd.getGlyph('M', style);
+        ASSERT_NE(nullptr, glyph);
+        EXPECT_GT(glyph->width, 0);
+        EXPECT_GT(glyph->height, 0);
+        EXPECT_EQ(1u, s3_test_storage::activeFiles());
+      }
+      EXPECT_EQ(1u, s3_test_storage::peakFiles());
+      EXPECT_EQ(S3NativeFontFamily::kGlyphWorkspaceBytes,
+                s3_native_font_test::allocationSnapshot().workspaceLive);
+      EXPECT_EQ(0u, s3_native_font_test::allocationSnapshot().cacheLive);
+    }
+    EXPECT_EQ(0u, s3_test_storage::activeFiles());
+    EXPECT_EQ(0u, s3_native_font_test::allocationSnapshot().workspaceLive);
+    EXPECT_EQ(baseline.fontHeapLive, s3_native_font_test::allocationSnapshot().fontHeapLive);
+  }
+}
+
+TEST_F(S3NativeFontSourceTest, StaticStyleMetadataMismatchRejectsFamilyAndReleasesResources) {
+  const std::array<std::string, 4> paths{
+      std::string(S3_NATIVE_FONT_NOTO_SERIF_DIR) + "/NotoSerif-Regular.ttf",
+      std::string(S3_NATIVE_FONT_NOTO_SERIF_DIR) + "/NotoSerif-Regular.ttf",
+      std::string(S3_NATIVE_FONT_NOTO_SERIF_DIR) + "/NotoSerif-Italic.ttf",
+      std::string(S3_NATIVE_FONT_NOTO_SERIF_DIR) + "/NotoSerif-BoldItalic.ttf",
+  };
+  {
+    S3NativeFontFamily family;
+    EXPECT_FALSE(family.loadStyleSet(paths, 14, true));
+    EXPECT_FALSE(family.ready());
+  }
+  const auto after = s3_native_font_test::allocationSnapshot();
+  EXPECT_EQ(baseline.fontHeapLive, after.fontHeapLive);
+  EXPECT_EQ(0u, after.workspaceLive);
+  EXPECT_EQ(0u, after.cacheLive);
+  EXPECT_EQ(0u, s3_test_storage::activeFiles());
 }
 
 TEST_F(S3NativeFontSourceTest, SharedStableFamilyIdsMapWithoutReusingLegacyNumericValues) {

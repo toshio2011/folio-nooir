@@ -1,6 +1,8 @@
 add_executable(font_selection_compatibility_test FontSelectionCompatibilityTest.cpp SdCardFontRegistryHost.cpp
+               ../../lib/EpdFont/SdCardFontRegistry.cpp
                ../../lib/EpdFont/EpdFontFamily.cpp ../../lib/EpdFont/EpdFont.cpp ../../lib/Utf8/Utf8.cpp)
 target_include_directories(font_selection_compatibility_test PRIVATE
+                           ${CMAKE_CURRENT_SOURCE_DIR}/stubs
                            ${CMAKE_SOURCE_DIR}/../lib/EpdFont
                            ${CMAKE_SOURCE_DIR}/../lib/Utf8
                            ${CMAKE_SOURCE_DIR}/../lib/hal

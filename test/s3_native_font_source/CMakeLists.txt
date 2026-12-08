@@ -37,6 +37,7 @@ target_compile_definitions(S3NativeFontSourceTest PRIVATE
   FREEINK_FONT_ENABLE_NATIVE_HINTING=1
   FREEINK_FONT_ENABLE_MONOCHROME=1
   S3_NATIVE_FONT_TTF_FIXTURE="${FREEINK_FONT_ROOT}/../..//book/FreeInkBook/test/fixtures/fonts/DejaVuSans.ttf"
+  S3_NATIVE_FONT_NOTO_SERIF_DIR="${REPO_ROOT}/lib/EpdFont/builtinFonts/source/NotoSerif"
 )
 set_target_properties(S3NativeFontSourceTest PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON)
 gtest_discover_tests(S3NativeFontSourceTest)

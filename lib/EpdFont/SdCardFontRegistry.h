@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -17,9 +18,17 @@ struct SdCardFontFamilyInfo {
   std::string name;  // directory name, e.g. "NotoSansCJK"
   std::vector<SdCardFontFileInfo> files;
 #if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
-  // One optional scalable face for S3 reader rendering. Put a user-owned .ttf
-  // or static .otf in the family directory; .cpfont sizes remain independent.
+  // Legacy single-source scalable face, retained for variable/single TTF/OTF
+  // families. .cpfont sizes remain independent.
   std::string nativeFontPath;
+  // Optional authentic Regular/Bold/Italic/BoldItalic files, indexed by the
+  // EpdFontFamily style order. A complete set is streamed one face at a time.
+  std::array<std::string, 4> nativeStylePaths{};
+  bool hasNativeStyleSet() const {
+    for (const auto& path : nativeStylePaths)
+      if (path.empty()) return false;
+    return true;
+  }
 #endif
 
   const SdCardFontFileInfo* findFile(uint8_t size, uint8_t style = 0) const;
