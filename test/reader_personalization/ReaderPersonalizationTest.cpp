@@ -78,6 +78,17 @@ TEST(ReaderPersonalization, LayoutAndDisplayFieldsAreCompared) {
   EXPECT_NE(base, changed);
 }
 
+TEST(ReaderPersonalization, SharedStableFontFamilyAndPhysicalSizeAreCompared) {
+  ReaderSettingsSnapshot base{};
+  ReaderSettingsSnapshot changed = base;
+  std::strncpy(changed.readerFontFamilyId, "bitter", sizeof(changed.readerFontFamilyId) - 1);
+  EXPECT_NE(base, changed);
+
+  changed = base;
+  changed.fontSizePt = 19;
+  EXPECT_NE(base, changed);
+}
+
 TEST(ReaderPersonalization, ResetToGlobalCanBeDetectedWithoutPaddingSensitiveMemcmp) {
   ReaderSettingsSnapshot original{};
   ReaderSettingsSnapshot book = original;

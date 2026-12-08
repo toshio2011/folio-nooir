@@ -8,6 +8,10 @@
 #include "CrossPointSettings.h"
 #include "InterfaceFontSelection.h"
 #include "fontIds.h"
+#include "util/ReaderFontPreference.h"
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+#include "util/S3BuiltinFontSource.h"
+#endif
 
 namespace {
 
@@ -82,6 +86,10 @@ void SdCardFontSystem::begin(GfxRenderer& renderer) {
     return static_cast<SdCardFontSystem*>(ctx)->resolveFontId(familyName, fontSizeEnum);
   };
   SETTINGS.sdFontResolverCtx = this;
+  SETTINGS.readerFontIdResolver = [](void* ctx, const char* familyId, uint8_t pointSize) -> int {
+    return static_cast<SdCardFontSystem*>(ctx)->resolveReaderFontId(familyId, pointSize);
+  };
+  SETTINGS.readerFontResolverCtx = this;
 
   // If user has a saved SD font selection, load it
   if (SETTINGS.sdFontFamilyName[0] != '\0') {
@@ -129,6 +137,33 @@ void SdCardFontSystem::ensureLoaded(GfxRenderer& renderer) {
   const uint8_t sizeEnum = fontSizeEnumFromSettings();
 
   if (wantedFamily[0] == '\0') {
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+    const char* familyId = reader_font_preference::safeFamilyId(SETTINGS.readerFontFamilyId, SETTINGS.fontFamily,
+                                                               SETTINGS.sdFontFamilyName);
+    S3BuiltinTypeface typeface;
+    const char* familyName = nullptr;
+    if (std::strcmp(familyId, reader_font_preference::kLexendDeca) == 0) {
+      typeface = S3BuiltinTypeface::LexendDeca;
+      familyName = "Lexend Deca";
+    } else if (std::strcmp(familyId, reader_font_preference::kBitter) == 0) {
+      typeface = S3BuiltinTypeface::Bitter;
+      familyName = "Bitter";
+    }
+    if (familyName) {
+      const uint8_t pointSize = reader_font_preference::isPointSizeSupported(SETTINGS.fontSizePt)
+                                    ? SETTINGS.fontSizePt
+                                    : reader_font_preference::kDefaultPointSize;
+      if (currentFamily == familyName && manager_.currentPointSize() == pointSize) return;
+      if (!currentFamily.empty()) manager_.unloadAll(renderer);
+      if (manager_.loadBuiltinNativeTypeface(typeface, renderer, pointSize)) {
+        LOG_INF("SDFS", "Loaded shared built-in family=%s point=%u", familyName,
+                static_cast<unsigned>(pointSize));
+        return;
+      }
+      LOG_ERR("SDFS", "Built-in native family unavailable; falling back to embedded Noto: %s", familyName);
+      if (!manager_.currentFamilyName().empty()) manager_.unloadAll(renderer);
+    } else
+#endif
     if (!currentFamily.empty()) {
       manager_.unloadAll(renderer);
     }
@@ -534,4 +569,19 @@ int SdCardFontSystem::resolveFontId(const char* familyName, uint8_t /*fontSizeEn
   // enum is implicit — always return the single loaded font ID for this family.
   // ensureLoaded() must have been called with the current settings before this.
   return manager_.getFontId(familyName);
+}
+
+int SdCardFontSystem::resolveReaderFontId(const char* familyId, const uint8_t pointSize) const {
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+  if (!familyId || !reader_font_preference::isPointSizeSupported(pointSize)) return 0;
+  const char* familyName = nullptr;
+  if (std::strcmp(familyId, reader_font_preference::kLexendDeca) == 0) familyName = "Lexend Deca";
+  if (std::strcmp(familyId, reader_font_preference::kBitter) == 0) familyName = "Bitter";
+  if (!familyName || manager_.currentFamilyName() != familyName || manager_.currentPointSize() != pointSize) return 0;
+  return manager_.getFontIdForPointSize(pointSize);
+#else
+  (void)familyId;
+  (void)pointSize;
+  return 0;
+#endif
 }

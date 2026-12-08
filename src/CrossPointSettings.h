@@ -497,7 +497,9 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   BleKeyMapEntry bleKeyMap[BLE_MAP_CAPACITY] = {};
   // Reader font settings
   uint8_t fontFamily = NOTOSERIF;
-  uint8_t fontSize = MEDIUM;
+  uint8_t fontSize = MEDIUM;  // Legacy index retained for downgrade.
+  char readerFontFamilyId[24] = "lexend-deca";
+  uint8_t fontSizePt = 14;
   // Stable shared EPUB CSS-family ID. ReaderPersonalizationStore keeps this
   // preference with the current book; zero selects the regular Reader/SD font.
   uint64_t epubPublisherFontFamilyId = 0;
@@ -640,12 +642,18 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   using SdFontIdResolver = int (*)(void* ctx, const char* familyName, uint8_t fontSize);
   SdFontIdResolver sdFontIdResolver = nullptr;
   void* sdFontResolverCtx = nullptr;
+  using ReaderFontIdResolver = int (*)(void* ctx, const char* familyId, uint8_t pointSize);
+  ReaderFontIdResolver readerFontIdResolver = nullptr;
+  void* readerFontResolverCtx = nullptr;
 
   uint16_t getPowerButtonDuration() const {
     return (shortPwrBtn == CrossPointSettings::SHORT_PWRBTN::SLEEP) ? 10 : 400;
   }
   int getReaderFontId() const;
   int getDictionaryFontId() const;
+  void setReaderFontSizeIndex(uint8_t index);
+  void setReaderFontPointSize(uint8_t pointSize);
+  void cycleReaderFontSize();
 
   // Resolved status-bar composition. Consumers read the spec; only settings
   // editors read the raw fields.

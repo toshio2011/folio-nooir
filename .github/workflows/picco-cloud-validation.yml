@@ -82,6 +82,16 @@ jobs:
           tar -xJf "$xtensa" -C "$RUNNER_TEMP"
           "$RUNNER_TEMP/qemu/bin/eink-qemu" --version | tee picco-qemu-version.txt
           sha256sum "$RUNNER_TEMP/qemu/bin/eink-qemu" "$RUNNER_TEMP/qemu/bin/qemu-system-xtensa" > picco-qemu-runner-sha256.txt
+      - name: Run shared built-in font Reader smoke
+        id: picco_builtin_font_smoke
+        if: matrix.profile == 'nooir167_picco_exp'
+        run: |
+          set -euo pipefail
+          python scripts/run_picco_builtin_font_smoke.py \
+            --qemu "$RUNNER_TEMP/qemu/bin/eink-qemu" \
+            --build-dir .pio/build/nooir167_picco_exp \
+            --source-commit "$GITHUB_SHA" \
+            --output picco-builtin-font-smoke
       - name: Run Picco QEMU extended Reader regression
         id: picco_qemu_reader
         if: matrix.profile == 'nooir167_picco_exp' && (github.event_name == 'push' && !contains(github.event.head_commit.message, '[picco-font-validation]') || github.event_name == 'workflow_dispatch' && inputs.validation_scope == 'full')
@@ -317,6 +327,7 @@ jobs:
       - name: Run Picco native TTF and CFF endurance
         if: >-
           !cancelled() && matrix.profile == 'nooir167_picco_exp' &&
+          steps.picco_builtin_font_smoke.outcome == 'success' &&
           steps.picco_publisher_font_smoke.outcome == 'success' &&
           (steps.picco_qemu_reader.outcome == 'success' ||
            (github.event_name == 'workflow_dispatch' && inputs.validation_scope == 'publisher-font') ||
@@ -419,7 +430,10 @@ jobs:
             picco-native-font-*.sha256
             picco-native-font-SHA256SUMS
             picco-native-font-evidence.sha256
+            picco-builtin-font-smoke/**
+            !picco-builtin-font-smoke/**/*.img
             scripts/run_picco_qemu_native_font_endurance.py
+            scripts/run_picco_builtin_font_smoke.py
             artifacts/*.bin
             artifacts/*.manifest.json
             .pio/build/nooir167_picco_exp/firmware.elf

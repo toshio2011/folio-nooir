@@ -74,6 +74,8 @@ TEST_F(ReaderPersonalizationStorePersistenceTest, FreshInstallSavesAndReloadsAll
   const std::string profilePath = profilePathFor(bookPath);
   SETTINGS.epubPublisherFontFamilyId = UINT64_C(0x1122334455667788);
   SETTINGS.wordSpacing = 7;
+  std::strncpy(SETTINGS.readerFontFamilyId, "bitter", sizeof(SETTINGS.readerFontFamilyId) - 1);
+  SETTINGS.fontSizePt = 19;
   std::strncpy(SETTINGS.sdFontFamilyName, "Publisher Serif", sizeof(SETTINGS.sdFontFamilyName) - 1);
 
   ASSERT_TRUE(ReaderPersonalizationStore::enterBook(bookPath));
@@ -89,6 +91,8 @@ TEST_F(ReaderPersonalizationStorePersistenceTest, FreshInstallSavesAndReloadsAll
   EXPECT_EQ(saved["schema"].as<uint8_t>(), ReaderPersonalizationStore::SCHEMA_VERSION);
   EXPECT_EQ(saved["reader"]["epubPublisherFontFamilyId"].as<uint64_t>(), UINT64_C(0x1122334455667788));
   EXPECT_EQ(saved["reader"]["wordSpacing"].as<uint8_t>(), 7);
+  EXPECT_STREQ(saved["reader"]["readerFontFamilyId"].as<const char*>(), "bitter");
+  EXPECT_EQ(saved["reader"]["fontSizePt"].as<uint8_t>(), 19);
   EXPECT_STREQ(saved["reader"]["sdFontFamilyName"].as<const char*>(), "Publisher Serif");
 
   ASSERT_TRUE(ReaderPersonalizationStore::leaveBook());
@@ -96,6 +100,8 @@ TEST_F(ReaderPersonalizationStorePersistenceTest, FreshInstallSavesAndReloadsAll
   ASSERT_TRUE(ReaderPersonalizationStore::enterBook(bookPath));
   EXPECT_EQ(SETTINGS.readerDarkMode, 1);
   EXPECT_EQ(SETTINGS.epubPublisherFontFamilyId, UINT64_C(0x1122334455667788));
+  EXPECT_STREQ(SETTINGS.readerFontFamilyId, "bitter");
+  EXPECT_EQ(SETTINGS.fontSizePt, 19);
 }
 
 TEST_F(ReaderPersonalizationStorePersistenceTest, IncompleteC3S3AndPiccoProfilesInheritAndPreserveUnknownFields) {

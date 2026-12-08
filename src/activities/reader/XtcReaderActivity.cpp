@@ -805,7 +805,7 @@ void XtcReaderActivity::loop() {
   }
   if (!fromTilt && !fromSide && longPressBehavior == CrossPointSettings::CHANGE_FONT_SIZE &&
       heldMs > ReaderUtils::SKIP_HOLD_MS) {
-    SETTINGS.fontSize = static_cast<uint8_t>((SETTINGS.fontSize + 1) % CrossPointSettings::FONT_SIZE_COUNT);
+    SETTINGS.cycleReaderFontSize();
     SETTINGS.saveToFile();
     requestUpdate();
     return;

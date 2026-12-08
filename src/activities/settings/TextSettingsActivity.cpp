@@ -21,6 +21,7 @@
 #include "activities/util/IntervalSelectionActivity.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
+#include "util/ReaderFontPreference.h"
 
 namespace {
 // Tab labels for Font | Size | Layout | Style | Dict. | Controls (shared by
@@ -55,17 +56,20 @@ constexpr StrId POWER_LONG_PRESS_OPTIONS[] = {
 constexpr StrId HIGHLIGHT_COLOR_IDS[] = {StrId::STR_HIGHLIGHT_BLACK, StrId::STR_HIGHLIGHT_DARK_GRAY,
                                          StrId::STR_HIGHLIGHT_LIGHT_GRAY, StrId::STR_HIGHLIGHT_WHITE};
 
-int findCurrentFontIndex(const SdCardFontRegistry* registry, const char* sdFontFamilyName, uint8_t fontFamily) {
+constexpr uint8_t READER_CHOOSER_BUILTIN_COUNT = 3;
+
+int findCurrentFontIndex(const SdCardFontRegistry* registry, const char* sdFontFamilyName, const char* stableFamilyId) {
   if (sdFontFamilyName[0] != '\0' && registry) {
     const auto& families = registry->getFamilies();
     for (int i = 0; i < static_cast<int>(families.size()); i++) {
       if (families[i].name == sdFontFamilyName) {
-        return CrossPointSettings::VISIBLE_BUILTIN_FONT_COUNT + i;
+        return READER_CHOOSER_BUILTIN_COUNT + i;
       }
     }
   }
-
-  return FontSelectionCompatibility::readerVisibleIndex(fontFamily);
+  if (stableFamilyId && std::strcmp(stableFamilyId, reader_font_preference::kBitter) == 0) return 2;
+  if (stableFamilyId && std::strcmp(stableFamilyId, reader_font_preference::kLexendDeca) == 0) return 1;
+  return 0;
 }
 
 int findCurrentFontSizeIndex(uint8_t fontSize, size_t listSize) {
@@ -93,32 +97,49 @@ void TextSettingsActivity::onEnter() {
   previewHeight = usableHeight * metrics_.previewHeightPercent / 100;
 
   fonts_.clear();
-  fonts_.reserve(CrossPointSettings::VISIBLE_BUILTIN_FONT_COUNT + (registry_ ? registry_->getFamilyCount() : 0));
-  fonts_.push_back({I18N.get(StrId::STR_NOTO_SERIF), true, static_cast<uint8_t>(CrossPointSettings::NOTOSERIF)});
+  fonts_.reserve(READER_CHOOSER_BUILTIN_COUNT + (registry_ ? registry_->getFamilyCount() : 0));
+  fonts_.push_back({I18N.get(StrId::STR_NOTO_SERIF), true, static_cast<uint8_t>(CrossPointSettings::NOTOSERIF),
+                    reader_font_preference::kNotoSerif});
+  fonts_.push_back({"Lexend Deca", true, static_cast<uint8_t>(CrossPointSettings::NOTOSERIF),
+                    reader_font_preference::kLexendDeca});
+  fonts_.push_back({"Bitter", true, static_cast<uint8_t>(CrossPointSettings::NOTOSERIF),
+                    reader_font_preference::kBitter});
   if (registry_) {
     const auto& families = registry_->getFamilies();
     for (int i = 0; i < static_cast<int>(families.size()); i++) {
       fonts_.push_back({families[i].name, false,
-                        static_cast<uint8_t>(CrossPointSettings::VISIBLE_BUILTIN_FONT_COUNT + i)});
+                        static_cast<uint8_t>(READER_CHOOSER_BUILTIN_COUNT + i),
+                        families[i].name == "OpenDyslexic" ? reader_font_preference::kOpenDyslexic
+                                                           : reader_font_preference::kNotoSerif});
     }
   }
 
   sizes_.clear();
-  sizes_.reserve(CrossPointSettings::FONT_SIZE_COUNT);
-  sizes_.push_back({I18N.get(StrId::STR_FONT_12_PT), static_cast<uint8_t>(CrossPointSettings::SMALL)});
-  sizes_.push_back({I18N.get(StrId::STR_FONT_14_PT), static_cast<uint8_t>(CrossPointSettings::MEDIUM)});
-  sizes_.push_back({I18N.get(StrId::STR_FONT_16_PT), static_cast<uint8_t>(CrossPointSettings::LARGE)});
-  sizes_.push_back({I18N.get(StrId::STR_FONT_18_PT), static_cast<uint8_t>(CrossPointSettings::EXTRA_LARGE)});
+  sizes_.reserve(reader_font_preference::kMaxPointSize - reader_font_preference::kMinPointSize + 1);
+  for (uint8_t pointSize = reader_font_preference::kMinPointSize;
+       pointSize <= reader_font_preference::kMaxPointSize; ++pointSize) {
+    sizes_.push_back({std::to_string(pointSize) + " pt", pointSize});
+  }
 
   dictionaryFonts_.clear();
   dictionaryFonts_.push_back({I18N.get(StrId::STR_USE_READER_FONT), false,
-                              static_cast<uint8_t>(CrossPointSettings::DICT_USE_READER)});
+                              static_cast<uint8_t>(CrossPointSettings::DICT_USE_READER), {}});
   dictionaryFonts_.push_back({I18N.get(StrId::STR_NOTO_SERIF), true,
-                              static_cast<uint8_t>(CrossPointSettings::DICT_NOTOSERIF)});
-  dictionarySizes_ = sizes_;
+                              static_cast<uint8_t>(CrossPointSettings::DICT_NOTOSERIF), {}});
+  dictionarySizes_.clear();
+  dictionarySizes_.push_back({I18N.get(StrId::STR_FONT_12_PT), static_cast<uint8_t>(CrossPointSettings::SMALL)});
+  dictionarySizes_.push_back({I18N.get(StrId::STR_FONT_14_PT), static_cast<uint8_t>(CrossPointSettings::MEDIUM)});
+  dictionarySizes_.push_back({I18N.get(StrId::STR_FONT_16_PT), static_cast<uint8_t>(CrossPointSettings::LARGE)});
+  dictionarySizes_.push_back({I18N.get(StrId::STR_FONT_18_PT), static_cast<uint8_t>(CrossPointSettings::EXTRA_LARGE)});
 
-  currentFamilyIndex_ = findCurrentFontIndex(registry_, SETTINGS.sdFontFamilyName, SETTINGS.fontFamily);
-  currentSizeIndex_ = findCurrentFontSizeIndex(SETTINGS.fontSize, sizes_.size());
+  currentFamilyIndex_ = findCurrentFontIndex(registry_, SETTINGS.sdFontFamilyName, SETTINGS.readerFontFamilyId);
+  currentSizeIndex_ = 6;
+  for (size_t i = 0; i < sizes_.size(); ++i) {
+    if (sizes_[i].settingIndex == SETTINGS.fontSizePt) {
+      currentSizeIndex_ = static_cast<int>(i);
+      break;
+    }
+  }
   currentDictionaryFamilyIndex_ = 0;
   const uint8_t visibleDictionaryFamily =
       FontSelectionCompatibility::dictionaryFamilyForUi(SETTINGS.dictionaryFontFamily);
@@ -460,16 +481,21 @@ void TextSettingsActivity::applyFamily(int listIndex) {
   RenderLock lock;
   const auto& font = fonts_[listIndex];
   if (font.isBuiltin) {
-    SETTINGS.fontFamily = font.settingIndex;
+    SETTINGS.fontFamily = reader_font_preference::legacyFamilyForStableId(font.stableId.c_str(), font.settingIndex);
+    std::strncpy(SETTINGS.readerFontFamilyId, font.stableId.c_str(), sizeof(SETTINGS.readerFontFamilyId) - 1);
+    SETTINGS.readerFontFamilyId[sizeof(SETTINGS.readerFontFamilyId) - 1] = '\0';
     SETTINGS.sdFontFamilyName[0] = '\0';
     sdFontSystem.ensureLoaded(renderer);  // unloads the previously resident SD font
     currentFamilyIndex_ = listIndex;
   } else if (registry_) {
-    const int sdIdx = font.settingIndex - CrossPointSettings::VISIBLE_BUILTIN_FONT_COUNT;
+    const int sdIdx = font.settingIndex - READER_CHOOSER_BUILTIN_COUNT;
     const auto& families = registry_->getFamilies();
     if (sdIdx < static_cast<int>(families.size())) {
       strncpy(SETTINGS.sdFontFamilyName, families[sdIdx].name.c_str(), sizeof(SETTINGS.sdFontFamilyName) - 1);
       SETTINGS.sdFontFamilyName[sizeof(SETTINGS.sdFontFamilyName) - 1] = '\0';
+      std::strncpy(SETTINGS.readerFontFamilyId, font.stableId.c_str(), sizeof(SETTINGS.readerFontFamilyId) - 1);
+      SETTINGS.readerFontFamilyId[sizeof(SETTINGS.readerFontFamilyId) - 1] = '\0';
+      SETTINGS.fontFamily = reader_font_preference::legacyFamilyForStableId(font.stableId.c_str(), SETTINGS.fontFamily);
       sdFontSystem.ensureLoaded(renderer);
       currentFamilyIndex_ = listIndex;
     }
@@ -528,7 +554,7 @@ void TextSettingsActivity::applySize(int listIndex) {
   RenderLock lock;
 
   currentSizeIndex_ = listIndex;
-  SETTINGS.fontSize = sizes_[listIndex].settingIndex;
+  SETTINGS.setReaderFontPointSize(sizes_[listIndex].settingIndex);
   sdFontSystem.ensureLoaded(renderer);
 }
 

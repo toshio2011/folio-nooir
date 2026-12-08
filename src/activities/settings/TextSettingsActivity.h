@@ -78,6 +78,7 @@ class TextSettingsActivity final : public Activity {
     std::string name;
     bool isBuiltin;
     uint8_t settingIndex;
+    std::string stableId;
   };
 
   struct SizeEntry {

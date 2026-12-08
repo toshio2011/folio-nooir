@@ -503,6 +503,13 @@ void EpubReaderActivity::onEnter() {
   if (!ReaderPersonalizationStore::enterBook(epub->getPath())) {
     LOG_ERR("ERS", "Could not load per-book reader settings; keeping global settings");
   }
+  // EpubReaderActivity applies its book-specific typography above after the
+  // base Activity entry. Load that shared family/physical size before the
+  // first page is measured or rendered.
+  {
+    RenderLock lock;
+    sdFontSystem.ensureLoaded(renderer);
+  }
 #if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
   publisherFontDeviceAdapter.context = this;
   publisherFontDeviceAdapter.capabilities.publisherFonts = true;
@@ -2580,7 +2587,11 @@ void EpubReaderActivity::loop() {
 
   if (longPress && fromSide && SETTINGS.sideLongPressAction == CrossPointSettings::SIDE_LONG_FONT_SIZE) {
     pendingPageTurns.clear();
-    SETTINGS.fontSize = static_cast<uint8_t>((SETTINGS.fontSize + 1) % CrossPointSettings::FONT_SIZE_COUNT);
+    SETTINGS.cycleReaderFontSize();
+    {
+      RenderLock lock(*this);
+      sdFontSystem.ensureLoaded(renderer);
+    }
     ReaderPersonalizationStore::saveCurrent();
     updatePublisherFont();
     // Rebuild the current chapter with the new typography while retaining the
@@ -2601,7 +2612,11 @@ void EpubReaderActivity::loop() {
 
   if (longPress && !fromSide && SETTINGS.longPressButtonBehavior == CrossPointSettings::CHANGE_FONT_SIZE) {
     pendingPageTurns.clear();
-    SETTINGS.fontSize = static_cast<uint8_t>((SETTINGS.fontSize + 1) % CrossPointSettings::FONT_SIZE_COUNT);
+    SETTINGS.cycleReaderFontSize();
+    {
+      RenderLock lock(*this);
+      sdFontSystem.ensureLoaded(renderer);
+    }
     ReaderPersonalizationStore::saveCurrent();
     updatePublisherFont();
     nextPageNumber = section ? section->currentPage : nextPageNumber;

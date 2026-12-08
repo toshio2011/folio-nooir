@@ -15,6 +15,7 @@
 #include "SettingsList.h"
 #include "FontSelectionCompatibility.h"
 #include "fontIds.h"
+#include "util/ReaderFontPreference.h"
 #include <PersistableStorePolicy.h>
 #include "util/FolioLiteLayoutPolicy.h"
 #include "util/HomeThemePolicy.h"
@@ -260,7 +261,11 @@ void CrossPointSettings::toJson(JsonDocument& doc) const {
     if (entry.inputLabel[0]) item["n"] = entry.inputLabel;
   }
   // Font family — uses dynamic getter/setter in SettingsList so the generic loop skips it.
-  doc["fontFamily"] = fontFamily;
+  doc["fontFamily"] = reader_font_preference::legacyFamilyForStableId(readerFontFamilyId, fontFamily);
+  doc["readerFontFamilyId"] =
+      reader_font_preference::safeFamilyId(readerFontFamilyId, fontFamily, sdFontFamilyName);
+  doc["fontSizePt"] = fontSizePt;
+  doc["fontSize"] = reader_font_preference::legacyIndexFromPointSize(fontSizePt);
   if (epubPublisherFontFamilyId != 0) doc["epubPublisherFontFamilyId"] = epubPublisherFontFamilyId;
   // SD card font family name — not in SettingsList, save manually
   if (sdFontFamilyName[0] != '\0') {
@@ -710,6 +715,31 @@ bool CrossPointSettings::fromJsonForProfile(JsonVariantConst doc, const bool pre
   } else if (storedFontFamily >= FONT_FAMILY_COUNT) {
     needsResave = true;
   }
+  const JsonVariantConst storedReaderFontFamilyId = doc["readerFontFamilyId"];
+  if (!storedReaderFontFamilyId.isNull()) {
+    const char* requested = storedReaderFontFamilyId.is<const char*>() ? storedReaderFontFamilyId.as<const char*>() : "";
+    const char* safeId = reader_font_preference::safeFamilyId(requested, storedFontFamily, sdFontFamilyName);
+    strncpy(readerFontFamilyId, safeId, sizeof(readerFontFamilyId) - 1);
+    readerFontFamilyId[sizeof(readerFontFamilyId) - 1] = '\0';
+    if (!reader_font_preference::isKnownFamilyId(requested)) needsResave = true;
+  } else if (!preserveMissingManualFields) {
+    const char* migrated = reader_font_preference::familyIdFromLegacy(storedFontFamily, sdFontFamilyName);
+    strncpy(readerFontFamilyId, migrated, sizeof(readerFontFamilyId) - 1);
+    readerFontFamilyId[sizeof(readerFontFamilyId) - 1] = '\0';
+    needsResave = true;
+  }
+  const JsonVariantConst storedFontSizePt = doc["fontSizePt"];
+  if (!storedFontSizePt.isNull()) {
+    const uint8_t requested = storedFontSizePt.is<uint8_t>() ? storedFontSizePt.as<uint8_t>() : 0;
+    fontSizePt = reader_font_preference::isPointSizeSupported(requested)
+                     ? requested
+                     : reader_font_preference::pointSizeFromLegacyIndex(fontSize);
+    if (requested != fontSizePt) needsResave = true;
+    fontSize = reader_font_preference::legacyIndexFromPointSize(fontSizePt);
+  } else if (!preserveMissingManualFields) {
+    fontSizePt = reader_font_preference::pointSizeFromLegacyIndex(fontSize);
+    needsResave = true;
+  }
   // Dictionary folder name — uses dynamic getter/setter in SettingsList, load manually
   if (!preserveMissingManualFields || !doc["dictionaryName"].isNull()) {
     copyToField(dictionaryName, doc["dictionaryName"] | "", sizeof(dictionaryName));
@@ -920,6 +950,13 @@ int CrossPointSettings::getReaderFontId() const {
     // Fall through to built-in if SD font not found
   }
 
+  // Stable built-in family IDs and physical sizes are resolved by the
+  // hardware adapter. A missing scalable face safely falls through to Noto.
+  if (readerFontIdResolver && reader_font_preference::isKnownFamilyId(readerFontFamilyId)) {
+    const int id = readerFontIdResolver(readerFontResolverCtx, readerFontFamilyId, fontSizePt);
+    if (id != 0) return id;
+  }
+
   // The legacy Noto Sans selection is deliberately retained in settings but
   // resolves to the same-size Noto Serif resource on this firmware.
   switch (FontSelectionCompatibility::readerFamilyForRendering(fontFamily)) {
@@ -949,4 +986,19 @@ int CrossPointSettings::getDictionaryFontId() const {
     default:
       return readerFontIdForSize(size);
   }
+}
+
+void CrossPointSettings::setReaderFontSizeIndex(const uint8_t index) {
+  fontSize = index < FONT_SIZE_COUNT ? index : MEDIUM;
+  fontSizePt = reader_font_preference::pointSizeFromLegacyIndex(fontSize);
+}
+
+void CrossPointSettings::setReaderFontPointSize(const uint8_t pointSize) {
+  if (!reader_font_preference::isPointSizeSupported(pointSize)) return;
+  fontSizePt = pointSize;
+  fontSize = reader_font_preference::legacyIndexFromPointSize(pointSize);
+}
+
+void CrossPointSettings::cycleReaderFontSize() {
+  setReaderFontSizeIndex(static_cast<uint8_t>((fontSize + 1) % FONT_SIZE_COUNT));
 }

@@ -41,6 +41,11 @@ void TxtReaderActivity::onEnter() {
     return;
   }
 
+  {
+    RenderLock lock;
+    sdFontSystem.ensureLoaded(renderer);
+  }
+
   ReaderUtils::applyOrientation(renderer, SETTINGS.orientation);
 
   txt->setupCacheDir();
@@ -254,7 +259,11 @@ void TxtReaderActivity::loop() {
   }
   if (!fromTilt && fromSide && heldMs > ReaderUtils::SKIP_HOLD_MS &&
       SETTINGS.sideLongPressAction == CrossPointSettings::SIDE_LONG_FONT_SIZE) {
-    SETTINGS.fontSize = static_cast<uint8_t>((SETTINGS.fontSize + 1) % CrossPointSettings::FONT_SIZE_COUNT);
+    SETTINGS.cycleReaderFontSize();
+    {
+      RenderLock lock;
+      sdFontSystem.ensureLoaded(renderer);
+    }
     SETTINGS.saveToFile();
     initialized = false;
     pageOffsets.clear();
@@ -265,7 +274,11 @@ void TxtReaderActivity::loop() {
 
   if (!fromTilt && !fromSide && heldMs > ReaderUtils::SKIP_HOLD_MS &&
       SETTINGS.longPressButtonBehavior == CrossPointSettings::CHANGE_FONT_SIZE) {
-    SETTINGS.fontSize = static_cast<uint8_t>((SETTINGS.fontSize + 1) % CrossPointSettings::FONT_SIZE_COUNT);
+    SETTINGS.cycleReaderFontSize();
+    {
+      RenderLock lock;
+      sdFontSystem.ensureLoaded(renderer);
+    }
     SETTINGS.saveToFile();
     initialized = false;
     pageOffsets.clear();
