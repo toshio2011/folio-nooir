@@ -50,10 +50,8 @@ inline bool isKnownFamilyId(const char* id) {
 }
 
 inline const char* familyIdFromLegacy(const uint8_t family, const char* sdFamilyName) {
-  if (family == 2 && (!sdFamilyName || sdFamilyName[0] == '\0' ||
-                      std::strcmp(sdFamilyName, "OpenDyslexic") == 0)) {
-    return kOpenDyslexic;
-  }
+  if (sdFamilyName && std::strcmp(sdFamilyName, "OpenDyslexic") == 0) return kOpenDyslexic;
+  if (family == 2 && (!sdFamilyName || sdFamilyName[0] == '\0')) return kOpenDyslexic;
   if (family == 1) return kNotoSans;
   return kNotoSerif;
 }
