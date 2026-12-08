@@ -45,7 +45,8 @@ bool isJsonName(const std::string& name) {
 
 void writeSettings(JsonObject object, const ReaderSettingsSnapshot& s) {
   object["orientation"] = s.orientation;
-  object["fontFamily"] = s.fontFamily;
+  object["fontFamily"] =
+      reader_font_preference::legacyFamilyForStableId(s.readerFontFamilyId, s.fontFamily);
   object["readerFontFamilyId"] = reader_font_preference::safeFamilyId(
       s.readerFontFamilyId, s.fontFamily, s.sdFontFamilyName);
   object["fontSizePt"] = s.fontSizePt;
