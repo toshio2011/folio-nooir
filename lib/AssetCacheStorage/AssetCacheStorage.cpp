@@ -62,7 +62,7 @@ bool AssetCacheReadSession::close() {
     attached_ = false;
   }
   ready_ = false;
-  if (!file_.close()) {
+  if (file_.isOpen() && !file_.close()) {
     LOG_ERR("ASSET", "Cannot close SD asset cache read session");
     return false;
   }
