@@ -45,10 +45,9 @@ bool isJsonName(const std::string& name) {
 
 void writeSettings(JsonObject object, const ReaderSettingsSnapshot& s) {
   object["orientation"] = s.orientation;
-  object["fontFamily"] =
-      reader_font_preference::legacyFamilyForStableId(s.readerFontFamilyId, s.fontFamily);
-  object["readerFontFamilyId"] = reader_font_preference::safeFamilyId(
-      s.readerFontFamilyId, s.fontFamily, s.sdFontFamilyName);
+  object["fontFamily"] = reader_font_preference::legacyFamilyForStableId(s.readerFontFamilyId, s.fontFamily);
+  object["readerFontFamilyId"] =
+      reader_font_preference::safeFamilyId(s.readerFontFamilyId, s.fontFamily, s.sdFontFamilyName);
   object["fontSizePt"] = s.fontSizePt;
   object["fontSize"] = reader_font_preference::legacyIndexFromPointSize(s.fontSizePt);
   // Zero is a meaningful per-book choice (Reader Default). Always write it so
@@ -163,8 +162,9 @@ bool readSettings(JsonVariantConst object, ReaderSettingsSnapshot& s) {
   // or hand-edited SD card file falls back to a safe value.
   value.orientation = value.orientation < CrossPointSettings::ORIENTATION_COUNT ? value.orientation : 0;
   value.fontSize = value.fontSize < CrossPointSettings::FONT_SIZE_COUNT ? value.fontSize : CrossPointSettings::MEDIUM;
-  value.fontSizePt = reader_font_preference::isPointSizeSupported(value.fontSizePt) ? value.fontSizePt :
-                     reader_font_preference::pointSizeFromLegacyIndex(value.fontSize);
+  value.fontSizePt = reader_font_preference::isPointSizeSupported(value.fontSizePt)
+                         ? value.fontSizePt
+                         : reader_font_preference::pointSizeFromLegacyIndex(value.fontSize);
   value.fontSize = reader_font_preference::legacyIndexFromPointSize(value.fontSizePt);
   if (storedFamilyId.isUnbound() || !reader_font_preference::isKnownFamilyId(value.readerFontFamilyId)) {
     const char* familyId = reader_font_preference::familyIdFromLegacy(value.fontFamily, value.sdFontFamilyName);
