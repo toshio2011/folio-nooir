@@ -140,7 +140,9 @@ bool S3PublisherFontSession::loadFace(
     stagedResource_.reset();
     faceId_ = 0;
     if (S3PublisherFontStaging::stageResource(provider, faceId, providerGeneration, stagedResource_) !=
-            ResourceStatus::Ok || !stagedResource_) {
+            ResourceStatus::Ok || !stagedResource_ ||
+        fontContentIdentity != static_cast<uint64_t>(stagedResource_->stableIdentity())) {
+      stagedResource_.reset();
       return false;
     }
     faceId_ = faceId;
@@ -152,8 +154,13 @@ bool S3PublisherFontSession::loadFace(
   }
 
   auto source = stagedResource_->openSource();
+  if (!source || fontContentIdentity != static_cast<uint64_t>(source->stableIdentity())) {
+    stagedResource_.reset();
+    faceId_ = 0;
+    return false;
+  }
   auto candidate = std::unique_ptr<S3NativeFontFamily>(new (std::nothrow) S3NativeFontFamily());
-  if (!source || !candidate || !candidate->load(std::move(source), pointSize, true)) {
+  if (!candidate || !candidate->load(std::move(source), pointSize, true)) {
     stagedResource_.reset();
     faceId_ = 0;
     return false;
