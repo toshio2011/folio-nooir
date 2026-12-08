@@ -1,5 +1,9 @@
 # X4 Pro and X4 Classic physical acceptance checklist
 
+## Cloud evidence baseline — 2026-12-08
+
+Latest scalable font source candidate `0681e407caca62675dedd27318ab40a128fbe945`; Actions `47982306291` passed Pro/Classic firmware compilation, CTest 840/840 and Classic SDL2. The private LFS checkpoint `2026-12-08-scalable-builtin-fonts-0681e407` at archive commit `c21bb35cbbb7f3517bb19619d82334ce6d39ffbe` contains exact firmware/map pairs and verified host/simulator evidence. Current linked application flash is Pro 5,687,698/6,553,600 B and Classic 5,684,575/6,553,600 B; Noto Serif remains, so no font replacement savings are claimed. The candidate adds flash-backed Lexend Deca/Bitter source assets, but shared chooser/default/settings migration and production Reader rendering remain pending C3. Do not treat these binaries as physical-test-approved; use only after owner approves safe matching candidates.
+
 ## Cloud evidence baseline — 2026-12-05
 
 ### Latest Pro/Classic candidate baseline
@@ -44,6 +48,9 @@ This is a deferred acceptance plan for a sufficiently integrated S3 candidate. H
 - [ ] Test malformed, oversized and unsupported fonts; confirm safe fallback, no hang/crash, no corrupted settings, and continued `.cpfont` compatibility.
 - [ ] Check native UI font fallback and C3 cpfont behavior in menus, Reader settings, dialogs and sleep screens.
 - [ ] Compare Dark Mode and Text Darkness rendering for built-in, TTF and CFF fonts; check single-pass antialiasing, cache hits, saturation, eviction and redraw.
+- [ ] After shared family IDs/default and backward-compatible settings migration are integrated, exercise Lexend Deca (default) and Bitter at each 1 pt step from 8–22 pt in Regular, Bold, Italic and Bold Italic; verify line wrapping/reflow, mixed CSS styles, text clipping, reading-position preservation, and per-book family/size persistence after cold restart.
+- [ ] Compare Arabic/Quran pages and mixed Latin/Arabic/CJK fixtures against the retained fallback baseline; verify missing glyph and malformed-font fallback without losing the selected family or corrupting preferences.
+- [ ] On each device, record cold family open, warm selection, mixed-style page turn and reflow latency; record internal heap, largest free block, minimum heap, PSRAM/cache residency before/after Reader exit and after repeated family/size switching. Distinguish bounded retained cache from unreclaimed memory.
 - [ ] Repeat Reader open/close, family/size changes, standby/wake and storage ownership transfers; inspect internal heap, largest block, PSRAM, cache reclamation and page-turn latency.
 - [ ] Pro: verify font resources and glyph caches are quiesced/released across USB MSC ownership changes and restored on return.
 - [ ] Classic: verify font access and cleanup across USB MSC and SD card removal/reinsertion.
