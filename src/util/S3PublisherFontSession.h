@@ -24,7 +24,15 @@ class S3PublisherFontSession final {
 
   bool load(Epub& epub, GfxRenderer& renderer, epub_publisher_font_catalog::FamilyId familyId,
             uint8_t pointSize, int fallbackFontId);
-  // Callback-ready entry point for the shared CSS resolver. Identity fields
+  // Stage/validate the selected face before NativeFaceRequest is finalized so
+  // the shared request can carry this source's canonical content identity.
+  // Repeated calls for the same full resource identity are warm and do not
+  // stream the font again.
+  bool prepareFace(const epub_publisher_font_catalog::ReadOnlyFontResourceProvider& provider,
+                   epub_publisher_font_catalog::FaceId faceId, uint64_t publicationContentIdentity,
+                   uint64_t publicationGeneration, uint64_t catalogGeneration, uint64_t providerGeneration,
+                   uint64_t& fontContentIdentity);
+  // Callback-ready entry point for the shared CSS resolver. The full identity
   // tuple is passed without rehashing so stage reuse follows
   // NativeFaceRequest::sameResource; fontContentIdentity must equal the
   // staged source's canonical stableIdentity.

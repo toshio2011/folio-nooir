@@ -1,6 +1,8 @@
 #include "S3PublisherFontStaging.h"
+#include "S3PublisherFontSession.h"
 #include "S3NativeFontFamily.h"
 #include "MockS3FontRuntime.h"
+#include <GfxRenderer.h>
 #include <HalStorage.h>
 #include <FtFont.h>
 
@@ -150,6 +152,87 @@ TEST_F(S3PublisherFontStagingTest, RetainedStageReopensAcrossPointSizesWithoutRe
   }
 
   resource.reset();
+  EXPECT_TRUE(stagedFiles().empty());
+  const auto allocations = s3_native_font_test::allocationSnapshot();
+  EXPECT_EQ(0u, allocations.workspaceLive);
+  EXPECT_EQ(0u, allocations.cacheLive);
+  EXPECT_EQ(allocations.cacheAllocations, allocations.cacheFrees);
+}
+
+TEST_F(S3PublisherFontStagingTest, PreparedIdentityActivatesWarmFacesWithoutRestagingAndReleasesAtReaderExit) {
+  std::ifstream fixture(S3_NATIVE_FONT_TTF_FIXTURE, std::ios::binary);
+  ASSERT_TRUE(fixture.good());
+  EpubResource epub;
+  epub.bytes = {std::istreambuf_iterator<char>(fixture), std::istreambuf_iterator<char>()};
+  ASSERT_GT(epub.bytes.size(), 512u);
+  ASSERT_TRUE(epub.catalog.addResourceFace(kFamilyId, "Publisher Serif", 400, 400, kNormalStyle,
+                                           "Fonts/publisher.ttf", FontFormat::TrueType));
+  epub.faceId = epub.catalog.faces[0].id;
+
+  S3PublisherFontSession session;
+  GfxRenderer renderer;
+  const auto provider = epub.provider();
+  const uint64_t publicationIdentity = UINT64_C(0x8877665544332211);
+  const uint64_t publicationGeneration = UINT64_C(0x100000001);
+  const uint64_t catalogGeneration = UINT64_C(0x200000002);
+  uint64_t fontContentIdentity = 0;
+  ASSERT_TRUE(session.prepareFace(provider, epub.faceId, publicationIdentity, publicationGeneration,
+                                  catalogGeneration, epub.generation, fontContentIdentity));
+  ASSERT_NE(fontContentIdentity, 0u);
+  ASSERT_EQ(1u, epub.streamCalls);
+  ASSERT_EQ(1u, stagedFiles().size());
+
+  uint64_t warmIdentity = 0;
+  ASSERT_TRUE(session.prepareFace(provider, epub.faceId, publicationIdentity, publicationGeneration,
+                                  catalogGeneration, epub.generation, warmIdentity));
+  EXPECT_EQ(fontContentIdentity, warmIdentity);
+  EXPECT_EQ(1u, epub.streamCalls);
+
+  ASSERT_TRUE(session.loadFace(renderer, epub.catalog, provider, epub.faceId, publicationIdentity,
+                               publicationGeneration, catalogGeneration, fontContentIdentity,
+                               epub.generation, 8, 0));
+  const int eightPointId = session.fontId();
+  ASSERT_GT(eightPointId, 0);
+  EXPECT_EQ(1u, renderer.getFontMap().size());
+  EXPECT_EQ(1u, epub.streamCalls);
+  EXPECT_TRUE(session.loadFace(renderer, epub.catalog, provider, epub.faceId, publicationIdentity,
+                               publicationGeneration, catalogGeneration, fontContentIdentity,
+                               epub.generation, 8, 0));
+  EXPECT_EQ(eightPointId, session.fontId());
+  EXPECT_EQ(1u, epub.streamCalls);
+
+  ASSERT_TRUE(session.loadFace(renderer, epub.catalog, provider, epub.faceId, publicationIdentity,
+                               publicationGeneration, catalogGeneration, fontContentIdentity,
+                               epub.generation, 22, 0));
+  EXPECT_NE(eightPointId, session.fontId());
+  EXPECT_EQ(1u, renderer.getFontMap().size());
+  EXPECT_EQ(1u, epub.streamCalls);
+
+  session.deactivate(renderer);
+  EXPECT_TRUE(renderer.getFontMap().empty());
+  EXPECT_EQ(1u, stagedFiles().size());
+  ASSERT_TRUE(session.prepareFace(provider, epub.faceId, publicationIdentity, publicationGeneration,
+                                  catalogGeneration, epub.generation, warmIdentity));
+  EXPECT_EQ(fontContentIdentity, warmIdentity);
+  EXPECT_EQ(1u, epub.streamCalls);
+  ASSERT_TRUE(session.loadFace(renderer, epub.catalog, provider, epub.faceId, publicationIdentity,
+                               publicationGeneration, catalogGeneration, fontContentIdentity,
+                               epub.generation, 22, 0));
+
+  ++epub.generation;
+  uint64_t changedIdentity = 0;
+  ASSERT_TRUE(session.prepareFace(provider, epub.faceId, publicationIdentity, publicationGeneration + 1,
+                                  catalogGeneration + 1, epub.generation, changedIdentity));
+  EXPECT_NE(fontContentIdentity, changedIdentity);
+  EXPECT_EQ(2u, epub.streamCalls);
+  EXPECT_EQ(1u, stagedFiles().size());
+  ASSERT_TRUE(session.loadFace(renderer, epub.catalog, provider, epub.faceId, publicationIdentity,
+                               publicationGeneration + 1, catalogGeneration + 1, changedIdentity,
+                               epub.generation, 22, 0));
+  EXPECT_EQ(2u, epub.streamCalls);
+
+  session.release(renderer);
+  EXPECT_TRUE(renderer.getFontMap().empty());
   EXPECT_TRUE(stagedFiles().empty());
   const auto allocations = s3_native_font_test::allocationSnapshot();
   EXPECT_EQ(0u, allocations.workspaceLive);

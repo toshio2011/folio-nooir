@@ -6,6 +6,7 @@ add_executable(S3PublisherFontStagingTest
   S3PublisherFontStagingTest.cpp
   ${REPO_ROOT}/test/s3_native_font_source/MockS3FontRuntime.cpp
   ${REPO_ROOT}/src/util/S3PublisherFontStaging.cpp
+  ${REPO_ROOT}/src/util/S3PublisherFontRenderAdapter.cpp
   ${REPO_ROOT}/src/util/S3NativeFontFamily.cpp
   ${REPO_ROOT}/lib/EpdFont/FreeInkRasterEpdAdapter.cpp
   ${REPO_ROOT}/lib/EpdFont/EpdFont.cpp
