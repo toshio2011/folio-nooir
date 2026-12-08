@@ -24,38 +24,39 @@
 #include <limits>
 
 #include "../../util/BookmarkFile.h"
+#include "BleInput.h"
+#include "BookStateStore.h"
 #include "BookmarkEntry.h"
+#include "ClipSelectionActivity.h"
 #include "ClippingEntry.h"
 #include "CrossPointSettings.h"
 #include "CrossPointState.h"
-#include "ClipSelectionActivity.h"
 #include "DictionaryWordSelectActivity.h"
-#include "BleInput.h"
+#include "EpubPublisherFontChooserActivity.h"
 #include "EpubReaderBookmarksActivity.h"
 #include "EpubReaderChapterSelectionActivity.h"
 #include "EpubReaderClippingListActivity.h"
 #include "EpubReaderFootnotesActivity.h"
 #include "EpubReaderPercentSelectionActivity.h"
-#include "ReaderPresetsActivity.h"
-#include "ReaderAutoPageTurn.h"
 #include "EpubReaderUtils.h"
 #include "KOReaderCredentialStore.h"
 #include "KOReaderSyncActivity.h"
-#include "NearbyPositionSyncActivity.h"
-#include "EpubPublisherFontChooserActivity.h"
-#include "util/EpubPublisherFontEpubAdapter.h"
-#include "sync/SyncIds.h"
-#include "sync/SyncPending.h"
 #include "MappedInputManager.h"
+#include "NearbyPositionSyncActivity.h"
 #include "ProgressMapper.h"
 #include "QrDisplayActivity.h"
-#include "ReaderUtils.h"
-#include "RecentBooksStore.h"
+#include "ReaderAutoPageTurn.h"
 #include "ReaderPersonalizationStore.h"
-#include "BookStateStore.h"
+#include "ReaderPresetsActivity.h"
+#include "ReaderUtils.h"
 #include "ReadingStatsStore.h"
+#include "RecentBooksStore.h"
 #include "SdCardFontSystem.h"
 #include "activities/home/ReadingStatsActivity.h"
+#include "sync/SyncIds.h"
+#include "sync/SyncPending.h"
+#include "util/EpubPublisherFontEpubAdapter.h"
+#include "util/ReaderFontPreference.h"
 #if FREEINK_CAP_BLE_HID_HOST
 #include "activities/settings/BluetoothSettingsActivity.h"
 #endif
@@ -1686,6 +1687,7 @@ bool EpubReaderActivity::adjustReaderSettingsDrawerValue(const int direction) {
                                                              CrossPointSettings::FONT_SIZE_COUNT);
       if (next == SETTINGS.fontSize) return false;
       SETTINGS.fontSize = next;
+      SETTINGS.fontSizePt = reader_font_preference::pointSizeFromLegacyIndex(next);
       changed = needsRelayout = true;
       break;
     }
@@ -1896,8 +1898,14 @@ void EpubReaderActivity::renderReaderSettingsDrawer() const {
         break;
       }
       case Row::FontSize:
-        value = I18N.get(READER_DRAWER_FONT_SIZE_IDS[
-            std::min<size_t>(SETTINGS.fontSize, std::size(READER_DRAWER_FONT_SIZE_IDS) - 1)]);
+        if (SETTINGS.fontSizePt == 12 || SETTINGS.fontSizePt == 14 || SETTINGS.fontSizePt == 16 ||
+            SETTINGS.fontSizePt == 18) {
+          const uint8_t legacyIndex = reader_font_preference::legacyIndexFromPointSize(SETTINGS.fontSizePt);
+          value = I18N.get(READER_DRAWER_FONT_SIZE_IDS[legacyIndex]);
+        } else {
+          std::snprintf(valueBuffer, sizeof(valueBuffer), "%u pt", static_cast<unsigned>(SETTINGS.fontSizePt));
+          value = valueBuffer;
+        }
         break;
       case Row::LineSpacing:
         std::snprintf(valueBuffer, sizeof(valueBuffer), "%u%%", static_cast<unsigned>(SETTINGS.lineSpacingPercent));
@@ -2982,6 +2990,7 @@ void EpubReaderActivity::loop() {
   if (longPress && fromSide && SETTINGS.sideLongPressAction == CrossPointSettings::SIDE_LONG_FONT_SIZE) {
     pendingPageTurns.clear();
     SETTINGS.fontSize = static_cast<uint8_t>((SETTINGS.fontSize + 1) % CrossPointSettings::FONT_SIZE_COUNT);
+    SETTINGS.fontSizePt = reader_font_preference::pointSizeFromLegacyIndex(SETTINGS.fontSize);
     ReaderPersonalizationStore::saveCurrent();
     // Rebuild the current chapter with the new typography while retaining the
     // approximate page position. The normal cached-position reconciliation in
@@ -3002,6 +3011,7 @@ void EpubReaderActivity::loop() {
   if (longPress && !fromSide && SETTINGS.longPressButtonBehavior == CrossPointSettings::CHANGE_FONT_SIZE) {
     pendingPageTurns.clear();
     SETTINGS.fontSize = static_cast<uint8_t>((SETTINGS.fontSize + 1) % CrossPointSettings::FONT_SIZE_COUNT);
+    SETTINGS.fontSizePt = reader_font_preference::pointSizeFromLegacyIndex(SETTINGS.fontSize);
     ReaderPersonalizationStore::saveCurrent();
     nextPageNumber = section ? section->currentPage : nextPageNumber;
     cachedChapterTotalPageCount = section ? section->estimatedTotalPages() : cachedChapterTotalPageCount;
