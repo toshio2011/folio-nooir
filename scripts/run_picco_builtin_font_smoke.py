@@ -111,7 +111,7 @@ def main() -> int:
                 "expect-no-log:settings_source=defaults",
                 "touch:80,32:500", "wait:3", "touch:120,330:500",
                 "wait-log:Entering activity: EpubReader",
-                f"wait-log:Loaded shared built-in family={display_name} point={point_size}",
+                f"expect-log:Loaded shared built-in family={display_name} point={point_size}",
                 "wait-log:Page render", "wait:2", "shot:reader-page-1", "heap:font-active",
                 "press:down", "wait-log:Page render", "wait-log:reader_quiescent reason=render_complete",
                 "wait:1", "shot:reader-page-2", "heap:after-page-turn", "end",
