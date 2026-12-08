@@ -234,6 +234,12 @@ When reporting an issue, include model/revision, firmware version and source if 
 
 Folio Nooir builds on CrossPoint and reuses compatible upstream work, including CrossInk/FreeInk where applicable. Resource redistribution must preserve the actual licenses and attribution. The final user guide will link to the approved release, accepted screenshots and resource packages once available.
 
+### Nooir ecosystem and community
+
+Folio Nooir works independently. [MihonNooir (Nooir Hub companion project)](https://github.com/toshio2011/mihon-nooir) is an optional project for preparing and converting reading material, including manga, into compatible formats. See its own release page for available Android/Windows versions and supported features. [Nooir Website & Tools](https://github.com/toshio2011/nooir-website) is the companion web project; consult its documentation for currently supported workflows. Neither companion is required to read books on Folio Nooir.
+
+Follow MsNooyool for reading experiences, tutorials and project updates on [TikTok (@nuyul91)](https://www.tiktok.com/@nuyul91) and [Threads (@nurul.fatihah91)](https://www.threads.com/@nurul.fatihah91). For firmware downloads, bug reports and verified compatibility information, use the official [Folio Nooir repository](https://github.com/toshio2011/folio-nooir) and [releases](https://github.com/toshio2011/folio-nooir/releases), not an unofficial download from a social post.
+
 **Draft completion:** [Guide index and screenshot checklist](README.md). The PDF and website editions must be generated from the accepted English/Malay source, not an independent outdated copy.
 
 > **Figure slot (pending):** No screenshot required; verify release links, licenses and credits.
