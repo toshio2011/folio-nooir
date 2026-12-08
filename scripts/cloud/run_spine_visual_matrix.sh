@@ -119,6 +119,20 @@ capture_case() {
   fi
   startup_ms="$(( ($(date +%s%N) - started_ns) / 1000000 ))"
   xdotool windowfocus --sync "$window"
+  local render_ready=0
+  for _ in $(seq 1 100); do
+    if grep -Fq "[SHELF] render_ready " "$log"; then
+      render_ready=1
+      break
+    fi
+    kill -0 "$pid" 2>/dev/null || { cat "$log" >&2; return 1; }
+    sleep 0.05
+  done
+  if [[ "$render_ready" != "1" ]]; then
+    kill -TERM "$pid" 2>/dev/null || true
+    echo "Timed out waiting for the completed shelf render: $label" >&2
+    return 1
+  fi
   sleep 0.35
   if [[ "$tab" == "finished" ]]; then
     xdotool key --clearmodifiers --delay 8 Right
