@@ -2249,6 +2249,7 @@ uint64_t RecentBooksActivity::snapshotKey(const bool exactThemeKey, const bool i
   hashBytes(hash, &themeKey, sizeof(themeKey));
   hashBytes(hash, &SETTINGS.orientation, sizeof(SETTINGS.orientation));
   hashBytes(hash, &SETTINGS.uiScalePercent, sizeof(SETTINGS.uiScalePercent));
+  hashBytes(hash, &SETTINGS.uiDarkMode, sizeof(SETTINGS.uiDarkMode));
   hashBytes(hash, &activeTab, sizeof(activeTab));
   const uint8_t layout = activeBookLayout();
   hashBytes(hash, &layout, sizeof(layout));
