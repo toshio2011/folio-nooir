@@ -35,3 +35,17 @@ The consolidated Picco adoption point is a Master-approved exact shared source S
 4. Keep physical-only behavior in the consolidated acceptance checklist. Do not gate unrelated host/software work on hardware availability.
 
 No production source or SDK pin changed during this review. Existing physical flashing, OTA/SD update, partition, stable-merge and release restrictions remain active.
+
+## Scalable-font readiness and Picco validation gate — 2026-12-08
+
+The requested Lexend Deca/Bitter scalable package is **not ready for Picco intake** on the S3 checkpoint currently submitted to the shared queue (`548173046d6c2ddff02188e213165322540a4ff5`, PR #5). Its `sd-fonts.yaml` includes Bitter only at 12/14/16/18 pt and does not include Lexend Deca. The shared tree also has no production `selectCssFace()` caller. Master PR #28 (bounded run/cache contract) and PR #30 (CSS spans through layout/cache) remain open; PR #30 says native face rendering remains disabled pending exact Pro/Classic builds and 8/22 pt heap/latency gates. Do not add a Picco-only family catalog or renderer while those shared gates remain open.
+
+After S3 publishes and Master accepts the exact implementation, Picco's focused regression sequence is:
+
+1. Load Lexend Deca and Bitter at every supported point size from 8 through 22 in one-point steps; exercise regular, bold, italic and bold-italic. Switch families and sizes repeatedly, then cold-restart and confirm requested-size/family persistence and cache invalidation.
+2. Render embedded EPUB faces independently of the selected base family. Cover per-run CSS weight/style selection, separate and variable faces, missing-face fallback, measurement/draw parity, cache rebuild after family/resource generation changes, and Reader exit cleanup.
+3. Run the three real Quran EPUB fixtures identified by the shared roadmap (`e0478714`): `Quran/Holy-Quran.epub`, `Quran/quran_english_translated_by_abdullah_yusuf_ali.epub`, and `Quran/quran_malay_translated_by_abdullah_muhammad_basmeih.epub`. Compare to the known-good 1.6.7 captures for Arabic joining, bidi/RTL, harakat/Quran marks, verse numbers, mixed Arabic/English/Malay, pagination and orientation. Retain bitmap fallback whenever native output is not equivalent.
+4. On exact Picco BIN/ELF, measure cold and warm first-page and turn latency, repeat font switches and book entry/exit, and report internal free/largest heap, fragmentation, PSRAM peak/cache bytes, stack high-water, IRAM/static DRAM/flash and Reader-exit reclamation at 8 and 22 pt. Keep one staged face and the agreed bounded glyph/cache working set; do not infer Picco results from Pro QEMU.
+5. Use SDL2 captures for actual visual comparison and Picco QEMU for supported lifecycle/memory checks. Record physical acceptance separately; emulator evidence cannot establish display quality, latency, charging or battery behavior on hardware.
+
+Previously accepted Picco TTF/CFF endurance run `47564205080` remains valid for its tested source and fixtures. It does not satisfy the new Lexend/Bitter, 8–22 pt, four-style or Quran release gates. No source/build/test was changed or rerun for this readiness review.

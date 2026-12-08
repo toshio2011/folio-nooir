@@ -1,3 +1,9 @@
+## Current integration handoff — 2026-12-08
+
+- Latest shared integration head is `7736186d9bc5ddd5388f48fb3ce6eeab051b4f83`. S3's queued font checkpoint `548173046d6c2ddff02188e213165322540a4ff5` contains Bitter at 12/14/16/18 pt but no Lexend Deca. Shared PRs #28 (CSS run/cache) and #30 (CSS spans through layout/cache) are open; production native CSS rendering and the 8/22 pt memory/latency gates are not accepted yet.
+- Picco's exact adoption and test matrix, including the three real Quran EPUB fixtures, is in [SHARED_API_COMPATIBILITY_2026-12-07.md](SHARED_API_COMPATIBILITY_2026-12-07.md). No local font family, renderer or parser was added. Existing 33-session TTF/CFF evidence applies only to its original source/fixtures; it does not close the new Lexend/Bitter gates.
+- Next: consume S3's approved common implementation at a named exact SHA, then run focused Picco size/style/family, publisher CSS, Quran fallback and memory/performance checks. Keep physical validation separate and do not change SDK pins or firmware-write restrictions.
+
 ## Current integration handoff — 2026-12-07
 
 - Reviewed Master integration head `3f25aefb419bd9c103d6da3938e8e811bb75d67c`, including merged shared Reader/font APIs (#18, #21), Plugin Hub offline metadata work (#22–#25), and settings migration forward-port (#9).
