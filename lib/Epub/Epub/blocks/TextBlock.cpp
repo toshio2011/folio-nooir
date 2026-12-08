@@ -43,16 +43,17 @@ void TextBlock::bindArenaPointers() {
     off += wc;
   }
   textArr = reinterpret_cast<const char*>(base + off);
-  cssRunsArr = cssRunCount_ == 0
-                   ? nullptr
-                   : reinterpret_cast<const epub_publisher_font_catalog::CssRunSpan*>(
-                         base + cssRunsOffset(numWords, focusPresent, textBytes));
+  cssRunsArr = nullptr;
+  if (cssRunCount_ > 0) {
+    cssRunsArr = reinterpret_cast<const epub_publisher_font_catalog::CssRunSpan*>(
+        base + cssRunsOffset(numWords, focusPresent, textBytes));
+  }
 }
 
 TextBlock::TextBlock(const std::vector<std::string>& words, const std::vector<int16_t>& wordXpos,
-                     const std::vector<EpdFontFamily::Style>& wordStyles, const std::vector<uint8_t>& focusBoundary,
-                     const std::vector<uint16_t>& focusSuffixX, const BlockStyle& blockStyle,
-                     const int8_t characterSpacing,
+                     const std::vector<EpdFontFamily::Style>& wordStyles,
+                     const std::vector<uint8_t>& focusBoundary, const std::vector<uint16_t>& focusSuffixX,
+                     const BlockStyle& blockStyle, const int8_t characterSpacing,
                      const std::vector<epub_publisher_font_catalog::CssRunSpan>& cssRuns)
     : blockStyle(blockStyle),
       characterSpacing(characterSpacing < -5 ? -5 : (characterSpacing > 5 ? 5 : characterSpacing)) {
@@ -60,8 +61,7 @@ TextBlock::TextBlock(const std::vector<std::string>& words, const std::vector<in
   // When present, they must be sized in lockstep with words[].
   const bool hasFocus = !focusBoundary.empty();
   if (cssRuns.size() > epub_publisher_font_catalog::kPublisherCssRunsPerBlock) {
-    LOG_ERR("TXB", "Construction failed: CSS run count %u exceeds limit",
-            static_cast<uint32_t>(cssRuns.size()));
+    LOG_ERR("TXB", "Construction failed: CSS run count %u exceeds limit", static_cast<uint32_t>(cssRuns.size()));
     isValid = false;
     return;
   }
@@ -419,8 +419,8 @@ std::unique_ptr<TextBlock> TextBlock::deserialize(HalFile& file) {
     for (uint8_t i = 0; i < cssRunCount; ++i) {
       const auto& span = block->cssRunsArr[i];
       const uint32_t endWord = static_cast<uint32_t>(span.firstWord) + span.wordCount;
-      if (span.familyId == 0 || span.wordCount == 0 || endWord > wc || span.cssWeight < 1 ||
-          span.cssWeight > 1000 || span.cssStyle > 2) {
+      if (span.familyId == 0 || span.wordCount == 0 || endWord > wc || span.cssWeight < 1 || span.cssWeight > 1000 ||
+          span.cssStyle > 2) {
         LOG_ERR("TXB", "Deserialization failed: invalid CSS run %u", i);
         return nullptr;
       }
