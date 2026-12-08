@@ -8,7 +8,7 @@
 
 #include "Block.h"
 #include "BlockStyle.h"
-#include "util/EpubPublisherFontRenderCache.h"
+#include "../util/EpubPublisherFontRenderCache.h"
 
 // Represents a line of text on a page.
 //
