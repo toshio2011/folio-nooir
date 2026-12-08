@@ -547,8 +547,8 @@ BookishSpineGeometry bookishSpineGeometryFor(const Book& book, const Rect& spine
   const int paperHeight = realistic ? std::clamp(spine.height / 6, 12, 22) : std::clamp(spine.height / 24, 4, 11);
   const int paperInsetX = realistic ? 3 : 6;
   const int paperInsetY = realistic ? 3 : 5;
-  geometry.paperTop = Rect{spine.x + paperInsetX, spine.y + paperInsetY,
-                           spine.width - paperInsetX * 2, paperHeight};
+  const int paperWidth = realistic ? spine.width - paperInsetX * 2 : spine.width - 16;
+  geometry.paperTop = Rect{spine.x + paperInsetX, spine.y + paperInsetY, paperWidth, paperHeight};
   const int titleTop = geometry.paperTop.y + paperHeight + 8;
   const int titleBottom = spine.y + spine.height - 18;
   // Keep the type block clear of the exposed right-hand page leaves as well
