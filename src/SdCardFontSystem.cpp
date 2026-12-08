@@ -1,3 +1,5 @@
+#include "SdCardFontSystem.h"
+
 #include <GfxRenderer.h>
 #include <Logging.h>
 
@@ -5,7 +7,6 @@
 
 #include "CrossPointSettings.h"
 #include "InterfaceFontSelection.h"
-#include "SdCardFontSystem.h"
 #include "fontIds.h"
 #include "util/ReaderFontPreference.h"
 
