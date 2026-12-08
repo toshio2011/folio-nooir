@@ -221,21 +221,21 @@ bool Section::loadSectionFile(const ReaderRenderSpec& spec) {
     int8_t fileCharacterSpacing = 0;
     uint64_t filePublisherFamilyId = 0;
     bool filePublisherCssRunsEnabled = false;
-    const bool headerRead = serialization::readPod(file, fileFontId) &&
-                            serialization::readPod(file, fileLineCompression) &&
-                            serialization::readPod(file, fileExtraParagraphSpacing) &&
-                            serialization::readPod(file, fileParagraphAlignment) &&
-                            serialization::readPod(file, fileViewportWidth) &&
-                            serialization::readPod(file, fileViewportHeight) &&
-                            serialization::readPod(file, fileHyphenationEnabled) &&
-                            serialization::readPod(file, fileEmbeddedStyle) &&
-                            serialization::readPod(file, fileImageRendering) &&
-                            serialization::readPod(file, fileFocusReadingEnabled) &&
-                            serialization::readPod(file, fileForceParagraphIndents) &&
-                            serialization::readPod(file, fileWordSpacing) &&
-                            serialization::readPod(file, fileCharacterSpacing) &&
-                            serialization::readPod(file, filePublisherFamilyId) &&
-                            serialization::readPod(file, filePublisherCssRunsEnabled);
+    bool headerRead = serialization::readPod(file, fileFontId);
+    headerRead = headerRead && serialization::readPod(file, fileLineCompression);
+    headerRead = headerRead && serialization::readPod(file, fileExtraParagraphSpacing);
+    headerRead = headerRead && serialization::readPod(file, fileParagraphAlignment);
+    headerRead = headerRead && serialization::readPod(file, fileViewportWidth);
+    headerRead = headerRead && serialization::readPod(file, fileViewportHeight);
+    headerRead = headerRead && serialization::readPod(file, fileHyphenationEnabled);
+    headerRead = headerRead && serialization::readPod(file, fileEmbeddedStyle);
+    headerRead = headerRead && serialization::readPod(file, fileImageRendering);
+    headerRead = headerRead && serialization::readPod(file, fileFocusReadingEnabled);
+    headerRead = headerRead && serialization::readPod(file, fileForceParagraphIndents);
+    headerRead = headerRead && serialization::readPod(file, fileWordSpacing);
+    headerRead = headerRead && serialization::readPod(file, fileCharacterSpacing);
+    headerRead = headerRead && serialization::readPod(file, filePublisherFamilyId);
+    headerRead = headerRead && serialization::readPod(file, filePublisherCssRunsEnabled);
     if (!headerRead) {
       rejectMalformed("truncated section parameters");
       return false;
