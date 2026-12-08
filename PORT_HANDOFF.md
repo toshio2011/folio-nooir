@@ -1,6 +1,16 @@
 # S3 continuation — 2026-12-04
 
-## Latest handoff — stable built-in font adapter (2026-12-08)
+## Latest handoff — PR #32 shared settings and active native fonts (2026-12-08)
+
+S3 source `49b9a3634f0fbb509b63021c29a1a4380505572b` adopts the merged `readerFontFamilyId`/`fontSizePt` contract from PR #32 / `dc7447b0e2771eadcf644aae731f75b06ec6d110` and routes Lexend Deca/Bitter through the existing FreeInk/FreeType manager. The shared chooser, `ReaderPersonalizationStore`, legacy migration and per-book model remain authoritative; no parallel settings model or CSS parser was added. Noto Serif and Arabic/Quran fallback remain linked.
+
+Actions `48004361162` passed Pro/Classic firmware builds, CTest **847/847**, and Classic SDL2. Pro firmware-QEMU 0.9.2 rendered Lexend Deca at 8/14/22 pt and Bitter at 14 pt; matching text-page screenshots, heap/PSRAM snapshots and timings are preserved in private LFS at [`bc89478`](https://github.com/toshio2011/nooir-artifact-archive/tree/bc894780579c28fd051c50e856a581a0930fb4d0/folio-nooir/s3/checkpoints/2026-12-08-shared-font-contract-49b9a36). The staged LFS pointer gate passed; fresh retrieval verified ZIP integrity, outer SHA-256 and all 265 embedded hashes. Archive index commit: `c9c0fab`.
+
+Current linked app usage is 6,197,142/6,553,600 B Pro (94.6%) and 6,194,103/6,553,600 B Classic (94.5%); 504,564 B of Lexend/Bitter data is now linked, leaving 356,458/359,497 B. Static RAM is 101,556/101,396 B. QEMU samples show internal-largest recovery to 146,772/146,776 B on exit and post-exit PSRAM free of 7,669,516 B. Full figures and limits: [`docs/validation/S3_SHARED_BUILTIN_FONTS_2026-12-08.md`](docs/validation/S3_SHARED_BUILTIN_FONTS_2026-12-08.md).
+
+PRs #28 and #30 remain open, so publisher CSS face activation stays gated. Classic Reader firmware-QEMU and all physical acceptance are still open. No device was flashed, no partition was changed, and firmware-write safeguards remain enabled.
+
+## Historical handoff — stable built-in font adapter (2026-12-08)
 
 S3 implementation commit `0973c52bc9f86a14b5f1aa4df4c4562676aebebb` consumes C3's proposed stable IDs `lexend-deca`/`bitter` and 8–22 pt values through the existing FreeInk/FreeType manager, bounded glyph cache, and Arabic fallback. Legacy numeric settings are not repurposed; persistence and chooser remain C3-owned. Focused host coverage passes 7/7.
 
@@ -8,7 +18,7 @@ Exact Actions `47990128834` at source `e89424a4f7230028a6dd1a1b979835fe216e5d4a`
 
 Flash use: Pro 5,688,014 B (86.8%); Classic 5,684,855 B (86.7%); static RAM unchanged at 101,484/101,324 B. The current map shows new font arrays remain linker-discarded and Noto Serif is still linked. No replacement savings or actual selected-font runtime heap/latency have been measured. Await the C3 shared chooser/settings wiring before further integration. Pro firmware QEMU and physical typography acceptance remain open. No flashing, OTA, partition changes or release. The previously verified recovery bundle remains at `/workspace/S3_unpublished_builtin_font_adapter.bundle`, SHA-256 `a7822acfee52bd02d5dcbfe112c7f824ba6aedce57ee46e3f93377d0680e0142`.
 
-## Latest handoff — scalable Lexend Deca/Bitter source candidate (2026-12-08)
+## Historical handoff — scalable Lexend Deca/Bitter source candidate (2026-12-08)
 
 S3 source `0681e407caca62675dedd27318ab40a128fbe945` passed Actions `47982306291`: Pro/Classic builds, CTest 840/840 and Classic SDL2. Focused S3 native-font host coverage passed 6/6 for Lexend Deca/Bitter, 8–22 pt, Regular/Bold/Italic/Bold Italic. Private LFS checkpoint `c21bb35cbbb7f3517bb19619d82334ce6d39ffbe` freshly retrieved and verified exact BIN/ELF/MAP, logs, memory reports and simulator evidence. Current linked flash: Pro 5,687,698 B (86.8%); Classic 5,684,575 B (86.7%). The exact Pro linker map (`0034deae4878ecfebcbe72405d72253285b62c39a0f14eee59f76aa18896788e`) places both new font arrays (504,564 B total) in discarded input sections at address 0, so they add 0 B to the current linked app. Noto Serif remains linked (1,080,118 B/device in the earlier section attribution); no replacement savings are realized. Dynamic heap/latency after activation and post-removal flash remain unmeasured.
 
