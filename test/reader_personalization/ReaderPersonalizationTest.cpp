@@ -112,4 +112,8 @@ TEST(ReaderFontPreference, KeepsOpenDyslexicIdTwoReserved) {
   EXPECT_TRUE(reader_font_preference::isKnownFamilyId("lexend-deca"));
   EXPECT_TRUE(reader_font_preference::isKnownFamilyId("bitter"));
   EXPECT_FALSE(reader_font_preference::isKnownFamilyId("unknown"));
+  EXPECT_EQ(reader_font_preference::legacyFamilyForStableId("lexend-deca", 2), 0);
+  EXPECT_EQ(reader_font_preference::legacyFamilyForStableId("bitter", 2), 0);
+  EXPECT_EQ(reader_font_preference::legacyFamilyForStableId("noto-sans", 0), 1);
+  EXPECT_EQ(reader_font_preference::legacyFamilyForStableId("opendyslexic", 0), 2);
 }
