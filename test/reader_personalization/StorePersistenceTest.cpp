@@ -329,8 +329,10 @@ TEST_F(ReaderPersonalizationStorePersistenceTest, LegacyFontSettingsMigrateAndDu
 
 TEST_F(ReaderPersonalizationStorePersistenceTest, InvalidPhysicalSizeFallsBackToSavedLegacyIndex) {
   const std::string bookPath = "/books/invalid-font-size.epub";
-  Storage.inject(profilePathFor(bookPath),
-                 R"json({"schema":1,"bookPath":"/books/invalid-font-size.epub","reader":{"fontSize":2,"fontSizePt":23}})json");
+  Storage.inject(profilePathFor(bookPath), R"json({
+    "schema":1,"bookPath":"/books/invalid-font-size.epub",
+    "reader":{"fontSize":2,"fontSizePt":23}
+  })json");
   ASSERT_TRUE(ReaderPersonalizationStore::enterBook(bookPath));
   EXPECT_EQ(SETTINGS.fontSizePt, 16);
   EXPECT_EQ(SETTINGS.fontSize, 2);
