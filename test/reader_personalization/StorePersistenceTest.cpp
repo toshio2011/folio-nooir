@@ -319,7 +319,7 @@ TEST_F(ReaderPersonalizationStorePersistenceTest, LegacyFontSettingsMigrateAndDu
   EXPECT_EQ(saved["reader"]["fontSizePt"].as<uint8_t>(), 22);
   EXPECT_EQ(saved["reader"]["fontSize"].as<uint8_t>(), 3);  // Nearest safe legacy value.
   EXPECT_STREQ(saved["reader"]["readerFontFamilyId"].as<const char*>(), "bitter");
-  EXPECT_EQ(saved["reader"]["fontFamily"].as<uint8_t>(), 2);
+  EXPECT_EQ(saved["reader"]["fontFamily"].as<uint8_t>(), 0);  // Safe Noto fallback on downgrade.
 
   ASSERT_TRUE(ReaderPersonalizationStore::leaveBook());
   ASSERT_TRUE(ReaderPersonalizationStore::enterBook(bookPath));
