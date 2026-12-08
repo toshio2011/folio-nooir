@@ -26,6 +26,10 @@ inline uint8_t pointSizeFromLegacyIndex(const uint8_t index) {
   return index < kLegacySizeCount ? points[index] : kDefaultPointSize;
 }
 
+inline uint8_t pointSizeForFontResolver(const uint8_t pointSize, const uint8_t legacyIndex) {
+  return isPointSizeSupported(pointSize) ? pointSize : pointSizeFromLegacyIndex(legacyIndex);
+}
+
 inline uint8_t legacyIndexFromPointSize(const uint8_t points) {
   // Choose the nearest legacy preset. Ties choose the smaller size.
   constexpr uint8_t legacy[kLegacySizeCount] = {12, 14, 16, 18};

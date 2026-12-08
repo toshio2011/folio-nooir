@@ -10,6 +10,7 @@
 #include "GlyphFallbackResolver.h"
 #include "InterfaceFontSelection.h"
 #include "SdCardFontRegistry.h"
+#include "util/ReaderFontPreference.h"
 
 namespace {
 
@@ -127,6 +128,12 @@ TEST(SdCardFontRegistry, ExactReaderPointSizesUseNearestAvailableFace) {
   // increasing the requested line height.
   EXPECT_EQ(SdCardFontSizeSelection::nearestAvailablePointSize(availableSizes, 15), 12);
   EXPECT_EQ(SdCardFontSizeSelection::nearestAvailablePointSize({}, 15), 0);
+}
+
+TEST(FontSelectionCompatibility, SdResolverReceivesPhysicalPointSizeWithLegacyFallback) {
+  EXPECT_EQ(reader_font_preference::pointSizeForFontResolver(8, 0), 8);
+  EXPECT_EQ(reader_font_preference::pointSizeForFontResolver(22, 3), 22);
+  EXPECT_EQ(reader_font_preference::pointSizeForFontResolver(0, 2), 16);
 }
 
 TEST(SdCardFontRegistry, DiscoversAuthenticStaticStyleSetAndKeepsCpfFontMetadata) {
