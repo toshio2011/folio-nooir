@@ -125,7 +125,13 @@ capture_case() {
   convert "$OUTPUT_DIR/$label.xwd" "$png"
   rm -f "$OUTPUT_DIR/$label.xwd"
   identify "$png" >> "$OUTPUT_DIR/screenshot-dimensions.txt"
-  tesseract "$png" "$OUTPUT_DIR/$label" --psm 6 2>/dev/null
+  local ocr_input="$png"
+  if [[ "$dark" == "1" ]]; then
+    ocr_input="$OUTPUT_DIR/$label-ocr.png"
+    convert "$png" -colorspace Gray -negate "$ocr_input"
+  fi
+  tesseract "$ocr_input" "$OUTPUT_DIR/$label" --psm 6 2>/dev/null
+  [[ "$ocr_input" == "$png" ]] || rm -f "$ocr_input"
   current_rss="$(ps -o rss= -p "$pid" 2>/dev/null | tr -d ' ' || true)"
   if [[ "$current_rss" =~ ^[0-9]+$ ]]; then peak_rss_kb="$current_rss"; fi
   printf '%s,%s,%s\n' "$label" "$startup_ms" "$peak_rss_kb" >> "$OUTPUT_DIR/performance.csv"
@@ -145,7 +151,13 @@ capture_case() {
   fi
   detail_crop="$OUTPUT_DIR/$label-featured.png"
   convert "$png" -crop "${detail_width}x${detail_height}+${detail_x}+${detail_y}" +repage -resize 200% "$detail_crop"
-  tesseract "$detail_crop" "$OUTPUT_DIR/$label-featured" --psm 6 2>/dev/null
+  local featured_ocr_input="$detail_crop"
+  if [[ "$dark" == "1" ]]; then
+    featured_ocr_input="$OUTPUT_DIR/$label-featured-ocr.png"
+    convert "$detail_crop" -colorspace Gray -negate "$featured_ocr_input"
+  fi
+  tesseract "$featured_ocr_input" "$OUTPUT_DIR/$label-featured" --psm 6 2>/dev/null
+  [[ "$featured_ocr_input" == "$detail_crop" ]] || rm -f "$featured_ocr_input"
   rm -f "$detail_crop"
   grep -Fqi "Visual Book" "$OUTPUT_DIR/$label-featured.txt" || {
     echo "$label lacks a readable featured book title" >&2
@@ -209,8 +221,8 @@ for dark in 0 1; do
   proof_crop_a="$OUTPUT_DIR/cover-proof-dark${dark}-with-covers-crop.png"
   proof_crop_b="$OUTPUT_DIR/cover-proof-dark${dark}-coverless-crop.png"
   read -r image_width image_height <<<"$(identify -format '%w %h' "$with_covers")"
-  shelf_top="$((image_height * 35 / 100))"
-  shelf_height="$((image_height * 40 / 100))"
+  shelf_top="$((image_height * 18 / 100))"
+  shelf_height="$((image_height * 70 / 100))"
   convert "$with_covers" -crop "${image_width}x${shelf_height}+0+${shelf_top}" +repage "$proof_crop_a"
   convert "$coverless" -crop "${image_width}x${shelf_height}+0+${shelf_top}" +repage "$proof_crop_b"
   difference="$(compare -metric AE "$proof_crop_a" "$proof_crop_b" null: 2>&1 || true)"
