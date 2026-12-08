@@ -8,8 +8,8 @@
 #include <SdCardFontRegistry.h>
 
 #if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
-#include "../../src/util/S3NativeFontFamily.h"
 #include "../../src/util/S3BuiltinFontSource.h"
+#include "../../src/util/S3NativeFontFamily.h"
 #endif
 
 #ifndef NOOIR_INTERFACE_FONT_DIAGNOSTICS
@@ -34,7 +34,8 @@ SdCardFontManager::~SdCardFontManager() {
 // FNV-1a continuation: seeds with contentHash, then hashes family name + point size.
 // Produces a deterministic ID that is stable across load/unload cycles and reboots,
 // and changes when font content changes (different header/TOC = different contentHash).
-int SdCardFontManager::computeFontId(const uint32_t contentHash, const char* familyName, const uint8_t pointSize) const {
+int SdCardFontManager::computeFontId(const uint32_t contentHash, const char* familyName,
+                                     const uint8_t pointSize) const {
   static constexpr uint32_t FNV_PRIME = 16777619u;
   uint32_t hash = contentHash ^ idSalt_;
   while (*familyName) {
@@ -86,8 +87,7 @@ bool SdCardFontManager::loadFile(const SdCardFontFileInfo& file, const char* fam
   }
   if (file.pointSize == 8) {
     const uint32_t coverageBytes = font->retainedCoverageBytes();
-    LOG_INF("SDMEM",
-            "owner=8pt_coverage event=loaded role=%s manager=%p font=%p id=%d bytes=%u free=%u largest=%u",
+    LOG_INF("SDMEM", "owner=8pt_coverage event=loaded role=%s manager=%p font=%p id=%d bytes=%u free=%u largest=%u",
             idSalt_ == 0 ? "reader_or_fallback" : "interface", static_cast<const void*>(this),
             static_cast<const void*>(font), fontId, static_cast<unsigned>(coverageBytes),
             static_cast<unsigned>(ESP.getFreeHeap()), static_cast<unsigned>(ESP.getMaxAllocHeap()));
@@ -188,8 +188,8 @@ bool SdCardFontManager::registerNativeFamily(std::unique_ptr<S3NativeFontFamily>
   if (!native || !native->ready() || !familyName || !familyName[0] || pointSize == 0) return false;
   // Runtime font IDs must be positive. Mix a bounded file fingerprint with
   // the existing family/size identity, then refuse all collisions.
-  const uint32_t hash = static_cast<uint32_t>(computeFontId(native->contentFingerprint(), familyName, pointSize)) &
-                        0x7fffffffu;
+  const uint32_t hash =
+      static_cast<uint32_t>(computeFontId(native->contentFingerprint(), familyName, pointSize)) & 0x7fffffffu;
   const int fontId = static_cast<int>(hash == 0 ? 1 : hash);
   if (renderer.getFontMap().count(fontId) != 0 ||
       !renderer.registerRuntimeFontFamily(fontId, native->epdFamily(), pointSize)) {
@@ -228,7 +228,8 @@ bool SdCardFontManager::beginFamilyUiSizes(const SdCardFontFamilyInfo& family, G
 #if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
       && family.nativeFontPath.empty()
 #endif
-  ) return false;
+  )
+    return false;
   loadedFamilyName_ = family.name;
   loadedPointSize_ = 0;
   return true;
@@ -254,7 +255,8 @@ int SdCardFontManager::loadFamilyExtraSize(const SdCardFontFamilyInfo& family, G
   if (!file) {
 #if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
     if (!family.nativeFontPath.empty()) {
-      for (const auto& lf : loaded_) if (lf.size == pointSize) return lf.fontId;
+      for (const auto& lf : loaded_)
+        if (lf.size == pointSize) return lf.fontId;
       return loadNativeSize(family, renderer, pointSize, false) ? getFontIdForPointSize(pointSize) : 0;
     }
 #endif
@@ -288,8 +290,7 @@ void SdCardFontManager::unloadAll(GfxRenderer& renderer, const bool clearRendere
       }
       LOG_INF("SDMEM", "owner=8pt_coverage event=release_begin role=%s manager=%p font=%p id=%d bytes=%u",
               idSalt_ == 0 ? "reader_or_fallback" : "interface", static_cast<const void*>(this),
-              static_cast<const void*>(lf.font), lf.fontId,
-              static_cast<unsigned>(lf.font->retainedCoverageBytes()));
+              static_cast<const void*>(lf.font), lf.fontId, static_cast<unsigned>(lf.font->retainedCoverageBytes()));
       lf.font->logCoverageOwners();
     }
 #if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
@@ -343,7 +344,8 @@ void SdCardFontManager::releaseReaderFontOwner(GfxRenderer& renderer) {
   const size_t beforeLargest = ESP.getMaxAllocHeap();
   if (selected.font) selected.font->logCoverageOwners();
   if (sharedWithUiFallback) {
-    LOG_INF("SDMEM", "owner=reader_font_coverage result=retained_actual_ui_reference pt=%u id=%d bytes=%u free=%u largest=%u",
+    LOG_INF("SDMEM",
+            "owner=reader_font_coverage result=retained_actual_ui_reference pt=%u id=%d bytes=%u free=%u largest=%u",
             static_cast<unsigned>(selected.size), selected.fontId, static_cast<unsigned>(coverageBytes),
             static_cast<unsigned>(beforeFree), static_cast<unsigned>(beforeLargest));
     return;
@@ -370,7 +372,8 @@ void SdCardFontManager::releaseReaderFontOwner(GfxRenderer& renderer) {
   // at the next Reader entry, while preventing a remaining UI fallback font
   // from being mistaken for the selected Reader font.
   loadedPointSize_ = 0;
-  LOG_INF("SDMEM", "owner=reader_font_coverage result=unloaded pt=%u id=%d ui_referenced=0 bytes=%u free=%u->%u largest=%u->%u",
+  LOG_INF("SDMEM",
+          "owner=reader_font_coverage result=unloaded pt=%u id=%d ui_referenced=0 bytes=%u free=%u->%u largest=%u->%u",
           static_cast<unsigned>(selected.size), selected.fontId, static_cast<unsigned>(coverageBytes),
           static_cast<unsigned>(beforeFree), static_cast<unsigned>(ESP.getFreeHeap()),
           static_cast<unsigned>(beforeLargest), static_cast<unsigned>(ESP.getMaxAllocHeap()));
@@ -385,8 +388,8 @@ void SdCardFontManager::beginAllocationRetryBoundary() {
 #if NOOIR_SD_FONT_DIAGNOSTICS
 void SdCardFontManager::logMemoryStats(const char* stage) const {
   if (loaded_.empty()) {
-    LOG_INF("SDMEM", "stage=%s n=0 free=%u min=%u max=%u", stage ? stage : "?", ESP.getFreeHeap(),
-            ESP.getMinFreeHeap(), ESP.getMaxAllocHeap());
+    LOG_INF("SDMEM", "stage=%s n=0 free=%u min=%u max=%u", stage ? stage : "?", ESP.getFreeHeap(), ESP.getMinFreeHeap(),
+            ESP.getMaxAllocHeap());
     return;
   }
 
@@ -395,12 +398,13 @@ void SdCardFontManager::logMemoryStats(const char* stage) const {
     if (!loaded.font) continue;
     const auto mem = loaded.font->getMemoryStats();
     LOG_INF("SDMEM",
-            "stage=%s slot=%u id=%d pt=%u ci=%u cov=%u ae=%u adv=%u pk=%u pl=%u mi=%u mg=%u mb=%u mk=%u ov=%u/%u tot=%u free=%u min=%u max=%u",
+            "stage=%s slot=%u id=%d pt=%u ci=%u cov=%u ae=%u adv=%u pk=%u pl=%u mi=%u mg=%u mb=%u mk=%u ov=%u/%u "
+            "tot=%u free=%u min=%u max=%u",
             stage ? stage : "?", static_cast<unsigned>(slot), loaded.fontId, static_cast<unsigned>(loaded.size),
-            mem.coverageIntervals, mem.coverageBytes, mem.advanceEntries, mem.advanceBytes,
-            mem.persistentKernBytes, mem.persistentLigatureBytes, mem.miniIntervalBytes, mem.miniGlyphBytes,
-            mem.miniBitmapBytes, mem.miniKernBytes, mem.overflowGlyphs, mem.overflowBitmapBytes, mem.totalBytes,
-            ESP.getFreeHeap(), ESP.getMinFreeHeap(), ESP.getMaxAllocHeap());
+            mem.coverageIntervals, mem.coverageBytes, mem.advanceEntries, mem.advanceBytes, mem.persistentKernBytes,
+            mem.persistentLigatureBytes, mem.miniIntervalBytes, mem.miniGlyphBytes, mem.miniBitmapBytes,
+            mem.miniKernBytes, mem.overflowGlyphs, mem.overflowBitmapBytes, mem.totalBytes, ESP.getFreeHeap(),
+            ESP.getMinFreeHeap(), ESP.getMaxAllocHeap());
   }
 }
 #endif
