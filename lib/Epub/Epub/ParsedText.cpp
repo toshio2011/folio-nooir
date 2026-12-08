@@ -1269,9 +1269,8 @@ void ParsedText::extractLine(const size_t breakIndex, const int pageWidth, const
       i = end;
     }
     // TextBlock flattens the vectors into its arena; they stay owned here and die at return.
-    auto block = makeUniqueNoThrow<TextBlock>(
-        lineWords, lineXPos, lineWordStyles, std::vector<uint8_t>{}, std::vector<uint16_t>{}, lineStyle,
-        characterSpacing, cssRuns);
+    auto block = makeUniqueNoThrow<TextBlock>(lineWords, lineXPos, lineWordStyles, std::vector<uint8_t>{},
+                                              std::vector<uint16_t>{}, lineStyle, characterSpacing, cssRuns);
     if (!block) {
       LOG_ERR("PTX", "Dropping line: TextBlock allocation failed");
       return;
@@ -1304,11 +1303,10 @@ void ParsedText::extractLine(const size_t breakIndex, const int pageWidth, const
     if (isFocusSuffixAt(i) && !outWords.empty()) {
       // Focus suffix: merge string into the preceding bold-prefix entry.
       outWords.back() += lineWords[i];
-      if (!outCssWordStyles.empty() &&
-          (outCssWordStyles.back().familyId != lineWordCssRuns[i].familyId ||
-           outCssWordStyles.back().cssWeight != lineWordCssRuns[i].cssWeight ||
-           outCssWordStyles.back().cssStyle != lineWordCssRuns[i].cssStyle ||
-           outCssWordStyles.back().cssPointSize != lineWordCssRuns[i].cssPointSize)) {
+      if (!outCssWordStyles.empty() && (outCssWordStyles.back().familyId != lineWordCssRuns[i].familyId ||
+                                        outCssWordStyles.back().cssWeight != lineWordCssRuns[i].cssWeight ||
+                                        outCssWordStyles.back().cssStyle != lineWordCssRuns[i].cssStyle ||
+                                        outCssWordStyles.back().cssPointSize != lineWordCssRuns[i].cssPointSize)) {
         outCssWordStyles.back().familyId = 0;
       }
     } else {
@@ -1344,8 +1342,7 @@ void ParsedText::extractLine(const size_t breakIndex, const int pageWidth, const
     }
     size_t end = i + 1;
     while (end < outCssWordStyles.size() && outCssWordStyles[end].familyId == source.familyId &&
-           outCssWordStyles[end].cssWeight == source.cssWeight &&
-           outCssWordStyles[end].cssStyle == source.cssStyle &&
+           outCssWordStyles[end].cssWeight == source.cssWeight && outCssWordStyles[end].cssStyle == source.cssStyle &&
            outCssWordStyles[end].cssPointSize == source.cssPointSize) {
       ++end;
     }
@@ -1360,7 +1357,7 @@ void ParsedText::extractLine(const size_t breakIndex, const int pageWidth, const
     i = end;
   }
   auto block = makeUniqueNoThrow<TextBlock>(outWords, outXPos, outStyles, outBoundaries, outSuffixX, lineStyle,
-                                             characterSpacing, outCssRuns);
+                                            characterSpacing, outCssRuns);
   if (!block) {
     LOG_ERR("PTX", "Dropping line: TextBlock allocation failed");
     return;
