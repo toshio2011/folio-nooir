@@ -2,11 +2,11 @@
 
 #if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
 
-#include "S3BuiltinFontData.generated.h"
-
 #include <algorithm>
 #include <cstring>
 #include <new>
+
+#include "../../lib/EpdFont/builtinFonts/S3BuiltinFontData.generated.h"
 
 namespace {
 class FlashFontSource final : public S3NativeFontSource {
@@ -37,11 +37,10 @@ std::unique_ptr<S3NativeFontSource> openS3BuiltinTypeface(const S3BuiltinTypefac
     case S3BuiltinTypeface::LexendDeca:
       return std::unique_ptr<S3NativeFontSource>(
           new (std::nothrow) FlashFontSource(s3_builtin_font_data::kLexendDeca, s3_builtin_font_data::kLexendDecaSize,
-                                            s3_builtin_font_data::kLexendDecaIdentity));
+                                             s3_builtin_font_data::kLexendDecaIdentity));
     case S3BuiltinTypeface::Bitter:
-      return std::unique_ptr<S3NativeFontSource>(
-          new (std::nothrow) FlashFontSource(s3_builtin_font_data::kBitter, s3_builtin_font_data::kBitterSize,
-                                            s3_builtin_font_data::kBitterIdentity));
+      return std::unique_ptr<S3NativeFontSource>(new (std::nothrow) FlashFontSource(
+          s3_builtin_font_data::kBitter, s3_builtin_font_data::kBitterSize, s3_builtin_font_data::kBitterIdentity));
   }
   return nullptr;
 }

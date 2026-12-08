@@ -8,8 +8,8 @@ import hashlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUT = ROOT / "src/util/S3BuiltinFontData.generated.cpp"
-HEADER = ROOT / "src/util/S3BuiltinFontData.generated.h"
+OUTPUT = ROOT / "lib/EpdFont/builtinFonts/S3BuiltinFontData.generated.cpp"
+HEADER = ROOT / "lib/EpdFont/builtinFonts/S3BuiltinFontData.generated.h"
 FONTS = (
     ("LexendDeca", ROOT / "lib/EpdFont/builtinFonts/source/LexendDeca/LexendDeca[wght].ttf"),
     ("Bitter", ROOT / "lib/EpdFont/builtinFonts/source/Bitter/Bitter[wght].ttf"),

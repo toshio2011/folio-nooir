@@ -2,10 +2,10 @@
 
 #if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
 
-#include "S3NativeFontFamily.h"
-
 #include <cstdint>
 #include <memory>
+
+#include "S3NativeFontFamily.h"
 
 // S3 renderer adapter keys only. Shared FamilyIds and persisted font settings
 // remain owned by the C3 application contract.

@@ -13,7 +13,7 @@ lib/I18n/I18nKeys.h
 lib/I18n/I18nStrings.h
 lib/I18n/I18nStrings.cpp
 *.generated.h
-!src/util/S3BuiltinFontData.generated.h
+!lib/EpdFont/builtinFonts/S3BuiltinFontData.generated.h
 .vs
 build
 **/__pycache__/

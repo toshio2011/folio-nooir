@@ -1,10 +1,5 @@
-#include "S3PublisherFontStaging.h"
-#include "S3BuiltinFontSource.h"
-#include "S3NativeFontFamily.h"
-#include "MockS3FontRuntime.h"
-#include <HalStorage.h>
 #include <FtFont.h>
-
+#include <HalStorage.h>
 #include <gtest/gtest.h>
 
 #include <algorithm>
@@ -15,6 +10,11 @@
 #include <memory>
 #include <string>
 #include <vector>
+
+#include "MockS3FontRuntime.h"
+#include "S3BuiltinFontSource.h"
+#include "S3NativeFontFamily.h"
+#include "S3PublisherFontStaging.h"
 
 namespace {
 using namespace epub_publisher_font_catalog;
@@ -173,8 +173,8 @@ TEST_F(S3PublisherFontStagingTest, NativeAdapterScalesReaderRangeAndReleasesAllF
   const std::vector<uint8_t> fontBytes{std::istreambuf_iterator<char>(fixture), std::istreambuf_iterator<char>()};
   ASSERT_GT(fontBytes.size(), 512u);
 
-  constexpr EpdFontFamily::Style styles[] = {EpdFontFamily::REGULAR, EpdFontFamily::BOLD,
-                                             EpdFontFamily::ITALIC, EpdFontFamily::BOLD_ITALIC};
+  constexpr EpdFontFamily::Style styles[] = {EpdFontFamily::REGULAR, EpdFontFamily::BOLD, EpdFontFamily::ITALIC,
+                                             EpdFontFamily::BOLD_ITALIC};
   for (uint8_t pointSize = 8; pointSize <= 22; ++pointSize) {
     {
       S3NativeFontFamily family;
@@ -204,9 +204,9 @@ TEST_F(S3PublisherFontStagingTest, BuiltinLexendAndBitterRenderAllSizesAndStyleR
     const char* name;
   };
   constexpr BuiltinTypefaceCase fonts[] = {{S3BuiltinTypeface::LexendDeca, "Lexend Deca"},
-                                            {S3BuiltinTypeface::Bitter, "Bitter"}};
-  constexpr EpdFontFamily::Style styles[] = {EpdFontFamily::REGULAR, EpdFontFamily::BOLD,
-                                             EpdFontFamily::ITALIC, EpdFontFamily::BOLD_ITALIC};
+                                           {S3BuiltinTypeface::Bitter, "Bitter"}};
+  constexpr EpdFontFamily::Style styles[] = {EpdFontFamily::REGULAR, EpdFontFamily::BOLD, EpdFontFamily::ITALIC,
+                                             EpdFontFamily::BOLD_ITALIC};
 
   for (const auto& fontCase : fonts) {
     for (uint8_t pointSize = 8; pointSize <= 22; ++pointSize) {
@@ -221,8 +221,8 @@ TEST_F(S3PublisherFontStagingTest, BuiltinLexendAndBitterRenderAllSizesAndStyleR
         const EpdFontFamily rendered = family.epdFamily();
         for (const auto style : styles) {
           const EpdGlyph* glyph = rendered.getGlyph('A', style);
-          ASSERT_NE(glyph, nullptr)
-              << fontCase.name << " point size " << unsigned(pointSize) << " style " << unsigned(style);
+          ASSERT_NE(glyph, nullptr) << fontCase.name << " point size " << unsigned(pointSize) << " style "
+                                    << unsigned(style);
           EXPECT_GT(glyph->width, 0u);
           EXPECT_GT(glyph->height, 0u);
           const EpdFontData* data = rendered.getData(style);
