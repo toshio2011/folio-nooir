@@ -1,4 +1,4 @@
-name: Export exact C3 source transfer
+name: Transfer exact C3 source archive
 on:
   push:
     branches:
@@ -7,250 +7,167 @@ on:
       - .github/workflows/c3-source-transfer.yml
 
 permissions:
+  actions: read
   contents: read
 
 jobs:
-  export-source:
+  split-source-transfer:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
-      - name: Check out the exact integration source and recursive submodules
-        uses: actions/checkout@v6
+      - name: Download the previously verified source transfer artifact
+        uses: actions/download-artifact@v6
         with:
           repository: toshio2011/folio-nooir
-          ref: 7736186d9bc5ddd5388f48fb3ce6eeab051b4f83
-          path: source
-          fetch-depth: 0
-          submodules: recursive
+          run-id: '47959146793'
+          artifact-ids: '16122448180'
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/source-transfer-input
 
-      - name: Export source, dependency pins, and required Git history
+      - name: Verify and split package for connector transfer limits
         shell: bash
         run: |
           set -euo pipefail
-          python3 - <<'PY'
-          import gzip
+          input="${RUNNER_TEMP}/source-transfer-input"
+          parts="${RUNNER_TEMP}/source-transfer-parts"
+          mkdir -p "${parts}"
+          package="folio-nooir-source-transfer-7736186d.tar.gz"
+          sidecar="${package}.sha256"
+          cd "${input}"
+          sha256sum -c "${sidecar}"
+          split --bytes=24M --numeric-suffixes=0 --suffix-length=2 "${package}" "${parts}/part-"
+          cp "${sidecar}" "${parts}/${sidecar}"
+          python3 - "${package}" "${parts}" <<'PY'
           import hashlib
-          import io
           import json
-          import posixpath
-          import re
-          import shutil
-          import subprocess
-          import tarfile
-          from pathlib import Path, PurePosixPath
+          import sys
+          from pathlib import Path
 
-          root = Path("source").resolve()
-          temp = Path(__import__("os").environ["RUNNER_TEMP"])
-          package = temp / "nooir-source-transfer"
-          package.mkdir(parents=True, exist_ok=False)
-          source_sha = "7736186d9bc5ddd5388f48fb3ce6eeab051b4f83"
-          wip_base_sha = "408572556d5828678e6df1275b5fdf5ab07176d1"
-
-          def git(repo, *args, capture=True):
-              result = subprocess.run(
-                  ["git", "-C", str(repo), *args],
-                  check=True,
-                  stdout=subprocess.PIPE if capture else None,
-                  text=capture,
-              )
-              return result.stdout.strip() if capture else None
-
-          if git(root, "rev-parse", "HEAD") != source_sha:
-              raise SystemExit("checkout is not the exact unified integration source")
-          git(root, "cat-file", "-e", wip_base_sha + "^{commit}")
-          subprocess.run(
-              ["git", "-C", str(root), "merge-base", "--is-ancestor", wip_base_sha, source_sha],
-              check=True,
-          )
-          if git(root, "status", "--porcelain", "--untracked-files=all"):
-              raise SystemExit("integration checkout is not clean")
-
-          raw_status = subprocess.run(
-              ["git", "-C", str(root), "submodule", "status", "--recursive"],
-              check=True, stdout=subprocess.PIPE, text=True,
-          ).stdout.rstrip("\n")
-          submodules = []
-          for line in raw_status.splitlines():
-              if not line or line[0] != " ":
-                  raise SystemExit("recursive submodule is missing, modified, or conflicted: " + line)
-              fields = line[1:].split()
-              if len(fields) < 2:
-                  raise SystemExit("could not parse recursive submodule status: " + line)
-              sha, rel = fields[0], fields[1]
-              repo = root / rel
-              if git(repo, "rev-parse", "HEAD") != sha:
-                  raise SystemExit("submodule checkout differs from its gitlink: " + rel)
-              if git(repo, "status", "--porcelain", "--untracked-files=all"):
-                  raise SystemExit("submodule checkout is dirty: " + rel)
-              submodules.append({"path": rel, "sha": sha, "tree": git(repo, "rev-parse", "HEAD^{tree}")})
-
-          excluded_dirs = {
-              ".git", ".pio", ".pio-home-wsl", ".codex-cloud", ".cache",
-              "build", "artifacts", "node_modules", "dist", "target",
-              "__pycache__", ".venv", "venv", ".logs", ".tmp",
-          }
-          excluded_suffixes = {".pyc", ".bin", ".elf", ".map", ".o", ".log"}
-          sensitive_names = {
-              ".aws", ".ssh", ".codex", ".git-credentials", "id_rsa", "id_ed25519",
-              "credentials.json", "secrets.json",
-          }
-          token_re = re.compile(rb"(?:gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,})")
-          key_re = re.compile(rb"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----")
-          lfs_prefix = b"version https://git-lfs.github.com/spec/v1"
-          excluded_paths = []
-          scan = {"files": 0}
-
-          def export_repo(repo, revision, prefix, output_tar):
-              archive_path = temp / ("git-archive-" + hashlib.sha256((str(repo) + revision).encode()).hexdigest()[:16] + ".tar")
-              with archive_path.open("wb") as output:
-                  subprocess.run(
-                      ["git", "-C", str(repo), "archive", "--format=tar", revision],
-                      check=True, stdout=output,
-                  )
-              with tarfile.open(archive_path, "r:") as source_tar:
-                  for member in source_tar:
-                      path = PurePosixPath(member.name)
-                      if any(part in excluded_dirs for part in path.parts) or path.suffix.lower() in excluded_suffixes:
-                          excluded_paths.append(prefix + "/" + member.name)
-                          continue
-                      if any(part in sensitive_names for part in path.parts):
-                          raise SystemExit("sensitive path in source tree; refusing export: " + member.name)
-                      data = None
-                      if member.isfile():
-                          stream = source_tar.extractfile(member)
-                          if stream is None:
-                              raise SystemExit("could not read source member: " + member.name)
-                          data = stream.read()
-                          scan["files"] += 1
-                          if data.startswith(lfs_prefix):
-                              raise SystemExit("unmaterialized Git LFS object in source tree: " + member.name)
-                          if token_re.search(data) or key_re.search(data):
-                              raise SystemExit("credential or private key pattern in source tree: " + member.name)
-                      new_name = PurePosixPath("folio-nooir") / PurePosixPath(prefix) / path
-                      member.name = new_name.as_posix()
-                      if member.isfile():
-                          output_tar.addfile(member, io.BytesIO(data))
-                      elif member.issym():
-                          link_target = PurePosixPath(posixpath.normpath(str(
-                              PurePosixPath("folio-nooir") / PurePosixPath(prefix) / path.parent / PurePosixPath(member.linkname)
-                          )))
-                          if link_target.is_absolute() or not link_target.parts or link_target.parts[0] != "folio-nooir":
-                              raise SystemExit("unsafe symlink in source tree: " + member.name)
-                          output_tar.addfile(member)
-                      elif not member.isdir():
-                          raise SystemExit("unsupported source tree member: " + member.name)
-              archive_path.unlink()
-
-          raw_tree = temp / "source-tree.tar"
-          with tarfile.open(raw_tree, "w:") as output_tar:
-              export_repo(root, source_sha, ".", output_tar)
-              for record in submodules:
-                  export_repo(root / record["path"], record["sha"], record["path"], output_tar)
-
-          source_tree = package / "source-tree.tar.gz"
-          with raw_tree.open("rb") as input_file, source_tree.open("wb") as output_file:
-              with gzip.GzipFile(filename="", mode="wb", fileobj=output_file, mtime=0) as compressed:
-                  shutil.copyfileobj(input_file, compressed)
-          raw_tree.unlink()
-
-          history_dir = package / "history"
-          history_dir.mkdir()
-          root_bundle = history_dir / "folio-nooir.bundle"
-          root_ref = "refs/heads/c3-source-transfer-integration"
-          git(root, "update-ref", root_ref, source_sha)
-          git(root, "bundle", "create", str(root_bundle), root_ref, capture=False)
-          git(root, "bundle", "verify", str(root_bundle), capture=False)
-
-          for record in submodules:
-              repo = root / record["path"]
-              if git(repo, "rev-parse", "--is-shallow-repository") == "true":
-                  subprocess.run(["git", "-C", str(repo), "fetch", "--unshallow", "origin"], check=True)
-              safe = hashlib.sha256(record["path"].encode()).hexdigest()[:12]
-              bundle = history_dir / ("submodule-" + safe + ".bundle")
-              pin_ref = "refs/heads/c3-source-transfer-pin"
-              git(repo, "update-ref", pin_ref, record["sha"])
-              git(repo, "bundle", "create", str(bundle), pin_ref, capture=False)
-              git(repo, "bundle", "verify", str(bundle), capture=False)
-
-          dep_names = {
-              ".gitmodules", "dependencies.lock", "platformio.ini", "requirements.txt",
-              "pyproject.toml", "uv.lock", "package.json", "package-lock.json",
-              "Cargo.toml", "Cargo.lock", "CMakeLists.txt",
-          }
-          deps = []
-          listing = git(root, "ls-tree", "-r", "-z", source_sha)
-          for row in listing.split("\x00"):
-              if not row:
-                  continue
-              metadata, path = row.split("\t", 1)
-              mode, kind, blob = metadata.split()
-              if kind == "blob" and PurePosixPath(path).name in dep_names:
-                  deps.append({"path": path, "blob": blob, "mode": mode})
-
+          package = Path(sys.argv[1])
+          parts = Path(sys.argv[2])
+          lines = package.with_name(package.name + ".sha256").read_text(encoding="utf-8").split()
+          package_hash = lines[0]
+          chunk_paths = sorted(parts.glob("part-*"))
+          if not chunk_paths:
+              raise SystemExit("no transfer chunks were produced")
           manifest = {
-              "repository": "toshio2011/folio-nooir",
-              "branch": "codex/nooir-1.6.8-unified-integration",
-              "source_commit": source_sha,
-              "source_tree": git(root, "rev-parse", source_sha + "^{tree}"),
-              "wip_bundle_required_base": wip_base_sha,
-              "wip_base_is_ancestor": True,
-              "recursive_submodules": submodules,
-              "dependency_definition_blobs": deps,
-              "excluded_generated_paths": excluded_paths,
-              "source_files_scanned": scan["files"],
-              "history_bundles": ["history/folio-nooir.bundle"] + [
-                  "history/submodule-" + hashlib.sha256(item["path"].encode()).hexdigest()[:12] + ".bundle"
-                  for item in submodules
+              "package": package.name,
+              "package_bytes": package.stat().st_size,
+              "package_sha256": package_hash,
+              "part_count": len(chunk_paths),
+              "parts": [
+                  {
+                      "name": chunk.name,
+                      "bytes": chunk.stat().st_size,
+                      "sha256": hashlib.sha256(chunk.read_bytes()).hexdigest(),
+                  }
+                  for chunk in chunk_paths
               ],
           }
-          (package / "source-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-          (package / "dependency-inventory.txt").write_text(
-              "Exact dependency definitions are included in source-tree.tar.gz.\n"
-              + "Root files and blob IDs:\n"
-              + "\n".join(item["path"] + " " + item["blob"] for item in deps)
-              + "\n\nRecursive submodule pins:\n"
-              + "\n".join(item["sha"] + " " + item["path"] for item in submodules)
-              + "\n",
-              encoding="utf-8",
-          )
-          (package / "README.txt").write_text(
-              "Exact Folio Nooir unified-integration source transfer.\n"
-              "Source tree: source-tree.tar.gz (tracked Git trees only; recursive submodule contents included).\n"
-              "Git history: history/ bundles include the exact integration commit, the recovered WIP bundle prerequisite, and each pinned submodule revision.\n"
-              "Verify with sha256sum -c SHA256SUMS.txt before extracting. The source manifest records all revisions and dependency lockfile blob IDs.\n"
-              "Generated caches/build outputs were excluded; export stops if a credential pattern, private-key file, or unmaterialized LFS pointer is found.\n",
-              encoding="utf-8",
-          )
-
-          checksum_lines = []
-          for file in sorted(p for p in package.rglob("*") if p.is_file()):
-              digest = hashlib.sha256(file.read_bytes()).hexdigest()
-              checksum_lines.append(digest + "  " + file.relative_to(package).as_posix())
-          (package / "SHA256SUMS.txt").write_text("\n".join(checksum_lines) + "\n", encoding="utf-8")
-
-          archive = temp / "folio-nooir-source-transfer-7736186d.tar.gz"
-          with tarfile.open(archive, "w:gz") as output_tar:
-              output_tar.add(package, arcname="folio-nooir-source-transfer")
-          digest = hashlib.sha256(archive.read_bytes()).hexdigest()
-          (temp / "folio-nooir-source-transfer-7736186d.tar.gz.sha256").write_text(
-              digest + "  " + archive.name + "\n", encoding="utf-8"
-          )
-          print(json.dumps({
-              "source_commit": source_sha,
-              "submodules": len(submodules),
-              "source_files_scanned": scan["files"],
-              "excluded_generated_paths": len(excluded_paths),
-              "package_bytes": archive.stat().st_size,
-              "package_sha256": digest,
-          }, indent=2))
+          (parts / "PARTS.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+          print(json.dumps(manifest, indent=2))
           PY
 
-      - name: Upload the verified source transfer
+      - name: Upload transfer manifest
         uses: actions/upload-artifact@v6
         with:
-          name: folio-nooir-source-transfer-7736186d
-          path: |
-            ${{ runner.temp }}/folio-nooir-source-transfer-7736186d.tar.gz
-            ${{ runner.temp }}/folio-nooir-source-transfer-7736186d.tar.gz.sha256
+          name: nooir-source-transfer-manifest
+          path: ${{ runner.temp }}/source-transfer-parts/PARTS.json
           if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload package part 00
+        uses: actions/upload-artifact@v6
+        with:
+          name: nooir-source-transfer-part-00
+          path: ${{ runner.temp }}/source-transfer-parts/part-00
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload package part 01
+        uses: actions/upload-artifact@v6
+        with:
+          name: nooir-source-transfer-part-01
+          path: ${{ runner.temp }}/source-transfer-parts/part-01
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload package part 02
+        uses: actions/upload-artifact@v6
+        with:
+          name: nooir-source-transfer-part-02
+          path: ${{ runner.temp }}/source-transfer-parts/part-02
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload package part 03
+        uses: actions/upload-artifact@v6
+        with:
+          name: nooir-source-transfer-part-03
+          path: ${{ runner.temp }}/source-transfer-parts/part-03
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload package part 04
+        uses: actions/upload-artifact@v6
+        with:
+          name: nooir-source-transfer-part-04
+          path: ${{ runner.temp }}/source-transfer-parts/part-04
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload package part 05
+        uses: actions/upload-artifact@v6
+        with:
+          name: nooir-source-transfer-part-05
+          path: ${{ runner.temp }}/source-transfer-parts/part-05
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload package part 06
+        uses: actions/upload-artifact@v6
+        with:
+          name: nooir-source-transfer-part-06
+          path: ${{ runner.temp }}/source-transfer-parts/part-06
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload package part 07
+        uses: actions/upload-artifact@v6
+        with:
+          name: nooir-source-transfer-part-07
+          path: ${{ runner.temp }}/source-transfer-parts/part-07
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload package part 08
+        uses: actions/upload-artifact@v6
+        with:
+          name: nooir-source-transfer-part-08
+          path: ${{ runner.temp }}/source-transfer-parts/part-08
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload package part 09
+        uses: actions/upload-artifact@v6
+        with:
+          name: nooir-source-transfer-part-09
+          path: ${{ runner.temp }}/source-transfer-parts/part-09
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload package part 10
+        uses: actions/upload-artifact@v6
+        with:
+          name: nooir-source-transfer-part-10
+          path: ${{ runner.temp }}/source-transfer-parts/part-10
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload package part 11
+        uses: actions/upload-artifact@v6
+        with:
+          name: nooir-source-transfer-part-11
+          path: ${{ runner.temp }}/source-transfer-parts/part-11
+          if-no-files-found: ignore
           retention-days: 14
