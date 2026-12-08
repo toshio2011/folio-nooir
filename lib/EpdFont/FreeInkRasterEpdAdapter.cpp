@@ -4,8 +4,8 @@
 #include <algorithm>
 #include <limits>
 
-#include "../../src/util/S3RasterGlyphAdapter.h"
 #include "../../src/util/S3NativeGlyphCache.h"
+#include "../../src/util/S3RasterGlyphAdapter.h"
 
 namespace {
 uint8_t boundedLineHeight(const int16_t lineHeight) {
@@ -14,17 +14,17 @@ uint8_t boundedLineHeight(const int16_t lineHeight) {
 }
 int16_t boundedBearing(const int32_t value) {
   return static_cast<int16_t>(std::max<int32_t>(std::numeric_limits<int16_t>::min(),
-      std::min<int32_t>(value, std::numeric_limits<int16_t>::max())));
+                                                std::min<int32_t>(value, std::numeric_limits<int16_t>::max())));
 }
 uint16_t fixedAdvance(const int16_t advance) {
   if (advance <= 0) return 0;
-  return static_cast<uint16_t>(std::min<int32_t>(static_cast<int32_t>(advance) * 16,
-                                                std::numeric_limits<uint16_t>::max()));
+  return static_cast<uint16_t>(
+      std::min<int32_t>(static_cast<int32_t>(advance) * 16, std::numeric_limits<uint16_t>::max()));
 }
 int8_t fixedKerning(const int16_t kerningPx) {
   const int32_t fixed = static_cast<int32_t>(kerningPx) * 16;
   return static_cast<int8_t>(std::max<int32_t>(std::numeric_limits<int8_t>::min(),
-      std::min<int32_t>(fixed, std::numeric_limits<int8_t>::max())));
+                                               std::min<int32_t>(fixed, std::numeric_limits<int8_t>::max())));
 }
 }  // namespace
 
@@ -88,19 +88,21 @@ const EpdGlyph* FreeInkRasterEpdAdapter::loadGlyph(void* ctx, const uint32_t cod
   self.activeBitmap_ = nullptr;
   self.glyph_ = {};
   if (!self.valid()) return nullptr;
-  if (self.glyphCache_ && self.glyphCache_->lookup(codepoint, self.styleFlags_, self.glyph_,
-                                                    self.activeBitmap_, self.packedBytes_)) {
+  if (self.glyphCache_ &&
+      self.glyphCache_->lookup(codepoint, self.styleFlags_, self.glyph_, self.activeBitmap_, self.packedBytes_)) {
     return &self.glyph_;
   }
   auto* face = self.faceForCodepoint(codepoint);
   if (!face || !face->hasGlyph(codepoint)) return nullptr;
   const freeink::font::GlyphBitmap* raster = face ? face->rasterize(codepoint, self.pixelSize_) : nullptr;
   if (!raster || raster->width > std::numeric_limits<uint8_t>::max() ||
-      raster->height > std::numeric_limits<uint8_t>::max()) return nullptr;
+      raster->height > std::numeric_limits<uint8_t>::max())
+    return nullptr;
 
   size_t packedBytes = 0;
   if (!s3_font::packCoverageToEpd2Bit(raster->pixels, raster->width, raster->height, self.packedWorkspace_,
-                                      self.packedWorkspaceCapacity_, &packedBytes)) return nullptr;
+                                      self.packedWorkspaceCapacity_, &packedBytes))
+    return nullptr;
   if (packedBytes > std::numeric_limits<uint16_t>::max()) return nullptr;
 
   self.glyph_.width = static_cast<uint8_t>(raster->width);
@@ -142,17 +144,16 @@ bool FreeInkRasterEpdAdapter::hasCodepoint(void* ctx, const uint32_t codepoint) 
   return self.chain_ ? self.chain_->covers(codepoint) : (self.font_ && self.font_->hasGlyph(codepoint));
 }
 
-int8_t FreeInkRasterEpdAdapter::getKerning(void* ctx, const uint32_t leftCodepoint,
-                                           const uint32_t rightCodepoint) {
+int8_t FreeInkRasterEpdAdapter::getKerning(void* ctx, const uint32_t leftCodepoint, const uint32_t rightCodepoint) {
   auto& self = *static_cast<FreeInkRasterEpdAdapter*>(ctx);
-  const int16_t adjustment = self.chain_
-      ? self.chain_->kerning(leftCodepoint, rightCodepoint, self.pixelSize_, self.styleFlags_)
-      : (self.font_ ? self.font_->kerning(leftCodepoint, rightCodepoint, self.pixelSize_, self.styleFlags_) : 0);
+  const int16_t adjustment =
+      self.chain_
+          ? self.chain_->kerning(leftCodepoint, rightCodepoint, self.pixelSize_, self.styleFlags_)
+          : (self.font_ ? self.font_->kerning(leftCodepoint, rightCodepoint, self.pixelSize_, self.styleFlags_) : 0);
   return fixedKerning(adjustment);
 }
 
-uint32_t FreeInkRasterEpdAdapter::getLigature(void* ctx, const uint32_t leftCodepoint,
-                                              const uint32_t rightCodepoint) {
+uint32_t FreeInkRasterEpdAdapter::getLigature(void* ctx, const uint32_t leftCodepoint, const uint32_t rightCodepoint) {
   auto& self = *static_cast<FreeInkRasterEpdAdapter*>(ctx);
   return self.chain_ ? self.chain_->ligature(leftCodepoint, rightCodepoint, self.styleFlags_)
                      : (self.font_ ? self.font_->ligature(leftCodepoint, rightCodepoint, self.styleFlags_) : 0);
