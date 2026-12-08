@@ -19,9 +19,7 @@ constexpr const char kNotoSerif[] = "noto-serif";
 constexpr const char kNotoSans[] = "noto-sans";
 constexpr const char kOpenDyslexic[] = "opendyslexic";
 
-inline bool isPointSizeSupported(const uint8_t points) {
-  return points >= kMinPointSize && points <= kMaxPointSize;
-}
+inline bool isPointSizeSupported(const uint8_t points) { return points >= kMinPointSize && points <= kMaxPointSize; }
 
 inline uint8_t pointSizeFromLegacyIndex(const uint8_t index) {
   constexpr uint8_t points[kLegacySizeCount] = {12, 14, 16, 18};
@@ -44,9 +42,9 @@ inline uint8_t legacyIndexFromPointSize(const uint8_t points) {
 }
 
 inline bool isKnownFamilyId(const char* id) {
-  return id && (std::strcmp(id, kLexendDeca) == 0 || std::strcmp(id, kBitter) == 0 ||
-                std::strcmp(id, kNotoSerif) == 0 || std::strcmp(id, kNotoSans) == 0 ||
-                std::strcmp(id, kOpenDyslexic) == 0);
+  return id &&
+         (std::strcmp(id, kLexendDeca) == 0 || std::strcmp(id, kBitter) == 0 || std::strcmp(id, kNotoSerif) == 0 ||
+          std::strcmp(id, kNotoSans) == 0 || std::strcmp(id, kOpenDyslexic) == 0);
 }
 
 inline const char* familyIdFromLegacy(const uint8_t family, const char* sdFamilyName) {
@@ -56,8 +54,7 @@ inline const char* familyIdFromLegacy(const uint8_t family, const char* sdFamily
   return kNotoSerif;
 }
 
-inline const char* safeFamilyId(const char* requested, const uint8_t legacyFamily,
-                                const char* sdFamilyName) {
+inline const char* safeFamilyId(const char* requested, const uint8_t legacyFamily, const char* sdFamilyName) {
   return isKnownFamilyId(requested) ? requested : familyIdFromLegacy(legacyFamily, sdFamilyName);
 }
 
@@ -67,7 +64,8 @@ inline uint8_t legacyFamilyForStableId(const char* id, const uint8_t fallback) {
   if (std::strcmp(id ? id : "", kNotoSans) == 0) return 1;
   if (std::strcmp(id ? id : "", kOpenDyslexic) == 0) return 2;
   if (std::strcmp(id ? id : "", kLexendDeca) == 0 || std::strcmp(id ? id : "", kBitter) == 0 ||
-      std::strcmp(id ? id : "", kNotoSerif) == 0) return 0;
+      std::strcmp(id ? id : "", kNotoSerif) == 0)
+    return 0;
   return fallback;
 }
 }  // namespace reader_font_preference
