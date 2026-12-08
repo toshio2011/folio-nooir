@@ -5,6 +5,7 @@ add_executable(epub_publisher_font_catalog_test
   EpubPublisherFontEpubAdapterTest.cpp
   EpubPublisherFontResourceProviderTest.cpp
   EpubPublisherFontRenderCacheTest.cpp
+  EpubPublisherFontRenderPlanTest.cpp
   ${REPO_ROOT}/src/util/EpubPublisherFontDiscovery.cpp
   ${REPO_ROOT}/src/util/EpubPublisherFontEpubAdapter.cpp
 )
