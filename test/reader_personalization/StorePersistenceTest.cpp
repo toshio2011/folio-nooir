@@ -296,7 +296,6 @@ TEST_F(ReaderPersonalizationStorePersistenceTest, ValidBackupRecoversAfterMalfor
 }
 }  // namespace
 
-
 TEST_F(ReaderPersonalizationStorePersistenceTest, LegacyFontSettingsMigrateAndDualWriteForDowngrade) {
   const std::string bookPath = "/books/legacy-font.epub";
   const std::string path = profilePathFor(bookPath);
@@ -337,7 +336,6 @@ TEST_F(ReaderPersonalizationStorePersistenceTest, InvalidPhysicalSizeFallsBackTo
   EXPECT_EQ(SETTINGS.fontSizePt, 16);
   EXPECT_EQ(SETTINGS.fontSize, 2);
 }
-
 
 TEST_F(ReaderPersonalizationStorePersistenceTest, NamedPresetRetainsStableFamilyAndPhysicalSize) {
   ReaderSettingsSnapshot preset{};
