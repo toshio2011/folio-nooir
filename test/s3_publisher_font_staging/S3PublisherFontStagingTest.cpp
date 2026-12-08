@@ -79,6 +79,24 @@ struct EpubResource {
 
 std::vector<String> stagedFiles() { return Storage.listFiles(kStageDir, 100); }
 
+class MemoryFontSource final : public S3NativeFontSource {
+ public:
+  explicit MemoryFontSource(const std::vector<uint8_t>& bytes) : bytes_(bytes) {}
+
+  uint64_t size() const override { return bytes_.size(); }
+  uint32_t stableIdentity() const override { return 0x4c455845u; }
+  unsigned long readAt(const unsigned long offset, unsigned char* buffer, const unsigned long count) override {
+    if (!buffer || offset >= bytes_.size()) return 0;
+    const auto remaining = bytes_.size() - offset;
+    const size_t length = std::min<size_t>(count, remaining);
+    std::memcpy(buffer, bytes_.data() + offset, length);
+    return static_cast<unsigned long>(length);
+  }
+
+ private:
+  const std::vector<uint8_t>& bytes_;
+};
+
 class S3PublisherFontStagingTest : public ::testing::Test {
  protected:
   void SetUp() override {
@@ -146,6 +164,37 @@ TEST_F(S3PublisherFontStagingTest, StagedEpubFaceLoadsAndRendersThroughNativeRan
   EXPECT_EQ(0u, allocations.workspaceLive);
   EXPECT_EQ(0u, allocations.cacheLive);
   EXPECT_EQ(allocations.cacheAllocations, allocations.cacheFrees);
+}
+
+TEST_F(S3PublisherFontStagingTest, NativeAdapterScalesReaderRangeAndReleasesAllFourStyleRoles) {
+  std::ifstream fixture(S3_NATIVE_FONT_TTF_FIXTURE, std::ios::binary);
+  ASSERT_TRUE(fixture.good());
+  const std::vector<uint8_t> fontBytes{std::istreambuf_iterator<char>(fixture), std::istreambuf_iterator<char>()};
+  ASSERT_GT(fontBytes.size(), 512u);
+
+  constexpr EpdFontFamily::Style styles[] = {EpdFontFamily::REGULAR, EpdFontFamily::BOLD,
+                                             EpdFontFamily::ITALIC, EpdFontFamily::BOLD_ITALIC};
+  for (uint8_t pointSize = 8; pointSize <= 22; ++pointSize) {
+    {
+      S3NativeFontFamily family;
+      auto source = std::make_unique<MemoryFontSource>(fontBytes);
+      ASSERT_TRUE(family.load(std::move(source), pointSize, true)) << "point size " << unsigned(pointSize);
+      EXPECT_EQ(family.pointSize(), pointSize);
+      EXPECT_GT(family.pixelSize(), 0u);
+
+      const EpdFontFamily rendered = family.epdFamily();
+      for (const auto style : styles) {
+        const EpdGlyph* glyph = rendered.getGlyph('A', style);
+        ASSERT_NE(glyph, nullptr) << "point size " << unsigned(pointSize) << " style " << unsigned(style);
+        EXPECT_GT(glyph->width, 0u);
+        EXPECT_GT(glyph->height, 0u);
+      }
+    }
+    const auto allocations = s3_native_font_test::allocationSnapshot();
+    EXPECT_EQ(0u, allocations.workspaceLive) << "point size " << unsigned(pointSize);
+    EXPECT_EQ(0u, allocations.cacheLive) << "point size " << unsigned(pointSize);
+    EXPECT_EQ(allocations.cacheAllocations, allocations.cacheFrees) << "point size " << unsigned(pointSize);
+  }
 }
 
 TEST_F(S3PublisherFontStagingTest, ProviderIntegrityFailureAbortsAndPublishesNoSource) {
