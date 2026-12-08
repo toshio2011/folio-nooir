@@ -6,9 +6,9 @@
 #include <string>
 #include <vector>
 
+#include "../util/EpubPublisherFontRenderCache.h"
 #include "Block.h"
 #include "BlockStyle.h"
-#include "../util/EpubPublisherFontRenderCache.h"
 
 // Represents a line of text on a page.
 //
@@ -57,27 +57,35 @@ class TextBlock final : public Block {
   const uint8_t* stylesArr = nullptr;
   const uint8_t* focusBoundaryArr = nullptr;  // null when !focusPresent
   const char* textArr = nullptr;
-  const epub_publisher_font_catalog::CssRunSpan* cssRunsArr = nullptr;
+  const epub_publisher_font_catalog::CssRunSpan *cssRunsArr = nullptr;
 
   TextBlock() = default;  // deserialize() fills the fields directly
-  static size_t arenaSize(uint16_t wordCount, bool hasFocus, uint16_t textBytes, uint8_t cssRunCount = 0);
-  static size_t cssRunsOffset(uint16_t wordCount, bool hasFocus, uint16_t textBytes);
+  static size_t arenaSize(uint16_t wordCount, bool hasFocus, uint16_t textBytes,
+                          uint8_t cssRunCount = 0);
+  static size_t cssRunsOffset(uint16_t wordCount, bool hasFocus,
+                              uint16_t textBytes);
   void bindArenaPointers();
 
  public:
   // Flatten-on-construct: copies the layout-time vectors into the arena; the
   // vectors die with the caller. On arena OOM the block is empty and valid()
   // is false -- callers must check and fail the line instead of using it.
-  explicit TextBlock(const std::vector<std::string>& words, const std::vector<int16_t>& wordXpos,
-                     const std::vector<EpdFontFamily::Style>& wordStyles, const std::vector<uint8_t>& focusBoundary,
-                     const std::vector<uint16_t>& focusSuffixX, const BlockStyle& blockStyle = BlockStyle(),
-                     int8_t characterSpacing = 0,
-                     const std::vector<epub_publisher_font_catalog::CssRunSpan>& cssRuns = {});
-  ~TextBlock() override = default;
-  TextBlock(const TextBlock&) = delete;
-  TextBlock& operator=(const TextBlock&) = delete;
+   explicit TextBlock(const std::vector<std::string> &words,
+                      const std::vector<int16_t> &wordXpos,
+                      const std::vector<EpdFontFamily::Style> &wordStyles,
+                      const std::vector<uint8_t> &focusBoundary,
+                      const std::vector<uint16_t> &focusSuffixX,
+                      const BlockStyle &blockStyle = BlockStyle(),
+                      int8_t characterSpacing = 0,
+                      const std::vector<epub_publisher_font_catalog::CssRunSpan>
+                          &cssRuns = {});
+   ~TextBlock() override = default;
+   TextBlock(const TextBlock &) = delete;
+   TextBlock &operator=(const TextBlock &) = delete;
 
-  void setBlockStyle(const BlockStyle& blockStyle) { this->blockStyle = blockStyle; }
+   void setBlockStyle(const BlockStyle &blockStyle) {
+     this->blockStyle = blockStyle;
+   }
   const BlockStyle& getBlockStyle() const { return blockStyle; }
   bool isEmpty() override { return numWords == 0; }
   bool valid() const { return isValid; }
@@ -93,7 +101,9 @@ class TextBlock final : public Block {
   uint8_t focusBoundary(const uint16_t i) const { return focusPresent ? focusBoundaryArr[i] : 0; }
   uint16_t focusSuffixX(const uint16_t i) const { return focusPresent ? focusSuffixXArr[i] : 0; }
   uint8_t cssRunCount() const { return cssRunCount_; }
-  const epub_publisher_font_catalog::CssRunSpan* cssRuns() const { return cssRunsArr; }
+  const epub_publisher_font_catalog::CssRunSpan *cssRuns() const {
+    return cssRunsArr;
+  }
   void clearCssRuns() {
     cssRunCount_ = 0;
     cssRunsArr = nullptr;
@@ -104,3 +114,4 @@ class TextBlock final : public Block {
   bool serialize(HalFile& file) const;
   static std::unique_ptr<TextBlock> deserialize(HalFile& file);
 };
+
