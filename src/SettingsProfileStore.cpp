@@ -41,7 +41,6 @@ bool hasCurrentRc1ProfileShape(JsonVariantConst profile) {
       "finishedBookLayout",     "statusBarPercentageFormat", "lineSpacing",
       "quickActionSlot1",       "quickActionSlot2",        "quickActionSlot3",
       "quickActionSlot4",       "coverProgressStyle",      "spineDecorationStyle", "spineAppearanceMode",
-      "spineFinishStyle",
       "featuredShowCover",      "featuredShowFileType",   "featuredShowAuthor",      "featuredShowSynopsis",
       "featuredShowStatus",     "featuredShowProgress",    "featuredShowStartedDate",
       "featuredShowFinishedDate", "featuredShowReadingTime", "featuredShowSessions",
@@ -50,6 +49,7 @@ bool hasCurrentRc1ProfileShape(JsonVariantConst profile) {
   for (const char* key : requiredCurrentKeys) {
     if (profile[key].isNull()) return false;
   }
+  if (profile["spineFinishStyle"].isNull()) return false;
   return true;
 }
 }  // namespace
