@@ -75,12 +75,23 @@ class PageHorizontalRule final : public PageElement {
 };
 
 class Page {
+ private:
+  uint16_t publisherCssRunCount_ = 0;
+
  public:
   // the list of block index and line numbers on this page
   std::vector<std::unique_ptr<PageElement>> elements;
   std::vector<FootnoteEntry> footnotes;
   static constexpr uint16_t MAX_FOOTNOTES_PER_PAGE = 16;
   static constexpr uint16_t ELEMENT_RESERVE_LIMIT = 64;
+  static constexpr uint16_t MAX_PUBLISHER_CSS_RUNS = 64;
+
+  bool admitPublisherCssRuns(const uint8_t count) {
+    if (count > MAX_PUBLISHER_CSS_RUNS - publisherCssRunCount_) return false;
+    publisherCssRunCount_ = static_cast<uint16_t>(publisherCssRunCount_ + count);
+    return true;
+  }
+  uint16_t publisherCssRunCount() const { return publisherCssRunCount_; }
 
   void addFootnote(const char* number, const char* href) {
     if (footnotes.size() >= MAX_FOOTNOTES_PER_PAGE) return;  // Cap per-page footnotes

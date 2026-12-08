@@ -1,8 +1,8 @@
 #pragma once
 
-#include "util/EpubPublisherFontCatalog.h"
-
 #include <memory>
+
+#include "EpubPublisherFontCatalog.h"
 
 class Epub;
 

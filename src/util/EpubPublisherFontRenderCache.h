@@ -7,6 +7,7 @@
 #include <cstring>
 #include <memory>
 #include <new>
+#include <string_view>
 
 #include "Epub/ReaderRenderSpec.h"
 #include "EpubPublisherFontDeviceAdapter.h"
@@ -63,6 +64,7 @@ struct ReaderFontCacheIdentity {
   uint8_t profileFlags = 0;
   uint8_t fontPointSize = 0;
   FamilyId persistedFamilyId = 0;
+  bool publisherCssRunsEnabled = false;
   int32_t bitmapFontId = 0;
   uint16_t viewportWidth = 0;
   uint16_t viewportHeight = 0;
@@ -88,7 +90,8 @@ struct ReaderFontCacheIdentity {
     identity.schemaVersion = source.schemaVersion;
     identity.profileFlags = source.profileFlags;
     identity.fontPointSize = source.fontPointSize;
-    identity.persistedFamilyId = source.persistedFamilyId;
+    identity.persistedFamilyId = spec.publisherFamilyId != 0 ? spec.publisherFamilyId : source.persistedFamilyId;
+    identity.publisherCssRunsEnabled = spec.publisherCssRunsEnabled;
     identity.bitmapFontId = spec.fontId;
     identity.viewportWidth = spec.viewportWidth;
     identity.viewportHeight = spec.viewportHeight;
@@ -111,11 +114,11 @@ struct ReaderFontCacheIdentity {
   bool operator==(const ReaderFontCacheIdentity& other) const {
     return schemaVersion == other.schemaVersion && profileFlags == other.profileFlags &&
            fontPointSize == other.fontPointSize && persistedFamilyId == other.persistedFamilyId &&
-           bitmapFontId == other.bitmapFontId && viewportWidth == other.viewportWidth &&
-           viewportHeight == other.viewportHeight && lineCompressionBits == other.lineCompressionBits &&
-           readerFlags == other.readerFlags && paragraphAlignment == other.paragraphAlignment &&
-           imageRendering == other.imageRendering && wordSpacing == other.wordSpacing &&
-           characterSpacing == other.characterSpacing &&
+           publisherCssRunsEnabled == other.publisherCssRunsEnabled && bitmapFontId == other.bitmapFontId &&
+           viewportWidth == other.viewportWidth && viewportHeight == other.viewportHeight &&
+           lineCompressionBits == other.lineCompressionBits && readerFlags == other.readerFlags &&
+           paragraphAlignment == other.paragraphAlignment && imageRendering == other.imageRendering &&
+           wordSpacing == other.wordSpacing && characterSpacing == other.characterSpacing &&
            publicationContentIdentity == other.publicationContentIdentity &&
            publicationGeneration == other.publicationGeneration && catalogGeneration == other.catalogGeneration;
   }
@@ -199,6 +202,36 @@ class PageCssRunTable {
     if (!resolved_ || identity_ != identity || spanIndex >= spanCount_) return 0;
     const uint8_t cssSize = spans_[spanIndex].cssPointSize;
     return cssSize == 0 ? identity.fontPointSize : cssSize;
+  }
+
+  // Measurement and drawing both consume the same finalized FaceId/point-size
+  // pair. Implementations must accept or reject the complete UTF-8 run; a
+  // rejected run stays on the caller's legacy bitmap path (including Arabic
+  // shaping clusters and Quran marks).
+  class TextAdapter {
+   public:
+    virtual ~TextAdapter() = default;
+    virtual bool supportsWholeText(FaceId faceId, uint8_t pointSize, std::string_view text) const = 0;
+    virtual bool measure(FaceId faceId, uint8_t pointSize, std::string_view text, uint8_t bitmapStyle,
+                         int& width) const = 0;
+    virtual bool draw(FaceId faceId, uint8_t pointSize, std::string_view text, uint8_t bitmapStyle, int x, int y,
+                      bool black) const = 0;
+  };
+
+  bool measureRun(size_t spanIndex, const ReaderFontCacheIdentity& identity, const TextAdapter& adapter,
+                  std::string_view text, uint8_t bitmapStyle, int& width) const {
+    const FaceId faceId = resolvedFace(spanIndex, identity);
+    const uint8_t pointSize = resolvedPointSize(spanIndex, identity);
+    if (faceId == 0 || pointSize == 0 || !adapter.supportsWholeText(faceId, pointSize, text)) return false;
+    return adapter.measure(faceId, pointSize, text, bitmapStyle, width);
+  }
+
+  bool drawRun(size_t spanIndex, const ReaderFontCacheIdentity& identity, const TextAdapter& adapter,
+               std::string_view text, uint8_t bitmapStyle, int x, int y, bool black) const {
+    const FaceId faceId = resolvedFace(spanIndex, identity);
+    const uint8_t pointSize = resolvedPointSize(spanIndex, identity);
+    if (faceId == 0 || pointSize == 0 || !adapter.supportsWholeText(faceId, pointSize, text)) return false;
+    return adapter.draw(faceId, pointSize, text, bitmapStyle, x, y, black);
   }
 
   void invalidateResolution() {

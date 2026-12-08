@@ -11,6 +11,7 @@
 
 #include "blocks/BlockStyle.h"
 #include "blocks/TextBlock.h"
+#include "util/EpubPublisherFontRenderCache.h"
 
 class GfxRenderer;
 
@@ -24,6 +25,9 @@ class ParsedText {
   std::vector<bool> wordContinues;      // true = word attaches to previous with no break
   std::vector<bool> wordNoSpaceBefore;  // true = may break before token, but no synthetic space when joined
   std::vector<bool> wordIsFocusSuffix;  // true = token is the regular tail of a focus bold-prefix split
+  // Allocated only when the caller supplies a publisher FamilyId. Keeps exact
+  // CSS weight/style/size alongside tokens until each line is finalized.
+  std::vector<epub_publisher_font_catalog::CssRunSpan> wordCssRuns;
   std::vector<uint16_t> wordPaddingBefore;  // transient inline padding before the token, not serialized
   BlockStyle blockStyle;
   uint8_t wordSpacing;
@@ -40,6 +44,7 @@ class ParsedText {
   std::vector<bool> reorderedContinuesScratch;
   std::vector<bool> reorderedNoSpaceBeforeScratch;
   std::vector<bool> reorderedFocusSuffixScratch;
+  std::vector<epub_publisher_font_catalog::CssRunSpan> reorderedCssRunsScratch;
   std::vector<uint16_t> visualOrderScratch;
 
   int resolveFirstLineIndent(bool isFirstLine, const GfxRenderer& renderer, int fontId) const;
@@ -73,7 +78,7 @@ class ParsedText {
   ~ParsedText() = default;
 
   void addWord(std::string word, EpdFontFamily::Style fontStyle, bool underline = false, bool attachToPrevious = false,
-               uint16_t paddingBefore = 0);
+               uint16_t paddingBefore = 0, const epub_publisher_font_catalog::CssRunSpan& cssRun = {});
   void setBlockStyle(const BlockStyle& blockStyle) { this->blockStyle = blockStyle; }
   BlockStyle& getBlockStyle() { return blockStyle; }
   size_t size() const { return words.size(); }

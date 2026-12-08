@@ -8,13 +8,22 @@
 
 #include <cstring>
 
-size_t TextBlock::arenaSize(const uint16_t wordCount, const bool hasFocus, const uint16_t textBytes) {
+size_t TextBlock::arenaSize(const uint16_t wordCount, const bool hasFocus, const uint16_t textBytes,
+                            const uint8_t cssRunCount) {
   // Layout documented in TextBlock.h: 16-bit arrays first, then 8-bit arrays, then text.
   size_t size = static_cast<size_t>(wordCount) * (sizeof(uint16_t) + sizeof(int16_t) + sizeof(uint8_t));
   if (hasFocus) {
     size += static_cast<size_t>(wordCount) * (sizeof(uint16_t) + sizeof(uint8_t));
   }
-  return size + textBytes;
+  return cssRunCount == 0 ? size + textBytes
+                          : cssRunsOffset(wordCount, hasFocus, textBytes) +
+                                static_cast<size_t>(cssRunCount) * sizeof(epub_publisher_font_catalog::CssRunSpan);
+}
+
+size_t TextBlock::cssRunsOffset(const uint16_t wordCount, const bool hasFocus, const uint16_t textBytes) {
+  const size_t dataOffset = arenaSize(wordCount, hasFocus, textBytes, 0);
+  constexpr size_t alignment = alignof(epub_publisher_font_catalog::CssRunSpan);
+  return (dataOffset + alignment - 1) & ~(alignment - 1);
 }
 
 void TextBlock::bindArenaPointers() {
@@ -34,17 +43,27 @@ void TextBlock::bindArenaPointers() {
     off += wc;
   }
   textArr = reinterpret_cast<const char*>(base + off);
+  cssRunsArr = nullptr;
+  if (cssRunCount_ > 0) {
+    cssRunsArr = reinterpret_cast<const epub_publisher_font_catalog::CssRunSpan*>(
+        base + cssRunsOffset(numWords, focusPresent, textBytes));
+  }
 }
 
 TextBlock::TextBlock(const std::vector<std::string>& words, const std::vector<int16_t>& wordXpos,
                      const std::vector<EpdFontFamily::Style>& wordStyles, const std::vector<uint8_t>& focusBoundary,
                      const std::vector<uint16_t>& focusSuffixX, const BlockStyle& blockStyle,
-                     const int8_t characterSpacing)
+                     const int8_t characterSpacing, const std::vector<epub_publisher_font_catalog::CssRunSpan>& cssRuns)
     : blockStyle(blockStyle),
       characterSpacing(characterSpacing < -5 ? -5 : (characterSpacing > 5 ? 5 : characterSpacing)) {
   // Focus annotations are optional: empty vectors mean no word in this block has a split.
   // When present, they must be sized in lockstep with words[].
   const bool hasFocus = !focusBoundary.empty();
+  if (cssRuns.size() > epub_publisher_font_catalog::kPublisherCssRunsPerBlock) {
+    LOG_ERR("TXB", "Construction failed: CSS run count %u exceeds limit", static_cast<uint32_t>(cssRuns.size()));
+    isValid = false;
+    return;
+  }
   if (words.size() != wordXpos.size() || words.size() != wordStyles.size() || words.size() > 10000 ||
       (hasFocus && (words.size() != focusBoundary.size() || words.size() != focusSuffixX.size()))) {
     LOG_ERR("TXB", "Construction failed: size mismatch (words=%u, xpos=%u, styles=%u, boundary=%u, suffixX=%u)",
@@ -57,6 +76,7 @@ TextBlock::TextBlock(const std::vector<std::string>& words, const std::vector<in
 
   numWords = static_cast<uint16_t>(words.size());
   focusPresent = hasFocus;
+  cssRunCount_ = static_cast<uint8_t>(cssRuns.size());
   if (numWords == 0) {
     return;  // valid empty block, no arena
   }
@@ -74,7 +94,17 @@ TextBlock::TextBlock(const std::vector<std::string>& words, const std::vector<in
   }
   textBytes = static_cast<uint16_t>(totalText);
 
-  const size_t size = arenaSize(numWords, focusPresent, textBytes);
+  for (const auto& span : cssRuns) {
+    const uint32_t endWord = static_cast<uint32_t>(span.firstWord) + span.wordCount;
+    if (span.familyId == 0 || span.wordCount == 0 || endWord > numWords || span.cssWeight < 1 ||
+        span.cssWeight > 1000 || span.cssStyle > 2) {
+      LOG_ERR("TXB", "Construction failed: invalid CSS run");
+      isValid = false;
+      return;
+    }
+  }
+
+  const size_t size = arenaSize(numWords, focusPresent, textBytes, cssRunCount_);
   arena = makeUniqueNoThrow<uint8_t[]>(size);
   if (!arena) {
     LOG_ERR("TXB", "OOM: arena %u bytes", static_cast<uint32_t>(size));
@@ -99,6 +129,10 @@ TextBlock::TextBlock(const std::vector<std::string>& words, const std::vector<in
     memcpy(text + off, words[i].data(), words[i].size());
     off += static_cast<uint16_t>(words[i].size());
     text[off++] = '\0';
+  }
+  if (cssRunCount_ > 0) {
+    auto* runs = const_cast<epub_publisher_font_catalog::CssRunSpan*>(cssRunsArr);
+    std::copy(cssRuns.begin(), cssRuns.end(), runs);
   }
   if (focusPresent) {
     auto* suffixX = const_cast<uint16_t*>(focusSuffixXArr);
@@ -281,8 +315,9 @@ bool TextBlock::serialize(HalFile& file) const {
   serialization::writePod(file, numWords);
   serialization::writePod(file, static_cast<uint8_t>(focusPresent ? 1 : 0));
   serialization::writePod(file, textBytes);
+  serialization::writePod(file, cssRunCount_);
   if (numWords > 0) {
-    const size_t size = arenaSize(numWords, focusPresent, textBytes);
+    const size_t size = arenaSize(numWords, focusPresent, textBytes, cssRunCount_);
     if (file.write(arena.get(), size) != size) {
       LOG_ERR("TXB", "Serialization failed: arena write (%u bytes)", static_cast<uint32_t>(size));
       return false;
@@ -315,9 +350,10 @@ bool TextBlock::serialize(HalFile& file) const {
 std::unique_ptr<TextBlock> TextBlock::deserialize(HalFile& file) {
   uint16_t wc = 0;
   uint8_t hasFocus = 0;
+  uint8_t cssRunCount = 0;
   uint16_t textBytes = 0;
   if (!serialization::readPod(file, wc) || !serialization::readPod(file, hasFocus) ||
-      !serialization::readPod(file, textBytes)) {
+      !serialization::readPod(file, textBytes) || !serialization::readPod(file, cssRunCount)) {
     LOG_ERR("TXB", "Deserialization failed: truncated text header");
     return nullptr;
   }
@@ -326,6 +362,14 @@ std::unique_ptr<TextBlock> TextBlock::deserialize(HalFile& file) {
   // (every word carries at least its NUL terminator).
   if (wc > 10000) {
     LOG_ERR("TXB", "Deserialization failed: word count %u exceeds maximum", wc);
+    return nullptr;
+  }
+  if (cssRunCount > epub_publisher_font_catalog::kPublisherCssRunsPerBlock) {
+    LOG_ERR("TXB", "Deserialization failed: CSS run count %u exceeds limit", cssRunCount);
+    return nullptr;
+  }
+  if (cssRunCount > 0 && wc == 0) {
+    LOG_ERR("TXB", "Deserialization failed: CSS runs on an empty line");
     return nullptr;
   }
   if ((wc == 0 && textBytes != 0) || (wc > 0 && textBytes < wc)) {
@@ -341,9 +385,10 @@ std::unique_ptr<TextBlock> TextBlock::deserialize(HalFile& file) {
   block->numWords = wc;
   block->textBytes = textBytes;
   block->focusPresent = hasFocus != 0;
+  block->cssRunCount_ = cssRunCount;
 
   if (wc > 0) {
-    const size_t size = arenaSize(wc, block->focusPresent, textBytes);
+    const size_t size = arenaSize(wc, block->focusPresent, textBytes, cssRunCount);
     block->arena = makeUniqueNoThrow<uint8_t[]>(size);
     if (!block->arena) {
       LOG_ERR("TXB", "OOM: arena %u bytes", static_cast<uint32_t>(size));
@@ -367,6 +412,15 @@ std::unique_ptr<TextBlock> TextBlock::deserialize(HalFile& file) {
     for (uint16_t i = 1; i < wc; i++) {
       if (textOff[i] <= textOff[i - 1] || textOff[i] >= textBytes || text[textOff[i] - 1] != '\0') {
         LOG_ERR("TXB", "Deserialization failed: corrupt word offset %u", i);
+        return nullptr;
+      }
+    }
+    for (uint8_t i = 0; i < cssRunCount; ++i) {
+      const auto& span = block->cssRunsArr[i];
+      const uint32_t endWord = static_cast<uint32_t>(span.firstWord) + span.wordCount;
+      if (span.familyId == 0 || span.wordCount == 0 || endWord > wc || span.cssWeight < 1 || span.cssWeight > 1000 ||
+          span.cssStyle > 2) {
+        LOG_ERR("TXB", "Deserialization failed: invalid CSS run %u", i);
         return nullptr;
       }
     }
