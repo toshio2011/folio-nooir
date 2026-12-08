@@ -49,11 +49,17 @@ def make_book(path: Path) -> None:
                '<manifest><item id="ch" href="chapter.xhtml" media-type="application/xhtml+xml"/>'
                '</manifest><spine><itemref idref="ch"/></spine></package>')
     arabic = "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ"
+    styled_runs = (
+        "<p>Regular style probe: A quick reading sample.</p>"
+        "<p><strong>Bold style probe: A quick reading sample.</strong></p>"
+        "<p><em>Italic style probe: A quick reading sample.</em></p>"
+        "<p><strong><em>Bold italic style probe: A quick reading sample.</em></strong></p>"
+    )
     body = " ".join(("Picco scalable font rendering and Arabic fallback validation. " * 20) + arabic
                     for _ in range(16))
     chapter = (f'<?xml version="1.0"?><html xmlns="http://www.w3.org/1999/xhtml"><head>'
                '<title>Font smoke</title></head><body><h1>Scalable font smoke</h1>'
-               f'<p>{body}</p></body></html>')
+               f'{styled_runs}<p>{body}</p></body></html>')
     with zipfile.ZipFile(path, "w") as archive:
         archive.writestr("mimetype", "application/epub+zip", compress_type=zipfile.ZIP_STORED)
         archive.writestr("META-INF/container.xml", container)
@@ -106,7 +112,7 @@ def main() -> int:
                 "touch:80,32:500", "wait:3", "touch:120,330:500",
                 "wait-log:Entering activity: EpubReader",
                 f"wait-log:Loaded shared built-in family={display_name} point={point_size}",
-                "wait-log:Page render", "wait:2", "shot:reader-page", "heap:font-active",
+                "wait-log:Page render", "wait:2", "shot:reader-page-1", "heap:font-active",
                 "press:down", "wait-log:Page render", "wait-log:reader_quiescent reason=render_complete",
                 "wait:1", "shot:reader-page-2", "heap:after-page-turn", "end",
             ]) + "\n", encoding="utf-8")
@@ -126,7 +132,7 @@ def main() -> int:
             render_samples = [int(value) for value in re.findall(r"Page render[^\n]*?total=(\d+)ms", log)]
             if len(render_samples) < 2:
                 raise RuntimeError(f"{case}: expected two rendered pages with timing samples")
-            screenshots = sorted((case_dir / "guest" / "shots").glob("reader-page*.png"))
+            screenshots = sorted((case_dir / "guest" / "shots").glob("reader-page-*.png"))
             if len(screenshots) != 2:
                 raise RuntimeError(f"{case}: expected two Reader screenshots, found {len(screenshots)}")
             heaps = list((case_dir / "guest" / "heaps").glob("*.json"))
