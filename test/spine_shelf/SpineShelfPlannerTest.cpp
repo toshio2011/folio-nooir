@@ -362,7 +362,11 @@ TEST(SpineShelfPlanner, BookishGeometryReservesPaperBindingAndPageEdgeSpace) {
 }
 
 TEST(SpineShelfPlanner, RealisticDecorationKeepsPhysicalPaperGeometryWithoutBookishIdentity) {
-  SpineShelfPlanner::Book book{"/books/realistic.epub", "A realistic example", 0, "Author", 37,
+  SpineShelfPlanner::Book book{"/books/realistic.epub",
+                               "A realistic example",
+                               0,
+                               "Author",
+                               37,
                                static_cast<uint8_t>(SpineShelfPlanner::DecorationStyle::Realistic)};
   const SpineShelfPlanner::Rect spine{8, 12, 38, 150};
   EXPECT_TRUE(SpineShelfPlanner::isRealistic(book));
