@@ -1092,7 +1092,7 @@ int readerFontIdForSize(const uint8_t size) {
 int CrossPointSettings::getReaderFontId() const {
   // Check SD card font first
   if (sdFontFamilyName[0] != '\0' && sdFontIdResolver) {
-    int id = sdFontIdResolver(sdFontResolverCtx, sdFontFamilyName, fontSize);
+    const uint8_t requestedPointSize = reader_font_preference::pointSizeForFontResolver(fontSizePt, fontSize);\n    int id = sdFontIdResolver(sdFontResolverCtx, sdFontFamilyName, requestedPointSize);
     if (id != 0) return id;
     // Fall through to built-in if SD font not found
   }
