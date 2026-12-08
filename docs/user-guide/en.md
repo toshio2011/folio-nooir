@@ -6,6 +6,24 @@ Folio Nooir is a bookshelf-first e-reader firmware: organize your books, make th
 
 [Bahasa Melayu](ms.md) · [Guide index and completion checklist](README.md) · [Current public README](../../README.md)
 
+## Contents
+
+- [1. Getting started safely](#1-getting-started-safely)
+- [2. Navigate your reader](#2-navigate-your-reader)
+- [3. Add and organize books](#3-add-and-organize-books)
+- [4. Personalize your bookshelf](#4-personalize-your-bookshelf)
+- [5. Read books and manga](#5-read-books-and-manga)
+- [6. Make reading comfortable](#6-make-reading-comfortable)
+- [7. Fonts, languages and hyphenation](#7-fonts-languages-and-hyphenation)
+- [8. Look up words offline](#8-look-up-words-offline)
+- [9. Keep your reading history](#9-keep-your-reading-history)
+- [10. Sleep screens, controls and connectivity](#10-sleep-screens-controls-and-connectivity)
+- [11. Plugin Hub and updates](#11-plugin-hub-and-updates)
+- [12. Troubleshooting](#12-troubleshooting)
+- [13. Credits and release verification](#13-credits-and-release-verification)
+
+Use the chapter links to find a task. Screen names remain provisional until the final integrated build. The figure-slot notes are editorial placeholders for real screenshots, not examples of unavailable functionality.
+
 ## 1. Getting started safely
 
 The 1.6.8 development targets are XTEINK X3, Original X4, X4 Classic, X4 Pro and BOOX Picco. A target is not the same as an approved firmware download. The official 1.6.7 release is for the original X4 only.
@@ -28,6 +46,8 @@ Before updating:
 
 **Pending:** exact validated artifacts, board-specific flash/update methods, supported revisions, restore procedures and known limitations. The guide intentionally provides no experimental flash offsets or erase instructions. Follow the [release page](https://github.com/toshio2011/folio-nooir/releases) and the [internal acceptance gate](../integration/FOLIO_NOOIR_1.6.8_UNIFIED_INTEGRATION.md) for status. Do not flash a candidate just because it compiled.
 
+> **Figure slot (pending):** G01, G16 — approved model/control diagrams, Device Info and model-specific setup/recovery reference
+
 ## 2. Navigate your reader
 
 On button-driven devices, follow the visible navigation hints to select an item, confirm, return, move between pages or open actions. A short press and a long press may do different things. Button mappings and power actions can be configurable. On touch-capable profiles, tap an item and use supported gestures alongside the physical controls; don't assume every model has touch, tilt or a frontlight.
@@ -35,6 +55,8 @@ On button-driven devices, follow the visible navigation hints to select an item,
 Use the Reader action menu for book actions, the quick-settings overlay for reading adjustments, and the full Settings screen for broader preferences.
 
 **Pending:** per-device button diagram, default mappings, gesture/long-press table, touch lock, and final menu labels. Verify on each approved hardware profile.
+
+> **Figure slot (pending):** G01 — physical button mappings, touch controls, lock and navigation
 
 ## 3. Add and organize books
 
@@ -54,11 +76,26 @@ Use the context menu (long press on supported controls) for book details, status
 
 *Actual development simulator images from 5 December 2026, source 89c76b5, synthetic books. Not final 1.6.8 screens or physical acceptance. See [gallery provenance](../development/screenshot-gallery/folio-nooir-1.6.8/README.md).*
 
+### Everyday book tasks
+
+- Add a book: copy a supported file to the SD card, open Library and select the file.
+- Resume: open Recent and choose the book. Use the existing book action if you need details instead of opening it.
+- Organize: distinguish changing a book's status or removing a shelf entry from deleting its original file. Confirm the action before proceeding.
+- For a large library: allow initial metadata/cover preparation to complete when convenient; do not repeatedly rebuild caches.
+
+> **Figure slot (pending):** G02 — Library, Recent, Finished, search, selected-book details and long-press actions
+
 ## 4. Personalize your bookshelf
 
 Choose among the existing themes: Classic, Lyra, Lyra 3-Cover, Rounded Raff, Folio Nooir and Carousel. Folio Nooir Main provides the familiar bookshelf experience; Folio Lite emphasizes lighter, faster shelf layouts. Recent and Finished can keep independent layout preferences. The 3/5-cover Carousel and one/two/three-row Spine layouts depend on the chosen theme.
 
-Spine decorations, finishes, cover-based artwork and Light/Dark behavior are being reconciled for 1.6.8. **Pending:** final four-decoration/three-finish controls, exact labels, layout comparison and accepted screenshots of all six themes and Lite. Do not infer the final appearance from historical screenshots.
+Spine decorations, finishes, cover-based artwork and Light/Dark behavior are being reconciled for 1.6.8. **Pending:** final appearance, decoration and finish controls, exact labels, layout comparison and accepted screenshots of all six themes and Lite. The Realistic decoration, White/Shaded/Cover Art/Mixed finishes and full-spine artwork are under development in [PR #31](https://github.com/toshio2011/folio-nooir/pull/31); verify the accepted legacy options and actual resulting counts rather than freezing a draft count. Do not infer the final appearance from historical screenshots.
+
+### Choosing a look
+
+Start with the theme, then choose the Recent/Finished layout and available spine or cover options. Appearance controls the book arrangement; decoration controls the spine design; finish controls its surface. The final controls and combinations must match the accepted build. Use Folio Lite when you prefer a lighter shelf. Keep the default if customization is not needed.
+
+> **Figure slot (pending):** G03, G04 — all theme previews, Main/Lite layouts, appearance, decoration and finish comparisons
 
 ## 5. Read books and manga
 
@@ -76,6 +113,8 @@ Controls vary by format. Text styling does not change text already baked into an
 
 *Development reference: source 89c76b5, synthetic CBZ. Final capture pending.*
 
+> **Figure slot (pending):** G05 — EPUB, TXT, XTC, XTCH and CBZ; format-specific navigation, fit/zoom and reading direction
+
 ## 6. Make reading comfortable
 
 From Reader settings, choose the available font family, size, margins, line/word/character spacing, alignment, text darkness, hyphenation, embedded styles and Dark Mode as appropriate to the format. Use global defaults for most books, per-book settings when a particular book needs different typography, and named presets where supported. Changing typography may rebuild pagination; this is normal.
@@ -83,6 +122,12 @@ From Reader settings, choose the available font family, size, margins, line/word
 Status bars can show supported reading and device information; top/bottom visibility and layout options are under development for 1.6.8. Reader settings should not overwrite the book's original file.
 
 **Pending:** exact overlay geometry, settings locations, all status-bar fields, preview behavior and final per-format controls. The intended scalable range is 8–22 pt in 1 pt steps on capable profiles; C3 uses the sizes actually supplied by compatible bitmap families. Existing 12/14/16/18 pt settings should migrate without unwanted size changes. Do not advertise the new range as available until integration is verified.
+
+### Choosing a reading setting
+
+Adjust the current book from the Reader settings, choose the relevant setting and check the actual page. Use the full Settings screen for a global preference. Where supported, save a named preset for reuse, and distinguish a per-book override from the global default. Raster formats use image-specific controls rather than changing embedded text. Record the exact accepted apply/save/reset routes during screenshot intake.
+
+> **Figure slot (pending):** G06–G08 — Reader action menu, settings drawer, full Settings, typography, presets and status bars
 
 ## 7. Fonts, languages and hyphenation
 
@@ -97,6 +142,8 @@ The intended resource collection is hosted through the existing Folio Nooir repo
 ### Quran and multilingual books
 
 Use a properly encoded EPUB and a font with appropriate Arabic glyph coverage. Check joining, right-to-left order, harakat, verse numbers and symbols; do not rely on a display that omits or misplaces marks. Changing typeface or size may change layout. If a Quran page renders incorrectly, stop using that rendering for recitation and compare against a trusted edition; report the book, device, font, page and settings. The three existing Quran fixtures are mandatory release regression cases, not proof the current candidate has passed.
+
+> **Figure slot (pending):** G09, G10 — font/language/hyphenation managers, SD installation and accepted multilingual/Quran rendering
 
 ## 8. Look up words offline
 
@@ -120,11 +167,19 @@ The existing engine can fall back to another usable source, show matching source
 
 **Pending:** Nooir catalogue packages will initially reuse compatible, legally redistributable CrossInk/CrossPoint collections only. Additional datasets are deferred. Do not install an unverified archive or assume every upstream dictionary works.
 
+> **Figure slot (pending):** G11 — dictionary setup, word selection, definition, alternate source and lookup history
+
 ## 9. Keep your reading history
 
 Use bookmarks for places to revisit, clippings/highlights for text passages, and available book actions to review or edit saved items. Reading Summary, Calendar and Statistics show progress, time, sessions, daily activity, streaks and achievements. The intended Journal adds an organized view of your reading history.
 
 Back up reading data before using destructive reset functions. Clearing a per-book reading cache is different from clearing reading data or deleting the book. Read the exact confirmation dialog. **Pending:** final journal, annotation and reset behavior and screenshots; verify migration and preservation on the exact release.
+
+### Finding your reading information
+
+Open the relevant bookmark or clipping action for a specific book. Use the summary, calendar or statistics views for overall activity, and Journal for the organized history when accepted. Check whether a reset changes reading progress, cached data or actual saved notes before confirming. Book annotations and sync are distinct: locally stored notes are not necessarily synchronized.
+
+> **Figure slot (pending):** G12 — summary, calendar, statistics, journal, bookmarks, clippings, annotations and book actions
 
 ## 10. Sleep screens, controls and connectivity
 
@@ -140,11 +195,22 @@ KOReader-compatible progress sync supports explicit local/remote choices in exis
 
 Nooir Tools and Nooir Hub are companion projects, not replacements for a working reader. Conversion and manual handoff remain separate from live device control; hosted direct device access and new remote resource installation are not enabled by the present security contract.
 
+### Task walkthroughs to illustrate
+
+- Custom sleep image: prepare a supported local image, copy it to a documented location, select the matching sleep mode, and test sleep/wake.
+- BLE page turner: connect through the Bluetooth settings, select the supported mapping and check page turns before relying on the remote. Reconnect behavior is device-dependent and beta.
+- File Transfer: start the reader-owned session, join the same trusted network, open the displayed address, transfer a supported file, then end the session.
+- Progress sync: verify matching book identity, inspect the local/remote choice and apply only the intended direction. CrossPoint/Nearby steps, stats and other sync actions must be filled from the final accepted flow, not copied verbatim from upstream.
+
+> **Figure slot (pending):** G13, G14 — sleep styles, device controls, BLE, transfer, Web UI, sync and Nearby
+
 ## 11. Plugin Hub and updates
 
-The current intended Plugin Hub scope is local read-only metadata inspection, with unverified status; it is not permission to execute arbitrary packages or use network install/update/remove. Exact Settings route and final availability are pending acceptance.
+The current development baseline is local read-only plugin metadata inspection, with unverified status. The broader 1.6.8 compatibility plan includes upstream SD plugins, catalog/discovery and install/update/removal subject to trust, isolation, compatibility and recovery gates. These operations are not yet authorized or described as available. Document only the accepted feature subset and exact route after verification. See the [1.6.8 enhancement checklist](../roadmaps/FOLIO_NOOIR_1.6.8_CROSSINK_ENHANCEMENT_CHECKLIST.md).
 
 Check the official release information for your exact board. Do not treat a generic firmware filename or a browser tool as proof of compatibility. Device-aware OTA, release notes and recovery require the final board-specific acceptance instructions.
+
+> **Figure slot (pending):** G15, G16 — accepted Plugin Hub and update/recovery routes only
 
 ## 12. Troubleshooting
 
@@ -162,8 +228,12 @@ Check the official release information for your exact board. Do not treat a gene
 
 When reporting an issue, include model/revision, firmware version and source if known, reproduction steps, book format, input method, theme, resource/font settings, relevant logs and a sanitized screenshot. Never post private books, network credentials or personal reading data unnecessarily.
 
+> **Figure slot (pending):** G16 — representative safe error/recovery screens
+
 ## 13. Credits and release verification
 
 Folio Nooir builds on CrossPoint and reuses compatible upstream work, including CrossInk/FreeInk where applicable. Resource redistribution must preserve the actual licenses and attribution. The final user guide will link to the approved release, accepted screenshots and resource packages once available.
 
 **Draft completion:** [Guide index and screenshot checklist](README.md). The PDF and website editions must be generated from the accepted English/Malay source, not an independent outdated copy.
+
+> **Figure slot (pending):** No screenshot required; verify release links, licenses and credits.
