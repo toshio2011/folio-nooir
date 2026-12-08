@@ -51,9 +51,9 @@ void TextBlock::bindArenaPointers() {
 }
 
 TextBlock::TextBlock(const std::vector<std::string>& words, const std::vector<int16_t>& wordXpos,
-                     const std::vector<EpdFontFamily::Style>& wordStyles,
-                     const std::vector<uint8_t>& focusBoundary, const std::vector<uint16_t>& focusSuffixX,
-                     const BlockStyle& blockStyle, const int8_t characterSpacing,
+                     const std::vector<EpdFontFamily::Style>& wordStyles, const std::vector<uint8_t>& focusBoundary,
+                     const std::vector<uint16_t>& focusSuffixX, const BlockStyle& blockStyle,
+                     const int8_t characterSpacing,
                      const std::vector<epub_publisher_font_catalog::CssRunSpan>& cssRuns)
     : blockStyle(blockStyle),
       characterSpacing(characterSpacing < -5 ? -5 : (characterSpacing > 5 ? 5 : characterSpacing)) {
