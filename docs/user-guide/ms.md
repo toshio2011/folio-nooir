@@ -236,6 +236,12 @@ Sertakan model/versi perkakasan, firmware dan sumber jika diketahui, langkah men
 
 Folio Nooir dibina berasaskan CrossPoint dan menggunakan kerja upstream yang serasi, termasuk CrossInk/FreeInk jika berkenaan. Pengedaran sumber hendaklah mematuhi lesen dan penghargaan asal. Panduan akhir akan menyertakan pautan keluaran, tangkap layar dan pakej sumber yang telah diluluskan.
 
+### Ekosistem Nooir dan komuniti
+
+Folio Nooir boleh digunakan secara sendiri. [MihonNooir (projek pendamping Nooir Hub)](https://github.com/toshio2011/mihon-nooir) ialah projek pilihan untuk menyediakan dan menukar bahan bacaan, termasuk manga, kepada format yang serasi. Rujuk halaman keluarannya untuk versi Android/Windows dan fungsi yang tersedia. [Nooir Website & Tools](https://github.com/toshio2011/nooir-website) ialah projek web pendamping; semak dokumentasinya untuk aliran kerja yang disokong. Kedua-dua projek pendamping tidak diperlukan untuk membaca buku pada Folio Nooir.
+
+Ikuti MsNooyool untuk pengalaman membaca, tutorial dan perkembangan projek di [TikTok (@nuyul91)](https://www.tiktok.com/@nuyul91) dan [Threads (@nurul.fatihah91)](https://www.threads.com/@nurul.fatihah91). Untuk muat turun firmware, laporan masalah dan maklumat keserasian yang disahkan, gunakan [repositori rasmi Folio Nooir](https://github.com/toshio2011/folio-nooir) serta [halaman keluaran](https://github.com/toshio2011/folio-nooir/releases), bukan muat turun tidak rasmi daripada hantaran media sosial.
+
 **Status draf:** [Indeks dan senarai semak tangkap layar](README.md). Versi PDF dan laman web hendaklah menggunakan sumber English/Bahasa Melayu yang telah disahkan, bukan salinan berasingan yang lapuk.
 
 > **Slot tangkap layar (belum disahkan):** Tangkap layar tidak diperlukan; sahkan pautan keluaran, lesen dan penghargaan.
