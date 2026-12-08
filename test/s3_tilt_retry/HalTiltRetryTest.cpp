@@ -44,3 +44,33 @@ TEST(S3TiltRetryTest, RetriesWakeFailureWithoutPollingUntilWakeSucceeds) {
   EXPECT_EQ(2u, state.wakes);
   EXPECT_EQ(0u, state.reads);
 }
+
+TEST(S3TiltRetryTest, RejectsAccelerometerOnlyPartsForTilt) {
+  auto& state = freeink::s3TiltRetryState();
+  state = {};
+  state.hasGyroscope = false;
+  HalTiltSensor sensor;
+  sensor.begin();
+
+  EXPECT_FALSE(sensor.isAvailable());
+  EXPECT_EQ(1u, state.sleeps);
+  sensor.update(CrossPointTiltPageTurn::TILT_NORMAL, CrossPointOrientation::PORTRAIT, true);
+  EXPECT_EQ(0u, state.wakes);
+  EXPECT_EQ(0u, state.reads);
+}
+
+TEST(S3TiltRetryTest, DoesNotWakeTiltSensorOutsideReader) {
+  auto& state = freeink::s3TiltRetryState();
+  state = {};
+  HalTiltSensor sensor;
+  sensor.begin();
+  ASSERT_TRUE(sensor.isAvailable());
+
+  sensor.update(CrossPointTiltPageTurn::TILT_NORMAL, CrossPointOrientation::PORTRAIT, false);
+  EXPECT_EQ(0u, state.wakes);
+  EXPECT_EQ(0u, state.reads);
+
+  sensor.update(CrossPointTiltPageTurn::TILT_NORMAL, CrossPointOrientation::PORTRAIT, true);
+  EXPECT_EQ(1u, state.wakes);
+  EXPECT_EQ(0u, state.reads);
+}
