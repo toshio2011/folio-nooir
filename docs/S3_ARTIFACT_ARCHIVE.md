@@ -1,5 +1,12 @@
 # Folio Nooir centralized artifact archive
 
+## Pro QEMU native SD style-set supplement — 2026-12-08
+
+- Pro firmware-QEMU 0.9.2 used the exact Pro BIN from source `a3fdceb12c83bd82c1822e1e203aca7d17835ee5` (BIN SHA-256 `c29b94736fbf7a6dc1145337c7709dfb51e4c50601207a7e8ca7ff00afb97429`). Four actual Noto Serif TTF faces were staged on SD and rendered from a mixed Regular/Bold/Italic/BoldItalic EPUB at 8/14/22 pt. Each guest logged `resident_faces=1 styles=4`; screenshots were visually inspected. At 22 pt, the book reflowed to two pages.
+- Emulator readings: cold layout 5.64–5.85 s; first render 4.10–4.29 s, 22 pt second page 1.62 s. Cache remained at 64 KiB/64 slots with 314–344 evictions. After Reader exit, free heap was 186,860–186,988 B, largest block 139,252 B, minimum free 172,236–172,732 B; native-font release recovered about 4.5 KiB with the largest block unchanged. These are QEMU-only measurements.
+- Private LFS evidence: `folio-nooir/s3/validation/2026-12-08-pro-qemu-native-sd-style-a3fdceb1/evidence.zip`, 169,589 bytes, SHA-256/OID `d7e23fc76152911ddd55d80830ccf4813abc0ce19c252a88ddf41ecb019affb5`. The bundle contains sanitized runner/logs, metrics, screenshots, mixed-style fixture and 69 embedded checksums. Payload/retrieval record: [`47cf1b2d`](https://github.com/toshio2011/nooir-artifact-archive/commit/47cf1b2d9966fe6864928200466688ccfa34b43b); fresh-recovery index: [`c20c8fc1`](https://github.com/toshio2011/nooir-artifact-archive/commit/c20c8fc1c8ccb2cec05fbb61ffa82442f16f89f8). A separate depth-one checkout verified the LFS object, sidecar, ZIP and all 69 hashes.
+- Physical panel, PSRAM, SD/USB lifecycle and power acceptance remain open; no device was flashed. See [`S3_NATIVE_SD_STYLE_RESOLVER_2026-12-08.md`](validation/S3_NATIVE_SD_STYLE_RESOLVER_2026-12-08.md).
+
 ## S3 native SD style resolver — 2026-12-08
 
 - Exact firmware source `a3fdceb12c83bd82c1822e1e203aca7d17835ee5`; Actions `48024507099` passed Pro and Classic firmware builds, CTest **851/851**, and Classic SDL2 including static OTF/CFF Reader rendering, chooser/restart, and native UI fallback.
