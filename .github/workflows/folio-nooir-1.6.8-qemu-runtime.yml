@@ -1,0 +1,191 @@
+name: Folio Nooir 1.6.8 exact-artifact QEMU runtime
+
+on:
+  pull_request:
+    branches: [codex/nooir-1.6.8-unified-integration]
+    paths:
+      - .github/workflows/folio-nooir-1.6.8-qemu-runtime.yml
+      - scripts/cloud/run_native_noto_qemu_acceptance.py
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  runtime:
+    name: Pro then Picco, exact fa080849 artifacts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    env:
+      SOURCE_COMMIT: fa080849fa9fca3fee7a6a1ebdef19ac5080e405
+      SOURCE_RUN_ID: "48188931435"
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Verify run provenance and exact artifact digests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json, os, urllib.request
+          from pathlib import Path
+          repo, run_id, token = os.environ["GITHUB_REPOSITORY"], os.environ["SOURCE_RUN_ID"], os.environ["GH_TOKEN"]
+          def get(path):
+              request = urllib.request.Request(
+                  f"https://api.github.com/repos/{repo}/{path}",
+                  headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"})
+              with urllib.request.urlopen(request, timeout=30) as response:
+                  return json.load(response)
+          run = get(f"actions/runs/{run_id}")
+          assert run["head_sha"] == os.environ["SOURCE_COMMIT"]
+          assert run["head_branch"] == "codex/nooir-1.6.8-unified-integration"
+          assert run["status"] == "completed" and run["conclusion"] == "success"
+          expected = {
+              "nooir-1.6.8-unified_x4pro_s3-fa080849fa9fca3fee7a6a1ebdef19ac5080e405":
+                  ("16232066112", "sha256:81d6c5c3a4d348c579ec16167d04f6e15313649244a3c552efe7cea6f317f9d5"),
+              "nooir-1.6.8-unified_picco_s3-fa080849fa9fca3fee7a6a1ebdef19ac5080e405":
+                  ("16231447762", "sha256:a0ec8cb4d269cb2579a5b9d818f60728a15048c5c2952482574dba7a1d9b4d2f"),
+          }
+          records = get(f"actions/runs/{run_id}/artifacts")["artifacts"]
+          by_name = {item["name"]: item for item in records}
+          manifest = {"source_run": run_id, "source_commit": run["head_sha"], "artifacts": []}
+          for name, (artifact_id, digest) in expected.items():
+              item = by_name[name]
+              assert str(item["id"]) == artifact_id and item["digest"] == digest and not item["expired"]
+              manifest["artifacts"].append({
+                  "id": item["id"], "name": name, "digest": digest,
+                  "size_bytes": item["size_in_bytes"], "created_at": item["created_at"]})
+          Path(".cloud/qemu-validation").mkdir(parents=True, exist_ok=True)
+          Path(".cloud/qemu-validation/source-artifacts.json").write_text(json.dumps(manifest, indent=2) + "\n")
+          print(json.dumps(manifest, indent=2))
+          PY
+
+      - name: Download the exact X4 Pro profile artifact
+        uses: actions/download-artifact@v6
+        with:
+          name: nooir-1.6.8-unified_x4pro_s3-fa080849fa9fca3fee7a6a1ebdef19ac5080e405
+          run-id: 48188931435
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          path: .cloud/qemu-validation/artifacts/pro
+
+      - name: Download the exact Picco profile artifact
+        uses: actions/download-artifact@v6
+        with:
+          name: nooir-1.6.8-unified_picco_s3-fa080849fa9fca3fee7a6a1ebdef19ac5080e405
+          run-id: 48188931435
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          path: .cloud/qemu-validation/artifacts/picco
+
+      - name: Reconstruct build directories and verify binary identity
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import hashlib, json, shutil
+          from pathlib import Path
+          root = Path(".cloud/qemu-validation/artifacts")
+          output = Path(".cloud/qemu-validation/builds")
+          records = {}
+          for profile, folder in (("unified_x4pro_s3", "pro"), ("unified_picco_s3", "picco")):
+              artifact = root / folder
+              bins = [p for p in artifact.rglob("firmware.bin") if ".pio" in p.parts]
+              if len(bins) != 1:
+                  raise SystemExit(f"{profile}: expected one exact .pio firmware.bin; found {bins}")
+              source_bin = bins[0]
+              source_elf = source_bin.with_name("firmware.elf")
+              exported = [p for p in artifact.rglob("*.bin") if "cloud-output" in p.parts]
+              if not source_elf.is_file() or len(exported) != 1 or source_bin.read_bytes() != exported[0].read_bytes():
+                  raise SystemExit(f"{profile}: exact BIN/ELF/exported BIN evidence is incomplete or inconsistent")
+              target = output / profile
+              target.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(source_bin, target / "firmware.bin")
+              shutil.copy2(source_elf, target / "firmware.elf")
+              def digest(path):
+                  h = hashlib.sha256()
+                  with path.open("rb") as stream:
+                      for block in iter(lambda: stream.read(1 << 20), b""):
+                          h.update(block)
+                  return h.hexdigest()
+              records[profile] = {
+                  "source_commit": "fa080849fa9fca3fee7a6a1ebdef19ac5080e405",
+                  "firmware_bin_sha256": digest(target / "firmware.bin"),
+                  "firmware_elf_sha256": digest(target / "firmware.elf"),
+                  "exported_firmware_matches": True,
+                  "source_artifact_path": str(source_bin),
+              }
+          Path(".cloud/qemu-validation/profile-build-identities.json").write_text(json.dumps(records, indent=2) + "\n")
+          print(json.dumps(records, indent=2))
+          PY
+
+      - name: Install the Picco workflow's pinned and verified eink-qemu 0.9.3
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y libgcrypt20 libslirp0 libglib2.0-0t64 libpixman-1-0 libfdt1 libcapstone4 libsdl2-2.0-0
+          mkdir -p "$RUNNER_TEMP/qemu"
+          cli="$RUNNER_TEMP/eink-qemu-cli-0.9.3-x86_64-unknown-linux-gnu.tar.xz"
+          xtensa="$RUNNER_TEMP/eink-qemu-xtensa-softmmu-0.9.3-x86_64-linux-gnu.tar.xz"
+          curl --fail --location --retry 3 --proto '=https' --tlsv1.2 --output "$cli" https://github.com/serialx/eink-qemu/releases/download/0.9.3/eink-qemu-cli-0.9.3-x86_64-unknown-linux-gnu.tar.xz
+          curl --fail --location --retry 3 --proto '=https' --tlsv1.2 --output "$xtensa" https://github.com/serialx/eink-qemu/releases/download/0.9.3/eink-qemu-xtensa-softmmu-0.9.3-x86_64-linux-gnu.tar.xz
+          printf '%s  %s\n' \
+            '29655f106f70af7c3219fa7bce74e2fdbe00724eca5755608adde1b26a49db3f' "$cli" \
+            '50e5255e276e1842ed86265f783e48271f01b901af5f9d140e57e15a6211692b' "$xtensa" > "$RUNNER_TEMP/qemu-downloads.sha256"
+          sha256sum --check "$RUNNER_TEMP/qemu-downloads.sha256"
+          tar -xJf "$cli" -C "$RUNNER_TEMP"
+          tar -xJf "$xtensa" -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/qemu/bin/eink-qemu" --version | tee .cloud/qemu-validation/qemu-version.txt
+          sha256sum "$RUNNER_TEMP/qemu/bin/eink-qemu" "$RUNNER_TEMP/qemu/bin/qemu-system-xtensa" \
+            | tee .cloud/qemu-validation/qemu-runner-sha256.txt
+
+      - name: Download and verify the review-only Noto package
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 --proto '=https' --tlsv1.2 \
+            https://raw.githubusercontent.com/toshio2011/nooir-website/fd2009a42ae424de985ef3547e17f098005595d4/candidate-review/native-noto-serif-ttf-c5f82709/NotoSerif-native-ttf-review-only.zip \
+            --output "$RUNNER_TEMP/NotoSerif-native-ttf-review-only.zip"
+          printf '%s  %s\n' f92268104950236ccdc1abee6108482eda80ac0e5318c6693b11a7fd8ea24f50 \
+            "$RUNNER_TEMP/NotoSerif-native-ttf-review-only.zip" | sha256sum --check
+          sha256sum "$RUNNER_TEMP/NotoSerif-native-ttf-review-only.zip" \
+            | tee .cloud/qemu-validation/noto-review-package.sha256
+
+      - name: Run Pro Reader and native Noto Arabic fallback first
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check Pillow==13.0.0
+          python scripts/cloud/run_native_noto_qemu_acceptance.py \
+            --qemu "$RUNNER_TEMP/qemu/bin/eink-qemu" \
+            --build-dir .cloud/qemu-validation/builds/unified_x4pro_s3 \
+            --machine x4pro --source-commit fa080849fa9fca3fee7a6a1ebdef19ac5080e405 \
+            --package "$RUNNER_TEMP/NotoSerif-native-ttf-review-only.zip" \
+            --settings-fixture test/settings_persistence/fixtures/semantic-valid-reader-settings.json \
+            --output .cloud/qemu-validation/pro
+        env:
+          PYTHONUTF8: "1"
+          PYTHONIOENCODING: "utf-8"
+
+      - name: Run Picco Reader and native Noto Arabic fallback second
+        run: |
+          set -euo pipefail
+          python scripts/cloud/run_native_noto_qemu_acceptance.py \
+            --qemu "$RUNNER_TEMP/qemu/bin/eink-qemu" \
+            --build-dir .cloud/qemu-validation/builds/unified_picco_s3 \
+            --machine picco --source-commit fa080849fa9fca3fee7a6a1ebdef19ac5080e405 \
+            --package "$RUNNER_TEMP/NotoSerif-native-ttf-review-only.zip" \
+            --settings-fixture test/settings_persistence/fixtures/semantic-valid-reader-settings.json \
+            --output .cloud/qemu-validation/picco
+        env:
+          PYTHONUTF8: "1"
+          PYTHONIOENCODING: "utf-8"
+
+      - name: Preserve logs, screenshots, memory data, and checksums
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: nooir-1.6.8-qemu-runtime-fa080849
+          include-hidden-files: true
+          path: .cloud/qemu-validation/
+          if-no-files-found: warn
+          retention-days: 90
