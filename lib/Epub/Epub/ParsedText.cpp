@@ -633,8 +633,7 @@ void ParsedText::layoutAndExtractLines(const GfxRenderer& renderer, const int fo
   }
 }
 
-std::vector<uint16_t> ParsedText::calculateWordWidths(
-                                                      const GfxRenderer& renderer,
+std::vector<uint16_t> ParsedText::calculateWordWidths(const GfxRenderer& renderer,
                                                       const int fontId,
                                                       const epub_publisher_font_catalog::CssRunTextContext* cssContext) {
   std::vector<uint16_t> wordWidths;
