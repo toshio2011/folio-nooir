@@ -287,9 +287,15 @@ void LyraTheme::drawList(const GfxRenderer& renderer, Rect rect, int itemCount, 
       rect.width -
       (totalPages > 1 ? (LyraMetrics::values.scrollBarWidth + LyraMetrics::values.scrollBarRightOffset) : 1);
   if (selectedIndex >= 0) {
+    const bool darkReader = renderer.isDarkMode() && renderer.getRenderMode() == GfxRenderer::BW;
+    // Lyra's gray selection dither stays light after BW dark-page glyph
+    // inversion, leaving white selected labels with weak contrast. In dark
+    // Reader overlays use the inverse solid surface so inverted white text
+    // remains clearly readable. Light UI keeps its original gray row.
+    const Color selectedBackground = darkReader ? Color::White : Color::LightGray;
     renderer.fillRoundedRect(
         rect.x + LyraMetrics::values.contentSidePadding, rect.y + selectedIndex % pageItems * rowHeight,
-        contentWidth - LyraMetrics::values.contentSidePadding * 2, rowHeight, cornerRadius, Color::LightGray);
+        contentWidth - LyraMetrics::values.contentSidePadding * 2, rowHeight, cornerRadius, selectedBackground);
   }
 
   int textX = rect.x + LyraMetrics::values.contentSidePadding + hPaddingInSelection;
