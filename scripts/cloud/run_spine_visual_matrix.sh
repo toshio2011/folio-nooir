@@ -34,71 +34,49 @@ for index in $(seq -w 1 20); do cp "$SD/books/visual-seed.epub" "$SD/books/Visua
 for index in $(seq -w 1 20); do
   kind=$((10#$index % 4))
   cover="$SD/books/Visual Cover $index.bmp"
-  case "$kind" in
-    0)
-      convert -size 120x180 xc:white -fill '#d4d4d4' -draw 'rectangle 0,0 119,24' \
-        -fill '#969696' -draw 'circle 62,92 62,54' -fill '#555555' \
-        -draw 'polygon 8,150 50,78 112,150' -fill '#b0b0b0' \
-        -draw 'rectangle 8,158 112,171' -font DejaVu-Sans -fill '#222222' -pointsize 10 \
-        -gravity center -annotate +0+3 'IN THE DARK' "BMP3:$cover" ;;
-    1)
-      convert -size 120x180 xc:'#eeeeee' -fill '#aaaaaa' -draw 'rectangle 0,0 119,18' \
-        -fill '#777777' -draw 'rectangle 17,44 102,124' -fill '#d0d0d0' \
-        -draw 'circle 60,84 60,56' -fill '#4f4f4f' -draw 'polygon 22,128 60,96 98,128' \
-        -fill '#b8b8b8' -draw 'rectangle 8,151 112,168' -font DejaVu-Sans -fill '#111111' \
-        -pointsize 10 -gravity center -annotate +0+0 'STARS\nOVER\nWATER' "BMP3:$cover" ;;
-    2)
-      convert -size 120x180 xc:'#dcdcdc' -fill '#888888' -draw 'rectangle 0,0 119,30' \
-        -fill '#b8b8b8' -draw 'circle 44,83 44,53' -fill '#656565' \
-        -draw 'circle 81,94 81,65' -fill '#ededed' -draw 'polygon 6,144 38,103 71,144' \
-        -fill '#999999' -draw 'polygon 52,144 88,88 116,144' -font DejaVu-Sans -fill '#222222' \
-        -pointsize 10 -gravity center -annotate +0+0 'THE\nLAST\nFOREST' "BMP3:$cover" ;;
-    3)
-      convert -size 120x180 xc:'#f2f2f2' -fill '#b0b0b0' -draw 'rectangle 12,12 108,168' \
-        -fill '#626262' -draw 'polygon 20,123 61,49 100,123' -fill '#d8d8d8' \
-        -draw 'circle 60,79 60,67' -fill '#8a8a8a' -draw 'rectangle 22,138 98,154' \
-        -font DejaVu-Sans -fill '#111111' -pointsize 10 -gravity south -annotate +0+24 'THE QUIET SEA' \
-        "BMP3:$cover" ;;
-  esac
-done
-
-for index in $(seq -w 1 20); do
-  kind=$((10#$index % 4))
-  cover="$SD/books/Visual Cover $index.bmp"
-  # Add original, deterministic linework to these procedural book jackets.
-  # No third-party cover images are copied into the test fixtures.
   detail="$SD/books/Visual Cover $index.detail.bmp"
+  # Keep each drawing primitive in its own option; ImageMagick 6's MVG
+  # parser treats adjacent primitive keywords differently from ImageMagick 7.
   case "$kind" in
     0)
       convert "$cover" -stroke '#303030' -strokewidth 1 \
-        -draw 'line 18,42 42,26 line 36,34 42,26 line 42,26 47,38' \
-        -draw 'line 78,28 101,42 line 95,41 101,42 line 91,48 101,42' \
-        -draw 'line 8,122 34,94 53,113 76,77 113,128' \
-        -draw 'line 13,140 39,112 line 56,126 78,92 line 84,105 106,132' \
-        -draw 'line 7,18 112,18 line 7,18 7,32 line 112,18 112,32' \
-        "BMP3:$detail" ;;
+        -draw 'line 18,42 42,26' -draw 'line 36,34 42,26' -draw 'line 42,26 47,38' \
+        -draw 'line 78,28 101,42' -draw 'line 95,41 101,42' -draw 'line 91,48 101,42' \
+        -draw 'line 8,122 34,94' -draw 'line 34,94 53,113' -draw 'line 53,113 76,77' \
+        -draw 'line 76,77 113,128' -draw 'line 13,140 39,112' -draw 'line 56,126 78,92' \
+        -draw 'line 84,105 106,132' -draw 'line 7,18 112,18' -draw 'line 7,18 7,32' \
+        -draw 'line 112,18 112,32' "BMP3:$detail" ;;
     1)
       convert "$cover" -stroke '#3a3a3a' -strokewidth 1 \
-        -draw 'line 10,42 110,42 line 13,48 107,48 line 17,54 103,54' \
-        -draw 'line 6,137 22,132 38,138 54,132 70,138 86,132 112,138' \
-        -draw 'line 6,145 22,140 38,146 54,140 70,146 86,140 112,146' \
-        -draw 'line 6,153 22,148 38,154 54,148 70,154 86,148 112,154' \
-        -draw 'line 12,22 60,22 line 60,22 108,22' "BMP3:$detail" ;;
+        -draw 'line 10,42 110,42' -draw 'line 13,48 107,48' -draw 'line 17,54 103,54' \
+        -draw 'line 6,137 22,132' -draw 'line 22,132 38,138' -draw 'line 38,138 54,132' \
+        -draw 'line 54,132 70,138' -draw 'line 70,138 86,132' -draw 'line 86,132 112,138' \
+        -draw 'line 6,145 22,140' -draw 'line 22,140 38,146' -draw 'line 38,146 54,140' \
+        -draw 'line 54,140 70,146' -draw 'line 70,146 86,140' -draw 'line 86,140 112,146' \
+        -draw 'line 6,153 22,148' -draw 'line 22,148 38,154' -draw 'line 38,154 54,148' \
+        -draw 'line 54,148 70,154' -draw 'line 70,154 86,148' -draw 'line 86,148 112,154' \
+        -draw 'line 12,22 60,22' -draw 'line 60,22 108,22' "BMP3:$detail" ;;
     2)
       convert "$cover" -stroke '#282828' -strokewidth 1 \
-        -draw 'line 58,28 58,142 line 58,48 35,38 line 58,63 84,49 line 58,76 30,69' \
-        -draw 'line 58,93 91,76 line 58,108 24,92 line 58,122 98,106' \
-        -draw 'line 22,130 36,102 line 36,102 48,130 line 70,132 86,95 line 86,95 104,132' \
-        -draw 'point 15,31 point 29,25 point 93,31 point 104,59 point 15,72 point 109,83' \
-        -draw 'line 12,153 108,153 line 18,158 102,158' "BMP3:$detail" ;;
+        -draw 'line 58,28 58,142' -draw 'line 58,48 35,38' -draw 'line 58,63 84,49' \
+        -draw 'line 58,76 30,69' -draw 'line 58,93 91,76' -draw 'line 58,108 24,92' \
+        -draw 'line 58,122 98,106' -draw 'line 22,130 36,102' -draw 'line 36,102 48,130' \
+        -draw 'line 70,132 86,95' -draw 'line 86,95 104,132' \
+        -draw 'point 15,31' -draw 'point 29,25' -draw 'point 93,31' \
+        -draw 'point 104,59' -draw 'point 15,72' -draw 'point 109,83' \
+        -draw 'line 12,153 108,153' -draw 'line 18,158 102,158' "BMP3:$detail" ;;
     3)
       convert "$cover" -stroke '#292929' -strokewidth 1 \
-        -draw 'line 7,101 24,96 41,101 58,96 75,101 92,96 113,101' \
-        -draw 'line 7,111 24,106 41,111 58,106 75,111 92,106 113,111' \
-        -draw 'line 7,121 24,116 41,121 58,116 75,121 92,116 113,121' \
-        -draw 'line 5,137 22,132 39,137 56,132 73,137 90,132 115,137' \
-        -draw 'line 13,28 30,23 47,28 line 73,29 90,24 107,29' \
-        -draw 'line 15,165 105,165' "BMP3:$detail" ;;
+        -draw 'line 7,101 24,96' -draw 'line 24,96 41,101' -draw 'line 41,101 58,96' \
+        -draw 'line 58,96 75,101' -draw 'line 75,101 92,96' -draw 'line 92,96 113,101' \
+        -draw 'line 7,111 24,106' -draw 'line 24,106 41,111' -draw 'line 41,111 58,106' \
+        -draw 'line 58,106 75,111' -draw 'line 75,111 92,106' -draw 'line 92,106 113,111' \
+        -draw 'line 7,121 24,116' -draw 'line 24,116 41,121' -draw 'line 41,121 58,116' \
+        -draw 'line 58,116 75,121' -draw 'line 75,121 92,116' -draw 'line 92,116 113,121' \
+        -draw 'line 5,137 22,132' -draw 'line 22,132 39,137' -draw 'line 39,137 56,132' \
+        -draw 'line 56,132 73,137' -draw 'line 73,137 90,132' -draw 'line 90,132 115,137' \
+        -draw 'line 13,28 30,23' -draw 'line 30,23 47,28' -draw 'line 73,29 90,24' \
+        -draw 'line 90,24 107,29' -draw 'line 15,165 105,165' "BMP3:$detail" ;;
   esac
   mv "$detail" "$cover"
 done
