@@ -160,7 +160,6 @@ jobs:
             --build-dir .cloud/qemu-validation/builds/unified_x4pro_s3 \
             --machine x4pro --source-commit fa080849fa9fca3fee7a6a1ebdef19ac5080e405 \
             --package "$RUNNER_TEMP/NotoSerif-native-ttf-review-only.zip" \
-            --settings-fixture test/settings_persistence/fixtures/semantic-valid-reader-settings.json \
             --output .cloud/qemu-validation/pro
         env:
           PYTHONUTF8: "1"
@@ -174,7 +173,6 @@ jobs:
             --build-dir .cloud/qemu-validation/builds/unified_picco_s3 \
             --machine picco --source-commit fa080849fa9fca3fee7a6a1ebdef19ac5080e405 \
             --package "$RUNNER_TEMP/NotoSerif-native-ttf-review-only.zip" \
-            --settings-fixture test/settings_persistence/fixtures/semantic-valid-reader-settings.json \
             --output .cloud/qemu-validation/picco
         env:
           PYTHONUTF8: "1"
