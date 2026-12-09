@@ -170,8 +170,8 @@ capture_touch_category() {
     exit 1
   fi
   cp "$normalized" "$OUTPUT_DIR/$name.png"
-  printf 'PASS Reader drawer category %s has visible rows %s and %s\\n' \\
-    "$name" "$expected_one" "$expected_two" >> "$OUTPUT_DIR/report.txt"
+  printf 'PASS Reader drawer category %s has visible rows %s and %s\n' \\
+    "$name" "$expected_one" "$expected_two" >> "$OUTPUT_DIR/category-assertions.txt"
 }
 if touch_profile; then
   capture_touch_category 1 reader-drawer-display SCREENMARGIN DARKMODE
@@ -327,7 +327,7 @@ selected_row_center_y=$selected_y
 selected_row_polarity=$expected_row
 action_menu_screenshot=reader-action-menu-upright.png
 action_menu_rotation_degrees=$action_menu_rotation
-assertions=drawer_and_action_menu_ocr,partial_overlay_geometry,reading_page_visible_above_both_overlays,row_boundaries,selected_row_contrast,footer_navigation_ocr
+assertions=drawer_and_action_menu_ocr,partial_overlay_geometry,reading_page_visible_above_both_overlays,row_boundaries,selected_row_contrast,footer_navigation_ocr,dark_light_category_content_ocr
 physical_acceptance=not performed
 EOF
 (cd "$OUTPUT_DIR" && find . -maxdepth 1 -type f -name '*.png' -print0 | sort -z | xargs -0 sha256sum > screenshots.sha256 && sha256sum --check screenshots.sha256 >/dev/null)
