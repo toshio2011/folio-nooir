@@ -376,7 +376,7 @@ inline const std::vector<SettingInfo>& getBaseSettingsList() {
                             "featuredShowSessions", StrId::STR_CAT_DISPLAY),
         SettingInfo::Enum(StrId::STR_SPINE_DECORATION, &CrossPointSettings::spineDecorationStyle,
                           {StrId::STR_SPINE_BALANCED, StrId::STR_SPINE_SUBTLE, StrId::STR_SPINE_EXPRESSIVE,
-                           StrId::STR_SPINE_BOOKISH},
+                           StrId::STR_SPINE_BOOKISH, StrId::STR_SPINE_REALISTIC},
                           "spineDecorationStyle", StrId::STR_CAT_DISPLAY),
         SettingInfo::Enum(StrId::STR_SPINE_APPEARANCE, &CrossPointSettings::spineAppearanceMode,
                           {StrId::STR_SPINE_ALL_SPINES, StrId::STR_SPINE_SPINES_AND_COVERS,
