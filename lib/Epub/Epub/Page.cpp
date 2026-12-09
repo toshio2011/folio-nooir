@@ -43,19 +43,21 @@ void Page::prepareCssRunPlan(const epub_publisher_font_catalog::CssRunTextContex
       !cssContext.adapter) {
     return;
   }
-  if (cssContext.plan->spanCount() > 0 &&
-      !cssContext.plan->resolve(*cssContext.catalog, *cssContext.selector, *cssContext.identity)) {
-    return;
-  }
+  cssRunCache_.enable();
+  uint16_t nextBlockId = 0;
   for (const auto& element : elements) {
     if (element->getTag() != TAG_PageLine) continue;
     const TextBlock* block = static_cast<const PageLine&>(*element).getBlock();
     if (!block || !block->cssRuns()) continue;
     for (uint8_t i = 0; i < block->cssRunCount(); ++i) {
       const auto& span = block->cssRuns()[i];
-      if (!cssContext.plan->containsStyle(span)) cssContext.registerBlock(&span, 1);
+      const auto* plan = cssRunCache_.get();
+      if (plan && plan->containsStyle(span)) continue;
+      cssRunCache_.appendBlock(nextBlockId++, &span, 1);
     }
   }
+  auto* plan = cssRunCache_.get();
+  if (plan && plan->spanCount() > 0) plan->resolve(*cssContext.catalog, *cssContext.selector, *cssContext.identity);
 }
 
 bool PageLine::serialize(HalFile& file) {
@@ -175,10 +177,18 @@ std::unique_ptr<PageHorizontalRule> PageHorizontalRule::deserialize(HalFile& fil
 void Page::render(GfxRenderer& renderer, const int fontId, const int xOffset, const int yOffset,
                   const bool guideDots,
                   const epub_publisher_font_catalog::CssRunTextContext* cssContext) const {
-  if (cssContext) prepareCssRunPlan(*cssContext);
+  epub_publisher_font_catalog::CssRunTextContext pageContext;
+  const epub_publisher_font_catalog::CssRunTextContext* activeCssContext = cssContext;
+  if (cssContext) {
+    prepareCssRunPlan(*cssContext);
+    pageContext = *cssContext;
+    pageContext.plan = cssRunCache_.get();
+    pageContext.blockId = 0;
+    activeCssContext = &pageContext;
+  }
   for (const auto& element : elements) {
-    if (element->getTag() == TAG_PageLine && cssContext) {
-      static_cast<const PageLine&>(*element).renderWithCssPlan(renderer, fontId, xOffset, yOffset, *cssContext,
+    if (element->getTag() == TAG_PageLine && activeCssContext) {
+      static_cast<const PageLine&>(*element).renderWithCssPlan(renderer, fontId, xOffset, yOffset, *activeCssContext,
                                                                guideDots);
     } else if (guideDots && element->getTag() == TAG_PageLine) {
       static_cast<const PageLine&>(*element).renderWithGuideDots(renderer, fontId, xOffset, yOffset);
@@ -217,12 +227,20 @@ void Page::blankImages(GfxRenderer& renderer, const int xOffset, const int yOffs
 void Page::renderWithImagePlaceholders(GfxRenderer& renderer, const int fontId, const int xOffset,
                                        const int yOffset, const bool guideDots,
                                        const epub_publisher_font_catalog::CssRunTextContext* cssContext) const {
-  if (cssContext) prepareCssRunPlan(*cssContext);
+  epub_publisher_font_catalog::CssRunTextContext pageContext;
+  const epub_publisher_font_catalog::CssRunTextContext* activeCssContext = cssContext;
+  if (cssContext) {
+    prepareCssRunPlan(*cssContext);
+    pageContext = *cssContext;
+    pageContext.plan = cssRunCache_.get();
+    pageContext.blockId = 0;
+    activeCssContext = &pageContext;
+  }
   for (const auto& element : elements) {
     if (element->getTag() == TAG_PageImage) {
       static_cast<const PageImage&>(*element).renderPlaceholder(renderer, xOffset, yOffset);
-    } else if (element->getTag() == TAG_PageLine && cssContext) {
-      static_cast<const PageLine&>(*element).renderWithCssPlan(renderer, fontId, xOffset, yOffset, *cssContext,
+    } else if (element->getTag() == TAG_PageLine && activeCssContext) {
+      static_cast<const PageLine&>(*element).renderWithCssPlan(renderer, fontId, xOffset, yOffset, *activeCssContext,
                                                                guideDots);
     } else if (guideDots && element->getTag() == TAG_PageLine) {
       static_cast<const PageLine&>(*element).renderWithGuideDots(renderer, fontId, xOffset, yOffset);

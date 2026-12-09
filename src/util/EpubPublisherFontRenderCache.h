@@ -352,6 +352,14 @@ class LazyPageCssRunCache {
   LazyPageCssRunCache(const LazyPageCssRunCache&) = delete;
   LazyPageCssRunCache& operator=(const LazyPageCssRunCache&) = delete;
 
+  void enable() { enabled_ = true; }
+
+  PageCssRunTable* ensure() {
+    if (!enabled_) return nullptr;
+    if (!table_) table_.reset(new (std::nothrow) PageCssRunTable());
+    return table_.get();
+  }
+
   bool appendBlock(uint16_t blockId, const CssRunSpan* spans, size_t count) {
     if (!enabled_ || !spans || count == 0 || count > kPublisherCssRunsPerBlock) return false;
     if (!table_) table_.reset(new (std::nothrow) PageCssRunTable());

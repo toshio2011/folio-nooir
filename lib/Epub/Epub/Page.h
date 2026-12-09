@@ -80,6 +80,7 @@ class PageHorizontalRule final : public PageElement {
 class Page {
  private:
   uint16_t publisherCssRunCount_ = 0;
+  mutable epub_publisher_font_catalog::LazyPageCssRunCache cssRunCache_{false};
 
  public:
   // the list of block index and line numbers on this page
@@ -95,6 +96,10 @@ class Page {
     return true;
   }
   uint16_t publisherCssRunCount() const { return publisherCssRunCount_; }
+  epub_publisher_font_catalog::PageCssRunTable* beginPublisherCssRunPlan() {
+    cssRunCache_.enable();
+    return cssRunCache_.ensure();
+  }
   void prepareCssRunPlan(const epub_publisher_font_catalog::CssRunTextContext& cssContext) const;
 
   void addFootnote(const char* number, const char* href) {

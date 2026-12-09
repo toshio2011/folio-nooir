@@ -540,7 +540,10 @@ void ParsedText::layoutAndExtractLines(const GfxRenderer& renderer, const int fo
     renderer.ensureSdCardFontReady(layoutFontId, words, hyphenationEnabled, styleMask);
   }
 
+  epub_publisher_font_catalog::CssRunTextContext paragraphContext;
+  const epub_publisher_font_catalog::CssRunTextContext* measurementContext = cssContext;
   if (cssContext && !wordCssRuns.empty()) {
+    paragraphContext = *cssContext;
     std::vector<epub_publisher_font_catalog::CssRunSpan> paragraphRuns;
     paragraphRuns.reserve(epub_publisher_font_catalog::kPublisherCssRunsPerBlock);
     bool admitted = true;
@@ -567,7 +570,7 @@ void ParsedText::layoutAndExtractLines(const GfxRenderer& renderer, const int fo
       i = end;
     }
     if (admitted && !paragraphRuns.empty()) {
-      admitted = cssContext->registerBlock(paragraphRuns.data(), paragraphRuns.size());
+      admitted = paragraphContext.registerBlock(paragraphRuns.data(), paragraphRuns.size());
     }
     if (!admitted) {
       wordCssRuns.clear();
@@ -588,7 +591,7 @@ void ParsedText::layoutAndExtractLines(const GfxRenderer& renderer, const int fo
         }
         bool supported = true;
         for (size_t wordIndex = i; wordIndex < end; ++wordIndex) {
-          supported = supported && cssContext->supportsStyle(span, words[wordIndex]);
+          supported = supported && paragraphContext.supportsStyle(span, words[wordIndex]);
         }
         if (!supported) {
           for (size_t wordIndex = i; wordIndex < end; ++wordIndex) wordCssRuns[wordIndex].familyId = 0;
@@ -596,10 +599,11 @@ void ParsedText::layoutAndExtractLines(const GfxRenderer& renderer, const int fo
         i = end;
       }
     }
+    measurementContext = admitted ? &paragraphContext : nullptr;
   }
 
   const int pageWidth = viewportWidth;
-  auto wordWidths = calculateWordWidths(renderer, layoutFontId, cssContext);
+  auto wordWidths = calculateWordWidths(renderer, layoutFontId, measurementContext);
 
   std::vector<size_t> lineBreakIndices;
   if (hyphenationEnabled) {
