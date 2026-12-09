@@ -207,6 +207,7 @@ jobs:
             --firmware-source-commit "$SOURCE_COMMIT" \
             --firmware-bin-sha256 "$(sha256sum .cloud/qemu-validation/builds/unified_x4pro_s3/firmware.bin | awk '{print $1}')" \
             --output .cloud/qemu-validation/pro-s3-reader-runner
+          find .cloud/qemu-validation/pro-s3-reader-runner -type f -name "*.img" -delete
 
       - name: Download and verify the review-only Noto package
         run: |
