@@ -2195,7 +2195,7 @@ void GfxRenderer::drawBitmap(const Bitmap& bitmap, const int x, const int y, con
       const uint8_t rawVal = outputRow[bmpX / 4] >> (6 - ((bmpX * 2) % 8)) & 0x3;
       const uint8_t val = darkMode ? static_cast<uint8_t>(3 - rawVal) : rawVal;
 
-      const bool drawBw = darkMode ? val == 3 : val < 3;
+      const bool drawBw = BitmapDrawGeometry::visibleInBW(val, darkMode);
       const bool shouldDraw = (renderMode == BW && drawBw) ||
                               (renderMode == GRAYSCALE_MSB && (val == 1 || val == 2)) ||
                               (renderMode == GRAYSCALE_LSB && val == 1);
@@ -2297,7 +2297,7 @@ bool GfxRenderer::drawPerspectiveBitmap(const Bitmap& bitmap, const int x, const
       const int sourceX = hasMaps ? sourceXMap[dstX] : dstX * sourceWidth / width;
       const uint8_t rawVal = (outputRow[sourceX / 4] >> (6 - ((sourceX * 2) % 8))) & 0x3;
       const uint8_t val = darkMode ? static_cast<uint8_t>(3 - rawVal) : rawVal;
-      const bool drawBw = darkMode ? val == 3 : val < 3;
+      const bool drawBw = BitmapDrawGeometry::visibleInBW(val, darkMode);
 
       const bool shouldDraw = (renderMode == BW && drawBw) ||
                               (renderMode == GRAYSCALE_MSB && (val == 1 || val == 2)) ||
