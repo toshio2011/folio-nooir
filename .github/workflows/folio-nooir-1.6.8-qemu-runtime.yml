@@ -279,8 +279,12 @@ jobs:
           first_touch = '"touch:17%,4%"'
           second_touch = '"touch:20%,40%"'
           # The first held touch opens Library from the reserved top tab strip.
+          # Its seeded book row is below the library detail pane (center y=560
+          # on the 480x800 Pro display), not at y=320 in the detail panel.
           delayed_first_touch = '"wait:31", "touch:17%,4%:500", "wait:3"'
-          delayed_second_touch = '"touch:20%,40%:500", "wait:1", "touch:20%,40%:500"'
+          old_primary_open = '"wait:15", "touch:20%,40%"'
+          new_primary_open = '"wait:15", "shot:pro-library-before-open", "touch:20%,70%:500"'
+          delayed_restart_touch = '"touch:20%,40%:500"'
           old_text_settings = '"wait-log:Entering activity: TextSettings", "wait:2",'
           new_text_settings = ('*["press:down"] * 12, "touch:20%,96%",' + chr(10) +
                                '                "wait-log:Entering activity: TextSettings", "wait:2",')
@@ -300,7 +304,8 @@ jobs:
                           .replace(old_device_label, new_device_label)
                           .replace(old_wait_screen, new_library_wait)
                           .replace(first_touch, delayed_first_touch)
-                          .replace(second_touch, delayed_second_touch)
+                          .replace(old_primary_open, new_primary_open)
+                          .replace(second_touch, delayed_restart_touch)
                           .replace(old_text_settings, new_text_settings), encoding="utf-8")
           PY
           sudo apt-get install -y fonts-dejavu-core fonts-opendyslexic
