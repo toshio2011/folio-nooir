@@ -670,7 +670,7 @@ void drawRealisticBinding(const GfxRenderer& renderer, const SpineShelfPlanner::
                           const SpineShelfPlanner::BookishSpineGeometry& geometry) {
   const int bottom = rect.y + rect.height - 1;
   const int pagesBottom = geometry.paperTop.y + geometry.paperTop.height - 1;
-  const bool bindingInk = !renderer.isDarkMode();
+  const bool bindingInk = true;  // dark-mode polarity makes this white on a dark shelf.
   drawSpineVerticalRule(renderer, rect.x + 1, rect.y + 2, bottom - 2, bindingInk);
   drawSpineVerticalRule(renderer, rect.x + rect.width - 2, rect.y + 2, bottom - 2, bindingInk);
   drawSpineVerticalRule(renderer, rect.x + 3, pagesBottom + 1, bottom - 5, !bindingInk);
@@ -1291,6 +1291,15 @@ void drawSpineShelfFurniture(const GfxRenderer& renderer, const SpineShelfPlanne
                           supportX + (supportX < shelf.x + shelf.width / 2 ? 10 : -10), supportBottom, true);
       }
     }
+    return;
+  }
+  if (SETTINGS.spineDecorationStyle == CrossPointSettings::SPINE_DECORATION_REALISTIC) {
+    if (shelf.width <= 2 || shelf.height <= 0) return;
+    const int plankHeight = std::min(5, std::max(3, shelf.height / 2));
+    renderer.fillRectDither(shelf.x + 1, shelf.y + 1, shelf.width - 2, plankHeight, Color::LightGray);
+    drawSpineHorizontalRule(renderer, shelf.x, shelfRight, shelf.y, true);
+    drawSpineHorizontalRule(renderer, shelf.x + 1, shelfRight - 1, shelf.y + 1, false);
+    drawSpineHorizontalRule(renderer, shelf.x, shelfRight, shelf.y + plankHeight + 1, true);
     return;
   }
   renderer.fillRectDither(shelf.x, shelf.y, shelf.width, shelf.height, Color::DarkGray);
