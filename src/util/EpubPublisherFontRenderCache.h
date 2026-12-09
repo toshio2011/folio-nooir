@@ -327,12 +327,10 @@ struct CssRunTextContext {
   bool supportsStyle(const CssRunSpan& style, std::string_view text) const {
     if (!plan || !identity || !adapter) return false;
     size_t spanIndex = 0;
-    return plan->spanIndexForStyle(style, spanIndex) &&
-           plan->supportsWholeText(spanIndex, *identity, *adapter, text);
+    return plan->spanIndexForStyle(style, spanIndex) && plan->supportsWholeText(spanIndex, *identity, *adapter, text);
   }
 
-  bool drawStyle(const CssRunSpan& style, std::string_view text, uint8_t bitmapStyle, int x, int y,
-                 bool black) const {
+  bool drawStyle(const CssRunSpan& style, std::string_view text, uint8_t bitmapStyle, int x, int y, bool black) const {
     if (!plan || !identity || !adapter) return false;
     size_t spanIndex = 0;
     return plan->spanIndexForStyle(style, spanIndex) &&
