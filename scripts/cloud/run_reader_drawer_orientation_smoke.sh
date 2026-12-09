@@ -71,6 +71,24 @@ capture() {
   rm "$OUTPUT_DIR/$name.xwd"
 }
 press() { xdotool key --clearmodifiers --delay 8 "$1"; sleep 0.35; }
+touch_profile() { [[ "$PROFILE" == simulator_x4pro_touch || "$PROFILE" == simulator_picco_touch ]]; }
+swipe_down_from_top_edge() {
+  local screen_width screen_height x start_y end_y step y
+  read -r screen_width screen_height <<<"$(identify -format '%w %h' "$OUTPUT_DIR/reader-drawer-raw.png")"
+  x=$((screen_width / 2))
+  start_y=$((screen_height / 100))
+  end_y=$((screen_height / 4))
+  xdotool mousemove --sync --window "$WINDOW" "$x" "$start_y"
+  xdotool mousedown 1
+  sleep 0.08
+  for step in 1 2 3 4; do
+    y=$((start_y + (end_y - start_y) * step / 4))
+    xdotool mousemove --sync --window "$WINDOW" "$x" "$y"
+    sleep 0.06
+  done
+  xdotool mouseup 1
+  sleep 0.4
+}
 
 # Open the same synthetic EPUB used by the complete native simulator tour.
 case "$PROFILE" in
@@ -201,8 +219,12 @@ action_menu_rotation=""
 for attempt in 1 2; do
   # Closing a drawer opened by long-press Confirm can leave the matching key
   # release suppressed. Retry once only if the first capture is still the page.
-  press Return
-  sleep 0.5
+  if touch_profile; then
+    swipe_down_from_top_edge
+  else
+    press Return
+    sleep 0.5
+  fi
   capture reader-action-menu-raw
   for degrees in 0 90 180 270; do
     candidate="$OUTPUT_DIR/reader-action-menu-${degrees}.png"

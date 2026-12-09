@@ -14,7 +14,7 @@ import sys
 
 
 ROW_CENTER_Y_FRACTIONS = (0.40625, 0.455, 0.505, 0.555, 0.605)
-SELECTED_MEAN_THRESHOLD = 0.97
+SELECTED_MEAN_THRESHOLD = 0.85
 
 
 def image_geometry(image: str) -> tuple[int, int]:

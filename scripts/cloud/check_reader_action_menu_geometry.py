@@ -57,10 +57,16 @@ def longest_panel_rule(y):
 
 
 minimum_rule = int((width - 16) * 0.7)
-# ReaderOverlayGeometry uses 50% of the portrait safe area and 65% of the
-# landscape safe area. The matrix rotates landscape captures upright, making
-# the transformed top coordinate height - 65% of the transformed width.
-expected_panel_top = height - round(width * 0.65) if orientation in (1, 3) else height // 2
+# ReaderOverlayGeometry places the sheet at the bottom of the active logical
+# screen. Landscape captures that are already readable stay wide, so the 65%
+# sheet height is measured from the image height rather than its width. A
+# rotated-to-portrait landscape capture keeps the transformed coordinate.
+if orientation in (1, 3) and width > height:
+    expected_panel_top = height - round(height * 0.65)
+elif orientation in (1, 3):
+    expected_panel_top = height - round(width * 0.65)
+else:
+    expected_panel_top = height // 2
 rule_window = max(1, height * 7 // 100)
 rule_start = max(height * 30 // 100, expected_panel_top - rule_window)
 rule_end = min(height * 80 // 100, expected_panel_top + rule_window)
@@ -150,7 +156,8 @@ if profile in ("simulator_x4", "simulator_x3"):
         crop = f"{temp_dir}/footer.png"
         subprocess.check_call(
             ["convert", image, "-crop", f"{width}x{footer_height}+0+{footer_top}",
-             "+repage", "-resize", "200%", crop]
+             "+repage", "-colorspace", "Gray", "-normalize", "-resize", "300%",
+             "-threshold", "55%", crop]
         )
         footer = normalized(
             subprocess.check_output(["tesseract", crop, "stdout", "--psm", "6"], text=True)

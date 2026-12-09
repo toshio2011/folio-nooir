@@ -27,11 +27,12 @@ inline Geometry geometryFor(const int screenY, const int screenHeight, const int
   return geometry;
 }
 
-inline bool needsCompactButtonFooter(const bool portraitInverted, const bool landscape, const bool touch) {
+inline bool needsCompactButtonFooter(const bool portraitInverted, const bool landscape, const bool touch,
+                                     const bool largeUiScale = false) {
   // BaseTheme rotates its four portrait button hints for an inverted portrait
   // framebuffer, moving them to the top edge. Draw a screen-space footer for
   // that case just as we do for landscape overlays.
-  return !touch && (landscape || portraitInverted);
+  return !touch && (landscape || portraitInverted || largeUiScale);
 }
 
 }  // namespace reader_overlay

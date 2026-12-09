@@ -157,6 +157,12 @@ TEST(ReaderActionMenuOverlay, UsesCompactFooterForInvertedPortraitButtons) {
   EXPECT_TRUE(reader_overlay::needsCompactButtonFooter(false, true, false));
 }
 
+TEST(ReaderActionMenuOverlay, UsesCompactFooterAtLargeUiScale) {
+  EXPECT_TRUE(reader_overlay::needsCompactButtonFooter(false, false, false, true));
+  EXPECT_FALSE(reader_overlay::needsCompactButtonFooter(false, false, false, false));
+  EXPECT_FALSE(reader_overlay::needsCompactButtonFooter(false, false, true, true));
+}
+
 TEST(ReaderSettingsDrawerCategories, KeepsEveryEpubRowInOneCategory) {
   std::array<bool, reader_settings_drawer::ROW_COUNT> seen{};
   for (const auto category : {reader_settings_drawer::Category::Reader, reader_settings_drawer::Category::Display,
