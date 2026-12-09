@@ -223,7 +223,7 @@ jobs:
           old_device_label = 'expect-log:Hardware detect: X4 Pro'
           new_device_label = 'expect-log:Hardware detect: X4'
           if (source.count(old_call) != 1 or source.count(old_evidence) != 1
-                  or source.count(old_device_label) != 1):
+                  or source.count(old_device_label) != 2):
               raise SystemExit("pinned S3 runner differs from the reviewed source")
           # The current x4pro QEMU machine reports the generic hardware-family
           # label "X4" in firmware logs. The runner still boots explicit x4pro;
