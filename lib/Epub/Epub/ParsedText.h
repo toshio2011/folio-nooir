@@ -86,7 +86,6 @@ class ParsedText {
   bool isEmpty() const { return words.empty(); }
   void layoutAndExtractLines(const GfxRenderer& renderer, int fontId, uint16_t viewportWidth,
                              const std::function<void(std::unique_ptr<TextBlock>)>& processLine,
-                             int nominalLineHeight = 0,
-                             bool includeLastLine = true,
+                             int nominalLineHeight = 0, bool includeLastLine = true,
                              const epub_publisher_font_catalog::CssRunTextContext* cssContext = nullptr);
 };
