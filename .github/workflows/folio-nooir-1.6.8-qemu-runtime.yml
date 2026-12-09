@@ -20,6 +20,7 @@ jobs:
     env:
       SOURCE_COMMIT: fa080849fa9fca3fee7a6a1ebdef19ac5080e405
       SOURCE_RUN_ID: "48188931435"
+      PRO_SUPPORT_RUN_ID: "48024507099"
     steps:
       - uses: actions/checkout@v6
 
@@ -58,6 +59,18 @@ jobs:
                   "id": item["id"], "name": name, "digest": digest,
                   "size_bytes": item["size_in_bytes"], "created_at": item["created_at"]})
           Path(".cloud/qemu-validation").mkdir(parents=True, exist_ok=True)
+          support_run = get(f"actions/runs/{os.environ['PRO_SUPPORT_RUN_ID']}")
+          assert support_run["head_sha"] == "a3fdceb12c83bd82c1822e1e203aca7d17835ee5"
+          assert support_run["status"] == "completed" and support_run["conclusion"] == "success"
+          support_artifacts = get(f"actions/runs/{os.environ['PRO_SUPPORT_RUN_ID']}/artifacts")["artifacts"]
+          support = next(item for item in support_artifacts if item["id"] == 16152470277)
+          assert support["name"] == "s3-firmware-nooir167_x4pro_ble_exp-a3fdceb12c83bd82c1822e1e203aca7d17835ee5"
+          assert support["digest"] == "sha256:2c8a734370691115e61411979ab4e56ffe2e3f3bd2d0d0396b1af9046ba1567d"
+          assert not support["expired"]
+          manifest["pro_qemu_prerequisite_artifact"] = {
+              "id": support["id"], "name": support["name"], "digest": support["digest"],
+              "source_commit": support_run["head_sha"], "size_bytes": support["size_in_bytes"],
+          }
           Path(".cloud/qemu-validation/source-artifacts.json").write_text(json.dumps(manifest, indent=2) + "\n")
           print(json.dumps(manifest, indent=2))
           PY
@@ -79,6 +92,15 @@ jobs:
           github-token: ${{ github.token }}
           repository: ${{ github.repository }}
           path: .cloud/qemu-validation/artifacts/picco
+
+      - name: Download S3 Pro QEMU boot and partition prerequisite artifact
+        uses: actions/download-artifact@v6
+        with:
+          name: s3-firmware-nooir167_x4pro_ble_exp-a3fdceb12c83bd82c1822e1e203aca7d17835ee5
+          run-id: 48024507099
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          path: .cloud/qemu-validation/artifacts/pro-qemu-prerequisite
 
       - name: Reconstruct build directories and verify binary identity
         run: |
