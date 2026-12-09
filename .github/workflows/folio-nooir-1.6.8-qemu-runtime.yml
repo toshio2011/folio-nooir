@@ -148,7 +148,9 @@ jobs:
             --output "$RUNNER_TEMP/NotoSerif-native-ttf-review-only.zip"
           printf '%s  %s\n' f92268104950236ccdc1abee6108482eda80ac0e5318c6693b11a7fd8ea24f50 \
             "$RUNNER_TEMP/NotoSerif-native-ttf-review-only.zip" | sha256sum --check
-          sha256sum "$RUNNER_TEMP/NotoSerif-native-ttf-review-only.zip" \
+          mkdir -p .cloud/qemu-validation/input
+          cp "$RUNNER_TEMP/NotoSerif-native-ttf-review-only.zip" .cloud/qemu-validation/input/
+          sha256sum .cloud/qemu-validation/input/NotoSerif-native-ttf-review-only.zip \
             | tee .cloud/qemu-validation/noto-review-package.sha256
 
       - name: Run Pro Reader and native Noto Arabic fallback first
