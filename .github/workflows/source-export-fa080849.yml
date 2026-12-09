@@ -41,7 +41,14 @@ jobs:
             mkdir -p "$out/source/$path"
             rsync -a --delete --exclude='.git' "$path/" "$out/source/$path/"
           done < <(git config --file .gitmodules --get-regexp path)
-          git bundle create "$out/history/folio-nooir-fa080849.bundle" "$target" "^$prerequisite"
+          git update-ref refs/heads/export-target "$target"
+          git update-ref refs/heads/export-prerequisite "$prerequisite"
+          commit_count=$(git rev-list --count refs/heads/export-prerequisite..refs/heads/export-target)
+          test "$commit_count" -gt 0
+          git bundle create "$out/history/folio-nooir-fa080849.bundle" refs/heads/export-target ^refs/heads/export-prerequisite
+          git bundle verify "$out/history/folio-nooir-fa080849.bundle"
+          git bundle list-heads "$out/history/folio-nooir-fa080849.bundle"
+          echo "bundle_commit_count=$commit_count" > "$out/history-bundle-report.txt"
           {
             echo "source_commit=$target"
             echo "source_tree=$(git rev-parse "$target^{tree}")"
