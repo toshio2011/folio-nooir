@@ -173,6 +173,7 @@ def main() -> int:
         command = [str(qemu), "run", str(build), "--machine", "picco", "--partitions",
                    "partitions_picco.csv", "--sleep", "off", "--timeout", "180"]
     script = case / "reader-steps.txt"
+    reader_exit = ["press:home"] if args.machine == "x4pro" else ["swipe:240,760,240,360:500"]
     script.write_text("\n".join(["repeat:1"] + open_home + [
         "expect-log:settings_candidate=main exists=1 read=1 parse=1 validation=1",
         "wait-log:Entering activity: EpubReader",
@@ -181,7 +182,8 @@ def main() -> int:
         "wait:2", "shot:noto-arabic-page-1",
         "press:down", "wait-log:Page render", "heap:noto-arabic-page-turn",
         "wait:2", "shot:noto-arabic-page-2",
-        "press:home", "wait-log:Exiting activity: EpubReader",
+    ] + reader_exit + [
+        "wait-log:Exiting activity: EpubReader",
         "expect-no-log:Guru Meditation", "expect-no-log:abort()", "end",
     ]) + "\n", encoding="utf-8")
     command.extend(["--sd", str(card), "--sd-in-place", "--out", str(case / "guest"),
