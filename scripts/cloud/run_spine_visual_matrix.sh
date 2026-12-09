@@ -29,14 +29,45 @@ mkdir -p "$SD/books/.crosspoint"
 cp "$SD/books/01 Nooir Cloud Smoke EPUB.epub" "$SD/books/visual-seed.epub"
 for index in $(seq -w 1 20); do cp "$SD/books/visual-seed.epub" "$SD/books/Visual Book $index.epub"; done
 
-# Small, deterministic grayscale cover illustrations exercise the cached-BMP
-# provider path. Mix picture covers with explicit coverless books so Cover Art also demonstrates its fallback behavior.
+# Original procedural grayscale cover illustrations for the cached-BMP path.
+# Mix detailed generated artwork with explicit coverless books for fallback coverage.
+for index in $(seq -w 1 20); do
+  kind=$((10#$index % 4))
+  cover="$SD/books/Visual Cover $index.bmp"
+  case "$kind" in
+    0)
+      convert -size 120x180 xc:white -fill '#d4d4d4' -draw 'rectangle 0,0 119,24' \
+        -fill '#969696' -draw 'circle 62,92 62,54' -fill '#555555' \
+        -draw 'polygon 8,150 50,78 112,150' -fill '#b0b0b0' \
+        -draw 'rectangle 8,158 112,171' -font DejaVu-Sans -fill '#222222' -pointsize 10 \
+        -gravity center -annotate +0+3 'IN THE DARK' "BMP3:$cover" ;;
+    1)
+      convert -size 120x180 xc:'#eeeeee' -fill '#aaaaaa' -draw 'rectangle 0,0 119,18' \
+        -fill '#777777' -draw 'rectangle 17,44 102,124' -fill '#d0d0d0' \
+        -draw 'circle 60,84 60,56' -fill '#4f4f4f' -draw 'polygon 22,128 60,96 98,128' \
+        -fill '#b8b8b8' -draw 'rectangle 8,151 112,168' -font DejaVu-Sans -fill '#111111' \
+        -pointsize 10 -gravity center -annotate +0+0 'STARS\nOVER\nWATER' "BMP3:$cover" ;;
+    2)
+      convert -size 120x180 xc:'#dcdcdc' -fill '#888888' -draw 'rectangle 0,0 119,30' \
+        -fill '#b8b8b8' -draw 'circle 44,83 44,53' -fill '#656565' \
+        -draw 'circle 81,94 81,65' -fill '#ededed' -draw 'polygon 6,144 38,103 71,144' \
+        -fill '#999999' -draw 'polygon 52,144 88,88 116,144' -font DejaVu-Sans -fill '#222222' \
+        -pointsize 10 -gravity center -annotate +0+0 'THE\nLAST\nFOREST' "BMP3:$cover" ;;
+    3)
+      convert -size 120x180 xc:'#f2f2f2' -fill '#b0b0b0' -draw 'rectangle 12,12 108,168' \
+        -fill '#626262' -draw 'polygon 20,123 61,49 100,123' -fill '#d8d8d8' \
+        -draw 'circle 60,79 60,67' -fill '#8a8a8a' -draw 'rectangle 22,138 98,154' \
+        -font DejaVu-Sans -fill '#111111' -pointsize 10 -gravity south -annotate +0+24 'THE QUIET SEA' \
+        "BMP3:$cover" ;;
+  esac
+done
+
+# Add deterministic original linework. Each ImageMagick 6 draw option contains
+# one primitive because its MVG parser rejects adjacent "line" definitions.
 for index in $(seq -w 1 20); do
   kind=$((10#$index % 4))
   cover="$SD/books/Visual Cover $index.bmp"
   detail="$SD/books/Visual Cover $index.detail.bmp"
-  # Keep each drawing primitive in its own option; ImageMagick 6's MVG
-  # parser treats adjacent primitive keywords differently from ImageMagick 7.
   case "$kind" in
     0)
       convert "$cover" -stroke '#303030' -strokewidth 1 \
