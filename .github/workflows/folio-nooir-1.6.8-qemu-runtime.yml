@@ -138,6 +138,43 @@ jobs:
                   "exported_firmware_matches": True,
                   "source_artifact_path": str(source_bin),
               }
+          support = root / "pro-qemu-prerequisite" / "nooir167_x4pro_ble_exp"
+          source_text = (support / "SOURCE.txt").read_text(encoding="utf-8")
+          source = dict(line.split("=", 1) for line in source_text.splitlines() if "=" in line)
+          expected_source = {
+              "source_commit": "a3fdceb12c83bd82c1822e1e203aca7d17835ee5",
+              "base_sdk": "958720659ea289ae325e83db20049d0ea844800d",
+              "s3_sdk": "4d01f71ec5f322987cad4a309684ae2f6f6dc047",
+          }
+          if any(source.get(key) != value for key, value in expected_source.items()):
+              raise SystemExit(f"Pro QEMU support artifact source is incompatible: {source}")
+          current_toolchain = next((root / "pro").rglob("unified_x4pro_s3-toolchain.log"))
+          current_text = current_toolchain.read_text(encoding="utf-8")
+          if expected_source["base_sdk"] not in current_text or expected_source["s3_sdk"] not in current_text:
+              raise SystemExit("Pro prerequisite SDK revisions do not match the fa080849 firmware artifact")
+          partition_hash = hashlib.sha256(Path("partitions.csv").read_bytes()).hexdigest()
+          if partition_hash != "8eab8ddac3fe3b14ab1f5b3a108b8982ac7a6851d7e3e28d1848d37f9a62d2ed":
+              raise SystemExit("current Pro partition CSV changed from the validated S3 prerequisite baseline")
+          sums = {}
+          for line in (support / "SHA256SUMS.txt").read_text(encoding="utf-8").splitlines():
+              digest, name = line.split()
+              sums[name] = digest
+          target = output / "unified_x4pro_s3"
+          for filename, expected_hash in (
+              ("bootloader.bin", "09c6a477ac9b33721e9ea455fda1e29dc5b2f35c85d0b858b693defcab6f19fb"),
+              ("partitions.bin", "bd0f7954aca2ef7d925ee21aaa1f3dc8822d1d6ce5cbbd26a135e5886bfff6ce"),
+          ):
+              path = support / filename
+              if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != expected_hash or sums.get(filename) != expected_hash:
+                  raise SystemExit(f"Pro QEMU prerequisite failed pinned content hash: {filename}")
+              shutil.copy2(path, target / filename)
+          records["unified_x4pro_s3"]["qemu_boot_prerequisite"] = {
+              "source_commit": source["source_commit"], "base_sdk": source["base_sdk"],
+              "s3_sdk": source["s3_sdk"], "partitions_csv_sha256": partition_hash,
+              "bootloader_sha256": sums["bootloader.bin"], "partitions_bin_sha256": sums["partitions.bin"],
+              "firmware_bin_remains_from": "fa080849fa9fca3fee7a6a1ebdef19ac5080e405",
+          }
+          shutil.rmtree(root / "pro-qemu-prerequisite")
           Path(".cloud/qemu-validation/profile-build-identities.json").write_text(json.dumps(records, indent=2) + "\n")
           print(json.dumps(records, indent=2))
           PY
