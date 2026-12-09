@@ -658,7 +658,9 @@ void drawRealisticPageBlock(const GfxRenderer& renderer, const SpineShelfPlanner
 
   // Fine vertical cuts across the exposed fore-edge are the primary detail;
   // the sidewalls stay dark so each stack reads as a bound physical book.
-  for (int x = left + 3; x < right - 2; x += 2) {
+  // A three-pixel pitch keeps each page edge distinct at the shelf's
+  // narrow spine widths instead of merging into a dense checker pattern.
+  for (int x = left + 3; x < right - 2; x += 3) {
     drawSpineVerticalRule(renderer, x, pages.y + 2, bottom - 1, inkState);
   }
   drawSpineVerticalRule(renderer, left, pages.y, bottom - corner, inkState);
