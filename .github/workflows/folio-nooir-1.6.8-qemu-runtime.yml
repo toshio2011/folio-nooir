@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 70
     env:
-      SOURCE_COMMIT: f93e248566234b73c2cf3a357bb0a6e82431f84466234b73c2cf3a357bb0a6e82431f844
+      SOURCE_COMMIT: f93e248566234b73c2cf3a357bb0a6e82431f844
       SOURCE_RUN_ID: "48247109686"
       PRO_SUPPORT_RUN_ID: "48024507099"
     steps:
