@@ -90,6 +90,9 @@ def verify_package(path: Path, destination: Path) -> list[Path]:
         if manifest.get("status") != "review-only-unaccepted" or manifest.get("familyId") != "NotoSerif":
             raise RuntimeError("package metadata is not the expected review-only Noto Serif set")
         files = []
+        declared_faces = {face.get("file"): face.get("sha256") for face in manifest.get("faces", [])}
+        if declared_faces != EXPECTED_FACE_HASHES:
+            raise RuntimeError("Noto manifest face identities differ from the approved review package")
         for name, expected in EXPECTED_FACE_HASHES.items():
             candidate = next((item for item in archive.namelist() if item.endswith("/" + name)), None)
             if candidate is None:
@@ -100,6 +103,11 @@ def verify_package(path: Path, destination: Path) -> list[Path]:
             target = destination / name
             target.write_bytes(data)
             files.append(target)
+        license_name = next((item for item in archive.namelist() if item.endswith("/OFL.txt")), None)
+        if license_name is None or hashlib.sha256(archive.read(license_name)).hexdigest() != manifest["license"]["sha256"]:
+            raise RuntimeError("Noto OFL license is missing or mismatched")
+        (destination / "OFL.txt").write_bytes(archive.read(license_name))
+        (destination / "package-manifest.json").write_bytes(archive.read(manifest_path))
     return files
 
 
