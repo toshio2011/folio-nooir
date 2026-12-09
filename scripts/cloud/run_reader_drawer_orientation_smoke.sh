@@ -157,8 +157,12 @@ capture_touch_category() {
   for degrees in 0 90 180 270; do
     candidate="$OUTPUT_DIR/$name-$degrees.png"
     convert "$OUTPUT_DIR/$name-raw.png" -rotate "$degrees" "$candidate"
-    tesseract "$candidate" "$OUTPUT_DIR/$name-$degrees" --psm 6 2>/dev/null
-    text="$(tr -cd '[:alnum:]' < "$OUTPUT_DIR/$name-$degrees.txt" | tr '[:lower:]' '[:upper:]')"
+    read -r screen_width screen_height <<<"$(identify -format '%w %h' "$candidate")"
+    crop_height=$((screen_height / 2))
+    convert "$candidate" -gravity south -crop "${screen_width}x${crop_height}+0+0" +repage \
+      -negate -resize 150% "$OUTPUT_DIR/$name-ocr.png"
+    tesseract "$OUTPUT_DIR/$name-ocr.png" "$OUTPUT_DIR/$name-ocr" --psm 6 2>/dev/null
+    text="$(tr -cd '[:alnum:]' < "$OUTPUT_DIR/$name-ocr.txt" | tr '[:lower:]' '[:upper:]')"
     if [[ "$text" == *"$expected_one"* && "$text" == *"$expected_two"* ]]; then
       normalized="$candidate"
       break
@@ -174,7 +178,7 @@ capture_touch_category() {
 }
 if touch_profile; then
   capture_touch_category 1 reader-drawer-display TOPSTATUSBAR BOTTOMSTATUSBAR
-  capture_touch_category 2 reader-drawer-controls PRESETS MORESETTINGS
+  capture_touch_category 2 reader-drawer-controls READERPRESETS SETTINGS
   # Restore the Reader tab before continuing to the independent action menu.
   screen_width="$(identify -format '%w' "$OUTPUT_DIR/reader-drawer-raw.png")"
   screen_height="$(identify -format '%h' "$OUTPUT_DIR/reader-drawer-raw.png")"
