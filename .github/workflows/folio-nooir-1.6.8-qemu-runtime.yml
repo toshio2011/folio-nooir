@@ -393,7 +393,7 @@ jobs:
           from pathlib import Path
           path = Path(__import__("os").environ["RUNNER_TEMP"]) / "gen_esp32part.py"
           payload = path.read_bytes()
-          actual = hashlib.sha1(b"blob " + str(len(payload)).encode() + b"\\0" + payload).hexdigest()
+          actual = hashlib.sha1(b"blob " + str(len(payload)).encode() + bytes([0]) + payload).hexdigest()
           expected = "53790846d5c8f41917c9472ec18143af90f55462"
           if actual != expected:
               raise SystemExit(f"pinned ESP-IDF partition generator blob mismatch: {actual}")
