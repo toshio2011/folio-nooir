@@ -236,6 +236,19 @@ if [[ "${NOOIR_SPINE_FOCUSED_ONLY:-0}" == "1" ]]; then
     echo "realistic_cover_art_pixel_difference_dark${dark}=${difference}" >> "$OUTPUT_DIR/report.txt"
   done
   rm -f "$OUTPUT_DIR/focused-realistic-cover-proof-crop.png" "$OUTPUT_DIR/focused-realistic-coverless-crop.png"
+  read -r cap_width cap_height <<<"$(identify -format '%w %h' "$OUTPUT_DIR/focused-realistic-white-dark.png")"
+  cap_band_left="$((cap_width * 5 / 100))"
+  cap_band_top="$((cap_height * 44 / 100))"
+  cap_band_width="$((cap_width * 90 / 100))"
+  cap_band_height="$((cap_height * 7 / 100))"
+  page_cap_white_fraction="$(convert "$OUTPUT_DIR/focused-realistic-white-dark.png" \
+    -crop "${cap_band_width}x${cap_band_height}+${cap_band_left}+${cap_band_top}" \
+    -colorspace Gray -threshold 50% -format "%[fx:mean]" info:)"
+  printf 'realistic_page_cap_band_white_fraction=%s\n' "$page_cap_white_fraction" >> "$OUTPUT_DIR/report.txt"
+  if ! awk -v value="$page_cap_white_fraction" 'BEGIN { exit !(value >= 0.20) }'; then
+    echo "Realistic Dark Mode page cap is not visibly filled in the rendered spine pixels." >&2
+    matrix_status=1
+  fi
   focused_pngs=()
   for png in "$OUTPUT_DIR"/focused-*.png; do
     [[ "$png" == *-ocr.png ]] || focused_pngs+=("$png")
