@@ -639,10 +639,8 @@ void drawBookishPaperTop(const GfxRenderer& renderer,
   }
 }
 
-void drawRealisticPageBlock(const GfxRenderer& renderer,
-                            const SpineShelfPlanner::BookishSpineGeometry& geometry) {
-  const auto& pages = geometry.paperTop;
-  if (!geometry.valid() || pages.width < 8 || pages.height < 8) return;
+void drawRealisticPageBlock(const GfxRenderer& renderer, const SpineShelfPlanner::Rect& pages) {
+  if (pages.width < 8 || pages.height < 8) return;
   const int left = pages.x;
   const int right = pages.x + pages.width - 1;
   const int bottom = pages.y + pages.height - 1;
@@ -665,17 +663,17 @@ void drawRealisticPageBlock(const GfxRenderer& renderer,
   drawSpineVerticalRule(renderer, right, pages.y, bottom - corner, inkState);
   drawSpineHorizontalRule(renderer, left + corner, right - corner, bottom, inkState);
 }
+
 void drawRealisticBinding(const GfxRenderer& renderer, const SpineShelfPlanner::Rect& rect,
-                          const SpineShelfPlanner::BookishSpineGeometry& geometry) {
+                          const SpineShelfPlanner::Rect& pages) {
   const int bottom = rect.y + rect.height - 1;
-  const int pagesBottom = geometry.paperTop.y + geometry.paperTop.height - 1;
-  const bool bindingInk = true;  // dark-mode polarity makes this white on a dark shelf.
+  const int pagesBottom = pages.y + pages.height - 1;
+  const bool bindingInk = true;
   drawSpineVerticalRule(renderer, rect.x + 1, rect.y + 2, bottom - 2, bindingInk);
   drawSpineVerticalRule(renderer, rect.x + rect.width - 2, rect.y + 2, bottom - 2, bindingInk);
   drawSpineVerticalRule(renderer, rect.x + 3, pagesBottom + 1, bottom - 5, !bindingInk);
   drawSpineVerticalRule(renderer, rect.x + rect.width - 4, pagesBottom + 1, bottom - 5, !bindingInk);
 }
-
 void drawBookishSpineDetails(const GfxRenderer& renderer, const SpineShelfPlanner::Rect& rect,
                              const SpineShelfPlanner::BookishSpineGeometry& geometry, const bool darkFill) {
   if (!geometry.valid() || rect.width < 28 || rect.height < 48) return;
@@ -1212,9 +1210,16 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
       spineThumbnailPathMisses.markMissing(book.coverBmpPath);
     }
   }
-  if (realistic && detailedPhysical) {
-    drawRealisticPageBlock(renderer, bookishGeometry);
-    drawRealisticBinding(renderer, rect, bookishGeometry);
+  if (realistic) {
+    // Keep the exposed pages visible even when a narrow Lite slot cannot
+    // reserve the optional text-face geometry from the planner.
+    const SpineShelfPlanner::Rect pages =
+        detailedPhysical
+            ? bookishGeometry.paperTop
+            : SpineShelfPlanner::Rect{rect.x + 3, rect.y + 3, std::max(1, rect.width - 6),
+                                      std::max(8, rect.height / 5)};
+    drawRealisticPageBlock(renderer, pages);
+    drawRealisticBinding(renderer, rect, pages);
   } else if (!bookish || detailedPhysical) {
     drawSpinePageEdgeDetail(renderer, pageEdgeGeometry, detailedPhysical ? &bookishGeometry : nullptr);
   }
