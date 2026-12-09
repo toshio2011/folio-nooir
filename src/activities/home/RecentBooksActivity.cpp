@@ -1170,7 +1170,17 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
     drawBookishSpineBody(renderer, rect, darkFill, pageEdgeGeometry.leanTopOffset);
   } else {
     drawSpineBookShadow(renderer, rect);
-    renderer.fillRectDither(rect.x, rect.y, rect.width, rect.height, fillColor);
+    const bool darkCoverArtBody =
+        finish == CrossPointSettings::SPINE_FINISH_COVER_ART && renderer.isDarkMode() &&
+        renderer.getRenderMode() == GfxRenderer::BW;
+    if (darkCoverArtBody) {
+      // drawBitmap intentionally leaves white source pixels untouched. Seed
+      // the body black in dark BW mode so the cover's complete negative stays
+      // visible instead of exposing the ordinary light spine fill.
+      renderer.fillRect(rect.x, rect.y, rect.width, rect.height, false);
+    } else {
+      renderer.fillRectDither(rect.x, rect.y, rect.width, rect.height, fillColor);
+    }
     if (!realistic) {
       drawSpineRectStroke(renderer, rect.x, rect.y, rect.width, rect.height, selected ? 2 : 1, true);
       drawSpineBookLean(renderer, rect, pageEdgeGeometry.leanTopOffset);
