@@ -93,7 +93,7 @@ def verify_package(path: Path, destination: Path) -> list[Path]:
         if declared_faces != EXPECTED_FACE_HASHES:
             raise RuntimeError("Noto manifest face identities differ from the approved review package")
         for name, expected in EXPECTED_FACE_HASHES.items():
-            candidate = next((item for item in archive.namelist() if item.endswith("/" + name)), None)
+            candidate = next((item for item in archive.namelist() if item == name or item.endswith("/" + name)), None)
             if candidate is None:
                 raise RuntimeError(f"missing Noto face: {name}")
             data = archive.read(candidate)
@@ -102,7 +102,7 @@ def verify_package(path: Path, destination: Path) -> list[Path]:
             target = destination / name
             target.write_bytes(data)
             files.append(target)
-        license_name = next((item for item in archive.namelist() if item.endswith("/OFL.txt")), None)
+        license_name = next((item for item in archive.namelist() if item == "OFL.txt" or item.endswith("/OFL.txt")), None)
         if license_name is None or hashlib.sha256(archive.read(license_name)).hexdigest() != manifest["license"]["sha256"]:
             raise RuntimeError("Noto OFL license is missing or mismatched")
         (destination / "OFL.txt").write_bytes(archive.read(license_name))
