@@ -1747,10 +1747,10 @@ void GfxRenderer::fillRectDither(const int x, const int y, const int width, cons
     case Color::Clear:
       break;
     case Color::Black:
-      fillRectImpl<Color::Black>(x, y, width, height);
+      fillRect(x, y, width, height, true);
       break;
     case Color::White:
-      fillRectImpl<Color::White>(x, y, width, height);
+      fillRect(x, y, width, height, false);
       break;
     case Color::LightGray:
       fillRectImpl<Color::LightGray>(x, y, width, height);
@@ -1903,7 +1903,10 @@ void GfxRenderer::fillRectImpl(const int x, const int y, const int width, const 
     }
 
     for (int py = phyY0; py <= phyY1; ++py) {
-      const uint8_t blackMask = blackMasks[py & 1];
+      uint8_t blackMask = blackMasks[py & 1];
+      if (darkMode && renderMode == BW) {
+        blackMask = static_cast<uint8_t>(~blackMask);
+      }
       const uint8_t whiteMask = static_cast<uint8_t>(~blackMask);
 
       // Dither writes BOTH inks (the slow path called drawPixel for every
