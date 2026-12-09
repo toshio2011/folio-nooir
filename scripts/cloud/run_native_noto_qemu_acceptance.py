@@ -211,6 +211,8 @@ def main() -> int:
             shot_evidence.append({"file": str(image_path.relative_to(output)),
                                   "size": list(gray.size), "dark_pixels": dark_pixels,
                                   "sha256": sha256(image_path)})
+    # Keep runtime evidence compact; the multi-gigabyte sparse SD card is disposable.
+    card.unlink(missing_ok=True)
     evidence = {
         "schema": "folio-nooir.unified.native-noto-qemu.v1",
         "sourceCommit": args.source_commit,
