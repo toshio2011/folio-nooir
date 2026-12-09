@@ -39,7 +39,6 @@ inline int pixelEndExclusive(const int sourceCoordinate, const float scale) {
                       : pixelStart(sourceCoordinate, scale) + 1;
 }
 
-
 inline bool visibleInBW(const uint8_t themeAdjustedTone, const bool darkMode) {
   // Light BW keeps non-white cover tones as black. The matching dark-mode
   // negative must keep every non-black adjusted tone as white.
