@@ -222,8 +222,8 @@ jobs:
           new_evidence = '"qemu_version": qemu_version,'
           old_device_label = 'expect-log:Hardware detect: X4 Pro'
           new_device_label = 'expect-log:Hardware detect: X4'
-          old_settle = '            "expect-log:Found family: DejaVuSans", "expect-log:Found family: OpenDyslexic",\\n            "touch:17%,4%", "wait-screen:15",'
-          new_settle = '            "expect-log:Found family: DejaVuSans", "expect-log:Found family: OpenDyslexic", "wait:31",\\n            "touch:17%,4%", "wait-screen:40",'
+          old_settle = '"touch:17%,4%", "wait-screen:15"'
+          new_settle = '"wait:31", "touch:17%,4%", "wait-screen:40"'
           if (source.count(old_call) != 1 or source.count(old_evidence) != 1
                   or source.count(old_device_label) != 2
                   or source.count(old_settle) != 1):
