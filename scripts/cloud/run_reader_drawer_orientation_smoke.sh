@@ -170,8 +170,7 @@ capture_touch_category() {
     exit 1
   fi
   cp "$normalized" "$OUTPUT_DIR/$name.png"
-  printf 'PASS Reader drawer category %s has visible rows %s and %s\n' \\
-    "$name" "$expected_one" "$expected_two" >> "$OUTPUT_DIR/category-assertions.txt"
+  printf 'PASS Reader drawer category %s has visible rows %s and %s\n' "$name" "$expected_one" "$expected_two" >> "$OUTPUT_DIR/category-assertions.txt"
 }
 if touch_profile; then
   capture_touch_category 1 reader-drawer-display TOPSTATUSBAR BOTTOMSTATUSBAR
