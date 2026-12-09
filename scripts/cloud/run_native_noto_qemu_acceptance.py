@@ -56,15 +56,14 @@ def make_epub(path: Path) -> None:
                '</metadata><manifest><item id="ch" href="chapter.xhtml" '
                'media-type="application/xhtml+xml"/></manifest><spine><itemref idref="ch"/>'
                '</spine></package>')
-    lines = "".join(f"<p>{ARABIC}</p><p>Native Noto Serif mixed-script fallback sample {i}. "
-                    "The selected Latin family must not suppress Arabic Quran glyphs.</p>"
-                    for i in range(80))
-    body = ("<h1>Native Noto Serif</h1>"
-            "<p>Regular: Folio Nooir reader stability.</p>"
-            "<p><strong>Bold: Folio Nooir reader stability.</strong></p>"
-            "<p><em>Italic: Folio Nooir reader stability.</em></p>"
-            "<p><strong><em>Bold italic: Folio Nooir reader stability.</em></strong></p>"
-            + lines)
+    # Keep the page Arabic-only so a nonblank capture depends on Arabic fallback
+    # glyphs rather than Latin text from the Noto Serif package.
+    lines = "".join(
+        f"<p>{ARABIC}</p><p><strong>{ARABIC}</strong></p>"
+        f"<p><em>{ARABIC}</em></p><p><strong><em>{ARABIC}</em></strong></p>"
+        for _ in range(60)
+    )
+    body = f"<h1>{ARABIC}</h1>" + lines
     chapter = ('<?xml version="1.0" encoding="UTF-8"?>'
                '<html xmlns="http://www.w3.org/1999/xhtml"><head><title>Noto review</title></head>'
                f"<body>{body}</body></html>")
