@@ -289,10 +289,11 @@ void LyraTheme::drawList(const GfxRenderer& renderer, Rect rect, int itemCount, 
   if (selectedIndex >= 0) {
     const bool darkReader = renderer.isDarkMode() && renderer.getRenderMode() == GfxRenderer::BW;
     // Lyra's gray selection dither stays light after BW dark-page glyph
-    // inversion, leaving white selected labels with weak contrast. In dark
-    // Reader overlays use the inverse solid surface so inverted white text
-    // remains clearly readable. Light UI keeps its original gray row.
-    const Color selectedBackground = darkReader ? Color::White : Color::LightGray;
+    // inversion. Use a solid high-contrast row in dark Reader overlays; invert
+    // the selected title to dark ink on that light surface. Light UI keeps its
+    // existing gray row and black title.
+    const bool darkReader = renderer.isDarkMode() && renderer.getRenderMode() == GfxRenderer::BW;
+    const Color selectedBackground = darkReader ? Color::Black : Color::LightGray;
     renderer.fillRoundedRect(
         rect.x + LyraMetrics::values.contentSidePadding, rect.y + selectedIndex % pageItems * rowHeight,
         contentWidth - LyraMetrics::values.contentSidePadding * 2, rowHeight, cornerRadius, selectedBackground);
@@ -331,7 +332,8 @@ void LyraTheme::drawList(const GfxRenderer& renderer, Rect rect, int itemCount, 
 
     auto itemName = rowTitle(i);
     auto item = renderer.truncatedText(UI_10_FONT_ID, itemName.c_str(), rowTextWidth);
-    renderer.drawText(UI_10_FONT_ID, textX, itemY + 7, item.c_str(), true);
+    const bool blackItemText = !darkReader || i != selectedIndex;
+    renderer.drawText(UI_10_FONT_ID, textX, itemY + 7, item.c_str(), blackItemText);
 
     // Apply checkerboard dither to create gray text effect for dimmed items
     if (rowDimmed && rowDimmed(i) && i != selectedIndex) {
