@@ -547,7 +547,7 @@ BookishSpineGeometry bookishSpineGeometryFor(const Book& book, const Rect& spine
 
   const uint32_t seed = stableHash(book, 47);
   const bool realistic = isRealistic(book);
-  const int paperHeight = realistic ? std::clamp(spine.height / 5, 12, 30) : std::clamp(spine.height / 24, 4, 11);
+  const int paperHeight = realistic ? std::clamp(spine.height / 5, 12, 56) : std::clamp(spine.height / 24, 4, 11);
   const int paperInsetX = realistic ? 3 : 6;
   const int paperInsetY = realistic ? 3 : 5;
   const int paperWidth = realistic ? spine.width - paperInsetX * 2 : spine.width - 16;
