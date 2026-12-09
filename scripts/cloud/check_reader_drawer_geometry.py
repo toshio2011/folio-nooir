@@ -53,6 +53,16 @@ if not rule_candidates:
 panel_rule = min(rule_candidates, key=lambda candidate: candidate[1])
 if panel_rule[1] < height * 30 // 100:
     fail(f"Reader drawer covers too much of the reading page: panel begins at y={panel_rule[1]}")
+
+# The approved partial sheet keeps rounded top corners in both button and touch
+# profiles. A square profile draws its top border into the outer two pixels.
+panel_top_left = pixels[panel_rule[1] * width + 2]
+panel_top_right = pixels[panel_rule[1] * width + width - 3]
+top_left_has_border = panel_top_left > 223 if dark else panel_top_left < 32
+top_right_has_border = panel_top_right > 223 if dark else panel_top_right < 32
+if top_left_has_border or top_right_has_border:
+    fail("Reader drawer top corners are square or extend to the screen edge")
+
 header_rule = min(
     ((run, y) for run, y in rule_candidates if y >= panel_rule[1] + 16 and y <= panel_rule[1] + height // 5),
     key=lambda candidate: candidate[1],
