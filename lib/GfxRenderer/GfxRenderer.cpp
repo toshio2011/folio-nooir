@@ -1705,7 +1705,10 @@ void GfxRenderer::drawRoundedRect(const int x, const int y, const int width, con
 }
 
 void GfxRenderer::fillRect(const int x, const int y, const int width, const int height, const bool state) const {
-  if (state) {
+  // The direct solid-fill path must use the same BW dark-page polarity as
+  // drawPixel(), which is used by text, icons, and bitmap pixels.
+  const bool outputState = (darkMode && renderMode == BW) ? !state : state;
+  if (outputState) {
     fillRectImpl<Color::Black>(x, y, width, height);
   } else {
     fillRectImpl<Color::White>(x, y, width, height);
