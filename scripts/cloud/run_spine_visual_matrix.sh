@@ -62,6 +62,47 @@ for index in $(seq -w 1 20); do
   esac
 done
 
+for index in $(seq -w 1 20); do
+  kind=$((10#$index % 4))
+  cover="$SD/books/Visual Cover $index.bmp"
+  # Add original, deterministic linework to these procedural book jackets.
+  # No third-party cover images are copied into the test fixtures.
+  detail="$SD/books/Visual Cover $index.detail.bmp"
+  case "$kind" in
+    0)
+      convert "$cover" -stroke '#303030' -strokewidth 1 \
+        -draw 'line 18,42 42,26 line 36,34 42,26 line 42,26 47,38' \
+        -draw 'line 78,28 101,42 line 95,41 101,42 line 91,48 101,42' \
+        -draw 'line 8,122 34,94 53,113 76,77 113,128' \
+        -draw 'line 13,140 39,112 line 56,126 78,92 line 84,105 106,132' \
+        -draw 'line 7,18 112,18 line 7,18 7,32 line 112,18 112,32' \
+        "BMP3:$detail" ;;
+    1)
+      convert "$cover" -stroke '#3a3a3a' -strokewidth 1 \
+        -draw 'line 10,42 110,42 line 13,48 107,48 line 17,54 103,54' \
+        -draw 'line 6,137 22,132 38,138 54,132 70,138 86,132 112,138' \
+        -draw 'line 6,145 22,140 38,146 54,140 70,146 86,140 112,146' \
+        -draw 'line 6,153 22,148 38,154 54,148 70,154 86,148 112,154' \
+        -draw 'line 12,22 60,22 line 60,22 108,22' "BMP3:$detail" ;;
+    2)
+      convert "$cover" -stroke '#282828' -strokewidth 1 \
+        -draw 'line 58,28 58,142 line 58,48 35,38 line 58,63 84,49 line 58,76 30,69' \
+        -draw 'line 58,93 91,76 line 58,108 24,92 line 58,122 98,106' \
+        -draw 'line 22,130 36,102 line 36,102 48,130 line 70,132 86,95 line 86,95 104,132' \
+        -draw 'point 15,31 point 29,25 point 93,31 point 104,59 point 15,72 point 109,83' \
+        -draw 'line 12,153 108,153 line 18,158 102,158' "BMP3:$detail" ;;
+    3)
+      convert "$cover" -stroke '#292929' -strokewidth 1 \
+        -draw 'line 7,101 24,96 41,101 58,96 75,101 92,96 113,101' \
+        -draw 'line 7,111 24,106 41,111 58,106 75,111 92,106 113,111' \
+        -draw 'line 7,121 24,116 41,121 58,116 75,121 92,116 113,121' \
+        -draw 'line 5,137 22,132 39,137 56,132 73,137 90,132 115,137' \
+        -draw 'line 13,28 30,23 47,28 line 73,29 90,24 107,29' \
+        -draw 'line 15,165 105,165' "BMP3:$detail" ;;
+  esac
+  mv "$detail" "$cover"
+done
+
 write_settings() {
   local decoration="$1" finish="$2" dark="$3" theme="$4" appearance="$5"
   printf '{"fontFamily":0,"fontSize":1,"sleepScreen":0,"sleepTimeoutMinutes":10,"orientation":0,"fadingFix":0,"sideButtonLayout":0,"longPressMenuFunction":5,"uiTheme":%s,"recentBookLayout":4,"finishedBookLayout":4,"liteRecentBookLayout":2,"liteFinishedBookLayout":2,"spineDecorationStyle":%s,"spineFinishStyle":%s,"spineAppearanceMode":%s,"uiDarkMode":%s,"readerDarkMode":0}\n' \
