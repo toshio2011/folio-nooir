@@ -1869,7 +1869,7 @@ void XMLCALL ChapterHtmlSlimParser::characterData(void* userData, const XML_Char
     self->currentTextBlock->layoutAndExtractLines(
         self->renderer, self->fontId, effectiveWidth,
         [self](std::unique_ptr<TextBlock> textBlock) { self->addLineToPage(std::move(textBlock)); },
-        self->lineHeightForBlock(self->currentTextBlock->getBlockStyle()), false);
+        self->lineHeightForBlock(self->currentTextBlock->getBlockStyle()), false, self->publisherCssRenderContext);
   }
 }
 
@@ -2408,7 +2408,8 @@ void ChapterHtmlSlimParser::makePages() {
 
   currentTextBlock->layoutAndExtractLines(
       renderer, fontId, effectiveWidth,
-      [this](std::unique_ptr<TextBlock> textBlock) { addLineToPage(std::move(textBlock)); }, lineHeight);
+      [this](std::unique_ptr<TextBlock> textBlock) { addLineToPage(std::move(textBlock)); }, lineHeight, true,
+      publisherCssRenderContext);
 
   // Fallback: transfer any remaining pending footnotes to current page.
   // Normally addLineToPage handles this via word-index tracking, but this catches

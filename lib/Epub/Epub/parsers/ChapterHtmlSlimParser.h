@@ -62,6 +62,7 @@ class ChapterHtmlSlimParser {
   uint8_t imageRendering;
   epub_publisher_font_catalog::FamilyId publisherFamilyId = 0;
   bool publisherCssRunsEnabled = false;
+  const epub_publisher_font_catalog::CssRunTextContext* publisherCssRenderContext = nullptr;
   std::string contentBase;
   std::string imageBasePath;
   int imageCounter = 0;
@@ -236,7 +237,8 @@ class ChapterHtmlSlimParser {
       const std::string& contentBase, const std::string& imageBasePath, const uint8_t imageRendering = 0,
       std::vector<std::string> tocAnchors = {}, const std::function<void()>& popupFn = nullptr,
       const CssParser* cssParser = nullptr, const bool recoverBareAmpersands = false, const int8_t characterSpacing = 0,
-      const epub_publisher_font_catalog::FamilyId publisherFamilyId = 0, const bool publisherCssRunsEnabled = false)
+      const epub_publisher_font_catalog::FamilyId publisherFamilyId = 0, const bool publisherCssRunsEnabled = false,
+      const epub_publisher_font_catalog::CssRunTextContext* publisherCssRenderContext = nullptr)
 
       : epub(epub),
         filepath(filepath),
@@ -259,6 +261,7 @@ class ChapterHtmlSlimParser {
         imageRendering(imageRendering),
         publisherFamilyId(publisherFamilyId),
         publisherCssRunsEnabled(publisherCssRunsEnabled && publisherFamilyId != 0),
+        publisherCssRenderContext(publisherCssRenderContext),
         contentBase(contentBase),
         imageBasePath(imageBasePath),
         tocAnchors(std::move(tocAnchors)),

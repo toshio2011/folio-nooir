@@ -162,6 +162,38 @@ class PageCssRunTable {
     return spans_.data() + range.firstSpan;
   }
 
+  bool spanIndexForWord(uint16_t blockId, uint16_t wordIndex, size_t& spanIndex) const {
+    const size_t blockIndex = findBlock(blockId);
+    if (blockIndex == kPublisherCssBlocksPerPage) return false;
+    const auto& range = blocks_[blockIndex];
+    for (size_t i = 0; i < range.spanCount; ++i) {
+      const size_t candidate = static_cast<size_t>(range.firstSpan) + i;
+      const auto& span = spans_[candidate];
+      if (wordIndex >= span.firstWord && wordIndex < static_cast<uint32_t>(span.firstWord) + span.wordCount) {
+        spanIndex = candidate;
+        return true;
+      }
+    }
+    return false;
+  }
+
+  bool spanIndexForStyle(const CssRunSpan& requested, size_t& spanIndex) const {
+    for (size_t i = 0; i < spanCount_; ++i) {
+      const auto& span = spans_[i];
+      if (span.familyId == requested.familyId && span.cssWeight == requested.cssWeight &&
+          span.cssStyle == requested.cssStyle && span.cssPointSize == requested.cssPointSize) {
+        spanIndex = i;
+        return true;
+      }
+    }
+    return false;
+  }
+
+  bool containsStyle(const CssRunSpan& requested) const {
+    size_t ignored = 0;
+    return spanIndexForStyle(requested, ignored);
+  }
+
   bool resolve(const Catalog& catalog, const DeviceAdapterCallbacks& adapter, const ReaderFontCacheIdentity& identity) {
     if (!adapter.available()) {
       invalidateResolution();
@@ -234,6 +266,13 @@ class PageCssRunTable {
     return adapter.draw(faceId, pointSize, text, bitmapStyle, x, y, black);
   }
 
+  bool supportsWholeText(size_t spanIndex, const ReaderFontCacheIdentity& identity, const TextAdapter& adapter,
+                         std::string_view text) const {
+    const FaceId faceId = resolvedFace(spanIndex, identity);
+    const uint8_t pointSize = resolvedPointSize(spanIndex, identity);
+    return faceId != 0 && pointSize != 0 && adapter.supportsWholeText(faceId, pointSize, text);
+  }
+
   void invalidateResolution() {
     resolvedFaces_.fill(0);
     identity_ = {};
@@ -258,6 +297,47 @@ class PageCssRunTable {
   uint16_t spanCount_ = 0;
   uint16_t blockCount_ = 0;
   bool resolved_ = false;
+};
+
+// Optional consumer seam shared by layout and paint. The caller owns one
+// finalized page plan and supplies the same block key, identity, and adapter
+// to both phases. A null context leaves the existing bitmap path untouched.
+struct CssRunTextContext {
+  PageCssRunTable* plan = nullptr;
+  const Catalog* catalog = nullptr;
+  const DeviceAdapterCallbacks* selector = nullptr;
+  const ReaderFontCacheIdentity* identity = nullptr;
+  const PageCssRunTable::TextAdapter* adapter = nullptr;
+  mutable uint16_t blockId = 0;
+
+  bool registerBlock(const CssRunSpan* spans, size_t count) const {
+    if (!plan || !catalog || !selector || !identity || !adapter || !spans || count == 0) return false;
+    if (blockId == UINT16_MAX) return false;
+    const uint16_t currentBlockId = blockId++;
+    return plan->appendBlock(currentBlockId, spans, count) && plan->resolve(*catalog, *selector, *identity);
+  }
+
+  bool measureStyle(const CssRunSpan& style, std::string_view text, uint8_t bitmapStyle, int& width) const {
+    if (!plan || !identity || !adapter) return false;
+    size_t spanIndex = 0;
+    return plan->spanIndexForStyle(style, spanIndex) &&
+           plan->measureRun(spanIndex, *identity, *adapter, text, bitmapStyle, width);
+  }
+
+  bool supportsStyle(const CssRunSpan& style, std::string_view text) const {
+    if (!plan || !identity || !adapter) return false;
+    size_t spanIndex = 0;
+    return plan->spanIndexForStyle(style, spanIndex) &&
+           plan->supportsWholeText(spanIndex, *identity, *adapter, text);
+  }
+
+  bool drawStyle(const CssRunSpan& style, std::string_view text, uint8_t bitmapStyle, int x, int y,
+                 bool black) const {
+    if (!plan || !identity || !adapter) return false;
+    size_t spanIndex = 0;
+    return plan->spanIndexForStyle(style, spanIndex) &&
+           plan->drawRun(spanIndex, *identity, *adapter, text, bitmapStyle, x, y, black);
+  }
 };
 
 static_assert(sizeof(PageCssRunTable) <= reader_memory::kAllocationReserve,

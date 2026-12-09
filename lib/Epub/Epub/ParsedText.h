@@ -61,7 +61,8 @@ class ParsedText {
                    const std::vector<size_t>& lineBreakIndices,
                    const std::function<void(std::unique_ptr<TextBlock>)>& processLine, const GfxRenderer& renderer,
                    int fontId, int nominalLineHeight);
-  std::vector<uint16_t> calculateWordWidths(const GfxRenderer& renderer, int fontId);
+  std::vector<uint16_t> calculateWordWidths(const GfxRenderer& renderer, int fontId,
+                                            const epub_publisher_font_catalog::CssRunTextContext* cssContext = nullptr);
 
  public:
   explicit ParsedText(const bool extraParagraphSpacing, const bool hyphenationEnabled = false,
@@ -86,5 +87,6 @@ class ParsedText {
   void layoutAndExtractLines(const GfxRenderer& renderer, int fontId, uint16_t viewportWidth,
                              const std::function<void(std::unique_ptr<TextBlock>)>& processLine,
                              int nominalLineHeight = 0,
-                             bool includeLastLine = true);
+                             bool includeLastLine = true,
+                             const epub_publisher_font_catalog::CssRunTextContext* cssContext = nullptr);
 };

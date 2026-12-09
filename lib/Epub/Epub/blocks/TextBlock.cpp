@@ -145,7 +145,8 @@ TextBlock::TextBlock(const std::vector<std::string>& words, const std::vector<in
 }
 
 void TextBlock::render(const GfxRenderer& renderer, const int fontId, const int x, const int y,
-                       const bool guideDots) const {
+                       const bool guideDots,
+                       const epub_publisher_font_catalog::CssRunTextContext* cssContext) const {
   if (!isValid) {
     LOG_ERR("TXB", "Render skipped: invalid block");
     return;
@@ -188,6 +189,21 @@ void TextBlock::render(const GfxRenderer& renderer, const int fontId, const int 
     }
   };
 
+  const auto cssSpanForWord = [&](const uint16_t wordIndex) -> const epub_publisher_font_catalog::CssRunSpan* {
+    for (uint8_t runIndex = 0; runIndex < cssRunCount_; ++runIndex) {
+      const auto& span = cssRunsArr[runIndex];
+      if (wordIndex >= span.firstWord && wordIndex < static_cast<uint32_t>(span.firstWord) + span.wordCount) {
+        return &span;
+      }
+    }
+    return nullptr;
+  };
+  const auto measureCssWord = [&](const uint16_t wordIndex, std::string_view word, const uint8_t bitmapStyle,
+                                  int& width) {
+    const auto* span = cssSpanForWord(wordIndex);
+    return cssContext && span && cssContext->measureStyle(*span, word, bitmapStyle, width);
+  };
+
   for (uint16_t i = 0; i < numWords; i++) {
     const char* word = wordText(i);
     const int wordX = xposArr[i] + x;
@@ -209,6 +225,7 @@ void TextBlock::render(const GfxRenderer& renderer, const int fontId, const int 
 
     const bool redacted = (currentStyle & EpdFontFamily::REDACTION) != 0;
     const auto baseStyle = static_cast<EpdFontFamily::Style>(currentStyle & ~EpdFontFamily::REDACTION);
+    bool drawnWithCss = false;
 
     if (redacted) {
       // Redaction is deliberately a render-time black bar. The original text
@@ -240,7 +257,16 @@ void TextBlock::render(const GfxRenderer& renderer, const int fontId, const int 
       const int suffixX = wordX + focusSuffixXArr[i];
       renderer.drawText(blockFontId, suffixX, wordY, word + boldLen, true, currentStyle, baseDir, characterSpacing);
     } else {
-      renderer.drawText(blockFontId, wordX, wordY, word, true, currentStyle, baseDir, characterSpacing);
+      const uint8_t bitmapStyle = static_cast<uint8_t>(baseStyle) & 0x03;
+      const bool cssStyleSupported = (static_cast<uint8_t>(baseStyle) &
+                                      static_cast<uint8_t>(EpdFontFamily::SUP | EpdFontFamily::SUB)) == 0;
+      if (cssContext && cssStyleSupported && boundary == 0) {
+        const auto* span = cssSpanForWord(i);
+        drawnWithCss = span && cssContext->drawStyle(*span, word, bitmapStyle, wordX, wordY, true);
+      }
+      if (!drawnWithCss) {
+        renderer.drawText(blockFontId, wordX, wordY, word, true, currentStyle, baseDir, characterSpacing);
+      }
     }
 
     if (scanning) {
@@ -249,7 +275,10 @@ void TextBlock::render(const GfxRenderer& renderer, const int fontId, const int 
 
     if (guideDots && i + 1 < numWords) {
       const char* nextWord = wordText(static_cast<uint16_t>(i + 1));
-      const int currentWidth = renderer.getTextAdvanceX(blockFontId, word, baseStyle, characterSpacing);
+      int currentWidth = 0;
+      if (!drawnWithCss || !measureCssWord(i, word, static_cast<uint8_t>(baseStyle) & 0x03, currentWidth)) {
+        currentWidth = renderer.getTextAdvanceX(blockFontId, word, baseStyle, characterSpacing);
+      }
       const int nextX = xposArr[i + 1] + x;
       const int gap = nextX - (wordX + currentWidth);
       // A one-pixel dot is enough on e-ink and costs no layout/cache space.
@@ -263,7 +292,10 @@ void TextBlock::render(const GfxRenderer& renderer, const int fontId, const int 
 
     if (EpdFontFamily::hasTextDecoration(currentStyle)) {
       int lineStartX = wordX;
-      int lineWidth = renderer.getTextWidth(blockFontId, word, currentStyle, baseDir, characterSpacing);
+      int lineWidth = 0;
+      if (!drawnWithCss || !measureCssWord(i, word, static_cast<uint8_t>(baseStyle) & 0x03, lineWidth)) {
+        lineWidth = renderer.getTextWidth(blockFontId, word, currentStyle, baseDir, characterSpacing);
+      }
 
       if ((currentStyle & (EpdFontFamily::SUP | EpdFontFamily::SUB)) != 0) {
         lineWidth = (lineWidth + 1) / 2;

@@ -2578,7 +2578,10 @@ void EpubReaderActivity::loop() {
     RenderLock lock;
     // Reuse the last render's viewport so the extension paginates identically to the partial.
     ReaderRenderSpec buildSpec = SETTINGS.readerRenderSpec(buildViewportWidth, buildViewportHeight);
-    buildSpec.publisherCssRunsEnabled = publisherFontDeviceAdapter.capabilities.publisherFonts;
+    buildSpec.publisherCssRenderContext = publisherFontDeviceAdapter.capabilities.publisherFonts
+                                              ? publisherFontDeviceAdapter.cssTextContext
+                                              : nullptr;
+    buildSpec.publisherCssRunsEnabled = buildSpec.publisherCssRenderContext != nullptr;
     buildSpec.publisherFamilyId = buildSpec.publisherCssRunsEnabled ? SETTINGS.epubPublisherFontFamilyId : 0;
     if (!section->startBuild(buildSpec)) {
       // Not fatal: the partial keeps serving its pages; crossing the watermark falls back to
@@ -4432,7 +4435,10 @@ void EpubReaderActivity::render(RenderLock&& lock) {
   buildViewportHeight = viewportHeight;
 
   ReaderRenderSpec renderSpec = SETTINGS.readerRenderSpec(viewportWidth, viewportHeight);
-  renderSpec.publisherCssRunsEnabled = publisherFontDeviceAdapter.capabilities.publisherFonts;
+  renderSpec.publisherCssRenderContext = publisherFontDeviceAdapter.capabilities.publisherFonts
+                                            ? publisherFontDeviceAdapter.cssTextContext
+                                            : nullptr;
+  renderSpec.publisherCssRunsEnabled = renderSpec.publisherCssRenderContext != nullptr;
   renderSpec.publisherFamilyId = renderSpec.publisherCssRunsEnabled ? SETTINGS.epubPublisherFontFamilyId : 0;
 
   if (!section) {
@@ -4984,7 +4990,8 @@ bool EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int or
 #if FREEINK_CAP_BLE_HID_HOST && NOOIR_BLE_READER_COEXISTENCE
   scope.setAdmissionHook(&EpubReaderActivity::admitReaderFontPrewarm, this);
 #endif
-  page->render(renderer, fontId, orientedMarginLeft, orientedMarginTop, guideDots);  // scan pass
+  page->render(renderer, fontId, orientedMarginLeft, orientedMarginTop, guideDots,
+               renderSpec.publisherCssRenderContext);  // scan pass
   EpubDiagnostics::record("font_scan_end", diagnosticSpine, diagnosticPage, millis() - fontScanStart);
   const unsigned long fontPrewarmStart = millis();
   if (!scope.endScanAndPrewarm()) return false;
@@ -5018,7 +5025,8 @@ bool EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int or
   const bool overlapRefresh = tiledGrayscale && renderer.supportsAsyncRefresh() && !pageHasImages;
   auto renderGrayscalePass = [&]() {
     if (needsTextGrayscale) {
-      page->render(renderer, fontId, orientedMarginLeft, orientedMarginTop, guideDots);
+      page->render(renderer, fontId, orientedMarginLeft, orientedMarginTop, guideDots,
+                   renderSpec.publisherCssRenderContext);
       if (spineHasClippings) renderSavedHighlights(*page, fontId, highlightWords);
     } else {
       page->renderImages(renderer, fontId, orientedMarginLeft, orientedMarginTop);
@@ -5031,7 +5039,8 @@ bool EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int or
   };
 
   longOperationIndicator.stage("rendering");
-  page->render(renderer, fontId, orientedMarginLeft, orientedMarginTop, guideDots);
+  page->render(renderer, fontId, orientedMarginLeft, orientedMarginTop, guideDots,
+               renderSpec.publisherCssRenderContext);
   if (spineHasClippings) renderSavedHighlights(*page, fontId, highlightWords);
   renderStatusBar();
   renderReaderSettingsDrawer();

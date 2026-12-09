@@ -99,7 +99,8 @@ class TextBlock final : public Block {
     cssRunsArr = nullptr;
   }
 
-  void render(const GfxRenderer& renderer, int fontId, int x, int y, bool guideDots = false) const;
+  void render(const GfxRenderer& renderer, int fontId, int x, int y, bool guideDots = false,
+              const epub_publisher_font_catalog::CssRunTextContext* cssContext = nullptr) const;
   BlockType getType() override { return TEXT_BLOCK; }
   bool serialize(HalFile& file) const;
   static std::unique_ptr<TextBlock> deserialize(HalFile& file);

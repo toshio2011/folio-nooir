@@ -1,6 +1,10 @@
 #pragma once
 #include <cstdint>
 
+namespace epub_publisher_font_catalog {
+struct CssRunTextContext;
+}
+
 // The resolved text-rendering configuration a reader hands to the layout
 // engine. Section-cache validation keys on every field: a section file built
 // with a different spec is discarded and rebuilt.
@@ -29,4 +33,7 @@ struct ReaderRenderSpec {
   // enter the section cache identity.
   uint64_t publisherFamilyId = 0;
   bool publisherCssRunsEnabled = false;
+  // Runtime-only adapter context. Never serialized; capability-disabled C3
+  // leaves this null and continues to use the bitmap renderer.
+  const epub_publisher_font_catalog::CssRunTextContext* publisherCssRenderContext = nullptr;
 };

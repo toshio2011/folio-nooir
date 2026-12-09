@@ -27,9 +27,35 @@ void PageLine::render(GfxRenderer& renderer, const int fontId, const int xOffset
   block->render(renderer, fontId, xPos + xOffset, yPos + yOffset);
 }
 
+void PageLine::renderWithCssPlan(GfxRenderer& renderer, const int fontId, const int xOffset, const int yOffset,
+                                 const epub_publisher_font_catalog::CssRunTextContext& cssContext,
+                                 const bool guideDots) const {
+  block->render(renderer, fontId, xPos + xOffset, yPos + yOffset, guideDots, &cssContext);
+}
+
 void PageLine::renderWithGuideDots(GfxRenderer& renderer, const int fontId, const int xOffset,
                                    const int yOffset) const {
   block->render(renderer, fontId, xPos + xOffset, yPos + yOffset, true);
+}
+
+void Page::prepareCssRunPlan(const epub_publisher_font_catalog::CssRunTextContext& cssContext) const {
+  if (!cssContext.plan || !cssContext.catalog || !cssContext.selector || !cssContext.identity ||
+      !cssContext.adapter) {
+    return;
+  }
+  if (cssContext.plan->spanCount() > 0 &&
+      !cssContext.plan->resolve(*cssContext.catalog, *cssContext.selector, *cssContext.identity)) {
+    return;
+  }
+  for (const auto& element : elements) {
+    if (element->getTag() != TAG_PageLine) continue;
+    const TextBlock* block = static_cast<const PageLine&>(*element).getBlock();
+    if (!block || !block->cssRuns()) continue;
+    for (uint8_t i = 0; i < block->cssRunCount(); ++i) {
+      const auto& span = block->cssRuns()[i];
+      if (!cssContext.plan->containsStyle(span)) cssContext.registerBlock(&span, 1);
+    }
+  }
 }
 
 bool PageLine::serialize(HalFile& file) {
@@ -147,9 +173,14 @@ std::unique_ptr<PageHorizontalRule> PageHorizontalRule::deserialize(HalFile& fil
 }
 
 void Page::render(GfxRenderer& renderer, const int fontId, const int xOffset, const int yOffset,
-                  const bool guideDots) const {
+                  const bool guideDots,
+                  const epub_publisher_font_catalog::CssRunTextContext* cssContext) const {
+  if (cssContext) prepareCssRunPlan(*cssContext);
   for (const auto& element : elements) {
-    if (guideDots && element->getTag() == TAG_PageLine) {
+    if (element->getTag() == TAG_PageLine && cssContext) {
+      static_cast<const PageLine&>(*element).renderWithCssPlan(renderer, fontId, xOffset, yOffset, *cssContext,
+                                                               guideDots);
+    } else if (guideDots && element->getTag() == TAG_PageLine) {
       static_cast<const PageLine&>(*element).renderWithGuideDots(renderer, fontId, xOffset, yOffset);
     } else {
       element->render(renderer, fontId, xOffset, yOffset);
@@ -184,10 +215,15 @@ void Page::blankImages(GfxRenderer& renderer, const int xOffset, const int yOffs
 }
 
 void Page::renderWithImagePlaceholders(GfxRenderer& renderer, const int fontId, const int xOffset,
-                                       const int yOffset, const bool guideDots) const {
+                                       const int yOffset, const bool guideDots,
+                                       const epub_publisher_font_catalog::CssRunTextContext* cssContext) const {
+  if (cssContext) prepareCssRunPlan(*cssContext);
   for (const auto& element : elements) {
     if (element->getTag() == TAG_PageImage) {
       static_cast<const PageImage&>(*element).renderPlaceholder(renderer, xOffset, yOffset);
+    } else if (element->getTag() == TAG_PageLine && cssContext) {
+      static_cast<const PageLine&>(*element).renderWithCssPlan(renderer, fontId, xOffset, yOffset, *cssContext,
+                                                               guideDots);
     } else if (guideDots && element->getTag() == TAG_PageLine) {
       static_cast<const PageLine&>(*element).renderWithGuideDots(renderer, fontId, xOffset, yOffset);
     } else {
