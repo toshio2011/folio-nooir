@@ -290,8 +290,9 @@ void EpubReaderMenuActivity::render(RenderLock&&) {
   // page above it, matching the quick settings drawer and avoiding an
   // unnecessary page redraw while the menu is open.
   const int displayWidth = renderer.getScreenWidth();
-  // Solid fills bypass the renderer's BW dark-mode pixel inversion.
-  renderer.fillRect(0, geometry.top, displayWidth, geometry.height, darkReader);
+  // Paint the requested light paper; GfxRenderer applies the same BW
+  // polarity inversion as text and pixel primitives for a dark Reader page.
+  renderer.fillRect(0, geometry.top, displayWidth, geometry.height, false);
   renderer.drawLine(0, geometry.top, displayWidth - 1, geometry.top);
 
   GUI.drawHeader(renderer, Rect{screen.x, geometry.top + metrics.topPadding, screen.width, metrics.headerHeight},
