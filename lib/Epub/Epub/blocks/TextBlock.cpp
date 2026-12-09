@@ -144,8 +144,7 @@ TextBlock::TextBlock(const std::vector<std::string>& words, const std::vector<in
   }
 }
 
-void TextBlock::render(const GfxRenderer& renderer, const int fontId, const int x, const int y,
-                       const bool guideDots,
+void TextBlock::render(const GfxRenderer& renderer, const int fontId, const int x, const int y, const bool guideDots,
                        const epub_publisher_font_catalog::CssRunTextContext* cssContext) const {
   if (!isValid) {
     LOG_ERR("TXB", "Render skipped: invalid block");
@@ -258,8 +257,8 @@ void TextBlock::render(const GfxRenderer& renderer, const int fontId, const int 
       renderer.drawText(blockFontId, suffixX, wordY, word + boldLen, true, currentStyle, baseDir, characterSpacing);
     } else {
       const uint8_t bitmapStyle = static_cast<uint8_t>(baseStyle) & 0x03;
-      const bool cssStyleSupported = (static_cast<uint8_t>(baseStyle) &
-                                      static_cast<uint8_t>(EpdFontFamily::SUP | EpdFontFamily::SUB)) == 0;
+      const bool cssStyleSupported =
+          (static_cast<uint8_t>(baseStyle) & static_cast<uint8_t>(EpdFontFamily::SUP | EpdFontFamily::SUB)) == 0;
       if (cssContext && cssStyleSupported && boundary == 0) {
         const auto* span = cssSpanForWord(i);
         drawnWithCss = span && cssContext->drawStyle(*span, word, bitmapStyle, wordX, wordY, true);
