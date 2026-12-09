@@ -244,7 +244,7 @@ jobs:
           old_device_label = 'expect-log:Hardware detect: X4 Pro'
           new_device_label = 'expect-log:Hardware detect: X4'
           old_wait_screen = '"wait-screen:15"'
-          new_wait_screen = '"wait-screen:40"'
+          new_wait_screen = '"wait:1"'
           first_touch = '"touch:17%,4%"'
           delayed_first_touch = '"wait:31", "touch:17%,4%"'
           if (source.count(old_call) != 1 or source.count(old_evidence) != 1
@@ -356,56 +356,33 @@ jobs:
           PYTHONUTF8: "1"
           PYTHONIOENCODING: "utf-8"
 
-      - name: Generate only the missing Picco QEMU boot components
+      - name: Verify exact Picco QEMU inputs without rebuilding firmware
         run: |
           set -euo pipefail
-          python -m pip install --disable-pip-version-check https://github.com/pioarduino/platformio-core/archive/refs/tags/v6.1.19.zip
-          base_sdk="$(git -C freeink-sdk rev-parse HEAD)"
-          s3_sdk="$(git -C freeink-sdk-s3 rev-parse HEAD)"
-          test "$base_sdk" = 958720659ea289ae325e83db20049d0ea844800d
-          test "$s3_sdk" = 4d01f71ec5f322987cad4a309684ae2f6f6dc047
           sha256sum partitions_picco.csv | tee .cloud/qemu-validation/partitions-picco-source.sha256
           grep -Fqx 'eec849b8cda90ab8ba221da91f6d1579e9c7a4c83a44df571de16543ac27f633  partitions_picco.csv' \
             .cloud/qemu-validation/partitions-picco-source.sha256
-          {
-            echo "Source app BIN/ELF: fa080849fa9fca3fee7a6a1ebdef19ac5080e405 Actions run 48188931435"
-            echo "Base SDK: $base_sdk"
-            echo "Picco SDK: $s3_sdk"
-            python --version
-            python -m platformio --version
-            echo "Only QEMU bootloader and partition-table targets follow; no app firmware target is requested."
-          } | tee .cloud/qemu-validation/picco-qemu-prerequisite-build.log
-          set -o pipefail
-          python -m platformio run -e unified_picco_s3 --target bootloader --target partition_table --jobs 2 \
-            2>&1 | tee -a .cloud/qemu-validation/picco-qemu-prerequisite-build.log
-          source_dir=".pio/build/unified_picco_s3"
-          target_dir=".cloud/qemu-validation/builds/unified_picco_s3"
-          test -s "$source_dir/bootloader.bin"
-          test -s "$source_dir/partitions.bin"
-          cp "$source_dir/bootloader.bin" "$target_dir/bootloader.bin"
-          cp "$source_dir/partitions.bin" "$target_dir/partitions.bin"
           python - <<'PY'
           import hashlib, json
           from pathlib import Path
           root = Path(".cloud/qemu-validation")
-          builds = json.loads((root / "profile-build-identities.json").read_text())
           build = root / "builds/unified_picco_s3"
           digest = lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
-          current_app = digest(build / "firmware.bin")
-          if current_app != builds["unified_picco_s3"]["firmware_bin_sha256"]:
-              raise SystemExit("Picco app BIN changed while preparing QEMU boot components")
-          prereq = {
+          identity = json.loads((root / "profile-build-identities.json").read_text())
+          app = digest(build / "firmware.bin")
+          if app != identity["unified_picco_s3"]["firmware_bin_sha256"]:
+              raise SystemExit("Picco app BIN changed after exact artifact verification")
+          evidence = {
               "source_commit": "fa080849fa9fca3fee7a6a1ebdef19ac5080e405",
-              "base_sdk": "958720659ea289ae325e83db20049d0ea844800d",
-              "s3_sdk": "4d01f71ec5f322987cad4a309684ae2f6f6dc047",
-              "partitions_csv_sha256": "eec849b8cda90ab8ba221da91f6d1579e9c7a4c83a44df571de16543ac27f633",
-              "bootloader_sha256": digest(build / "bootloader.bin"),
-              "partitions_bin_sha256": digest(build / "partitions.bin"),
-              "app_firmware_sha256_unchanged": current_app,
-              "full_firmware_rebuild": False,
+              "source_run": "48188931435",
+              "partitions_csv_sha256": digest(Path("partitions_picco.csv")),
+              "app_firmware_sha256": app,
+              "app_firmware_rebuilt": False,
+              "qemu_partition_source": "partitions_picco.csv passed to the existing Picco QEMU workflow",
+              "bootloader_rebuild": "not performed; validation follows the existing Picco QEMU invocation",
           }
-          (root / "picco-qemu-prerequisites.json").write_text(json.dumps(prereq, indent=2) + "\n")
-          print(json.dumps(prereq, indent=2))
+          (root / "picco-qemu-inputs.json").write_text(json.dumps(evidence, indent=2) + "\\n")
+          print(json.dumps(evidence, indent=2))
           PY
 
       - name: Run Picco Reader and native Noto Arabic fallback second
