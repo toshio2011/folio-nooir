@@ -639,27 +639,25 @@ void drawBookishPaperTop(const GfxRenderer& renderer,
   }
 }
 
-void drawRealisticPageBlock(const GfxRenderer& renderer, const SpineShelfPlanner::BookishSpineGeometry& geometry) {
+void drawRealisticPageBlock(const GfxRenderer& renderer,
+                            const SpineShelfPlanner::BookishSpineGeometry& geometry) {
   const auto& pages = geometry.paperTop;
   if (!geometry.valid() || pages.width < 8 || pages.height < 8) return;
   const int left = pages.x;
   const int right = pages.x + pages.width - 1;
   const int bottom = pages.y + pages.height - 1;
-  const bool paperState = renderer.isDarkMode();
-  const bool inkState = !paperState;
+  const bool darkMode = renderer.isDarkMode();
+  const bool inkState = !darkMode;
 
-  // A shallow stepped silhouette softens both lower corners while keeping the
-  // exposed leaves inside the existing bounded spine geometry.
+  // Use the renderer's rounded fill so the exposed paper body is applied by
+  // the same dark BW path as its edge pixels. Only the lower corners round,
+  // as on the INX reference; cap this radius to keep the small spines clean.
   const int corner = std::min(3, std::max(1, pages.width / 10));
-  const int xPoints[] = {left, right, right, right - corner, right - corner, left + corner, left + corner, left};
-  const int yPoints[] = {pages.y, pages.y, bottom - corner, bottom - corner,
-                         bottom,  bottom,  bottom - corner, bottom - corner};
-  renderer.fillPolygon(xPoints, yPoints, 8, paperState);
+  const Color pagePaper = darkMode ? Color::Black : Color::White;
+  renderer.fillRoundedRect(pages.x, pages.y, pages.width, pages.height, corner, false, false, true, true, pagePaper);
 
   // Fine vertical cuts across the exposed fore-edge are the primary detail;
-  // the sidewalls stay dark so each stack reads as a bound physical book.
-  // A three-pixel pitch keeps each page edge distinct at the shelf's
-  // narrow spine widths instead of merging into a dense checker pattern.
+  // three-pixel spacing keeps each line distinct on narrow Main/Lite spines.
   for (int x = left + 3; x < right - 2; x += 3) {
     drawSpineVerticalRule(renderer, x, pages.y + 2, bottom - 1, inkState);
   }
@@ -667,7 +665,6 @@ void drawRealisticPageBlock(const GfxRenderer& renderer, const SpineShelfPlanner
   drawSpineVerticalRule(renderer, right, pages.y, bottom - corner, inkState);
   drawSpineHorizontalRule(renderer, left + corner, right - corner, bottom, inkState);
 }
-
 void drawRealisticBinding(const GfxRenderer& renderer, const SpineShelfPlanner::Rect& rect,
                           const SpineShelfPlanner::BookishSpineGeometry& geometry) {
   const int bottom = rect.y + rect.height - 1;
