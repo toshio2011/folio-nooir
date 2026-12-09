@@ -222,18 +222,22 @@ jobs:
           new_evidence = '"qemu_version": qemu_version,'
           old_device_label = 'expect-log:Hardware detect: X4 Pro'
           new_device_label = 'expect-log:Hardware detect: X4'
-          old_settle = '"touch:17%,4%", "wait-screen:15"'
-          new_settle = '"wait:31", "touch:17%,4%", "wait-screen:40"'
+          old_wait_screen = '"wait-screen:15"'
+          new_wait_screen = '"wait-screen:40"'
+          first_touch = '"touch:17%,4%"'
+          delayed_first_touch = '"wait:31", "touch:17%,4%"'
           if (source.count(old_call) != 1 or source.count(old_evidence) != 1
                   or source.count(old_device_label) != 2
-                  or source.count(old_settle) != 1):
+                  or source.count(old_wait_screen) != 1
+                  or source.count(first_touch) != 1):
               raise SystemExit("pinned S3 runner differs from the reviewed source")
           # The current x4pro QEMU machine reports the generic hardware-family
           # label "X4" in firmware logs. The runner still boots explicit x4pro;
           # preserve both observations and do not claim Pro identity detection.
           path.write_text(source.replace(old_call, new_call).replace(old_evidence, new_evidence)
                           .replace(old_device_label, new_device_label)
-                          .replace(old_settle, new_settle), encoding="utf-8")
+                          .replace(old_wait_screen, new_wait_screen)
+                          .replace(first_touch, delayed_first_touch), encoding="utf-8")
           PY
           sudo apt-get install -y fonts-dejavu-core fonts-opendyslexic
           dejavu="$(find /usr/share/fonts -type f -iname 'DejaVuSans.ttf' -print -quit)"
