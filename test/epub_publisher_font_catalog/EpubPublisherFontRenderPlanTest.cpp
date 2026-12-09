@@ -67,16 +67,17 @@ TEST(EpubPublisherFontRenderPlan, MeasurementAndDrawingUseTheSameFinalizedFaceAn
 
   const CssRunSpan span{family, 0, 2, 400, 0, 18};
   PageCssRunTable plan;
-  ASSERT_TRUE(plan.appendBlock(7, &span, 1));
-  ASSERT_TRUE(plan.resolve(catalog, callbacks(), identity));
+  const auto selector = callbacks();
+  ControlledAdapter adapter;
+  CssRunTextContext context{&plan, &catalog, &selector, &identity, &adapter, 7};
+  ASSERT_TRUE(context.registerBlock(&span, 1));
   const FaceId face = plan.resolvedFace(0, identity);
   ASSERT_NE(face, 0u);
   ASSERT_TRUE(plan.applyActivationResult(0, identity, face, true));
 
-  ControlledAdapter adapter;
   int width = 0;
-  ASSERT_TRUE(plan.measureRun(0, identity, adapter, "publisher", 0, width));
-  ASSERT_TRUE(plan.drawRun(0, identity, adapter, "publisher", 0, 20, 40, true));
+  ASSERT_TRUE(context.measureStyle(span, "publisher", 0, width));
+  ASSERT_TRUE(context.drawStyle(span, "publisher", 0, 20, 40, true));
   EXPECT_GT(width, 0);
   EXPECT_EQ(adapter.measuredFace, adapter.drawnFace);
   EXPECT_EQ(adapter.measuredFace, face);
@@ -97,13 +98,13 @@ TEST(EpubPublisherFontRenderPlan, RejectsWholeArabicRunForBitmapFallback) {
   const auto identity = ReaderFontCacheIdentity::from(spec, source);
   const CssRunSpan span{family, 0, 1, 400, 0, 18};
   PageCssRunTable plan;
-  ASSERT_TRUE(plan.appendBlock(1, &span, 1));
-  ASSERT_TRUE(plan.resolve(catalog, callbacks(), identity));
-
+  const auto selector = callbacks();
   ControlledAdapter adapter;
+  CssRunTextContext context{&plan, &catalog, &selector, &identity, &adapter, 1};
+  ASSERT_TRUE(context.registerBlock(&span, 1));
   int width = 0;
-  EXPECT_FALSE(plan.measureRun(0, identity, adapter, "\xd8\xa7\xd9\x84\xd9\x82\xd8\xb1\xd8\xa2\xd9\x86", 0, width));
-  EXPECT_FALSE(plan.drawRun(0, identity, adapter, "\xd8\xa7\xd9\x84\xd9\x82\xd8\xb1\xd8\xa2\xd9\x86", 0, 0, 0, true));
+  EXPECT_FALSE(context.measureStyle(span, "\xd8\xa7\xd9\x84\xd9\x82\xd8\xb1\xd8\xa2\xd9\x86", 0, width));
+  EXPECT_FALSE(context.drawStyle(span, "\xd8\xa7\xd9\x84\xd9\x82\xd8\xb1\xd8\xa2\xd9\x86", 0, 0, 0, true));
   EXPECT_EQ(adapter.measuredFace, 0u);
   EXPECT_EQ(adapter.drawnFace, 0u);
 }
@@ -129,4 +130,18 @@ TEST(EpubPublisherFontRenderPlan, StableIdentityInvalidatesOnFamilyGenerationOrP
   spec.publisherCssRunsEnabled = false;
   ++source.catalogGeneration;
   EXPECT_NE(original, ReaderFontCacheIdentity::from(spec, source));
+}
+
+TEST(EpubPublisherFontRenderPlan, MissingDeviceContextLeavesBitmapOnlyFallback) {
+  DeviceAdapterCallbacks deviceAdapter;
+  ReaderRenderSpec spec;
+  spec.publisherCssRunsEnabled = deviceAdapter.capabilities.publisherFonts && deviceAdapter.cssTextContext != nullptr;
+  spec.publisherCssRenderContext = deviceAdapter.cssTextContext;
+  EXPECT_FALSE(spec.publisherCssRunsEnabled);
+  EXPECT_EQ(spec.publisherCssRenderContext, nullptr);
+
+  CssRunTextContext context;
+  int width = 0;
+  EXPECT_FALSE(context.measureStyle(CssRunSpan{}, "bitmap", 0, width));
+  EXPECT_FALSE(context.drawStyle(CssRunSpan{}, "bitmap", 0, 0, 0, true));
 }

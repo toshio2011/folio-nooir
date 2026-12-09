@@ -1866,10 +1866,12 @@ void XMLCALL ChapterHtmlSlimParser::characterData(void* userData, const XML_Char
     const uint16_t effectiveWidth = (horizontalInset < self->viewportWidth)
                                         ? static_cast<uint16_t>(self->viewportWidth - horizontalInset)
                                         : self->viewportWidth;
+    epub_publisher_font_catalog::CssRunTextContext cssContext;
+    const auto* activeCssContext = self->bindPublisherCssTextContext(cssContext) ? &cssContext : nullptr;
     self->currentTextBlock->layoutAndExtractLines(
         self->renderer, self->fontId, effectiveWidth,
         [self](std::unique_ptr<TextBlock> textBlock) { self->addLineToPage(std::move(textBlock)); },
-        self->lineHeightForBlock(self->currentTextBlock->getBlockStyle()), false);
+        self->lineHeightForBlock(self->currentTextBlock->getBlockStyle()), false, activeCssContext);
   }
 }
 
@@ -2064,6 +2066,15 @@ void XMLCALL ChapterHtmlSlimParser::endElement(void* userData, const XML_Char* n
 }
 
 ChapterHtmlSlimParser::~ChapterHtmlSlimParser() { abortParse(); }
+
+bool ChapterHtmlSlimParser::bindPublisherCssTextContext(epub_publisher_font_catalog::CssRunTextContext& context) {
+  if (!publisherCssRunsEnabled || !publisherCssRenderContext || !currentPage) return false;
+  context = *publisherCssRenderContext;
+  context.plan = currentPage->beginPublisherCssRunPlan();
+  if (!context.plan) return false;
+  context.blockId = static_cast<uint16_t>(context.plan->blockCount());
+  return true;
+}
 
 bool ChapterHtmlSlimParser::writeSanitizedChunk(void* userData, const uint8_t* data, const size_t size) {
   auto* self = static_cast<ChapterHtmlSlimParser*>(userData);
@@ -2406,9 +2417,12 @@ void ChapterHtmlSlimParser::makePages() {
   const uint16_t effectiveWidth =
       (horizontalInset < viewportWidth) ? static_cast<uint16_t>(viewportWidth - horizontalInset) : viewportWidth;
 
+  epub_publisher_font_catalog::CssRunTextContext cssContext;
+  const auto* activeCssContext = bindPublisherCssTextContext(cssContext) ? &cssContext : nullptr;
   currentTextBlock->layoutAndExtractLines(
       renderer, fontId, effectiveWidth,
-      [this](std::unique_ptr<TextBlock> textBlock) { addLineToPage(std::move(textBlock)); }, lineHeight);
+      [this](std::unique_ptr<TextBlock> textBlock) { addLineToPage(std::move(textBlock)); }, lineHeight, true,
+      activeCssContext);
 
   // Fallback: transfer any remaining pending footnotes to current page.
   // Normally addLineToPage handles this via word-index tracking, but this catches

@@ -38,6 +38,9 @@ class PageLine final : public PageElement {
       : PageElement(xPos, yPos), block(std::move(block)) {}
   const TextBlock* getBlock() const { return block.get(); }
   void render(GfxRenderer& renderer, int fontId, int xOffset, int yOffset) override;
+  void renderWithCssPlan(GfxRenderer& renderer, int fontId, int xOffset, int yOffset,
+                         const epub_publisher_font_catalog::CssRunTextContext& cssContext,
+                         bool guideDots = false) const;
   void renderWithGuideDots(GfxRenderer& renderer, int fontId, int xOffset, int yOffset) const;
   bool serialize(HalFile& file) override;
   PageElementTag getTag() const override { return TAG_PageLine; }
@@ -77,6 +80,7 @@ class PageHorizontalRule final : public PageElement {
 class Page {
  private:
   uint16_t publisherCssRunCount_ = 0;
+  mutable epub_publisher_font_catalog::LazyPageCssRunCache cssRunCache_{false};
 
  public:
   // the list of block index and line numbers on this page
@@ -92,6 +96,11 @@ class Page {
     return true;
   }
   uint16_t publisherCssRunCount() const { return publisherCssRunCount_; }
+  epub_publisher_font_catalog::PageCssRunTable* beginPublisherCssRunPlan() {
+    cssRunCache_.enable();
+    return cssRunCache_.ensure();
+  }
+  void prepareCssRunPlan(const epub_publisher_font_catalog::CssRunTextContext& cssContext) const;
 
   void addFootnote(const char* number, const char* href) {
     if (footnotes.size() >= MAX_FOOTNOTES_PER_PAGE) return;  // Cap per-page footnotes
@@ -103,7 +112,8 @@ class Page {
     footnotes.push_back(entry);
   }
 
-  void render(GfxRenderer& renderer, int fontId, int xOffset, int yOffset, bool guideDots = false) const;
+  void render(GfxRenderer& renderer, int fontId, int xOffset, int yOffset, bool guideDots = false,
+              const epub_publisher_font_catalog::CssRunTextContext* cssContext = nullptr) const;
   void renderImages(GfxRenderer& renderer, int fontId, int xOffset, int yOffset) const;
   // Decode missing image caches before font prewarming. JPEGDEC/PNGdec need a
   // large contiguous heap block; doing this after the font scan can fragment
@@ -112,8 +122,8 @@ class Page {
   // before the real page render begins.
   void warmImageCaches(GfxRenderer& renderer, int xOffset, int yOffset) const;
   void blankImages(GfxRenderer& renderer, int xOffset, int yOffset) const;
-  void renderWithImagePlaceholders(GfxRenderer& renderer, int fontId, int xOffset, int yOffset,
-                                   bool guideDots = false) const;
+  void renderWithImagePlaceholders(GfxRenderer& renderer, int fontId, int xOffset, int yOffset, bool guideDots = false,
+                                   const epub_publisher_font_catalog::CssRunTextContext* cssContext = nullptr) const;
   bool serialize(HalFile& file) const;
   static std::unique_ptr<Page> deserialize(HalFile& file);
 

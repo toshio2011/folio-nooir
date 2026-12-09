@@ -496,7 +496,8 @@ int ParsedText::resolveFirstLineIndent(const bool isFirstLine, const GfxRenderer
 // Consumes data to minimize memory usage
 void ParsedText::layoutAndExtractLines(const GfxRenderer& renderer, const int fontId, const uint16_t viewportWidth,
                                        const std::function<void(std::unique_ptr<TextBlock>)>& processLine,
-                                       const int nominalLineHeight, const bool includeLastLine) {
+                                       const int nominalLineHeight, const bool includeLastLine,
+                                       const epub_publisher_font_catalog::CssRunTextContext* cssContext) {
   if (words.empty()) {
     return;
   }
@@ -539,8 +540,70 @@ void ParsedText::layoutAndExtractLines(const GfxRenderer& renderer, const int fo
     renderer.ensureSdCardFontReady(layoutFontId, words, hyphenationEnabled, styleMask);
   }
 
+  epub_publisher_font_catalog::CssRunTextContext paragraphContext;
+  const epub_publisher_font_catalog::CssRunTextContext* measurementContext = cssContext;
+  if (cssContext && !wordCssRuns.empty()) {
+    paragraphContext = *cssContext;
+    std::vector<epub_publisher_font_catalog::CssRunSpan> paragraphRuns;
+    paragraphRuns.reserve(epub_publisher_font_catalog::kPublisherCssRunsPerBlock);
+    bool admitted = true;
+    for (size_t i = 0; i < wordCssRuns.size();) {
+      const auto& source = wordCssRuns[i];
+      if (source.familyId == 0) {
+        ++i;
+        continue;
+      }
+      size_t end = i + 1;
+      while (end < wordCssRuns.size() && wordCssRuns[end].familyId == source.familyId &&
+             wordCssRuns[end].cssWeight == source.cssWeight && wordCssRuns[end].cssStyle == source.cssStyle &&
+             wordCssRuns[end].cssPointSize == source.cssPointSize) {
+        ++end;
+      }
+      if (paragraphRuns.size() >= epub_publisher_font_catalog::kPublisherCssRunsPerBlock) {
+        admitted = false;
+        break;
+      }
+      auto span = source;
+      span.firstWord = static_cast<uint16_t>(i);
+      span.wordCount = static_cast<uint16_t>(end - i);
+      paragraphRuns.push_back(span);
+      i = end;
+    }
+    if (admitted && !paragraphRuns.empty()) {
+      admitted = paragraphContext.registerBlock(paragraphRuns.data(), paragraphRuns.size());
+    }
+    if (!admitted) {
+      wordCssRuns.clear();
+    } else {
+      // Make support an all-or-bitmap decision for each contiguous CSS run.
+      // This prevents mixed native/bitmap Arabic or Quran text within a run.
+      for (size_t i = 0; i < wordCssRuns.size();) {
+        const auto span = wordCssRuns[i];
+        if (span.familyId == 0) {
+          ++i;
+          continue;
+        }
+        size_t end = i + 1;
+        while (end < wordCssRuns.size() && wordCssRuns[end].familyId == span.familyId &&
+               wordCssRuns[end].cssWeight == span.cssWeight && wordCssRuns[end].cssStyle == span.cssStyle &&
+               wordCssRuns[end].cssPointSize == span.cssPointSize) {
+          ++end;
+        }
+        bool supported = true;
+        for (size_t wordIndex = i; wordIndex < end; ++wordIndex) {
+          supported = supported && paragraphContext.supportsStyle(span, words[wordIndex]);
+        }
+        if (!supported) {
+          for (size_t wordIndex = i; wordIndex < end; ++wordIndex) wordCssRuns[wordIndex].familyId = 0;
+        }
+        i = end;
+      }
+    }
+    measurementContext = admitted ? &paragraphContext : nullptr;
+  }
+
   const int pageWidth = viewportWidth;
-  auto wordWidths = calculateWordWidths(renderer, layoutFontId);
+  auto wordWidths = calculateWordWidths(renderer, layoutFontId, measurementContext);
 
   std::vector<size_t> lineBreakIndices;
   if (hyphenationEnabled) {
@@ -570,12 +633,24 @@ void ParsedText::layoutAndExtractLines(const GfxRenderer& renderer, const int fo
   }
 }
 
-std::vector<uint16_t> ParsedText::calculateWordWidths(const GfxRenderer& renderer, const int fontId) {
+std::vector<uint16_t> ParsedText::calculateWordWidths(
+    const GfxRenderer& renderer, const int fontId, const epub_publisher_font_catalog::CssRunTextContext* cssContext) {
   std::vector<uint16_t> wordWidths;
   wordWidths.reserve(words.size());
 
   for (size_t i = 0; i < words.size(); ++i) {
-    wordWidths.push_back(measureWordWidth(renderer, fontId, words[i], wordStyles[i], false, characterSpacing));
+    int cssWidth = 0;
+    const uint8_t bitmapStyle = static_cast<uint8_t>(wordStyles[i]) & 0x03;
+    const bool cssStyleSupported =
+        (static_cast<uint8_t>(wordStyles[i]) &
+         static_cast<uint8_t>(EpdFontFamily::SUP | EpdFontFamily::SUB | EpdFontFamily::REDACTION)) == 0;
+    if (cssContext && cssStyleSupported && i < wordCssRuns.size() && wordCssRuns[i].familyId != 0 &&
+        cssContext->measureStyle(wordCssRuns[i], words[i], bitmapStyle, cssWidth) && cssWidth >= 0 &&
+        cssWidth <= UINT16_MAX) {
+      wordWidths.push_back(static_cast<uint16_t>(cssWidth));
+    } else {
+      wordWidths.push_back(measureWordWidth(renderer, fontId, words[i], wordStyles[i], false, characterSpacing));
+    }
   }
 
   return wordWidths;

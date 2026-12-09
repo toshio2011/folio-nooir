@@ -516,7 +516,7 @@ bool Section::startBuild(const ReaderRenderSpec& spec, const std::function<void(
       },
       spec.embeddedStyle, ctxPtr->contentBase, ctxPtr->imageBasePath, spec.imageRendering, std::move(tocAnchors),
       popupFn, ctxPtr->cssParser, recoverBareAmpersands, spec.characterSpacing, spec.publisherFamilyId,
-      spec.publisherCssRunsEnabled);
+      spec.publisherCssRunsEnabled, spec.publisherCssRenderContext);
   if (!ctx->parser) {
     LOG_ERR("SCT", "OOM: ChapterHtmlSlimParser");
     if (ctx->cssParser) ctx->cssParser->clearAndReleaseStorage();
