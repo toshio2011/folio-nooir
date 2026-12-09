@@ -33,8 +33,8 @@ SD_ROOT="$OUTPUT_DIR/virtual-sd"
 mkdir -p "$SD_ROOT/books/.crosspoint"
 "${PYTHON:-python}" "$ROOT/scripts/cloud/create_simulator_fixtures.py" "$SD_ROOT" \
   >"$OUTPUT_DIR/fixture.log" 2>&1
-printf '{"fontFamily":0,"fontSize":%s,"uiScalePercent":%s,"sleepScreen":0,"sleepTimeoutMinutes":10,"orientation":%s,"fadingFix":0,"sideButtonLayout":0,"longPressMenuFunction":5,"uiTheme":4,"recentBookLayout":4,"finishedBookLayout":4,"spineDecorationStyle":3,"readerDarkMode":%s,"readerStatusBarTop":0,"readerStatusBarBottom":1}\n' \
-  "$FONT_SIZE" "$UI_SCALE" "$ORIENTATION" "$READER_DARK" \
+printf '{"fontFamily":0,"fontSize":%s,"uiScalePercent":%s,"sleepScreen":0,"sleepTimeoutMinutes":10,"orientation":%s,"fadingFix":0,"sideButtonLayout":0,"longPressMenuFunction":5,"uiTheme":4,"uiDarkMode":%s,"recentBookLayout":4,"finishedBookLayout":4,"spineDecorationStyle":3,"readerDarkMode":%s,"readerStatusBarTop":0,"readerStatusBarBottom":1}\n' \
+  "$FONT_SIZE" "$UI_SCALE" "$ORIENTATION" "$READER_DARK" "$READER_DARK" \
   > "$SD_ROOT/books/.crosspoint/settings.json"
 
 CROSSPOINT_SIM_SD="$SD_ROOT/books" "$PROGRAM" >"$OUTPUT_DIR/simulator.log" 2>&1 &
