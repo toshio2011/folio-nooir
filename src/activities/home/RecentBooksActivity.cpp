@@ -646,35 +646,47 @@ void drawRealisticPageBlock(const GfxRenderer& renderer,
   const int right = pages.x + pages.width - 1;
   const int bottom = pages.y + pages.height - 1;
   const bool darkMode = renderer.isDarkMode();
+  const bool paperState = darkMode;
   const bool inkState = !darkMode;
-  const int corner = std::min(3, std::max(1, pages.width / 10));
+  const int topBandHeight = std::min(5, std::max(2, pages.height / 8));
+  const int bottomBandHeight = std::min(4, std::max(2, pages.height / 10));
+  const int sideRail = std::max(2, std::min(5, pages.width / 10 + 1));
+  const int stripeY = pages.y + topBandHeight;
+  const int stripeHeight = std::max(2, pages.height - topBandHeight - bottomBandHeight);
+  const int stripeX = left + sideRail;
+  const int stripeWidth = std::max(2, pages.width - sideRail * 2);
 
-  // Fill with the direct solid primitive used by the shelf body. The rounded
-  // fill path leaves this small page block nearly empty on X4/X3 captures.
-  // In Light Mode, a slight paper grain separates exposed leaves from the
-  // white cover without adding another outline. Dark Mode uses a solid page
-  // face against the dark spine. Both paths preserve the same physical cap.
+  // INX's narrow-spine page block is an integrated U-shaped stack: paper
+  // across the top, dark binding/page rails, a lower edge, and fine vertical
+  // grooves through the exposed leaves. Keep that bounded treatment within
+  // the planner's 15–25% page band.
   if (darkMode) {
-    renderer.fillRect(pages.x, pages.y, pages.width, pages.height, true);
+    renderer.fillRect(pages.x, pages.y, pages.width, topBandHeight, paperState);
+    renderer.fillRect(stripeX, stripeY, stripeWidth, stripeHeight, paperState);
   } else {
-    renderer.fillRectDither(pages.x, pages.y, pages.width, pages.height, Color::LightGray);
+    renderer.fillRectDither(pages.x, pages.y, pages.width, topBandHeight, Color::LightGray);
+    renderer.fillRectDither(stripeX, stripeY, stripeWidth, stripeHeight, Color::LightGray);
   }
-  for (int inset = 0; inset < corner; ++inset) {
-    const int cutHeight = corner - inset;
-    // Match the exposed outer spine at the two softly rounded bottom corners.
-    renderer.fillRect(left + inset, bottom - cutHeight + 1, 1, cutHeight, false);
-    renderer.fillRect(right - inset, bottom - cutHeight + 1, 1, cutHeight, false);
-  }
+  renderer.fillRect(left, stripeY, sideRail, pages.height - topBandHeight, inkState);
+  renderer.fillRect(right - sideRail + 1, stripeY, sideRail, pages.height - topBandHeight, inkState);
+  renderer.fillRect(stripeX, pages.y + pages.height - bottomBandHeight, stripeWidth, bottomBandHeight, inkState);
 
-  // Fine vertical cuts remain distinct on narrow Main and Lite spines.
-  for (int x = left + 3; x < right - 2; x += 3) {
-    drawSpineVerticalRule(renderer, x, pages.y + 2, bottom - 1, inkState);
+  const int cornerSize = std::min(3, sideRail);
+  const int cornerY = pages.y + pages.height - bottomBandHeight - cornerSize + 1;
+  renderer.fillRect(stripeX, cornerY, cornerSize, cornerSize, inkState);
+  renderer.fillRect(stripeX + stripeWidth - cornerSize, cornerY, cornerSize, cornerSize, inkState);
+
+  static constexpr uint8_t stripeSteps[] = {3, 4, 2, 5, 3, 4, 3, 2, 5, 3};
+  static constexpr uint8_t stripeWidths[] = {1, 2, 1, 1, 2, 1, 1, 2, 1, 1};
+  int lineX = stripeX + 2;
+  size_t stripe = 0;
+  while (lineX < stripeX + stripeWidth - 1) {
+    const int lineHeight = std::max(1, stripeHeight - 4);
+    renderer.fillRect(lineX, stripeY + 2, stripeWidths[stripe], lineHeight, inkState);
+    lineX += stripeSteps[stripe];
+    stripe = (stripe + 1) % (sizeof(stripeSteps) / sizeof(stripeSteps[0]));
   }
-  drawSpineVerticalRule(renderer, left, pages.y, bottom - corner, inkState);
-  drawSpineVerticalRule(renderer, right, pages.y, bottom - corner, inkState);
-  drawSpineHorizontalRule(renderer, left + corner, right - corner, bottom, inkState);
 }
-
 void drawRealisticBinding(const GfxRenderer& renderer, const SpineShelfPlanner::Rect& rect,
                           const SpineShelfPlanner::Rect& pages) {
   const int bottom = rect.y + rect.height - 1;
