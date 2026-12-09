@@ -69,6 +69,7 @@ jobs:
           PY
 
       - name: Temporary Reader formatter diff
+        if: always()
         run: |
           PATH="/usr/lib/llvm-21/bin:$PATH" clang-format-21 -style=file \
             --lines=1:3 --lines=54:54 --lines=1591:1591 \
