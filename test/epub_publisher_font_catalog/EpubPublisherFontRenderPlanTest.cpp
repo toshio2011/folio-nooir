@@ -135,8 +135,7 @@ TEST(EpubPublisherFontRenderPlan, StableIdentityInvalidatesOnFamilyGenerationOrP
 TEST(EpubPublisherFontRenderPlan, MissingDeviceContextLeavesBitmapOnlyFallback) {
   DeviceAdapterCallbacks deviceAdapter;
   ReaderRenderSpec spec;
-  spec.publisherCssRunsEnabled = deviceAdapter.capabilities.publisherFonts &&
-                                 deviceAdapter.cssTextContext != nullptr;
+  spec.publisherCssRunsEnabled = deviceAdapter.capabilities.publisherFonts && deviceAdapter.cssTextContext != nullptr;
   spec.publisherCssRenderContext = deviceAdapter.cssTextContext;
   EXPECT_FALSE(spec.publisherCssRunsEnabled);
   EXPECT_EQ(spec.publisherCssRenderContext, nullptr);
