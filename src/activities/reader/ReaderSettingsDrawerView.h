@@ -80,11 +80,13 @@ inline void render(GfxRenderer& renderer, const Geometry& geometry, const int bo
     return color;
   };
   const fui::Rect panel{0, static_cast<int16_t>(geometry.top), width, static_cast<int16_t>(geometry.panelHeight)};
-  const uint8_t panelRadius = touch ? 12 : 0;
-  const uint8_t panelCorners = touch ? fui::CornersTop : fui::CornersAll;
+  // Keep the approved partial-sheet silhouette and content inset shared
+  // across input profiles; only the drag affordance is touch-specific.
+  constexpr uint8_t panelRadius = 12;
+  constexpr uint8_t panelCorners = fui::CornersTop;
   target.fill(panel, fui::Paint::solid(surfaceColor(paper)), panelRadius, panelCorners);
   target.stroke(panel, fui::Paint::solid(surfaceColor(ink)), 1, panelRadius, panelCorners);
-  const int16_t borderInset = touch ? static_cast<int16_t>(panelRadius) : 0;
+  const int16_t borderInset = static_cast<int16_t>(panelRadius);
 
   if (touch && geometry.handleHeight > 0) {
     const int16_t handleWidth = std::min<int16_t>(38, static_cast<int16_t>(width / 5));
