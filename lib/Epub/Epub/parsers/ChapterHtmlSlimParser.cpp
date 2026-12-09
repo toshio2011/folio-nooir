@@ -2067,8 +2067,7 @@ void XMLCALL ChapterHtmlSlimParser::endElement(void* userData, const XML_Char* n
 
 ChapterHtmlSlimParser::~ChapterHtmlSlimParser() { abortParse(); }
 
-bool ChapterHtmlSlimParser::bindPublisherCssTextContext(
-    epub_publisher_font_catalog::CssRunTextContext& context) {
+bool ChapterHtmlSlimParser::bindPublisherCssTextContext(epub_publisher_font_catalog::CssRunTextContext& context) {
   if (!publisherCssRunsEnabled || !publisherCssRenderContext || !currentPage) return false;
   context = *publisherCssRenderContext;
   context.plan = currentPage->beginPublisherCssRunPlan();
