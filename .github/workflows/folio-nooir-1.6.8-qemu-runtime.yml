@@ -269,18 +269,25 @@ jobs:
           new_library_wait = '"wait:15"'
           first_touch = '"touch:17%,4%"'
           delayed_first_touch = '"wait:31", "touch:17%,4%"'
+          old_text_settings = '"wait-log:Entering activity: TextSettings", "wait:2",'
+          new_text_settings = ('*["press:down"] * 12, "touch:20%,96%",\\n'
+                               '                "wait-log:Entering activity: TextSettings", "wait:2",')
           if (source.count(old_call) != 1 or source.count(old_evidence) != 1
                   or source.count(old_device_label) != 2
                   or source.count(old_wait_screen) != 1
-                  or source.count(first_touch) != 1):
+                  or source.count(first_touch) != 1
+                  or source.count(old_text_settings) != 4):
               raise SystemExit("pinned S3 runner differs from the reviewed source")
           # The current x4pro QEMU machine reports the generic hardware-family
           # label "X4" in firmware logs. The runner still boots explicit x4pro;
           # preserve both observations and do not claim Pro identity detection.
+          # Reader Options opens the inline drawer; navigate its existing rows
+          # to More Settings before expecting the full TextSettings activity.
           path.write_text(source.replace(old_call, new_call).replace(old_evidence, new_evidence)
                           .replace(old_device_label, new_device_label)
                           .replace(old_wait_screen, new_library_wait)
-                          .replace(first_touch, delayed_first_touch), encoding="utf-8")
+                          .replace(first_touch, delayed_first_touch)
+                          .replace(old_text_settings, new_text_settings), encoding="utf-8")
           PY
           sudo apt-get install -y fonts-dejavu-core fonts-opendyslexic
           dejavu="$(find /usr/share/fonts -type f -iname 'DejaVuSans.ttf' -print -quit)"
