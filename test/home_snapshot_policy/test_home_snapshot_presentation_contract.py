@@ -34,7 +34,6 @@ class HomeSnapshotPresentationContract(unittest.TestCase):
         )
         self.assertIn("visualSettingsSignature()", body)
         self.assertIn("static_cast<uint8_t>(SETTINGS.uiTheme)", signature)
-        self.assertIn("SETTINGS.uiDarkMode", signature)
         self.assertNotIn("isFolioShelfTheme(SETTINGS.uiTheme)", signature)
 
     def test_three_row_spine_appearance_settings_participate_in_key(self):
@@ -46,8 +45,6 @@ class HomeSnapshotPresentationContract(unittest.TestCase):
         self.assertIn("usesThreeRowSpineLayout()", signature)
         self.assertIn("SETTINGS.spineAppearanceMode", signature)
         self.assertIn("SETTINGS.spineDecorationStyle", signature)
-        self.assertIn("SETTINGS.spineFinish", signature)
-        self.assertIn("cached->spineFinish == SETTINGS.spineFinish", SOURCE)
         self.assertIn("spineSessionSeed", presentation)
 
     def test_dynamic_snapshot_restore_patches_lite_details_without_rebuilding_the_shelf(self):
@@ -89,10 +86,10 @@ class HomeSnapshotPresentationContract(unittest.TestCase):
         self.assertIn("snapshotRewriteAfterRestore", render_body)
         self.assertIn("snapshotWritePending = true", render_body)
 
-    def test_v14_snapshot_preserves_prior_geometry_and_names_invalidations(self):
+    def test_v13_snapshot_preserves_prior_geometry_and_names_invalidations(self):
         restore = function_body(SOURCE, "bool RecentBooksActivity::restoreSnapshot()")
         write = function_body(SOURCE, "void RecentBooksActivity::writeSnapshot()")
-        self.assertIn("FOLIO_HOME_VERSION = 14", SOURCE)
+        self.assertIn("FOLIO_HOME_VERSION = 13", SOURCE)
         self.assertIn("FOLIO_HOME_CAROUSEL_SLOTS_VERSION = 13", SOURCE)
         self.assertIn("file.read(bookRects.data(), sizeof(bookRects))", restore)
         self.assertIn("file.write(snapshotBookRects.data(), sizeof(snapshotBookRects))", write)

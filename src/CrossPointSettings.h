@@ -351,15 +351,6 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
     SPINE_APPEARANCE_MODE_COUNT
   };
 
-  // Independent spine rendering finish. Keep the existing spineDecorationStyle
-  // and spineAppearanceMode IDs unchanged; Classic is the migration default.
-  enum SPINE_FINISH {
-    SPINE_FINISH_CLASSIC = 0,
-    SPINE_FINISH_SHADED = 1,
-    SPINE_FINISH_ILLUSTRATED = 2,
-    SPINE_FINISH_COUNT
-  };
-
   // Image rendering in EPUB reader
   enum IMAGE_RENDERING { IMAGES_DISPLAY = 0, IMAGES_PLACEHOLDER = 1, IMAGES_SUPPRESS = 2, IMAGE_RENDERING_COUNT };
 
@@ -512,7 +503,9 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   BleKeyMapEntry bleKeyMap[BLE_MAP_CAPACITY] = {};
   // Reader font settings
   uint8_t fontFamily = NOTOSERIF;
-  uint8_t fontSize = MEDIUM;
+  uint8_t fontSize = MEDIUM;  // Legacy index kept for downgrade.
+  char readerFontFamilyId[24] = "lexend-deca";
+  uint8_t fontSizePt = 14;
   // Stable normalized EPUB CSS family-name ID supplied by a capable adapter.
   // ReaderPersonalizationStore persists it per book. Zero selects the Reader
   // default; unavailable IDs remain saved while the adapter falls back.
@@ -575,7 +568,6 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   // Folio shelf; older profiles missing this key keep the same presentation.
   uint8_t coverProgressStyle = COVER_PROGRESS_BOOKMARK;
   uint8_t spineDecorationStyle = SPINE_DECORATION_BALANCED;
-  uint8_t spineFinish = SPINE_FINISH_CLASSIC;
   uint8_t spineAppearanceMode = SPINE_APPEARANCE_ALL_SPINES;
   // Title remains mandatory. These toggles control flexible Featured fields
   // without changing the card's existing Home footprint.
@@ -662,7 +654,7 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
 
   // Callback to resolve SD card font IDs. Set by SdCardFontSystem::begin().
   // Returns font ID or 0 if not found.
-  using SdFontIdResolver = int (*)(void* ctx, const char* familyName, uint8_t fontSize);
+  using SdFontIdResolver = int (*)(void* ctx, const char* familyName, uint8_t requestedPointSize);
   SdFontIdResolver sdFontIdResolver = nullptr;
   void* sdFontResolverCtx = nullptr;
 

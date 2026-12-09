@@ -212,12 +212,6 @@ TEST(HomeSnapshotPolicy, SeparatesVisualSettingsAndIgnoresUnrepresentedSystemPre
   auto visualChange = saved;
   visualChange[0] = 1;
   EXPECT_FALSE(HomeSnapshotPolicy::visualSettingsMatch(saved, visualChange));
-  auto spineFinishChange = saved;
-  spineFinishChange[21] = 1;
-  EXPECT_FALSE(HomeSnapshotPolicy::visualSettingsMatch(saved, spineFinishChange));
-  auto darkModeChange = saved;
-  darkModeChange[1] = 1;
-  EXPECT_FALSE(HomeSnapshotPolicy::visualSettingsMatch(saved, darkModeChange));
   auto nonVisualPreferenceChange = saved;
   EXPECT_TRUE(HomeSnapshotPolicy::visualSettingsMatch(saved, nonVisualPreferenceChange));
 }

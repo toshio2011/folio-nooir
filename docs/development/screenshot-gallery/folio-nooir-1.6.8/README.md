@@ -33,8 +33,6 @@ All 116 captured screens are in [X3](X3/) and [X4](X4/). The capture reports rec
 
 This gallery documents the current implementation without changing the UI.
 
-See [VISUAL_ACCEPTANCE_MATRIX.md](VISUAL_ACCEPTANCE_MATRIX.md) for the comprehensive visual review, observed regressions, coverage gaps, and exact-source acceptance gates.
-
 
 ## New shared UI acceptance intake — 2026-12-05
 

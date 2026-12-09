@@ -56,7 +56,6 @@ void RoundedRaffTheme::drawHeader(const GfxRenderer& renderer, Rect rect, const 
     return;
   }
   const int sidePadding = RoundedRaffMetrics::values.contentSidePadding;
-  const bool darkBw = renderer.isDarkMode() && renderer.getRenderMode() == GfxRenderer::BW;
   const int titleX = rect.x + sidePadding;
   const int titleY = rect.y + 14;
 
@@ -73,7 +72,7 @@ void RoundedRaffTheme::drawHeader(const GfxRenderer& renderer, Rect rect, const 
 
     const int clearW = maxTextWidth + batteryPercentSpacing + RoundedRaffMetrics::values.batteryWidth;
     const int clearH = std::max(renderer.getTextHeight(SMALL_FONT_ID), RoundedRaffMetrics::values.batteryHeight + 8);
-    renderer.fillRect(batteryIconX - maxTextWidth - batteryPercentSpacing, rect.y + 14, clearW, clearH, darkBw);
+    renderer.fillRect(batteryIconX - maxTextWidth - batteryPercentSpacing, rect.y + 14, clearW, clearH, false);
   }
 
   const int maxTitleWidth = std::max(0, batteryGroupLeftX - 20 - titleX);
@@ -294,12 +293,10 @@ void RoundedRaffTheme::drawList(const GfxRenderer& renderer, Rect rect, int item
   constexpr int toggleHeight = 12;
   constexpr int adornmentGap = 6;
   constexpr int submenuWidth = 12;
-  const bool darkBw = renderer.isDarkMode() && renderer.getRenderMode() == GfxRenderer::BW;
-  const auto drawToggle = [&renderer, darkBw](const int x, const int y, const bool on, const bool black) {
+  const auto drawToggle = [&renderer](const int x, const int y, const bool on, const bool black) {
     renderer.drawRoundedRect(x, y, toggleWidth, toggleHeight, 1, toggleHeight / 2, black);
     const int knobX = on ? x + toggleWidth - 10 : x + 2;
-    const Color knobColor = darkBw ? (black ? Color::White : Color::Black) : (black ? Color::Black : Color::White);
-    renderer.fillRoundedRect(knobX, y + 2, 8, toggleHeight - 4, 4, knobColor);
+    renderer.fillRoundedRect(knobX, y + 2, 8, toggleHeight - 4, 4, black ? Color::Black : Color::White);
   };
   const auto drawSubmenu = [&renderer](const int x, const int y, const bool black) {
     renderer.drawLine(x, y, x + 4, y + 4, 1, black);
@@ -325,9 +322,7 @@ void RoundedRaffTheme::drawList(const GfxRenderer& renderer, Rect rect, int item
   for (int i = pageStartIndex; i < itemCount && i < pageStartIndex + pageItems; i++) {
     const int rowY = rect.y + (i % pageItems) * rowStep;
     const bool isSelected = i == selectedIndex;
-    const Color rowColor =
-        darkBw ? (isSelected ? Color::White : Color::Black) : (isSelected ? Color::Black : Color::White);
-    renderer.fillRoundedRect(rowX, rowY, rowWidth, rowHeight, kRowRadius, rowColor);
+    renderer.fillRoundedRect(rowX, rowY, rowWidth, rowHeight, kRowRadius, isSelected ? Color::Black : Color::White);
 
     constexpr int kMinTitleWidth = 40;
     constexpr int kMinValueGap = kInteractiveInsetX;
@@ -413,7 +408,6 @@ void RoundedRaffTheme::drawButtonHints(GfxRenderer& renderer, const char* btn1, 
   const int hintHeight = RoundedRaffMetrics::values.buttonHintsHeight - 10;  // 30px total guide height
   const int groupWidth = (pageWidth - sidePadding * 2 - groupGap) / 2;
   const int hintY = pageHeight - hintHeight - bottomMargin;
-  const bool darkBw = renderer.isDarkMode() && renderer.getRenderMode() == GfxRenderer::BW;
   const int textY = hintY + (hintHeight - renderer.getLineHeight(kGuideFontId)) / 2;
 
   const bool backDisabled = (btn1 == nullptr || btn1[0] == '\0');
@@ -426,8 +420,8 @@ void RoundedRaffTheme::drawButtonHints(GfxRenderer& renderer, const char* btn1, 
   const std::string downText = (btn4 && btn4[0] != '\0') ? std::string(btn4) : "";
 
   // Ensure button hints always "win" visually even if other elements accidentally render into this area.
-  renderer.fillRect(leftGroupX, hintY, groupWidth, hintHeight, darkBw);
-  renderer.fillRect(rightGroupX, hintY, groupWidth, hintHeight, darkBw);
+  renderer.fillRect(leftGroupX, hintY, groupWidth, hintHeight, false);
+  renderer.fillRect(rightGroupX, hintY, groupWidth, hintHeight, false);
 
   renderer.drawRoundedRect(leftGroupX, hintY, groupWidth, hintHeight, 2, kBottomRadius, true);
   const int selectWidth = renderer.getTextWidth(kGuideFontId, selectText.c_str(), EpdFontFamily::REGULAR);

@@ -6,7 +6,7 @@ on:
       - codex/folio-nooir-1.6.8-development
       - codex/folio-nooir-1.6.8-cloud-continuation-2026-12-02
       - codex/nooir-1.6.8-unified-integration
-      - codex/nooir-reader-drawer-integration-2026-12-06
+      - codex/s3-resolver-b74-intake
       - codex/nooir-reader-settings-a077-2026-12-05
       - codex/nooir-settings-intake-90f280-2026-12-05
       - codex/nooir-settings-forwardport-ea860

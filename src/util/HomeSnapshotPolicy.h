@@ -20,7 +20,7 @@ struct SnapshotIdentity {
 // These are the settings that can change pixels in a Home framebuffer. System
 // preferences such as Bluetooth/Wi-Fi and reader-only typography deliberately
 // do not participate in the signature.
-using VisualSettingsSignature = std::array<uint8_t, 22>;
+using VisualSettingsSignature = std::array<uint8_t, 20>;
 
 constexpr bool visualSettingsMatch(const VisualSettingsSignature& saved,
                                    const VisualSettingsSignature& current) {

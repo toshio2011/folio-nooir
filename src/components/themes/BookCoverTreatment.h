@@ -69,7 +69,6 @@ inline void drawProgress(const GfxRenderer& renderer, const int x, const int y, 
   snprintf(text, sizeof(text), "%d%%", percent);
   const int textWidth = renderer.getTextWidth(SMALL_FONT_ID, text);
   const bool compact = width < 74 || height < 116;
-  const bool darkBw = renderer.isDarkMode() && renderer.getRenderMode() == GfxRenderer::BW;
 
   switch (SETTINGS.coverProgressStyle) {
     case CrossPointSettings::COVER_PROGRESS_PERCENTAGE: {
@@ -77,7 +76,7 @@ inline void drawProgress(const GfxRenderer& renderer, const int x, const int y, 
       const int chipWidth = std::min(width - 4, std::max(30, textWidth + 8));
       const int chipX = x + (width - chipWidth) / 2;
       const int chipY = y + height - chipHeight - (featured ? 8 : 3);
-      renderer.fillRect(chipX, chipY, chipWidth, chipHeight, darkBw);
+      renderer.fillRect(chipX, chipY, chipWidth, chipHeight, false);
       renderer.drawRect(chipX, chipY, chipWidth, chipHeight, true);
       renderer.drawText(SMALL_FONT_ID, chipX + (chipWidth - textWidth) / 2, chipY + 2, text, true,
                         EpdFontFamily::BOLD);
@@ -108,7 +107,7 @@ inline void drawProgress(const GfxRenderer& renderer, const int x, const int y, 
       const int tagHeight = std::max(15, renderer.getLineHeight(SMALL_FONT_ID) + 4);
       const int tagX = x + 3;
       const int tagY = y + 3;
-      renderer.fillRect(tagX, tagY, tagWidth, tagHeight, darkBw);
+      renderer.fillRect(tagX, tagY, tagWidth, tagHeight, false);
       renderer.drawRect(tagX, tagY, tagWidth, tagHeight, true);
       const char* shown = tagWidth >= labelWidth + textWidth + 5 ? label : text;
       const int shownWidth = renderer.getTextWidth(SMALL_FONT_ID, shown);

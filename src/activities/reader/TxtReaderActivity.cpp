@@ -36,6 +36,7 @@
 #include "components/UITheme.h"
 #include "fontIds.h"
 #include "util/ClipFile.h"
+#include "util/ReaderFontPreference.h"
 #include "util/ScreenshotUtil.h"
 
 namespace {
@@ -285,6 +286,7 @@ void TxtReaderActivity::loop() {
   if (!fromTilt && fromSide && heldMs > ReaderUtils::SKIP_HOLD_MS &&
       SETTINGS.sideLongPressAction == CrossPointSettings::SIDE_LONG_FONT_SIZE) {
     SETTINGS.fontSize = static_cast<uint8_t>((SETTINGS.fontSize + 1) % CrossPointSettings::FONT_SIZE_COUNT);
+    SETTINGS.fontSizePt = reader_font_preference::pointSizeFromLegacyIndex(SETTINGS.fontSize);
     ReaderPersonalizationStore::saveCurrent();
     initialized = false;
     pageOffsets.clear();
@@ -296,6 +298,7 @@ void TxtReaderActivity::loop() {
   if (!fromTilt && !fromSide && heldMs > ReaderUtils::SKIP_HOLD_MS &&
       SETTINGS.longPressButtonBehavior == CrossPointSettings::CHANGE_FONT_SIZE) {
     SETTINGS.fontSize = static_cast<uint8_t>((SETTINGS.fontSize + 1) % CrossPointSettings::FONT_SIZE_COUNT);
+    SETTINGS.fontSizePt = reader_font_preference::pointSizeFromLegacyIndex(SETTINGS.fontSize);
     ReaderPersonalizationStore::saveCurrent();
     initialized = false;
     pageOffsets.clear();
@@ -522,6 +525,7 @@ bool TxtReaderActivity::adjustReaderSettingsDrawerValue(const int direction) {
                                                              CrossPointSettings::FONT_SIZE_COUNT);
       if (next == SETTINGS.fontSize) return false;
       SETTINGS.fontSize = next;
+      SETTINGS.fontSizePt = reader_font_preference::pointSizeFromLegacyIndex(next);
       changed = relayout = true;
       break;
     }
@@ -789,8 +793,14 @@ void TxtReaderActivity::renderReaderSettingsDrawer() const {
         }
         break;
       case Row::FontSize:
-        value = I18N.get(READER_DRAWER_FONT_SIZE_IDS[
-            std::min<size_t>(SETTINGS.fontSize, std::size(READER_DRAWER_FONT_SIZE_IDS) - 1)]);
+        if (SETTINGS.fontSizePt == 12 || SETTINGS.fontSizePt == 14 || SETTINGS.fontSizePt == 16 ||
+            SETTINGS.fontSizePt == 18) {
+          const uint8_t legacyIndex = reader_font_preference::legacyIndexFromPointSize(SETTINGS.fontSizePt);
+          value = I18N.get(READER_DRAWER_FONT_SIZE_IDS[legacyIndex]);
+        } else {
+          std::snprintf(valueBuffer, sizeof(valueBuffer), "%u pt", static_cast<unsigned>(SETTINGS.fontSizePt));
+          value = valueBuffer;
+        }
         break;
       case Row::LineSpacing:
         std::snprintf(valueBuffer, sizeof(valueBuffer), "%u%%", static_cast<unsigned>(SETTINGS.lineSpacingPercent));

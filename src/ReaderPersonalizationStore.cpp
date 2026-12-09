@@ -45,8 +45,11 @@ bool isJsonName(const std::string& name) {
 
 void writeSettings(JsonObject object, const ReaderSettingsSnapshot& s) {
   object["orientation"] = s.orientation;
-  object["fontFamily"] = s.fontFamily;
-  object["fontSize"] = s.fontSize;
+  object["fontFamily"] = reader_font_preference::legacyFamilyForStableId(s.readerFontFamilyId, s.fontFamily);
+  object["readerFontFamilyId"] =
+      reader_font_preference::safeFamilyId(s.readerFontFamilyId, s.fontFamily, s.sdFontFamilyName);
+  object["fontSizePt"] = s.fontSizePt;
+  object["fontSize"] = reader_font_preference::legacyIndexFromPointSize(s.fontSizePt);
   // Zero is a meaningful per-book choice (Reader Default). Always write it so
   // an explicit reset can override a nonzero global publisher-family choice.
   object["epubPublisherFontFamilyId"] = s.epubPublisherFontFamilyId;
@@ -130,6 +133,23 @@ bool readSettings(JsonVariantConst object, ReaderSettingsSnapshot& s) {
     value.epubPublisherFontFamilyId = publisherFontValue.as<uint64_t>();
   }
 
+  const JsonVariantConst storedFamilyId = object["readerFontFamilyId"];
+  if (!storedFamilyId.isUnbound()) {
+    const char* familyId = storedFamilyId.is<const char*>() ? storedFamilyId.as<const char*>() : "";
+    if (reader_font_preference::isKnownFamilyId(familyId)) {
+      std::strncpy(value.readerFontFamilyId, familyId, sizeof(value.readerFontFamilyId) - 1);
+      value.readerFontFamilyId[sizeof(value.readerFontFamilyId) - 1] = '\0';
+    } else {
+      value.readerFontFamilyId[0] = '\0';
+    }
+  }
+  const JsonVariantConst storedPointSize = object["fontSizePt"];
+  if (!storedPointSize.isUnbound() && storedPointSize.is<uint8_t>() &&
+      reader_font_preference::isPointSizeSupported(storedPointSize.as<uint8_t>())) {
+    value.fontSizePt = storedPointSize.as<uint8_t>();
+  } else {
+    value.fontSizePt = reader_font_preference::pointSizeFromLegacyIndex(value.fontSize);
+  }
   const JsonVariantConst sdFontFamilyNameValue = object["sdFontFamilyName"];
   if (!sdFontFamilyNameValue.isUnbound()) {
     if (!sdFontFamilyNameValue.is<const char*>()) return false;
@@ -142,6 +162,15 @@ bool readSettings(JsonVariantConst object, ReaderSettingsSnapshot& s) {
   // or hand-edited SD card file falls back to a safe value.
   value.orientation = value.orientation < CrossPointSettings::ORIENTATION_COUNT ? value.orientation : 0;
   value.fontSize = value.fontSize < CrossPointSettings::FONT_SIZE_COUNT ? value.fontSize : CrossPointSettings::MEDIUM;
+  value.fontSizePt = reader_font_preference::isPointSizeSupported(value.fontSizePt)
+                         ? value.fontSizePt
+                         : reader_font_preference::pointSizeFromLegacyIndex(value.fontSize);
+  value.fontSize = reader_font_preference::legacyIndexFromPointSize(value.fontSizePt);
+  if (storedFamilyId.isUnbound() || !reader_font_preference::isKnownFamilyId(value.readerFontFamilyId)) {
+    const char* familyId = reader_font_preference::familyIdFromLegacy(value.fontFamily, value.sdFontFamilyName);
+    std::strncpy(value.readerFontFamilyId, familyId, sizeof(value.readerFontFamilyId) - 1);
+    value.readerFontFamilyId[sizeof(value.readerFontFamilyId) - 1] = '\0';
+  }
   value.lineSpacingPercent = std::clamp<uint8_t>(value.lineSpacingPercent, CrossPointSettings::LINE_SPACING_MIN_PERCENT,
                                                  CrossPointSettings::LINE_SPACING_MAX_PERCENT);
   value.paragraphAlignment = value.paragraphAlignment < CrossPointSettings::PARAGRAPH_ALIGNMENT_COUNT
@@ -293,6 +322,9 @@ ReaderSettingsSnapshot ReaderPersonalizationStore::capture(const CrossPointSetti
   value.orientation = settings.orientation;
   value.fontFamily = settings.fontFamily;
   value.fontSize = settings.fontSize;
+  std::strncpy(value.readerFontFamilyId, settings.readerFontFamilyId, sizeof(value.readerFontFamilyId) - 1);
+  value.readerFontFamilyId[sizeof(value.readerFontFamilyId) - 1] = '\0';
+  value.fontSizePt = settings.fontSizePt;
   value.epubPublisherFontFamilyId = settings.epubPublisherFontFamilyId;
   value.lineSpacingPercent = settings.lineSpacingPercent;
   value.paragraphAlignment = settings.paragraphAlignment;
@@ -328,6 +360,9 @@ void ReaderPersonalizationStore::apply(const ReaderSettingsSnapshot& value, Cros
   settings.orientation = value.orientation;
   settings.fontFamily = value.fontFamily;
   settings.fontSize = value.fontSize;
+  std::memcpy(settings.readerFontFamilyId, value.readerFontFamilyId, sizeof(settings.readerFontFamilyId));
+  settings.readerFontFamilyId[sizeof(settings.readerFontFamilyId) - 1] = '\0';
+  settings.fontSizePt = value.fontSizePt;
   settings.epubPublisherFontFamilyId = value.epubPublisherFontFamilyId;
   settings.lineSpacingPercent = value.lineSpacingPercent;
   settings.paragraphAlignment = value.paragraphAlignment;

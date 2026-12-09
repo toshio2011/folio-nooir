@@ -28,17 +28,14 @@ def image_geometry(image: str) -> tuple[int, int]:
     return width, height
 
 
-def gutter_mean(image: str, width: int, height: int, row: int, touch: bool) -> float:
+def gutter_mean(image: str, width: int, height: int, row: int) -> float:
     # The SDL Library has a stable five-row synthetic fixture viewport. Scale
     # probe dimensions with the captured image so alternate simulator sizes
     # preserve the same sample area.
     scale = min(width / 480.0, height / 800.0)
-    # Touch library rows use wider labels than the button-only layout. Probe
-    # the far-right blank edge there so long filenames cannot look like a
-    # second selected row.
-    crop_width = max(1, round((10 if touch else 30) * scale))
+    crop_width = max(1, round(30 * scale))
     crop_height = max(1, round(15 * scale))
-    x = max(0, width - round((40 if touch else 55) * scale))
+    x = max(0, width - round(55 * scale))
     y = round(ROW_CENTER_Y_FRACTIONS[row] * height) - crop_height // 2
     y = max(0, min(height - crop_height, y))
     result = subprocess.run(
@@ -61,18 +58,13 @@ def gutter_mean(image: str, width: int, height: int, row: int, touch: bool) -> f
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("image", help="captured SDL simulator Library screenshot")
-    parser.add_argument(
-        "--touch",
-        action="store_true",
-        help="sample the blank edge of wider touchscreen Library rows",
-    )
     args = parser.parse_args()
 
     try:
         width, height = image_geometry(args.image)
         if width < 300 or height < 500:
             raise ValueError(f"unexpected simulator screenshot dimensions: {width}x{height}")
-        means = [gutter_mean(args.image, width, height, row, args.touch) for row in range(5)]
+        means = [gutter_mean(args.image, width, height, row) for row in range(5)]
         selected = [index for index, mean in enumerate(means) if mean < SELECTED_MEAN_THRESHOLD]
         if len(selected) != 1:
             formatted = ",".join(f"{mean:.4f}" for mean in means)

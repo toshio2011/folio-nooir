@@ -13,7 +13,7 @@
 
 class VisualPreviewActivity final : public Activity {
   enum class Tab : uint8_t { Featured = 0, Cover = 1, Spine = 2 };
-  enum class PreviewEnumField : uint8_t { CoverProgress, SpineAppearance, SpineDecoration, SpineFinish };
+  enum class PreviewEnumField : uint8_t { CoverProgress, SpineAppearance, SpineDecoration };
 
   Tab tab_ = Tab::Featured;
   uint8_t selectedRow_ = 0;
@@ -25,7 +25,6 @@ class VisualPreviewActivity final : public Activity {
   uint8_t finishedLayoutPreview_ = CrossPointSettings::FOLIO_LAYOUT_SPINE;
   uint8_t spineAppearancePreview_ = CrossPointSettings::SPINE_APPEARANCE_ALL_SPINES;
   uint8_t spineDecorationPreview_ = CrossPointSettings::SPINE_DECORATION_BALANCED;
-  uint8_t spineFinishPreview_ = CrossPointSettings::SPINE_FINISH_CLASSIC;
   bool confirmPressSinceEntry_ = false;
   bool confirmPressConsumed_ = false;
   bool touchDownSinceEntry_ = false;

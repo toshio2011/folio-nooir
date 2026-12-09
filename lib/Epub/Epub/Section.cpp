@@ -41,7 +41,9 @@ namespace {
 // v41: store per-line fallback-glyph top compensation and effective line height.
 // v42: persist word-spacing in section parameters so each setting change reflows the book.
 // v43: persist character spacing so cached pagination matches per-book text geometry.
-constexpr uint8_t SECTION_FILE_VERSION = 43;
+// v44: serialize bounded publisher CSS runs and key the section on the stable
+//      publisher family preference. Old and partial caches safely rebuild.
+constexpr uint8_t SECTION_FILE_VERSION = 44;
 // v2: bidi output now removes non-rendering Unicode format controls after
 // ordering/shaping, changing measured/rendered text where those controls
 // were previously replaced by a visible fallback glyph.
@@ -67,11 +69,9 @@ constexpr uint8_t SECTION_FILE_INCOMPLETE_VERSION = 0;
 // only fails (noisily, via the block-decode error path) when a page is loaded.
 // Derived so the pairing can't be forgotten: 0xFE for v28, 0xFD for v29, ...
 constexpr uint8_t SECTION_FILE_PARTIAL_VERSION = 0xFE - (SECTION_FILE_VERSION - 28);
-constexpr uint32_t HEADER_SIZE = sizeof(uint8_t) + sizeof(int) + sizeof(float) + sizeof(bool) + sizeof(uint8_t) +
-                                 sizeof(uint8_t) + sizeof(uint8_t) + sizeof(uint8_t) +
-                                 sizeof(uint16_t) + sizeof(uint16_t) + sizeof(uint16_t) + sizeof(bool) + sizeof(bool) +
-                                 sizeof(uint8_t) + sizeof(bool) + sizeof(bool) + sizeof(uint32_t) + sizeof(uint32_t) +
-                                 sizeof(uint32_t) + sizeof(uint32_t) + sizeof(uint8_t) + sizeof(int8_t);
+constexpr uint32_t HEADER_SIZE = 4 * sizeof(uint8_t) + sizeof(int) + sizeof(float) + 6 * sizeof(bool) +
+                                 3 * sizeof(uint8_t) + 3 * sizeof(uint16_t) + sizeof(int8_t) + sizeof(uint64_t) +
+                                 4 * sizeof(uint32_t);
 
 void logSectionMemory(const char* stage, const int spine, const uint16_t pages = 0) {
   LOG_INF("SCT", "%s spine=%d pages=%u free=%u largest=%u", stage, spine, static_cast<unsigned>(pages),
@@ -122,17 +122,7 @@ void Section::writeSectionFileHeader(const ReaderRenderSpec& spec) {
     LOG_DBG("SCT", "File not open for writing header");
     return;
   }
-  static_assert(HEADER_SIZE == sizeof(SECTION_FILE_VERSION) + sizeof(SECTION_TEXT_BIDI_SHAPING_CONTRACT_VERSION) +
-                                   sizeof(SECTION_TEXT_MARK_CONTRACT_VERSION) +
-                                   sizeof(SECTION_TEXT_FALLBACK_CONTRACT_VERSION) + sizeof(spec.fontId) +
-                                   sizeof(spec.lineCompression) +
-                                   sizeof(spec.extraParagraphSpacing) + sizeof(spec.paragraphAlignment) +
-                                   sizeof(spec.viewportWidth) + sizeof(spec.viewportHeight) + sizeof(pageCount) +
-                                 sizeof(spec.hyphenationEnabled) + sizeof(spec.embeddedStyle) +
-                                 sizeof(spec.imageRendering) + sizeof(spec.focusReadingEnabled) +
-                                 sizeof(spec.forceParagraphIndents) + sizeof(spec.wordSpacing) + sizeof(spec.characterSpacing) + sizeof(uint32_t) +
-                                   sizeof(uint32_t) + sizeof(uint32_t) + sizeof(uint32_t),
-                "Header size mismatch");
+  static_assert(HEADER_SIZE == 52, "Header size mismatch");
   // Written as the incomplete sentinel; finalizeBuild() patches it to
   // SECTION_FILE_VERSION as the last step, committing the file.
   serialization::writePod(file, SECTION_FILE_INCOMPLETE_VERSION);
@@ -152,6 +142,8 @@ void Section::writeSectionFileHeader(const ReaderRenderSpec& spec) {
   serialization::writePod(file, spec.forceParagraphIndents);
   serialization::writePod(file, spec.wordSpacing);
   serialization::writePod(file, spec.characterSpacing);
+  serialization::writePod(file, spec.publisherFamilyId);
+  serialization::writePod(file, spec.publisherCssRunsEnabled);
   serialization::writePod(file, pageCount);  // Placeholder for page count (will be initially 0, patched later)
   serialization::writePod(file, static_cast<uint32_t>(0));  // Placeholder for LUT offset (patched later)
   serialization::writePod(file, static_cast<uint32_t>(0));  // Placeholder for anchor map offset (patched later)
@@ -227,19 +219,23 @@ bool Section::loadSectionFile(const ReaderRenderSpec& spec) {
     bool fileForceParagraphIndents = false;
     uint8_t fileWordSpacing = 4;
     int8_t fileCharacterSpacing = 0;
-    const bool headerRead = serialization::readPod(file, fileFontId) &&
-                            serialization::readPod(file, fileLineCompression) &&
-                            serialization::readPod(file, fileExtraParagraphSpacing) &&
-                            serialization::readPod(file, fileParagraphAlignment) &&
-                            serialization::readPod(file, fileViewportWidth) &&
-                            serialization::readPod(file, fileViewportHeight) &&
-                            serialization::readPod(file, fileHyphenationEnabled) &&
-                            serialization::readPod(file, fileEmbeddedStyle) &&
-                            serialization::readPod(file, fileImageRendering) &&
-                            serialization::readPod(file, fileFocusReadingEnabled) &&
-                            serialization::readPod(file, fileForceParagraphIndents) &&
-                            serialization::readPod(file, fileWordSpacing) &&
-                            serialization::readPod(file, fileCharacterSpacing);
+    uint64_t filePublisherFamilyId = 0;
+    bool filePublisherCssRunsEnabled = false;
+    bool headerRead = serialization::readPod(file, fileFontId);
+    headerRead = headerRead && serialization::readPod(file, fileLineCompression);
+    headerRead = headerRead && serialization::readPod(file, fileExtraParagraphSpacing);
+    headerRead = headerRead && serialization::readPod(file, fileParagraphAlignment);
+    headerRead = headerRead && serialization::readPod(file, fileViewportWidth);
+    headerRead = headerRead && serialization::readPod(file, fileViewportHeight);
+    headerRead = headerRead && serialization::readPod(file, fileHyphenationEnabled);
+    headerRead = headerRead && serialization::readPod(file, fileEmbeddedStyle);
+    headerRead = headerRead && serialization::readPod(file, fileImageRendering);
+    headerRead = headerRead && serialization::readPod(file, fileFocusReadingEnabled);
+    headerRead = headerRead && serialization::readPod(file, fileForceParagraphIndents);
+    headerRead = headerRead && serialization::readPod(file, fileWordSpacing);
+    headerRead = headerRead && serialization::readPod(file, fileCharacterSpacing);
+    headerRead = headerRead && serialization::readPod(file, filePublisherFamilyId);
+    headerRead = headerRead && serialization::readPod(file, filePublisherCssRunsEnabled);
     if (!headerRead) {
       rejectMalformed("truncated section parameters");
       return false;
@@ -259,6 +255,8 @@ bool Section::loadSectionFile(const ReaderRenderSpec& spec) {
     if (spec.forceParagraphIndents != fileForceParagraphIndents) mismatchMask |= 1U << 10;
     if (spec.wordSpacing != fileWordSpacing) mismatchMask |= 1U << 11;
     if (spec.characterSpacing != fileCharacterSpacing) mismatchMask |= 1U << 12;
+    if (spec.publisherFamilyId != filePublisherFamilyId) mismatchMask |= 1U << 13;
+    if (spec.publisherCssRunsEnabled != filePublisherCssRunsEnabled) mismatchMask |= 1U << 14;
     if (mismatchMask != 0) {
       file.close();
       LOG_ERR("SCT", "Deserialization failed: Parameters do not match mask=0x%03X", mismatchMask);
@@ -517,7 +515,8 @@ bool Section::startBuild(const ReaderRenderSpec& spec, const std::function<void(
         ctxPtr->lut.push_back({this->onPageComplete(std::move(page)), paragraphIndex, listItemIndex});
       },
       spec.embeddedStyle, ctxPtr->contentBase, ctxPtr->imageBasePath, spec.imageRendering, std::move(tocAnchors),
-      popupFn, ctxPtr->cssParser, recoverBareAmpersands, spec.characterSpacing);
+      popupFn, ctxPtr->cssParser, recoverBareAmpersands, spec.characterSpacing, spec.publisherFamilyId,
+      spec.publisherCssRunsEnabled, spec.publisherCssRenderContext);
   if (!ctx->parser) {
     LOG_ERR("SCT", "OOM: ChapterHtmlSlimParser");
     if (ctx->cssParser) ctx->cssParser->clearAndReleaseStorage();

@@ -179,7 +179,6 @@ class RecentBooksActivity final : public Activity {
     SpineShelfPlanner::Rect bounds{};
     uint32_t visualSeed = 0;
     uint8_t decorationStyle = 0;
-    uint8_t spineFinish = CrossPointSettings::SPINE_FINISH_CLASSIC;
     uint8_t appearanceMode = CrossPointSettings::SPINE_APPEARANCE_ALL_SPINES;
     bool valid = false;
   };
@@ -195,7 +194,6 @@ class RecentBooksActivity final : public Activity {
     SpineShelfPlanner::Rect bounds{};
     uint32_t visualSeed = 0;
     uint8_t decorationStyle = 0;
-    uint8_t spineFinish = CrossPointSettings::SPINE_FINISH_CLASSIC;
     uint8_t appearanceMode = CrossPointSettings::SPINE_APPEARANCE_ALL_SPINES;
     bool valid = false;
   };
@@ -211,7 +209,6 @@ class RecentBooksActivity final : public Activity {
     SpineShelfPlanner::Rect bounds{};
     uint32_t visualSeed = 0;
     uint8_t decorationStyle = 0;
-    uint8_t spineFinish = CrossPointSettings::SPINE_FINISH_CLASSIC;
     uint8_t appearanceMode = CrossPointSettings::SPINE_APPEARANCE_ALL_SPINES;
     bool valid = false;
   };

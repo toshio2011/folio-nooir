@@ -243,7 +243,8 @@ class EpubReaderActivity final : public Activity {
   int lastSavedPageCount = -1;
 
   bool renderContents(std::unique_ptr<Page> page, int orientedMarginTop, int orientedMarginRight,
-                      int orientedMarginBottom, int orientedMarginLeft);
+                      int orientedMarginBottom, int orientedMarginLeft,
+                      const epub_publisher_font_catalog::CssRunTextContext* cssContext);
   void requestPageRender(bool immediate = false);
   void renderSavedHighlights(const Page& page, int fontId, std::span<const ReaderHighlightWord> words);
   void renderStatusBar() const;

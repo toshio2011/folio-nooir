@@ -40,7 +40,6 @@ constexpr size_t THREE_ROW_SLOT_CAPACITY = 42;
 
 enum class Appearance : uint8_t { AllSpines = 0, SpinesAndCovers = 1, CoversOnly = 2 };
 enum class DecorationStyle : uint8_t { Balanced = 0, Subtle = 1, Expressive = 2, Bookish = 3 };
-enum class SpineFinish : uint8_t { Classic = 0, Shaded = 1, Illustrated = 2 };
 
 struct Book {
   const char* key = nullptr;
@@ -54,7 +53,6 @@ struct Book {
   bool compact = false;
   Appearance appearance = Appearance::AllSpines;
   const char* coverBmpPath = nullptr;
-  uint8_t spineFinish = static_cast<uint8_t>(SpineFinish::Classic);
 };
 
 struct Rect {
@@ -87,7 +85,6 @@ struct BookishSpineGeometry {
   Rect paperTop{};
   Rect pageEdge{};
   Rect titleFace{};
-  Rect picturePanel{};
   int8_t leanTopOffset = 0;
   uint8_t paperSkew = 0;
   uint8_t edgeSkew = 0;
@@ -97,12 +94,6 @@ struct BookishSpineGeometry {
     return paperTop.width > 0 && paperTop.height > 0 && pageEdge.width > 0 && pageEdge.height > 0 &&
            titleFace.width > 0 && titleFace.height > 0;
   }
-};
-
-struct SpineFinishGeometry {
-  Rect picturePanel{};
-
-  bool hasPicturePanel() const { return picturePanel.width > 0 && picturePanel.height > 0; }
 };
 
 // Inclusive pixel bounds of the ink emitted by drawTextRotated90CW, expressed
@@ -262,12 +253,8 @@ struct ThreeRowPage {
 uint32_t stableHash(const Book& book, size_t itemIndex = 0);
 SpineStyle styleFor(const Book& book);
 SpineTone toneFor(const Book& book);
-SpineFinish spineFinishFor(const Book& book);
-uint8_t spineFinishShadeFor(const Book& book);
-bool spineFinishHasIllustration(const Book& book);
 bool isBookish(const Book& book);
 PageEdgeGeometry pageEdgeGeometryFor(const Book& book, const Rect& spine);
-SpineFinishGeometry spineFinishGeometryFor(const Book& book, const Rect& spine);
 BookishSpineGeometry bookishSpineGeometryFor(const Book& book, const Rect& spine);
 int bookWidth(const Book& book, const Rect& bounds);
 int bookHeight(const Book& book, const Rect& bounds);
