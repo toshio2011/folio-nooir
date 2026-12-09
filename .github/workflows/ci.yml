@@ -68,25 +68,6 @@ jobs:
               subprocess.run(args + [path], check=True)
           PY
 
-      - name: Temporary Reader formatter diff
-        if: always()
-        run: |
-          PATH="/usr/lib/llvm-21/bin:$PATH" clang-format-21 -style=file \
-            --lines=1:3 --lines=54:54 --lines=1591:1591 \
-            --lines=1773:1785 --lines=1807:1809 --lines=1819:1819 \
-            --lines=1823:1839 --lines=1855:1873 --lines=1875:1876 \
-            --lines=1881:1882 --lines=1911:1923 --lines=1926:1928 \
-            --lines=1931:1933 --lines=1978:1979 --lines=1982:1983 \
-            --lines=1986:1987 --lines=1990:1991 --lines=1995:1995 \
-            --lines=1999:1999 --lines=2004:2011 --lines=2014:2015 \
-            --lines=2019:2031 --lines=2034:2037 --lines=2039:2048 \
-            --lines=2051:2054 --lines=2056:2056 --lines=2058:2063 \
-            --lines=2065:2065 --lines=2067:2075 --lines=2078:2086 \
-            --lines=2089:2094 --lines=2097:2099 --lines=2581:2581 \
-            --lines=3361:3374 src/activities/reader/EpubReaderActivity.cpp \
-            > /tmp/EpubReaderActivity.formatted.cpp
-          diff -u src/activities/reader/EpubReaderActivity.cpp \
-            /tmp/EpubReaderActivity.formatted.cpp || true
 
   cppcheck:
     runs-on: ubuntu-latest
