@@ -90,7 +90,7 @@ jobs:
         uses: actions/download-artifact@v6
         with:
           name: nooir-1.6.8-unified_x4pro_s3-f93e248566234b73c2cf3a357bb0a6e82431f844
-          run-id: 48188931435
+          run-id: 48247109686
           github-token: ${{ github.token }}
           repository: ${{ github.repository }}
           path: .cloud/qemu-validation/artifacts/pro
@@ -99,7 +99,7 @@ jobs:
         uses: actions/download-artifact@v6
         with:
           name: nooir-1.6.8-unified_picco_s3-f93e248566234b73c2cf3a357bb0a6e82431f844
-          run-id: 48188931435
+          run-id: 48247109686
           github-token: ${{ github.token }}
           repository: ${{ github.repository }}
           path: .cloud/qemu-validation/artifacts/picco
