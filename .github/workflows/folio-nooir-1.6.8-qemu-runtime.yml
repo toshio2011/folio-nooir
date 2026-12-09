@@ -270,7 +270,7 @@ jobs:
           first_touch = '"touch:17%,4%"'
           delayed_first_touch = '"wait:31", "touch:17%,4%"'
           old_text_settings = '"wait-log:Entering activity: TextSettings", "wait:2",'
-          new_text_settings = ('*["press:down"] * 12, "touch:20%,96%",\\n'
+          new_text_settings = ('*["press:down"] * 12, "touch:20%,96%",' + chr(10) +
                                '                "wait-log:Entering activity: TextSettings", "wait:2",')
           if (source.count(old_call) != 1 or source.count(old_evidence) != 1
                   or source.count(old_device_label) != 2
