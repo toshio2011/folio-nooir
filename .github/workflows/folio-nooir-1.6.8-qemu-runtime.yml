@@ -280,7 +280,7 @@ jobs:
           second_touch = '"touch:20%,40%"'
           # The first held touch opens Library from the reserved top tab strip.
           delayed_first_touch = '"wait:31", "touch:17%,4%:500", "wait:3"'
-          delayed_second_touch = '"touch:20%,40%:500", "press:enter"'
+          delayed_second_touch = '"touch:20%,40%:500", "wait:1", "touch:20%,40%:500"'
           old_text_settings = '"wait-log:Entering activity: TextSettings", "wait:2",'
           new_text_settings = ('*["press:down"] * 12, "touch:20%,96%",' + chr(10) +
                                '                "wait-log:Entering activity: TextSettings", "wait:2",')
