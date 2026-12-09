@@ -268,7 +268,8 @@ jobs:
           old_wait_screen = '"wait-screen:15"'
           new_library_wait = '"wait:15"'
           first_touch = '"touch:17%,4%"'
-          delayed_first_touch = '"wait:31", "touch:17%,4%"'
+          # RecentBooksActivity ignores touches above metrics.topPadding. The previous y=4% coordinate landed in the reserved top strip; tap inside the header/tab region instead.
+          delayed_first_touch = '"wait:31", "touch:17%,12%", "wait:3"'
           old_text_settings = '"wait-log:Entering activity: TextSettings", "wait:2",'
           new_text_settings = ('*["press:down"] * 12, "touch:20%,96%",' + chr(10) +
                                '                "wait-log:Entering activity: TextSettings", "wait:2",')
