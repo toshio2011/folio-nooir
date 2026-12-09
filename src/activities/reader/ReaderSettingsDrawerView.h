@@ -70,11 +70,20 @@ inline void render(GfxRenderer& renderer, const Geometry& geometry, const int bo
     if (color == fui::Color::Black) return fui::Paint::solid(fui::Color::White);
     return fui::Paint::solid(color);
   };
+  // Every GfxRenderer primitive now applies the same BW dark-page polarity.
+  // Surface colors are therefore fed in inverse so the visible palette remains
+  // paper/ink as requested; text keeps its separate foreground compensation.
+  const auto surfaceColor = [darkTextInversion](const fui::Color color) {
+    if (!darkTextInversion) return color;
+    if (color == fui::Color::White) return fui::Color::Black;
+    if (color == fui::Color::Black) return fui::Color::White;
+    return color;
+  };
   const fui::Rect panel{0, static_cast<int16_t>(geometry.top), width, static_cast<int16_t>(geometry.panelHeight)};
   const uint8_t panelRadius = touch ? 12 : 0;
   const uint8_t panelCorners = touch ? fui::CornersTop : fui::CornersAll;
-  target.fill(panel, fui::Paint::solid(paper), panelRadius, panelCorners);
-  target.stroke(panel, fui::Paint::solid(ink), 1, panelRadius, panelCorners);
+  target.fill(panel, fui::Paint::solid(surfaceColor(paper), panelRadius, panelCorners);
+  target.stroke(panel, fui::Paint::solid(surfaceColor(ink), 1, panelRadius, panelCorners);
   const int16_t borderInset = touch ? static_cast<int16_t>(panelRadius) : 0;
 
   if (touch && geometry.handleHeight > 0) {
@@ -100,15 +109,15 @@ inline void render(GfxRenderer& renderer, const Geometry& geometry, const int bo
     props.iconSize = 18;
     props.minTouchSize = 44;
     props.text.font = fui::GfxRendererTarget::FONT_SMALL;
-    props.tabStyles = fui::plainStyles(fui::Paint::solid(ink));
-    props.tabStyles.normal.background = fui::Paint::solid(paper);
+    props.tabStyles = fui::plainStyles(fui::Paint::solid(surfaceColor(ink)));
+    props.tabStyles.normal.background = fui::Paint::solid(surfaceColor(paper));
     props.tabStyles.normal.foreground = textForeground(ink);
-    props.tabStyles.normal.border = fui::Paint::solid(ink);
+    props.tabStyles.normal.border = fui::Paint::solid(surfaceColor(ink));
     props.tabStyles.normal.borderWidth = 1;
-    props.tabStyles.selected.background = fui::Paint::solid(selectedPaper);
+    props.tabStyles.selected.background = fui::Paint::solid(surfaceColor(selectedPaper));
     props.tabStyles.selected.foreground = textForeground(selectedInk);
     props.tabStyles.selected.radius = 5;
-    props.tabStyles.selected.border = fui::Paint::solid(selectedPaper);
+    props.tabStyles.selected.border = fui::Paint::solid(surfaceColor(selectedPaper));
     props.tabStyles.selected.borderWidth = 1;
     props.tabInset = fui::Insets{3, 3, 3, 3};
     props.contentInset = fui::Insets{2, 2, 2, 2};
@@ -127,10 +136,10 @@ inline void render(GfxRenderer& renderer, const Geometry& geometry, const int bo
   header.subtitle = touch || categories != nullptr ? nullptr : subtitle;
   header.centered = false;
   header.borderEdges = fui::EdgeBottom;
-  header.styles = fui::plainStyles(fui::Paint::solid(ink));
-  header.styles.normal.background = fui::Paint::solid(paper);
-  header.styles.normal.foreground = fui::Paint::solid(ink);
-  header.styles.normal.border = fui::Paint::solid(ink);
+  header.styles = fui::plainStyles(fui::Paint::solid(surfaceColor(ink)));
+  header.styles.normal.background = fui::Paint::solid(surfaceColor(paper));
+  header.styles.normal.foreground = textForeground(ink);
+  header.styles.normal.border = fui::Paint::solid(surfaceColor(ink));
   header.styles.normal.borderWidth = 1;
   header.titleText.font = fui::GfxRendererTarget::FONT_BODY;
   header.titleText.bold = true;
@@ -140,12 +149,12 @@ inline void render(GfxRenderer& renderer, const Geometry& geometry, const int bo
   fui::header(frame, headerRect, header);
 
   fui::StyleSet rowStyles = fui::defaultListRowStyles();
-  rowStyles.normal.background = fui::Paint::solid(paper);
+  rowStyles.normal.background = fui::Paint::solid(surfaceColor(paper));
   rowStyles.normal.foreground = textForeground(ink);
   rowStyles.normal.border = fui::Paint::none();
-  rowStyles.selected.background = fui::Paint::solid(selectedPaper);
+  rowStyles.selected.background = fui::Paint::solid(surfaceColor(selectedPaper));
   rowStyles.selected.foreground = textForeground(selectedInk);
-  rowStyles.selected.border = fui::Paint::solid(ink);
+  rowStyles.selected.border = fui::Paint::solid(surfaceColor(ink));
   rowStyles.selected.borderWidth = 1;
   rowStyles.selected.radius = 5;
 
@@ -176,11 +185,11 @@ inline void render(GfxRenderer& renderer, const Geometry& geometry, const int bo
       toggle.checked = source.checked;
       toggle.radius = 4;
       toggle.knobRadius = 4;
-      toggle.track = fui::Paint::solid(dark ? fui::Color::DarkGray : fui::Color::LightGray);
-      toggle.checkedTrack = fui::Paint::solid(selectedPaper);
-      toggle.border = fui::Paint::solid(ink);
-      toggle.knob = fui::Paint::solid(ink);
-      toggle.checkedKnob = fui::Paint::solid(selectedInk);
+      toggle.track = fui::Paint::solid(surfaceColor(dark ? fui::Color::DarkGray : fui::Color::LightGray));
+      toggle.checkedTrack = fui::Paint::solid(surfaceColor(selectedPaper));
+      toggle.border = fui::Paint::solid(surfaceColor(ink));
+      toggle.knob = fui::Paint::solid(surfaceColor(ink));
+      toggle.checkedKnob = fui::Paint::solid(surfaceColor(selectedInk));
       fui::toggleRow(frame, rowRect, toggle);
     } else {
       fui::settingRow(frame, rowRect, props);
@@ -198,7 +207,7 @@ inline void render(GfxRenderer& renderer, const Geometry& geometry, const int bo
                 fui::Paint::dither(fui::Color::DarkGray));
     target.fill(
         fui::Rect{static_cast<int16_t>(trackX), static_cast<int16_t>(thumbTop), 3, static_cast<int16_t>(thumbHeight)},
-        fui::Paint::solid(fui::Color::White));
+        fui::Paint::solid(surfaceColor(fui::Color::White)));
   } else {
     fui::drawListScrollIndicator(frame.target(),
                                  fui::Rect{static_cast<int16_t>(width - 8), static_cast<int16_t>(geometry.rowsTop()), 4,
@@ -208,7 +217,8 @@ inline void render(GfxRenderer& renderer, const Geometry& geometry, const int bo
   }
 
   const int hintTop = panel.y + panel.height - geometry.hintHeight;
-  target.fill(fui::Rect{8, static_cast<int16_t>(hintTop), static_cast<int16_t>(width - 16), 1}, fui::Paint::solid(ink));
+  target.fill(fui::Rect{8, static_cast<int16_t>(hintTop), static_cast<int16_t>(width - 16), 1},
+              fui::Paint::solid(surfaceColor(ink)));
   fui::TextStyle hint;
   hint.font = fui::GfxRendererTarget::FONT_SMALL;
   hint.align = fui::TextAlign::Center;
