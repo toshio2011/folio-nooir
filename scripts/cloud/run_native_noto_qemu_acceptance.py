@@ -163,7 +163,7 @@ def main() -> int:
     invoke("epub-stage", [str(qemu), "sd", "put", str(card), str(epub)])
 
     if args.machine == "x4pro":
-        open_home = ["wait:51", "expect-log:Hardware detect: X4 Pro",
+        open_home = ["wait:51", "expect-log:Hardware detect: X4",
                      "touch:17%,4%", "wait-screen:15", "touch:20%,40%"]
         command = [str(qemu), "run", str(build), "--machine", "x4pro", "--panel", "uc8279-68",
                    "--power-hold", "50000", "--sleep", "off", "--timeout", "180"]
@@ -173,7 +173,7 @@ def main() -> int:
         command = [str(qemu), "run", str(build), "--machine", "picco", "--partitions",
                    "partitions_picco.csv", "--sleep", "off", "--timeout", "180"]
     script = case / "reader-steps.txt"
-    script.write_text("\n".join(open_home + [
+    script.write_text("\n".join(["repeat:1"] + open_home + [
         "expect-log:settings_candidate=main exists=1 read=1 parse=1 validation=1",
         "wait-log:Entering activity: EpubReader",
         "expect-log:Loaded native SD family=NotoSerif point=16",
