@@ -110,13 +110,12 @@ def main() -> int:
     parser.add_argument("--machine", choices=("x4pro", "picco"), required=True)
     parser.add_argument("--source-commit", required=True)
     parser.add_argument("--package", type=Path, required=True)
-    parser.add_argument("--settings-fixture", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     qemu, build, package, output = (p.resolve() for p in
                                     (args.qemu, args.build_dir, args.package, args.output))
     for required in (qemu, build / "firmware.bin", build / "firmware.elf",
-                     package, args.settings_fixture.resolve()):
+                     package):
         if not required.is_file():
             parser.error(f"missing validation input: {required}")
     if not re.fullmatch(r"[0-9a-f]{40}", args.source_commit):
@@ -131,9 +130,14 @@ def main() -> int:
     case = output / args.machine
     case.mkdir()
     card = case / "virtual-sd.img"
-    settings = json.loads(args.settings_fixture.read_text(encoding="utf-8"))
-    settings["sdFontFamilyName"] = "NotoSerif"
-    settings["fontSize"] = 2
+    # Minimal legacy settings shape accepted by the firmware migration path.
+    # fontSize=2 selects the existing 16 pt compatibility point; the external
+    # family field remains the persisted SD-font selection contract.
+    settings = {
+        "fontFamily": 0, "fontSize": 2, "sleepScreen": 0,
+        "sleepTimeout": 10, "orientation": 0, "fadingFix": 0,
+        "sdFontFamilyName": "NotoSerif",
+    }
     settings_path = case / "settings.json"
     settings_path.write_text(json.dumps(settings) + "\n", encoding="utf-8")
 
@@ -163,6 +167,7 @@ def main() -> int:
                    "partitions_picco.csv", "--sleep", "off", "--timeout", "180"]
     script = case / "reader-steps.txt"
     script.write_text("\n".join(open_home + [
+        "expect-log:settings_candidate=main exists=1 read=1 parse=1 validation=1",
         "wait-log:Entering activity: EpubReader",
         "expect-log:Loaded scalable family=NotoSerif",
         "wait-log:Page render", "heap:noto-arabic-reader-active",
