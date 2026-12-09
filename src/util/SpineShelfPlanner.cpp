@@ -547,7 +547,16 @@ BookishSpineGeometry bookishSpineGeometryFor(const Book& book, const Rect& spine
 
   const uint32_t seed = stableHash(book, 47);
   const bool realistic = isRealistic(book);
-  const int paperHeight = realistic ? std::clamp(spine.height / 5, 12, 56) : std::clamp(spine.height / 24, 4, 11);
+  // INX Pro's photographed vertical shelf sizes exposed pages from the
+  // actual spine thickness (min(book height / 3, spine width)). Preserve that
+  // width cue while keeping Folio's accepted 15–25% exposed-page proportion.
+  const int sourcePageHeight = std::min(spine.height / 3, spine.width);
+  const int minRealisticPaperHeight = std::max(12, (spine.height * 15 + 99) / 100);
+  const int maxRealisticPaperHeight =
+      std::max(minRealisticPaperHeight, std::min(56, spine.height / 4));
+  const int realisticPaperHeight =
+      std::clamp(sourcePageHeight, minRealisticPaperHeight, maxRealisticPaperHeight);
+  const int paperHeight = realistic ? realisticPaperHeight : std::clamp(spine.height / 24, 4, 11);
   const int paperInsetX = realistic ? 3 : 6;
   const int paperInsetY = realistic ? 3 : 5;
   const int paperWidth = realistic ? spine.width - paperInsetX * 2 : spine.width - 16;
