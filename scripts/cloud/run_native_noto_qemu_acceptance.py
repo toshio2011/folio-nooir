@@ -83,7 +83,10 @@ def verify_package(path: Path, destination: Path) -> list[Path]:
         raise RuntimeError("Noto Serif archive SHA-256 differs from the approved review package")
     destination.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(path) as archive:
-        manifest = json.loads(archive.read("package-manifest.json"))
+        manifest_path = next((name for name in archive.namelist() if name == "package-manifest.json" or name.endswith("/package-manifest.json")), None)
+        if manifest_path is None:
+            raise RuntimeError("Noto review archive is missing package-manifest.json")
+        manifest = json.loads(archive.read(manifest_path))
         if manifest.get("status") != "review-only-unaccepted" or manifest.get("familyId") != "NotoSerif":
             raise RuntimeError("package metadata is not the expected review-only Noto Serif set")
         files = []
@@ -152,7 +155,7 @@ def main() -> int:
         open_home = ["wait:51", "expect-log:Hardware detect: X4 Pro",
                      "touch:17%,4%", "wait-screen:15", "touch:20%,40%"]
         command = [str(qemu), "run", str(build), "--machine", "x4pro", "--panel", "uc8279-68",
-                   "--power-hold", "50000", "--sleep", "off", "--timeout", "180"]
+                   "--partitions", "partitions.csv", "--power-hold", "50000", "--sleep", "off", "--timeout", "180"]
     else:
         open_home = ["wait:5", "wait-log:Hardware detect: Picco",
                      "touch:80,32:500", "wait:3", "touch:120,330:500"]
