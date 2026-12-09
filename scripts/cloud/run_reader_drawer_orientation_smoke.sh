@@ -72,6 +72,15 @@ capture() {
 }
 press() { xdotool key --clearmodifiers --delay 8 "$1"; sleep 0.35; }
 touch_profile() { [[ "$PROFILE" == simulator_x4pro_touch || "$PROFILE" == simulator_picco_touch ]]; }
+tap_above_reader_drawer() {
+  local screen_width screen_height x y
+  read -r screen_width screen_height <<<"$(identify -format '%w %h' "$OUTPUT_DIR/reader-drawer-raw.png")"
+  x=$((screen_width / 2))
+  y=$((screen_height / 4))
+  xdotool mousemove --sync --window "$WINDOW" "$x" "$y"
+  xdotool click --clearmodifiers 1
+  sleep 0.4
+}
 swipe_down_from_top_edge() {
   local screen_width screen_height x start_y end_y step y
   read -r screen_width screen_height <<<"$(identify -format '%w %h' "$OUTPUT_DIR/reader-drawer-raw.png")"
@@ -220,6 +229,9 @@ for attempt in 1 2; do
   # Closing a drawer opened by long-press Confirm can leave the matching key
   # release suppressed. Retry once only if the first capture is still the page.
   if touch_profile; then
+    # Escape is not a touch action; tap the visible page to close the drawer,
+    # then use the supported top-edge swipe to open the action menu.
+    tap_above_reader_drawer
     swipe_down_from_top_edge
   else
     press Return
