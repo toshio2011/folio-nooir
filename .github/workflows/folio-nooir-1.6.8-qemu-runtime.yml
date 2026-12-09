@@ -140,6 +140,74 @@ jobs:
           sha256sum "$RUNNER_TEMP/qemu/bin/eink-qemu" "$RUNNER_TEMP/qemu/bin/qemu-system-xtensa" \
             | tee .cloud/qemu-validation/qemu-runner-sha256.txt
 
+      - name: Run the documented S3 Pro QEMU Reader runner first
+        env:
+          S3_RUNNER_COMMIT: a3fdceb12c83bd82c1822e1e203aca7d17835ee5
+        run: |
+          set -euo pipefail
+          mkdir -p scripts .cloud/qemu/fixtures/DejaVuSans .cloud/qemu/fixtures/OpenDyslexic \
+            .cloud/qemu/fixtures/settings-OpenDyslexic tools/simulator-launchers/seed-books
+          base="https://raw.githubusercontent.com/toshio2011/folio-nooir/$S3_RUNNER_COMMIT"
+          curl --fail --location --retry 3 --proto '=https' --tlsv1.2 "$base/scripts/run_s3_pro_qemu_native_font_family_switch.py" -o scripts/run_s3_pro_qemu_native_font_family_switch.py
+          curl --fail --location --retry 3 --proto '=https' --tlsv1.2 "$base/scripts/qemu_xdg.py" -o scripts/qemu_xdg.py
+          python - <<'PY'
+          from pathlib import Path
+          path = Path("scripts/run_s3_pro_qemu_native_font_family_switch.py")
+          source = path.read_text(encoding="utf-8")
+          old_call = '        call("qemu-version", ["--version"])'
+          new_call = '        qemu_version = call("qemu-version", ["--version"]).splitlines()[0]'
+          old_evidence = '"qemu_version": "eink-qemu 0.9.2",'
+          new_evidence = '"qemu_version": qemu_version,'
+          if source.count(old_call) != 1 or source.count(old_evidence) != 1:
+              raise SystemExit("pinned S3 runner differs from the reviewed 0.9.2 source")
+          path.write_text(source.replace(old_call, new_call).replace(old_evidence, new_evidence), encoding="utf-8")
+          PY
+          sudo apt-get install -y fonts-dejavu-core fonts-opendyslexic
+          dejavu="$(find /usr/share/fonts -type f -iname 'DejaVuSans.ttf' -print -quit)"
+          dyslexic="$(find /usr/share/fonts -type f -iname 'OpenDyslexic-Regular.otf' -print -quit)"
+          test -s "$dejavu" && test -s "$dyslexic"
+          cp "$dejavu" .cloud/qemu/fixtures/DejaVuSans/DejaVuSans.ttf
+          cp "$dyslexic" .cloud/qemu/fixtures/OpenDyslexic/OpenDyslexic-Regular.otf
+          cat > .cloud/qemu/fixtures/settings-OpenDyslexic/settings.json <<'JSON'
+          {"fontFamily":1,"fontSize":2,"sleepScreen":3,"sleepTimeout":2,"orientation":0,"fadingFix":1,"sdFontFamilyName":"OpenDyslexic"}
+          JSON
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZIP_STORED, ZipFile
+          target = Path("tools/simulator-launchers/seed-books/001-archive.epub")
+          container = ('<?xml version="1.0"?><container version="1.0" '
+                       'xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles>'
+                       '<rootfile full-path="EPUB/content.opf" media-type="application/oebps-package+xml"/>'
+                       '</rootfiles></container>')
+          package = ('<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" '
+                     'version="3.0" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/">'
+                     '<dc:identifier id="id">urn:nooir:qemu-pro-smoke</dc:identifier>'
+                     '<dc:title>Pro QEMU Reader Smoke</dc:title><dc:language>en</dc:language></metadata>'
+                     '<manifest><item id="ch" href="chapter.xhtml" media-type="application/xhtml+xml"/></manifest>'
+                     '<spine><itemref idref="ch"/></spine></package>')
+          body = "".join(f"<p>Pro QEMU Reader page {i}. Font switching, persistence, and stable page rendering. "
+                         + ("A robust reader should save the selected family and reading progress. " * 8)
+                         + "</p>" for i in range(100))
+          chapter = ('<?xml version="1.0" encoding="UTF-8"?><html xmlns="http://www.w3.org/1999/xhtml">'
+                     '<head><title>Pro QEMU Reader Smoke</title></head><body><h1>Reader smoke</h1>'
+                     + body + '</body></html>')
+          with ZipFile(target, "w") as archive:
+              archive.writestr("mimetype", "application/epub+zip", compress_type=ZIP_STORED)
+              archive.writestr("META-INF/container.xml", container)
+              archive.writestr("EPUB/content.opf", package)
+              archive.writestr("EPUB/chapter.xhtml", chapter)
+          PY
+          python -m pip install --disable-pip-version-check Pillow==13.0.0
+          sha256sum scripts/run_s3_pro_qemu_native_font_family_switch.py scripts/qemu_xdg.py \
+            | tee .cloud/qemu-validation/s3-runner-source-sha256.txt
+          "$RUNNER_TEMP/qemu/bin/eink-qemu" --version > .cloud/qemu-validation/s3-runner-qemu-version.txt
+          python scripts/run_s3_pro_qemu_native_font_family_switch.py \
+            --qemu "$RUNNER_TEMP/qemu/bin/eink-qemu" \
+            --build-dir .cloud/qemu-validation/builds/unified_x4pro_s3 \
+            --firmware-source-commit "$SOURCE_COMMIT" \
+            --firmware-bin-sha256 "$(sha256sum .cloud/qemu-validation/builds/unified_x4pro_s3/firmware.bin | awk '{print $1}')" \
+            --output .cloud/qemu-validation/pro-s3-reader-runner
+
       - name: Download and verify the review-only Noto package
         run: |
           set -euo pipefail
