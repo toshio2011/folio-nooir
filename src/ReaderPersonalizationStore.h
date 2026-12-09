@@ -6,6 +6,8 @@
 #include <string>
 #include <vector>
 
+#include "util/ReaderFontPreference.h"
+
 class CrossPointSettings;
 
 // Reader-only settings snapshot. Fixed-size fields keep the live per-book
@@ -14,6 +16,8 @@ struct ReaderSettingsSnapshot {
   uint8_t orientation = 0;
   uint8_t fontFamily = 0;
   uint8_t fontSize = 0;
+  char readerFontFamilyId[reader_font_preference::kFamilyIdCapacity] = {};
+  uint8_t fontSizePt = reader_font_preference::kDefaultPointSize;
   // Stable normalized EPUB CSS family ID; zero selects the Reader default.
   uint64_t epubPublisherFontFamilyId = 0;
   uint8_t lineSpacingPercent = 100;
@@ -47,19 +51,18 @@ struct ReaderSettingsSnapshot {
 inline bool operator==(const ReaderSettingsSnapshot& left, const ReaderSettingsSnapshot& right) {
   return left.orientation == right.orientation && left.fontFamily == right.fontFamily &&
          left.fontSize == right.fontSize &&
-         left.epubPublisherFontFamilyId == right.epubPublisherFontFamilyId &&
-         left.lineSpacingPercent == right.lineSpacingPercent &&
-         left.paragraphAlignment == right.paragraphAlignment &&
+         std::strncmp(left.readerFontFamilyId, right.readerFontFamilyId, sizeof(left.readerFontFamilyId)) == 0 &&
+         left.fontSizePt == right.fontSizePt && left.epubPublisherFontFamilyId == right.epubPublisherFontFamilyId &&
+         left.lineSpacingPercent == right.lineSpacingPercent && left.paragraphAlignment == right.paragraphAlignment &&
          left.extraParagraphSpacing == right.extraParagraphSpacing &&
          left.forceParagraphIndents == right.forceParagraphIndents && left.screenMargin == right.screenMargin &&
          left.hyphenationEnabled == right.hyphenationEnabled && left.embeddedStyle == right.embeddedStyle &&
          left.readerDarkMode == right.readerDarkMode && left.textAntiAliasing == right.textAntiAliasing &&
          left.textDarkness == right.textDarkness && left.wordSpacing == right.wordSpacing &&
-         left.characterSpacing == right.characterSpacing &&
-         left.focusReadingEnabled == right.focusReadingEnabled && left.guideDots == right.guideDots &&
-         left.highlightColor == right.highlightColor && left.imageRendering == right.imageRendering &&
-         left.xtcReadingDirection == right.xtcReadingDirection && left.xtcPageFitMode == right.xtcPageFitMode &&
-         left.xtcStatusBarMode == right.xtcStatusBarMode &&
+         left.characterSpacing == right.characterSpacing && left.focusReadingEnabled == right.focusReadingEnabled &&
+         left.guideDots == right.guideDots && left.highlightColor == right.highlightColor &&
+         left.imageRendering == right.imageRendering && left.xtcReadingDirection == right.xtcReadingDirection &&
+         left.xtcPageFitMode == right.xtcPageFitMode && left.xtcStatusBarMode == right.xtcStatusBarMode &&
          left.readerStatusBarTop == right.readerStatusBarTop &&
          left.readerStatusBarBottom == right.readerStatusBarBottom &&
          left.autoPageTurnOption == right.autoPageTurnOption && left.cbzViewMode == right.cbzViewMode &&

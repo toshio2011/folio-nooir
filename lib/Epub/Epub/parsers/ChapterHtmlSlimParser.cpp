@@ -452,10 +452,14 @@ void ChapterHtmlSlimParser::pushDecorationStyleEntry(const CssTextDecoration def
   if (cssStyle.hasFontWeight()) {
     entry.hasBold = true;
     entry.bold = isCssBoldWeight(cssStyle.fontWeight);
+    entry.hasCssWeight = true;
+    entry.cssWeight = static_cast<uint16_t>(cssStyle.fontWeight);
   }
   if (cssStyle.hasFontStyle()) {
     entry.hasItalic = true;
     entry.italic = cssStyle.fontStyle != CssFontStyle::Normal;
+    entry.hasCssStyle = true;
+    entry.cssStyle = static_cast<uint8_t>(cssStyle.fontStyle);
   }
   if (cssStyle.hasFontVariant()) {
     entry.hasSmallCaps = true;
@@ -471,6 +475,8 @@ void ChapterHtmlSlimParser::updateEffectiveInlineStyle() {
   // Start with block-level styles
   effectiveBold = currentCssStyle.hasFontWeight() && isCssBoldWeight(currentCssStyle.fontWeight);
   effectiveItalic = currentCssStyle.hasFontStyle() && currentCssStyle.fontStyle != CssFontStyle::Normal;
+  effectiveCssWeight = currentCssStyle.hasFontWeight() ? static_cast<uint16_t>(currentCssStyle.fontWeight) : 400;
+  effectiveCssStyle = currentCssStyle.hasFontStyle() ? static_cast<uint8_t>(currentCssStyle.fontStyle) : 0;
   effectiveSmallCaps = currentCssStyle.hasFontVariant() &&
                        currentCssStyle.fontVariant == CssFontVariant::SmallCaps;
   effectiveTextDecoration =
@@ -489,6 +495,8 @@ void ChapterHtmlSlimParser::updateEffectiveInlineStyle() {
     if (entry.hasItalic) {
       effectiveItalic = entry.italic;
     }
+    if (entry.hasCssWeight) effectiveCssWeight = entry.cssWeight;
+    if (entry.hasCssStyle) effectiveCssStyle = entry.cssStyle;
     if (entry.hasSmallCaps) {
       effectiveSmallCaps = entry.smallCaps;
     }
@@ -590,7 +598,14 @@ void ChapterHtmlSlimParser::flushPartWordBuffer() {
 
   // flush the buffer
   partWordBuffer[partWordBufferIndex] = '\0';
-  currentTextBlock->addWord(partWordBuffer, fontStyle, false, nextWordContinues, pendingInlinePaddingLeft);
+  epub_publisher_font_catalog::CssRunSpan cssRun;
+  if (publisherCssRunsEnabled) {
+    cssRun.familyId = publisherFamilyId;
+    cssRun.cssWeight = (isBold || effectiveBold) ? 700 : effectiveCssWeight;
+    cssRun.cssStyle = (isItalic || effectiveItalic) ? 1 : effectiveCssStyle;
+    cssRun.cssPointSize = currentTypographyState().fontPointSize;
+  }
+  currentTextBlock->addWord(partWordBuffer, fontStyle, false, nextWordContinues, pendingInlinePaddingLeft, cssRun);
   partWordBufferIndex = 0;
   nextWordContinues = false;
   pendingInlinePaddingLeft = 0;
@@ -1851,10 +1866,12 @@ void XMLCALL ChapterHtmlSlimParser::characterData(void* userData, const XML_Char
     const uint16_t effectiveWidth = (horizontalInset < self->viewportWidth)
                                         ? static_cast<uint16_t>(self->viewportWidth - horizontalInset)
                                         : self->viewportWidth;
+    epub_publisher_font_catalog::CssRunTextContext cssContext;
+    const auto* activeCssContext = self->bindPublisherCssTextContext(cssContext) ? &cssContext : nullptr;
     self->currentTextBlock->layoutAndExtractLines(
         self->renderer, self->fontId, effectiveWidth,
         [self](std::unique_ptr<TextBlock> textBlock) { self->addLineToPage(std::move(textBlock)); },
-        self->lineHeightForBlock(self->currentTextBlock->getBlockStyle()), false);
+        self->lineHeightForBlock(self->currentTextBlock->getBlockStyle()), false, activeCssContext);
   }
 }
 
@@ -2049,6 +2066,15 @@ void XMLCALL ChapterHtmlSlimParser::endElement(void* userData, const XML_Char* n
 }
 
 ChapterHtmlSlimParser::~ChapterHtmlSlimParser() { abortParse(); }
+
+bool ChapterHtmlSlimParser::bindPublisherCssTextContext(epub_publisher_font_catalog::CssRunTextContext& context) {
+  if (!publisherCssRunsEnabled || !publisherCssRenderContext || !currentPage) return false;
+  context = *publisherCssRenderContext;
+  context.plan = currentPage->beginPublisherCssRunPlan();
+  if (!context.plan) return false;
+  context.blockId = static_cast<uint16_t>(context.plan->blockCount());
+  return true;
+}
 
 bool ChapterHtmlSlimParser::writeSanitizedChunk(void* userData, const uint8_t* data, const size_t size) {
   auto* self = static_cast<ChapterHtmlSlimParser*>(userData);
@@ -2335,6 +2361,12 @@ void ChapterHtmlSlimParser::addLineToPage(std::unique_ptr<TextBlock> line) {
     currentPageNextY = 0;
   }
 
+  if (line->cssRunCount() > 0 && !currentPage->admitPublisherCssRuns(line->cssRunCount())) {
+    // Admission is whole-line: do not retain a partial CSS prefix once the
+    // page contract is exhausted. The legacy bitmap geometry is already final.
+    line->clearCssRuns();
+  }
+
   // Track cumulative words to assign footnotes to the page containing their anchor
   wordsExtractedInBlock += line->wordCount();
   auto footnoteIt = pendingFootnotes.begin();
@@ -2385,9 +2417,12 @@ void ChapterHtmlSlimParser::makePages() {
   const uint16_t effectiveWidth =
       (horizontalInset < viewportWidth) ? static_cast<uint16_t>(viewportWidth - horizontalInset) : viewportWidth;
 
+  epub_publisher_font_catalog::CssRunTextContext cssContext;
+  const auto* activeCssContext = bindPublisherCssTextContext(cssContext) ? &cssContext : nullptr;
   currentTextBlock->layoutAndExtractLines(
       renderer, fontId, effectiveWidth,
-      [this](std::unique_ptr<TextBlock> textBlock) { addLineToPage(std::move(textBlock)); }, lineHeight);
+      [this](std::unique_ptr<TextBlock> textBlock) { addLineToPage(std::move(textBlock)); }, lineHeight, true,
+      activeCssContext);
 
   // Fallback: transfer any remaining pending footnotes to current page.
   // Normally addLineToPage handles this via word-index tracking, but this catches

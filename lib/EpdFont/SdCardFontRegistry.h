@@ -1,8 +1,27 @@
 #pragma once
 
+#include <algorithm>
+#include <array>
 #include <cstdint>
 #include <string>
 #include <vector>
+
+namespace SdCardFontSizeSelection {
+
+inline uint8_t nearestAvailablePointSize(const std::vector<uint8_t>& availableSizes, uint8_t requestedSize) {
+  if (availableSizes.empty()) return 0;
+  const auto distance = [requestedSize](const uint8_t size) {
+    return size > requestedSize ? size - requestedSize : requestedSize - size;
+  };
+  return *std::min_element(availableSizes.begin(), availableSizes.end(),
+                           [&distance](const uint8_t left, const uint8_t right) {
+                             const int leftDistance = distance(left);
+                             const int rightDistance = distance(right);
+                             return leftDistance == rightDistance ? left < right : leftDistance < rightDistance;
+                           });
+}
+
+}  // namespace SdCardFontSizeSelection
 
 struct SdCardFontFileInfo {
   std::string path;   // v4 on-disk naming: "/<root>/<Family>/<Family>_<size>.cpfont"
@@ -16,9 +35,19 @@ struct SdCardFontFileInfo {
 struct SdCardFontFamilyInfo {
   std::string name;  // directory name, e.g. "NotoSansCJK"
   std::vector<SdCardFontFileInfo> files;
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+  // S3-only scalable SD source. The existing CPFONT set always takes priority.
+  std::string nativeFontPath;
+  std::array<std::string, 4> nativeStylePaths{};
+  bool hasNativeStyleSet() const {
+    for (const auto& path : nativeStylePaths)
+      if (path.empty()) return false;
+    return true;
+  }
+#endif
 
   const SdCardFontFileInfo* findFile(uint8_t size, uint8_t style = 0) const;
-  const SdCardFontFileInfo* findClosestReaderSize(uint8_t fontSizeEnum, uint8_t style = 0) const;
+  const SdCardFontFileInfo* findClosestReaderSize(uint8_t requestedPointSize, uint8_t style = 0) const;
   bool hasSize(uint8_t size) const;
   // Interface-font families must provide the three built-in UI sizes so every
   // UI font ID can be mapped without scaling or changing screen geometry.

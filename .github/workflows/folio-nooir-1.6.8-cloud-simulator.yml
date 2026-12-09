@@ -5,6 +5,7 @@ on:
     branches:
       - codex/folio-nooir-1.6.8-cloud-continuation-2026-12-02
       - codex/nooir-1.6.8-unified-integration
+      - codex/s3-resolver-b74-intake
       - codex/nooir-reader-settings-a077-2026-12-05
       - codex/nooir-settings-intake-90f280-2026-12-05
       - codex/nooir-settings-forwardport-ea860

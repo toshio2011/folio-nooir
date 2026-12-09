@@ -4,7 +4,68 @@
 #include <Logging.h>
 
 #include <algorithm>
+#include <cctype>
 #include <cstring>
+
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+namespace {
+bool hasNativeFontExtension(const char* filename) {
+  if (!filename) return false;
+  const size_t length = std::strlen(filename);
+  if (length < 4) return false;
+  std::string extension(filename + length - 4);
+  std::transform(extension.begin(), extension.end(), extension.begin(),
+                 [](const unsigned char c) { return static_cast<char>(std::tolower(c)); });
+  return extension == ".ttf" || extension == ".otf";
+}
+
+int nativeStyleIndex(const std::string& family, const char* filename) {
+  if (!filename) return -1;
+  std::string stem(filename);
+  const size_t dot = stem.find_last_of('.');
+  if (dot == std::string::npos) return -1;
+  stem.resize(dot);
+  std::string familyLower(family);
+  std::transform(familyLower.begin(), familyLower.end(), familyLower.begin(),
+                 [](const unsigned char c) { return static_cast<char>(std::tolower(c)); });
+  std::transform(stem.begin(), stem.end(), stem.begin(),
+                 [](const unsigned char c) { return static_cast<char>(std::tolower(c)); });
+  if (stem.size() <= familyLower.size() || stem.compare(0, familyLower.size(), familyLower) != 0 ||
+      (stem[familyLower.size()] != '-' && stem[familyLower.size()] != '_'))
+    return -1;
+  const std::string suffix = stem.substr(familyLower.size() + 1);
+  if (suffix == "regular") return 0;
+  if (suffix == "bold") return 1;
+  if (suffix == "italic") return 2;
+  if (suffix == "bolditalic" || suffix == "bold-italic" || suffix == "bold_italic") return 3;
+  return -1;
+}
+
+int nativeFontCandidateRank(const std::string& family, const char* filename) {
+  std::string name(filename ? filename : "");
+  std::string lowerName(name);
+  std::string lowerFamily(family);
+  std::transform(lowerName.begin(), lowerName.end(), lowerName.begin(),
+                 [](const unsigned char c) { return static_cast<char>(std::tolower(c)); });
+  std::transform(lowerFamily.begin(), lowerFamily.end(), lowerFamily.begin(),
+                 [](const unsigned char c) { return static_cast<char>(std::tolower(c)); });
+  if (lowerName == lowerFamily + ".ttf") return 0;
+  if (lowerName == lowerFamily + ".otf") return 1;
+  return 2;
+}
+
+bool preferNativePath(const std::string& family, const std::string& candidate, const std::string& current) {
+  if (current.empty()) return true;
+  const auto basename = [](const std::string& path) {
+    const size_t slash = path.find_last_of('/');
+    return path.c_str() + (slash == std::string::npos ? 0 : slash + 1);
+  };
+  const int candidateRank = nativeFontCandidateRank(family, basename(candidate));
+  const int currentRank = nativeFontCandidateRank(family, basename(current));
+  return candidateRank != currentRank ? candidateRank < currentRank : candidate < current;
+}
+}  // namespace
+#endif
 
 // --- SdCardFontFamilyInfo helpers ---
 
@@ -15,7 +76,7 @@ const SdCardFontFileInfo* SdCardFontFamilyInfo::findFile(uint8_t size, uint8_t s
   return nullptr;
 }
 
-const SdCardFontFileInfo* SdCardFontFamilyInfo::findClosestReaderSize(const uint8_t fontSizeEnum,
+const SdCardFontFileInfo* SdCardFontFamilyInfo::findClosestReaderSize(const uint8_t requestedPointSize,
                                                                       const uint8_t style) const {
   if (files.empty()) return nullptr;
 
@@ -28,6 +89,14 @@ const SdCardFontFileInfo* SdCardFontFamilyInfo::findClosestReaderSize(const uint
   if (sizes.empty()) return nullptr;
   std::sort(sizes.begin(), sizes.end());
 
+  // New settings store an exact requested point size (8–22). Select the
+  // nearest installed size and prefer the smaller size on a tie, keeping
+  // layout conservative when a particular family omits an intermediate face.
+  if (requestedPointSize >= 8 && requestedPointSize <= 22) {
+    const uint8_t selected = SdCardFontSizeSelection::nearestAvailablePointSize(sizes, requestedPointSize);
+    return findFile(selected, style);
+  }
+
   // If the family provides the standard reader sizes, map the enum straight to
   // them. This keeps body text correct even when the family also ships smaller
   // UI-fallback sizes (e.g. 8/10 for CJK book titles) that would otherwise
@@ -35,7 +104,7 @@ const SdCardFontFileInfo* SdCardFontFamilyInfo::findClosestReaderSize(const uint
   static constexpr uint8_t kReaderTargets[] = {12, 14, 16, 18};
   const auto hasSizeForStyle = [&](uint8_t s) { return std::find(sizes.begin(), sizes.end(), s) != sizes.end(); };
   if (hasSizeForStyle(12) && hasSizeForStyle(14) && hasSizeForStyle(16) && hasSizeForStyle(18)) {
-    const uint8_t idx = fontSizeEnum < 4 ? fontSizeEnum : 3;
+    const uint8_t idx = requestedPointSize < 4 ? requestedPointSize : 3;
     return findFile(kReaderTargets[idx], style);
   }
 
@@ -43,7 +112,7 @@ const SdCardFontFileInfo* SdCardFontFamilyInfo::findClosestReaderSize(const uint
   // selection so custom-built font sets (e.g. 10/12/14/16) map SMALL to
   // the smallest file, not to a hardcoded 12pt target.
   if (sizes.size() >= 4) {
-    uint8_t idx = fontSizeEnum;
+    uint8_t idx = requestedPointSize;
     if (idx >= sizes.size()) idx = sizes.size() - 1;
     return findFile(sizes[idx], style);
   }
@@ -51,7 +120,7 @@ const SdCardFontFileInfo* SdCardFontFamilyInfo::findClosestReaderSize(const uint
   // Fewer sizes than enum slots (e.g. CJK packs with only 2-3 sizes):
   // fall back to closest-match against the built-in reader targets.
   uint8_t target = 14;
-  switch (fontSizeEnum) {
+  switch (requestedPointSize) {
     case 0:
       target = 12;
       break;
@@ -160,6 +229,21 @@ void SdCardFontRegistry::scanDirectory(const char* dirPath, SdCardFontFamilyInfo
     // Skip macOS resource fork files (._*) and other hidden files
     if (nameBuffer[0] == '.' || nameBuffer[0] == '_') continue;
 
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+    if (hasNativeFontExtension(nameBuffer)) {
+      const std::string candidatePath = std::string(dirPath) + "/" + nameBuffer;
+      const int styleIndex = nativeStyleIndex(family.name, nameBuffer);
+      if (styleIndex >= 0) {
+        auto& stylePath = family.nativeStylePaths[static_cast<size_t>(styleIndex)];
+        if (preferNativePath(family.name, candidatePath, stylePath)) stylePath = candidatePath;
+      }
+      if (preferNativePath(family.name, candidatePath, family.nativeFontPath)) {
+        family.nativeFontPath = candidatePath;
+      }
+      continue;
+    }
+#endif
+
     uint8_t size, style;
     if (!parseFilename(nameBuffer, size, style)) continue;
 
@@ -185,6 +269,9 @@ void SdCardFontRegistry::scanDirectory(const char* dirPath, SdCardFontFamilyInfo
     info.style = style;
     family.files.push_back(std::move(info));
   }
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+  if (family.hasNativeStyleSet()) family.nativeFontPath = family.nativeStylePaths[0];
+#endif
 }
 
 // Scan a single root (e.g. "/.fonts") and append its families to `out`.
@@ -227,7 +314,11 @@ void SdCardFontRegistry::scanRoot(const char* rootPath, std::vector<SdCardFontFa
       std::string subDirPath = std::string(rootPath) + "/" + nameBuffer;
       SdCardFontRegistry::scanDirectory(subDirPath.c_str(), family);
 
-      if (!family.files.empty()) {
+      if (!family.files.empty()
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+          || !family.nativeFontPath.empty()
+#endif
+      ) {
         out.push_back(std::move(family));
         LOG_DBG("SDREG", "Found family: %s (%d files) in %s", out.back().name.c_str(),
                 static_cast<int>(out.back().files.size()), rootPath);

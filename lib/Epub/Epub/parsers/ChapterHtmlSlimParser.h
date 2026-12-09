@@ -60,6 +60,9 @@ class ChapterHtmlSlimParser {
   const CssParser* cssParser;
   bool embeddedStyle;
   uint8_t imageRendering;
+  epub_publisher_font_catalog::FamilyId publisherFamilyId = 0;
+  bool publisherCssRunsEnabled = false;
+  const epub_publisher_font_catalog::CssRunTextContext* publisherCssRenderContext = nullptr;
   std::string contentBase;
   std::string imageBasePath;
   int imageCounter = 0;
@@ -69,6 +72,10 @@ class ChapterHtmlSlimParser {
     int depth = 0;
     bool hasBold = false, bold = false;
     bool hasItalic = false, italic = false;
+    bool hasCssWeight = false;
+    uint16_t cssWeight = 400;
+    bool hasCssStyle = false;
+    uint8_t cssStyle = 0;
     bool hasSmallCaps = false, smallCaps = false;
     bool hasTextDecoration = false;
     CssTextDecoration textDecoration = CssTextDecoration::None;
@@ -98,6 +105,8 @@ class ChapterHtmlSlimParser {
   CssStyle currentCssStyle;
   bool effectiveBold = false;
   bool effectiveItalic = false;
+  uint16_t effectiveCssWeight = 400;
+  uint8_t effectiveCssStyle = 0;
   bool effectiveSmallCaps = false;
   CssTextDecoration effectiveTextDecoration = CssTextDecoration::None;
   bool effectiveDirectionDefined = false;
@@ -212,6 +221,7 @@ class ChapterHtmlSlimParser {
   static void applyTextDecorationToEntry(StyleStackEntry& entry, const CssStyle& css);
   void pushDecorationStyleEntry(CssTextDecoration defaultDecoration, const CssStyle& cssStyle);
   void emitHorizontalRule(const BlockStyle& blockStyle);
+  bool bindPublisherCssTextContext(epub_publisher_font_catalog::CssRunTextContext& context);
   // XML callbacks
   static void XMLCALL startElement(void* userData, const XML_Char* name, const XML_Char** atts);
   static void XMLCALL characterData(void* userData, const XML_Char* s, int len);
@@ -219,18 +229,17 @@ class ChapterHtmlSlimParser {
   static void XMLCALL endElement(void* userData, const XML_Char* name);
 
  public:
-  explicit ChapterHtmlSlimParser(std::shared_ptr<Epub> epub, const std::string& filepath, GfxRenderer& renderer,
-                                 const int fontId, const float lineCompression, const bool extraParagraphSpacing,
-                                 const uint8_t paragraphAlignment, const uint16_t viewportWidth,
-                                 const uint16_t viewportHeight, const bool hyphenationEnabled,
-                                 const bool focusReadingEnabled, const bool forceParagraphIndents,
-                                 const uint8_t wordSpacing,
-                                 const std::function<void(std::unique_ptr<Page>, uint16_t, uint16_t)>& completePageFn,
-                                 const bool embeddedStyle, const std::string& contentBase,
-                                 const std::string& imageBasePath, const uint8_t imageRendering = 0,
-                                 std::vector<std::string> tocAnchors = {},
-                                 const std::function<void()>& popupFn = nullptr, const CssParser* cssParser = nullptr,
-                                 const bool recoverBareAmpersands = false, const int8_t characterSpacing = 0)
+  explicit ChapterHtmlSlimParser(
+      std::shared_ptr<Epub> epub, const std::string& filepath, GfxRenderer& renderer, const int fontId,
+      const float lineCompression, const bool extraParagraphSpacing, const uint8_t paragraphAlignment,
+      const uint16_t viewportWidth, const uint16_t viewportHeight, const bool hyphenationEnabled,
+      const bool focusReadingEnabled, const bool forceParagraphIndents, const uint8_t wordSpacing,
+      const std::function<void(std::unique_ptr<Page>, uint16_t, uint16_t)>& completePageFn, const bool embeddedStyle,
+      const std::string& contentBase, const std::string& imageBasePath, const uint8_t imageRendering = 0,
+      std::vector<std::string> tocAnchors = {}, const std::function<void()>& popupFn = nullptr,
+      const CssParser* cssParser = nullptr, const bool recoverBareAmpersands = false, const int8_t characterSpacing = 0,
+      const epub_publisher_font_catalog::FamilyId publisherFamilyId = 0, const bool publisherCssRunsEnabled = false,
+      const epub_publisher_font_catalog::CssRunTextContext* publisherCssRenderContext = nullptr)
 
       : epub(epub),
         filepath(filepath),
@@ -251,6 +260,9 @@ class ChapterHtmlSlimParser {
         cssParser(cssParser),
         embeddedStyle(embeddedStyle),
         imageRendering(imageRendering),
+        publisherFamilyId(publisherFamilyId),
+        publisherCssRunsEnabled(publisherCssRunsEnabled && publisherFamilyId != 0),
+        publisherCssRenderContext(publisherCssRenderContext),
         contentBase(contentBase),
         imageBasePath(imageBasePath),
         tocAnchors(std::move(tocAnchors)),
@@ -258,14 +270,17 @@ class ChapterHtmlSlimParser {
 
   ~ChapterHtmlSlimParser();
 
-  // One-shot parse: builds every page before returning (begin + step* + finish).
+  // One-shot parse: builds every page before returning (begin + step* +
+  // finish).
   bool parseAndBuildPages();
 
   // Resumable parse, for the incremental section builder. Drive as:
   //   if (!beginParse()) fail;
-  //   loop: switch (parseStep()) { More: keep going / yield; Done: finishParse(); Error: abortParse(); }
-  // Pages are emitted via completePageFn as they complete during parseStep(), so
-  // the caller can stop once enough pages are built and resume on a later tick.
+  //   loop: switch (parseStep()) { More: keep going / yield; Done:
+  //   finishParse(); Error: abortParse(); }
+  // Pages are emitted via completePageFn as they complete during parseStep(),
+  // so the caller can stop once enough pages are built and resume on a later
+  // tick.
   enum class ParseStatus { More, Done, Error };
   bool beginParse();
   ParseStatus parseStep();

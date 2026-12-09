@@ -56,6 +56,9 @@
 #include "util/SleepScreenMode.h"
 #include "activities/reader/ReaderUtils.h"
 #include "util/MemoryPressureReclaimer.h"
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+#include "util/FreeInkFontMemory.h"
+#endif
 
 GfxRenderer renderer(display);
 MappedInputManager mappedInputManager(gpio, renderer);
@@ -328,6 +331,15 @@ void enterDeepSleep(bool fromTimeout = false) {
 }
 
 void setupDisplayAndFonts(bool seamless = false) {
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+  static bool freeInkAllocatorSetupAttempted = false;
+  if (!freeInkAllocatorSetupAttempted) {
+    freeInkAllocatorSetupAttempted = true;
+    if (!freeink_memory::configureS3Allocator()) {
+      LOG_ERR("FONT", "FreeInk allocator setup failed; native font loading will remain unavailable");
+    }
+  }
+#endif
   display.begin(seamless);
   renderer.begin();
   activityManager.begin();

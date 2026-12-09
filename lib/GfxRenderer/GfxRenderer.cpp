@@ -88,6 +88,9 @@ const uint8_t* GfxRenderer::getGlyphBitmap(const EpdFontData* fontData, const Ep
     // must consume it (draw the glyph) before requesting another bitmap.
     return fd->getBitmap(fontData, glyph, glyphIndex);
   }
+  if (fontData->glyphBitmapHandler) {
+    return fontData->glyphBitmapHandler(fontData->glyphMissCtx, glyph);
+  }
   // For SD card fonts, check if the glyph was loaded on demand into the overflow
   // buffer.  getOverflowBitmap() returns:
   //   - bitmap pointer for overflow glyphs with bitmap data

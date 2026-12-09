@@ -330,4 +330,3 @@ if (( matrix_status != 0 )); then
   echo "visual_assertions=failed; all independent captures continued" >> "$OUTPUT_DIR/report.txt"
   exit "$matrix_status"
 fi
-

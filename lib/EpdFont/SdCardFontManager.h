@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -13,6 +14,9 @@
 
 class GfxRenderer;
 class SdCardFont;
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+class S3NativeFontFamily;
+#endif
 struct SdCardFontFamilyInfo;
 struct SdCardFontFileInfo;
 
@@ -30,6 +34,10 @@ class SdCardFontManager {
   // interval + kern/ligature tables to one size's worth of memory.
   // Returns true on success.
   bool loadFamily(const SdCardFontFamilyInfo& family, GfxRenderer& renderer, uint8_t fontSizeEnum);
+  // Native S3 fonts use the requested physical size. The existing CPFONT path
+  // continues to resolve sizes through the established family registry.
+  bool loadFamily(const SdCardFontFamilyInfo& family, GfxRenderer& renderer, uint8_t fontSizeEnum,
+                  uint8_t physicalPointSize);
 
   // Load exact 8/10/12 pt files for a separate interface-font selection.
   bool loadFamilyUiSizes(const SdCardFontFamilyInfo& family, GfxRenderer& renderer);
@@ -80,9 +88,12 @@ class SdCardFontManager {
 
  private:
   struct LoadedFont {
-    SdCardFont* font;  // heap-allocated, owned
+    SdCardFont* font = nullptr;  // heap-allocated, owned
     int fontId;
     uint8_t size;
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+    S3NativeFontFamily* native = nullptr;
+#endif
   };
   int computeFontId(uint32_t contentHash, const char* familyName, uint8_t pointSize) const;
 
@@ -93,6 +104,13 @@ class SdCardFontManager {
   // back independently to built-in faces.
   bool loadFile(const SdCardFontFileInfo& file, const char* familyName, GfxRenderer& renderer, uint8_t styleMask,
                 int& fontId, uint8_t* loadedStyleMask = nullptr);
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+  bool loadNativePointSize(const SdCardFontFamilyInfo& family, GfxRenderer& renderer, uint8_t pointSize,
+                           bool enableGlyphCache = true);
+  bool loadNativeStyleSet(const SdCardFontFamilyInfo& family, GfxRenderer& renderer, uint8_t pointSize);
+  bool registerNativeFamily(std::unique_ptr<S3NativeFontFamily> native, const char* familyName,
+                            const char* sourceDescription, GfxRenderer& renderer, uint8_t pointSize);
+#endif
 
   std::string loadedFamilyName_;
   uint8_t loadedPointSize_ = 0;
