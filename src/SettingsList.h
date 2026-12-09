@@ -746,48 +746,102 @@ inline void configureSleepSetting(SettingInfo& sleepSetting) {
   sleepSetting.valuePtr = nullptr;
   sleepSetting.valueGetter = []() -> uint8_t {
     switch (SETTINGS.sleepScreen) {
-      case CrossPointSettings::SLEEP_SCREEN_MODE::COVER_CUSTOM: return 3;
-      case CrossPointSettings::SLEEP_SCREEN_MODE::BLANK: return 4;
-      case CrossPointSettings::SLEEP_SCREEN_MODE::QUICK_RESUME: return 5;
-      case CrossPointSettings::SLEEP_SCREEN_MODE::OVERLAY: return 6;
-      case CrossPointSettings::SLEEP_SCREEN_MODE::COVER_OVERLAY: return 7;
-      case CrossPointSettings::SLEEP_SCREEN_MODE::READING_STATS_SLEEP: return 8;
-      case CrossPointSettings::SLEEP_SCREEN_MODE::MINIMAL_STATS: return 9;
-      case CrossPointSettings::SLEEP_SCREEN_MODE::CLIPPING_COVER: return 10;
-      case CrossPointSettings::SLEEP_SCREEN_MODE::TODO_LIST: return 11;
-      case CrossPointSettings::SLEEP_SCREEN_MODE::READING_CALENDAR_SLEEP: return 12;
-      case CrossPointSettings::SLEEP_SCREEN_MODE::READING_SUMMARY_SLEEP: return 13;
-      case CrossPointSettings::SLEEP_SCREEN_MODE::COVER_PROGRESS: return 14;
-      case CrossPointSettings::SLEEP_SCREEN_MODE::RANDOM: return 15;
+      case CrossPointSettings::SLEEP_SCREEN_MODE::COVER_CUSTOM:
+        return 3;
+      case CrossPointSettings::SLEEP_SCREEN_MODE::BLANK:
+        return 4;
+      case CrossPointSettings::SLEEP_SCREEN_MODE::QUICK_RESUME:
+        return 5;
+      case CrossPointSettings::SLEEP_SCREEN_MODE::OVERLAY:
+        return 6;
+      case CrossPointSettings::SLEEP_SCREEN_MODE::COVER_OVERLAY:
+        return 7;
+      case CrossPointSettings::SLEEP_SCREEN_MODE::READING_STATS_SLEEP:
+        return 8;
+      case CrossPointSettings::SLEEP_SCREEN_MODE::MINIMAL_STATS:
+        return 9;
+      case CrossPointSettings::SLEEP_SCREEN_MODE::CLIPPING_COVER:
+        return 10;
+      case CrossPointSettings::SLEEP_SCREEN_MODE::TODO_LIST:
+        return 11;
+      case CrossPointSettings::SLEEP_SCREEN_MODE::READING_CALENDAR_SLEEP:
+        return 12;
+      case CrossPointSettings::SLEEP_SCREEN_MODE::READING_SUMMARY_SLEEP:
+        return 13;
+      case CrossPointSettings::SLEEP_SCREEN_MODE::COVER_PROGRESS:
+        return 14;
+      case CrossPointSettings::SLEEP_SCREEN_MODE::RANDOM:
+        return 15;
       default:
         return SETTINGS.sleepScreen <= CrossPointSettings::SLEEP_SCREEN_MODE::COVER ? SETTINGS.sleepScreen : 3;
     }
   };
   sleepSetting.valueSetter = [](const uint8_t index) {
     switch (index) {
-      case 0: SETTINGS.sleepScreen = CrossPointSettings::SLEEP_SCREEN_MODE::DARK; break;
-      case 1: SETTINGS.sleepScreen = CrossPointSettings::SLEEP_SCREEN_MODE::LIGHT; break;
-      case 2: SETTINGS.sleepScreen = CrossPointSettings::SLEEP_SCREEN_MODE::CUSTOM; break;
-      case 3: SETTINGS.sleepScreen = CrossPointSettings::SLEEP_SCREEN_MODE::COVER; break;
-      case 4: SETTINGS.sleepScreen = CrossPointSettings::SLEEP_SCREEN_MODE::BLANK; break;
-      case 5: SETTINGS.sleepScreen = CrossPointSettings::SLEEP_SCREEN_MODE::QUICK_RESUME; break;
-      case 6: SETTINGS.sleepScreen = CrossPointSettings::SLEEP_SCREEN_MODE::OVERLAY; break;
-      case 7: SETTINGS.sleepScreen = CrossPointSettings::SLEEP_SCREEN_MODE::COVER_OVERLAY; break;
-      case 8: SETTINGS.sleepScreen = CrossPointSettings::SLEEP_SCREEN_MODE::READING_STATS_SLEEP; break;
-      case 9: SETTINGS.sleepScreen = CrossPointSettings::SLEEP_SCREEN_MODE::MINIMAL_STATS; break;
-      case 10: SETTINGS.sleepScreen = CrossPointSettings::SLEEP_SCREEN_MODE::CLIPPING_COVER; break;
-      case 11: SETTINGS.sleepScreen = CrossPointSettings::SLEEP_SCREEN_MODE::TODO_LIST; break;
-      case 12: SETTINGS.sleepScreen = CrossPointSettings::SLEEP_SCREEN_MODE::READING_CALENDAR_SLEEP; break;
-      case 13: SETTINGS.sleepScreen = CrossPointSettings::SLEEP_SCREEN_MODE::READING_SUMMARY_SLEEP; break;
-      case 14: SETTINGS.sleepScreen = CrossPointSettings::SLEEP_SCREEN_MODE::COVER_PROGRESS; break;
-      case 15: SETTINGS.sleepScreen = CrossPointSettings::SLEEP_SCREEN_MODE::RANDOM; break;
-      default: SETTINGS.sleepScreen = CrossPointSettings::SLEEP_SCREEN_MODE::READING_SUMMARY_SLEEP; break;
+      case 0:
+        SETTINGS.sleepScreen = CrossPointSettings::SLEEP_SCREEN_MODE::DARK;
+        break;
+      case 1:
+        SETTINGS.sleepScreen = CrossPointSettings::SLEEP_SCREEN_MODE::LIGHT;
+        break;
+      case 2:
+        SETTINGS.sleepScreen = CrossPointSettings::SLEEP_SCREEN_MODE::CUSTOM;
+        break;
+      case 3:
+        SETTINGS.sleepScreen = CrossPointSettings::SLEEP_SCREEN_MODE::COVER;
+        break;
+      case 4:
+        SETTINGS.sleepScreen = CrossPointSettings::SLEEP_SCREEN_MODE::BLANK;
+        break;
+      case 5:
+        SETTINGS.sleepScreen = CrossPointSettings::SLEEP_SCREEN_MODE::QUICK_RESUME;
+        break;
+      case 6:
+        SETTINGS.sleepScreen = CrossPointSettings::SLEEP_SCREEN_MODE::OVERLAY;
+        break;
+      case 7:
+        SETTINGS.sleepScreen = CrossPointSettings::SLEEP_SCREEN_MODE::COVER_OVERLAY;
+        break;
+      case 8:
+        SETTINGS.sleepScreen = CrossPointSettings::SLEEP_SCREEN_MODE::READING_STATS_SLEEP;
+        break;
+      case 9:
+        SETTINGS.sleepScreen = CrossPointSettings::SLEEP_SCREEN_MODE::MINIMAL_STATS;
+        break;
+      case 10:
+        SETTINGS.sleepScreen = CrossPointSettings::SLEEP_SCREEN_MODE::CLIPPING_COVER;
+        break;
+      case 11:
+        SETTINGS.sleepScreen = CrossPointSettings::SLEEP_SCREEN_MODE::TODO_LIST;
+        break;
+      case 12:
+        SETTINGS.sleepScreen = CrossPointSettings::SLEEP_SCREEN_MODE::READING_CALENDAR_SLEEP;
+        break;
+      case 13:
+        SETTINGS.sleepScreen = CrossPointSettings::SLEEP_SCREEN_MODE::READING_SUMMARY_SLEEP;
+        break;
+      case 14:
+        SETTINGS.sleepScreen = CrossPointSettings::SLEEP_SCREEN_MODE::COVER_PROGRESS;
+        break;
+      case 15:
+        SETTINGS.sleepScreen = CrossPointSettings::SLEEP_SCREEN_MODE::RANDOM;
+        break;
+      default:
+        SETTINGS.sleepScreen = CrossPointSettings::SLEEP_SCREEN_MODE::READING_SUMMARY_SLEEP;
+        break;
     }
   };
-  sleepSetting.enumStringValues = {
-      I18N.get(StrId::STR_DARK), I18N.get(StrId::STR_LIGHT), I18N.get(StrId::STR_CUSTOM),
-      I18N.get(StrId::STR_COVER), I18N.get(StrId::STR_NONE_OPT), I18N.get(StrId::STR_QUICK_RESUME),
-      I18N.get(StrId::STR_PAGE_OVERLAY), "Cover + Overlay", "Reading Stats", "Minimal Stats", "Clipping + Cover"};
+  sleepSetting.enumStringValues = {I18N.get(StrId::STR_DARK),
+                                   I18N.get(StrId::STR_LIGHT),
+                                   I18N.get(StrId::STR_CUSTOM),
+                                   I18N.get(StrId::STR_COVER),
+                                   I18N.get(StrId::STR_NONE_OPT),
+                                   I18N.get(StrId::STR_QUICK_RESUME),
+                                   I18N.get(StrId::STR_PAGE_OVERLAY),
+                                   "Cover + Overlay",
+                                   "Reading Stats",
+                                   "Minimal Stats",
+                                   "Clipping + Cover"};
   sleepSetting.enumStringValues.push_back(I18N.get(StrId::STR_TODO_LIST));
   sleepSetting.enumStringValues.push_back(I18N.get(StrId::STR_READING_CALENDAR_SLEEP));
   sleepSetting.enumStringValues.push_back(I18N.get(StrId::STR_READING_SUMMARY_SLEEP));
@@ -805,18 +859,29 @@ inline bool isSettingControlAvailableOnDevice(const SettingInfo& setting) {
   using SettingsControlAvailability::Control;
   Control control = Control::Common;
   switch (setting.nameId) {
-    case StrId::STR_TOUCH_READER_CONTROLS: control = Control::TouchReaderControls; break;
-    case StrId::STR_READER_SWIPE_UP_MENU: control = Control::TouchReaderGestures; break;
+    case StrId::STR_TOUCH_READER_CONTROLS:
+      control = Control::TouchReaderControls;
+      break;
+    case StrId::STR_READER_SWIPE_UP_MENU:
+      control = Control::TouchReaderGestures;
+      break;
     case StrId::STR_READER_SWIPE_DOWN_FRONTLIGHT:
 #if NOOIR_FRONTLIGHT_UI_ENABLED
       return BoardConfig::hasTouch() && Frontlight.present();
 #else
       return false;
 #endif
-    case StrId::STR_FRONT_BTN_FOLLOW_ORIENTATION: control = Control::FrontButtonFollowOrientation; break;
-    case StrId::STR_SUNLIGHT_FADING_FIX: control = Control::SunlightFadingFix; break;
-    case StrId::STR_TILT_PAGE_TURN: control = Control::TiltPageTurn; break;
-    default: break;
+    case StrId::STR_FRONT_BTN_FOLLOW_ORIENTATION:
+      control = Control::FrontButtonFollowOrientation;
+      break;
+    case StrId::STR_SUNLIGHT_FADING_FIX:
+      control = Control::SunlightFadingFix;
+      break;
+    case StrId::STR_TILT_PAGE_TURN:
+      control = Control::TiltPageTurn;
+      break;
+    default:
+      break;
   }
   return SettingsControlAvailability::isAvailable(control, {BoardConfig::hasTouch(), halTiltSensor.isAvailable()});
 }
@@ -827,8 +892,9 @@ inline bool isSettingControlAvailableOnDevice(const SettingInfo& setting) {
 inline const std::vector<SettingInfo>& getPersistedSettingsList() { return getBaseSettingsList(); }
 
 template <typename Callback>
-inline void forEachEffectiveSetting(const SdCardFontRegistry* registry, const std::vector<DictionaryEntry>* dictionaries,
-                                    Callback&& callback, const bool includeInterfaceFontFamilies = true) {
+inline void forEachEffectiveSetting(const SdCardFontRegistry* registry,
+                                    const std::vector<DictionaryEntry>* dictionaries, Callback&& callback,
+                                    const bool includeInterfaceFontFamilies = true) {
   const auto& baseList = getBaseSettingsList();
   bool dictionaryInserted = false;
 
@@ -867,7 +933,7 @@ inline std::vector<SettingInfo> getSettingsList(const SdCardFontRegistry* regist
   const auto& baseList = getBaseSettingsList();
   std::vector<SettingInfo> v;
   v.reserve(baseList.size() + ((dictionaries && !dictionaries->empty()) ? 1 : 0));
-  forEachEffectiveSetting(registry, dictionaries, [&v](const SettingInfo& setting) { v.push_back(setting); },
-                          includeInterfaceFontFamilies);
+  forEachEffectiveSetting(
+      registry, dictionaries, [&v](const SettingInfo& setting) { v.push_back(setting); }, includeInterfaceFontFamilies);
   return v;
 }
