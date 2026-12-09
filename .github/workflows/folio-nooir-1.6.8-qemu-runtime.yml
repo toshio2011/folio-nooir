@@ -139,6 +139,7 @@ jobs:
           "$RUNNER_TEMP/qemu/bin/eink-qemu" --version | tee .cloud/qemu-validation/qemu-version.txt
           sha256sum "$RUNNER_TEMP/qemu/bin/eink-qemu" "$RUNNER_TEMP/qemu/bin/qemu-system-xtensa" \
             | tee .cloud/qemu-validation/qemu-runner-sha256.txt
+          cp "$RUNNER_TEMP/qemu-downloads.sha256" .cloud/qemu-validation/qemu-downloads.sha256
 
       - name: Run the documented S3 Pro QEMU Reader runner first
         env:
