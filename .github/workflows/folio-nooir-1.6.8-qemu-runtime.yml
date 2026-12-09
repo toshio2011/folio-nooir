@@ -283,7 +283,7 @@ jobs:
           # on the 480x800 Pro display), not at y=320 in the detail panel.
           delayed_first_touch = '"wait:31", "touch:17%,4%:500", "wait:3"'
           old_primary_open = '"wait:15", "touch:20%,40%"'
-          new_primary_open = '"wait:15", "shot:pro-library-before-open", "touch:20%,70%:500"'
+          new_primary_open = '"wait:15", "shot:pro-library-before-open", "touch:20%,70%:500", "wait:1", "touch:20%,70%:500"'
           delayed_restart_touch = '"touch:20%,40%:500"'
           old_text_settings = '"wait-log:Entering activity: TextSettings", "wait:2",'
           new_text_settings = ('*["press:down"] * 12, "touch:20%,96%",' + chr(10) +
