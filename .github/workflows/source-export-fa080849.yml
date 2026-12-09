@@ -1,0 +1,65 @@
+name: One-shot exact source export
+
+on:
+  push:
+    branches:
+      - codex/source-export-fa080849
+
+permissions:
+  contents: read
+
+jobs:
+  export:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out pinned source recursively with history
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          submodules: recursive
+
+      - name: Package exact fa080849 source and bounded history
+        shell: bash
+        run: |
+          set -euo pipefail
+          target=fa080849fa9fca3fee7a6a1ebdef19ac5080e405
+          prerequisite=7736186d9bc5ddd5388f48fb3ce6eeab051b4f83
+          git cat-file -e "${target}^{commit}"
+          git cat-file -e "${prerequisite}^{commit}"
+          git merge-base --is-ancestor "$prerequisite" "$target"
+          git checkout --detach "$target"
+          git submodule sync --recursive
+          git submodule update --init --recursive
+          test -z "$(git status --porcelain --untracked-files=all)"
+          out="$RUNNER_TEMP/folio-nooir-fa080849"
+          mkdir -p "$out/source" "$out/history"
+          git archive --format=tar "$target" | tar -xf - -C "$out/source"
+          while read -r _ path; do
+            [ -n "$path" ] || continue
+            test -z "$(git -C "$path" status --porcelain --untracked-files=all)"
+            mkdir -p "$out/source/$path"
+            rsync -a --delete --exclude='.git' "$path/" "$out/source/$path/"
+          done < <(git config --file .gitmodules --get-regexp path)
+          git bundle create "$out/history/folio-nooir-fa080849.bundle" "$target" "^$prerequisite"
+          {
+            echo "source_commit=$target"
+            echo "source_tree=$(git rev-parse "$target^{tree}")"
+            echo "history_bundle_prerequisite=$prerequisite"
+            echo "recursive_submodule_pins:"
+            git submodule status --recursive
+          } > "$out/provenance.txt"
+          find "$out/source" -type f -print0 | sort -z | xargs -0 sha256sum > "$out/source-sha256sums.txt"
+          sha256sum "$out/history/folio-nooir-fa080849.bundle" > "$out/history-sha256sums.txt"
+          tar -C "$RUNNER_TEMP" -czf "$RUNNER_TEMP/folio-nooir-fa080849-source.tar.gz" folio-nooir-fa080849
+          sha256sum "$RUNNER_TEMP/folio-nooir-fa080849-source.tar.gz" | tee "$RUNNER_TEMP/package-sha256.txt"
+
+      - name: Preserve exact source archive
+        uses: actions/upload-artifact@v6
+        with:
+          name: folio-nooir-source-fa080849
+          path: |
+            ${{ runner.temp }}/folio-nooir-fa080849-source.tar.gz
+            ${{ runner.temp }}/package-sha256.txt
+          if-no-files-found: error
+          retention-days: 30
