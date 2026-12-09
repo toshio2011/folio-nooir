@@ -142,6 +142,50 @@ press Down
 press Down
 capture reader-drawer-raw
 
+# Capture the two categories that have been reported blank in Dark Mode.
+# Use their visible labels as OCR acceptance, in both light and dark profiles.
+capture_touch_category() {
+  local category="$1" name="$2" expected_one="$3" expected_two="$4"
+  local screen_width screen_height x y normalized="" text="" candidate degrees
+  read -r screen_width screen_height <<<"$(identify -format '%w %h' "$OUTPUT_DIR/reader-drawer-raw.png")"
+  x=$(((2 * category + 1) * screen_width / 6))
+  y=$((screen_height * 57 / 100))
+  xdotool mousemove --sync --window "$WINDOW" "$x" "$y"
+  xdotool click --clearmodifiers 1
+  sleep 0.4
+  capture "$name-raw"
+  for degrees in 0 90 180 270; do
+    candidate="$OUTPUT_DIR/$name-$degrees.png"
+    convert "$OUTPUT_DIR/$name-raw.png" -rotate "$degrees" "$candidate"
+    tesseract "$candidate" "$OUTPUT_DIR/$name-$degrees" --psm 6 2>/dev/null
+    text="$(tr -cd '[:alnum:]' < "$OUTPUT_DIR/$name-$degrees.txt" | tr '[:lower:]' '[:upper:]')"
+    if [[ "$text" == *"$expected_one"* && "$text" == *"$expected_two"* ]]; then
+      normalized="$candidate"
+      break
+    fi
+  done
+  if [[ -z "$normalized" ]]; then
+    echo "Reader drawer category $name did not render its expected rows in orientation $ORIENTATION." >&2
+    cat "$OUTPUT_DIR/$name-0.txt" >&2 || true
+    exit 1
+  fi
+  cp "$normalized" "$OUTPUT_DIR/$name.png"
+  printf 'PASS Reader drawer category %s has visible rows %s and %s\\n' \\
+    "$name" "$expected_one" "$expected_two" >> "$OUTPUT_DIR/report.txt"
+}
+if touch_profile; then
+  capture_touch_category 1 reader-drawer-display SCREENMARGIN DARKMODE
+  capture_touch_category 2 reader-drawer-controls PRESETS MORESETTINGS
+  # Restore the Reader tab before continuing to the independent action menu.
+  screen_width="$(identify -format '%w' "$OUTPUT_DIR/reader-drawer-raw.png")"
+  screen_height="$(identify -format '%h' "$OUTPUT_DIR/reader-drawer-raw.png")"
+  x=$((screen_width / 6))
+  y=$((screen_height * 57 / 100))
+  xdotool mousemove --sync --window "$WINDOW" "$x" "$y"
+  xdotool click --clearmodifiers 1
+  sleep 0.4
+fi
+
 # Orient a review copy upright from the captured device frame. Try each rotation
 # and keep the one where the actual title and selected setting are readable.
 normalized=""
