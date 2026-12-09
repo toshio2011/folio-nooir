@@ -141,7 +141,7 @@ def main() -> int:
     # fontSize=2 selects the existing 16 pt compatibility point; the external
     # family field remains the persisted SD-font selection contract.
     settings = {
-        "fontFamily": 0, "fontSize": 2, "fontSizePt": 16, "readerFontFamilyId": "noto-serif", "sleepScreen": 0,
+        "fontFamily": 0, "fontSize": 2, "sleepScreen": 0,
         "sleepTimeout": 10, "orientation": 0, "fadingFix": 0,
         "sdFontFamilyName": "NotoSerif",
     }
