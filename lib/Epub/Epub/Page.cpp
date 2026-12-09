@@ -39,8 +39,7 @@ void PageLine::renderWithGuideDots(GfxRenderer& renderer, const int fontId, cons
 }
 
 void Page::prepareCssRunPlan(const epub_publisher_font_catalog::CssRunTextContext& cssContext) const {
-  if (!cssContext.plan || !cssContext.catalog || !cssContext.selector || !cssContext.identity ||
-      !cssContext.adapter) {
+  if (!cssContext.plan || !cssContext.catalog || !cssContext.selector || !cssContext.identity || !cssContext.adapter) {
     return;
   }
   cssRunCache_.enable();
@@ -174,8 +173,7 @@ std::unique_ptr<PageHorizontalRule> PageHorizontalRule::deserialize(HalFile& fil
   return rule;
 }
 
-void Page::render(GfxRenderer& renderer, const int fontId, const int xOffset, const int yOffset,
-                  const bool guideDots,
+void Page::render(GfxRenderer& renderer, const int fontId, const int xOffset, const int yOffset, const bool guideDots,
                   const epub_publisher_font_catalog::CssRunTextContext* cssContext) const {
   epub_publisher_font_catalog::CssRunTextContext pageContext;
   const epub_publisher_font_catalog::CssRunTextContext* activeCssContext = cssContext;
@@ -224,8 +222,8 @@ void Page::blankImages(GfxRenderer& renderer, const int xOffset, const int yOffs
   }
 }
 
-void Page::renderWithImagePlaceholders(GfxRenderer& renderer, const int fontId, const int xOffset,
-                                       const int yOffset, const bool guideDots,
+void Page::renderWithImagePlaceholders(GfxRenderer& renderer, const int fontId, const int xOffset, const int yOffset,
+                                       const bool guideDots,
                                        const epub_publisher_font_catalog::CssRunTextContext* cssContext) const {
   epub_publisher_font_catalog::CssRunTextContext pageContext;
   const epub_publisher_font_catalog::CssRunTextContext* activeCssContext = cssContext;
