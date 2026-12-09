@@ -195,7 +195,7 @@ jobs:
               "s3_sdk": source["s3_sdk"], "partitions_csv_sha256": picco_csv_hash,
               "bootloader_sha256": sums["bootloader.bin"],
               "bootloader_source": "validated S3 QEMU support artifact after exact SDK match",
-              "picco_partitions_binary": "selected by eink-qemu from partitions_picco.csv; Pro partitions.bin is not reused",
+              "picco_partitions_binary": "generated from exact fa080 partitions_picco.csv by pinned ESP-IDF generator; Pro partitions.bin is not reused",
               "firmware_bin_remains_from": "fa080849fa9fca3fee7a6a1ebdef19ac5080e405",
           }
           shutil.rmtree(root / "pro-qemu-prerequisite")
@@ -265,10 +265,13 @@ jobs:
           new_evidence = '"qemu_version": qemu_version,'
           old_device_label = 'expect-log:Hardware detect: X4 Pro'
           new_device_label = 'expect-log:Hardware detect: X4'
+          old_wait_screen = '"wait-screen:15"'
+          new_library_wait = '"wait:15"'
           first_touch = '"touch:17%,4%"'
           delayed_first_touch = '"wait:31", "touch:17%,4%"'
           if (source.count(old_call) != 1 or source.count(old_evidence) != 1
                   or source.count(old_device_label) != 2
+                  or source.count(old_wait_screen) != 1
                   or source.count(first_touch) != 1):
               raise SystemExit("pinned S3 runner differs from the reviewed source")
           # The current x4pro QEMU machine reports the generic hardware-family
@@ -276,6 +279,7 @@ jobs:
           # preserve both observations and do not claim Pro identity detection.
           path.write_text(source.replace(old_call, new_call).replace(old_evidence, new_evidence)
                           .replace(old_device_label, new_device_label)
+                          .replace(old_wait_screen, new_library_wait)
                           .replace(first_touch, delayed_first_touch), encoding="utf-8")
           PY
           sudo apt-get install -y fonts-dejavu-core fonts-opendyslexic
@@ -380,6 +384,26 @@ jobs:
           sha256sum partitions_picco.csv | tee .cloud/qemu-validation/partitions-picco-source.sha256
           grep -Fqx 'eec849b8cda90ab8ba221da91f6d1579e9c7a4c83a44df571de16543ac27f633  partitions_picco.csv' \
             .cloud/qemu-validation/partitions-picco-source.sha256
+          generator="$RUNNER_TEMP/gen_esp32part.py"
+          curl --fail --location --retry 3 --proto '=https' --tlsv1.2 \
+            https://raw.githubusercontent.com/pioarduino/esp-idf/de3ac124a377673f5dbac5e30f853641574665ef/components/partition_table/gen_esp32part.py \
+            --output "$generator"
+          python - <<'PY'
+          import hashlib
+          from pathlib import Path
+          path = Path(__import__("os").environ["RUNNER_TEMP"]) / "gen_esp32part.py"
+          payload = path.read_bytes()
+          actual = hashlib.sha1(b"blob " + str(len(payload)).encode() + b"\\0" + payload).hexdigest()
+          expected = "53790846d5c8f41917c9472ec18143af90f55462"
+          if actual != expected:
+              raise SystemExit(f"pinned ESP-IDF partition generator blob mismatch: {actual}")
+          print(f"Verified ESP-IDF generator commit=de3ac124a377673f5dbac5e30f853641574665ef blob={actual}")
+          PY
+          mkdir -p .cloud/qemu-validation/builds/unified_picco_s3
+          python "$generator" --flash-size 16MB partitions_picco.csv \
+            .cloud/qemu-validation/builds/unified_picco_s3/partitions.bin
+          sha256sum .cloud/qemu-validation/builds/unified_picco_s3/partitions.bin \
+            | tee .cloud/qemu-validation/picco-partitions-bin.sha256
           python - <<'PY'
           import hashlib, json
           from pathlib import Path
@@ -401,6 +425,8 @@ jobs:
               "app_firmware_rebuilt": False,
               "qemu_partition_source": "partitions_picco.csv passed to the existing Picco QEMU workflow",
               "qemu_bootloader_sha256": digest(bootloader),
+              "partitions_bin_sha256": digest(build / "partitions.bin"),
+              "partition_generator": "ESP-IDF de3ac124a377673f5dbac5e30f853641574665ef; git blob 53790846d5c8f41917c9472ec18143af90f55462",
               "bootloader_rebuild": "not performed; reused only after matching both pinned S3 SDK revisions",
           }
           (root / "picco-qemu-inputs.json").write_text(json.dumps(evidence, indent=2) + "\\n")
