@@ -1001,6 +1001,13 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
                    ThreeRowShelfRenderProfile* profile = nullptr) {
   const uint32_t slotStartedUs = profile ? micros() : 0;
   if (profile) ++profile->slots;
+  static bool loggedSpinePaintState = false;
+  if (!loggedSpinePaintState) {
+    LOG_INF("SHELF", "spine_paint_state decoration=%u realistic_id=%u dark=%u mode=%u rect=%d,%d,%d,%d",
+            SETTINGS.spineDecorationStyle, CrossPointSettings::SPINE_DECORATION_REALISTIC, renderer.isDarkMode(),
+            static_cast<unsigned>(renderer.getRenderMode()), rect.x, rect.y, rect.width, rect.height);
+    loggedSpinePaintState = true;
+  }
   // The active UI preference is the renderer's source of truth. Refresh the copied
   // book style here as well so a cached planner record cannot suppress Realistic.
   SpineShelfPlanner::Book renderedBook = book;
