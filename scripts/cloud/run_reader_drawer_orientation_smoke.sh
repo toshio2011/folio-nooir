@@ -174,7 +174,7 @@ capture_touch_category() {
     "$name" "$expected_one" "$expected_two" >> "$OUTPUT_DIR/category-assertions.txt"
 }
 if touch_profile; then
-  capture_touch_category 1 reader-drawer-display SCREENMARGIN DARKMODE
+  capture_touch_category 1 reader-drawer-display TOPSTATUSBAR BOTTOMSTATUSBAR
   capture_touch_category 2 reader-drawer-controls PRESETS MORESETTINGS
   # Restore the Reader tab before continuing to the independent action menu.
   screen_width="$(identify -format '%w' "$OUTPUT_DIR/reader-drawer-raw.png")"
