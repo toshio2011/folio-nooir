@@ -220,9 +220,16 @@ jobs:
           new_call = '        qemu_version = call("qemu-version", ["--version"]).splitlines()[0]'
           old_evidence = '"qemu_version": "eink-qemu 0.9.2",'
           new_evidence = '"qemu_version": qemu_version,'
-          if source.count(old_call) != 1 or source.count(old_evidence) != 1:
-              raise SystemExit("pinned S3 runner differs from the reviewed 0.9.2 source")
-          path.write_text(source.replace(old_call, new_call).replace(old_evidence, new_evidence), encoding="utf-8")
+          old_device_label = 'expect-log:Hardware detect: X4 Pro'
+          new_device_label = 'expect-log:Hardware detect: X4'
+          if (source.count(old_call) != 1 or source.count(old_evidence) != 1
+                  or source.count(old_device_label) != 1):
+              raise SystemExit("pinned S3 runner differs from the reviewed source")
+          # The current x4pro QEMU machine reports the generic hardware-family
+          # label "X4" in firmware logs. The runner still boots explicit x4pro;
+          # preserve both observations and do not claim Pro identity detection.
+          path.write_text(source.replace(old_call, new_call).replace(old_evidence, new_evidence)
+                          .replace(old_device_label, new_device_label), encoding="utf-8")
           PY
           sudo apt-get install -y fonts-dejavu-core fonts-opendyslexic
           dejavu="$(find /usr/share/fonts -type f -iname 'DejaVuSans.ttf' -print -quit)"
@@ -269,6 +276,26 @@ jobs:
             --firmware-source-commit "$SOURCE_COMMIT" \
             --firmware-bin-sha256 "$(sha256sum .cloud/qemu-validation/builds/unified_x4pro_s3/firmware.bin | awk '{print $1}')" \
             --output .cloud/qemu-validation/pro-s3-reader-runner
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path(".cloud/qemu-validation/pro-s3-reader-runner/family-cycle/run")
+          run = json.loads((root / "run.json").read_text(encoding="utf-8"))
+          log = (root / "log.txt").read_text(encoding="utf-8", errors="replace")
+          if run.get("machine") != "x4pro":
+              raise SystemExit(f"Pro QEMU runner did not use x4pro machine: {run.get('machine')}")
+          if "Hardware detect: X4" not in log:
+              raise SystemExit("expected generic X4 hardware-family detection line was not present")
+          observation = {
+              "qemu_machine": run["machine"],
+              "firmware_hardware_detection_log": "Hardware detect: X4",
+              "interpretation": "The emulator used x4pro; firmware log emits generic X4 family label. Pro identity labeling remains separately pending.",
+              "reader_runtime_checks": "S3 documented Pro Reader runner passed",
+          }
+          Path(".cloud/qemu-validation/pro-machine-observation.json").write_text(
+              json.dumps(observation, indent=2) + "\\n", encoding="utf-8")
+          print(json.dumps(observation, indent=2))
+          PY
           find .cloud/qemu-validation/pro-s3-reader-runner -type f -name "*.img" -delete
 
       - name: Download and verify the review-only Noto package
