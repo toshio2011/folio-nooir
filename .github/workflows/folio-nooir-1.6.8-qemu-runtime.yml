@@ -283,8 +283,8 @@ jobs:
           # on the 480x800 Pro display), not at y=320 in the detail panel.
           delayed_first_touch = '"wait:31", "touch:17%,4%:500", "wait:3"'
           old_primary_open = '"wait:15", "touch:20%,40%"'
-          new_primary_open = '"wait:15", "shot:pro-library-before-open", "touch:20%,70%:500", "wait:1", "touch:20%,70%:500"'
-          delayed_restart_touch = '"touch:20%,40%:500"'
+          new_primary_open = '"wait:15", "shot:pro-library-before-open", "touch:20%,70%"'
+          delayed_restart_touch = '"touch:20%,40%"'
           old_text_settings = '"wait-log:Entering activity: TextSettings", "wait:2",'
           new_text_settings = ('*["press:down"] * 12, "touch:20%,96%",' + chr(10) +
                                '                "wait-log:Entering activity: TextSettings", "wait:2",')
@@ -405,6 +405,7 @@ jobs:
           PYTHONIOENCODING: "utf-8"
 
       - name: Verify exact Picco QEMU inputs without rebuilding firmware
+        if: steps.pro_noto.outcome == 'success'
         run: |
           set -euo pipefail
           sha256sum partitions_picco.csv | tee .cloud/qemu-validation/partitions-picco-source.sha256
@@ -461,6 +462,7 @@ jobs:
 
       - name: Run Picco Reader and native Noto Arabic fallback second
         id: picco_runtime
+        if: steps.pro_noto.outcome == 'success'
         run: |
           set -euo pipefail
           python scripts/cloud/run_native_noto_qemu_acceptance.py \
