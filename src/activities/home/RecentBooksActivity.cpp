@@ -639,23 +639,28 @@ void drawBookishPaperTop(const GfxRenderer& renderer,
   }
 }
 
-void drawRealisticPageBlock(const GfxRenderer& renderer, const SpineShelfPlanner::Rect& pages) {
+void drawRealisticPageBlock(const GfxRenderer& renderer,
+                            const SpineShelfPlanner::Rect& pages) {
   if (pages.width < 8 || pages.height < 8) return;
   const int left = pages.x;
   const int right = pages.x + pages.width - 1;
   const int bottom = pages.y + pages.height - 1;
   const bool darkMode = renderer.isDarkMode();
   const bool inkState = !darkMode;
-
-  // Use the renderer's rounded fill so the exposed paper body is applied by
-  // the same dark BW path as its edge pixels. Only the lower corners round,
-  // as on the INX reference; cap this radius to keep the small spines clean.
   const int corner = std::min(3, std::max(1, pages.width / 10));
-  const Color pagePaper = darkMode ? Color::Black : Color::White;
-  renderer.fillRoundedRect(pages.x, pages.y, pages.width, pages.height, corner, false, false, true, true, pagePaper);
 
-  // Fine vertical cuts across the exposed fore-edge are the primary detail;
-  // three-pixel spacing keeps each line distinct on narrow Main/Lite spines.
+  // Fill with the direct solid primitive used by the shelf body. The rounded
+  // fill path leaves this small page block nearly empty on X4/X3 captures.
+  renderer.fillRect(pages.x, pages.y, pages.width, pages.height, darkMode);
+  if (darkMode) {
+    for (int inset = 0; inset < corner; ++inset) {
+      const int cutHeight = corner - inset;
+      renderer.fillRect(left + inset, bottom - cutHeight + 1, 1, cutHeight, false);
+      renderer.fillRect(right - inset, bottom - cutHeight + 1, 1, cutHeight, false);
+    }
+  }
+
+  // Fine vertical cuts remain distinct on narrow Main and Lite spines.
   for (int x = left + 3; x < right - 2; x += 3) {
     drawSpineVerticalRule(renderer, x, pages.y + 2, bottom - 1, inkState);
   }
