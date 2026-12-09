@@ -363,6 +363,13 @@ jobs:
           PYTHONUTF8: "1"
           PYTHONIOENCODING: "utf-8"
 
+      - name: Remove disposable images and duplicated build archives
+        if: always()
+        run: |
+          set -euo pipefail
+          find .cloud/qemu-validation -type f -name "*.img" -delete
+          rm -rf .cloud/qemu-validation/artifacts .cloud/qemu-validation/builds
+
       - name: Preserve logs, screenshots, memory data, and checksums
         if: always()
         uses: actions/upload-artifact@v6
