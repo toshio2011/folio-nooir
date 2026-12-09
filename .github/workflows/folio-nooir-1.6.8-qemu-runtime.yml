@@ -399,6 +399,22 @@ jobs:
           PYTHONUTF8: "1"
           PYTHONIOENCODING: "utf-8"
 
+      - name: Print bounded QEMU failure diagnostics
+        if: always()
+        run: |
+          set -euo pipefail
+          for file in \
+            .cloud/qemu-validation/pro-s3-reader-runner/failure.txt \
+            .cloud/qemu-validation/pro-s3-reader-runner/family-cycle/run/fail/step.json \
+            .cloud/qemu-validation/pro-s3-reader-runner/family-cycle/run/fail/log-tail.txt \
+            .cloud/qemu-validation/pro-s3-reader-runner/family-cycle-qemu.stdout.txt \
+            .cloud/qemu-validation/picco/picco/qemu-reader.log; do
+            if [[ -s "$file" ]]; then
+              echo "===== $file (last 100 lines) ====="
+              tail -n 100 "$file"
+            fi
+          done
+
       - name: Enforce Pro and Picco runtime acceptance
         if: always()
         run: |
