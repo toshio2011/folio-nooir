@@ -151,6 +151,7 @@ if missing_categories:
     tab_height = max(1, tab_zone_bottom - tab_top)
     with tempfile.TemporaryDirectory(prefix="nooir-reader-tabs-") as temp_dir:
         crop = f"{temp_dir}/reader-tabs.png"
+        dark_polarity = ["-negate"] if dark else []
         subprocess.check_call(
             [
                 "convert",
@@ -160,6 +161,7 @@ if missing_categories:
                 "+repage",
                 "-colorspace",
                 "Gray",
+                *dark_polarity,
                 "-resize",
                 "300%",
                 "-threshold",
