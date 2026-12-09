@@ -995,8 +995,12 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
                    ThreeRowShelfRenderProfile* profile = nullptr) {
   const uint32_t slotStartedUs = profile ? micros() : 0;
   if (profile) ++profile->slots;
-  const bool bookish = SpineShelfPlanner::isBookish(book);
-  const bool realistic = SpineShelfPlanner::isRealistic(book);
+  // The active UI preference is the renderer's source of truth. Refresh the copied
+  // book style here as well so a cached planner record cannot suppress Realistic.
+  SpineShelfPlanner::Book renderedBook = book;
+  renderedBook.decorationStyle = SETTINGS.spineDecorationStyle;
+  const bool bookish = SETTINGS.spineDecorationStyle == CrossPointSettings::SPINE_DECORATION_BOOKISH;
+  const bool realistic = SETTINGS.spineDecorationStyle == CrossPointSettings::SPINE_DECORATION_REALISTIC;
   if (coverFace) {
     // Shelf furniture is drawn before cover faces, and bitmap drawing leaves
     // white source pixels untouched. Clear this face so the shelf cannot show
@@ -1081,7 +1085,7 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
   }
 
   const SpineShelfPlanner::BookishSpineGeometry bookishGeometry =
-      (bookish || realistic) ? SpineShelfPlanner::bookishSpineGeometryFor(book, rect)
+      (bookish || realistic) ? SpineShelfPlanner::bookishSpineGeometryFor(renderedBook, rect)
                              : SpineShelfPlanner::BookishSpineGeometry{};
   const bool detailedPhysical = bookishGeometry.valid();
   SpineShelfPlanner::Rect textRect = detailedPhysical ? bookishGeometry.titleFace : rect;
@@ -1161,7 +1165,13 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
     fillColor = darkFill ? Color::DarkGray : Color::LightGray;
     blackDetailsAndText = !darkFill;
   }
-  const auto pageEdgeGeometry = SpineShelfPlanner::pageEdgeGeometryFor(book, rect);
+  const auto pageEdgeGeometry = SpineShelfPlanner::pageEdgeGeometryFor(renderedBook, rect);
+  const SpineShelfPlanner::Rect realisticPages =
+      realistic ? (detailedPhysical
+                       ? bookishGeometry.paperTop
+                       : SpineShelfPlanner::Rect{rect.x + 3, rect.y + 3, std::max(1, rect.width - 6),
+                                                  std::max(8, rect.height / 5)})
+                : SpineShelfPlanner::Rect{};
   if (detailedPhysical && bookish) {
     drawSpineBookShadow(renderer, rect);
     drawBookishSpineBody(renderer, rect, darkFill, bookishGeometry.leanTopOffset);
@@ -1200,8 +1210,7 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
     Bitmap* bitmap = resolveThumbnail(resolverContext, book.coverBmpPath);
     if (bitmap != nullptr && bitmap->getWidth() > 0 && bitmap->getHeight() > 0) {
       const int inset = realistic ? 0 : 2;
-      const int imageY =
-          realistic && detailedPhysical ? bookishGeometry.paperTop.y + bookishGeometry.paperTop.height : rect.y + inset;
+      const int imageY = realistic ? realisticPages.y + realisticPages.height : rect.y + inset;
       const int innerWidth = std::max(1, rect.width - inset * 2);
       const int innerHeight = std::max(1, rect.y + rect.height - imageY - (realistic ? 0 : inset));
       const float sourceAspect = static_cast<float>(bitmap->getWidth()) / bitmap->getHeight();
@@ -1218,13 +1227,8 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
   if (realistic) {
     // Keep the exposed pages visible even when a narrow Lite slot cannot
     // reserve the optional text-face geometry from the planner.
-    const SpineShelfPlanner::Rect pages =
-        detailedPhysical
-            ? bookishGeometry.paperTop
-            : SpineShelfPlanner::Rect{rect.x + 3, rect.y + 3, std::max(1, rect.width - 6),
-                                      std::max(8, rect.height / 5)};
-    drawRealisticPageBlock(renderer, pages);
-    drawRealisticBinding(renderer, rect, pages);
+    drawRealisticPageBlock(renderer, realisticPages);
+    drawRealisticBinding(renderer, rect, realisticPages);
   } else if (!bookish || detailedPhysical) {
     drawSpinePageEdgeDetail(renderer, pageEdgeGeometry, detailedPhysical ? &bookishGeometry : nullptr);
   }
