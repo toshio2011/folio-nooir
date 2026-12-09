@@ -176,6 +176,28 @@ jobs:
               "bootloader_sha256": sums["bootloader.bin"], "partitions_bin_sha256": sums["partitions.bin"],
               "firmware_bin_remains_from": "fa080849fa9fca3fee7a6a1ebdef19ac5080e405",
           }
+          # The exact fa080 profile artifact contains only app BIN/ELF. Reuse
+          # this validated S3 bootloader for Picco only after verifying that
+          # both unified S3 profiles use the same pinned SDK pair.
+          picco_toolchain = next((root / "picco").rglob("unified_picco_s3-toolchain.log"))
+          picco_text = picco_toolchain.read_text(encoding="utf-8")
+          if expected_source["base_sdk"] not in picco_text or expected_source["s3_sdk"] not in picco_text:
+              raise SystemExit("Picco SDK revisions do not match the validated S3 bootloader")
+          picco_csv_hash = hashlib.sha256(Path("partitions_picco.csv").read_bytes()).hexdigest()
+          if picco_csv_hash != "eec849b8cda90ab8ba221da91f6d1579e9c7a4c83a44df571de16543ac27f633":
+              raise SystemExit("Picco partition CSV changed from the fa080 profile baseline")
+          picco_bootloader = support / "bootloader.bin"
+          if hashlib.sha256(picco_bootloader.read_bytes()).hexdigest() != sums["bootloader.bin"]:
+              raise SystemExit("validated support bootloader hash is inconsistent")
+          shutil.copy2(picco_bootloader, output / "unified_picco_s3" / "bootloader.bin")
+          records["unified_picco_s3"]["qemu_boot_prerequisite"] = {
+              "source_commit": source["source_commit"], "base_sdk": source["base_sdk"],
+              "s3_sdk": source["s3_sdk"], "partitions_csv_sha256": picco_csv_hash,
+              "bootloader_sha256": sums["bootloader.bin"],
+              "bootloader_source": "validated S3 QEMU support artifact after exact SDK match",
+              "picco_partitions_binary": "selected by eink-qemu from partitions_picco.csv; Pro partitions.bin is not reused",
+              "firmware_bin_remains_from": "fa080849fa9fca3fee7a6a1ebdef19ac5080e405",
+          }
           shutil.rmtree(root / "pro-qemu-prerequisite")
           Path(".cloud/qemu-validation/profile-build-identities.json").write_text(json.dumps(records, indent=2) + "\n")
           print(json.dumps(records, indent=2))
@@ -243,13 +265,10 @@ jobs:
           new_evidence = '"qemu_version": qemu_version,'
           old_device_label = 'expect-log:Hardware detect: X4 Pro'
           new_device_label = 'expect-log:Hardware detect: X4'
-          old_wait_screen = '"wait-screen:15"'
-          new_wait_screen = '"wait:1"'
           first_touch = '"touch:17%,4%"'
           delayed_first_touch = '"wait:31", "touch:17%,4%"'
           if (source.count(old_call) != 1 or source.count(old_evidence) != 1
                   or source.count(old_device_label) != 2
-                  or source.count(old_wait_screen) != 1
                   or source.count(first_touch) != 1):
               raise SystemExit("pinned S3 runner differs from the reviewed source")
           # The current x4pro QEMU machine reports the generic hardware-family
@@ -257,7 +276,6 @@ jobs:
           # preserve both observations and do not claim Pro identity detection.
           path.write_text(source.replace(old_call, new_call).replace(old_evidence, new_evidence)
                           .replace(old_device_label, new_device_label)
-                          .replace(old_wait_screen, new_wait_screen)
                           .replace(first_touch, delayed_first_touch), encoding="utf-8")
           PY
           sudo apt-get install -y fonts-dejavu-core fonts-opendyslexic
@@ -372,6 +390,9 @@ jobs:
           app = digest(build / "firmware.bin")
           if app != identity["unified_picco_s3"]["firmware_bin_sha256"]:
               raise SystemExit("Picco app BIN changed after exact artifact verification")
+          bootloader = build / "bootloader.bin"
+          if not bootloader.is_file():
+              raise SystemExit("Picco QEMU bootloader prerequisite is missing")
           evidence = {
               "source_commit": "fa080849fa9fca3fee7a6a1ebdef19ac5080e405",
               "source_run": "48188931435",
@@ -379,7 +400,8 @@ jobs:
               "app_firmware_sha256": app,
               "app_firmware_rebuilt": False,
               "qemu_partition_source": "partitions_picco.csv passed to the existing Picco QEMU workflow",
-              "bootloader_rebuild": "not performed; validation follows the existing Picco QEMU invocation",
+              "qemu_bootloader_sha256": digest(bootloader),
+              "bootloader_rebuild": "not performed; reused only after matching both pinned S3 SDK revisions",
           }
           (root / "picco-qemu-inputs.json").write_text(json.dumps(evidence, indent=2) + "\\n")
           print(json.dumps(evidence, indent=2))
