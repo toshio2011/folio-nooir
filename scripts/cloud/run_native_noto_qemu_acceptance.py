@@ -164,7 +164,7 @@ def main() -> int:
 
     if args.machine == "x4pro":
         open_home = ["wait:51", "expect-log:Hardware detect: X4",
-                     "touch:17%,4%", "wait:15", "touch:20%,40%"]
+                     "touch:17%,4%:500", "wait:15", "touch:20%,40%"]
         command = [str(qemu), "run", str(build), "--machine", "x4pro", "--panel", "uc8279-68",
                    "--power-hold", "50000", "--sleep", "off", "--timeout", "180"]
     else:
