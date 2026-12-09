@@ -166,7 +166,7 @@ def main() -> int:
         open_home = ["wait:51", "expect-log:Hardware detect: X4 Pro",
                      "touch:17%,4%", "wait-screen:15", "touch:20%,40%"]
         command = [str(qemu), "run", str(build), "--machine", "x4pro", "--panel", "uc8279-68",
-                   "--partitions", "partitions.csv", "--power-hold", "50000", "--sleep", "off", "--timeout", "180"]
+                   "--power-hold", "50000", "--sleep", "off", "--timeout", "180"]
     else:
         open_home = ["wait:5", "wait-log:Hardware detect: Picco",
                      "touch:80,32:500", "wait:3", "touch:120,330:500"]
