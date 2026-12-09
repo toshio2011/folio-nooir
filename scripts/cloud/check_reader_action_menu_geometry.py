@@ -10,6 +10,7 @@ from collections import defaultdict
 
 image, tsv_path, profile = sys.argv[1:4]
 expected_dark = sys.argv[4] == "1" if len(sys.argv) > 4 else None
+orientation = int(sys.argv[5]) if len(sys.argv) > 5 else 0
 
 
 def fail(message):
@@ -27,21 +28,23 @@ pixels = subprocess.check_output(["convert", image, "-colorspace", "Gray", "-dep
 if len(pixels) != width * height:
     fail("Could not read grayscale action-menu screenshot")
 
-# Infer the overlay paper polarity from a quiet region inside its lower half.
-# Looking for either black or white pixels makes every bilevel row look like a
-# separator and can mistake the Reader's page rule for the sheet edge.
+# Sample the lower interior of the sheet. The menu is anchored to the screen's
+# bottom safe area, so this remains inside its paper across orientation and UI
+# scale. A fixed band around the center can land on the preserved page.
+sample_top = height * 78 // 100
+sample_bottom = height * 88 // 100
 sample = [
     pixels[y * width + x]
-    for y in range(height * 45 // 100, height * 72 // 100)
+    for y in range(sample_top, sample_bottom)
     for x in range(width // 4, width * 3 // 4)
 ]
 dark_paper = sum(value < 128 for value in sample) > len(sample) // 2
-ink_is_light = dark_paper
 if expected_dark is not None and dark_paper != expected_dark:
     fail(
         "Reader action-menu paper polarity does not match the requested mode: "
         f"expected {'dark' if expected_dark else 'light'} paper"
     )
+ink_is_light = dark_paper
 
 
 def longest_panel_rule(y):
@@ -54,14 +57,21 @@ def longest_panel_rule(y):
 
 
 minimum_rule = int((width - 16) * 0.7)
+# ReaderOverlayGeometry uses 50% of the portrait safe area and 65% of the
+# landscape safe area. The matrix rotates landscape captures upright, making
+# the transformed top coordinate height - 65% of the transformed width.
+expected_panel_top = height - round(width * 0.65) if orientation in (1, 3) else height // 2
+rule_window = max(1, height * 7 // 100)
+rule_start = max(height * 30 // 100, expected_panel_top - rule_window)
+rule_end = min(height * 80 // 100, expected_panel_top + rule_window)
 candidates = [
     (longest_panel_rule(y), y)
-    for y in range(height * 30 // 100, height * 80 // 100)
+    for y in range(rule_start, rule_end)
     if longest_panel_rule(y) >= minimum_rule
 ]
 if not candidates:
     fail("Reader action-menu panel boundary is missing")
-panel_rule = min(candidates, key=lambda candidate: candidate[1])[1]
+panel_rule = min(candidates, key=lambda candidate: abs(candidate[1] - expected_panel_top))[1]
 if panel_rule < height * 30 // 100:
     fail(f"Reader action menu obscures too much page content: panel begins at y={panel_rule}")
 

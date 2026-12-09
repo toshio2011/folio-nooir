@@ -73,10 +73,8 @@ capture() {
 press() { xdotool key --clearmodifiers --delay 8 "$1"; sleep 0.35; }
 
 # Open the same synthetic EPUB used by the complete native simulator tour.
-selection_args=()
 case "$PROFILE" in
   simulator_x4pro_touch|simulator_picco_touch)
-    selection_args+=(--touch)
     # Touch profiles enter the filesystem browser by tapping its tab. Do not
     # assume the physical Left key is routed on touch-first hardware.
     ;;
@@ -98,12 +96,12 @@ case "$PROFILE" in
     capture library
     ;;
 esac
-selected="$("${PYTHON:-python}" "$ROOT/scripts/cloud/detect_simulator_library_selection.py" "${selection_args[@]}" "$OUTPUT_DIR/library.png")"
+selected="$("${PYTHON:-python}" "$ROOT/scripts/cloud/detect_simulator_library_selection.py" "$OUTPUT_DIR/library.png")"
 for _ in 1 2 3 4 5; do
   [[ "$selected" == 1 ]] && break
   press Down
   capture library
-  selected="$("${PYTHON:-python}" "$ROOT/scripts/cloud/detect_simulator_library_selection.py" "${selection_args[@]}" "$OUTPUT_DIR/library.png")"
+  selected="$("${PYTHON:-python}" "$ROOT/scripts/cloud/detect_simulator_library_selection.py" "$OUTPUT_DIR/library.png")"
 done
 [[ "$selected" == 1 ]] || { echo "Could not select the synthetic EPUB fixture." >&2; exit 1; }
 press Return
@@ -234,7 +232,7 @@ done
 tesseract "$OUTPUT_DIR/reader-action-menu-upright.png" "$OUTPUT_DIR/reader-action-menu-geometry" --psm 6 tsv 2>/dev/null
 "${PYTHON:-python}" "$ROOT/scripts/cloud/check_reader_action_menu_geometry.py" \
   "$OUTPUT_DIR/reader-action-menu-upright.png" \
-  "$OUTPUT_DIR/reader-action-menu-geometry.tsv" "$PROFILE" "$READER_DARK" \
+  "$OUTPUT_DIR/reader-action-menu-geometry.tsv" "$PROFILE" "$READER_DARK" "$ORIENTATION" \
   > "$OUTPUT_DIR/action-menu-geometry-check.txt"
 
 cat > "$OUTPUT_DIR/report.txt" <<EOF
