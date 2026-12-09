@@ -168,7 +168,7 @@ def main() -> int:
         command = [str(qemu), "run", str(build), "--machine", "x4pro", "--panel", "uc8279-68",
                    "--power-hold", "50000", "--sleep", "off", "--timeout", "180"]
     else:
-        open_home = ["wait:5", "wait-log:Hardware detect: Picco",
+        open_home = ["wait:5", "wait-log:Picco touch power-on acknowledged",
                      "touch:80,32:500", "wait:3", "touch:120,330:500"]
         command = [str(qemu), "run", str(build), "--machine", "picco", "--partitions",
                    "partitions_picco.csv", "--sleep", "off", "--timeout", "180"]
@@ -195,7 +195,9 @@ def main() -> int:
         raise RuntimeError("QEMU Reader scenario failed; inspect preserved command and guest logs")
     guest_log_path = case / "guest" / "log.txt"
     log = guest_log_path.read_text(encoding="utf-8", errors="replace")
-    for required in ("Hardware detect:", "Loaded native SD family=NotoSerif point=16",
+    for required in ("Hardware detect: X4", "Picco touch power-on acknowledged",
+                     "Picco touch reports up to 1 contacts", "Picco panel DEPG0397",
+                     "Loaded native SD family=NotoSerif point=16",
                      "Page render", "Exiting activity: EpubReader"):
         if required not in log:
             raise RuntimeError(f"runtime log missing expected evidence: {required}")
