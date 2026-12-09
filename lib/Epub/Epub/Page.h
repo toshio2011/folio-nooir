@@ -122,8 +122,7 @@ class Page {
   // before the real page render begins.
   void warmImageCaches(GfxRenderer& renderer, int xOffset, int yOffset) const;
   void blankImages(GfxRenderer& renderer, int xOffset, int yOffset) const;
-  void renderWithImagePlaceholders(GfxRenderer& renderer, int fontId, int xOffset, int yOffset,
-                                   bool guideDots = false,
+  void renderWithImagePlaceholders(GfxRenderer& renderer, int fontId, int xOffset, int yOffset, bool guideDots = false,
                                    const epub_publisher_font_catalog::CssRunTextContext* cssContext = nullptr) const;
   bool serialize(HalFile& file) const;
   static std::unique_ptr<Page> deserialize(HalFile& file);
