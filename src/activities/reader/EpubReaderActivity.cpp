@@ -4805,7 +4805,8 @@ void EpubReaderActivity::render(RenderLock&& lock) {
     currentPageFootnotes = std::move(p->footnotes);
 
     const auto start = millis();
-    if (!renderContents(std::move(p), orientedMarginTop, orientedMarginRight, orientedMarginBottom, orientedMarginLeft)) {
+    if (!renderContents(std::move(p), orientedMarginTop, orientedMarginRight, orientedMarginBottom, orientedMarginLeft,
+                        renderSpec.publisherCssRenderContext)) {
       // Missing-image work or an unsafe font/highlight budget requests full
       // NimBLE teardown and one replay after it is stopped. With BLE already
       // off, an impossible budget stays deferred until explicit reader demand.
@@ -4877,7 +4878,8 @@ bool EpubReaderActivity::saveProgress(int spineIndex, int currentPage, int pageC
 }
 bool EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int orientedMarginTop,
                                         const int orientedMarginRight, const int orientedMarginBottom,
-                                        const int orientedMarginLeft) {
+                                        const int orientedMarginLeft,
+                                        const epub_publisher_font_catalog::CssRunTextContext* cssContext) {
   const GfxRenderer::TextDarknessScope textDarkness(renderer, SETTINGS.textDarkness);
   const auto t0 = millis();
   const int diagnosticSpine = currentSpineIndex;
@@ -4989,7 +4991,7 @@ bool EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int or
   scope.setAdmissionHook(&EpubReaderActivity::admitReaderFontPrewarm, this);
 #endif
   page->render(renderer, fontId, orientedMarginLeft, orientedMarginTop, guideDots,
-               renderSpec.publisherCssRenderContext);  // scan pass
+               cssContext);  // scan pass
   EpubDiagnostics::record("font_scan_end", diagnosticSpine, diagnosticPage, millis() - fontScanStart);
   const unsigned long fontPrewarmStart = millis();
   if (!scope.endScanAndPrewarm()) return false;
@@ -5023,8 +5025,7 @@ bool EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int or
   const bool overlapRefresh = tiledGrayscale && renderer.supportsAsyncRefresh() && !pageHasImages;
   auto renderGrayscalePass = [&]() {
     if (needsTextGrayscale) {
-      page->render(renderer, fontId, orientedMarginLeft, orientedMarginTop, guideDots,
-                   renderSpec.publisherCssRenderContext);
+      page->render(renderer, fontId, orientedMarginLeft, orientedMarginTop, guideDots, cssContext);
       if (spineHasClippings) renderSavedHighlights(*page, fontId, highlightWords);
     } else {
       page->renderImages(renderer, fontId, orientedMarginLeft, orientedMarginTop);
@@ -5037,8 +5038,7 @@ bool EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int or
   };
 
   longOperationIndicator.stage("rendering");
-  page->render(renderer, fontId, orientedMarginLeft, orientedMarginTop, guideDots,
-               renderSpec.publisherCssRenderContext);
+  page->render(renderer, fontId, orientedMarginLeft, orientedMarginTop, guideDots, cssContext);
   if (spineHasClippings) renderSavedHighlights(*page, fontId, highlightWords);
   renderStatusBar();
   renderReaderSettingsDrawer();
