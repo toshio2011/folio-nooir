@@ -82,8 +82,8 @@ inline void render(GfxRenderer& renderer, const Geometry& geometry, const int bo
   const fui::Rect panel{0, static_cast<int16_t>(geometry.top), width, static_cast<int16_t>(geometry.panelHeight)};
   const uint8_t panelRadius = touch ? 12 : 0;
   const uint8_t panelCorners = touch ? fui::CornersTop : fui::CornersAll;
-  target.fill(panel, fui::Paint::solid(surfaceColor(paper), panelRadius, panelCorners);
-  target.stroke(panel, fui::Paint::solid(surfaceColor(ink), 1, panelRadius, panelCorners);
+  target.fill(panel, fui::Paint::solid(surfaceColor(paper)), panelRadius, panelCorners);
+  target.stroke(panel, fui::Paint::solid(surfaceColor(ink)), 1, panelRadius, panelCorners);
   const int16_t borderInset = touch ? static_cast<int16_t>(panelRadius) : 0;
 
   if (touch && geometry.handleHeight > 0) {
