@@ -651,13 +651,19 @@ void drawRealisticPageBlock(const GfxRenderer& renderer,
 
   // Fill with the direct solid primitive used by the shelf body. The rounded
   // fill path leaves this small page block nearly empty on X4/X3 captures.
-  renderer.fillRect(pages.x, pages.y, pages.width, pages.height, darkMode);
+  // In Light Mode, a slight paper grain separates exposed leaves from the
+  // white cover without adding another outline. Dark Mode uses a solid page
+  // face against the dark spine. Both paths preserve the same physical cap.
   if (darkMode) {
-    for (int inset = 0; inset < corner; ++inset) {
-      const int cutHeight = corner - inset;
-      renderer.fillRect(left + inset, bottom - cutHeight + 1, 1, cutHeight, false);
-      renderer.fillRect(right - inset, bottom - cutHeight + 1, 1, cutHeight, false);
-    }
+    renderer.fillRect(pages.x, pages.y, pages.width, pages.height, true);
+  } else {
+    renderer.fillRectDither(pages.x, pages.y, pages.width, pages.height, Color::LightGray);
+  }
+  for (int inset = 0; inset < corner; ++inset) {
+    const int cutHeight = corner - inset;
+    // Match the exposed outer spine at the two softly rounded bottom corners.
+    renderer.fillRect(left + inset, bottom - cutHeight + 1, 1, cutHeight, false);
+    renderer.fillRect(right - inset, bottom - cutHeight + 1, 1, cutHeight, false);
   }
 
   // Fine vertical cuts remain distinct on narrow Main and Lite spines.
@@ -1224,12 +1230,7 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
       spineThumbnailPathMisses.markMissing(book.coverBmpPath);
     }
   }
-  if (realistic) {
-    // Keep the exposed pages visible even when a narrow Lite slot cannot
-    // reserve the optional text-face geometry from the planner.
-    drawRealisticPageBlock(renderer, realisticPages);
-    drawRealisticBinding(renderer, rect, realisticPages);
-  } else if (!bookish || detailedPhysical) {
+  if (!realistic && (!bookish || detailedPhysical)) {
     drawSpinePageEdgeDetail(renderer, pageEdgeGeometry, detailedPhysical ? &bookishGeometry : nullptr);
   }
 
@@ -1285,6 +1286,13 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
     }
     renderer.drawTextRotated90CW(titleFontId, rect.x + rect.width / 2, titleY, titleRenderText, blackDetailsAndText,
                                  EpdFontFamily::BOLD);
+  }
+
+  // Paint Realistic pages last inside the book slot. This keeps vertical title
+  // rails and cached cover pixels from obscuring the exposed page block.
+  if (realistic) {
+    drawRealisticPageBlock(renderer, realisticPages);
+    drawRealisticBinding(renderer, rect, realisticPages);
   }
   if (profile) profile->slotUs += micros() - slotStartedUs;
 }
