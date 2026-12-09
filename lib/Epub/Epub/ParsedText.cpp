@@ -633,21 +633,20 @@ void ParsedText::layoutAndExtractLines(const GfxRenderer& renderer, const int fo
   }
 }
 
-std::vector<uint16_t> ParsedText::calculateWordWidths(
-    const GfxRenderer& renderer, const int fontId,
-    const epub_publisher_font_catalog::CssRunTextContext* cssContext) {
+std::vector<uint16_t> ParsedText::calculateWordWidths(const GfxRenderer& renderer, const int fontId,
+                                                     const epub_publisher_font_catalog::CssRunTextContext* cssContext) {
   std::vector<uint16_t> wordWidths;
   wordWidths.reserve(words.size());
 
   for (size_t i = 0; i < words.size(); ++i) {
     int cssWidth = 0;
     const uint8_t bitmapStyle = static_cast<uint8_t>(wordStyles[i]) & 0x03;
-    const bool cssStyleSupported = (static_cast<uint8_t>(wordStyles[i]) &
-                                    static_cast<uint8_t>(EpdFontFamily::SUP | EpdFontFamily::SUB |
-                                                         EpdFontFamily::REDACTION)) == 0;
+    const bool cssStyleSupported =
+        (static_cast<uint8_t>(wordStyles[i]) &
+         static_cast<uint8_t>(EpdFontFamily::SUP | EpdFontFamily::SUB | EpdFontFamily::REDACTION)) == 0;
     if (cssContext && cssStyleSupported && i < wordCssRuns.size() && wordCssRuns[i].familyId != 0 &&
-        cssContext->measureStyle(wordCssRuns[i], words[i], bitmapStyle, cssWidth) &&
-        cssWidth >= 0 && cssWidth <= UINT16_MAX) {
+        cssContext->measureStyle(wordCssRuns[i], words[i], bitmapStyle, cssWidth) && cssWidth >= 0 &&
+        cssWidth <= UINT16_MAX) {
       wordWidths.push_back(static_cast<uint16_t>(cssWidth));
     } else {
       wordWidths.push_back(measureWordWidth(renderer, fontId, words[i], wordStyles[i], false, characterSpacing));
