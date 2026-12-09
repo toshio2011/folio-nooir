@@ -141,7 +141,7 @@ def main() -> int:
     # fontSize=2 selects the existing 16 pt compatibility point; the external
     # family field remains the persisted SD-font selection contract.
     settings = {
-        "fontFamily": 0, "fontSize": 2, "sleepScreen": 0,
+        "fontFamily": 0, "fontSize": 2, "fontSizePt": 16, "readerFontFamilyId": "noto-serif", "sleepScreen": 0,
         "sleepTimeout": 10, "orientation": 0, "fadingFix": 0,
         "sdFontFamilyName": "NotoSerif",
     }
@@ -176,7 +176,7 @@ def main() -> int:
     script.write_text("\n".join(open_home + [
         "expect-log:settings_candidate=main exists=1 read=1 parse=1 validation=1",
         "wait-log:Entering activity: EpubReader",
-        "expect-log:Loaded scalable family=NotoSerif",
+        "expect-log:Loaded native SD family=NotoSerif point=16",
         "wait-log:Page render", "heap:noto-arabic-reader-active",
         "wait:2", "shot:noto-arabic-page-1",
         "press:down", "wait-log:Page render", "heap:noto-arabic-page-turn",
@@ -193,7 +193,7 @@ def main() -> int:
         raise RuntimeError("QEMU Reader scenario failed; inspect preserved command and guest logs")
     guest_log_path = case / "guest" / "log.txt"
     log = guest_log_path.read_text(encoding="utf-8", errors="replace")
-    for required in ("Hardware detect:", "Loaded scalable family=NotoSerif",
+    for required in ("Hardware detect:", "Loaded native SD family=NotoSerif point=16",
                      "Page render", "Exiting activity: EpubReader"):
         if required not in log:
             raise RuntimeError(f"runtime log missing expected evidence: {required}")
