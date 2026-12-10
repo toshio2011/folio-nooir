@@ -4,6 +4,14 @@
 
 This maintainer-requested, documentation-only checkpoint supplements the [original 1.6.8 roadmap](FOLIO_NOOIR_1.6.8_ORIGINAL_X4_ROADMAP.md), [enhancement checklist](FOLIO_NOOIR_1.6.8_CROSSINK_ENHANCEMENT_CHECKLIST.md), [integration queue](../integration/QUEUE.md) and [historical progress](../integration/PROGRESS.md). Newer evidence here supersedes dated status statements for the corresponding items; no earlier requirement or evidence is removed. Implementation, merged source, build/host, simulator/runtime, visual approval, physical acceptance and release packaging are distinct stages. No release or flashing authorization.
 
+## Later December 10 validation update
+
+- Unified `4eb26c79`: post-merge cloud [48478607807](https://github.com/toshio2011/folio-nooir/actions/runs/48478607807) and simulator [48478607709](https://github.com/toshio2011/folio-nooir/actions/runs/48478607709) both passed.
+- Reader drawer #13 `89cb5cec`: exact [48480694510](https://github.com/toshio2011/folio-nooir/actions/runs/48480694510) passed, artifact [16371905552](https://github.com/toshio2011/folio-nooir/actions/runs/48480694510/artifacts/16371905552). Pro/Picco Light/Dark Display, Controls and action-menu checks passed. Owner visual review and bounded intake remain open; physical acceptance separate.
+- Realistic Spine #31: [48481657053](https://github.com/toshio2011/folio-nooir/actions/runs/48481657053) captured all 72 cases, all 40 Realistic cases passed. C3 reported eight legacy-theme assertion failures, corrected assertions only at `a5078067`; replay passed those eight. [48488371604](https://github.com/toshio2011/folio-nooir/actions/runs/48488371604) still running at check. Reported simulator shelf timings 1.270–3.499 ms (median 1.973 ms), not hardware timing. Renderer unchanged; full matrix and owner approval not yet accepted.
+- S3 [#47](https://github.com/toshio2011/folio-nooir/pull/47) `4e3ef2b6` adds bounded native publisher-font SD staging and focused host smoke; [cloud 48489060448](https://github.com/toshio2011/folio-nooir/actions/runs/48489060448) and CI were active at check. Full adapter activation/chooser still needs saved FamilyId application, CSS cache identity and page-pass lifecycle binding. Coordinate with Master/C3 without duplicating shared font logic.
+- PR #14 Library long-press, BLE and matched device performance remain physical acceptance gates. No physical flash or release.
+
 ## Latest integration update — 2026-12-10, 13:58 MYT checkpoint
 
 This update supersedes the older snapshot below, retained for provenance. Current unified source: `4eb26c791f60c0ac340f5ae700e805b19444254a`.
