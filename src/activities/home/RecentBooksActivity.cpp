@@ -1119,7 +1119,7 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
 
   char title[40];
   char author[32];
-  bool titleReady = SpineShelfPlanner::makeBookTitle(title, sizeof(title), book, textRect);
+  bool titleReady = SpineShelfPlanner::makeBookTitle(title, sizeof(title), renderedBook, textRect);
   int titleFontId = titleReady ? spineFontIdForText(renderer, title) : SMALL_FONT_ID;
   const EpdFontFamily::Style titleStyle = bookish ? EpdFontFamily::REGULAR : EpdFontFamily::BOLD;
   int titleLength = titleReady ? renderer.getTextWidth(titleFontId, title, titleStyle) : 0;
