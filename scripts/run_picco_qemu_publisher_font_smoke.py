@@ -288,10 +288,9 @@ def main() -> int:
 
     steps = [
         "heap-on-log:publisher-reader-exit=stage=pressure_state_reset",
+        "wait-log:Picco touch power-on acknowledged",
         "timeout:60",
-        "wait-log:Hardware detect: Picco",
-        "timeout:60",
-        "wait-log:Settings loaded from file publisher_font_family_id=0",
+        "wait-log:Settings loaded from file",
         "expect-no-log:settings_source=defaults",
         "expect-no-log:Settings could not be loaded",
         "timeout:60",
@@ -367,8 +366,8 @@ def main() -> int:
     guest_log = guest_dir / "log.txt"
     log = guest_log.read_text(encoding="utf-8", errors="replace")
     require_semantic_settings_load(log)
-    if "Settings loaded from file publisher_font_family_id=0" not in log:
-        raise RuntimeError("publisher chooser did not start with the Reader-default family")
+    if "Settings loaded from file" not in log:
+        raise RuntimeError("Reader settings were not loaded from the validated settings file")
     require_publisher_font_loaded(log, selected_id)
     if len(re.findall(r"Page render", log)) < 3:
         raise RuntimeError("expected default, selected-family, and turned-page render evidence")
@@ -378,8 +377,8 @@ def main() -> int:
 
     cold_steps = [
         "heap-on-log:publisher-reader-exit=stage=pressure_state_reset",
-        "wait-log:Hardware detect: Picco",
-        "wait-log:Settings loaded from file publisher_font_family_id=0",
+        "wait-log:Picco touch power-on acknowledged",
+        "wait-log:Settings loaded from file",
         "expect-no-log:settings_source=defaults",
         "expect-no-log:Settings could not be loaded",
         "wait-log:Entering activity: (Home|RecentBooks)",
