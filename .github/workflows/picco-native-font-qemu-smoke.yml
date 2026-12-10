@@ -48,7 +48,8 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y fontconfig fonts-liberation
+          sudo apt-get install -y fontconfig fonts-liberation \
+            libgcrypt20 libslirp0 libglib2.0-0t64 libpixman-1-0 libfdt1 libcapstone4 libsdl2-2.0-0
           python -m pip install --disable-pip-version-check \
             https://github.com/pioarduino/platformio-core/archive/refs/tags/v6.1.19.zip
           python -m pip check
@@ -58,6 +59,20 @@ jobs:
         run: |
           set -euo pipefail
           pio run -e unified_picco_s3 -j 2 2>&1 | tee "$RUNNER_TEMP/picco-font-build.log"
+          output="$RUNNER_TEMP/picco-font-smoke"
+          mkdir -p "$output"
+          cp .pio/build/unified_picco_s3/firmware.bin "$output/firmware.bin"
+          cp .pio/build/unified_picco_s3/firmware.elf "$output/firmware.elf"
+          cp "$RUNNER_TEMP/picco-font-build.log" "$output/"
+          {
+            echo "Source commit: $GITHUB_SHA"
+            echo "Profile: unified_picco_s3"
+            python --version
+            pio --version
+            git -C freeink-sdk rev-parse HEAD
+            git -C freeink-sdk-s3 rev-parse HEAD
+          } | tee "$output/toolchain.txt"
+          sha256sum "$output/firmware.bin" "$output/firmware.elf" > "$output/SHA256SUMS.txt"
 
       - name: Install pinned Picco QEMU and verify the fallback fixture
         run: |
@@ -118,9 +133,6 @@ jobs:
               --source-commit "$GITHUB_SHA" \
               --output "$output/${point_size}pt"
           done
-          cp .pio/build/unified_picco_s3/firmware.bin "$output/firmware.bin"
-          cp .pio/build/unified_picco_s3/firmware.elf "$output/firmware.elf"
-          cp "$RUNNER_TEMP/picco-font-build.log" "$output/"
           cp "$RUNNER_TEMP/picco-qemu-version.txt" "$output/"
           cp "$RUNNER_TEMP/picco-qemu-runner.sha256" "$output/"
           cp "$RUNNER_TEMP/picco-qemu/downloads.sha256" "$output/"
