@@ -27,6 +27,8 @@ TEST(TouchTapLatch, DropsOldestTapWhenBoundedQueueFills) {
   TouchTapLatch::Point point;
   ASSERT_TRUE(taps.pop(point));
   EXPECT_FLOAT_EQ(point.x, 1.0f);
-  while (taps.pop(point)) {}
+  std::size_t remaining = 0;
+  while (taps.pop(point)) ++remaining;
+  EXPECT_EQ(remaining, TouchTapLatch::kCapacity - 1);
   EXPECT_EQ(taps.size(), 0u);
 }
