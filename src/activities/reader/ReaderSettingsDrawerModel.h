@@ -1,11 +1,4 @@
-#p
-
-// A shorter sheet exposes framebuffer pixels previously covered by the drawer.
-// Those pixels belong to the reading page and must be restored by a full page
-// render (including grayscale-mask cleanup) before drawing the smaller sheet.
-inline bool requiresUnderlyingPageRestore(const Geometry& previous, const Geometry& next) {
-  return next.top > previous.top && previous.top + previous.panelHeight > next.top;
-}ragma once
+#pragma once
 
 #include <algorithm>
 #include <cstdint>
