@@ -21,11 +21,17 @@
 #include "ProgressMapper.h"
 #include "activities/Activity.h"
 #include "components/LongOperationIndicator.h"
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+#include "util/S3PublisherFontSession.h"
+#endif
 
 struct ReaderHighlightWord;
 
 class EpubReaderActivity final : public Activity {
   std::shared_ptr<Epub> epub;
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+  S3PublisherFontSession publisherFontSession;
+#endif
   // Device rendering is injected at the Reader boundary. C3 keeps the default
   // bitmap-only capability and therefore allocates no publisher-font catalog.
   epub_publisher_font_catalog::DeviceAdapterCallbacks publisherFontDeviceAdapter{};
@@ -348,6 +354,13 @@ class EpubReaderActivity final : public Activity {
   void renderReaderSettingsDrawer() const;
   void openReaderPresets();
   void refreshAfterReaderSettings();
+  int readerFontId() const;
+  void updatePublisherFont();
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+  static void onPublisherFontFamilySelected(void* context, const std::shared_ptr<Epub>& publication,
+                                            const epub_publisher_font_catalog::Catalog& catalog,
+                                            epub_publisher_font_catalog::FamilyId familyId);
+#endif
   void openDictionaryWordSelect();
   void requestExitToHome(HomeMenuItem item = HomeMenuItem::NONE);
   void executeQuickAction(int action);
@@ -373,6 +386,16 @@ class EpubReaderActivity final : public Activity {
   void restoreSavedPosition();
 
  public:
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+  // Profile factory callback passed through ActivityManager before begin().
+  // EpubReaderActivity binds the callback context to its own session in onEnter.
+  static epub_publisher_font_catalog::DeviceAdapterCallbacks nativePublisherFontCallbacks() {
+    epub_publisher_font_catalog::DeviceAdapterCallbacks callbacks{};
+    callbacks.capabilities.publisherFonts = true;
+    callbacks.onFamilySelected = &EpubReaderActivity::onPublisherFontFamilySelected;
+    return callbacks;
+  }
+#endif
   explicit EpubReaderActivity(GfxRenderer& renderer, MappedInputManager& mappedInput, std::unique_ptr<Epub> epub)
       : Activity("EpubReader", renderer, mappedInput), epub(std::move(epub)), longOperationIndicator(renderer) {}
   EpubReaderActivity(GfxRenderer& renderer, MappedInputManager& mappedInput, std::unique_ptr<Epub> epub,
