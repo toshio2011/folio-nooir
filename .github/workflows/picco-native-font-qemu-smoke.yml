@@ -1,0 +1,132 @@
+name: Picco native publisher-font QEMU smoke
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: picco-native-font-qemu-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publisher-font-smoke:
+    name: Picco publisher-font selection, fallback, and restart
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    env:
+      PLATFORMIO_CORE_DIR: ${{ github.workspace }}/.platformio-picco-font-smoke
+      PYTHONUTF8: "1"
+      PYTHONIOENCODING: utf-8
+      LC_ALL: C.UTF-8
+    steps:
+      - name: Check out source and pinned SDKs
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          submodules: recursive
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12.10"
+
+      - name: Install pinned PlatformIO and mixed-script fixture font
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y fontconfig fonts-liberation
+          python -m pip install --disable-pip-version-check \
+            https://github.com/pioarduino/platformio-core/archive/refs/tags/v6.1.19.zip
+          python -m pip check
+          git submodule status
+
+      - name: Build exact Picco profile without upload
+        run: |
+          set -euo pipefail
+          pio run -e unified_picco_s3 -j 2 2>&1 | tee "$RUNNER_TEMP/picco-font-build.log"
+
+      - name: Install pinned Picco QEMU and verify the fallback fixture
+        run: |
+          set -euo pipefail
+          qemu_dir="$RUNNER_TEMP/picco-qemu"
+          mkdir -p "$qemu_dir"
+          cli="$qemu_dir/eink-qemu-cli-0.9.3-x86_64-unknown-linux-gnu.tar.xz"
+          xtensa="$qemu_dir/eink-qemu-xtensa-softmmu-0.9.3-x86_64-linux-gnu.tar.xz"
+          curl --fail --location --retry 3 --proto '=https' --tlsv1.2 --output "$cli" \
+            https://github.com/serialx/eink-qemu/releases/download/0.9.3/eink-qemu-cli-0.9.3-x86_64-unknown-linux-gnu.tar.xz
+          curl --fail --location --retry 3 --proto '=https' --tlsv1.2 --output "$xtensa" \
+            https://github.com/serialx/eink-qemu/releases/download/0.9.3/eink-qemu-xtensa-softmmu-0.9.3-x86_64-linux-gnu.tar.xz
+          printf '%s  %s\n' \
+            '29655f106f70af7c3219fa7bce74e2fdbe00724eca5755608adde1b26a49db3f' "$cli" \
+            '50e5255e276e1842ed86265f783e48271f01b901af5f9d140e57e15a6211692b' "$xtensa" \
+            > "$qemu_dir/downloads.sha256"
+          sha256sum --check "$qemu_dir/downloads.sha256"
+          tar -xJf "$cli" -C "$RUNNER_TEMP"
+          tar -xJf "$xtensa" -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/qemu/bin/eink-qemu" --version | tee "$RUNNER_TEMP/picco-qemu-version.txt"
+          sha256sum "$RUNNER_TEMP/qemu/bin/eink-qemu" "$RUNNER_TEMP/qemu/bin/qemu-system-xtensa" \
+            > "$RUNNER_TEMP/picco-qemu-runner.sha256"
+          font_path="$(fc-match --format='%{file}\n' 'Liberation Serif' | head -n 1)"
+          test -s "$font_path"
+          python - "$font_path" <<'PY'
+          import subprocess
+          import sys
+
+          font = sys.argv[1]
+          charset = subprocess.check_output(
+              ["fc-query", "--format=%{charset}", font], text=True
+          ).split()
+          ranges = []
+          for item in charset:
+              parts = item.split("-")
+              low = int(parts[0], 16)
+              high = int(parts[-1], 16)
+              ranges.append((low, high))
+          arabic = (0x0627, 0x0644, 0x0651, 0x0670)
+          if any(low <= codepoint <= high for codepoint in arabic for low, high in ranges):
+              raise SystemExit("Liberation Serif fixture unexpectedly contains tested Arabic glyphs")
+          print(f"Mixed-script fallback font: {font}; Arabic coverage is absent as intended")
+          PY
+
+      - name: Run 8, 14, and 22 pt publisher-font Reader smoke
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/picco-font-smoke"
+          qemu="$RUNNER_TEMP/qemu/bin/eink-qemu"
+          font="$(fc-match --format='%{file}\n' 'Liberation Serif' | head -n 1)"
+          mkdir -p "$output"
+          for point_size in 8 14 22; do
+            python scripts/run_picco_qemu_publisher_font_smoke.py \
+              --qemu "$qemu" \
+              --build-dir .pio/build/unified_picco_s3 \
+              --font "$font" \
+              --point-size "$point_size" \
+              --source-commit "$GITHUB_SHA" \
+              --output "$output/${point_size}pt"
+          done
+          cp .pio/build/unified_picco_s3/firmware.bin "$output/firmware.bin"
+          cp .pio/build/unified_picco_s3/firmware.elf "$output/firmware.elf"
+          cp "$RUNNER_TEMP/picco-font-build.log" "$output/"
+          cp "$RUNNER_TEMP/picco-qemu-version.txt" "$output/"
+          cp "$RUNNER_TEMP/picco-qemu-runner.sha256" "$output/"
+          cp "$RUNNER_TEMP/picco-qemu/downloads.sha256" "$output/"
+          sha256sum "$output/firmware.bin" "$output/firmware.elf" "$font" \
+            > "$output/SHA256SUMS.txt"
+
+      - name: Preserve firmware, Reader captures, persistence and PSRAM evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: picco-native-font-qemu-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/picco-font-smoke/
+            !${{ runner.temp }}/picco-font-smoke/*.img
+            !${{ runner.temp }}/picco-font-smoke/**/*.img
+            ${{ runner.temp }}/picco-font-build.log
+            ${{ runner.temp }}/picco-qemu-version.txt
+            ${{ runner.temp }}/picco-qemu-runner.sha256
+            ${{ runner.temp }}/picco-qemu/downloads.sha256
+          if-no-files-found: warn
+          retention-days: 90
