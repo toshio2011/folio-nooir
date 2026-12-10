@@ -152,8 +152,7 @@ class ActivityManager {
   // Ordinary routes use the registered profile adapter. Explicit overloads
   // remain available to callers that need a per-open adapter or an empty override.
   void goToReader(std::string path);
-  void goToReader(std::string path,
-                  epub_publisher_font_catalog::DeviceAdapterCallbacks publisherFontDeviceAdapter);
+  void goToReader(std::string path, epub_publisher_font_catalog::DeviceAdapterCallbacks publisherFontDeviceAdapter);
   // Open a book and land on a saved bookmark position selected from a
   // cross-book bookmark list.
   void goToReaderAtBookmark(std::string path, ProgressChangeResult bookmark);
