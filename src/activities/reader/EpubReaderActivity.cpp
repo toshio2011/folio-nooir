@@ -1791,6 +1791,24 @@ bool EpubReaderActivity::handleReaderSettingsDrawerInput() {
     readerOptionsReturnGuard = true;
     requestUpdate();
   };
+
+  const auto switchCategory = [&](const reader_settings_drawer::Category nextCategory) {
+    readerSettingsDrawerCategory = static_cast<uint8_t>(nextCategory);
+    rowList = reader_settings_drawer::rowsForCategory(nextCategory);
+    readerSettingsDrawerSelected = reader_settings_drawer::globalRowAt(rowList, 0);
+    const auto nextGeometry = reader_settings_drawer::geometryFor(
+        renderer.getScreenHeight(), renderer.getLineHeight(UI_10_FONT_ID), renderer.getLineHeight(SMALL_FONT_ID), touch,
+        rowList.count, renderer.getScreenWidth());
+    if (reader_settings_drawer::requiresUnderlyingPageRestore(geometry, nextGeometry)) {
+      // The normal Reader render restores the page framebuffer and its
+      // grayscale masks in the uncovered strip. Keep the fast panel-only path
+      // when the new sheet is the same size or larger.
+      readerSettingsDrawerOnlyRedraw = false;
+      requestUpdate();
+    } else {
+      requestReaderSettingsDrawerUpdate();
+    }
+  };
   if (mappedInput.wasPressed(MappedInputManager::Button::Back)) {
     close();
     return true;
@@ -1821,10 +1839,7 @@ bool EpubReaderActivity::handleReaderSettingsDrawerInput() {
         touchY < geometry.top + geometry.handleHeight + geometry.tabHeight) {
       const auto nextCategory = reader_settings_drawer::categoryTabAt(touchX, renderer.getScreenWidth());
       if (nextCategory != readerSettingsDrawerCategory) {
-        readerSettingsDrawerCategory = static_cast<uint8_t>(nextCategory);
-        rowList = reader_settings_drawer::rowsForCategory(static_cast<reader_settings_drawer::Category>(nextCategory));
-        readerSettingsDrawerSelected = reader_settings_drawer::globalRowAt(rowList, 0);
-        requestReaderSettingsDrawerUpdate();
+        switchCategory(static_cast<reader_settings_drawer::Category>(nextCategory));
       }
       return true;
     }
@@ -1854,10 +1869,7 @@ bool EpubReaderActivity::handleReaderSettingsDrawerInput() {
     const int next =
         (static_cast<int>(readerSettingsDrawerCategory) + (swipe == MappedInputManager::SwipeDir::Right ? 1 : 2)) %
         reader_settings_drawer::CATEGORY_COUNT;
-    readerSettingsDrawerCategory = static_cast<uint8_t>(next);
-    rowList = reader_settings_drawer::rowsForCategory(static_cast<reader_settings_drawer::Category>(next));
-    readerSettingsDrawerSelected = reader_settings_drawer::globalRowAt(rowList, 0);
-    requestReaderSettingsDrawerUpdate();
+    switchCategory(static_cast<reader_settings_drawer::Category>(next));
     return true;
   }
   if (swipe == MappedInputManager::SwipeDir::Up || swipe == MappedInputManager::SwipeDir::Down) {
