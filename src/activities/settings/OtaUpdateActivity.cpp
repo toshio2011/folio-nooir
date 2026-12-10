@@ -348,4 +348,3 @@ void OtaUpdateActivity::loop() {
     ESP.restart();
   }
 }
-
