@@ -2,12 +2,12 @@
 
 #if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
 
-#include "EpubPublisherFontResourceProvider.h"
-#include "S3NativeFontFamily.h"
-
 #include <cstdint>
 #include <memory>
 #include <string>
+
+#include "EpubPublisherFontResourceProvider.h"
+#include "S3NativeFontFamily.h"
 
 // Adapts C3's validated streamed EPUB face provider to the S3 random-access
 // font source. The only intermediate copy is a bounded, private SD file. Its
@@ -54,8 +54,7 @@ class S3PublisherFontStaging final {
   static epub_publisher_font_catalog::ResourceStatus stage(
       const epub_publisher_font_catalog::ReadOnlyFontResourceProvider& provider,
       epub_publisher_font_catalog::FaceId faceId, uint64_t expectedGeneration, uint16_t pointSize,
-      std::unique_ptr<S3NativeFontSource>& source,
-      epub_publisher_font_catalog::ResourceInfo* resultInfo = nullptr);
+      std::unique_ptr<S3NativeFontSource>& source, epub_publisher_font_catalog::ResourceInfo* resultInfo = nullptr);
 };
 
 #endif  // FREEINK_CAP_NATIVE_FONTS

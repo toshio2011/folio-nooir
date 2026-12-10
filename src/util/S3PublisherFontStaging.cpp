@@ -5,8 +5,8 @@
 #include <HalStorage.h>
 #include <Logging.h>
 
-#include <array>
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cstdio>
 #include <cstring>
@@ -36,7 +36,10 @@ class StagedPublisherFontSource final : public S3NativeFontSource {
  public:
   StagedPublisherFontSource(HalFile file, std::string path, const uint64_t size, const uint32_t identity,
                             const bool removeOnDestroy)
-      : file_(std::move(file)), path_(std::move(path)), size_(size), identity_(identity),
+      : file_(std::move(file)),
+        path_(std::move(path)),
+        size_(size),
+        identity_(identity),
         removeOnDestroy_(removeOnDestroy) {}
   ~StagedPublisherFontSource() override {
     if (file_.isOpen()) file_.close();
@@ -85,10 +88,9 @@ class StageContext final {
     if (!self.nonce_) self.nonce_ = gStageNonce.fetch_add(1, std::memory_order_relaxed);
 
     char stem[80];
-    const int count = std::snprintf(stem, sizeof(stem), "%016llx_%016llx_%08lx",
-                                    static_cast<unsigned long long>(self.generation_),
-                                    static_cast<unsigned long long>(self.faceId_),
-                                    static_cast<unsigned long>(self.nonce_));
+    const int count =
+        std::snprintf(stem, sizeof(stem), "%016llx_%016llx_%08lx", static_cast<unsigned long long>(self.generation_),
+                      static_cast<unsigned long long>(self.faceId_), static_cast<unsigned long>(self.nonce_));
     if (count <= 0 || static_cast<size_t>(count) >= sizeof(stem)) return false;
     const char* extension = face.format == FontFormat::TrueType ? ".ttf" : ".otf";
     self.finalPath_ = std::string(kStageDirectory) + "/" + stem + extension;
@@ -104,9 +106,9 @@ class StageContext final {
 
   static bool write(void* context, const uint8_t* bytes, const size_t size) {
     auto& self = *static_cast<StageContext*>(context);
-    if (!self.started_ || self.committed_ || !bytes || size == 0 ||
-        size > S3PublisherFontStaging::kMaximumChunkBytes || self.written_ > self.expectedSize_ ||
-        size > self.expectedSize_ - self.written_) return false;
+    if (!self.started_ || self.committed_ || !bytes || size == 0 || size > S3PublisherFontStaging::kMaximumChunkBytes ||
+        self.written_ > self.expectedSize_ || size > self.expectedSize_ - self.written_)
+      return false;
     if (self.output_.write(bytes, size) != size) return false;
     self.written_ += size;
     return true;
@@ -168,8 +170,8 @@ class StageContext final {
       return {};
     }
     const uint32_t identity = makeIdentity(faceId_, generation_, expectedSize_, expectedCrc_);
-    auto* source = new (std::nothrow)
-        StagedPublisherFontSource(std::move(file), finalPath_, expectedSize_, identity, true);
+    auto* source =
+        new (std::nothrow) StagedPublisherFontSource(std::move(file), finalPath_, expectedSize_, identity, true);
     if (!source) {
       file.close();
       Storage.remove(finalPath_.c_str());
@@ -269,8 +271,7 @@ std::unique_ptr<S3NativeFontSource> S3PublisherFontStagedResource::openSource() 
     file.close();
     return {};
   }
-  auto* source = new (std::nothrow)
-      StagedPublisherFontSource(std::move(file), path_, size_, identity_, false);
+  auto* source = new (std::nothrow) StagedPublisherFontSource(std::move(file), path_, size_, identity_, false);
   return source ? std::unique_ptr<S3NativeFontSource>(source) : nullptr;
 }
 
@@ -297,8 +298,7 @@ bool S3PublisherFontStaging::cleanupOrphanedFiles() {
 epub_publisher_font_catalog::ResourceStatus S3PublisherFontStaging::stageResource(
     const epub_publisher_font_catalog::ReadOnlyFontResourceProvider& provider,
     const epub_publisher_font_catalog::FaceId faceId, const uint64_t expectedGeneration,
-    std::unique_ptr<S3PublisherFontStagedResource>& resource,
-    epub_publisher_font_catalog::ResourceInfo* resultInfo) {
+    std::unique_ptr<S3PublisherFontStagedResource>& resource, epub_publisher_font_catalog::ResourceInfo* resultInfo) {
   using namespace epub_publisher_font_catalog;
   resource.reset();
   StageContext context;
@@ -309,8 +309,10 @@ epub_publisher_font_catalog::ResourceStatus S3PublisherFontStaging::stageResourc
   const auto data = context.takeResourceData();
   if (!data.path.empty()) {
     auto* staged = new (std::nothrow) S3PublisherFontStagedResource(data.path, data.size, data.identity);
-    if (staged) resource.reset(staged);
-    else Storage.remove(data.path.c_str());
+    if (staged)
+      resource.reset(staged);
+    else
+      Storage.remove(data.path.c_str());
   }
   return resource ? ResourceStatus::Ok : ResourceStatus::IoError;
 }
@@ -318,8 +320,7 @@ epub_publisher_font_catalog::ResourceStatus S3PublisherFontStaging::stageResourc
 epub_publisher_font_catalog::ResourceStatus S3PublisherFontStaging::stage(
     const epub_publisher_font_catalog::ReadOnlyFontResourceProvider& provider,
     const epub_publisher_font_catalog::FaceId faceId, const uint64_t expectedGeneration, const uint16_t pointSize,
-    std::unique_ptr<S3NativeFontSource>& source,
-    epub_publisher_font_catalog::ResourceInfo* resultInfo) {
+    std::unique_ptr<S3NativeFontSource>& source, epub_publisher_font_catalog::ResourceInfo* resultInfo) {
   using namespace epub_publisher_font_catalog;
   source.reset();
   if (pointSize == 0) return ResourceStatus::Unsupported;

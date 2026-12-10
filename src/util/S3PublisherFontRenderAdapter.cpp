@@ -2,12 +2,12 @@
 
 #if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
 
-#include "S3PublisherFontStaging.h"
-
 #include <GfxRenderer.h>
 #include <Logging.h>
 
 #include <new>
+
+#include "S3PublisherFontStaging.h"
 
 namespace {
 int makeRuntimeFontId(const uint64_t familyId, const uint32_t fingerprint, const uint8_t pointSize) {
@@ -27,27 +27,30 @@ int makeRuntimeFontId(const uint64_t familyId, const uint32_t fingerprint, const
 }  // namespace
 
 S3PublisherFontSession::~S3PublisherFontSession() {
-  if (renderer_) release(*renderer_);
+  if (renderer_)
+    release(*renderer_);
   else {
     family_.reset();
     stagedResource_.reset();
   }
 }
 
-bool S3PublisherFontSession::prepareFace(
-    const epub_publisher_font_catalog::ReadOnlyFontResourceProvider& provider,
-    const epub_publisher_font_catalog::FaceId faceId, const uint64_t publicationContentIdentity,
-    const uint64_t publicationGeneration, const uint64_t catalogGeneration, const uint64_t providerGeneration,
-    uint64_t& fontContentIdentity) {
+bool S3PublisherFontSession::prepareFace(const epub_publisher_font_catalog::ReadOnlyFontResourceProvider& provider,
+                                         const epub_publisher_font_catalog::FaceId faceId,
+                                         const uint64_t publicationContentIdentity,
+                                         const uint64_t publicationGeneration, const uint64_t catalogGeneration,
+                                         const uint64_t providerGeneration, uint64_t& fontContentIdentity) {
   using namespace epub_publisher_font_catalog;
   fontContentIdentity = 0;
   const bool validIdentity = faceId != 0 && publicationContentIdentity != 0 && publicationGeneration != 0 &&
-      catalogGeneration != 0 && providerGeneration != 0 && provider.generation() == providerGeneration;
+                             catalogGeneration != 0 && providerGeneration != 0 &&
+                             provider.generation() == providerGeneration;
   const bool sameResource = stagedResource_ && faceId_ == faceId &&
-      publicationContentIdentity_ == publicationContentIdentity && publicationGeneration_ == publicationGeneration &&
-      catalogGeneration_ == catalogGeneration && providerGeneration_ == providerGeneration &&
-      fontContentIdentity_ == static_cast<uint64_t>(stagedResource_->stableIdentity()) &&
-      provider.generation() == providerGeneration;
+                            publicationContentIdentity_ == publicationContentIdentity &&
+                            publicationGeneration_ == publicationGeneration &&
+                            catalogGeneration_ == catalogGeneration && providerGeneration_ == providerGeneration &&
+                            fontContentIdentity_ == static_cast<uint64_t>(stagedResource_->stableIdentity()) &&
+                            provider.generation() == providerGeneration;
   if (!validIdentity) {
     if (renderer_) deactivate(*renderer_);
     if (!sameResource) {
@@ -75,7 +78,8 @@ bool S3PublisherFontSession::prepareFace(
   fontContentIdentity_ = 0;
   providerGeneration_ = 0;
   if (S3PublisherFontStaging::stageResource(provider, faceId, providerGeneration, stagedResource_) !=
-          ResourceStatus::Ok || !stagedResource_ || stagedResource_->stableIdentity() == 0) {
+          ResourceStatus::Ok ||
+      !stagedResource_ || stagedResource_->stableIdentity() == 0) {
     stagedResource_.reset();
     return false;
   }
@@ -90,20 +94,21 @@ bool S3PublisherFontSession::prepareFace(
   return true;
 }
 
-bool S3PublisherFontSession::loadFace(
-    GfxRenderer& renderer, const epub_publisher_font_catalog::Catalog& catalog,
-    const epub_publisher_font_catalog::ReadOnlyFontResourceProvider& provider,
-    const epub_publisher_font_catalog::FaceId faceId, const uint64_t publicationContentIdentity,
-    const uint64_t publicationGeneration, const uint64_t catalogGeneration, const uint64_t fontContentIdentity,
-    const uint64_t providerGeneration, const uint8_t pointSize, const int fallbackFontId) {
+bool S3PublisherFontSession::loadFace(GfxRenderer& renderer, const epub_publisher_font_catalog::Catalog& catalog,
+                                      const epub_publisher_font_catalog::ReadOnlyFontResourceProvider& provider,
+                                      const epub_publisher_font_catalog::FaceId faceId,
+                                      const uint64_t publicationContentIdentity, const uint64_t publicationGeneration,
+                                      const uint64_t catalogGeneration, const uint64_t fontContentIdentity,
+                                      const uint64_t providerGeneration, const uint8_t pointSize,
+                                      const int fallbackFontId) {
   using namespace epub_publisher_font_catalog;
   const Face* face = catalog.findFace(faceId);
-  if (!face || faceId == 0 || publicationContentIdentity == 0 || publicationGeneration == 0 ||
-      catalogGeneration == 0 || fontContentIdentity == 0 || providerGeneration == 0 || pointSize == 0 ||
+  if (!face || faceId == 0 || publicationContentIdentity == 0 || publicationGeneration == 0 || catalogGeneration == 0 ||
+      fontContentIdentity == 0 || providerGeneration == 0 || pointSize == 0 ||
       provider.generation() != providerGeneration) {
     deactivate(renderer);
-    const bool requestStillMatchesStage = stagedResource_ && faceId_ == faceId &&
-        publicationContentIdentity_ == publicationContentIdentity &&
+    const bool requestStillMatchesStage =
+        stagedResource_ && faceId_ == faceId && publicationContentIdentity_ == publicationContentIdentity &&
         publicationGeneration_ == publicationGeneration && catalogGeneration_ == catalogGeneration &&
         fontContentIdentity_ == fontContentIdentity && providerGeneration_ == providerGeneration &&
         provider.generation() == providerGeneration;
@@ -123,10 +128,10 @@ bool S3PublisherFontSession::loadFace(
     return false;
   }
 
-  const bool sameResource = stagedResource_ && faceId_ == faceId &&
-      publicationContentIdentity_ == publicationContentIdentity && publicationGeneration_ == publicationGeneration &&
-      catalogGeneration_ == catalogGeneration && fontContentIdentity_ == fontContentIdentity &&
-      providerGeneration_ == providerGeneration;
+  const bool sameResource =
+      stagedResource_ && faceId_ == faceId && publicationContentIdentity_ == publicationContentIdentity &&
+      publicationGeneration_ == publicationGeneration && catalogGeneration_ == catalogGeneration &&
+      fontContentIdentity_ == fontContentIdentity && providerGeneration_ == providerGeneration;
   if (sameResource && family_ && renderer_ == &renderer && pointSize_ == pointSize && fontId_ != 0) return true;
 
   // Renderer residency can change size while the verified resource remains
@@ -136,8 +141,8 @@ bool S3PublisherFontSession::loadFace(
     stagedResource_.reset();
     faceId_ = 0;
     if (S3PublisherFontStaging::stageResource(provider, faceId, providerGeneration, stagedResource_) !=
-            ResourceStatus::Ok || !stagedResource_ ||
-        fontContentIdentity != static_cast<uint64_t>(stagedResource_->stableIdentity())) {
+            ResourceStatus::Ok ||
+        !stagedResource_ || fontContentIdentity != static_cast<uint64_t>(stagedResource_->stableIdentity())) {
       stagedResource_.reset();
       return false;
     }

@@ -2,13 +2,13 @@
 
 #if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
 
+#include <cstdint>
+#include <memory>
+
 #include "EpubPublisherFontCatalog.h"
 #include "EpubPublisherFontResourceProvider.h"
 #include "S3NativeFontFamily.h"
 #include "S3PublisherFontStaging.h"
-
-#include <cstdint>
-#include <memory>
 
 class Epub;
 class GfxRenderer;
@@ -22,8 +22,8 @@ class S3PublisherFontSession final {
   S3PublisherFontSession(const S3PublisherFontSession&) = delete;
   S3PublisherFontSession& operator=(const S3PublisherFontSession&) = delete;
 
-  bool load(Epub& epub, GfxRenderer& renderer, epub_publisher_font_catalog::FamilyId familyId,
-            uint8_t pointSize, int fallbackFontId);
+  bool load(Epub& epub, GfxRenderer& renderer, epub_publisher_font_catalog::FamilyId familyId, uint8_t pointSize,
+            int fallbackFontId);
   // Stage/validate the selected face before NativeFaceRequest is finalized so
   // the shared request can carry this source's canonical content identity.
   // Repeated calls for the same full resource identity are warm and do not

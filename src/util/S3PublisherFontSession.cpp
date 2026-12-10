@@ -2,14 +2,14 @@
 
 #if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
 
-#include "EpubPublisherFontEpubAdapter.h"
-#include "S3PublisherFontStaging.h"
-
 #include <Epub.h>
 #include <GfxRenderer.h>
 #include <Logging.h>
 
 #include <new>
+
+#include "EpubPublisherFontEpubAdapter.h"
+#include "S3PublisherFontStaging.h"
 
 namespace {
 int makeRuntimeFontId(const uint64_t familyId, const uint32_t fingerprint, const uint8_t pointSize) {
@@ -29,8 +29,8 @@ int makeRuntimeFontId(const uint64_t familyId, const uint32_t fingerprint, const
 }  // namespace
 
 bool S3PublisherFontSession::load(Epub& epub, GfxRenderer& renderer,
-                                  const epub_publisher_font_catalog::FamilyId familyId,
-                                  const uint8_t pointSize, const int fallbackFontId) {
+                                  const epub_publisher_font_catalog::FamilyId familyId, const uint8_t pointSize,
+                                  const int fallbackFontId) {
   if (family_ && renderer_ == &renderer && familyId_ == familyId && pointSize_ == pointSize) return true;
   release(renderer);
   if (familyId == 0 || pointSize < 8 || pointSize > 22) return false;
@@ -46,16 +46,15 @@ bool S3PublisherFontSession::load(Epub& epub, GfxRenderer& renderer,
   }
   const auto* face = catalog.selectFace(familyId, 400, epub_publisher_font_catalog::kNormalStyle);
   if (!face) {
-    LOG_ERR("PUBFONT", "Selected family not found family=%llu accepted=%u",
-            static_cast<unsigned long long>(familyId), static_cast<unsigned>(report.acceptedFaces));
+    LOG_ERR("PUBFONT", "Selected family not found family=%llu accepted=%u", static_cast<unsigned long long>(familyId),
+            static_cast<unsigned>(report.acceptedFaces));
     return false;
   }
 
   const auto provider = adapter.provider(catalog);
   std::unique_ptr<S3NativeFontSource> source;
   epub_publisher_font_catalog::ResourceInfo info{};
-  const auto status =
-      S3PublisherFontStaging::stage(provider, face->id, adapter.generation(), pointSize, source, &info);
+  const auto status = S3PublisherFontStaging::stage(provider, face->id, adapter.generation(), pointSize, source, &info);
   if (status != epub_publisher_font_catalog::ResourceStatus::Ok || !source) {
     LOG_ERR("PUBFONT", "Staging publisher face failed status=%u", static_cast<unsigned>(status));
     return false;
@@ -84,9 +83,8 @@ bool S3PublisherFontSession::load(Epub& epub, GfxRenderer& renderer,
   fontId_ = id;
   familyId_ = familyId;
   pointSize_ = pointSize;
-  LOG_INF("PUBFONT", "Loaded publisher family=%llu point=%u bytes=%u id=%d",
-          static_cast<unsigned long long>(familyId), static_cast<unsigned>(pointSize),
-          static_cast<unsigned>(info.size), id);
+  LOG_INF("PUBFONT", "Loaded publisher family=%llu point=%u bytes=%u id=%d", static_cast<unsigned long long>(familyId),
+          static_cast<unsigned>(pointSize), static_cast<unsigned>(info.size), id);
   return true;
 }
 
