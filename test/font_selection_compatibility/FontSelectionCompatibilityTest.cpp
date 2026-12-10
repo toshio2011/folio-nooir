@@ -175,8 +175,7 @@ TEST(SdCardFontRegistry, DiscoversSharedNativeCandidateNamesWithoutChangingBitma
       {"Bitter", "bitter_regular.ttf", "bitter_bold.ttf", "bitter_italic.ttf", "bitter_bolditalic.ttf"},
       {"LexendDeca", "lexenddeca_regular.ttf", "lexenddeca_bold.ttf", "lexenddeca_italic.ttf",
        "lexenddeca_bolditalic.ttf"},
-      {"NotoSerif", "NotoSerif-Regular.ttf", "NotoSerif-Bold.ttf", "NotoSerif-Italic.ttf",
-       "NotoSerif-BoldItalic.ttf"},
+      {"NotoSerif", "NotoSerif-Regular.ttf", "NotoSerif-Bold.ttf", "NotoSerif-Italic.ttf", "NotoSerif-BoldItalic.ttf"},
   };
 
   Storage.reset();
@@ -204,8 +203,7 @@ TEST(SdCardFontRegistry, DiscoversSharedNativeCandidateNamesWithoutChangingBitma
     EXPECT_EQ(std::string("/.fonts/") + candidate.family + "/" + candidate.regular, family->nativeStylePaths[0]);
     EXPECT_EQ(std::string("/.fonts/") + candidate.family + "/" + candidate.bold, family->nativeStylePaths[1]);
     EXPECT_EQ(std::string("/.fonts/") + candidate.family + "/" + candidate.italic, family->nativeStylePaths[2]);
-    EXPECT_EQ(std::string("/.fonts/") + candidate.family + "/" + candidate.boldItalic,
-              family->nativeStylePaths[3]);
+    EXPECT_EQ(std::string("/.fonts/") + candidate.family + "/" + candidate.boldItalic, family->nativeStylePaths[3]);
   }
   const auto* bitter = registry.findFamily("Bitter");
   ASSERT_NE(nullptr, bitter);
