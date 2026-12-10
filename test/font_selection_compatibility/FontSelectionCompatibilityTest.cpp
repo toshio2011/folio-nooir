@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <array>
 #include <map>
+#include <string>
 
 #include "EpdFontFamily.h"
 #include "FontSelectionCompatibility.h"
@@ -156,6 +157,56 @@ TEST(SdCardFontRegistry, DiscoversAuthenticStaticStyleSetAndKeepsCpfFontMetadata
   EXPECT_EQ(family->nativeStylePaths[0], family->nativeFontPath);
   ASSERT_EQ(1u, family->files.size());
   EXPECT_EQ(14, family->files[0].pointSize);
+}
+
+TEST(SdCardFontRegistry, DiscoversSharedNativeCandidateNamesWithoutChangingBitmapDiscovery) {
+  // These are the exact four-face filename shapes in the shared resource
+  // review inventory. The inventory remains review-only; this verifies only
+  // that an owner-approved manual SD install will resolve through the
+  // existing S3 registry, without a second catalog or installer model.
+  struct Candidate {
+    const char* family;
+    const char* regular;
+    const char* bold;
+    const char* italic;
+    const char* boldItalic;
+  };
+  constexpr Candidate candidates[] = {
+      {"Bitter", "bitter_regular.ttf", "bitter_bold.ttf", "bitter_italic.ttf", "bitter_bolditalic.ttf"},
+      {"LexendDeca", "lexenddeca_regular.ttf", "lexenddeca_bold.ttf", "lexenddeca_italic.ttf",
+       "lexenddeca_bolditalic.ttf"},
+      {"NotoSerif", "NotoSerif-Regular.ttf", "NotoSerif-Bold.ttf", "NotoSerif-Italic.ttf",
+       "NotoSerif-BoldItalic.ttf"},
+  };
+
+  Storage.reset();
+  for (const auto& candidate : candidates) {
+    const std::string directory = std::string("/.fonts/") + candidate.family;
+    Storage.addFile(directory + "/" + candidate.regular);
+    Storage.addFile(directory + "/" + candidate.bold);
+    Storage.addFile(directory + "/" + candidate.italic);
+    Storage.addFile(directory + "/" + candidate.boldItalic);
+  }
+  // A native style set may coexist with legacy CPFONT files in the same
+  // directory. Keep those entries available to existing bitmap consumers.
+  Storage.addFile("/.fonts/Bitter/Bitter_14.cpfont");
+
+  SdCardFontRegistry registry;
+  ASSERT_TRUE(registry.discover());
+  for (const auto& candidate : candidates) {
+    const auto* family = registry.findFamily(candidate.family);
+    ASSERT_NE(nullptr, family) << candidate.family;
+    ASSERT_TRUE(family->hasNativeStyleSet()) << candidate.family;
+    EXPECT_EQ(std::string("/.fonts/") + candidate.family + "/" + candidate.regular, family->nativeStylePaths[0]);
+    EXPECT_EQ(std::string("/.fonts/") + candidate.family + "/" + candidate.bold, family->nativeStylePaths[1]);
+    EXPECT_EQ(std::string("/.fonts/") + candidate.family + "/" + candidate.italic, family->nativeStylePaths[2]);
+    EXPECT_EQ(std::string("/.fonts/") + candidate.family + "/" + candidate.boldItalic,
+              family->nativeStylePaths[3]);
+  }
+  const auto* bitter = registry.findFamily("Bitter");
+  ASSERT_NE(nullptr, bitter);
+  ASSERT_EQ(1u, bitter->files.size());
+  EXPECT_EQ(14, bitter->files.front().pointSize);
 }
 
 TEST(SdCardFontRegistry, IncompleteStyleSetDoesNotClaimAuthenticBoldItalicSet) {
