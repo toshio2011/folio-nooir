@@ -153,7 +153,16 @@ capture_touch_category() {
   xdotool mousemove --sync --window "$WINDOW" "$x" "$y"
   xdotool click --clearmodifiers 1
   sleep 0.4
-  capture "$name-raw"
+  if [[ "$name" == reader-drawer-controls ]]; then
+    capture "$name-400ms-raw"
+    sleep 0.6
+    capture "$name-1s-raw"
+    sleep 1
+    capture "$name-2s-raw"
+    cp "$OUTPUT_DIR/$name-2s-raw.png" "$OUTPUT_DIR/$name-raw.png"
+  else
+    capture "$name-raw"
+  fi
   for degrees in 0 90 180 270; do
     candidate="$OUTPUT_DIR/$name-$degrees.png"
     convert "$OUTPUT_DIR/$name-raw.png" -rotate "$degrees" "$candidate"
@@ -174,6 +183,12 @@ capture_touch_category() {
     exit 1
   fi
   cp "$normalized" "$OUTPUT_DIR/$name.png"
+  if [[ "$name" == reader-drawer-controls ]]; then
+    for delay in 400ms 1s 2s; do
+      convert "$OUTPUT_DIR/$name-$delay-raw.png" -rotate "$degrees" "$OUTPUT_DIR/$name-$delay.png"
+    done
+    printf 'Captured Controls after 400 ms, 1 s, and 2 s without further input\\n' >> "$OUTPUT_DIR/category-assertions.txt"
+  fi
   if [[ "$name" == reader-drawer-controls ]]; then
     tesseract "$normalized" "$OUTPUT_DIR/$name-full" --psm 6 2>/dev/null
     full_text="$(tr -cd '[:alnum:]' < "$OUTPUT_DIR/$name-full.txt" | tr '[:lower:]' '[:upper:]')"
