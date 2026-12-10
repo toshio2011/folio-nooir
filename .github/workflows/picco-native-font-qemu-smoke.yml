@@ -1,6 +1,18 @@
 name: Picco native publisher-font QEMU smoke
 
 on:
+  pull_request:
+    paths:
+      - .github/workflows/picco-native-font-qemu-smoke.yml
+      - scripts/picco_font_settings_fixture.py
+      - scripts/run_picco_qemu_publisher_font_smoke.py
+      - src/activities/reader/**
+      - src/util/EpubPublisherFont*.h
+      - src/util/EpubPublisherFont*.cpp
+      - src/util/S3PublisherFont*.h
+      - src/util/S3PublisherFont*.cpp
+      - platformio.ini
+      - partitions_picco.csv
   workflow_dispatch:
 
 permissions:
