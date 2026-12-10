@@ -1,0 +1,3 @@
+f92268104950236ccdc1abee6108482eda80ac0e5318c6693b11a7fd8ea24f50  NotoSerif-native-ttf-review-only.zip
+f808fbafc8ed5452a4604668bbbb1d7f629f87c4cdf319d3051b8fbb2b68050e  package-manifest.json
+743060cc0a56ad843494e629a42e5a0f2b2e2d352f268780b32c8c67ddd6620a  README.md
