@@ -55,6 +55,10 @@
 #include "util/ScreenshotUtil.h"
 #include "util/SleepScreenMode.h"
 #include "activities/reader/ReaderUtils.h"
+#if defined(FREEINK_DEVICE_PICCO) && FREEINK_DEVICE_PICCO && defined(FREEINK_CAP_NATIVE_FONTS) && \
+    FREEINK_CAP_NATIVE_FONTS
+#include "activities/reader/EpubReaderActivity.h"
+#endif
 #include "util/MemoryPressureReclaimer.h"
 #if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
 #include "util/FreeInkFontMemory.h"
@@ -342,6 +346,10 @@ void setupDisplayAndFonts(bool seamless = false) {
 #endif
   display.begin(seamless);
   renderer.begin();
+#if defined(FREEINK_DEVICE_PICCO) && FREEINK_DEVICE_PICCO && defined(FREEINK_CAP_NATIVE_FONTS) && \
+    FREEINK_CAP_NATIVE_FONTS
+  activityManager.setDefaultReaderFontDeviceAdapter(EpubReaderActivity::nativePublisherFontCallbacks());
+#endif
   activityManager.begin();
   EpubDiagnostics::phaseRecord("boot_display_ready");
   LOG_DBG("MAIN", "Display initialized");
