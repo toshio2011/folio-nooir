@@ -171,7 +171,16 @@ capture_case() {
   xdotool windowfocus --sync "$window"
   local render_ready=0
   for _ in $(seq 1 100); do
-    if grep -Fq "[SHELF] render_ready " "$log"; then
+    if (( theme == 4 || theme == 5 )); then
+      if grep -Fq "[SHELF] render_ready " "$log"; then
+        render_ready=1
+        break
+      fi
+    elif awk '
+      /\\[ACT\\] Entering activity: Home/ { home=1 }
+      home && /\\[GFX\\] Time = .*clearScreen to displayBuffer/ { ready=1; exit }
+      END { exit !ready }
+    ' "$log"; then
       render_ready=1
       break
     fi
@@ -212,10 +221,15 @@ capture_case() {
   detail_y="$((image_height * 8 / 100))"
   detail_width="$image_width"
   detail_height="$((image_height * 45 / 100))"
-  if (( theme == 4 || theme == 5 )); then
+  if (( theme == 4 )); then
     detail_x="$((image_width / 3))"
     detail_width="$((image_width - detail_x))"
     detail_height="$((image_height * 32 / 100))"
+  elif (( theme == 5 )); then
+    # Lite places title and author at the top, then the synopsis below the shelf.
+    detail_x=0
+    detail_width="$image_width"
+    detail_height="$((image_height * 70 / 100))"
   fi
   detail_crop="$OUTPUT_DIR/$label-featured.png"
   convert "$png" -crop "${detail_width}x${detail_height}+${detail_x}+${detail_y}" +repage -resize 200% "$detail_crop"
