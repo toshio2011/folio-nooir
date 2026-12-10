@@ -1,9 +1,9 @@
 #pragma once
 
-#include "EpubPublisherFontResourceProvider.h"
-
 #include <cstddef>
 #include <cstdint>
+
+#include "EpubPublisherFontResourceProvider.h"
 
 // Bounded adapter between the shared validated resource stream and an SD
 // backed random-access font source. The implementation owns at most one
@@ -39,8 +39,8 @@ class S3PublisherFontStage {
   bool committedMatches(const epub_publisher_font_catalog::FaceId faceId,
                         const epub_publisher_font_catalog::ResourceInfo& info) const {
     return committedValid_ && committedFaceId_ == faceId && committedInfo_.size == info.size &&
-           committedInfo_.crc32 == info.crc32 && committedInfo_.generation == info.generation &&
-           committedPath_ && ops_.size && ops_.size(ops_.context, committedPath_) == info.size;
+           committedInfo_.crc32 == info.crc32 && committedInfo_.generation == info.generation && committedPath_ &&
+           ops_.size && ops_.size(ops_.context, committedPath_) == info.size;
   }
 
  private:
@@ -51,19 +51,15 @@ class S3PublisherFontStage {
   static bool writeThunk(void* context, const uint8_t* bytes, size_t size) {
     return context && static_cast<S3PublisherFontStage*>(context)->write(bytes, size);
   }
-  static bool commitThunk(void* context) {
-    return context && static_cast<S3PublisherFontStage*>(context)->commit();
-  }
+  static bool commitThunk(void* context) { return context && static_cast<S3PublisherFontStage*>(context)->commit(); }
   static void abortThunk(void* context) {
     if (context) static_cast<S3PublisherFontStage*>(context)->abort();
   }
 
-  bool begin(const epub_publisher_font_catalog::Face& face,
-             const epub_publisher_font_catalog::ResourceInfo& info) {
-    if (active_ || face.id == 0 || info.size == 0 ||
-        info.size > epub_publisher_font_catalog::kMaxFontResourceBytes || !temporaryPath_ || !committedPath_ ||
-        !ops_.openWrite || !ops_.write || !ops_.finish || !ops_.size || !ops_.exists || !ops_.remove ||
-        !ops_.rename) {
+  bool begin(const epub_publisher_font_catalog::Face& face, const epub_publisher_font_catalog::ResourceInfo& info) {
+    if (active_ || face.id == 0 || info.size == 0 || info.size > epub_publisher_font_catalog::kMaxFontResourceBytes ||
+        !temporaryPath_ || !committedPath_ || !ops_.openWrite || !ops_.write || !ops_.finish || !ops_.size ||
+        !ops_.exists || !ops_.remove || !ops_.rename) {
       return false;
     }
     if (ops_.exists(ops_.context, temporaryPath_) && !ops_.remove(ops_.context, temporaryPath_)) return false;

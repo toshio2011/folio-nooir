@@ -1,10 +1,10 @@
-#include "src/util/S3PublisherFontStage.h"
-
 #include <gtest/gtest.h>
 
 #include <map>
 #include <string>
 #include <vector>
+
+#include "src/util/S3PublisherFontStage.h"
 
 namespace {
 
@@ -52,7 +52,8 @@ struct FakeFiles {
 };
 
 S3PublisherFontStage makeStage(FakeFiles& files) {
-  return {"font.part", "font.bin",
+  return {"font.part",
+          "font.bin",
           {&files, FakeFiles::open, FakeFiles::write, FakeFiles::finish, FakeFiles::size, FakeFiles::exists,
            FakeFiles::remove, FakeFiles::rename}};
 }
@@ -68,8 +69,8 @@ epub_publisher_font_catalog::ResourceInfo info(size_t size, uint32_t crc, uint64
 }
 
 bool writeAll(const epub_publisher_font_catalog::StagedResourceSink& sink, const uint8_t* bytes, size_t size) {
-  return sink.begin(sink.context, face(), info(size, 0x12345678, 9)) &&
-         sink.write(sink.context, bytes, size) && sink.commit(sink.context);
+  return sink.begin(sink.context, face(), info(size, 0x12345678, 9)) && sink.write(sink.context, bytes, size) &&
+         sink.commit(sink.context);
 }
 
 TEST(S3PublisherFontStage, PromotesOnlyCompleteBytesAndKeysThemByFaceAndGeneration) {
