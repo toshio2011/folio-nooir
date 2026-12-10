@@ -167,10 +167,10 @@ capture_touch_category() {
     candidate="$OUTPUT_DIR/$name-$degrees.png"
     convert "$OUTPUT_DIR/$name-raw.png" -rotate "$degrees" "$candidate"
     read -r screen_width screen_height <<<"$(identify -format '%w %h' "$candidate")"
-    crop_height=$((screen_height * 40 / 100))
+    crop_height=$((screen_height * 34 / 100))
     convert "$candidate" -gravity south -crop "${screen_width}x${crop_height}+0+0" +repage \
-      -resize 200% "$OUTPUT_DIR/$name-ocr.png"
-    tesseract "$OUTPUT_DIR/$name-ocr.png" "$OUTPUT_DIR/$name-ocr" --psm 6 2>/dev/null
+      -resize 300% "$OUTPUT_DIR/$name-ocr.png"
+    tesseract "$OUTPUT_DIR/$name-ocr.png" "$OUTPUT_DIR/$name-ocr" --psm 3 2>/dev/null
     text="$(tr -cd '[:alnum:]' < "$OUTPUT_DIR/$name-ocr.txt" | tr '[:lower:]' '[:upper:]')"
     if [[ "$text" == *"$expected_one"* && "$text" == *"$expected_two"* ]]; then
       normalized="$candidate"
