@@ -8,21 +8,20 @@
 #include <optional>
 #include <span>
 
-#include "util/ReaderRenderBudget.h"
-
+#include "activities/Activity.h"
 #include "BookmarkEntry.h"
 #include "ClippingEntry.h"
+#include "components/LongOperationIndicator.h"
 #include "EndOfBookOptions.h"
 #include "EpubPageTurnQueue.h"
-#include "StablePageCache.h"
 #include "EpubReaderMenuActivity.h"
+#include "ProgressMapper.h"
+#include "ReaderSettingsDrawerModel.h"
+#include "StablePageCache.h"
 #include "util/EpubPublisherFontDeviceAdapter.h"
 #include "util/EpubPublisherFontEpubAdapter.h"
 #include "util/EpubPublisherFontRenderCache.h"
-#include "ReaderSettingsDrawerModel.h"
-#include "ProgressMapper.h"
-#include "activities/Activity.h"
-#include "components/LongOperationIndicator.h"
+#include "util/ReaderRenderBudget.h"
 #if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
 #include "util/S3PublisherFontSession.h"
 #endif
