@@ -8,16 +8,16 @@
 #include <optional>
 #include <span>
 
-#include "activities/Activity.h"
 #include "BookmarkEntry.h"
 #include "ClippingEntry.h"
-#include "components/LongOperationIndicator.h"
 #include "EndOfBookOptions.h"
 #include "EpubPageTurnQueue.h"
 #include "EpubReaderMenuActivity.h"
 #include "ProgressMapper.h"
 #include "ReaderSettingsDrawerModel.h"
 #include "StablePageCache.h"
+#include "activities/Activity.h"
+#include "components/LongOperationIndicator.h"
 #include "util/EpubPublisherFontDeviceAdapter.h"
 #include "util/EpubPublisherFontEpubAdapter.h"
 #include "util/EpubPublisherFontRenderCache.h"
