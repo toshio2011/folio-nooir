@@ -793,7 +793,8 @@ void FontDownloadActivity::loop() {
     }
     const auto& metrics = UITheme::getInstance().getMetrics();
     const int contentTop = metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing;
-    const int contentHeight = renderer.getScreenHeight() - contentTop - metrics.buttonHintsHeight - metrics.verticalSpacing;
+    const int contentHeight =
+        renderer.getScreenHeight() - contentTop - metrics.buttonHintsHeight - metrics.verticalSpacing;
     auto activateSize = [this, &family] {
       const uint8_t pointSize = selectedIndex_ == 0 ? 0 : family.availablePointSizes[selectedIndex_ - 1];
       currentFileIndex_ = 0;
