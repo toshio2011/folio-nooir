@@ -994,9 +994,7 @@ void ActivityManager::goToBrowser() {
   }
 }
 
-void ActivityManager::goToReader(std::string path) {
-  goToReader(std::move(path), defaultReaderFontDeviceAdapter);
-}
+void ActivityManager::goToReader(std::string path) { goToReader(std::move(path), defaultReaderFontDeviceAdapter); }
 
 void ActivityManager::goToReader(std::string path,
                                  const epub_publisher_font_catalog::DeviceAdapterCallbacks publisherFontDeviceAdapter) {
