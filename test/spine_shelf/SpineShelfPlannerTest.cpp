@@ -985,3 +985,14 @@ TEST(SpineShelfPlanner, TwoRowAppearanceModesPreserveBothRowsAndCoverFallbackGeo
   EXPECT_TRUE(sawMixedSpine);
   EXPECT_TRUE(sawMixedCover);
 }
+
+TEST(SpineShelfPlanner, RealisticTitlesFitOnNarrowSpinesWithoutChangingOtherStyles) {
+  SpineShelfPlanner::Book realistic{"/books/narrow.epub", "Narrow Book", 0, "Author", 0,
+                                    static_cast<uint8_t>(SpineShelfPlanner::DecorationStyle::Realistic)};
+  char title[40]{};
+  ASSERT_TRUE(SpineShelfPlanner::makeBookTitle(title, sizeof(title), realistic, Rect{10, 20, 18, 82}));
+  EXPECT_STREQ("Narrow Book", title);
+
+  realistic.decorationStyle = static_cast<uint8_t>(SpineShelfPlanner::DecorationStyle::Balanced);
+  EXPECT_FALSE(SpineShelfPlanner::makeBookTitle(title, sizeof(title), realistic, Rect{10, 20, 18, 82}));
+}
