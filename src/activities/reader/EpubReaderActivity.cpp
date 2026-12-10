@@ -653,10 +653,9 @@ void EpubReaderActivity::updatePublisherFont() {
 }
 
 #if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
-void EpubReaderActivity::onPublisherFontFamilySelected(
-    void* context, const std::shared_ptr<Epub>& publication,
-    const epub_publisher_font_catalog::Catalog& catalog,
-    const epub_publisher_font_catalog::FamilyId familyId) {
+void EpubReaderActivity::onPublisherFontFamilySelected(void* context, const std::shared_ptr<Epub>& publication,
+                                                       const epub_publisher_font_catalog::Catalog& catalog,
+                                                       const epub_publisher_font_catalog::FamilyId familyId) {
   (void)catalog;
   auto* reader = static_cast<EpubReaderActivity*>(context);
   if (!reader || !publication || publication.get() != reader->epub.get() ||
