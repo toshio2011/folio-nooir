@@ -177,8 +177,8 @@ capture_case() {
         break
       fi
     elif awk '
-      /\\[ACT\\] Entering activity: Home/ { home=1 }
-      home && /\\[GFX\\] Time = .*clearScreen to displayBuffer/ { ready=1; exit }
+      /\[ACT\] Entering activity: Home/ { home=1 }
+      home && /\[GFX\] Time = .*clearScreen to displayBuffer/ { ready=1; exit }
       END { exit !ready }
     ' "$log"; then
       render_ready=1
