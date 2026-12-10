@@ -650,7 +650,9 @@ void drawRealisticPageBlock(const GfxRenderer& renderer,
   const bool inkState = !darkMode;
   const int topBandHeight = std::min(5, std::max(2, pages.height / 8));
   const int bottomBandHeight = std::min(4, std::max(2, pages.height / 10));
-  const int sideRail = std::max(2, std::min(5, pages.width / 10 + 1));
+  // Match INX's physical binding edges: keep at least a three-pixel rail,
+  // even on narrow page blocks, while capping the dark frame at five pixels.
+  const int sideRail = std::max(3, std::min(5, pages.width / 10 + 1));
   const int stripeY = pages.y + topBandHeight;
   const int stripeHeight = std::max(2, pages.height - topBandHeight - bottomBandHeight);
   const int stripeX = left + sideRail;
