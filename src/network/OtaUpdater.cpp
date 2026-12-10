@@ -34,12 +34,18 @@ release_asset_policy::Target currentOtaTarget() {
 
 const char* targetDisplayName(const release_asset_policy::Target target) {
   switch (target) {
-    case release_asset_policy::Target::X3: return "X3";
-    case release_asset_policy::Target::OriginalX4: return "Original X4";
-    case release_asset_policy::Target::X4Pro: return "X4 Pro";
-    case release_asset_policy::Target::X4Classic: return "X4 Classic";
-    case release_asset_policy::Target::Picco: return "BOOX Picco";
-    case release_asset_policy::Target::Unknown: return "Unsupported device";
+    case release_asset_policy::Target::X3:
+      return "X3";
+    case release_asset_policy::Target::OriginalX4:
+      return "Original X4";
+    case release_asset_policy::Target::X4Pro:
+      return "X4 Pro";
+    case release_asset_policy::Target::X4Classic:
+      return "X4 Classic";
+    case release_asset_policy::Target::Picco:
+      return "BOOX Picco";
+    case release_asset_policy::Target::Unknown:
+      return "Unsupported device";
   }
   return "Unsupported device";
 }
