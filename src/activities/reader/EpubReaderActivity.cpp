@@ -1791,6 +1791,24 @@ bool EpubReaderActivity::handleReaderSettingsDrawerInput() {
     readerOptionsReturnGuard = true;
     requestUpdate();
   };
+  const auto switchTouchCategory = [this, &geometry](const int nextCategory) {
+    const auto nextRows = reader_settings_drawer::rowsForCategory(
+        static_cast<reader_settings_drawer::Category>(nextCategory));
+    const auto nextGeometry = reader_settings_drawer::geometryFor(
+        renderer.getScreenHeight(), renderer.getLineHeight(UI_10_FONT_ID), renderer.getLineHeight(SMALL_FONT_ID),
+        true, nextRows.count, renderer.getScreenWidth());
+
+    readerSettingsDrawerCategory = static_cast<uint8_t>(nextCategory);
+    readerSettingsDrawerSelected = reader_settings_drawer::globalRowAt(nextRows, 0);
+    if (reader_settings_drawer::requiresUnderlyingPageRestore(geometry, nextGeometry)) {
+      // A shorter sheet uncovers page pixels and grayscale masks. Rebuild the
+      // page through the normal render path before drawing the new drawer.
+      readerSettingsDrawerOnlyRedraw = false;
+      requestUpdate();
+    } else {
+      requestReaderSettingsDrawerUpdate();
+    }
+  };
   if (mappedInput.wasPressed(MappedInputManager::Button::Back)) {
     close();
     return true;
@@ -1820,12 +1838,7 @@ bool EpubReaderActivity::handleReaderSettingsDrawerInput() {
     if (touch && touchY >= geometry.top + geometry.handleHeight &&
         touchY < geometry.top + geometry.handleHeight + geometry.tabHeight) {
       const auto nextCategory = reader_settings_drawer::categoryTabAt(touchX, renderer.getScreenWidth());
-      if (nextCategory != readerSettingsDrawerCategory) {
-        readerSettingsDrawerCategory = static_cast<uint8_t>(nextCategory);
-        rowList = reader_settings_drawer::rowsForCategory(static_cast<reader_settings_drawer::Category>(nextCategory));
-        readerSettingsDrawerSelected = reader_settings_drawer::globalRowAt(rowList, 0);
-        requestReaderSettingsDrawerUpdate();
-      }
+      if (nextCategory != readerSettingsDrawerCategory) switchTouchCategory(nextCategory);
       return true;
     }
     const int visibleRow = geometry.visibleRowAt(touchY);
@@ -1854,10 +1867,7 @@ bool EpubReaderActivity::handleReaderSettingsDrawerInput() {
     const int next =
         (static_cast<int>(readerSettingsDrawerCategory) + (swipe == MappedInputManager::SwipeDir::Right ? 1 : 2)) %
         reader_settings_drawer::CATEGORY_COUNT;
-    readerSettingsDrawerCategory = static_cast<uint8_t>(next);
-    rowList = reader_settings_drawer::rowsForCategory(static_cast<reader_settings_drawer::Category>(next));
-    readerSettingsDrawerSelected = reader_settings_drawer::globalRowAt(rowList, 0);
-    requestReaderSettingsDrawerUpdate();
+    switchTouchCategory(next);
     return true;
   }
   if (swipe == MappedInputManager::SwipeDir::Up || swipe == MappedInputManager::SwipeDir::Down) {
