@@ -1,3 +1,5 @@
+#include "SettingsActivity.h"
+
 #include <BoardConfig.h>
 #include <FontCacheManager.h>
 #include <GfxRenderer.h>
@@ -32,7 +34,6 @@
 #include "PluginHubSettingsActivity.h"
 #include "SdCardFontSystem.h"
 #include "SdFirmwareUpdateActivity.h"
-#include "SettingsActivity.h"
 #include "SettingsGroupDevice.h"
 #include "SettingsList.h"
 #include "SettingsProfilesActivity.h"
