@@ -176,6 +176,10 @@ Target targetForDeviceProfile(const char* profileName) {
   return Target::Unknown;
 }
 
+bool hasValidatedC3OtaPath(const Target target) {
+  return target == Target::X3 || target == Target::OriginalX4;
+}
+
 bool permitsLegacyC3Asset(const Target target, const char* releaseTag) {
   if (target != Target::X3 && target != Target::OriginalX4) return false;
   ParsedVersion version;

@@ -37,6 +37,17 @@ TEST(ReleaseAssetPolicy, MapsOnlyCanonicalDeviceProfilesAndRejectsUnknownNames) 
   EXPECT_EQ(release_asset_policy::targetForDeviceProfile("unknown"), Target::Unknown);
 }
 
+TEST(ReleaseAssetPolicy, OnlyC3TargetsUseTheValidatedLegacyUpdaterPath) {
+  using release_asset_policy::Target;
+  using release_asset_policy::hasValidatedC3OtaPath;
+  EXPECT_TRUE(hasValidatedC3OtaPath(Target::X3));
+  EXPECT_TRUE(hasValidatedC3OtaPath(Target::OriginalX4));
+  EXPECT_FALSE(hasValidatedC3OtaPath(Target::X4Pro));
+  EXPECT_FALSE(hasValidatedC3OtaPath(Target::X4Classic));
+  EXPECT_FALSE(hasValidatedC3OtaPath(Target::Picco));
+  EXPECT_FALSE(hasValidatedC3OtaPath(Target::Unknown));
+}
+
 TEST(ReleaseAssetPolicy, UnknownTargetAndInvalidTagFailClosed) {
   char output[80];
   EXPECT_FALSE(release_asset_policy::expectedAssetName(release_asset_policy::Target::Unknown, "1.6.8", output,

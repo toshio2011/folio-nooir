@@ -18,6 +18,9 @@ const char* assetFileName(Target target);
 // future boards must be rejected rather than falling back to the C3 image.
 Target targetForDeviceProfile(const char* profileName);
 
+// True only for the already-validated C3 updater/partition path.
+bool hasValidatedC3OtaPath(Target target);
+
 // Releases before 1.6.8 may use the C3 `firmware.bin` path without a GitHub
 // asset digest. Newer releases and all other device targets require one.
 bool permitsLegacyC3Asset(Target target, const char* releaseTag);

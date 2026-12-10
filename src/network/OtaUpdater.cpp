@@ -62,6 +62,10 @@ OtaUpdater::OtaUpdaterError OtaUpdater::checkForUpdate() {
     LOG_ERR("OTA", "Refusing update check for unknown device profile");
     return UNSUPPORTED_DEVICE;
   }
+  if (!release_asset_policy::hasValidatedC3OtaPath(checkedTarget)) {
+    LOG_ERR("OTA", "Refusing OTA until this target's signed-manifest and partition contract is accepted");
+    return UNSUPPORTED_DEVICE;
+  }
 
   // Stream the ~32KB release JSON straight into the parser as it arrives.
   // Buffering the whole body in a std::string would add a growing allocation
@@ -131,8 +135,9 @@ const char* OtaUpdater::getDeviceModelName() const { return targetDisplayName(cu
 
 OtaUpdater::OtaUpdaterError OtaUpdater::installUpdate(ProgressCallback onProgress, void* ctx,
                                                        PhaseCallback onPhase) {
-  if (checkedTarget == release_asset_policy::Target::Unknown || currentOtaTarget() != checkedTarget) {
-    LOG_ERR("OTA", "Refusing install because device identity is unsupported or changed");
+  if (checkedTarget == release_asset_policy::Target::Unknown || currentOtaTarget() != checkedTarget ||
+      !release_asset_policy::hasValidatedC3OtaPath(checkedTarget)) {
+    LOG_ERR("OTA", "Refusing install because device identity or OTA acceptance is unsupported");
     return UNSUPPORTED_DEVICE;
   }
   if (!isUpdateNewer()) {
