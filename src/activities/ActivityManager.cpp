@@ -994,10 +994,16 @@ void ActivityManager::goToBrowser() {
   }
 }
 
+void ActivityManager::goToReader(std::string path) { goToReader(std::move(path), defaultReaderFontDeviceAdapter); }
+
 void ActivityManager::goToReader(std::string path,
                                  const epub_publisher_font_catalog::DeviceAdapterCallbacks publisherFontDeviceAdapter) {
   logCbzPath("activity-manager-go-to-reader", path);
   replaceActivity(std::make_unique<ReaderActivity>(renderer, mappedInput, std::move(path), publisherFontDeviceAdapter));
+}
+
+void ActivityManager::goToReaderAtBookmark(std::string path, ProgressChangeResult bookmark) {
+  goToReaderAtBookmark(std::move(path), std::move(bookmark), defaultReaderFontDeviceAdapter);
 }
 
 void ActivityManager::goToReaderAtBookmark(
