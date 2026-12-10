@@ -383,7 +383,8 @@ inline const std::vector<SettingInfo>& getBaseSettingsList() {
                                        "featuredShowSessions", StrId::STR_CAT_DISPLAY));
     v.emplace_back(SettingInfo::Enum(
         StrId::STR_SPINE_DECORATION, &CrossPointSettings::spineDecorationStyle,
-        {StrId::STR_SPINE_BALANCED, StrId::STR_SPINE_SUBTLE, StrId::STR_SPINE_EXPRESSIVE, StrId::STR_SPINE_BOOKISH, StrId::STR_SPINE_REALISTIC},
+        {StrId::STR_SPINE_BALANCED, StrId::STR_SPINE_SUBTLE, StrId::STR_SPINE_EXPRESSIVE,
+         StrId::STR_SPINE_BOOKISH, StrId::STR_SPINE_REALISTIC},
         "spineDecorationStyle", StrId::STR_CAT_DISPLAY));
     v.emplace_back(SettingInfo::Enum(
         StrId::STR_SPINE_APPEARANCE, &CrossPointSettings::spineAppearanceMode,
@@ -954,7 +955,9 @@ inline std::vector<SettingInfo> getSettingsList(const SdCardFontRegistry* regist
   std::vector<SettingInfo> v;
   v.reserve(baseList.size() + ((dictionaries && !dictionaries->empty()) ? 1 : 0));
   forEachEffectiveSetting(
-      registry, dictionaries, [&v](const SettingInfo& setting) { v.push_back(setting); }, includeInterfaceFontFamilies);
+      registry, dictionaries,
+      [&v](const SettingInfo& setting) { v.push_back(setting); },
+      includeInterfaceFontFamilies);
   return v;
 }
 
