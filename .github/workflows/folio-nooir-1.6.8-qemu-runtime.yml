@@ -285,11 +285,12 @@ jobs:
           old_primary_open = '"wait:15", "touch:20%,40%"'
           # Library activation requires a held row contact followed by release; preserve the measured y=560 row.
           # Let the library's slow e-paper refresh settle before injecting a
-          # direct GT911 contact. Source layout puts the one seeded library row at
-          # the top of the list (about y=340); y=559 is a later, empty row.
+          # direct short GT911 contact. Source layout puts the one seeded library
+          # row at the top of the list (about y=340); y=559 is an empty row.
+          # The <90ms tap exercises the release path without long-press selection.
           # The restart guest opens from RecentBooks, not the Library list.
           new_primary_open = ('"wait:45", "shot:pro-library-before-open",' + chr(10) +
-                              '                "touch:20%,42%:500"')
+                              '                "touch:20%,42%:80"')
           delayed_restart_touch = '"touch:20%,40%"'
           old_text_settings = '"wait-log:Entering activity: TextSettings", "wait:2",'
           new_text_settings = ('*["press:down"] * 12, "touch:20%,96%",' + chr(10) +
