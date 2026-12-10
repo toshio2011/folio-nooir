@@ -284,11 +284,12 @@ jobs:
           delayed_first_touch = '"wait:31", "touch:17%,4%:500", "wait:3"'
           old_primary_open = '"wait:15", "touch:20%,40%"'
           # Library activation requires a held row contact followed by release; preserve the measured y=560 row.
-          # The script touch selects the library row and exercises contact
-          # delivery; the explicit GT911 tap then activates that same row.
-          new_primary_open = ('"wait:15", "shot:pro-library-before-open", "touch:20%,70%:500",' + chr(10) +
+          # Let the library's slow e-paper refresh settle before injecting the
+          # direct GT911 row tap. The restart guest opens the book from the
+          # RecentBooks cover, whose center is at y=320 rather than library y=559.
+          new_primary_open = ('"wait:45", "shot:pro-library-before-open",' + chr(10) +
                               '                "hmp:qom-set /machine/gt911 tap 96,559"')
-          delayed_restart_touch = ('"touch:20%,70%:500", "hmp:qom-set /machine/gt911 tap 96,559"')
+          delayed_restart_touch = '"touch:20%,40%"'
           old_text_settings = '"wait-log:Entering activity: TextSettings", "wait:2",'
           new_text_settings = ('*["press:down"] * 12, "touch:20%,96%",' + chr(10) +
                                '                "wait-log:Entering activity: TextSettings", "wait:2",')
