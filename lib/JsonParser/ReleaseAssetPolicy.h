@@ -35,4 +35,3 @@ bool isTrustedAssetUrl(const char* releaseTag, const char* assetName, const char
 bool parseSha256Digest(const char* digest, char outputHex[65]);
 
 }  // namespace release_asset_policy
-
