@@ -996,3 +996,19 @@ TEST(SpineShelfPlanner, RealisticTitlesFitOnNarrowSpinesWithoutChangingOtherStyl
   realistic.decorationStyle = static_cast<uint8_t>(SpineShelfPlanner::DecorationStyle::Balanced);
   EXPECT_FALSE(SpineShelfPlanner::makeBookTitle(title, sizeof(title), realistic, Rect{10, 20, 18, 82}));
 }
+
+TEST(SpineShelfPlanner, RealisticTitleUsesBodyFaceBelowExposedPages) {
+  SpineShelfPlanner::Book realistic{"/books/realistic.epub", "Visual Book 01", 0, "Author", 0,
+                                    static_cast<uint8_t>(SpineShelfPlanner::DecorationStyle::Realistic)};
+  const Rect spine{8, 386, 48, 209};
+  const auto geometry = SpineShelfPlanner::bookishSpineGeometryFor(realistic, spine);
+
+  ASSERT_TRUE(geometry.valid());
+  EXPECT_EQ(spine.width - 16, geometry.titleFace.width);
+  EXPECT_GT(geometry.titleFace.y, geometry.paperTop.y + geometry.paperTop.height);
+  EXPECT_LT(geometry.titleFace.height, spine.height);
+
+  char title[40]{};
+  ASSERT_TRUE(SpineShelfPlanner::makeBookTitle(title, sizeof(title), realistic, geometry.titleFace));
+  EXPECT_STREQ("Visual Book 01", title);
+}
