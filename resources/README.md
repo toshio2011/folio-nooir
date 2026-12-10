@@ -18,3 +18,11 @@ No firmware, build configuration, runtime endpoint, production catalog, release 
 ## Adding packs
 
 Use pinned upstream sources, review redistribution terms, record immutable source revision and license notices, verify format and target profiles, generate checksums and compatibility metadata, then submit for review. Keep unsupported or unsigned candidates out of the production catalog. Do not overwrite immutable published asset versions. Exact release hosting and signed-catalog layout remain integration work.
+
+## CrossInk-first expansion (2026-12-10)
+
+- [Additional hyphenation candidates](candidate-review/crossink-hyphenation-extra-d53849e1/README.md): 15 real CPHY v1 files plus exact pinned patterns/tries and notices. All 15 committed payloads match the SHA-256 digests in CrossPoint's hyphenation-v1-d81cc50 release; header, length, code, root bounds and CRC checks passed. Total inventory now 24 distinct CPHY candidates (9 earlier + 15 new). Finnish is recognized by baseline registry; other languages require profile/registry/store and case-fold acceptance. Local SD support and managed install differ. No device tests or production publication.
+- [Native Bitter](candidate-review/crossink-native-bitter-d53849e1/README.md) and [native Lexend Deca](candidate-review/crossink-native-lexend-d53849e1/README.md): four scalable TTF faces each, copied byte-for-byte from pinned CrossInk d53849e1 with OFL notices. Together with existing native Noto Serif archive, three native family candidates; no C3 native-font claims. Font coverage and exact profile/runtime acceptance still pending.
+- CrossInk v1.4.0 Bitter, ChareInk and Lexend Deca release ZIPs and CrossPoint r14 (400 CPFONT files, 67 families, 934207170 bytes) are further upstream candidates, not mirrored in this intake. Use release assets rather than bloating firmware Git history for the large collection; binary release asset transfer and per-family notices/compatibility review are outstanding. CrossInk translations need Nooir's final keyset rather than wholesale replacement.
+
+All additions remain review-only. Do not enable endpoints or installers, or treat this inventory as a signed production catalog. Master owns one consumer contract; resource collection and licensing stay centralized.
