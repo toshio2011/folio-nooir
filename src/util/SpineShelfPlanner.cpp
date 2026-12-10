@@ -1007,19 +1007,28 @@ bool makeBookTitle(char* output, const size_t outputCapacity, const Book& book, 
     const size_t maximumCodepoints = std::min<size_t>(39, outputCapacity - 4);
     return makeSpineText(output, outputCapacity, text, spine, 32, 48, 4, 4, maximumCodepoints);
   };
+  const auto makeRealisticTitle = [&](const char* text) {
+    if (outputCapacity < 6) return false;
+    const size_t maximumCodepoints = std::min<size_t>(39, outputCapacity - 4);
+    return makeSpineText(output, outputCapacity, text, spine, 14, 36, 8, 2, maximumCodepoints);
+  };
   // A valid metadata title always wins.  A filename stem is only a fallback
   // for absent or malformed metadata; a valid title that does not fit or is
   // not covered by the selected display font is intentionally omitted rather
   // than silently replaced.
   if (book.title != nullptr && *book.title != '\0') {
     if (validUtf8Text(book.title)) {
-      return isBookish(book) ? makeBookishTitle(book.title) : makeTitle(output, outputCapacity, book.title, spine);
+      if (isBookish(book)) return makeBookishTitle(book.title);
+      if (isRealistic(book)) return makeRealisticTitle(book.title);
+      return makeTitle(output, outputCapacity, book.title, spine);
     }
   }
 
   char fallback[64];
   if (!copyFilenameStem(fallback, sizeof(fallback), book.key)) return false;
-  return isBookish(book) ? makeBookishTitle(fallback) : makeTitle(output, outputCapacity, fallback, spine);
+  if (isBookish(book)) return makeBookishTitle(fallback);
+  if (isRealistic(book)) return makeRealisticTitle(fallback);
+  return makeTitle(output, outputCapacity, fallback, spine);
 }
 
 bool makeAuthor(char* output, const size_t outputCapacity, const char* author, const Rect& spine) {
