@@ -14,12 +14,12 @@ permissions:
 
 jobs:
   runtime:
-    name: Pro then Picco, exact f93e2485 artifacts
+    name: Pro then Picco, exact S3 artifacts from PR #44
     runs-on: ubuntu-24.04
     timeout-minutes: 70
     env:
-      SOURCE_COMMIT: f93e248566234b73c2cf3a357bb0a6e82431f844
-      SOURCE_RUN_ID: "48247109686"
+      SOURCE_COMMIT: 0e5393d28edba577e4e8f2a0d5ced93f4396a253
+      SOURCE_RUN_ID: "48474864598"
       PRO_SUPPORT_RUN_ID: "48024507099"
     steps:
       - uses: actions/checkout@v6
@@ -43,7 +43,7 @@ jobs:
                   return json.load(response)
           run = get(f"actions/runs/{run_id}")
           assert run["head_sha"] == os.environ["SOURCE_COMMIT"]
-          assert run["head_branch"] == "codex/nooir-1.6.8-unified-integration"
+          assert run["head_branch"] == "codex/s3-pro-touch-release-latch-20261210"
           assert run["status"] in ("in_progress", "completed")
           if run["status"] == "completed":
               assert run["conclusion"] == "success"
@@ -55,10 +55,10 @@ jobs:
               job = next((item for item in source_jobs if item["name"] == job_name), None)
               assert job and job["status"] == "completed" and job["conclusion"] == "success", job_name
           expected = {
-              "nooir-1.6.8-unified_x4pro_s3-f93e248566234b73c2cf3a357bb0a6e82431f844":
-                  ("16257651505", "sha256:5bd1923188650fe2140586fe4ced3ae089e4837d4c96c7bd87f60f2b862b364a"),
-              "nooir-1.6.8-unified_picco_s3-f93e248566234b73c2cf3a357bb0a6e82431f844":
-                  ("16258015670", "sha256:8a63efcb6802e905e7230f4fab01ca0013cba30bf3c11a8466219f7dcf7245d9"),
+              "nooir-1.6.8-unified_x4pro_s3-0e5393d28edba577e4e8f2a0d5ced93f4396a253":
+                  ("16367332926", "sha256:fa7d1d64f29fc45eb99a55fb6f893703c23e7d459873279b48fe94ea3c4ecc8b"),
+              "nooir-1.6.8-unified_picco_s3-0e5393d28edba577e4e8f2a0d5ced93f4396a253":
+                  ("16368710165", "sha256:e5a0b0d6700ce3e9d355c7b1c4a53e774ebd0b8b4786e1133a3801a4b6638fee"),
           }
           records = get(f"actions/runs/{run_id}/artifacts")["artifacts"]
           by_name = {item["name"]: item for item in records}
@@ -89,8 +89,8 @@ jobs:
       - name: Download the exact X4 Pro profile artifact
         uses: actions/download-artifact@v6
         with:
-          name: nooir-1.6.8-unified_x4pro_s3-f93e248566234b73c2cf3a357bb0a6e82431f844
-          run-id: 48247109686
+          name: nooir-1.6.8-unified_x4pro_s3-0e5393d28edba577e4e8f2a0d5ced93f4396a253
+          run-id: 48474864598
           github-token: ${{ github.token }}
           repository: ${{ github.repository }}
           path: .cloud/qemu-validation/artifacts/pro
@@ -98,8 +98,8 @@ jobs:
       - name: Download the exact Picco profile artifact
         uses: actions/download-artifact@v6
         with:
-          name: nooir-1.6.8-unified_picco_s3-f93e248566234b73c2cf3a357bb0a6e82431f844
-          run-id: 48247109686
+          name: nooir-1.6.8-unified_picco_s3-0e5393d28edba577e4e8f2a0d5ced93f4396a253
+          run-id: 48474864598
           github-token: ${{ github.token }}
           repository: ${{ github.repository }}
           path: .cloud/qemu-validation/artifacts/picco
@@ -143,7 +143,7 @@ jobs:
                           h.update(block)
                   return h.hexdigest()
               records[profile] = {
-                  "source_commit": "f93e248566234b73c2cf3a357bb0a6e82431f844",
+                  "source_commit": "0e5393d28edba577e4e8f2a0d5ced93f4396a253",
                   "firmware_bin_sha256": digest(target / "firmware.bin"),
                   "firmware_elf_sha256": digest(target / "firmware.elf"),
                   "exported_firmware_matches": True,
@@ -162,7 +162,7 @@ jobs:
           current_toolchain = next((root / "pro").rglob("unified_x4pro_s3-toolchain.log"))
           current_text = current_toolchain.read_text(encoding="utf-8")
           if expected_source["base_sdk"] not in current_text or expected_source["s3_sdk"] not in current_text:
-              raise SystemExit("Pro prerequisite SDK revisions do not match the f93e2485 firmware artifact")
+              raise SystemExit("Pro prerequisite SDK revisions do not match the 0e5393d2 firmware artifact")
           partition_hash = hashlib.sha256(Path("partitions.csv").read_bytes()).hexdigest()
           if partition_hash != "8eab8ddac3fe3b14ab1f5b3a108b8982ac7a6851d7e3e28d1848d37f9a62d2ed":
               raise SystemExit("current Pro partition CSV changed from the validated S3 prerequisite baseline")
@@ -183,9 +183,9 @@ jobs:
               "source_commit": source["source_commit"], "base_sdk": source["base_sdk"],
               "s3_sdk": source["s3_sdk"], "partitions_csv_sha256": partition_hash,
               "bootloader_sha256": sums["bootloader.bin"], "partitions_bin_sha256": sums["partitions.bin"],
-              "firmware_bin_remains_from": "f93e248566234b73c2cf3a357bb0a6e82431f844",
+              "firmware_bin_remains_from": "0e5393d28edba577e4e8f2a0d5ced93f4396a253",
           }
-          # The exact fa080 profile artifact contains only app BIN/ELF. Reuse
+          # The exact 0e5393d2 profile artifact contains only app BIN/ELF. Reuse
           # this validated S3 bootloader for Picco only after verifying that
           # both unified S3 profiles use the same pinned SDK pair.
           picco_toolchain = next((root / "picco").rglob("unified_picco_s3-toolchain.log"))
@@ -194,7 +194,7 @@ jobs:
               raise SystemExit("Picco SDK revisions do not match the validated S3 bootloader")
           picco_csv_hash = hashlib.sha256(Path("partitions_picco.csv").read_bytes()).hexdigest()
           if picco_csv_hash != "eec849b8cda90ab8ba221da91f6d1579e9c7a4c83a44df571de16543ac27f633":
-              raise SystemExit("Picco partition CSV changed from the fa080 profile baseline")
+              raise SystemExit("Picco partition CSV changed from the 0e5393d2 profile baseline")
           picco_bootloader = support / "bootloader.bin"
           if hashlib.sha256(picco_bootloader.read_bytes()).hexdigest() != sums["bootloader.bin"]:
               raise SystemExit("validated support bootloader hash is inconsistent")
@@ -204,8 +204,8 @@ jobs:
               "s3_sdk": source["s3_sdk"], "partitions_csv_sha256": picco_csv_hash,
               "bootloader_sha256": sums["bootloader.bin"],
               "bootloader_source": "validated S3 QEMU support artifact after exact SDK match",
-              "picco_partitions_binary": "generated from exact fa080 partitions_picco.csv by pinned ESP-IDF generator; Pro partitions.bin is not reused",
-              "firmware_bin_remains_from": "f93e248566234b73c2cf3a357bb0a6e82431f844",
+              "picco_partitions_binary": "generated from exact 0e5393d2 partitions_picco.csv by pinned ESP-IDF generator; Pro partitions.bin is not reused",
+              "firmware_bin_remains_from": "0e5393d28edba577e4e8f2a0d5ced93f4396a253",
           }
           shutil.rmtree(root / "pro-qemu-prerequisite")
           Path(".cloud/qemu-validation/profile-build-identities.json").write_text(json.dumps(records, indent=2) + "\n")
@@ -398,7 +398,7 @@ jobs:
           python scripts/cloud/run_native_noto_qemu_acceptance.py \
             --qemu "$RUNNER_TEMP/qemu-0.9.2/qemu/bin/eink-qemu" \
             --build-dir .cloud/qemu-validation/builds/unified_x4pro_s3 \
-            --machine x4pro --source-commit f93e248566234b73c2cf3a357bb0a6e82431f844 \
+            --machine x4pro --source-commit 0e5393d28edba577e4e8f2a0d5ced93f4396a253 \
             --package "$RUNNER_TEMP/NotoSerif-native-ttf-review-only.zip" \
             --output .cloud/qemu-validation/pro
         env:
@@ -446,8 +446,8 @@ jobs:
           if not bootloader.is_file():
               raise SystemExit("Picco QEMU bootloader prerequisite is missing")
           evidence = {
-              "source_commit": "f93e248566234b73c2cf3a357bb0a6e82431f844",
-              "source_run": "48188931435",
+              "source_commit": "0e5393d28edba577e4e8f2a0d5ced93f4396a253",
+              "source_run": "48474864598",
               "partitions_csv_sha256": digest(Path("partitions_picco.csv")),
               "app_firmware_sha256": app,
               "app_firmware_rebuilt": False,
@@ -469,7 +469,7 @@ jobs:
           python scripts/cloud/run_native_noto_qemu_acceptance.py \
             --qemu "$RUNNER_TEMP/qemu/bin/eink-qemu" \
             --build-dir .cloud/qemu-validation/builds/unified_picco_s3 \
-            --machine picco --source-commit f93e248566234b73c2cf3a357bb0a6e82431f844 \
+            --machine picco --source-commit 0e5393d28edba577e4e8f2a0d5ced93f4396a253 \
             --package "$RUNNER_TEMP/NotoSerif-native-ttf-review-only.zip" \
             --output .cloud/qemu-validation/picco
         env:
@@ -520,7 +520,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: nooir-1.6.8-qemu-runtime-f93e2485
+          name: nooir-1.6.8-qemu-runtime-0e5393d2
           include-hidden-files: true
           path: .cloud/qemu-validation/
           if-no-files-found: warn
