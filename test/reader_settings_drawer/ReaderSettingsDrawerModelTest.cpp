@@ -205,3 +205,35 @@ TEST(ReaderSettingsDebounce, HandlesMillisCounterWraparound) {
   EXPECT_FALSE(action.takeIfDue(8));
   EXPECT_TRUE(action.takeIfDue(9));
 }
+
+TEST(ReaderSettingsDrawerTransitions, CoversEveryCategoryPairAndRestoresShrunkPanels) {
+  using reader_settings_drawer::Category;
+  using reader_settings_drawer::geometryFor;
+  using reader_settings_drawer::requiresUnderlyingPageRestore;
+  const std::array<Category, 3> categories{Category::Reader, Category::Display, Category::Controls};
+
+  for (const auto [width, height] : {std::pair{480, 800}, std::pair{800, 480}}) {
+    std::array<std::array<bool, 3>, 3> visited{};
+    for (size_t from = 0; from < categories.size(); ++from) {
+      const auto previousRows = reader_settings_drawer::rowsForCategory(categories[from]);
+      const auto previous = geometryFor(height, 14, 10, true, previousRows.count, width);
+      for (size_t to = 0; to < categories.size(); ++to) {
+        const auto nextRows = reader_settings_drawer::rowsForCategory(categories[to]);
+        const auto next = geometryFor(height, 14, 10, true, nextRows.count, width);
+        visited[from][to] = true;
+        const bool shrinks = next.top > previous.top;
+        EXPECT_EQ(requiresUnderlyingPageRestore(previous, next), shrinks)
+            << "transition " << from << " -> " << to << " at " << width << "x" << height;
+      }
+    }
+    for (const auto& row : visited) {
+      for (const bool tested : row) EXPECT_TRUE(tested);
+    }
+    const auto displayRows = reader_settings_drawer::rowsForCategory(Category::Display);
+    const auto controlsRows = reader_settings_drawer::rowsForCategory(Category::Controls);
+    const auto display = geometryFor(height, 14, 10, true, displayRows.count, width);
+    const auto controls = geometryFor(height, 14, 10, true, controlsRows.count, width);
+    EXPECT_TRUE(requiresUnderlyingPageRestore(display, controls));
+    EXPECT_FALSE(requiresUnderlyingPageRestore(controls, display));
+  }
+}
