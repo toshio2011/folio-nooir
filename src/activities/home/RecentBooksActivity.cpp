@@ -1347,7 +1347,9 @@ void drawSpineShelfFurniture(const GfxRenderer& renderer, const SpineShelfPlanne
   }
   if (SETTINGS.spineDecorationStyle == CrossPointSettings::SPINE_DECORATION_REALISTIC) {
     if (shelf.width <= 2 || shelf.height <= 0) return;
-    const int plankHeight = std::min(5, std::max(3, shelf.height / 2));
+    // INX's vertical shelf has a ten-pixel front edge; preserve that
+    // visible depth within Folio's existing shelf rectangle.
+    const int plankHeight = std::min(10, std::max(8, shelf.height / 2));
     renderer.fillRectDither(shelf.x + 1, shelf.y + 1, shelf.width - 2, plankHeight, Color::LightGray);
     drawSpineHorizontalRule(renderer, shelf.x, shelfRight, shelf.y, true);
     drawSpineHorizontalRule(renderer, shelf.x + 1, shelfRight - 1, shelf.y + 1, false);
