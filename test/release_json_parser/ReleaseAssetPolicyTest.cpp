@@ -38,8 +38,8 @@ TEST(ReleaseAssetPolicy, MapsOnlyCanonicalDeviceProfilesAndRejectsUnknownNames) 
 }
 
 TEST(ReleaseAssetPolicy, OnlyC3TargetsUseTheValidatedLegacyUpdaterPath) {
-  using release_asset_policy::Target;
   using release_asset_policy::hasValidatedC3OtaPath;
+  using release_asset_policy::Target;
   EXPECT_TRUE(hasValidatedC3OtaPath(Target::X3));
   EXPECT_TRUE(hasValidatedC3OtaPath(Target::OriginalX4));
   EXPECT_FALSE(hasValidatedC3OtaPath(Target::X4Pro));
@@ -100,4 +100,3 @@ TEST(ReleaseAssetPolicy, ParsesOnlyWellFormedSha256ReleaseDigests) {
   EXPECT_FALSE(release_asset_policy::parseSha256Digest(
       "sha512:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", output));
 }
-
