@@ -174,19 +174,23 @@ capture_touch_category() {
     exit 1
   fi
   cp "$normalized" "$OUTPUT_DIR/$name.png"
+  if [[ "$name" == reader-drawer-controls ]]; then
+    tesseract "$normalized" "$OUTPUT_DIR/$name-full" --psm 6 2>/dev/null
+    full_text="$(tr -cd '[:alnum:]' < "$OUTPUT_DIR/$name-full.txt" | tr '[:lower:]' '[:upper:]')"
+    if [[ "$full_text" == *TOPSTATUSBAR* || "$full_text" == *BOTTOMSTATUSBAR* ]]; then
+      echo "Reader drawer Controls retained stale Display labels after the sheet shrank." >&2
+      cat "$OUTPUT_DIR/$name-full.txt" >&2
+      exit 1
+    fi
+    printf 'PASS Controls transition cleared stale Display labels\\n' >> "$OUTPUT_DIR/category-assertions.txt"
+  fi
   printf 'PASS Reader drawer category %s has visible rows %s and %s\n' "$name" "$expected_one" "$expected_two" >> "$OUTPUT_DIR/category-assertions.txt"
 }
 if touch_profile; then
   capture_touch_category 1 reader-drawer-display TOPSTATUSBAR BOTTOMSTATUSBAR
   capture_touch_category 2 reader-drawer-controls READERPRESETS SETTINGS
-  # Restore the Reader tab before continuing to the independent action menu.
-  screen_width="$(identify -format '%w' "$OUTPUT_DIR/reader-drawer-raw.png")"
-  screen_height="$(identify -format '%h' "$OUTPUT_DIR/reader-drawer-raw.png")"
-  x=$((screen_width / 6))
-  y=$((screen_height * 57 / 100))
-  xdotool mousemove --sync --window "$WINDOW" "$x" "$y"
-  xdotool click --clearmodifiers 1
-  sleep 0.4
+  # Keep the drawer on Controls so action-menu testing starts from a known
+  # touch state; avoid a fixed Reader-tab coordinate outside this shorter sheet.
 fi
 
 # Orient a review copy upright from the captured device frame. Try each rotation
@@ -269,7 +273,6 @@ tesseract "$OUTPUT_DIR/reader-drawer-footer-crop.png" \
 # Close the quick settings sheet and open the distinct action menu. Capture it
 # independently so visual review verifies both Reader overlays preserve the
 # page, rather than inferring the menu geometry from drawer navigation.
-press Escape
 action_menu_normalized=""
 action_menu_rotation=""
 for attempt in 1 2; do
@@ -281,6 +284,7 @@ for attempt in 1 2; do
     tap_above_reader_drawer
     swipe_down_from_top_edge
   else
+    press Escape
     press Return
     sleep 0.5
   fi
