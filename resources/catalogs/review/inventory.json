@@ -274,6 +274,17 @@
       "provenance": "candidate-review/crosspoint-sd-fonts-m1-b4-r14/LexendDeca-cpfont-v4-review-only.tar.gz.base64"
     },
     {
+      "path": "fonts/bitmap/LICENSE",
+      "kind": "license",
+      "format": "text",
+      "bytes": 47409,
+      "sha256": "ef1e25c2dc9f40a8c6db81073ed4633942a78c1d4e484dc52e198a5dc42cb4a6",
+      "gitBlob": "230e0de2f10e5ebb8414bd0a7e1ed9e4a5d2b73e",
+      "status": "review-only",
+      "candidateProfiles": [],
+      "provenance": "candidate-review/crosspoint-sd-fonts-m1-b4-r14/LICENSE"
+    },
+    {
       "path": "fonts/bitmap/NotoSerif/NotoSerif_10.cpfont",
       "kind": "bitmap-font",
       "family": "NotoSerif",
@@ -383,7 +394,10 @@
       ],
       "status": "review-only",
       "provenance": "candidate-review/crossink-native-bitter-d53849e1/README.md",
-      "sdPath": "/.fonts/Bitter/bitter_bold.ttf"
+      "sdPath": "/.fonts/Bitter/bitter_bold.ttf",
+      "sha256": "dad61badd395a6085f89c108cfd36351f1b74f32a09e711f2a8623b0f8d9cbda",
+      "style": "bold",
+      "sourceRevision": "d53849e1c620b7d600d9fe02b544fdf1534d4f51"
     },
     {
       "path": "fonts/native/Bitter/bitter_bolditalic.ttf",
@@ -399,7 +413,10 @@
       ],
       "status": "review-only",
       "provenance": "candidate-review/crossink-native-bitter-d53849e1/README.md",
-      "sdPath": "/.fonts/Bitter/bitter_bolditalic.ttf"
+      "sdPath": "/.fonts/Bitter/bitter_bolditalic.ttf",
+      "sha256": "ae3af874b4a2ffe74fd95bab30b39c2ea620757363bde5c49a7af6135c485f08",
+      "style": "bold-italic",
+      "sourceRevision": "d53849e1c620b7d600d9fe02b544fdf1534d4f51"
     },
     {
       "path": "fonts/native/Bitter/bitter_italic.ttf",
@@ -415,7 +432,10 @@
       ],
       "status": "review-only",
       "provenance": "candidate-review/crossink-native-bitter-d53849e1/README.md",
-      "sdPath": "/.fonts/Bitter/bitter_italic.ttf"
+      "sdPath": "/.fonts/Bitter/bitter_italic.ttf",
+      "sha256": "323293ce90d755ea1b9c0bde18fcd5f9bc89a20f807b09694a5e81d3773cd963",
+      "style": "italic",
+      "sourceRevision": "d53849e1c620b7d600d9fe02b544fdf1534d4f51"
     },
     {
       "path": "fonts/native/Bitter/bitter_regular.ttf",
@@ -431,7 +451,10 @@
       ],
       "status": "review-only",
       "provenance": "candidate-review/crossink-native-bitter-d53849e1/README.md",
-      "sdPath": "/.fonts/Bitter/bitter_regular.ttf"
+      "sdPath": "/.fonts/Bitter/bitter_regular.ttf",
+      "sha256": "a85aeacfc8eda2372a48eda9c51a1baded333607d4da4907cc355016456ff204",
+      "style": "regular",
+      "sourceRevision": "d53849e1c620b7d600d9fe02b544fdf1534d4f51"
     },
     {
       "path": "fonts/native/Bitter/OFL.txt",
@@ -442,7 +465,9 @@
       "format": "text",
       "candidateProfiles": [],
       "status": "review-only",
-      "provenance": "candidate-review/crossink-native-bitter-d53849e1/README.md"
+      "provenance": "candidate-review/crossink-native-bitter-d53849e1/README.md",
+      "sha256": "9be0b0c8f58a3e7e48623a3d4b73912406143f92ddad9526de889845999b0e8d",
+      "sourceRevision": "d53849e1c620b7d600d9fe02b544fdf1534d4f51"
     },
     {
       "path": "fonts/native/LexendDeca/lexenddeca_bold.ttf",
@@ -458,7 +483,10 @@
       ],
       "status": "review-only",
       "provenance": "candidate-review/crossink-native-lexend-d53849e1/README.md",
-      "sdPath": "/.fonts/LexendDeca/lexenddeca_bold.ttf"
+      "sdPath": "/.fonts/LexendDeca/lexenddeca_bold.ttf",
+      "sha256": "37ef5f022f1edfdfb4bbb33b2703a41a6417c6375e9a7919bd80d4c7ab249f9d",
+      "style": "bold",
+      "sourceRevision": "d53849e1c620b7d600d9fe02b544fdf1534d4f51"
     },
     {
       "path": "fonts/native/LexendDeca/lexenddeca_bolditalic.ttf",
@@ -474,7 +502,10 @@
       ],
       "status": "review-only",
       "provenance": "candidate-review/crossink-native-lexend-d53849e1/README.md",
-      "sdPath": "/.fonts/LexendDeca/lexenddeca_bolditalic.ttf"
+      "sdPath": "/.fonts/LexendDeca/lexenddeca_bolditalic.ttf",
+      "sha256": "f048461f7e0d2256b55879cc063260a77210662ffd3da3ccc8d791aa727232fd",
+      "style": "bold-italic",
+      "sourceRevision": "d53849e1c620b7d600d9fe02b544fdf1534d4f51"
     },
     {
       "path": "fonts/native/LexendDeca/lexenddeca_italic.ttf",
@@ -490,7 +521,10 @@
       ],
       "status": "review-only",
       "provenance": "candidate-review/crossink-native-lexend-d53849e1/README.md",
-      "sdPath": "/.fonts/LexendDeca/lexenddeca_italic.ttf"
+      "sdPath": "/.fonts/LexendDeca/lexenddeca_italic.ttf",
+      "sha256": "27fee7ca40511306fee017c153e95f294a3af98823b5cbccbf5c01406cac22e6",
+      "style": "italic",
+      "sourceRevision": "d53849e1c620b7d600d9fe02b544fdf1534d4f51"
     },
     {
       "path": "fonts/native/LexendDeca/lexenddeca_regular.ttf",
@@ -506,7 +540,10 @@
       ],
       "status": "review-only",
       "provenance": "candidate-review/crossink-native-lexend-d53849e1/README.md",
-      "sdPath": "/.fonts/LexendDeca/lexenddeca_regular.ttf"
+      "sdPath": "/.fonts/LexendDeca/lexenddeca_regular.ttf",
+      "sha256": "e826505117fd4f764406df276b43456afaa4772b757a96cb7c8a7825df8f40f4",
+      "style": "regular",
+      "sourceRevision": "d53849e1c620b7d600d9fe02b544fdf1534d4f51"
     },
     {
       "path": "fonts/native/LexendDeca/OFL.txt",
@@ -517,7 +554,9 @@
       "format": "text",
       "candidateProfiles": [],
       "status": "review-only",
-      "provenance": "candidate-review/crossink-native-lexend-d53849e1/README.md"
+      "provenance": "candidate-review/crossink-native-lexend-d53849e1/README.md",
+      "sha256": "2a130f43ec8e9c251dfd247a57dd9e7227abf6e4e1175422b2e75e36612f6333",
+      "sourceRevision": "d53849e1c620b7d600d9fe02b544fdf1534d4f51"
     },
     {
       "path": "fonts/native/NotoSerif/NotoSerif-Bold.ttf",
@@ -675,11 +714,12 @@
       "status": "review-only",
       "candidateProfiles": [
         "x3",
-        "x4-og"
+        "x4"
       ],
       "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
       "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
-      "sdPath": "/.crossink/hyphenation/hyph-de.cphyph"
+      "sdPath": "/.crossink/hyphenation/hyph-de.cphyph",
+      "gitBlob": "4415670c9744702f1ee778760c0e23a8877eea97"
     },
     {
       "path": "hyphenation/hyph-es.cphyph",
@@ -691,11 +731,12 @@
       "status": "review-only",
       "candidateProfiles": [
         "x3",
-        "x4-og"
+        "x4"
       ],
       "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
       "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
-      "sdPath": "/.crossink/hyphenation/hyph-es.cphyph"
+      "sdPath": "/.crossink/hyphenation/hyph-es.cphyph",
+      "gitBlob": "0ce5d21c5a7c7508bfd8788a8cd763b608b05a16"
     },
     {
       "path": "hyphenation/hyph-fi.cphyph",
@@ -709,7 +750,9 @@
       "status": "review-only",
       "sourceRevision": "d53849e1c620b7d600d9fe02b544fdf1534d4f51",
       "provenance": "candidate-review/crossink-hyphenation-extra-d53849e1/README.md",
-      "sdPath": "/.crossink/hyphenation/hyph-fi.cphyph"
+      "sdPath": "/.crossink/hyphenation/hyph-fi.cphyph",
+      "variant": "crossink-school",
+      "selection": "mutually exclusive with Nooir d47 variant"
     },
     {
       "path": "hyphenation/hyph-fr.cphyph",
@@ -721,11 +764,12 @@
       "status": "review-only",
       "candidateProfiles": [
         "x3",
-        "x4-og"
+        "x4"
       ],
       "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
       "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
-      "sdPath": "/.crossink/hyphenation/hyph-fr.cphyph"
+      "sdPath": "/.crossink/hyphenation/hyph-fr.cphyph",
+      "gitBlob": "7ff785da78ad3720d77d754d52be3f827123ab74"
     },
     {
       "path": "hyphenation/hyph-gl.cphyph",
@@ -779,11 +823,12 @@
       "status": "review-only",
       "candidateProfiles": [
         "x3",
-        "x4-og"
+        "x4"
       ],
       "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
       "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
-      "sdPath": "/.crossink/hyphenation/hyph-it.cphyph"
+      "sdPath": "/.crossink/hyphenation/hyph-it.cphyph",
+      "gitBlob": "c94e622c48dbf55bee86bba539309a1e2b8a1a69"
     },
     {
       "path": "hyphenation/hyph-ku.cphyph",
@@ -865,11 +910,12 @@
       "status": "review-only",
       "candidateProfiles": [
         "x3",
-        "x4-og"
+        "x4"
       ],
       "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
       "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
-      "sdPath": "/.crossink/hyphenation/hyph-pl.cphyph"
+      "sdPath": "/.crossink/hyphenation/hyph-pl.cphyph",
+      "gitBlob": "2a964ae6674aaf82568cd84fff7c409edd7a1217"
     },
     {
       "path": "hyphenation/hyph-ru.cphyph",
@@ -881,11 +927,12 @@
       "status": "review-only",
       "candidateProfiles": [
         "x3",
-        "x4-og"
+        "x4"
       ],
       "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
       "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
-      "sdPath": "/.crossink/hyphenation/hyph-ru.cphyph"
+      "sdPath": "/.crossink/hyphenation/hyph-ru.cphyph",
+      "gitBlob": "50a81792057928115d5936726ccf460d5f45769e"
     },
     {
       "path": "hyphenation/hyph-sl.cphyph",
@@ -925,11 +972,12 @@
       "status": "review-only",
       "candidateProfiles": [
         "x3",
-        "x4-og"
+        "x4"
       ],
       "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
       "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
-      "sdPath": "/.crossink/hyphenation/hyph-sv.cphyph"
+      "sdPath": "/.crossink/hyphenation/hyph-sv.cphyph",
+      "gitBlob": "f1b4fbe68bbe38a2e7d0617fa8f2dce81e436dd0"
     },
     {
       "path": "hyphenation/hyph-uk.cphyph",
@@ -941,11 +989,12 @@
       "status": "review-only",
       "candidateProfiles": [
         "x3",
-        "x4-og"
+        "x4"
       ],
       "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
       "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
-      "sdPath": "/.crossink/hyphenation/hyph-uk.cphyph"
+      "sdPath": "/.crossink/hyphenation/hyph-uk.cphyph",
+      "gitBlob": "8d493573d0f0296db9f7d6accb704ea2bcf377bf"
     },
     {
       "path": "hyphenation/variants/fi/nooir-d47/hyph-fi.cphyph",
@@ -957,13 +1006,14 @@
       "status": "review-only",
       "candidateProfiles": [
         "x3",
-        "x4-og"
+        "x4"
       ],
       "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
       "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
       "sdPath": "/.crossink/hyphenation/hyph-fi.cphyph",
       "variant": "nooir-d47",
-      "selection": "mutually exclusive with CrossInk school variant"
+      "selection": "mutually exclusive with CrossInk school variant",
+      "gitBlob": "c47b157333c868c243967c6a755841a52012664a"
     },
     {
       "path": "languages/ar.yaml",
@@ -975,11 +1025,12 @@
       "status": "review-only",
       "candidateProfiles": [
         "x3",
-        "x4-og"
+        "x4"
       ],
       "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
       "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
-      "sdPath": "/.crossink/languages/ar.yaml"
+      "sdPath": "/.crossink/languages/ar.yaml",
+      "gitBlob": "8c47a73a7600e08378409958753eecb06a32d428"
     },
     {
       "path": "languages/be.yaml",
@@ -991,11 +1042,12 @@
       "status": "review-only",
       "candidateProfiles": [
         "x3",
-        "x4-og"
+        "x4"
       ],
       "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
       "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
-      "sdPath": "/.crossink/languages/be.yaml"
+      "sdPath": "/.crossink/languages/be.yaml",
+      "gitBlob": "7dae29f5440cd4bd1d4c9b2fa235568fa60fd612"
     },
     {
       "path": "languages/bs.yaml",
@@ -1007,11 +1059,12 @@
       "status": "review-only",
       "candidateProfiles": [
         "x3",
-        "x4-og"
+        "x4"
       ],
       "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
       "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
-      "sdPath": "/.crossink/languages/bs.yaml"
+      "sdPath": "/.crossink/languages/bs.yaml",
+      "gitBlob": "682e2eeef60e01261572c6d935bd710e7d2744f1"
     },
     {
       "path": "languages/ca.yaml",
@@ -1023,11 +1076,12 @@
       "status": "review-only",
       "candidateProfiles": [
         "x3",
-        "x4-og"
+        "x4"
       ],
       "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
       "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
-      "sdPath": "/.crossink/languages/ca.yaml"
+      "sdPath": "/.crossink/languages/ca.yaml",
+      "gitBlob": "c5317263bfbc6695c856e9fb081a505bd8e79b24"
     },
     {
       "path": "languages/cav.yaml",
@@ -1039,11 +1093,12 @@
       "status": "review-only",
       "candidateProfiles": [
         "x3",
-        "x4-og"
+        "x4"
       ],
       "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
       "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
-      "sdPath": "/.crossink/languages/cav.yaml"
+      "sdPath": "/.crossink/languages/cav.yaml",
+      "gitBlob": "98ef68f299bbae123482dfd15f51df1b0ceddfa5"
     },
     {
       "path": "languages/cs.yaml",
@@ -1055,11 +1110,12 @@
       "status": "review-only",
       "candidateProfiles": [
         "x3",
-        "x4-og"
+        "x4"
       ],
       "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
       "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
-      "sdPath": "/.crossink/languages/cs.yaml"
+      "sdPath": "/.crossink/languages/cs.yaml",
+      "gitBlob": "c6f336f7e222ec6b3f59b35ba1c7aec752005a83"
     },
     {
       "path": "languages/da.yaml",
@@ -1071,11 +1127,12 @@
       "status": "review-only",
       "candidateProfiles": [
         "x3",
-        "x4-og"
+        "x4"
       ],
       "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
       "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
-      "sdPath": "/.crossink/languages/da.yaml"
+      "sdPath": "/.crossink/languages/da.yaml",
+      "gitBlob": "b35516507efee5f6d6d13c8281626646281ed49d"
     },
     {
       "path": "languages/de.yaml",
@@ -1087,11 +1144,12 @@
       "status": "review-only",
       "candidateProfiles": [
         "x3",
-        "x4-og"
+        "x4"
       ],
       "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
       "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
-      "sdPath": "/.crossink/languages/de.yaml"
+      "sdPath": "/.crossink/languages/de.yaml",
+      "gitBlob": "313312d02556b15e188b1249c4b856fb0abb7269"
     },
     {
       "path": "languages/es.yaml",
@@ -1103,11 +1161,12 @@
       "status": "review-only",
       "candidateProfiles": [
         "x3",
-        "x4-og"
+        "x4"
       ],
       "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
       "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
-      "sdPath": "/.crossink/languages/es.yaml"
+      "sdPath": "/.crossink/languages/es.yaml",
+      "gitBlob": "8e3f505e18152ef87092e214bab8fc3aeb0a291c"
     },
     {
       "path": "languages/fi.yaml",
@@ -1119,11 +1178,12 @@
       "status": "review-only",
       "candidateProfiles": [
         "x3",
-        "x4-og"
+        "x4"
       ],
       "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
       "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
-      "sdPath": "/.crossink/languages/fi.yaml"
+      "sdPath": "/.crossink/languages/fi.yaml",
+      "gitBlob": "8412bfc7f64043fa429ecda1fb8ae21b95d4ef30"
     },
     {
       "path": "languages/fr.yaml",
@@ -1135,11 +1195,12 @@
       "status": "review-only",
       "candidateProfiles": [
         "x3",
-        "x4-og"
+        "x4"
       ],
       "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
       "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
-      "sdPath": "/.crossink/languages/fr.yaml"
+      "sdPath": "/.crossink/languages/fr.yaml",
+      "gitBlob": "770f4bfe4b198ea4157b42fba03d355951008238"
     },
     {
       "path": "languages/he.yaml",
@@ -1151,11 +1212,12 @@
       "status": "review-only",
       "candidateProfiles": [
         "x3",
-        "x4-og"
+        "x4"
       ],
       "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
       "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
-      "sdPath": "/.crossink/languages/he.yaml"
+      "sdPath": "/.crossink/languages/he.yaml",
+      "gitBlob": "88e9faffc1d64a057247061e223c4480c69ca912"
     },
     {
       "path": "languages/hu.yaml",
@@ -1167,11 +1229,12 @@
       "status": "review-only",
       "candidateProfiles": [
         "x3",
-        "x4-og"
+        "x4"
       ],
       "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
       "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
-      "sdPath": "/.crossink/languages/hu.yaml"
+      "sdPath": "/.crossink/languages/hu.yaml",
+      "gitBlob": "9832139aa53c10536834f2976ad06d0f37a4d7fb"
     },
     {
       "path": "languages/id.yaml",
@@ -1183,11 +1246,12 @@
       "status": "review-only",
       "candidateProfiles": [
         "x3",
-        "x4-og"
+        "x4"
       ],
       "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
       "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
-      "sdPath": "/.crossink/languages/id.yaml"
+      "sdPath": "/.crossink/languages/id.yaml",
+      "gitBlob": "2dc3a3368ff0e2b660c959a29bfeb3e9c9eae492"
     },
     {
       "path": "languages/it.yaml",
@@ -1199,11 +1263,12 @@
       "status": "review-only",
       "candidateProfiles": [
         "x3",
-        "x4-og"
+        "x4"
       ],
       "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
       "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
-      "sdPath": "/.crossink/languages/it.yaml"
+      "sdPath": "/.crossink/languages/it.yaml",
+      "gitBlob": "6f8245f30736a87b7800ab5e0c6941e4334d0bdf"
     },
     {
       "path": "languages/kk.yaml",
@@ -1215,11 +1280,12 @@
       "status": "review-only",
       "candidateProfiles": [
         "x3",
-        "x4-og"
+        "x4"
       ],
       "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
       "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
-      "sdPath": "/.crossink/languages/kk.yaml"
+      "sdPath": "/.crossink/languages/kk.yaml",
+      "gitBlob": "8ccf337c7a2dd6c6178aaee3d40f5896fb84b30f"
     },
     {
       "path": "languages/lt.yaml",
@@ -1231,11 +1297,12 @@
       "status": "review-only",
       "candidateProfiles": [
         "x3",
-        "x4-og"
+        "x4"
       ],
       "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
       "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
-      "sdPath": "/.crossink/languages/lt.yaml"
+      "sdPath": "/.crossink/languages/lt.yaml",
+      "gitBlob": "28a9d1fbd4835453d9dcb5cc6d5bc358bd706fd1"
     },
     {
       "path": "languages/nb.yaml",
@@ -1247,11 +1314,12 @@
       "status": "review-only",
       "candidateProfiles": [
         "x3",
-        "x4-og"
+        "x4"
       ],
       "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
       "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
-      "sdPath": "/.crossink/languages/nb.yaml"
+      "sdPath": "/.crossink/languages/nb.yaml",
+      "gitBlob": "0e72ac4a05416e8469e98af5adc5b4b8d5ef811b"
     },
     {
       "path": "languages/nl.yaml",
@@ -1263,11 +1331,12 @@
       "status": "review-only",
       "candidateProfiles": [
         "x3",
-        "x4-og"
+        "x4"
       ],
       "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
       "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
-      "sdPath": "/.crossink/languages/nl.yaml"
+      "sdPath": "/.crossink/languages/nl.yaml",
+      "gitBlob": "43804ef538ea8e8afe389ba982ec56d4bd8dd71e"
     },
     {
       "path": "languages/p2.yaml",
@@ -1279,11 +1348,12 @@
       "status": "review-only",
       "candidateProfiles": [
         "x3",
-        "x4-og"
+        "x4"
       ],
       "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
       "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
-      "sdPath": "/.crossink/languages/p2.yaml"
+      "sdPath": "/.crossink/languages/p2.yaml",
+      "gitBlob": "7bce16a67704044416e53f5372ddde68676095ef"
     },
     {
       "path": "languages/pl.yaml",
@@ -1295,11 +1365,12 @@
       "status": "review-only",
       "candidateProfiles": [
         "x3",
-        "x4-og"
+        "x4"
       ],
       "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
       "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
-      "sdPath": "/.crossink/languages/pl.yaml"
+      "sdPath": "/.crossink/languages/pl.yaml",
+      "gitBlob": "33a9f2eada2ee1c06bcf3d30ff208011b247e30a"
     },
     {
       "path": "languages/pt.yaml",
@@ -1311,11 +1382,12 @@
       "status": "review-only",
       "candidateProfiles": [
         "x3",
-        "x4-og"
+        "x4"
       ],
       "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
       "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
-      "sdPath": "/.crossink/languages/pt.yaml"
+      "sdPath": "/.crossink/languages/pt.yaml",
+      "gitBlob": "c52ac1550ff1404e0b2e50641c3962de76499e66"
     },
     {
       "path": "languages/ro.yaml",
@@ -1327,11 +1399,12 @@
       "status": "review-only",
       "candidateProfiles": [
         "x3",
-        "x4-og"
+        "x4"
       ],
       "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
       "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
-      "sdPath": "/.crossink/languages/ro.yaml"
+      "sdPath": "/.crossink/languages/ro.yaml",
+      "gitBlob": "f217d89c7d31a3cf841d092dbdfdf7c1ca7d5c2b"
     },
     {
       "path": "languages/ru.yaml",
@@ -1343,11 +1416,12 @@
       "status": "review-only",
       "candidateProfiles": [
         "x3",
-        "x4-og"
+        "x4"
       ],
       "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
       "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
-      "sdPath": "/.crossink/languages/ru.yaml"
+      "sdPath": "/.crossink/languages/ru.yaml",
+      "gitBlob": "3e56f1395497954add98938909ac106ff79b61ab"
     },
     {
       "path": "languages/si.yaml",
@@ -1359,11 +1433,12 @@
       "status": "review-only",
       "candidateProfiles": [
         "x3",
-        "x4-og"
+        "x4"
       ],
       "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
       "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
-      "sdPath": "/.crossink/languages/si.yaml"
+      "sdPath": "/.crossink/languages/si.yaml",
+      "gitBlob": "9c2481b4c789c1aad512bcb76ebc65c2e1ef2158"
     },
     {
       "path": "languages/sk.yaml",
@@ -1375,11 +1450,12 @@
       "status": "review-only",
       "candidateProfiles": [
         "x3",
-        "x4-og"
+        "x4"
       ],
       "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
       "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
-      "sdPath": "/.crossink/languages/sk.yaml"
+      "sdPath": "/.crossink/languages/sk.yaml",
+      "gitBlob": "da901257c35f7cbaf40e82cd05d12abcadbc3c2f"
     },
     {
       "path": "languages/sv.yaml",
@@ -1391,11 +1467,12 @@
       "status": "review-only",
       "candidateProfiles": [
         "x3",
-        "x4-og"
+        "x4"
       ],
       "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
       "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
-      "sdPath": "/.crossink/languages/sv.yaml"
+      "sdPath": "/.crossink/languages/sv.yaml",
+      "gitBlob": "83532b880387da1cc21f66b8d1a89e6fdfa3b24b"
     },
     {
       "path": "languages/tr.yaml",
@@ -1407,11 +1484,12 @@
       "status": "review-only",
       "candidateProfiles": [
         "x3",
-        "x4-og"
+        "x4"
       ],
       "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
       "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
-      "sdPath": "/.crossink/languages/tr.yaml"
+      "sdPath": "/.crossink/languages/tr.yaml",
+      "gitBlob": "7871b9a1827d858c1621fb9bc4b3b4d9544ee693"
     },
     {
       "path": "languages/uk.yaml",
@@ -1423,11 +1501,12 @@
       "status": "review-only",
       "candidateProfiles": [
         "x3",
-        "x4-og"
+        "x4"
       ],
       "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
       "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
-      "sdPath": "/.crossink/languages/uk.yaml"
+      "sdPath": "/.crossink/languages/uk.yaml",
+      "gitBlob": "701b319eb809522cb5e6626e0120e9ff5f1d10f6"
     },
     {
       "path": "languages/vi.yaml",
@@ -1439,12 +1518,22 @@
       "status": "review-only",
       "candidateProfiles": [
         "x3",
-        "x4-og"
+        "x4"
       ],
       "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
       "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
-      "sdPath": "/.crossink/languages/vi.yaml"
+      "sdPath": "/.crossink/languages/vi.yaml",
+      "gitBlob": "a2e6487c2f638652976869aac84a9a930ccaaa6b"
     }
   ],
-  "pendingArchives": []
+  "pendingArchives": [],
+  "counts": {
+    "bitmap-font": 20,
+    "license": 5,
+    "native-font": 12,
+    "hyphenation": 24,
+    "translation": 30,
+    "hyphenationLanguageCodes": 23
+  },
+  "note": "Review inventory only; profile identifiers are source hints, not approved compatibility or runtime schema. Empty candidateProfiles is unqualified, never all profiles."
 }
