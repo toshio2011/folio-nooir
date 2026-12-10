@@ -995,8 +995,7 @@ bool EpubReaderActivity::bindPublisherFontCatalog() {
     // Apply the saved per-book preference only after this publication's stable
     // FamilyId catalog exists. Unknown IDs remain saved and naturally fall
     // back to the existing bitmap path.
-    publisherFontDeviceAdapter.applyFamilySelection(epub, *publisherFontCatalog,
-                                                    SETTINGS.epubPublisherFontFamilyId);
+    publisherFontDeviceAdapter.applyFamilySelection(epub, *publisherFontCatalog, SETTINGS.epubPublisherFontFamilyId);
   }
   return true;
 }
@@ -1006,7 +1005,9 @@ void EpubReaderActivity::bindPublisherFontContext(ReaderRenderSpec& spec) {
   spec.publisherCssRunsEnabled = false;
   spec.publisherFamilyId = 0;
   if (!publisherFontDeviceAdapter.available() || !publisherFontDeviceAdapter.cssTextContext ||
-      !bindPublisherFontCatalog() || !publisherFontPublication) return;
+      !bindPublisherFontCatalog() || !publisherFontPublication) {
+    return;
+  }
 
   epub_publisher_font_catalog::RenderCacheSourceIdentity source;
   source.profileFlags = publisherFontDeviceAdapter.capabilities.publisherFonts
