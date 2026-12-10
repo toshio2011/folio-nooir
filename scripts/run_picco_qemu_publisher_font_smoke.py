@@ -204,9 +204,10 @@ body {{ font-family: "{safe_family}"; }}
     chapter = f"""<?xml version="1.0" encoding="UTF-8"?>
 <html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en">
 <head><title>Staging check</title><link rel="stylesheet" type="text/css" href="styles.css"/></head>
-<body><h1>Picco publisher-font staging</h1>{repeated}
+<body><h1>Picco publisher-font staging</h1>
 <p><b>Bold publisher text</b> <i>Italic publisher text</i> <b><i>Bold italic publisher text</i></b></p>
-<p xml:lang="ar" dir="rtl">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ ۞ إِنَّ مَعَ الْعُسْرِ يُسْرًا</p></body></html>
+<p xml:lang="ar" dir="rtl">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ ۞ إِنَّ مَعَ الْعُسْرِ يُسْرًا</p>
+{repeated}</body></html>
 """
     nav = """<?xml version="1.0" encoding="UTF-8"?>
 <html xmlns="http://www.w3.org/1999/xhtml"><head><title>Contents</title></head>
