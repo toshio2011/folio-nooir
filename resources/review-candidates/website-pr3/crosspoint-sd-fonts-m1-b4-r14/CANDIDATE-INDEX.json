@@ -1,0 +1,108 @@
+{
+  "families": [
+    {
+      "archiveBytes": 1786303,
+      "archiveSha256": "8fb4b1b591b6d37a78a6ce15f2d8e2e1f47a6af0eb1acd413d9dae26b7460379",
+      "family": "Bitter",
+      "files": [
+        {
+          "crc32": "a49819ff",
+          "name": "Bitter_10.cpfont",
+          "path": ".fonts/Bitter/Bitter_10.cpfont",
+          "sha256": "019fbf1d74dfa5556215f3a687d7c1d750dda9c7ab1b9fde217df1ccdcb3d0b6",
+          "size": 503762
+        },
+        {
+          "crc32": "c07d889c",
+          "name": "Bitter_12.cpfont",
+          "path": ".fonts/Bitter/Bitter_12.cpfont",
+          "sha256": "656a74ed2504cedeb67af87bd2549172eaab779363aa88af293406d16ee54569",
+          "size": 628865
+        },
+        {
+          "crc32": "d1594ce4",
+          "name": "Bitter_14.cpfont",
+          "path": ".fonts/Bitter/Bitter_14.cpfont",
+          "sha256": "dd89078f5b1316da94966a1eb4152efb0b9a7e96d223ebc543a9297056b07bc0",
+          "size": 780856
+        },
+        {
+          "crc32": "d99f34e2",
+          "name": "Bitter_16.cpfont",
+          "path": ".fonts/Bitter/Bitter_16.cpfont",
+          "sha256": "12f77c5c8c4b4b6660df6730336bf210b2a9ac969f910fcd20271dcceeba023b",
+          "size": 949251
+        },
+        {
+          "crc32": "57b3e566",
+          "name": "Bitter_18.cpfont",
+          "path": ".fonts/Bitter/Bitter_18.cpfont",
+          "sha256": "cf7a98719d2d349f601793a14bbec55c6d8bb9a54e0ed50bd9553787abfe3bb9",
+          "size": 1144788
+        },
+        {
+          "crc32": "428b3b54",
+          "name": "Bitter_8.cpfont",
+          "path": ".fonts/Bitter/Bitter_8.cpfont",
+          "sha256": "aaf94b610dca6871bc1e765b5320aeb2e74718e1c3ba37748fa0c08f675c3a58",
+          "size": 394443
+        }
+      ],
+      "fontPayloadBytes": 4401965
+    },
+    {
+      "archiveBytes": 1085376,
+      "archiveSha256": "75ee013c87a2ff8fb4e62224999b31b8e64c298cfdc93056d66a5777ea770bd6",
+      "family": "NotoSerif",
+      "files": [
+        {
+          "crc32": "fe47d64c",
+          "name": "NotoSerif_10.cpfont",
+          "path": ".fonts/NotoSerif/NotoSerif_10.cpfont",
+          "sha256": "577f26a9e41c3cb04fe2b04c1df3835da17983c3139674698f8ad439b610938d",
+          "size": 320906
+        },
+        {
+          "crc32": "f661f308",
+          "name": "NotoSerif_12.cpfont",
+          "path": ".fonts/NotoSerif/NotoSerif_12.cpfont",
+          "sha256": "071a9bac1d1161b7bc4824cd9938f70385286940bc5084ef9171a2584de2e83b",
+          "size": 408409
+        },
+        {
+          "crc32": "d886a3d9",
+          "name": "NotoSerif_14.cpfont",
+          "path": ".fonts/NotoSerif/NotoSerif_14.cpfont",
+          "sha256": "09e8c651c3307bd0e63bcf2637321187e1daf93339710ab27964ed1cd0e51c65",
+          "size": 510509
+        },
+        {
+          "crc32": "5966c9d1",
+          "name": "NotoSerif_16.cpfont",
+          "path": ".fonts/NotoSerif/NotoSerif_16.cpfont",
+          "sha256": "70c503acdb586d88f346a9508aef59ad87b12d1f38062700d3cc00440bb93297",
+          "size": 627207
+        },
+        {
+          "crc32": "66453db1",
+          "name": "NotoSerif_18.cpfont",
+          "path": ".fonts/NotoSerif/NotoSerif_18.cpfont",
+          "sha256": "965d3b3523fb67ec6afacd95c8a70da7fca5185541938586309b473b0bffc4ed",
+          "size": 754900
+        },
+        {
+          "crc32": "b8a22c66",
+          "name": "NotoSerif_8.cpfont",
+          "path": ".fonts/NotoSerif/NotoSerif_8.cpfont",
+          "sha256": "152be6dfafb4918eacd2dbeb0aa6b8ce0959a2a7022ebb94498c24f889ed5f1c",
+          "size": 250144
+        }
+      ],
+      "fontPayloadBytes": 2872075
+    }
+  ],
+  "licenseSha256": "ef1e25c2dc9f40a8c6db81073ed4633942a78c1d4e484dc52e198a5dc42cb4a6",
+  "sourceManifestSha256": "7b6adaaede219a77260968c953257f9a907ddd2f205034cdb9b6b3d8b93065bb",
+  "sourceRelease": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/tag/sd-fonts-m1-b4-r14",
+  "status": "candidate-only-not-for-distribution-or-installation"
+}
