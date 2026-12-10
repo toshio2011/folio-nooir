@@ -559,6 +559,92 @@
       "sourceRevision": "d53849e1c620b7d600d9fe02b544fdf1534d4f51"
     },
     {
+      "path": "fonts/native/NotoSans/NotoSans-Regular.ttf",
+      "kind": "native-font",
+      "family": "NotoSans",
+      "format": "TTF",
+      "bytes": 629024,
+      "gitBlob": "4bac02f2f46dcbf78fe25be1992785d749ae3bf5",
+      "sha256": "fe8c022f48d8dd29f17b744d16f9346f4357e16f7d4f7be58b000ae7c291b614",
+      "status": "review-only",
+      "candidateProfiles": [
+        "x4-pro",
+        "x4-classic",
+        "picco"
+      ],
+      "sourceRevision": "d53849e1c620b7d600d9fe02b544fdf1534d4f51",
+      "provenance": "https://github.com/uxjulia/CrossInk/blob/d53849e1c620b7d600d9fe02b544fdf1534d4f51/lib/EpdFont/builtinFonts/source/NotoSans/NotoSans-Regular.ttf",
+      "style": "regular",
+      "sdPath": "/.fonts/NotoSans/NotoSans-Regular.ttf",
+      "variableFont": false
+    },
+    {
+      "path": "fonts/native/NotoSans/OFL.txt",
+      "kind": "license",
+      "family": "NotoSans",
+      "format": "text",
+      "bytes": 4489,
+      "gitBlob": "09f020bb988fac36587d80815b345a28c1c635ee",
+      "sha256": "be2f3f8727ac2e18b714ad1c4336d4ddb3f3adbeb9a7f70bfab74d21f4d2b3fb",
+      "status": "review-only",
+      "candidateProfiles": [],
+      "sourceRevision": "d53849e1c620b7d600d9fe02b544fdf1534d4f51",
+      "provenance": "https://github.com/uxjulia/CrossInk/blob/d53849e1c620b7d600d9fe02b544fdf1534d4f51/lib/EpdFont/builtinFonts/source/NotoSans/OFL.txt"
+    },
+    {
+      "path": "fonts/native/NotoSansArabic/NotoSansArabic-Bold.ttf",
+      "kind": "native-font",
+      "family": "NotoSansArabic",
+      "format": "TTF",
+      "bytes": 194380,
+      "gitBlob": "5e44da88fcc40f91ba96ab24dbd24493911a6844",
+      "sha256": "a86a704ff8b315082f4859b04c2f8f746f4cefb14553ef10505f143e0d4829d3",
+      "status": "review-only",
+      "candidateProfiles": [
+        "x4-pro",
+        "x4-classic",
+        "picco"
+      ],
+      "sourceRevision": "d53849e1c620b7d600d9fe02b544fdf1534d4f51",
+      "provenance": "https://github.com/uxjulia/CrossInk/blob/d53849e1c620b7d600d9fe02b544fdf1534d4f51/lib/EpdFont/builtinFonts/source/NotoSansArabic/NotoSansArabic-Bold.ttf",
+      "style": "bold",
+      "sdPath": "/.fonts/NotoSansArabic/NotoSansArabic-Bold.ttf",
+      "variableFont": false
+    },
+    {
+      "path": "fonts/native/NotoSansArabic/NotoSansArabic-Regular.ttf",
+      "kind": "native-font",
+      "family": "NotoSansArabic",
+      "format": "TTF",
+      "bytes": 194176,
+      "gitBlob": "3279938e11544aa7400f7333b03b9aed45b0062e",
+      "sha256": "252629ca0e87b6233851249b8cbf7b43445211a8caf199f1b306a19202251508",
+      "status": "review-only",
+      "candidateProfiles": [
+        "x4-pro",
+        "x4-classic",
+        "picco"
+      ],
+      "sourceRevision": "d53849e1c620b7d600d9fe02b544fdf1534d4f51",
+      "provenance": "https://github.com/uxjulia/CrossInk/blob/d53849e1c620b7d600d9fe02b544fdf1534d4f51/lib/EpdFont/builtinFonts/source/NotoSansArabic/NotoSansArabic-Regular.ttf",
+      "style": "regular",
+      "sdPath": "/.fonts/NotoSansArabic/NotoSansArabic-Regular.ttf",
+      "variableFont": false
+    },
+    {
+      "path": "fonts/native/NotoSansArabic/OFL.txt",
+      "kind": "license",
+      "family": "NotoSansArabic",
+      "format": "text",
+      "bytes": 4381,
+      "gitBlob": "788fd321fa11b5c9932d49c996fb22cb780c5b3d",
+      "sha256": "a783ea143e23dc0374b472b79d3b76a369e57a28eb599d19535073c0a4b3aa4d",
+      "status": "review-only",
+      "candidateProfiles": [],
+      "sourceRevision": "d53849e1c620b7d600d9fe02b544fdf1534d4f51",
+      "provenance": "https://github.com/uxjulia/CrossInk/blob/d53849e1c620b7d600d9fe02b544fdf1534d4f51/lib/EpdFont/builtinFonts/source/NotoSansArabic/OFL.txt"
+    },
+    {
       "path": "fonts/native/NotoSerif/NotoSerif-Bold.ttf",
       "kind": "native-font",
       "family": "NotoSerif",
@@ -1529,8 +1615,8 @@
   "pendingArchives": [],
   "counts": {
     "bitmap-font": 20,
-    "license": 5,
-    "native-font": 12,
+    "license": 7,
+    "native-font": 15,
     "hyphenation": 24,
     "translation": 30,
     "hyphenationLanguageCodes": 23

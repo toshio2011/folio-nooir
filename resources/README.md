@@ -6,7 +6,7 @@ One repository, one resource owner. Firmware and Website consume the same future
 
 - [catalogs/](catalogs/README.md): [machine-readable review inventory](catalogs/review/inventory.json); stable/RC reserved for approved signed catalogs.
 - [fonts/bitmap/](fonts/bitmap/README.md): 20 individual CPFONT v4 files, Bitter, Noto Serif, Lexend Deca. Each available point size is a separate file.
-- [fonts/native/](fonts/native/README.md): 12 static TTF faces, three families, with OFL notices.
+- [fonts/native/](fonts/native/README.md): 15 TTF faces, five families, with OFL notices.
 - [languages/](languages/README.md): 30 individual Nooir-generated YAML review packs.
 - [hyphenation/](hyphenation/README.md): 24 CPHY v1 binaries across 23 codes (two Finnish variants, not simultaneous install choices).
 - [dictionaries/](dictionaries/README.md): pending licensed dictionaries.
