@@ -30,10 +30,13 @@ int main() {
   for (auto byte : data) assert(byte == 0xff);
   {
     const auto opens = HalStorage::opens;
+    const auto unopenedCloses = HalFile::unopenedCloseCalls;
     AssetCacheReadSession empty(storage);
     assert(empty && storage.read(0, data, sizeof(data)));
     for (auto byte : data) assert(byte == 0xff);
     assert(HalStorage::opens == opens && HalFile::liveFiles == 0);
+    assert(empty.close() && empty.close());
+    assert(HalFile::unopenedCloseCalls == unopenedCloses);
   }
   assert(storage.begin(true));
   assert(std::filesystem::file_size(sdPath) == storage.size());
@@ -56,6 +59,12 @@ int main() {
     AssetCacheStorage::Mapping failedMap;
     assert(!storage.map(0, sizeof(data), failedMap));
     failSnapshotAllocation = false;
+    const auto closes = HalFile::closeCalls;
+    assert(reads.close());
+    assert(HalFile::closeCalls == closes + 1 && HalFile::liveFiles == 0);
+    assert(reads.close());
+    assert(HalFile::closeCalls == closes + 1);
+    assert(storage.begin());
   }
   assert(HalFile::liveFiles == 0);
   HalFile::failOpen = true;
@@ -72,6 +81,16 @@ int main() {
     HalFile::failRead = false;
   }
   assert(HalFile::liveFiles == 0);
+  {
+    AssetCacheReadSession reads(storage);
+    assert(reads);
+    const auto closes = HalFile::closeCalls;
+    HalFile::failClose = true;
+    assert(!reads.close());
+    HalFile::failClose = false;
+    assert(reads.close());
+    assert(HalFile::closeCalls == closes + 1 && HalFile::liveFiles == 0);
+  }
   std::memset(data, 0x42, sizeof(data));
   assert(storage.write(0, data, sizeof(data)));
   {
@@ -121,6 +140,19 @@ int main() {
   assert(!snapshot.data && !snapshot.psram);
 #else
   // A C3-like device must not substitute scarce internal RAM for PSRAM.
+  const auto validFlashPath = root / "valid-factory.bin";
+  const std::string validFactory(0x80000, '\x5a');
+  std::ofstream(validFlashPath, std::ios::binary).write(validFactory.data(), validFactory.size());
+  assert(setenv("CROSSINK_LANGUAGE_FLASH", validFlashPath.c_str(), 1) == 0);
+  {
+    AssetCacheStorage flashOnly;
+    assert(flashOnly.begin(false) && !flashOnly.usesSd());
+    const auto unopenedCloses = HalFile::unopenedCloseCalls;
+    AssetCacheReadSession reads(flashOnly);
+    assert(reads && reads.close() && reads.close());
+    assert(HalFile::unopenedCloseCalls == unopenedCloses);
+  }
+  assert(setenv("CROSSINK_LANGUAGE_FLASH", flashPath.c_str(), 1) == 0);
   assert(!storage.begin(true) && !storage.usesSd());
   assert(!std::filesystem::exists(sdPath));
 #endif

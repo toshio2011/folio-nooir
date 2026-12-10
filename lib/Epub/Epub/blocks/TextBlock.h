@@ -6,6 +6,7 @@
 #include <string>
 #include <vector>
 
+#include "../util/EpubPublisherFontRenderCache.h"
 #include "Block.h"
 #include "BlockStyle.h"
 
@@ -42,6 +43,7 @@ class TextBlock final : public Block {
   uint16_t numWords = 0;
   uint16_t textBytes = 0;  // total size of the text region, including NULs
   bool focusPresent = false;
+  uint8_t cssRunCount_ = 0;
   int8_t characterSpacing = 0;
   bool isValid = true;
   // The ONLY allocation: makeUniqueNoThrow, so OOM yields an invalid block
@@ -55,9 +57,11 @@ class TextBlock final : public Block {
   const uint8_t* stylesArr = nullptr;
   const uint8_t* focusBoundaryArr = nullptr;  // null when !focusPresent
   const char* textArr = nullptr;
+  const epub_publisher_font_catalog::CssRunSpan* cssRunsArr = nullptr;
 
   TextBlock() = default;  // deserialize() fills the fields directly
-  static size_t arenaSize(uint16_t wordCount, bool hasFocus, uint16_t textBytes);
+  static size_t arenaSize(uint16_t wordCount, bool hasFocus, uint16_t textBytes, uint8_t cssRunCount = 0);
+  static size_t cssRunsOffset(uint16_t wordCount, bool hasFocus, uint16_t textBytes);
   void bindArenaPointers();
 
  public:
@@ -67,7 +71,8 @@ class TextBlock final : public Block {
   explicit TextBlock(const std::vector<std::string>& words, const std::vector<int16_t>& wordXpos,
                      const std::vector<EpdFontFamily::Style>& wordStyles, const std::vector<uint8_t>& focusBoundary,
                      const std::vector<uint16_t>& focusSuffixX, const BlockStyle& blockStyle = BlockStyle(),
-                     int8_t characterSpacing = 0);
+                     int8_t characterSpacing = 0,
+                     const std::vector<epub_publisher_font_catalog::CssRunSpan>& cssRuns = {});
   ~TextBlock() override = default;
   TextBlock(const TextBlock&) = delete;
   TextBlock& operator=(const TextBlock&) = delete;
@@ -87,8 +92,15 @@ class TextBlock final : public Block {
   EpdFontFamily::Style wordStyle(const uint16_t i) const { return static_cast<EpdFontFamily::Style>(stylesArr[i]); }
   uint8_t focusBoundary(const uint16_t i) const { return focusPresent ? focusBoundaryArr[i] : 0; }
   uint16_t focusSuffixX(const uint16_t i) const { return focusPresent ? focusSuffixXArr[i] : 0; }
+  uint8_t cssRunCount() const { return cssRunCount_; }
+  const epub_publisher_font_catalog::CssRunSpan* cssRuns() const { return cssRunsArr; }
+  void clearCssRuns() {
+    cssRunCount_ = 0;
+    cssRunsArr = nullptr;
+  }
 
-  void render(const GfxRenderer& renderer, int fontId, int x, int y, bool guideDots = false) const;
+  void render(const GfxRenderer& renderer, int fontId, int x, int y, bool guideDots = false,
+              const epub_publisher_font_catalog::CssRunTextContext* cssContext = nullptr) const;
   BlockType getType() override { return TEXT_BLOCK; }
   bool serialize(HalFile& file) const;
   static std::unique_ptr<TextBlock> deserialize(HalFile& file);

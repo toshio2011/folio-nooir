@@ -8,13 +8,22 @@
 #include "CrossPointSettings.h"
 #include "InterfaceFontSelection.h"
 #include "fontIds.h"
+#include "util/ReaderFontPreference.h"
 
 namespace {
 
-static uint8_t fontSizeEnumFromSettings() {
-  uint8_t e = SETTINGS.fontSize;
-  if (e >= CrossPointSettings::FONT_SIZE_COUNT) e = 1;  // default to MEDIUM
-  return e;
+static uint8_t fontPointSizeFromSettings() {
+  if (reader_font_preference::isPointSizeSupported(SETTINGS.fontSizePt)) return SETTINGS.fontSizePt;
+  return reader_font_preference::kDefaultPointSize;
+}
+
+bool isNativeOnlyFamily(const SdCardFontFamilyInfo* family) {
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+  return family && family->files.empty() && !family->nativeFontPath.empty();
+#else
+  (void)family;
+  return false;
+#endif
 }
 
 // Built-in UI fonts and their physical point sizes (at 150 DPI, matching the
@@ -73,8 +82,8 @@ void SdCardFontSystem::begin(GfxRenderer& renderer) {
 
   // Register this system as the SD font ID resolver in settings.
   // Uses a static trampoline since CrossPointSettings stores a plain function pointer.
-  SETTINGS.sdFontIdResolver = [](void* ctx, const char* familyName, uint8_t fontSizeEnum) -> int {
-    return static_cast<SdCardFontSystem*>(ctx)->resolveFontId(familyName, fontSizeEnum);
+  SETTINGS.sdFontIdResolver = [](void* ctx, const char* familyName, uint8_t requestedPointSize) -> int {
+    return static_cast<SdCardFontSystem*>(ctx)->resolveFontId(familyName, requestedPointSize);
   };
   SETTINGS.sdFontResolverCtx = this;
 
@@ -82,7 +91,10 @@ void SdCardFontSystem::begin(GfxRenderer& renderer) {
   if (SETTINGS.sdFontFamilyName[0] != '\0') {
     const auto* family = registry_.findFamily(SETTINGS.sdFontFamilyName);
     if (family) {
-      if (manager_.loadFamily(*family, renderer, fontSizeEnumFromSettings())) {
+      if (isNativeOnlyFamily(family)) {
+        // Keep FreeType and streamed SD state out of the boot/Home memory peak.
+        LOG_INF("SDFS", "Deferred native SD family until Reader entry: %s", SETTINGS.sdFontFamilyName);
+      } else if (manager_.loadFamily(*family, renderer, fontPointSizeFromSettings())) {
         setupUiFallbacks(renderer);
         LOG_DBG("SDFS", "Loaded SD card font family: %s", SETTINGS.sdFontFamilyName);
       } else {
@@ -114,7 +126,7 @@ void SdCardFontSystem::ensureLoaded(GfxRenderer& renderer) {
 
   const char* wantedFamily = SETTINGS.sdFontFamilyName;
   const std::string& currentFamily = manager_.currentFamilyName();
-  const uint8_t sizeEnum = fontSizeEnumFromSettings();
+  const uint8_t pointSize = fontPointSizeFromSettings();
 
   if (wantedFamily[0] == '\0') {
     if (!currentFamily.empty()) {
@@ -136,11 +148,14 @@ void SdCardFontSystem::ensureLoaded(GfxRenderer& renderer) {
       SETTINGS.saveToFile();
       return;
     }
-    const auto* selected = family->findClosestReaderSize(sizeEnum);
-    const uint8_t wantedPt = selected ? selected->pointSize : 0;
+    const auto* selected = family->findClosestReaderSize(pointSize);
+    uint8_t wantedPt = selected ? selected->pointSize : 0;
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+    if (isNativeOnlyFamily(family)) wantedPt = pointSize;
+#endif
     if (!registryWasDirty && wantedPt == manager_.currentPointSize()) return;
-    LOG_DBG("SDFS", "Reloading %s: size %u -> %u (enum %u)%s", wantedFamily, manager_.currentPointSize(), wantedPt,
-            sizeEnum, registryWasDirty ? " [registry dirty]" : "");
+    LOG_DBG("SDFS", "Reloading %s: size %u -> %u (requested %u pt)%s", wantedFamily, manager_.currentPointSize(),
+            wantedPt, pointSize, registryWasDirty ? " [registry dirty]" : "");
   }
 
   if (!currentFamily.empty()) {
@@ -149,7 +164,13 @@ void SdCardFontSystem::ensureLoaded(GfxRenderer& renderer) {
 
   const auto* family = registry_.findFamily(wantedFamily);
   if (family) {
-    if (manager_.loadFamily(*family, renderer, sizeEnum)) {
+    if (manager_.loadFamily(*family, renderer, pointSize, pointSize)) {
+      if (isNativeOnlyFamily(family)) {
+        // Avoid retaining three extra native UI faces beside the Reader face.
+        LOG_INF("SDFS", "Loaded native SD family=%s point=%u with UI bitmap fallbacks", wantedFamily,
+                static_cast<unsigned>(pointSize));
+        return;
+      }
       setupUiFallbacks(renderer);
       LOG_DBG("SDFS", "Loaded SD font family: %s", wantedFamily);
     } else {
@@ -505,8 +526,8 @@ void SdCardFontSystem::diagnosticCheckpoint(const char* stage) {
 }
 #endif
 
-int SdCardFontSystem::resolveFontId(const char* familyName, uint8_t /*fontSizeEnum*/) const {
-  // The manager loads exactly one size (closest to SETTINGS.fontSize), so the
+int SdCardFontSystem::resolveFontId(const char* familyName, uint8_t /*requestedPointSize*/) const {
+  // The manager loads exactly one size (closest to SETTINGS.fontSizePt), so the
   // enum is implicit — always return the single loaded font ID for this family.
   // ensureLoaded() must have been called with the current settings before this.
   return manager_.getFontId(familyName);

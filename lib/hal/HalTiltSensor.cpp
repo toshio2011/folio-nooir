@@ -14,21 +14,30 @@ bool HalTiltSensor::readGyro(float& gx, float& gy, float& gz) const {
 }
 
 void HalTiltSensor::begin() {
-  _available = _sdkImu.begin();
-  if (_available) {
-    _initMs = millis();
-    _lastPollMs = millis();
-    // begin() leaves the sensors sampling; stand them by until tilt page turn
-    // actually wakes them, so a disabled IMU doesn't drain the battery.
-    if (!_sdkImu.sleep()) {
-      // The IMU may still be sampling; let update() retry standby while disabled.
-      _isAwake = true;
-      LOG_ERR("GYR", "IMU standby failed");
-    }
-    LOG_INF("GYR", "SDK IMU initialized");
+  if (!_sdkImu.begin()) {
+    LOG_ERR("GYR", "SDK IMU not found");
     return;
   }
-  LOG_ERR("GYR", "SDK IMU not found");
+#if defined(NOOIR_S3_SDK_COMPAT) && NOOIR_S3_SDK_COMPAT
+  if (!_sdkImu.hasGyroscope()) {
+    _sdkImu.sleep();
+    LOG_INF("GYR", "IMU has no gyroscope");
+    return;
+  }
+#endif
+
+  _available = true;
+  _initMs = millis();
+  _lastPollMs = millis();
+  // Keep the gyro in standby until tilt is enabled inside a Reader.
+  if (!_sdkImu.sleep()) {
+    // Treat an unsuccessful standby transition as still awake. update() will
+    // retry sleep while the device is outside a Reader instead of silently
+    // leaving the sensor powered until the next tilt-enabled session.
+    _isAwake = true;
+    LOG_ERR("GYR", "IMU standby failed");
+  }
+  LOG_INF("GYR", "SDK IMU initialized");
 }
 
 bool HalTiltSensor::wake() {
@@ -69,17 +78,18 @@ void HalTiltSensor::update(const uint8_t mode, const uint8_t orientation, const 
     return;
   }
 
-  // State machine: wake up or sleep based on the enabled flag
-  if ((mode != CrossPointTiltPageTurn::TILT_OFF) && !_isAwake) {
+  // Keep the gyro awake only while tilt is enabled in a Reader.
+  const bool shouldBeAwake = mode != CrossPointTiltPageTurn::TILT_OFF && inReader;
+  if (shouldBeAwake && !_isAwake) {
     _isAwake = wake();
     return;
-  } else if ((mode == CrossPointTiltPageTurn::TILT_OFF) && _isAwake) {
+  } else if (!shouldBeAwake && _isAwake) {
     _isAwake = !deepSleep();
     return;
   }
 
-  // If disabled, skip the rest of the polling logic and avoid unnecessary I2C traffic in non-reader activities
-  if ((mode == CrossPointTiltPageTurn::TILT_OFF) || !inReader) {
+  // Do not wake or poll an enabled tilt sensor outside the Reader.
+  if (!shouldBeAwake) {
     return;
   }
 

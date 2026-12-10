@@ -21,6 +21,7 @@ class HalFile {
 
  public:
   inline static size_t reads = 0, seeks = 0, liveFiles = 0, syncs = 0;
+  inline static size_t closeCalls = 0, unopenedCloseCalls = 0;
   inline static bool failOpen = false, failRead = false, failClose = false;
   HalFile() = default;
   explicit HalFile(std::string path, int flags = O_RDONLY) : path_(std::move(path)) {
@@ -88,6 +89,8 @@ class HalFile {
   }
   bool iterationFailed() const { return false; }
   bool close() {
+    ++closeCalls;
+    if (!file_ && !directory_) ++unopenedCloseCalls;
     bool ok = true;
     if (file_) {
       ok = std::fclose(file_) == 0;
@@ -98,7 +101,8 @@ class HalFile {
     directory_ = false;
     return ok;
   }
-  explicit operator bool() const { return file_ || directory_; }
+  bool isOpen() const { return file_ || directory_; }
+  explicit operator bool() const { return isOpen(); }
 };
 class HalStorage {
  public:

@@ -503,7 +503,9 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   BleKeyMapEntry bleKeyMap[BLE_MAP_CAPACITY] = {};
   // Reader font settings
   uint8_t fontFamily = NOTOSERIF;
-  uint8_t fontSize = MEDIUM;
+  uint8_t fontSize = MEDIUM;  // Legacy index kept for downgrade.
+  char readerFontFamilyId[24] = "lexend-deca";
+  uint8_t fontSizePt = 14;
   // Stable normalized EPUB CSS family-name ID supplied by a capable adapter.
   // ReaderPersonalizationStore persists it per book. Zero selects the Reader
   // default; unavailable IDs remain saved while the adapter falls back.
@@ -652,7 +654,7 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
 
   // Callback to resolve SD card font IDs. Set by SdCardFontSystem::begin().
   // Returns font ID or 0 if not found.
-  using SdFontIdResolver = int (*)(void* ctx, const char* familyName, uint8_t fontSize);
+  using SdFontIdResolver = int (*)(void* ctx, const char* familyName, uint8_t requestedPointSize);
   SdFontIdResolver sdFontIdResolver = nullptr;
   void* sdFontResolverCtx = nullptr;
 

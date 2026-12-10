@@ -189,7 +189,6 @@ assert_ocr_text() {
   fi
   printf 'PASS %s screen contains %s\n' "$stage" "$needle" >> "$ASSERTIONS"
 }
-
 assert_reader_page_marker() {
   local format="$1" stage="$2" page="$3" marker
   case "$format:$page" in
@@ -414,11 +413,6 @@ press Escape settings_return_from_text_settings
 capture settings_returned_from_text_settings
 assert_ocr_text settings_returned_from_text_settings SETTINGS
 assert_ocr_text settings_returned_from_text_settings DISPLAY
-
-# Exercise the read-only Plugin Hub action on the System tab. System tab ordering
-# is Display, Reader, Controls, System. Its accordion orders Connectivity,
-# Library, System, so select and expand the System section before entering the list.
-# Text Settings returns to the Reader tab; advance through Controls to System.
 press Down settings_tab_controls_for_plugin_hub
 press Down settings_tab_system_for_plugin_hub
 capture settings_system_tab_for_plugin_hub
@@ -430,8 +424,6 @@ assert_ocr_text settings_system_section_selected_for_plugin_hub SYSTEM
 press Return settings_expand_system_section_for_plugin_hub
 capture settings_system_section_expanded_for_plugin_hub
 assert_ocr_text settings_system_section_expanded_for_plugin_hub PLUGINHUB
-# Select by visible row state instead of assuming a fixed menu index. Never
-# activate the action unless the Plugin Hub row's highlight is confirmed.
 plugin_hub_selected=0
 for attempt in $(seq 0 12); do
   capture settings_plugin_hub_action_selected
@@ -441,23 +433,18 @@ for attempt in $(seq 0 12); do
     plugin_hub_selected=1
     break
   fi
-  if (( attempt < 12 )); then
-    press Down "settings_move_to_plugin_hub_row_$((attempt + 1))"
-  fi
+  if (( attempt < 12 )); then press Down "settings_move_to_plugin_hub_row_$((attempt + 1))"; fi
 done
 if (( plugin_hub_selected == 0 )); then
-  echo "Plugin Hub was not highlighted in the saved pre-activation screenshot; refusing to activate." >&2
-  echo "See the exact pre-activation frame and simulator trace." >&2
+  echo "Plugin Hub row was not visibly selected; refusing to activate." >&2
   exit 1
 fi
-printf 'PASS Plugin Hub row is visibly selected before activation\n' >> "$ASSERTIONS"
 press Return settings_open_plugin_hub
 sleep 0.6
 capture settings_plugin_hub_read_only
 assert_ocr_text settings_plugin_hub_read_only PLUGINHUB
 assert_ocr_text settings_plugin_hub_read_only UNVERIFIED
 assert_ocr_text settings_plugin_hub_read_only DISABLED
-printf 'PASS System -> Plugin Hub opens a read-only unverified local catalog\n' >> "$ASSERTIONS"
 
 sample_rss
 cat > "$OUTPUT_DIR/report.txt" <<EOF

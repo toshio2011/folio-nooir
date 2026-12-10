@@ -255,7 +255,8 @@ bool isWordCharacter(uint32_t cp) {
 }  // namespace
 
 void ParsedText::addWord(std::string word, const EpdFontFamily::Style fontStyle, const bool underline,
-                         const bool attachToPrevious, const uint16_t paddingBefore) {
+                         const bool attachToPrevious, const uint16_t paddingBefore,
+                         const epub_publisher_font_catalog::CssRunSpan& cssRun) {
   if (word.empty()) return;
 
   // The device fonts carry no combining-mark positioning, so EPUB text stored in NFD
@@ -274,6 +275,15 @@ void ParsedText::addWord(std::string word, const EpdFontFamily::Style fontStyle,
                              BidiUtils::startsWithRtl(word.c_str(), RTL_PER_WORD_PROBE_DEPTH);
 
   uint16_t pendingPadding = paddingBefore;
+  const auto appendCssRun = [&]() {
+    if (cssRun.familyId != 0 && wordCssRuns.empty() && words.size() > 1) wordCssRuns.resize(words.size() - 1);
+    if (!wordCssRuns.empty() || cssRun.familyId != 0) {
+      auto run = cssRun;
+      run.firstWord = 0;
+      run.wordCount = 1;
+      wordCssRuns.push_back(run);
+    }
+  };
   const auto consumePadding = [&]() {
     const uint16_t tokenPadding = pendingPadding;
     pendingPadding = 0;
@@ -283,6 +293,7 @@ void ParsedText::addWord(std::string word, const EpdFontFamily::Style fontStyle,
   const auto pushToken = [&](std::string token, const bool continues, const bool noSpaceBefore,
                              const bool isFocusSuffix) {
     words.push_back(std::move(token));
+    appendCssRun();
     wordStyles.push_back(baseStyle);
     wordContinues.push_back(continues);
     wordNoSpaceBefore.push_back(noSpaceBefore);
@@ -313,6 +324,7 @@ void ParsedText::addWord(std::string word, const EpdFontFamily::Style fontStyle,
     wordNoSpaceBefore.reserve(newCapacity);
     wordIsFocusSuffix.reserve(newCapacity);
     wordPaddingBefore.reserve(newCapacity);
+    if (!wordCssRuns.empty() || cssRun.familyId != 0) wordCssRuns.reserve(newCapacity);
   };
 
   if (auto breakOffsets = cjkCharacterBreakByteOffsets(word); !breakOffsets.empty()) {
@@ -366,6 +378,7 @@ void ParsedText::addWord(std::string word, const EpdFontFamily::Style fontStyle,
     if (!isWord) {
       // Punctuation and Numbers stay regular
       words.emplace_back(segment);
+      appendCssRun();
       wordStyles.push_back(baseStyle);
       wordContinues.push_back(attach);
       wordNoSpaceBefore.push_back(noSpaceBefore);
@@ -389,6 +402,7 @@ void ParsedText::addWord(std::string word, const EpdFontFamily::Style fontStyle,
       if (targetBoldChars >= charCount) {
         // Whole segment is bold - no suffix split needed
         words.emplace_back(segment);
+        appendCssRun();
         wordStyles.push_back(static_cast<EpdFontFamily::Style>(baseStyle | EpdFontFamily::BOLD));
         wordContinues.push_back(attach);
         wordNoSpaceBefore.push_back(noSpaceBefore);
@@ -403,6 +417,7 @@ void ParsedText::addWord(std::string word, const EpdFontFamily::Style fontStyle,
 
         // Bold prefix
         words.emplace_back(segment.substr(0, splitByteOffset));
+        appendCssRun();
         wordStyles.push_back(static_cast<EpdFontFamily::Style>(baseStyle | EpdFontFamily::BOLD));
         wordContinues.push_back(attach);
         wordNoSpaceBefore.push_back(noSpaceBefore);
@@ -411,6 +426,7 @@ void ParsedText::addWord(std::string word, const EpdFontFamily::Style fontStyle,
 
         // Regular suffix - marked so extractLine can merge it back into single TextBlock entry
         words.emplace_back(segment.substr(splitByteOffset));
+        appendCssRun();
         wordStyles.push_back(baseStyle);
         wordContinues.push_back(true);
         wordNoSpaceBefore.push_back(false);
@@ -480,7 +496,8 @@ int ParsedText::resolveFirstLineIndent(const bool isFirstLine, const GfxRenderer
 // Consumes data to minimize memory usage
 void ParsedText::layoutAndExtractLines(const GfxRenderer& renderer, const int fontId, const uint16_t viewportWidth,
                                        const std::function<void(std::unique_ptr<TextBlock>)>& processLine,
-                                       const int nominalLineHeight, const bool includeLastLine) {
+                                       const int nominalLineHeight, const bool includeLastLine,
+                                       const epub_publisher_font_catalog::CssRunTextContext* cssContext) {
   if (words.empty()) {
     return;
   }
@@ -523,8 +540,70 @@ void ParsedText::layoutAndExtractLines(const GfxRenderer& renderer, const int fo
     renderer.ensureSdCardFontReady(layoutFontId, words, hyphenationEnabled, styleMask);
   }
 
+  epub_publisher_font_catalog::CssRunTextContext paragraphContext;
+  const epub_publisher_font_catalog::CssRunTextContext* measurementContext = cssContext;
+  if (cssContext && !wordCssRuns.empty()) {
+    paragraphContext = *cssContext;
+    std::vector<epub_publisher_font_catalog::CssRunSpan> paragraphRuns;
+    paragraphRuns.reserve(epub_publisher_font_catalog::kPublisherCssRunsPerBlock);
+    bool admitted = true;
+    for (size_t i = 0; i < wordCssRuns.size();) {
+      const auto& source = wordCssRuns[i];
+      if (source.familyId == 0) {
+        ++i;
+        continue;
+      }
+      size_t end = i + 1;
+      while (end < wordCssRuns.size() && wordCssRuns[end].familyId == source.familyId &&
+             wordCssRuns[end].cssWeight == source.cssWeight && wordCssRuns[end].cssStyle == source.cssStyle &&
+             wordCssRuns[end].cssPointSize == source.cssPointSize) {
+        ++end;
+      }
+      if (paragraphRuns.size() >= epub_publisher_font_catalog::kPublisherCssRunsPerBlock) {
+        admitted = false;
+        break;
+      }
+      auto span = source;
+      span.firstWord = static_cast<uint16_t>(i);
+      span.wordCount = static_cast<uint16_t>(end - i);
+      paragraphRuns.push_back(span);
+      i = end;
+    }
+    if (admitted && !paragraphRuns.empty()) {
+      admitted = paragraphContext.registerBlock(paragraphRuns.data(), paragraphRuns.size());
+    }
+    if (!admitted) {
+      wordCssRuns.clear();
+    } else {
+      // Make support an all-or-bitmap decision for each contiguous CSS run.
+      // This prevents mixed native/bitmap Arabic or Quran text within a run.
+      for (size_t i = 0; i < wordCssRuns.size();) {
+        const auto span = wordCssRuns[i];
+        if (span.familyId == 0) {
+          ++i;
+          continue;
+        }
+        size_t end = i + 1;
+        while (end < wordCssRuns.size() && wordCssRuns[end].familyId == span.familyId &&
+               wordCssRuns[end].cssWeight == span.cssWeight && wordCssRuns[end].cssStyle == span.cssStyle &&
+               wordCssRuns[end].cssPointSize == span.cssPointSize) {
+          ++end;
+        }
+        bool supported = true;
+        for (size_t wordIndex = i; wordIndex < end; ++wordIndex) {
+          supported = supported && paragraphContext.supportsStyle(span, words[wordIndex]);
+        }
+        if (!supported) {
+          for (size_t wordIndex = i; wordIndex < end; ++wordIndex) wordCssRuns[wordIndex].familyId = 0;
+        }
+        i = end;
+      }
+    }
+    measurementContext = admitted ? &paragraphContext : nullptr;
+  }
+
   const int pageWidth = viewportWidth;
-  auto wordWidths = calculateWordWidths(renderer, layoutFontId);
+  auto wordWidths = calculateWordWidths(renderer, layoutFontId, measurementContext);
 
   std::vector<size_t> lineBreakIndices;
   if (hyphenationEnabled) {
@@ -550,15 +629,28 @@ void ParsedText::layoutAndExtractLines(const GfxRenderer& renderer, const int fo
     wordNoSpaceBefore.erase(wordNoSpaceBefore.begin(), wordNoSpaceBefore.begin() + consumed);
     wordIsFocusSuffix.erase(wordIsFocusSuffix.begin(), wordIsFocusSuffix.begin() + consumed);
     wordPaddingBefore.erase(wordPaddingBefore.begin(), wordPaddingBefore.begin() + consumed);
+    if (!wordCssRuns.empty()) wordCssRuns.erase(wordCssRuns.begin(), wordCssRuns.begin() + consumed);
   }
 }
 
-std::vector<uint16_t> ParsedText::calculateWordWidths(const GfxRenderer& renderer, const int fontId) {
+std::vector<uint16_t> ParsedText::calculateWordWidths(
+    const GfxRenderer& renderer, const int fontId, const epub_publisher_font_catalog::CssRunTextContext* cssContext) {
   std::vector<uint16_t> wordWidths;
   wordWidths.reserve(words.size());
 
   for (size_t i = 0; i < words.size(); ++i) {
-    wordWidths.push_back(measureWordWidth(renderer, fontId, words[i], wordStyles[i], false, characterSpacing));
+    int cssWidth = 0;
+    const uint8_t bitmapStyle = static_cast<uint8_t>(wordStyles[i]) & 0x03;
+    const bool cssStyleSupported =
+        (static_cast<uint8_t>(wordStyles[i]) &
+         static_cast<uint8_t>(EpdFontFamily::SUP | EpdFontFamily::SUB | EpdFontFamily::REDACTION)) == 0;
+    if (cssContext && cssStyleSupported && i < wordCssRuns.size() && wordCssRuns[i].familyId != 0 &&
+        cssContext->measureStyle(wordCssRuns[i], words[i], bitmapStyle, cssWidth) && cssWidth >= 0 &&
+        cssWidth <= UINT16_MAX) {
+      wordWidths.push_back(static_cast<uint16_t>(cssWidth));
+    } else {
+      wordWidths.push_back(measureWordWidth(renderer, fontId, words[i], wordStyles[i], false, characterSpacing));
+    }
   }
 
   return wordWidths;
@@ -812,6 +904,10 @@ bool ParsedText::hyphenateWordAtIndex(const size_t wordIndex, const int availabl
   // Insert the remainder word (with matching style and continuation flag) directly after the prefix.
   words.insert(words.begin() + wordIndex + 1, remainder);
   wordStyles.insert(wordStyles.begin() + wordIndex + 1, style);
+  if (!wordCssRuns.empty()) {
+    const auto cssRun = wordCssRuns[wordIndex];
+    wordCssRuns.insert(wordCssRuns.begin() + wordIndex + 1, cssRun);
+  }
   wordPaddingBefore.insert(wordPaddingBefore.begin() + wordIndex + 1, 0);
   // The hyphen remainder is not a focus suffix - it starts fresh on the next line.
   wordIsFocusSuffix.insert(wordIsFocusSuffix.begin() + wordIndex + 1, false);
@@ -864,6 +960,8 @@ void ParsedText::extractLine(const size_t breakIndex, const int pageWidth, const
   lineWordStyles.reserve(lineWordCount);
   std::vector<uint16_t> lineWordPadding;
   lineWordPadding.reserve(lineWordCount);
+  std::vector<epub_publisher_font_catalog::CssRunSpan> lineWordCssRuns;
+  if (!wordCssRuns.empty()) lineWordCssRuns.reserve(lineWordCount);
 
   for (size_t i = 0; i < lineWordCount; ++i) {
     std::string word = std::move(words[lastBreakAt + i]);
@@ -873,6 +971,7 @@ void ParsedText::extractLine(const size_t breakIndex, const int pageWidth, const
     lineWords.push_back(std::move(word));
     lineWordStyles.push_back(wordStyles[lastBreakAt + i]);
     lineWordPadding.push_back(wordPaddingBefore[lastBreakAt + i]);
+    if (!wordCssRuns.empty()) lineWordCssRuns.push_back(wordCssRuns[lastBreakAt + i]);
   }
 
   // Calculate total word width for this line, count actual word gaps,
@@ -943,6 +1042,7 @@ void ParsedText::extractLine(const size_t breakIndex, const int pageWidth, const
     reorderedContinuesScratch.clear();
     reorderedNoSpaceBeforeScratch.clear();
     reorderedFocusSuffixScratch.clear();
+    reorderedCssRunsScratch.clear();
     reorderedWordsScratch.reserve(visualOrderScratch.size());
     reorderedStylesScratch.reserve(visualOrderScratch.size());
     reorderedWidthsScratch.reserve(visualOrderScratch.size());
@@ -950,6 +1050,7 @@ void ParsedText::extractLine(const size_t breakIndex, const int pageWidth, const
     reorderedContinuesScratch.reserve(visualOrderScratch.size());
     reorderedNoSpaceBeforeScratch.reserve(visualOrderScratch.size());
     reorderedFocusSuffixScratch.reserve(visualOrderScratch.size());
+    if (!lineWordCssRuns.empty()) reorderedCssRunsScratch.reserve(visualOrderScratch.size());
 
     for (size_t i = 0; i < visualOrderScratch.size(); ++i) {
       const uint16_t src = visualOrderScratch[i];
@@ -958,6 +1059,7 @@ void ParsedText::extractLine(const size_t breakIndex, const int pageWidth, const
       reorderedWidthsScratch.push_back(wordWidths[lastBreakAt + src]);
       reorderedPaddingScratch.push_back(lineWordPadding[src]);
       reorderedFocusSuffixScratch.push_back(wordIsFocusSuffix[lastBreakAt + src]);
+      if (!lineWordCssRuns.empty()) reorderedCssRunsScratch.push_back(lineWordCssRuns[src]);
 
       // Continuation means "no break/gap between two adjacent logical tokens".
       // After visual reordering (common in RTL), an adjacent logical pair can appear
@@ -1069,6 +1171,7 @@ void ParsedText::extractLine(const size_t breakIndex, const int pageWidth, const
 
     lineWords.swap(reorderedWordsScratch);
     lineWordStyles.swap(reorderedStylesScratch);
+    if (!lineWordCssRuns.empty()) lineWordCssRuns.swap(reorderedCssRunsScratch);
   } else {
     // Standard LTR/RTL positioning loop when no visual reordering is needed
     if (blockStyle.isRtl) {
@@ -1217,10 +1320,32 @@ void ParsedText::extractLine(const size_t breakIndex, const int pageWidth, const
   }
 
   if (!lineHasFocusSplit) {
+    std::vector<epub_publisher_font_catalog::CssRunSpan> cssRuns;
+    for (size_t i = 0; i < lineWordCssRuns.size();) {
+      const auto& source = lineWordCssRuns[i];
+      if (source.familyId == 0) {
+        ++i;
+        continue;
+      }
+      size_t end = i + 1;
+      while (end < lineWordCssRuns.size() && lineWordCssRuns[end].familyId == source.familyId &&
+             lineWordCssRuns[end].cssWeight == source.cssWeight && lineWordCssRuns[end].cssStyle == source.cssStyle &&
+             lineWordCssRuns[end].cssPointSize == source.cssPointSize) {
+        ++end;
+      }
+      if (cssRuns.size() >= epub_publisher_font_catalog::kPublisherCssRunsPerBlock) {
+        cssRuns.clear();
+        break;
+      }
+      auto span = source;
+      span.firstWord = static_cast<uint16_t>(i);
+      span.wordCount = static_cast<uint16_t>(end - i);
+      cssRuns.push_back(span);
+      i = end;
+    }
     // TextBlock flattens the vectors into its arena; they stay owned here and die at return.
-    auto block = makeUniqueNoThrow<TextBlock>(
-        lineWords, lineXPos, lineWordStyles, std::vector<uint8_t>{}, std::vector<uint16_t>{}, lineStyle,
-        characterSpacing);
+    auto block = makeUniqueNoThrow<TextBlock>(lineWords, lineXPos, lineWordStyles, std::vector<uint8_t>{},
+                                              std::vector<uint16_t>{}, lineStyle, characterSpacing, cssRuns);
     if (!block) {
       LOG_ERR("PTX", "Dropping line: TextBlock allocation failed");
       return;
@@ -1241,16 +1366,24 @@ void ParsedText::extractLine(const size_t breakIndex, const int pageWidth, const
   std::vector<EpdFontFamily::Style> outStyles;
   std::vector<uint8_t> outBoundaries;
   std::vector<uint16_t> outSuffixX;
+  std::vector<epub_publisher_font_catalog::CssRunSpan> outCssWordStyles;
   outWords.reserve(lineWordCount);
   outXPos.reserve(lineWordCount);
   outStyles.reserve(lineWordCount);
   outBoundaries.reserve(lineWordCount);
   outSuffixX.reserve(lineWordCount);
+  if (!lineWordCssRuns.empty()) outCssWordStyles.reserve(lineWordCount);
 
   for (size_t i = 0; i < lineWordCount; i++) {
     if (isFocusSuffixAt(i) && !outWords.empty()) {
       // Focus suffix: merge string into the preceding bold-prefix entry.
       outWords.back() += lineWords[i];
+      if (!outCssWordStyles.empty() && (outCssWordStyles.back().familyId != lineWordCssRuns[i].familyId ||
+                                        outCssWordStyles.back().cssWeight != lineWordCssRuns[i].cssWeight ||
+                                        outCssWordStyles.back().cssStyle != lineWordCssRuns[i].cssStyle ||
+                                        outCssWordStyles.back().cssPointSize != lineWordCssRuns[i].cssPointSize)) {
+        outCssWordStyles.back().familyId = 0;
+      }
     } else {
       // Normal word: check for a following focus suffix to record the byte boundary.
       uint8_t boundary = 0;
@@ -1262,6 +1395,7 @@ void ParsedText::extractLine(const size_t breakIndex, const int pageWidth, const
         suffixX = static_cast<uint16_t>(suffixDelta > 0 ? suffixDelta : 0);
       }
       outWords.push_back(std::move(lineWords[i]));
+      if (!lineWordCssRuns.empty()) outCssWordStyles.push_back(lineWordCssRuns[i]);
       outXPos.push_back(lineXPos[i]);
       // For focus entries with a suffix, strip BOLD from the stored style.
       // Render re-applies it to the prefix portion only, via the boundary field.
@@ -1274,7 +1408,31 @@ void ParsedText::extractLine(const size_t breakIndex, const int pageWidth, const
     }
   }
 
-  auto block = makeUniqueNoThrow<TextBlock>(outWords, outXPos, outStyles, outBoundaries, outSuffixX, lineStyle, characterSpacing);
+  std::vector<epub_publisher_font_catalog::CssRunSpan> outCssRuns;
+  for (size_t i = 0; i < outCssWordStyles.size();) {
+    const auto& source = outCssWordStyles[i];
+    if (source.familyId == 0) {
+      ++i;
+      continue;
+    }
+    size_t end = i + 1;
+    while (end < outCssWordStyles.size() && outCssWordStyles[end].familyId == source.familyId &&
+           outCssWordStyles[end].cssWeight == source.cssWeight && outCssWordStyles[end].cssStyle == source.cssStyle &&
+           outCssWordStyles[end].cssPointSize == source.cssPointSize) {
+      ++end;
+    }
+    if (outCssRuns.size() >= epub_publisher_font_catalog::kPublisherCssRunsPerBlock) {
+      outCssRuns.clear();
+      break;
+    }
+    auto span = source;
+    span.firstWord = static_cast<uint16_t>(i);
+    span.wordCount = static_cast<uint16_t>(end - i);
+    outCssRuns.push_back(span);
+    i = end;
+  }
+  auto block = makeUniqueNoThrow<TextBlock>(outWords, outXPos, outStyles, outBoundaries, outSuffixX, lineStyle,
+                                            characterSpacing, outCssRuns);
   if (!block) {
     LOG_ERR("PTX", "Dropping line: TextBlock allocation failed");
     return;

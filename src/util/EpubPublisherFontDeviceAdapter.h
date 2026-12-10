@@ -1,12 +1,14 @@
 #pragma once
 
-#include "util/EpubPublisherFontCatalog.h"
-
 #include <memory>
+
+#include "EpubPublisherFontCatalog.h"
 
 class Epub;
 
 namespace epub_publisher_font_catalog {
+
+struct CssRunTextContext;
 
 // The shared Reader owns discovery, persistence, menu navigation, and page
 // reflow. A device adapter only reports rendering capability and applies the
@@ -18,6 +20,9 @@ struct DeviceAdapterCallbacks {
   void* context = nullptr;
   Capabilities capabilities{};
   FamilySelectionCallback onFamilySelected = nullptr;
+  // Set only by a device adapter that owns a validated text renderer and
+  // page-plan lifetime. C3 leaves this null and remains bitmap-only.
+  const CssRunTextContext* cssTextContext = nullptr;
 
   bool available() const { return capabilities.publisherFonts && onFamilySelected != nullptr; }
 

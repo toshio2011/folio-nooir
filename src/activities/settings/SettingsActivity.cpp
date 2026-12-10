@@ -5,7 +5,6 @@
 #include <GfxRenderer.h>
 #include <HalStorage.h>
 #include <Logging.h>
-#include <Memory.h>
 #include <esp_system.h>
 
 #include <algorithm>
@@ -13,30 +12,31 @@
 #include <cstdio>
 #include <cstring>
 #include <initializer_list>
+#include <Memory.h>
 
-#include "../home/ToDoListActivity.h"
+#include "ButtonRemapActivity.h"
 #include "BleInput.h"
 #include "BluetoothSettingsActivity.h"
-#include "ButtonRemapActivity.h"
 #include "ClearCacheActivity.h"
+#include "../home/ToDoListActivity.h"
 #include "ClockSyncActivity.h"
 #include "CrossPointSettings.h"
 #include "CrossPointState.h"
 #include "DeviceInfoActivity.h"
 #include "DictionaryIndexActivity.h"
 #include "FontDownloadActivity.h"
-#include "HyphenationPackManagerActivity.h"
 #include "KOReaderSettingsActivity.h"
 #include "LanguageSelectActivity.h"
+#include "HyphenationPackManagerActivity.h"
 #include "MappedInputManager.h"
 #include "OpdsServerListActivity.h"
 #include "OtaUpdateActivity.h"
 #include "PluginHubSettingsActivity.h"
 #include "SdCardFontSystem.h"
 #include "SdFirmwareUpdateActivity.h"
-#include "SettingsGroupDevice.h"
-#include "SettingsList.h"
 #include "SettingsProfilesActivity.h"
+#include "SettingsList.h"
+#include "SettingsGroupDevice.h"
 #include "StatusBarSettingsActivity.h"
 #include "TextSettingsActivity.h"
 #include "VisualPreviewActivity.h"
@@ -44,8 +44,8 @@
 #include "activities/network/WifiSelectionActivity.h"
 #include "activities/util/IntervalSelectionActivity.h"
 #include "components/UITheme.h"
-#include "fontIds.h"
 #include "util/BleMemoryPolicy.h"
+#include "fontIds.h"
 #include "util/QuickActions.h"
 
 namespace {
@@ -425,6 +425,8 @@ void SettingsActivity::rebuildSettingsLists() {
       currentGroupSettings.push_back(std::move(effective));
     } else if (base.nameId == StrId::STR_FONT_FAMILY) {
       currentGroupSettings.push_back(buildFontFamilySetting(&sdFontSystem.registry()));
+    } else if (base.nameId == StrId::STR_FONT_SIZE) {
+      currentGroupSettings.push_back(buildReaderFontSizeSetting(&sdFontSystem.registry()));
     } else if (base.nameId == StrId::STR_DICTIONARY_FONT) {
       currentGroupSettings.push_back(buildDictionaryFontSetting());
     } else {
@@ -564,7 +566,7 @@ void SettingsActivity::rebuildSettingsLists() {
     case SettingsGroupId::System:
       reorder(currentGroupSettings, {StrId::STR_TODO_LIST, StrId::STR_TIME_TO_SLEEP, StrId::STR_RESUME_READER_ON_WAKE,
                                      StrId::STR_CLOCK_WEATHER_SYNC, StrId::STR_WEATHER_SYNC_ENABLED,
-                                     StrId::STR_SETTINGS_PROFILES, StrId::STR_CLEAR_READING_CACHE,
+                                     StrId::STR_SETTINGS_PROFILES, StrId::STR_PLUGIN_HUB, StrId::STR_CLEAR_READING_CACHE,
                                      StrId::STR_SHOW_HIDDEN_FILES, StrId::STR_REMOVE_READ_FROM_RECENTS,
                                      StrId::STR_MOVE_FINISHED_TO_READ, StrId::STR_CHECK_UPDATES,
                                      StrId::STR_SD_FIRMWARE_UPDATE, StrId::STR_LANGUAGE});
