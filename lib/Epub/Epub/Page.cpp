@@ -11,6 +11,21 @@
 
 namespace {
 
+class CssPagePassScope {
+ public:
+  explicit CssPagePassScope(const epub_publisher_font_catalog::CssRunTextContext* context) : context_(context) {
+    if (context_) context_->beginPass();
+  }
+  ~CssPagePassScope() {
+    if (context_) context_->endPass();
+  }
+  CssPagePassScope(const CssPagePassScope&) = delete;
+  CssPagePassScope& operator=(const CssPagePassScope&) = delete;
+
+ private:
+  const epub_publisher_font_catalog::CssRunTextContext* context_;
+};
+
 template <typename Predicate>
 void renderFilteredPageElements(const std::vector<std::unique_ptr<PageElement>>& elements, GfxRenderer& renderer,
                                 const int fontId, const int xOffset, const int yOffset, Predicate&& predicate) {
@@ -175,6 +190,7 @@ std::unique_ptr<PageHorizontalRule> PageHorizontalRule::deserialize(HalFile& fil
 
 void Page::render(GfxRenderer& renderer, const int fontId, const int xOffset, const int yOffset, const bool guideDots,
                   const epub_publisher_font_catalog::CssRunTextContext* cssContext) const {
+  CssPagePassScope pass(cssContext);
   epub_publisher_font_catalog::CssRunTextContext pageContext;
   const epub_publisher_font_catalog::CssRunTextContext* activeCssContext = cssContext;
   if (cssContext) {
@@ -225,6 +241,7 @@ void Page::blankImages(GfxRenderer& renderer, const int xOffset, const int yOffs
 void Page::renderWithImagePlaceholders(GfxRenderer& renderer, const int fontId, const int xOffset, const int yOffset,
                                        const bool guideDots,
                                        const epub_publisher_font_catalog::CssRunTextContext* cssContext) const {
+  CssPagePassScope pass(cssContext);
   epub_publisher_font_catalog::CssRunTextContext pageContext;
   const epub_publisher_font_catalog::CssRunTextContext* activeCssContext = cssContext;
   if (cssContext) {

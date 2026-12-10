@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <cstdint>
 
 #include "EpubPublisherFontCatalog.h"
 
@@ -15,11 +16,18 @@ struct CssRunTextContext;
 // confirmed stable family ID to its existing renderer.
 using FamilySelectionCallback = void (*)(void* context, const std::shared_ptr<Epub>& publication,
                                          const Catalog& catalog, FamilyId familyId);
+using ReaderExitCallback = void (*)(void* context);
+using PagePassCallback = void (*)(void* context);
+using ProviderGenerationCallback = uint64_t (*)(void* context);
 
 struct DeviceAdapterCallbacks {
   void* context = nullptr;
   Capabilities capabilities{};
   FamilySelectionCallback onFamilySelected = nullptr;
+  ReaderExitCallback onReaderExit = nullptr;
+  PagePassCallback beginPagePass = nullptr;
+  PagePassCallback endPagePass = nullptr;
+  ProviderGenerationCallback providerGeneration = nullptr;
   // Set only by a device adapter that owns a validated text renderer and
   // page-plan lifetime. C3 leaves this null and remains bitmap-only.
   const CssRunTextContext* cssTextContext = nullptr;
