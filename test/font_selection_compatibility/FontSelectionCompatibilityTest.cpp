@@ -197,6 +197,10 @@ TEST(SdCardFontRegistry, DiscoversSharedNativeCandidateNamesWithoutChangingBitma
     const auto* family = registry.findFamily(candidate.family);
     ASSERT_NE(nullptr, family) << candidate.family;
     ASSERT_TRUE(family->hasNativeStyleSet()) << candidate.family;
+    EXPECT_TRUE(family->hasNativeStyleSetAtPointSize(8));
+    EXPECT_TRUE(family->hasNativeStyleSetAtPointSize(22));
+    EXPECT_FALSE(family->hasNativeStyleSetAtPointSize(7));
+    EXPECT_FALSE(family->hasNativeStyleSetAtPointSize(23));
     EXPECT_EQ(std::string("/.fonts/") + candidate.family + "/" + candidate.regular, family->nativeStylePaths[0]);
     EXPECT_EQ(std::string("/.fonts/") + candidate.family + "/" + candidate.bold, family->nativeStylePaths[1]);
     EXPECT_EQ(std::string("/.fonts/") + candidate.family + "/" + candidate.italic, family->nativeStylePaths[2]);

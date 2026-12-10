@@ -120,10 +120,16 @@ bool SdCardFontManager::loadFamily(const SdCardFontFamilyInfo& family, GfxRender
   }
 
 #if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
-  // Converted bitmap packs retain first priority. Native font files are used
-  // only for a native-only family on an S3 profile.
+  // Prefer a complete scalable static face set on S3, including when the same
+  // family also has legacy CPFONT files. If native validation/loading fails,
+  // continue to the existing bitmap path below as the compatibility fallback.
+  if (family.hasNativeStyleSetAtPointSize(physicalPointSize)) {
+    if (loadNativeStyleSet(family, renderer, physicalPointSize)) return true;
+    if (family.files.empty()) return false;
+    LOG_INF("SDMGR", "Native face set unavailable; falling back to CPFONT family=%s", family.name.c_str());
+  }
   if (family.files.empty() && !family.nativeFontPath.empty()) {
-    if (family.hasNativeStyleSet()) return loadNativeStyleSet(family, renderer, physicalPointSize);
+    if (family.hasNativeStyleSet()) return false;
     return loadNativePointSize(family, renderer, physicalPointSize);
   }
 #endif
