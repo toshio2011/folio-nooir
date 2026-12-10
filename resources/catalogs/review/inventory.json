@@ -101,6 +101,179 @@
       "sdPath": "/.fonts/Bitter/Bitter_8.cpfont"
     },
     {
+      "path": "fonts/bitmap/LexendDeca/LexendDeca_10.cpfont",
+      "kind": "bitmap-font",
+      "family": "LexendDeca",
+      "format": "CPFONT v4",
+      "pointSize": 10,
+      "styles": [
+        "regular",
+        "bold"
+      ],
+      "crc32": "133b5909",
+      "sdPath": "/.fonts/LexendDeca/LexendDeca_10.cpfont",
+      "bytes": 143822,
+      "sha256": "a5ec1816eeacc77caa6b59fc698c4412e3e56ca770a650b1b5ac26e5dcb72a86",
+      "gitBlob": "dfe2cd42797bdf39ef8e1104994c547d7837a53a",
+      "status": "review-only",
+      "candidateProfiles": [],
+      "sourceRevision": "1179807583d55291a13604e30b6affd988d08bb4",
+      "provenance": "candidate-review/crosspoint-sd-fonts-m1-b4-r14/LexendDeca-cpfont-v4-review-only.tar.gz.base64"
+    },
+    {
+      "path": "fonts/bitmap/LexendDeca/LexendDeca_12.cpfont",
+      "kind": "bitmap-font",
+      "family": "LexendDeca",
+      "format": "CPFONT v4",
+      "pointSize": 12,
+      "styles": [
+        "regular",
+        "bold"
+      ],
+      "crc32": "9317d431",
+      "sdPath": "/.fonts/LexendDeca/LexendDeca_12.cpfont",
+      "bytes": 181598,
+      "sha256": "553f4d89bf9ab7aeafeedc1027c96532140946832499d1a28dabd053c3bf56ff",
+      "gitBlob": "f08eb5d1e81491ee1e2b101c4acad512ead4c155",
+      "status": "review-only",
+      "candidateProfiles": [],
+      "sourceRevision": "1179807583d55291a13604e30b6affd988d08bb4",
+      "provenance": "candidate-review/crosspoint-sd-fonts-m1-b4-r14/LexendDeca-cpfont-v4-review-only.tar.gz.base64"
+    },
+    {
+      "path": "fonts/bitmap/LexendDeca/LexendDeca_14.cpfont",
+      "kind": "bitmap-font",
+      "family": "LexendDeca",
+      "format": "CPFONT v4",
+      "pointSize": 14,
+      "styles": [
+        "regular",
+        "bold"
+      ],
+      "crc32": "9f3df0a6",
+      "sdPath": "/.fonts/LexendDeca/LexendDeca_14.cpfont",
+      "bytes": 226944,
+      "sha256": "5febe1564c30e829fcf54cb0859e59bf6476e5129a657338eddca39ccd1504ad",
+      "gitBlob": "4dbad6103ee0a5dd6acb3809a1acab30c60f2f7b",
+      "status": "review-only",
+      "candidateProfiles": [],
+      "sourceRevision": "1179807583d55291a13604e30b6affd988d08bb4",
+      "provenance": "candidate-review/crosspoint-sd-fonts-m1-b4-r14/LexendDeca-cpfont-v4-review-only.tar.gz.base64"
+    },
+    {
+      "path": "fonts/bitmap/LexendDeca/LexendDeca_16.cpfont",
+      "kind": "bitmap-font",
+      "family": "LexendDeca",
+      "format": "CPFONT v4",
+      "pointSize": 16,
+      "styles": [
+        "regular",
+        "bold"
+      ],
+      "crc32": "5e758b42",
+      "sdPath": "/.fonts/LexendDeca/LexendDeca_16.cpfont",
+      "bytes": 277463,
+      "sha256": "8956d6d90f97ac6219705d5961fe6874cb0cb198b2411deb7dd77a7dac673368",
+      "gitBlob": "2b7770479d8c1734246a7eb36805c09c9d3e4b85",
+      "status": "review-only",
+      "candidateProfiles": [],
+      "sourceRevision": "1179807583d55291a13604e30b6affd988d08bb4",
+      "provenance": "candidate-review/crosspoint-sd-fonts-m1-b4-r14/LexendDeca-cpfont-v4-review-only.tar.gz.base64"
+    },
+    {
+      "path": "fonts/bitmap/LexendDeca/LexendDeca_18.cpfont",
+      "kind": "bitmap-font",
+      "family": "LexendDeca",
+      "format": "CPFONT v4",
+      "pointSize": 18,
+      "styles": [
+        "regular",
+        "bold"
+      ],
+      "crc32": "fa41191c",
+      "sdPath": "/.fonts/LexendDeca/LexendDeca_18.cpfont",
+      "bytes": 337235,
+      "sha256": "0039aea7c0c27f49621849a0f51e2d122e11f84158acfa2b069b79dde5029631",
+      "gitBlob": "452e40c44e06cf566fd984003d8277cd47ab8fe1",
+      "status": "review-only",
+      "candidateProfiles": [],
+      "sourceRevision": "1179807583d55291a13604e30b6affd988d08bb4",
+      "provenance": "candidate-review/crosspoint-sd-fonts-m1-b4-r14/LexendDeca-cpfont-v4-review-only.tar.gz.base64"
+    },
+    {
+      "path": "fonts/bitmap/LexendDeca/LexendDeca_20.cpfont",
+      "kind": "bitmap-font",
+      "family": "LexendDeca",
+      "format": "CPFONT v4",
+      "pointSize": 20,
+      "styles": [
+        "regular",
+        "bold"
+      ],
+      "crc32": "8d51b029",
+      "sdPath": "/.fonts/LexendDeca/LexendDeca_20.cpfont",
+      "bytes": 399977,
+      "sha256": "c4bd45dc77c2ef10f940b02bad5c8dfab50f5516bdfa85e31eb593e739278d04",
+      "gitBlob": "922a5730957ce10b704b4485d162e5f27c5a3308",
+      "status": "review-only",
+      "candidateProfiles": [],
+      "sourceRevision": "1179807583d55291a13604e30b6affd988d08bb4",
+      "provenance": "candidate-review/crosspoint-sd-fonts-m1-b4-r14/LexendDeca-cpfont-v4-review-only.tar.gz.base64"
+    },
+    {
+      "path": "fonts/bitmap/LexendDeca/LexendDeca_22.cpfont",
+      "kind": "bitmap-font",
+      "family": "LexendDeca",
+      "format": "CPFONT v4",
+      "pointSize": 22,
+      "styles": [
+        "regular",
+        "bold"
+      ],
+      "crc32": "bd09525d",
+      "sdPath": "/.fonts/LexendDeca/LexendDeca_22.cpfont",
+      "bytes": 473532,
+      "sha256": "917da2b0652ab9dc798a29c647f016c3a9ba7cd40c3a0721d645dc7a19a586aa",
+      "gitBlob": "5c8b7aed3c26a5f46c8c24e4ae1637b29c451a1a",
+      "status": "review-only",
+      "candidateProfiles": [],
+      "sourceRevision": "1179807583d55291a13604e30b6affd988d08bb4",
+      "provenance": "candidate-review/crosspoint-sd-fonts-m1-b4-r14/LexendDeca-cpfont-v4-review-only.tar.gz.base64"
+    },
+    {
+      "path": "fonts/bitmap/LexendDeca/LexendDeca_8.cpfont",
+      "kind": "bitmap-font",
+      "family": "LexendDeca",
+      "format": "CPFONT v4",
+      "pointSize": 8,
+      "styles": [
+        "regular",
+        "bold"
+      ],
+      "crc32": "00f036a3",
+      "sdPath": "/.fonts/LexendDeca/LexendDeca_8.cpfont",
+      "bytes": 111126,
+      "sha256": "8bf14959b00382167f75b899648438f2db34bb7558c1965fe3c23f7d8c697360",
+      "gitBlob": "56b0f428416f220510a268b5da34e34148a6a83c",
+      "status": "review-only",
+      "candidateProfiles": [],
+      "sourceRevision": "1179807583d55291a13604e30b6affd988d08bb4",
+      "provenance": "candidate-review/crosspoint-sd-fonts-m1-b4-r14/LexendDeca-cpfont-v4-review-only.tar.gz.base64"
+    },
+    {
+      "path": "fonts/bitmap/LexendDeca/OFL.txt",
+      "kind": "license",
+      "family": "LexendDeca",
+      "format": "text",
+      "bytes": 4437,
+      "sha256": "d1ab107d2ebf93889e71f2605c642e9fb261a5d9495ef3fff0bcedf621becb13",
+      "gitBlob": "8159a21bb26457e4bf00be0dc8dd261f32f42f1d",
+      "status": "review-only",
+      "candidateProfiles": [],
+      "sourceRevision": "1179807583d55291a13604e30b6affd988d08bb4",
+      "provenance": "candidate-review/crosspoint-sd-fonts-m1-b4-r14/LexendDeca-cpfont-v4-review-only.tar.gz.base64"
+    },
+    {
       "path": "fonts/bitmap/NotoSerif/NotoSerif_10.cpfont",
       "kind": "bitmap-font",
       "family": "NotoSerif",
@@ -1273,7 +1446,5 @@
       "sdPath": "/.crossink/languages/vi.yaml"
     }
   ],
-  "pendingArchives": [
-    "candidate-review/crosspoint-sd-fonts-m1-b4-r14/LexendDeca-cpfont-v4-review-only.tar.gz.base64"
-  ]
+  "pendingArchives": []
 }

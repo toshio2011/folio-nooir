@@ -1,0 +1,90 @@
+{
+  "candidateStatus": "review candidate; not approved or production-published",
+  "familyId": "lexend-deca",
+  "displayName": "Lexend Deca",
+  "format": "CPFONT v4",
+  "sizesPt": [
+    8,
+    10,
+    12,
+    14,
+    16,
+    18,
+    20,
+    22
+  ],
+  "styles": {
+    "regular": {
+      "upstreamWeight": 400
+    },
+    "bold": {
+      "upstreamWeight": 700
+    },
+    "italic": "not supplied; no synthetic style generated",
+    "bolditalic": "not supplied; runtime family fallback applies"
+  },
+  "coverage": "latin-ext,vietnamese (982 glyphs per style as validated by converter)",
+  "arabicQuran": "No Arabic glyph source included; preserves existing Arabic/Quran resource path and must not replace it.",
+  "source": {
+    "repository": "google/fonts",
+    "commit": "1179807583d55291a13604e30b6affd988d08bb4",
+    "path": "ofl/lexenddeca/LexendDeca[wght].ttf",
+    "gitBlobSha1": "e200445d9b2ca77e07d4ac09c5d41f71946b5a02",
+    "sha256": "d11c12298f431d7e416a1e615d33f2c2b98bda2318a0c186c8c94f08c2d90ce8",
+    "licensePath": "ofl/lexenddeca/OFL.txt",
+    "licenseBlobSha1": "b1477aae6210797999bd5ad9c13bcae5fc98788b",
+    "license": "SIL Open Font License 1.1",
+    "styleCoverage": "upright variable weight 100..900; upstream has no italic TTF",
+    "candidateStatus": "source-only; not a C3 CPFONT package or approved resource"
+  },
+  "fallbackFont": {
+    "path": "lib/EpdFont/builtinFonts/source/NotoSans/NotoSans-Regular.ttf"
+  },
+  "generator": {
+    "repository": "toshio2011/folio-nooir",
+    "baselineCommit": "b74db7b7ab85e67308ed6c28688eee0c4ba9053d",
+    "script": "lib/EpdFont/scripts/fontconvert_sdcard.py",
+    "scriptSha256": "37a7f298205174686c9f9191895449700cbd656671bc087b20ad116fb6cad6bd",
+    "cpfFontVersionSource": "lib/EpdFont/scripts/cpfont_version.py",
+    "versionSourceSha256": "97181fc45b1c06fa7781c6a5bf9040978b68a79533855628fe4081d2fa730171",
+    "command": "fontconvert_sdcard.py --regular LexendDeca-400.ttf --bold LexendDeca-700.ttf --fallback-regular NotoSans-Regular.ttf --fallback-bold NotoSans-Regular.ttf --intervals latin-ext,vietnamese --sizes 8,10,12,14,16,18,20,22 --name LexendDeca",
+    "python": "3.13.5",
+    "freetypePy": "2.5.1",
+    "fontTools": "4.57.0"
+  },
+  "files": {
+    "LexendDeca_10.cpfont": {
+      "bytes": 143822,
+      "sha256": "a5ec1816eeacc77caa6b59fc698c4412e3e56ca770a650b1b5ac26e5dcb72a86"
+    },
+    "LexendDeca_12.cpfont": {
+      "bytes": 181598,
+      "sha256": "553f4d89bf9ab7aeafeedc1027c96532140946832499d1a28dabd053c3bf56ff"
+    },
+    "LexendDeca_14.cpfont": {
+      "bytes": 226944,
+      "sha256": "5febe1564c30e829fcf54cb0859e59bf6476e5129a657338eddca39ccd1504ad"
+    },
+    "LexendDeca_16.cpfont": {
+      "bytes": 277463,
+      "sha256": "8956d6d90f97ac6219705d5961fe6874cb0cb198b2411deb7dd77a7dac673368"
+    },
+    "LexendDeca_18.cpfont": {
+      "bytes": 337235,
+      "sha256": "0039aea7c0c27f49621849a0f51e2d122e11f84158acfa2b069b79dde5029631"
+    },
+    "LexendDeca_20.cpfont": {
+      "bytes": 399977,
+      "sha256": "c4bd45dc77c2ef10f940b02bad5c8dfab50f5516bdfa85e31eb593e739278d04"
+    },
+    "LexendDeca_22.cpfont": {
+      "bytes": 473532,
+      "sha256": "917da2b0652ab9dc798a29c647f016c3a9ba7cd40c3a0721d645dc7a19a586aa"
+    },
+    "LexendDeca_8.cpfont": {
+      "bytes": 111126,
+      "sha256": "8bf14959b00382167f75b899648438f2db34bb7558c1965fe3c23f7d8c697360"
+    }
+  },
+  "sizeBytes": 2151697
+}
