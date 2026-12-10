@@ -1,5 +1,3 @@
-#include "SettingsActivity.h"
-
 #include <BoardConfig.h>
 #include <FontCacheManager.h>
 #include <GfxRenderer.h>
@@ -34,6 +32,7 @@
 #include "PluginHubSettingsActivity.h"
 #include "SdCardFontSystem.h"
 #include "SdFirmwareUpdateActivity.h"
+#include "SettingsActivity.h"
 #include "SettingsGroupDevice.h"
 #include "SettingsList.h"
 #include "SettingsProfilesActivity.h"
@@ -564,13 +563,12 @@ void SettingsActivity::rebuildSettingsLists() {
                                      StrId::STR_REMOVE_READ_FROM_RECENTS, StrId::STR_MOVE_FINISHED_TO_READ});
       break;
     case SettingsGroupId::System:
-      reorder(currentGroupSettings, {StrId::STR_TODO_LIST, StrId::STR_TIME_TO_SLEEP, StrId::STR_RESUME_READER_ON_WAKE,
-                                     StrId::STR_CLOCK_WEATHER_SYNC, StrId::STR_WEATHER_SYNC_ENABLED,
-                                     StrId::STR_SETTINGS_PROFILES, StrId::STR_PLUGIN_HUB,
-                                     StrId::STR_CLEAR_READING_CACHE, StrId::STR_SHOW_HIDDEN_FILES,
-                                     StrId::STR_REMOVE_READ_FROM_RECENTS, StrId::STR_MOVE_FINISHED_TO_READ,
-                                     StrId::STR_CHECK_UPDATES, StrId::STR_SD_FIRMWARE_UPDATE,
-                                     StrId::STR_LANGUAGE});
+      reorder(currentGroupSettings,
+              {StrId::STR_TODO_LIST, StrId::STR_TIME_TO_SLEEP, StrId::STR_RESUME_READER_ON_WAKE,
+               StrId::STR_CLOCK_WEATHER_SYNC, StrId::STR_WEATHER_SYNC_ENABLED, StrId::STR_SETTINGS_PROFILES,
+               StrId::STR_PLUGIN_HUB, StrId::STR_CLEAR_READING_CACHE, StrId::STR_SHOW_HIDDEN_FILES,
+               StrId::STR_REMOVE_READ_FROM_RECENTS, StrId::STR_MOVE_FINISHED_TO_READ, StrId::STR_CHECK_UPDATES,
+               StrId::STR_SD_FIRMWARE_UPDATE, StrId::STR_LANGUAGE});
       break;
     case SettingsGroupId::Unknown:
       break;
