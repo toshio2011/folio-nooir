@@ -5,7 +5,9 @@ on:
     branches:
       - codex/folio-nooir-1.6.8-cloud-continuation-2026-12-02
       - codex/nooir-1.6.8-unified-integration
+      - codex/plugin-hub-settings-css-production-2026-12-07
       - codex/s3-resolver-b74-intake
+      - codex/nooir-reader-drawer-integration-2026-12-06
       - codex/nooir-reader-settings-a077-2026-12-05
       - codex/nooir-settings-intake-90f280-2026-12-05
       - codex/nooir-settings-forwardport-ea860
@@ -39,7 +41,7 @@ jobs:
   linux-sdl2-simulator:
     name: Linux SDL2 X4/X3 simulator
     runs-on: ubuntu-24.04
-    timeout-minutes: 55
+    timeout-minutes: 90
     env:
       PYTHONUTF8: '1'
       PYTHONIOENCODING: utf-8
@@ -69,25 +71,64 @@ jobs:
             git -C freeink-sdk rev-parse HEAD
           } | tee "$RUNNER_TEMP/nooir-simulator-toolchain.log"
       - name: Build X4 and X3 native simulator profiles
-        run: pio run -e simulator_x4 -e simulator_x3 -j 2
+        run: pio run -e simulator_x4 -e simulator_x3 -e simulator_x4pro_touch -e simulator_picco_touch -j 2
       - name: Record pinned simulator revision
         run: git -C .pio/libdeps/simulator_x4/simulator rev-parse HEAD | tee -a "$RUNNER_TEMP/nooir-simulator-toolchain.log"
       - name: Assert headless SDL2 navigation and reader formats
+        env:
+          NOOIR_SPINE_FOCUSED_ONLY: ${{ (inputs.full_matrix != true && !contains(github.event.head_commit.message || '', '[full-spine-matrix]')) && '1' || '0' }}
         env:
           NOOIR_SPINE_FOCUSED_ONLY: ${{ (inputs.full_matrix != true && !contains(github.event.head_commit.message || '', '[full-spine-matrix]')) && '1' || '0' }}
         run: |
           set -euo pipefail
           output="$RUNNER_TEMP/nooir-simulator"
           mkdir -p "$output"
+          status=0
           for profile in simulator_x4 simulator_x3; do
-            xvfb-run -a -s '-screen 0 1600x1600x24' \
-              bash scripts/cloud/run_native_simulator_smoke.sh "$profile" "$output/$profile"
+            if ! xvfb-run -a -s '-screen 0 1600x1600x24' \
+              bash scripts/cloud/run_native_simulator_smoke.sh "$profile" "$output/$profile"; then
+              echo "Base simulator smoke failed: $profile" | tee -a "$output/failures.txt"
+              status=1
+            fi
           done
           for profile in simulator_x4; do
             xvfb-run -a -s '-screen 0 1600x1600x24' \
               bash scripts/cloud/run_spine_visual_matrix.sh "$profile" "$output/$profile-spine-visual"
           done
-          cp "$RUNNER_TEMP/nooir-simulator-toolchain.log" "$output/toolchain.log"
+          exit "$status"
+      - name: Capture Reader drawer and action-menu matrix
+        if: always()
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/nooir-simulator/reader-drawer-matrix"
+          mkdir -p "$output"
+          status=0
+          while read -r profile orientation font_size scale dark_mode label; do
+            [[ -n "$profile" ]] || continue
+            if ! xvfb-run -a -s '-screen 0 1600x1600x24' \
+              bash scripts/cloud/run_reader_drawer_orientation_smoke.sh \
+                "$profile" "$orientation" "$font_size" "$scale" "$dark_mode" "$output/$label"; then
+              echo "Reader overlay case failed: $label" | tee -a "$RUNNER_TEMP/nooir-simulator/failures.txt"
+              status=1
+            fi
+          done <<'MATRIX'
+          simulator_x4 1 1 100 0 landscape-cw-x4
+          simulator_x3 3 1 100 1 landscape-ccw-dark-x3
+          simulator_x3 2 1 100 0 portrait-inverted-x3
+          simulator_x4 0 0 80 0 font-small-ui-small-x4
+          simulator_x3 0 3 120 1 font-large-ui-large-dark-x3
+          simulator_x4pro_touch 0 1 100 0 reader-drawer-pro-light
+          simulator_x4pro_touch 2 1 110 1 reader-drawer-pro-dark
+          simulator_picco_touch 0 1 100 0 reader-drawer-picco-light
+          simulator_picco_touch 2 1 110 1 reader-drawer-picco-dark
+          MATRIX
+          exit "$status"
+      - name: Record simulator toolchain metadata
+        if: always()
+        run: |
+          if [[ -f "$RUNNER_TEMP/nooir-simulator-toolchain.log" ]]; then
+            cp "$RUNNER_TEMP/nooir-simulator-toolchain.log" "$RUNNER_TEMP/nooir-simulator/toolchain.log"
+          fi
       - name: Preserve screenshots, logs, and host measurements
         if: always()
         uses: actions/upload-artifact@v6
@@ -96,3 +137,5 @@ jobs:
           path: ${{ runner.temp }}/nooir-simulator/
           if-no-files-found: warn
           retention-days: 90
+
+

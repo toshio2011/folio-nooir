@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 1,
+  "kind": "org.nooir.review.native-static-ttf-package",
+  "status": "review-only-unaccepted",
+  "packageId": "native-noto-serif-static-ttf",
+  "packageType": "native-ttf-static-style-set",
+  "familyId": "NotoSerif",
+  "source": {
+    "repository": "crosspoint-reader/crosspoint-reader",
+    "commit": "c5f82709c00f76ef4fdd1e8995400c7947549c94",
+    "tree": "83fc7c934f3edc5edcc086c59e872d1953a30379",
+    "directory": "lib/EpdFont/builtinFonts/source/NotoSerif",
+    "status": "immutable-published-source"
+  },
+  "faces": [
+    {
+      "file": "NotoSerif-Regular.ttf",
+      "style": "regular",
+      "weight": 400,
+      "italic": false,
+      "bytes": 504932,
+      "sha256": "a7e8ea1ab7e7d368b001c892d6148325fffc849a46e030e55e1bdc597bbe939d"
+    },
+    {
+      "file": "NotoSerif-Bold.ttf",
+      "style": "bold",
+      "weight": 700,
+      "italic": false,
+      "bytes": 506864,
+      "sha256": "1b941681106aae26ead3a24c6f15b51f994b1b26adce8742a37ce96648f0fe0a"
+    },
+    {
+      "file": "NotoSerif-Italic.ttf",
+      "style": "italic",
+      "weight": 400,
+      "italic": true,
+      "bytes": 534156,
+      "sha256": "15d5f8050fc1f142545e7a26a50bd07a0434eca535d4d98aad9d5e8f03741e43"
+    },
+    {
+      "file": "NotoSerif-BoldItalic.ttf",
+      "style": "bold-italic",
+      "weight": 700,
+      "italic": true,
+      "bytes": 534540,
+      "sha256": "2400339667ad2701320aa671e337d1632731e56b397564afe14e981124b899c6"
+    }
+  ],
+  "license": {
+    "file": "OFL.txt",
+    "spdx": "OFL-1.1",
+    "bytes": 4489,
+    "sha256": "be2f3f8727ac2e18b714ad1c4336d4ddb3f3adbeb9a7f70bfab74d21f4d2b3fb",
+    "copyright": "Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)",
+    "reservedFontName": null
+  },
+  "payloadBytes": 2080492,
+  "payloadPlusLicenseBytes": 2084981,
+  "fontCoverage": {
+    "styles": [
+      "regular",
+      "bold",
+      "italic",
+      "bold-italic"
+    ],
+    "pointSizePt": {
+      "minimum": 8,
+      "maximum": 22,
+      "step": 1,
+      "resolverBaseline": "S3 native resolver in Folio Nooir merge ba4a9de"
+    },
+    "scripts": [
+      "Latin",
+      "Greek",
+      "Cyrillic"
+    ],
+    "doesNotReplace": [
+      "Arabic",
+      "Quran glyph coverage or shaping"
+    ],
+    "fallback": "preserve existing Arabic/Quran fonts and current fallbacks"
+  },
+  "manualPathCandidate": "/.fonts/NotoSerif/",
+  "resolverBaseline": {
+    "repository": "toshio2011/folio-nooir",
+    "commit": "ba4a9decd56cd07c3ad5b73b481f6139c056ff52",
+    "mergedPullRequest": 36,
+    "sourceCommit": "096aac999ef73643f7794f654496ce75027fe747",
+    "integrated": true,
+    "deviceProfileBuilds": {
+      "X4 Pro": "passed",
+      "X4 Classic": "passed",
+      "BOOX Picco": "passed"
+    },
+    "actualNotoPackageAcceptance": "pending exact-profile runtime and physical acceptance"
+  },
+  "compatibility": {
+    "candidateProfiles": [
+      "X4 Pro",
+      "X4 Classic",
+      "BOOX Picco"
+    ],
+    "profileAcceptance": "pending owner review",
+    "notClaimed": [
+      "X3",
+      "Original X4 C3/CPFONT path"
+    ]
+  },
+  "authentication": {
+    "status": "unsigned-review-only",
+    "productionPublicationEnabled": false,
+    "directInstallationEnabled": false
+  }
+}

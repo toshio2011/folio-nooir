@@ -1705,8 +1705,8 @@ void GfxRenderer::drawRoundedRect(const int x, const int y, const int width, con
 }
 
 void GfxRenderer::fillRect(const int x, const int y, const int width, const int height, const bool state) const {
-  // Solid fills use a direct framebuffer path, so mirror drawPixel()'s BW
-  // polarity inversion here to keep dark-mode text/background contrast.
+  // The direct solid-fill path must use the same BW dark-page polarity as
+  // drawPixel(), which is used by text, icons, and bitmap pixels.
   const bool outputState = (darkMode && renderMode == BW) ? !state : state;
   if (outputState) {
     fillRectImpl<Color::Black>(x, y, width, height);
@@ -2504,6 +2504,43 @@ void GfxRenderer::endStripTarget() const {
   _stripBuf = nullptr;
   _stripY0 = 0;
   _stripRows = 0;
+}
+
+void GfxRenderer::clearGrayscaleMaskRect(int x, int y, int width, int height) const {
+  if (renderMode == BW || width <= 0 || height <= 0) return;
+  uint8_t* target = _stripActive ? _stripBuf : frameBuffer;
+  if (!target) return;
+
+  const int logicalRight = std::min(getScreenWidth(), x + width);
+  const int logicalBottom = std::min(getScreenHeight(), y + height);
+  x = std::max(0, x);
+  y = std::max(0, y);
+  if (x >= logicalRight || y >= logicalBottom) return;
+
+  int ax = 0;
+  int ay = 0;
+  int bx = 0;
+  int by = 0;
+  rotateCoordinates(orientation, x, y, &ax, &ay, panelWidth, panelHeight);
+  rotateCoordinates(orientation, logicalRight - 1, logicalBottom - 1, &bx, &by, panelWidth, panelHeight);
+  const int physicalLeft = std::max(0, std::min(ax, bx));
+  const int physicalRight = std::min(static_cast<int>(panelWidth) - 1, std::max(ax, bx));
+  const int physicalTop = std::max(0, std::min(ay, by));
+  const int physicalBottom = std::min(static_cast<int>(panelHeight) - 1, std::max(ay, by));
+  if (physicalLeft > physicalRight || physicalTop > physicalBottom) return;
+
+  const int firstRow = _stripActive ? std::max(physicalTop, _stripY0) : physicalTop;
+  const int lastRow = _stripActive ? std::min(physicalBottom, _stripY0 + _stripRows - 1) : physicalBottom;
+  if (firstRow > lastRow) return;
+  for (int physicalY = firstRow; physicalY <= lastRow; ++physicalY) {
+    const int row = _stripActive ? physicalY - _stripY0 : physicalY;
+    const size_t rowOffset = static_cast<size_t>(row) * panelWidthBytes;
+    for (int physicalX = physicalLeft; physicalX <= physicalRight; ++physicalX) {
+      const size_t byteIndex = rowOffset + static_cast<size_t>(physicalX / 8);
+      const uint8_t bitMask = static_cast<uint8_t>(1U << (7 - (physicalX & 7)));
+      target[byteIndex] &= static_cast<uint8_t>(~bitMask);
+    }
+  }
 }
 
 bool GfxRenderer::glyphIntersectsStrip(int x0, int y0, int x1, int y1) const {

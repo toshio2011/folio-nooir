@@ -530,6 +530,11 @@ void EpubReaderActivity::onEnter() {
   if (!ReaderPersonalizationStore::enterBook(epub->getPath())) {
     LOG_ERR("ERS", "Could not load per-book reader settings; using safe global settings");
   }
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+  if (publisherFontDeviceAdapter.onFamilySelected == &EpubReaderActivity::onPublisherFontFamilySelected) {
+    publisherFontDeviceAdapter.context = this;
+  }
+#endif
   toggleAutoPageTurn(SETTINGS.autoPageTurnOption);
 
   ImageBlock::clearSessionRenderFailures();
@@ -555,6 +560,9 @@ void EpubReaderActivity::onEnter() {
   }
 
   epub->setupCacheDir();
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+  updatePublisherFont();
+#endif
 
   HalFile f;
   if (ProgressFile::openForRead("ERS", epub->getCachePath(), f)) {
@@ -620,6 +628,43 @@ void EpubReaderActivity::onEnter() {
   // Trigger first update
   requestPageRender();
 }
+
+int EpubReaderActivity::readerFontId() const {
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+  if (publisherFontSession.fontId() > 0) return publisherFontSession.fontId();
+#endif
+  return SETTINGS.getReaderFontId();
+}
+
+void EpubReaderActivity::updatePublisherFont() {
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+  if (!epub || SETTINGS.epubPublisherFontFamilyId == 0) {
+    publisherFontSession.release(renderer);
+    return;
+  }
+  const uint8_t pointSize = reader_font_preference::isPointSizeSupported(SETTINGS.fontSizePt)
+                                ? SETTINGS.fontSizePt
+                                : reader_font_preference::kDefaultPointSize;
+  if (!publisherFontSession.load(*epub, renderer, SETTINGS.epubPublisherFontFamilyId, pointSize,
+                                 SETTINGS.getReaderFontId())) {
+    LOG_INF("PUBFONT", "Selected publisher family unavailable; using configured Reader font");
+  }
+#endif
+}
+
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+void EpubReaderActivity::onPublisherFontFamilySelected(void* context, const std::shared_ptr<Epub>& publication,
+                                                       const epub_publisher_font_catalog::Catalog& catalog,
+                                                       const epub_publisher_font_catalog::FamilyId familyId) {
+  (void)catalog;
+  auto* reader = static_cast<EpubReaderActivity*>(context);
+  if (!reader || !publication || publication.get() != reader->epub.get() ||
+      familyId != SETTINGS.epubPublisherFontFamilyId) {
+    return;
+  }
+  reader->updatePublisherFont();
+}
+#endif
 
 void EpubReaderActivity::requestPageRender(const bool immediate) {
   const bool readerWindowDemand = buildSuspendedAtReaderWindow && section && section->pageCount > 0 &&
@@ -845,6 +890,9 @@ void EpubReaderActivity::onExit() {
   uint32_t releaseStartedUs = micros();
   section.reset();
   sectionReleaseUs = micros() - releaseStartedUs;
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+  publisherFontSession.release(renderer);
+#endif
 #if FREEINK_CAP_BLE_HID_HOST
   logExitHeap("after_section_release");
 #endif
@@ -1985,6 +2033,9 @@ void EpubReaderActivity::refreshAfterReaderSettings() {
   // let applyDeferredReposition() correct it once the new page count is known.
   RenderLock lock(*this);
   sdFontSystem.ensureLoaded(renderer);
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+  updatePublisherFont();
+#endif
   cachedSpineIndex = currentSpineIndex;
   if (section) {
     cachedChapterTotalPageCount = section->estimatedTotalPages();
@@ -2578,6 +2629,7 @@ void EpubReaderActivity::loop() {
     RenderLock lock;
     // Reuse the last render's viewport so the extension paginates identically to the partial.
     ReaderRenderSpec buildSpec = SETTINGS.readerRenderSpec(buildViewportWidth, buildViewportHeight);
+    buildSpec.fontId = readerFontId();
     buildSpec.publisherCssRenderContext =
         publisherFontDeviceAdapter.capabilities.publisherFonts ? publisherFontDeviceAdapter.cssTextContext : nullptr;
     buildSpec.publisherCssRunsEnabled = buildSpec.publisherCssRenderContext != nullptr;
@@ -4434,6 +4486,7 @@ void EpubReaderActivity::render(RenderLock&& lock) {
   buildViewportHeight = viewportHeight;
 
   ReaderRenderSpec renderSpec = SETTINGS.readerRenderSpec(viewportWidth, viewportHeight);
+  renderSpec.fontId = readerFontId();
   renderSpec.publisherCssRenderContext =
       publisherFontDeviceAdapter.capabilities.publisherFonts ? publisherFontDeviceAdapter.cssTextContext : nullptr;
   renderSpec.publisherCssRunsEnabled = renderSpec.publisherCssRenderContext != nullptr;
@@ -4886,7 +4939,7 @@ bool EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int or
   const int diagnosticPage = section ? section->currentPage : -1;
   EpubDiagnostics::Scope renderContentsDiagnostics("render_contents_entry", "render_cleanup", diagnosticSpine,
                                                    diagnosticPage);
-  const int fontId = SETTINGS.getReaderFontId();
+  const int fontId = readerFontId();
   const bool guideDots = SETTINGS.guideDots != 0;
   const bool pageNeedsImageDecode = page->hasImagesNeedingDecode();
   readerRenderImageOrGrayWork = pageNeedsImageDecode || page->hasImages() || SETTINGS.textAntiAliasing;

@@ -43,6 +43,9 @@ class ActivityManager {
  protected:
   GfxRenderer& renderer;
   MappedInputManager& mappedInput;
+  // Profile adapter registered before begin(). C3 leaves the default empty so
+  // ordinary Reader routes remain capability-disabled and bitmap-only.
+  epub_publisher_font_catalog::DeviceAdapterCallbacks defaultReaderFontDeviceAdapter{};
   std::vector<std::unique_ptr<Activity>> stackActivities;
   std::unique_ptr<Activity> currentActivity;
 
@@ -140,12 +143,21 @@ class ActivityManager {
   void goToReadingStats();
   void goToToDoList();
   void goToBrowser();
-  void goToReader(std::string path,
-                  epub_publisher_font_catalog::DeviceAdapterCallbacks publisherFontDeviceAdapter = {});
+  // Register the profile's existing Reader font adapter once before begin().
+  // The adapter and any CSS run context it references must outlive its Reader session.
+  void setDefaultReaderFontDeviceAdapter(
+      epub_publisher_font_catalog::DeviceAdapterCallbacks publisherFontDeviceAdapter) {
+    defaultReaderFontDeviceAdapter = publisherFontDeviceAdapter;
+  }
+  // Ordinary routes use the registered profile adapter. Explicit overloads
+  // remain available to callers that need a per-open adapter or an empty override.
+  void goToReader(std::string path);
+  void goToReader(std::string path, epub_publisher_font_catalog::DeviceAdapterCallbacks publisherFontDeviceAdapter);
   // Open a book and land on a saved bookmark position selected from a
   // cross-book bookmark list.
+  void goToReaderAtBookmark(std::string path, ProgressChangeResult bookmark);
   void goToReaderAtBookmark(std::string path, ProgressChangeResult bookmark,
-                            epub_publisher_font_catalog::DeviceAdapterCallbacks publisherFontDeviceAdapter = {});
+                            epub_publisher_font_catalog::DeviceAdapterCallbacks publisherFontDeviceAdapter);
   void goToSleep(bool fromTimeout = false);
   void goToBoot();
   void goToFullScreenMessage(std::string message, EpdFontFamily::Style style = EpdFontFamily::REGULAR);

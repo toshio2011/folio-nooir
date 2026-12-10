@@ -44,6 +44,7 @@ inline SettingsGroupId settingsGroupIdFor(const SettingInfo& setting) {
     case SettingAction::CheckForUpdates:
     case SettingAction::SdFirmwareUpdate:
     case SettingAction::Language:
+    case SettingAction::PluginHub:
       return SettingsGroupId::System;
     case SettingAction::None:
       break;

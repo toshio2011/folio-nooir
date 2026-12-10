@@ -5,6 +5,7 @@
 #include <GfxRenderer.h>
 #include <HalStorage.h>
 #include <Logging.h>
+#include <Memory.h>
 #include <esp_system.h>
 
 #include <algorithm>
@@ -12,30 +13,30 @@
 #include <cstdio>
 #include <cstring>
 #include <initializer_list>
-#include <Memory.h>
 
-#include "ButtonRemapActivity.h"
+#include "../home/ToDoListActivity.h"
 #include "BleInput.h"
 #include "BluetoothSettingsActivity.h"
+#include "ButtonRemapActivity.h"
 #include "ClearCacheActivity.h"
-#include "../home/ToDoListActivity.h"
 #include "ClockSyncActivity.h"
 #include "CrossPointSettings.h"
 #include "CrossPointState.h"
 #include "DeviceInfoActivity.h"
 #include "DictionaryIndexActivity.h"
 #include "FontDownloadActivity.h"
+#include "HyphenationPackManagerActivity.h"
 #include "KOReaderSettingsActivity.h"
 #include "LanguageSelectActivity.h"
-#include "HyphenationPackManagerActivity.h"
 #include "MappedInputManager.h"
 #include "OpdsServerListActivity.h"
 #include "OtaUpdateActivity.h"
+#include "PluginHubSettingsActivity.h"
 #include "SdCardFontSystem.h"
 #include "SdFirmwareUpdateActivity.h"
-#include "SettingsProfilesActivity.h"
-#include "SettingsList.h"
 #include "SettingsGroupDevice.h"
+#include "SettingsList.h"
+#include "SettingsProfilesActivity.h"
 #include "StatusBarSettingsActivity.h"
 #include "TextSettingsActivity.h"
 #include "VisualPreviewActivity.h"
@@ -43,8 +44,8 @@
 #include "activities/network/WifiSelectionActivity.h"
 #include "activities/util/IntervalSelectionActivity.h"
 #include "components/UITheme.h"
-#include "util/BleMemoryPolicy.h"
 #include "fontIds.h"
+#include "util/BleMemoryPolicy.h"
 #include "util/QuickActions.h"
 
 namespace {
@@ -408,7 +409,7 @@ void SettingsActivity::rebuildSettingsLists() {
       actionCount = 0;
       break;
     case SettingsGroupId::System:
-      actionCount = 7 + (BoardConfig::hasTouch() ? 0U : 1U);
+      actionCount = 8 + (BoardConfig::hasTouch() ? 0U : 1U);
       break;
     case SettingsGroupId::Unknown:
       break;
@@ -494,6 +495,7 @@ void SettingsActivity::rebuildSettingsLists() {
           SettingInfo::Action(StrId::STR_CLOCK_WEATHER_SYNC, SettingAction::ClockWeatherSync));
       currentGroupSettings.push_back(
           SettingInfo::Action(StrId::STR_SETTINGS_PROFILES, SettingAction::SettingsProfiles));
+      currentGroupSettings.push_back(SettingInfo::Action(StrId::STR_PLUGIN_HUB, SettingAction::PluginHub));
       currentGroupSettings.push_back(SettingInfo::Action(StrId::STR_CLEAR_READING_CACHE, SettingAction::ClearCache));
       if (!BoardConfig::hasTouch()) {
         currentGroupSettings.push_back(SettingInfo::Action(StrId::STR_CHECK_UPDATES, SettingAction::CheckForUpdates));
@@ -562,12 +564,12 @@ void SettingsActivity::rebuildSettingsLists() {
                                      StrId::STR_REMOVE_READ_FROM_RECENTS, StrId::STR_MOVE_FINISHED_TO_READ});
       break;
     case SettingsGroupId::System:
-      reorder(currentGroupSettings, {StrId::STR_TODO_LIST, StrId::STR_TIME_TO_SLEEP, StrId::STR_RESUME_READER_ON_WAKE,
-                                     StrId::STR_CLOCK_WEATHER_SYNC, StrId::STR_WEATHER_SYNC_ENABLED,
-                                     StrId::STR_SETTINGS_PROFILES, StrId::STR_CLEAR_READING_CACHE,
-                                     StrId::STR_SHOW_HIDDEN_FILES, StrId::STR_REMOVE_READ_FROM_RECENTS,
-                                     StrId::STR_MOVE_FINISHED_TO_READ, StrId::STR_CHECK_UPDATES,
-                                     StrId::STR_SD_FIRMWARE_UPDATE, StrId::STR_LANGUAGE});
+      reorder(currentGroupSettings,
+              {StrId::STR_TODO_LIST, StrId::STR_TIME_TO_SLEEP, StrId::STR_RESUME_READER_ON_WAKE,
+               StrId::STR_CLOCK_WEATHER_SYNC, StrId::STR_WEATHER_SYNC_ENABLED, StrId::STR_SETTINGS_PROFILES,
+               StrId::STR_PLUGIN_HUB, StrId::STR_CLEAR_READING_CACHE, StrId::STR_SHOW_HIDDEN_FILES,
+               StrId::STR_REMOVE_READ_FROM_RECENTS, StrId::STR_MOVE_FINISHED_TO_READ, StrId::STR_CHECK_UPDATES,
+               StrId::STR_SD_FIRMWARE_UPDATE, StrId::STR_LANGUAGE});
       break;
     case SettingsGroupId::Unknown:
       break;
@@ -989,6 +991,9 @@ void SettingsActivity::toggleCurrentSetting() {
         break;
       case SettingAction::SettingsProfiles:
         startActivityForResult(std::make_unique<SettingsProfilesActivity>(renderer, mappedInput), resultHandler);
+        break;
+      case SettingAction::PluginHub:
+        startActivityForResult(std::make_unique<PluginHubSettingsActivity>(renderer, mappedInput), resultHandler);
         break;
       case SettingAction::VisualPreview:
         startActivityForResult(std::make_unique<VisualPreviewActivity>(renderer, mappedInput),
