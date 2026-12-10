@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "status": "source-metadata-only-no-cpfont-output-included",
+  "familyId": "lexend-deca",
+  "packageFormat": "CPFONT v4 (pending C3-generated output)",
+  "source": {
+    "repository": "google/fonts",
+    "commit": "1179807583d55291a13604e30b6affd988d08bb4",
+    "path": "ofl/lexenddeca/LexendDeca[wght].ttf",
+    "gitBlob": "e200445d9b2ca77e07d4ac09c5d41f71946b5a02",
+    "metadataPath": "ofl/lexenddeca/METADATA.pb",
+    "metadataGitBlob": "627e5d4d302beed68b823eadd4a2a1f1a3e6bf27",
+    "metadataSha256": "e5337031f58d15f18f7cbb96476755c7fd0bbd9388a472b8ba31c16d049c0218",
+    "license": "SIL Open Font License 1.1",
+    "licensePath": "ofl/lexenddeca/OFL.txt",
+    "licenseGitBlob": "b1477aae6210797999bd5ad9c13bcae5fc98788b",
+    "licenseSha256": "5da8505887d0fa7fe963445fd58852707fda34adfeb65af25c99d152bab285bd",
+    "reservedFontName": "RevReading Lexend"
+  },
+  "sourceFaceCoverage": {
+    "uprightVariableFace": true,
+    "italicFace": false,
+    "axes": [
+      {
+        "tag": "wght",
+        "minimum": 100,
+        "default": 400,
+        "maximum": 900
+      }
+    ],
+    "weightInstancesCanBeMaterializedFromAxis": true,
+    "namedUprightInstances": {
+      "regularWeight": 400,
+      "boldWeight": 700,
+      "availableFromWeightAxis": true
+    },
+    "italicStylesAvailable": false
+  },
+  "cpfFontOutputCoverage": {
+    "included": false,
+    "status": "awaiting C3 converter output and validation",
+    "onlyClaimedSourceInstances": [
+      "upright weights from wght axis"
+    ],
+    "italic": "unavailable; do not synthesize or advertise",
+    "runtimeStyleFallback": "C3 may select an available regular or bold instance; this metadata does not claim generated files exist"
+  }
+}
