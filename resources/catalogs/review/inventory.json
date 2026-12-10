@@ -211,6 +211,38 @@
       "sdPath": "/.crossink/hyphenation/hyph-da.cphyph"
     },
     {
+      "path": "hyphenation/hyph-de.cphyph",
+      "kind": "hyphenation",
+      "code": "de",
+      "bytes": 206283,
+      "sha256": "0f1900894309c7506359806e9342287ce548f7391ddc3a9941951436653b8ca2",
+      "format": "CPHY v1",
+      "status": "review-only",
+      "candidateProfiles": [
+        "x3",
+        "x4-og"
+      ],
+      "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
+      "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
+      "sdPath": "/.crossink/hyphenation/hyph-de.cphyph"
+    },
+    {
+      "path": "hyphenation/hyph-es.cphyph",
+      "kind": "hyphenation",
+      "code": "es",
+      "bytes": 13669,
+      "sha256": "e4a84514922fcc2c7477a523b8e46c0c62eab0395619c1c69c0cef036e6aecef",
+      "format": "CPHY v1",
+      "status": "review-only",
+      "candidateProfiles": [
+        "x3",
+        "x4-og"
+      ],
+      "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
+      "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
+      "sdPath": "/.crossink/hyphenation/hyph-es.cphyph"
+    },
+    {
       "path": "hyphenation/hyph-fi.cphyph",
       "bytes": 656,
       "gitBlob": "43ce4690eb6519bef3eaf5b22d692f23f7007811",
@@ -223,6 +255,22 @@
       "sourceRevision": "d53849e1c620b7d600d9fe02b544fdf1534d4f51",
       "provenance": "candidate-review/crossink-hyphenation-extra-d53849e1/README.md",
       "sdPath": "/.crossink/hyphenation/hyph-fi.cphyph"
+    },
+    {
+      "path": "hyphenation/hyph-fr.cphyph",
+      "kind": "hyphenation",
+      "code": "fr",
+      "bytes": 7008,
+      "sha256": "d4f720ce0bd3ac6c728584e1f76726db71f58699f476a82c1a0dd5cb9bc5e203",
+      "format": "CPHY v1",
+      "status": "review-only",
+      "candidateProfiles": [
+        "x3",
+        "x4-og"
+      ],
+      "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
+      "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
+      "sdPath": "/.crossink/hyphenation/hyph-fr.cphyph"
     },
     {
       "path": "hyphenation/hyph-gl.cphyph",
@@ -265,6 +313,22 @@
       "sourceRevision": "d53849e1c620b7d600d9fe02b544fdf1534d4f51",
       "provenance": "candidate-review/crossink-hyphenation-extra-d53849e1/README.md",
       "sdPath": "/.crossink/hyphenation/hyph-is.cphyph"
+    },
+    {
+      "path": "hyphenation/hyph-it.cphyph",
+      "kind": "hyphenation",
+      "code": "it",
+      "bytes": 1575,
+      "sha256": "8f8306b1af27e5109f20c5afdd44b73246685405dd35bd7b511d05e34b730b2a",
+      "format": "CPHY v1",
+      "status": "review-only",
+      "candidateProfiles": [
+        "x3",
+        "x4-og"
+      ],
+      "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
+      "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
+      "sdPath": "/.crossink/hyphenation/hyph-it.cphyph"
     },
     {
       "path": "hyphenation/hyph-ku.cphyph",
@@ -337,6 +401,38 @@
       "sdPath": "/.crossink/hyphenation/hyph-no.cphyph"
     },
     {
+      "path": "hyphenation/hyph-pl.cphyph",
+      "kind": "hyphenation",
+      "code": "pl",
+      "bytes": 15550,
+      "sha256": "ece20f3e6c391e2a0ee91e4e838620ec582824460dfe5467b0c92c617f8e441e",
+      "format": "CPHY v1",
+      "status": "review-only",
+      "candidateProfiles": [
+        "x3",
+        "x4-og"
+      ],
+      "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
+      "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
+      "sdPath": "/.crossink/hyphenation/hyph-pl.cphyph"
+    },
+    {
+      "path": "hyphenation/hyph-ru.cphyph",
+      "kind": "hyphenation",
+      "code": "ru",
+      "bytes": 33364,
+      "sha256": "10e093c562f2358cb12e519658fd0da0ca75a94d2a3d497ef06c0d096f0edbe7",
+      "format": "CPHY v1",
+      "status": "review-only",
+      "candidateProfiles": [
+        "x3",
+        "x4-og"
+      ],
+      "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
+      "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
+      "sdPath": "/.crossink/hyphenation/hyph-ru.cphyph"
+    },
+    {
       "path": "hyphenation/hyph-sl.cphyph",
       "bytes": 5618,
       "gitBlob": "fcc1d932bd3824eb57f99c2326831d147513eead",
@@ -363,10 +459,539 @@
       "sourceRevision": "d53849e1c620b7d600d9fe02b544fdf1534d4f51",
       "provenance": "candidate-review/crossink-hyphenation-extra-d53849e1/README.md",
       "sdPath": "/.crossink/hyphenation/hyph-sq.cphyph"
+    },
+    {
+      "path": "hyphenation/hyph-sv.cphyph",
+      "kind": "hyphenation",
+      "code": "sv",
+      "bytes": 23615,
+      "sha256": "6b2e76e0e125b8d73a23512d271dd6ae1e5955145163fd55e10a29421da2b35a",
+      "format": "CPHY v1",
+      "status": "review-only",
+      "candidateProfiles": [
+        "x3",
+        "x4-og"
+      ],
+      "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
+      "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
+      "sdPath": "/.crossink/hyphenation/hyph-sv.cphyph"
+    },
+    {
+      "path": "hyphenation/hyph-uk.cphyph",
+      "kind": "hyphenation",
+      "code": "uk",
+      "bytes": 21332,
+      "sha256": "abd9f19848b6062ee836ccf9798317826f5b30ade8f3f09671d8d91bca445050",
+      "format": "CPHY v1",
+      "status": "review-only",
+      "candidateProfiles": [
+        "x3",
+        "x4-og"
+      ],
+      "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
+      "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
+      "sdPath": "/.crossink/hyphenation/hyph-uk.cphyph"
+    },
+    {
+      "path": "hyphenation/variants/fi/nooir-d47/hyph-fi.cphyph",
+      "kind": "hyphenation",
+      "code": "fi",
+      "bytes": 1274,
+      "sha256": "62fc1aba4e1b585b10eb098c8ede0f9ab8f52029899a3e7ea817ae32b4b21969",
+      "format": "CPHY v1",
+      "status": "review-only",
+      "candidateProfiles": [
+        "x3",
+        "x4-og"
+      ],
+      "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
+      "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
+      "sdPath": "/.crossink/hyphenation/hyph-fi.cphyph",
+      "variant": "nooir-d47",
+      "selection": "mutually exclusive with CrossInk school variant"
+    },
+    {
+      "path": "languages/ar.yaml",
+      "kind": "translation",
+      "code": "ar",
+      "bytes": 21426,
+      "sha256": "dd218df024c4d5a0c390094fe9c3624f08b728194462f904d4736e910adda4b1",
+      "format": "Nooir flat YAML review",
+      "status": "review-only",
+      "candidateProfiles": [
+        "x3",
+        "x4-og"
+      ],
+      "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
+      "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
+      "sdPath": "/.crossink/languages/ar.yaml"
+    },
+    {
+      "path": "languages/be.yaml",
+      "kind": "translation",
+      "code": "be",
+      "bytes": 17446,
+      "sha256": "788afd582226ae649cd26a701add4210e9acda169c4d74dab61ea64577df96d8",
+      "format": "Nooir flat YAML review",
+      "status": "review-only",
+      "candidateProfiles": [
+        "x3",
+        "x4-og"
+      ],
+      "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
+      "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
+      "sdPath": "/.crossink/languages/be.yaml"
+    },
+    {
+      "path": "languages/bs.yaml",
+      "kind": "translation",
+      "code": "bs",
+      "bytes": 17469,
+      "sha256": "8b6931b797edfec5d64e5470c6500e389f96acb8877df6319c1ff490b8490c85",
+      "format": "Nooir flat YAML review",
+      "status": "review-only",
+      "candidateProfiles": [
+        "x3",
+        "x4-og"
+      ],
+      "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
+      "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
+      "sdPath": "/.crossink/languages/bs.yaml"
+    },
+    {
+      "path": "languages/ca.yaml",
+      "kind": "translation",
+      "code": "ca",
+      "bytes": 19632,
+      "sha256": "bd8fe7813d63bb1f76dcb177291c3f01bf21d5643241733ad5f5a314bc7d3855",
+      "format": "Nooir flat YAML review",
+      "status": "review-only",
+      "candidateProfiles": [
+        "x3",
+        "x4-og"
+      ],
+      "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
+      "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
+      "sdPath": "/.crossink/languages/ca.yaml"
+    },
+    {
+      "path": "languages/cav.yaml",
+      "kind": "translation",
+      "code": "cav",
+      "bytes": 19592,
+      "sha256": "b0494f10387029a9dc4fbd54b806ad4b68df2ec6b1b6a47085a5cc64bce93069",
+      "format": "Nooir flat YAML review",
+      "status": "review-only",
+      "candidateProfiles": [
+        "x3",
+        "x4-og"
+      ],
+      "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
+      "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
+      "sdPath": "/.crossink/languages/cav.yaml"
+    },
+    {
+      "path": "languages/cs.yaml",
+      "kind": "translation",
+      "code": "cs",
+      "bytes": 12909,
+      "sha256": "b2d45914262106458090b2b6fe10f451693721e61703ec0ea5214b69197d1a35",
+      "format": "Nooir flat YAML review",
+      "status": "review-only",
+      "candidateProfiles": [
+        "x3",
+        "x4-og"
+      ],
+      "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
+      "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
+      "sdPath": "/.crossink/languages/cs.yaml"
+    },
+    {
+      "path": "languages/da.yaml",
+      "kind": "translation",
+      "code": "da",
+      "bytes": 13074,
+      "sha256": "2cb44db9b62ec5403180e5b995e706c492f8518ca1327f660ee8d797c28fa3b5",
+      "format": "Nooir flat YAML review",
+      "status": "review-only",
+      "candidateProfiles": [
+        "x3",
+        "x4-og"
+      ],
+      "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
+      "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
+      "sdPath": "/.crossink/languages/da.yaml"
+    },
+    {
+      "path": "languages/de.yaml",
+      "kind": "translation",
+      "code": "de",
+      "bytes": 23010,
+      "sha256": "94cbd297daad64bdc7b6bbb8de58e6f7b2a33910afa63557725f43b397c7b362",
+      "format": "Nooir flat YAML review",
+      "status": "review-only",
+      "candidateProfiles": [
+        "x3",
+        "x4-og"
+      ],
+      "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
+      "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
+      "sdPath": "/.crossink/languages/de.yaml"
+    },
+    {
+      "path": "languages/es.yaml",
+      "kind": "translation",
+      "code": "es",
+      "bytes": 18960,
+      "sha256": "b0553756dd245584fe493e32611fc67bfed11699d9673389af3815935ef95130",
+      "format": "Nooir flat YAML review",
+      "status": "review-only",
+      "candidateProfiles": [
+        "x3",
+        "x4-og"
+      ],
+      "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
+      "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
+      "sdPath": "/.crossink/languages/es.yaml"
+    },
+    {
+      "path": "languages/fi.yaml",
+      "kind": "translation",
+      "code": "fi",
+      "bytes": 12461,
+      "sha256": "20fd1d6a96a93e9f15cdf990d670addf225bc6f416aa7c464b2bb399ecca2a45",
+      "format": "Nooir flat YAML review",
+      "status": "review-only",
+      "candidateProfiles": [
+        "x3",
+        "x4-og"
+      ],
+      "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
+      "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
+      "sdPath": "/.crossink/languages/fi.yaml"
+    },
+    {
+      "path": "languages/fr.yaml",
+      "kind": "translation",
+      "code": "fr",
+      "bytes": 13325,
+      "sha256": "26088bbe9da5069e5803691feaa9efc04aa30c7ff64dbe7cc9410deadb225c39",
+      "format": "Nooir flat YAML review",
+      "status": "review-only",
+      "candidateProfiles": [
+        "x3",
+        "x4-og"
+      ],
+      "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
+      "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
+      "sdPath": "/.crossink/languages/fr.yaml"
+    },
+    {
+      "path": "languages/he.yaml",
+      "kind": "translation",
+      "code": "he",
+      "bytes": 19828,
+      "sha256": "259ebb750e25589eee6c0986d746eec4e4256be4c7e49add20e221e27b8e0e43",
+      "format": "Nooir flat YAML review",
+      "status": "review-only",
+      "candidateProfiles": [
+        "x3",
+        "x4-og"
+      ],
+      "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
+      "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
+      "sdPath": "/.crossink/languages/he.yaml"
+    },
+    {
+      "path": "languages/hu.yaml",
+      "kind": "translation",
+      "code": "hu",
+      "bytes": 18631,
+      "sha256": "0373a8d7713dde585955019181ee01bba27ef9cdea5166c803f35b86b86c1472",
+      "format": "Nooir flat YAML review",
+      "status": "review-only",
+      "candidateProfiles": [
+        "x3",
+        "x4-og"
+      ],
+      "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
+      "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
+      "sdPath": "/.crossink/languages/hu.yaml"
+    },
+    {
+      "path": "languages/id.yaml",
+      "kind": "translation",
+      "code": "id",
+      "bytes": 18047,
+      "sha256": "64e25e4173404321185a0d0360d36b20752e70a19efe8c65abab10ef8e4c1a95",
+      "format": "Nooir flat YAML review",
+      "status": "review-only",
+      "candidateProfiles": [
+        "x3",
+        "x4-og"
+      ],
+      "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
+      "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
+      "sdPath": "/.crossink/languages/id.yaml"
+    },
+    {
+      "path": "languages/it.yaml",
+      "kind": "translation",
+      "code": "it",
+      "bytes": 18306,
+      "sha256": "91f7c7a243238714a097cc09a7312d819be5464aa5a5b69d2101d33ece53a3fe",
+      "format": "Nooir flat YAML review",
+      "status": "review-only",
+      "candidateProfiles": [
+        "x3",
+        "x4-og"
+      ],
+      "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
+      "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
+      "sdPath": "/.crossink/languages/it.yaml"
+    },
+    {
+      "path": "languages/kk.yaml",
+      "kind": "translation",
+      "code": "kk",
+      "bytes": 17402,
+      "sha256": "53b8ba547678520a04aaa955154e0f211cf6b94ef2a91fa97eb39f16cd2801b3",
+      "format": "Nooir flat YAML review",
+      "status": "review-only",
+      "candidateProfiles": [
+        "x3",
+        "x4-og"
+      ],
+      "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
+      "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
+      "sdPath": "/.crossink/languages/kk.yaml"
+    },
+    {
+      "path": "languages/lt.yaml",
+      "kind": "translation",
+      "code": "lt",
+      "bytes": 12313,
+      "sha256": "c5529731f5a4db4544fa262d95063237439649e318a610eb3b708d1e9e5cf08d",
+      "format": "Nooir flat YAML review",
+      "status": "review-only",
+      "candidateProfiles": [
+        "x3",
+        "x4-og"
+      ],
+      "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
+      "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
+      "sdPath": "/.crossink/languages/lt.yaml"
+    },
+    {
+      "path": "languages/nb.yaml",
+      "kind": "translation",
+      "code": "nb",
+      "bytes": 16271,
+      "sha256": "b864bb5aa7226028affcdac45377ba119f23e5fec425cbe31a76044b152a10db",
+      "format": "Nooir flat YAML review",
+      "status": "review-only",
+      "candidateProfiles": [
+        "x3",
+        "x4-og"
+      ],
+      "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
+      "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
+      "sdPath": "/.crossink/languages/nb.yaml"
+    },
+    {
+      "path": "languages/nl.yaml",
+      "kind": "translation",
+      "code": "nl",
+      "bytes": 13136,
+      "sha256": "31c83b2d0681802d07c1200ebf4cf22eb6ed8b07c3a679bf9852ce90e1189169",
+      "format": "Nooir flat YAML review",
+      "status": "review-only",
+      "candidateProfiles": [
+        "x3",
+        "x4-og"
+      ],
+      "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
+      "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
+      "sdPath": "/.crossink/languages/nl.yaml"
+    },
+    {
+      "path": "languages/p2.yaml",
+      "kind": "translation",
+      "code": "p2",
+      "bytes": 18078,
+      "sha256": "5ade68b43ee84efac46f1b111c7612d5e47227cd3c8199a8815957906193c1d0",
+      "format": "Nooir flat YAML review",
+      "status": "review-only",
+      "candidateProfiles": [
+        "x3",
+        "x4-og"
+      ],
+      "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
+      "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
+      "sdPath": "/.crossink/languages/p2.yaml"
+    },
+    {
+      "path": "languages/pl.yaml",
+      "kind": "translation",
+      "code": "pl",
+      "bytes": 16611,
+      "sha256": "fb9287d18e1d6aca1c534863779aa4bb0e8c3ee064e9e37d9037a157f104355a",
+      "format": "Nooir flat YAML review",
+      "status": "review-only",
+      "candidateProfiles": [
+        "x3",
+        "x4-og"
+      ],
+      "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
+      "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
+      "sdPath": "/.crossink/languages/pl.yaml"
+    },
+    {
+      "path": "languages/pt.yaml",
+      "kind": "translation",
+      "code": "pt",
+      "bytes": 17479,
+      "sha256": "3dacdf82866e560b68061f41a6006f2c3f3d6b3f05afbe39c265d4d3dcf5d8ad",
+      "format": "Nooir flat YAML review",
+      "status": "review-only",
+      "candidateProfiles": [
+        "x3",
+        "x4-og"
+      ],
+      "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
+      "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
+      "sdPath": "/.crossink/languages/pt.yaml"
+    },
+    {
+      "path": "languages/ro.yaml",
+      "kind": "translation",
+      "code": "ro",
+      "bytes": 13772,
+      "sha256": "a65d320e7f02e6525f1e7abd50f97868606688215be329d2028c789a31b00b94",
+      "format": "Nooir flat YAML review",
+      "status": "review-only",
+      "candidateProfiles": [
+        "x3",
+        "x4-og"
+      ],
+      "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
+      "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
+      "sdPath": "/.crossink/languages/ro.yaml"
+    },
+    {
+      "path": "languages/ru.yaml",
+      "kind": "translation",
+      "code": "ru",
+      "bytes": 23026,
+      "sha256": "e8deb7eb96bed7532605937a0b0b24ed712f61d83415bb36bf7ad905cf7c040d",
+      "format": "Nooir flat YAML review",
+      "status": "review-only",
+      "candidateProfiles": [
+        "x3",
+        "x4-og"
+      ],
+      "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
+      "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
+      "sdPath": "/.crossink/languages/ru.yaml"
+    },
+    {
+      "path": "languages/si.yaml",
+      "kind": "translation",
+      "code": "si",
+      "bytes": 13246,
+      "sha256": "2e7d9b59bd23bf596c3fc226c37c28864ddcac1d88c45ff759513b0c1e234844",
+      "format": "Nooir flat YAML review",
+      "status": "review-only",
+      "candidateProfiles": [
+        "x3",
+        "x4-og"
+      ],
+      "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
+      "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
+      "sdPath": "/.crossink/languages/si.yaml"
+    },
+    {
+      "path": "languages/sk.yaml",
+      "kind": "translation",
+      "code": "sk",
+      "bytes": 18161,
+      "sha256": "822c56dc2d0854bf9b9ff88133ccca14561b5abd3dddae2366e8d391111719ac",
+      "format": "Nooir flat YAML review",
+      "status": "review-only",
+      "candidateProfiles": [
+        "x3",
+        "x4-og"
+      ],
+      "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
+      "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
+      "sdPath": "/.crossink/languages/sk.yaml"
+    },
+    {
+      "path": "languages/sv.yaml",
+      "kind": "translation",
+      "code": "sv",
+      "bytes": 18194,
+      "sha256": "856721eb5805749eb1230888722e651154f1cd1f3b4327a40dd2f13ada61b3e8",
+      "format": "Nooir flat YAML review",
+      "status": "review-only",
+      "candidateProfiles": [
+        "x3",
+        "x4-og"
+      ],
+      "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
+      "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
+      "sdPath": "/.crossink/languages/sv.yaml"
+    },
+    {
+      "path": "languages/tr.yaml",
+      "kind": "translation",
+      "code": "tr",
+      "bytes": 17706,
+      "sha256": "f9c24148690ae86267ae014dff234fe3a47da5b4d705e545e4b78805815bef65",
+      "format": "Nooir flat YAML review",
+      "status": "review-only",
+      "candidateProfiles": [
+        "x3",
+        "x4-og"
+      ],
+      "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
+      "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
+      "sdPath": "/.crossink/languages/tr.yaml"
+    },
+    {
+      "path": "languages/uk.yaml",
+      "kind": "translation",
+      "code": "uk",
+      "bytes": 23404,
+      "sha256": "1489e7f78f25578d716d5aa3688f14f8bcbcb367a4f30a5c51eb32d4c86f839e",
+      "format": "Nooir flat YAML review",
+      "status": "review-only",
+      "candidateProfiles": [
+        "x3",
+        "x4-og"
+      ],
+      "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
+      "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
+      "sdPath": "/.crossink/languages/uk.yaml"
+    },
+    {
+      "path": "languages/vi.yaml",
+      "kind": "translation",
+      "code": "vi",
+      "bytes": 19033,
+      "sha256": "2d01b9ec432ce44b75148c70c473e4b7972af8e2703eec7c2c5f49f481228b65",
+      "format": "Nooir flat YAML review",
+      "status": "review-only",
+      "candidateProfiles": [
+        "x3",
+        "x4-og"
+      ],
+      "sourceRevision": "d47c2952ae49b0d46b60775ef92dc117881ecba0",
+      "provenance": "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
+      "sdPath": "/.crossink/languages/vi.yaml"
     }
   ],
   "pendingArchives": [
-    "candidate-review/1.6.8-dev-c3-resources-d47-20261208/candidate.tar.gz",
     "candidate-review/crosspoint-sd-fonts-m1-b4-r14/Bitter-cpfont-v4-review-only.zip",
     "candidate-review/crosspoint-sd-fonts-m1-b4-r14/NotoSerif-cpfont-v4-review-only.zip",
     "candidate-review/crosspoint-sd-fonts-m1-b4-r14/LexendDeca-cpfont-v4-review-only.tar.gz.base64",

@@ -1,3 +1,3 @@
-# UI languages
+# UI language review candidates
 
-Nooir final English keyset controls compatibility. The existing 30-language review archive remains preserved; extract and verify individual YAML before listing. Do not substitute upstream CrossInk YAML or use this folder as a production endpoint.
+30 individual Nooir-generated YAML payloads extracted from the d47 archive; archive SHA-256 and individual archived SHA-256 checks passed. Final English keyset and device compatibility must be rechecked. Paths are review inputs only; not signed or approved for installation. Original archive and metadata retained.

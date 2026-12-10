@@ -1,3 +1,3 @@
-# Hyphenation
+# Hyphenation review candidates
 
-15 individually accessible CPHY v1 review packs with verified SHA-256 and original source/notice evidence in candidate-review. The original nine are still archived. Finnish is recognized by baseline; other languages need registry/managed installer validation. Expected manual path follows the existing firmware: `/.crossink/hyphenation/`. No install approval.
+24 binary CPHY candidates across 23 distinct language codes. The 15 CrossInk extras and nine Nooir d47 files include two different Finnish variants; do not treat them as distinct languages or offer both under the same active ID. Nooir's prior Finnish file is preserved in variants/fi/nooir-d47/; the CrossInk school variant is at hyph-fi.cphyph. Choice and compatibility require owner acceptance. Source archives and notices retained. Manual path: `/.crossink/hyphenation/`. No install approval.
