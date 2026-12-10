@@ -1124,27 +1124,32 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
   const EpdFontFamily::Style titleStyle = bookish ? EpdFontFamily::REGULAR : EpdFontFamily::BOLD;
   int titleLength = titleReady ? renderer.getTextWidth(titleFontId, title, titleStyle) : 0;
   SpineShelfPlanner::RotatedInkBounds titleInk{};
-  if (bookish && detailedPhysical && titleReady && !utf8ContainsRtlScript(title)) {
+  if ((bookish || realistic) && detailedPhysical && titleReady && !utf8ContainsRtlScript(title)) {
     const int candidateFontIds[] = {UI_12_FONT_ID, UI_10_FONT_ID, SMALL_FONT_ID};
     bool fitted = false;
     for (const int candidateFontId : candidateFontIds) {
-      if (!spineTextSupported(renderer, title, candidateFontId, EpdFontFamily::REGULAR)) continue;
+      if (!spineTextSupported(renderer, title, candidateFontId, titleStyle)) continue;
       char candidateTitle[sizeof(title)]{};
       const size_t titleBytes = std::strlen(title) + 1;
       std::memcpy(candidateTitle, title, titleBytes);
       SpineShelfPlanner::RotatedInkBounds candidateInk{};
       if (!fitBookishTitleToFace(renderer, candidateTitle, sizeof(candidateTitle), candidateFontId,
-                                 EpdFontFamily::REGULAR, bookishGeometry.titleFace, candidateInk))
+                                 titleStyle, bookishGeometry.titleFace, candidateInk))
         continue;
+      const int candidateLength = renderer.getTextWidth(candidateFontId, candidateTitle, titleStyle);
+      // The rotated text is drawn in this remaining body face. Fitting against
+      // the whole book lets a title pass font selection and then disappear at
+      // the final draw gate below the exposed pages.
+      if (realistic && candidateLength > std::max(0, textRect.height - 20)) continue;
       std::memcpy(title, candidateTitle, std::strlen(candidateTitle) + 1);
       titleFontId = candidateFontId;
-      titleLength = renderer.getTextWidth(titleFontId, title, EpdFontFamily::REGULAR);
+      titleLength = candidateLength;
       titleInk = candidateInk;
       fitted = true;
       break;
     }
     titleReady = fitted;
-  } else if (!bookish && titleReady && !utf8ContainsRtlScript(title)) {
+  } else if (!bookish && !realistic && titleReady && !utf8ContainsRtlScript(title)) {
     // Prefer a larger, familiar UI face when the complete vertical label fits;
     // compact spines retain the proven small font instead of clipping text.
     if (spineTextSupported(renderer, title, UI_10_FONT_ID, EpdFontFamily::BOLD)) {
