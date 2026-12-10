@@ -14,6 +14,10 @@ enum class Target : uint8_t { X3, OriginalX4, X4Pro, X4Classic, Picco, Unknown }
 bool expectedAssetName(Target target, const char* releaseTag, char* output, size_t outputSize);
 const char* assetFileName(Target target);
 
+// Map the canonical FreeInk BoardProfile name to a release target. Unknown or
+// future boards must be rejected rather than falling back to the C3 image.
+Target targetForDeviceProfile(const char* profileName);
+
 // Releases before 1.6.8 may use the C3 `firmware.bin` path without a GitHub
 // asset digest. Newer releases and all other device targets require one.
 bool permitsLegacyC3Asset(Target target, const char* releaseTag);
@@ -28,3 +32,4 @@ bool isTrustedAssetUrl(const char* releaseTag, const char* assetName, const char
 bool parseSha256Digest(const char* digest, char outputHex[65]);
 
 }  // namespace release_asset_policy
+

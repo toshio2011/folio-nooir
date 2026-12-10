@@ -23,6 +23,20 @@ TEST(ReleaseAssetPolicy, UsesApprovedFixedFirmwareNamesForAllTargets) {
   }
 }
 
+TEST(ReleaseAssetPolicy, MapsOnlyCanonicalDeviceProfilesAndRejectsUnknownNames) {
+  using release_asset_policy::Target;
+  EXPECT_EQ(release_asset_policy::targetForDeviceProfile("xteink_x3"), Target::X3);
+  EXPECT_EQ(release_asset_policy::targetForDeviceProfile("xteink_x3_uc8279"), Target::X3);
+  EXPECT_EQ(release_asset_policy::targetForDeviceProfile("xteink_x4"), Target::OriginalX4);
+  EXPECT_EQ(release_asset_policy::targetForDeviceProfile("xteink_x4_pro"), Target::X4Pro);
+  EXPECT_EQ(release_asset_policy::targetForDeviceProfile("xteink_x4_classic"), Target::X4Classic);
+  EXPECT_EQ(release_asset_policy::targetForDeviceProfile("picco"), Target::Picco);
+  EXPECT_EQ(release_asset_policy::targetForDeviceProfile(nullptr), Target::Unknown);
+  EXPECT_EQ(release_asset_policy::targetForDeviceProfile(""), Target::Unknown);
+  EXPECT_EQ(release_asset_policy::targetForDeviceProfile("xteink_x4c"), Target::Unknown);
+  EXPECT_EQ(release_asset_policy::targetForDeviceProfile("unknown"), Target::Unknown);
+}
+
 TEST(ReleaseAssetPolicy, UnknownTargetAndInvalidTagFailClosed) {
   char output[80];
   EXPECT_FALSE(release_asset_policy::expectedAssetName(release_asset_policy::Target::Unknown, "1.6.8", output,
@@ -75,3 +89,4 @@ TEST(ReleaseAssetPolicy, ParsesOnlyWellFormedSha256ReleaseDigests) {
   EXPECT_FALSE(release_asset_policy::parseSha256Digest(
       "sha512:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", output));
 }
+

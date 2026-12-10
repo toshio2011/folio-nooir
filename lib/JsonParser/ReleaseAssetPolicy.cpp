@@ -165,6 +165,17 @@ bool expectedAssetName(const Target target, const char* releaseTag, char* output
 
 const char* assetFileName(const Target target) { return targetFileName(target); }
 
+Target targetForDeviceProfile(const char* profileName) {
+  if (!profileName) return Target::Unknown;
+  if (std::strcmp(profileName, "xteink_x3") == 0 || std::strcmp(profileName, "xteink_x3_uc8279") == 0)
+    return Target::X3;
+  if (std::strcmp(profileName, "xteink_x4") == 0) return Target::OriginalX4;
+  if (std::strcmp(profileName, "xteink_x4_pro") == 0) return Target::X4Pro;
+  if (std::strcmp(profileName, "xteink_x4_classic") == 0) return Target::X4Classic;
+  if (std::strcmp(profileName, "picco") == 0) return Target::Picco;
+  return Target::Unknown;
+}
+
 bool permitsLegacyC3Asset(const Target target, const char* releaseTag) {
   if (target != Target::X3 && target != Target::OriginalX4) return false;
   ParsedVersion version;
@@ -205,3 +216,4 @@ bool parseSha256Digest(const char* digest, char outputHex[65]) {
 }
 
 }  // namespace release_asset_policy
+

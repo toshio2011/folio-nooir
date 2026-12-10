@@ -4,6 +4,8 @@
 #include <cstdint>
 #include <string>
 
+#include "ReleaseAssetPolicy.h"
+
 class OtaUpdater {
   bool updateAvailable = false;
   std::string latestVersion;
@@ -13,6 +15,7 @@ class OtaUpdater {
   size_t totalSize = 0;
   char expectedFirmwareSha256[65] = {};
   bool verifyFirmwareSha256 = false;
+  release_asset_policy::Target checkedTarget = release_asset_policy::Target::Unknown;
 
  public:
   using ProgressCallback = void (*)(void* ctx);
@@ -28,6 +31,7 @@ class OtaUpdater {
     INTERNAL_UPDATE_ERROR,
     INTEGRITY_ERROR,
     OOM_ERROR,
+    UNSUPPORTED_DEVICE,
   };
 
   size_t getOtaSize() const { return otaSize; }
@@ -44,3 +48,4 @@ class OtaUpdater {
   OtaUpdaterError installUpdate(ProgressCallback onProgress = nullptr, void* ctx = nullptr,
                                 PhaseCallback onPhase = nullptr);
 };
+

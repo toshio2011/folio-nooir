@@ -47,6 +47,7 @@ StrId getFailureMessage(const OtaUpdater::OtaUpdaterError error, const bool wifi
       return StrId::STR_OTA_ERROR_WRITE;
     case OtaUpdater::OK:
     case OtaUpdater::NO_UPDATE:
+    case OtaUpdater::UNSUPPORTED_DEVICE:
       break;
   }
   return StrId::STR_UPDATE_FAILED;
@@ -347,3 +348,4 @@ void OtaUpdateActivity::loop() {
     ESP.restart();
   }
 }
+
