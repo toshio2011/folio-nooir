@@ -347,6 +347,96 @@
       "provenance": "candidate-review/crossink-native-lexend-d53849e1/README.md"
     },
     {
+      "path": "fonts/native/NotoSerif/NotoSerif-Bold.ttf",
+      "kind": "native-font",
+      "family": "NotoSerif",
+      "format": "TTF",
+      "style": "bold",
+      "sdPath": "/.fonts/NotoSerif/NotoSerif-Bold.ttf",
+      "bytes": 506864,
+      "sha256": "1b941681106aae26ead3a24c6f15b51f994b1b26adce8742a37ce96648f0fe0a",
+      "gitBlob": "519d3135c892f3d46994d44d2168a97c249f1a60",
+      "status": "review-only",
+      "candidateProfiles": [
+        "x4-pro",
+        "x4-classic",
+        "picco"
+      ],
+      "sourceRevision": "c5f82709c00f76ef4fdd1e8995400c7947549c94",
+      "provenance": "candidate-review/native-noto-serif-ttf-c5f82709/package-manifest.json"
+    },
+    {
+      "path": "fonts/native/NotoSerif/NotoSerif-BoldItalic.ttf",
+      "kind": "native-font",
+      "family": "NotoSerif",
+      "format": "TTF",
+      "style": "bold-italic",
+      "sdPath": "/.fonts/NotoSerif/NotoSerif-BoldItalic.ttf",
+      "bytes": 534540,
+      "sha256": "2400339667ad2701320aa671e337d1632731e56b397564afe14e981124b899c6",
+      "gitBlob": "23ea70aa3b4041fc87ad1f5a544ce26579a6a40c",
+      "status": "review-only",
+      "candidateProfiles": [
+        "x4-pro",
+        "x4-classic",
+        "picco"
+      ],
+      "sourceRevision": "c5f82709c00f76ef4fdd1e8995400c7947549c94",
+      "provenance": "candidate-review/native-noto-serif-ttf-c5f82709/package-manifest.json"
+    },
+    {
+      "path": "fonts/native/NotoSerif/NotoSerif-Italic.ttf",
+      "kind": "native-font",
+      "family": "NotoSerif",
+      "format": "TTF",
+      "style": "italic",
+      "sdPath": "/.fonts/NotoSerif/NotoSerif-Italic.ttf",
+      "bytes": 534156,
+      "sha256": "15d5f8050fc1f142545e7a26a50bd07a0434eca535d4d98aad9d5e8f03741e43",
+      "gitBlob": "c3ccb5fe50ce27bd105acfd98d9d8dbfef2b72d2",
+      "status": "review-only",
+      "candidateProfiles": [
+        "x4-pro",
+        "x4-classic",
+        "picco"
+      ],
+      "sourceRevision": "c5f82709c00f76ef4fdd1e8995400c7947549c94",
+      "provenance": "candidate-review/native-noto-serif-ttf-c5f82709/package-manifest.json"
+    },
+    {
+      "path": "fonts/native/NotoSerif/NotoSerif-Regular.ttf",
+      "kind": "native-font",
+      "family": "NotoSerif",
+      "format": "TTF",
+      "style": "regular",
+      "sdPath": "/.fonts/NotoSerif/NotoSerif-Regular.ttf",
+      "bytes": 504932,
+      "sha256": "a7e8ea1ab7e7d368b001c892d6148325fffc849a46e030e55e1bdc597bbe939d",
+      "gitBlob": "1b13cd72f8e1cbd0f9adeff776a0ed869b0f95c5",
+      "status": "review-only",
+      "candidateProfiles": [
+        "x4-pro",
+        "x4-classic",
+        "picco"
+      ],
+      "sourceRevision": "c5f82709c00f76ef4fdd1e8995400c7947549c94",
+      "provenance": "candidate-review/native-noto-serif-ttf-c5f82709/package-manifest.json"
+    },
+    {
+      "path": "fonts/native/NotoSerif/OFL.txt",
+      "kind": "license",
+      "family": "NotoSerif",
+      "format": "text",
+      "license": "OFL-1.1",
+      "bytes": 4489,
+      "sha256": "be2f3f8727ac2e18b714ad1c4336d4ddb3f3adbeb9a7f70bfab74d21f4d2b3fb",
+      "gitBlob": "09f020bb988fac36587d80815b345a28c1c635ee",
+      "status": "review-only",
+      "candidateProfiles": [],
+      "sourceRevision": "c5f82709c00f76ef4fdd1e8995400c7947549c94",
+      "provenance": "candidate-review/native-noto-serif-ttf-c5f82709/package-manifest.json"
+    },
+    {
       "path": "hyphenation/hyph-bg.cphyph",
       "bytes": 12348,
       "gitBlob": "c4497df810cbc9b1b29b2a8147414f5ded4ac175",
@@ -1184,7 +1274,6 @@
     }
   ],
   "pendingArchives": [
-    "candidate-review/crosspoint-sd-fonts-m1-b4-r14/LexendDeca-cpfont-v4-review-only.tar.gz.base64",
-    "candidate-review/native-noto-serif-ttf-c5f82709/NotoSerif-native-ttf-review-only.zip"
+    "candidate-review/crosspoint-sd-fonts-m1-b4-r14/LexendDeca-cpfont-v4-review-only.tar.gz.base64"
   ]
 }
