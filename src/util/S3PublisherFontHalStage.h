@@ -1,8 +1,8 @@
 #pragma once
 
-#include "S3PublisherFontStage.h"
-
 #include <HalStorage.h>
+
+#include "S3PublisherFontStage.h"
 
 // Concrete Pro/Classic bridge using the existing HalStorage ownership and
 // filesystem APIs. The committed file is a disposable one-face cache; the
