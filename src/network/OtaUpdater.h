@@ -48,4 +48,3 @@ class OtaUpdater {
   OtaUpdaterError installUpdate(ProgressCallback onProgress = nullptr, void* ctx = nullptr,
                                 PhaseCallback onPhase = nullptr);
 };
-
