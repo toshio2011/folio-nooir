@@ -407,6 +407,46 @@ assert_changed settings_reader_tab settings_reader_section
 assert_ocr_text settings_reader_section TEXTSETTINGS
 printf 'PASS Home -> Library -> all reader formats -> Bookish shelf -> Reader settings\n' >> "$ASSERTIONS"
 
+# Return from the Text Settings child activity before switching the parent
+# Settings tab to System.
+press Escape settings_return_from_text_settings
+capture settings_returned_from_text_settings
+assert_ocr_text settings_returned_from_text_settings SETTINGS
+assert_ocr_text settings_returned_from_text_settings DISPLAY
+press Down settings_tab_controls_for_plugin_hub
+press Down settings_tab_system_for_plugin_hub
+capture settings_system_tab_for_plugin_hub
+assert_ocr_text settings_system_tab_for_plugin_hub SYSTEM
+press Right settings_select_library_section_for_plugin_hub
+press Right settings_select_system_section_for_plugin_hub
+capture settings_system_section_selected_for_plugin_hub
+assert_ocr_text settings_system_section_selected_for_plugin_hub SYSTEM
+press Return settings_expand_system_section_for_plugin_hub
+capture settings_system_section_expanded_for_plugin_hub
+assert_ocr_text settings_system_section_expanded_for_plugin_hub PLUGINHUB
+# Settings maps Up/Down to tabs and Right to rows.
+plugin_hub_selected=0
+for attempt in $(seq 0 7); do
+  capture settings_plugin_hub_action_selected
+  assert_ocr_text settings_plugin_hub_action_selected PLUGINHUB
+  if "${PYTHON:-python}" "$ROOT/scripts/cloud/detect_simulator_selected_settings_row.py" \
+      "$OUTPUT_DIR/$PROFILE-settings_plugin_hub_action_selected.png" "Plugin Hub"; then
+    plugin_hub_selected=1
+    break
+  fi
+  if (( attempt < 7 )); then press Right "settings_move_to_plugin_hub_row_$((attempt + 1))"; fi
+done
+if (( plugin_hub_selected == 0 )); then
+  echo "Plugin Hub row was not visibly selected; refusing to activate." >&2
+  exit 1
+fi
+press Return settings_open_plugin_hub
+sleep 0.6
+capture settings_plugin_hub_read_only
+assert_ocr_text settings_plugin_hub_read_only PLUGINHUB
+assert_ocr_text settings_plugin_hub_read_only UNVERIFIED
+assert_ocr_text settings_plugin_hub_read_only DISABLED
+
 sample_rss
 cat > "$OUTPUT_DIR/report.txt" <<EOF
 profile=$PROFILE
