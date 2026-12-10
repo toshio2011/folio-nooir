@@ -241,18 +241,40 @@ capture_case() {
   tesseract "$featured_ocr_input" "$OUTPUT_DIR/$label-featured" --psm 6 2>/dev/null
   [[ "$featured_ocr_input" == "$detail_crop" ]] || rm -f "$featured_ocr_input"
   rm -f "$detail_crop"
-  grep -Fqi "Visual Book" "$OUTPUT_DIR/$label-featured.txt" || {
-    echo "$label lacks a readable featured book title" >&2
-    assertion_status=1
-  }
-  grep -Fqi "Nooir Visual Fixture" "$OUTPUT_DIR/$label-featured.txt" || {
-    echo "$label lacks the featured author" >&2
-    assertion_status=1
-  }
-  grep -Fqi "Visual synopsis" "$OUTPUT_DIR/$label-featured.txt" || {
-    echo "$label lacks the featured synopsis" >&2
-    assertion_status=1
-  }
+  if (( theme >= 4 )); then
+    # Folio Main/Lite expose featured title, author, and synopsis. Keep all
+    # three checks on the same featured-region OCR used by the focused run.
+    grep -Fqi "Visual Book" "$OUTPUT_DIR/$label-featured.txt" || {
+      echo "$label lacks a readable featured book title" >&2
+      assertion_status=1
+    }
+    grep -Fqi "Nooir Visual Fixture" "$OUTPUT_DIR/$label-featured.txt" || {
+      echo "$label lacks the featured author" >&2
+      assertion_status=1
+    }
+    grep -Fqi "Visual synopsis" "$OUTPUT_DIR/$label-featured.txt" || {
+      echo "$label lacks the featured synopsis" >&2
+      assertion_status=1
+    }
+  else
+    # Legacy layouts show a recent-list/continue-reading title or cover title;
+    # they do not implement Folio's featured synopsis/author block.
+    case "$theme" in
+      0|1) expected_feature_title="Visual Book 01" ;;
+      2) expected_feature_title="Visual Book 03" ;;
+      3) expected_feature_title="Visual Book 01" ;;
+    esac
+    grep -Fqi "$expected_feature_title" "$OUTPUT_DIR/$label.txt" || {
+      echo "$label lacks the legacy visible title: $expected_feature_title" >&2
+      assertion_status=1
+    }
+    if (( theme == 0 || theme == 1 )); then
+      grep -Fqi "Nooir Visual Fixture" "$OUTPUT_DIR/$label.txt" || {
+        echo "$label lacks the visible recent-list author" >&2
+        assertion_status=1
+      }
+    fi
+  fi
   kill -TERM "$pid" 2>/dev/null || true
   wait "$pid" 2>/dev/null || true
   return "$assertion_status"
