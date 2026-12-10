@@ -120,6 +120,13 @@ struct Geometry {
   }
 };
 
+// A shorter panel uncovers pixels occupied by the previous drawer. Those
+// pixels belong to the rendered page and require its normal framebuffer/mask
+// restoration before drawing the new sheet.
+inline bool requiresUnderlyingPageRestore(const Geometry& previous, const Geometry& next) {
+  return next.top > previous.top && previous.top + previous.panelHeight > next.top;
+}
+
 // Keep the drawer geometry tied to the actual UI font metrics. UI scale swaps
 // built-in font roles, so fixed 17 px rows clip at the larger sizes. The
 // constant minimum also leaves comfortable separation on small UI scales.
