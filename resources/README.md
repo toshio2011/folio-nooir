@@ -1,4 +1,20 @@
-# Folio Nooir resources — review intake
+# Folio Nooir resources
+
+Canonical resource collection, owned by this repository. Website and firmware consume the same approved inventory. This PR is review-only: no production endpoint, signature, release or installation enablement.
+
+## Layout
+
+- [catalogs/](catalogs/README.md): review inventory and reserved stable/RC channels.
+- [fonts/bitmap/](fonts/bitmap/README.md): CPFONT family and point-size assets.
+- [fonts/native/](fonts/native/README.md): static TTF/OTF family folders and notices.
+- [languages/](languages/README.md): Nooir-compatible editable YAML.
+- [hyphenation/](hyphenation/README.md): individual CPHY files.
+- [dictionaries/](dictionaries/README.md): licensed dictionary candidates.
+- [snapshots/](snapshots/README.md): immutable accepted revisions reserved for future publication.
+- [candidate-review/](candidate-review/README.md): exact original archives, sources and verification evidence; not download endpoints.
+
+Individual review payloads are grouped by type and family. Git reuses the original blob IDs; no binary data changes. Large bitmap collections belong in versioned release assets in this same repository. Do not interpret the unsigned review inventory as a runtime manifest.
+
 
 This is the canonical repository location for the resource inventory: UI languages, hyphenation, fonts and dictionaries. These transferred files are **review-only** candidates, not approved downloads or production catalog entries. The companion Website is a client of this inventory; no independent asset repository is required.
 
