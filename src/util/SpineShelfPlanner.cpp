@@ -552,10 +552,8 @@ BookishSpineGeometry bookishSpineGeometryFor(const Book& book, const Rect& spine
   // width cue while keeping Folio's accepted 15–25% exposed-page proportion.
   const int sourcePageHeight = std::min(spine.height / 3, spine.width);
   const int minRealisticPaperHeight = std::max(12, (spine.height * 15 + 99) / 100);
-  const int maxRealisticPaperHeight =
-      std::max(minRealisticPaperHeight, std::min(56, spine.height / 4));
-  const int realisticPaperHeight =
-      std::clamp(sourcePageHeight, minRealisticPaperHeight, maxRealisticPaperHeight);
+  const int maxRealisticPaperHeight = std::max(minRealisticPaperHeight, std::min(56, spine.height / 4));
+  const int realisticPaperHeight = std::clamp(sourcePageHeight, minRealisticPaperHeight, maxRealisticPaperHeight);
   const int paperHeight = realistic ? realisticPaperHeight : std::clamp(spine.height / 24, 4, 11);
   const int paperInsetX = realistic ? 1 : 6;
   const int paperInsetY = realistic ? 0 : 5;
