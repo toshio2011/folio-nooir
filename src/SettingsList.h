@@ -381,11 +381,11 @@ inline const std::vector<SettingInfo>& getBaseSettingsList() {
                                        StrId::STR_CAT_DISPLAY));
     v.emplace_back(SettingInfo::Toggle(StrId::STR_FEATURED_SHOW_SESSIONS, &CrossPointSettings::featuredShowSessions,
                                        "featuredShowSessions", StrId::STR_CAT_DISPLAY));
-    v.emplace_back(SettingInfo::Enum(
-        StrId::STR_SPINE_DECORATION, &CrossPointSettings::spineDecorationStyle,
-        {StrId::STR_SPINE_BALANCED, StrId::STR_SPINE_SUBTLE, StrId::STR_SPINE_EXPRESSIVE,
-         StrId::STR_SPINE_BOOKISH, StrId::STR_SPINE_REALISTIC},
-        "spineDecorationStyle", StrId::STR_CAT_DISPLAY));
+    v.emplace_back(
+        SettingInfo::Enum(StrId::STR_SPINE_DECORATION, &CrossPointSettings::spineDecorationStyle,
+                          {StrId::STR_SPINE_BALANCED, StrId::STR_SPINE_SUBTLE, StrId::STR_SPINE_EXPRESSIVE,
+                           StrId::STR_SPINE_BOOKISH, StrId::STR_SPINE_REALISTIC},
+                          "spineDecorationStyle", StrId::STR_CAT_DISPLAY));
     v.emplace_back(SettingInfo::Enum(
         StrId::STR_SPINE_APPEARANCE, &CrossPointSettings::spineAppearanceMode,
         {StrId::STR_SPINE_ALL_SPINES, StrId::STR_SPINE_SPINES_AND_COVERS, StrId::STR_SPINE_COVERS_ONLY},
@@ -954,10 +954,9 @@ inline std::vector<SettingInfo> getSettingsList(const SdCardFontRegistry* regist
   const auto& baseList = getBaseSettingsList();
   std::vector<SettingInfo> v;
   v.reserve(baseList.size() + ((dictionaries && !dictionaries->empty()) ? 1 : 0));
-  forEachEffectiveSetting(
-      registry, dictionaries,
-      [&v](const SettingInfo& setting) { v.push_back(setting); },
-      includeInterfaceFontFamilies);
+  forEachEffectiveSetting(registry, dictionaries,
+                          [&v](const SettingInfo& setting) { v.push_back(setting); },
+                          includeInterfaceFontFamilies);
   return v;
 }
 
