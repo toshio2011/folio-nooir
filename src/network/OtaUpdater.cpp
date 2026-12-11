@@ -24,11 +24,11 @@ constexpr char latestReleaseUrl[] = "https://api.github.com/repos/toshio2011/fol
 release_asset_policy::Target currentOtaTarget() {
 #if defined(FREEINK_MCU_C3) && FREEINK_MCU_C3
   // X3 and Original X4 share the C3 image and are detected at runtime.
-  return gpio.deviceIsX3() ? release_asset_policy::Target::X3 : release_asset_policy::Target::OriginalX4;
+  return release_asset_policy::targetForRuntimeProfile(true, gpio.deviceIsX3(), nullptr);
 #else
   // S3/other profiles use their compile-selected BoardProfile. Unknown profile
   // names deliberately do not inherit the Original X4 fallback.
-  return release_asset_policy::targetForDeviceProfile(BoardConfig::ACTIVE.name);
+  return release_asset_policy::targetForRuntimeProfile(false, false, BoardConfig::ACTIVE.name);
 #endif
 }
 
@@ -64,26 +64,23 @@ OtaUpdater::OtaUpdaterError OtaUpdater::checkForUpdate() {
   LOG_DBG("OTA", "Checking for update (current: %s)", CROSSPOINT_VERSION);
 
   checkedTarget = currentOtaTarget();
-  if (checkedTarget == release_asset_policy::Target::Unknown) {
-    LOG_ERR("OTA", "Refusing update check for unknown device profile");
-    return UNSUPPORTED_DEVICE;
-  }
-  if (!release_asset_policy::hasValidatedC3OtaPath(checkedTarget)) {
-    LOG_ERR("OTA", "Refusing OTA until this target's signed-manifest and partition contract is accepted");
-    return UNSUPPORTED_DEVICE;
-  }
-
   // Stream the ~32KB release JSON straight into the parser as it arrives.
   // Buffering the whole body in a std::string would add a growing allocation
   // on top of the TLS session's heap during the fetch; with -fno-exceptions an
-  // OOM there aborts. fetchUrl handles the verified-https GET, redirects, and
-  // User-Agent (see HttpDownloader).
+  // OOM there aborts. fetchUrl handles verified HTTPS, redirects and User-Agent.
   ReleaseJsonParser releaseParser(checkedTarget);
-  const bool ok = HttpDownloader::fetchUrl(latestReleaseUrl, [&releaseParser](const uint8_t* data, size_t len) {
-    releaseParser.feed(reinterpret_cast<const char*>(data), len);
-    return true;
-  });
-  if (!ok) {
+  const auto fetchResult = release_asset_policy::fetchReleaseIfSupported(
+      checkedTarget, [&releaseParser]() {
+        return HttpDownloader::fetchUrl(latestReleaseUrl, [&releaseParser](const uint8_t* data, size_t len) {
+          releaseParser.feed(reinterpret_cast<const char*>(data), len);
+          return true;
+        });
+      });
+  if (fetchResult == release_asset_policy::NetworkCheckResult::UnsupportedTarget) {
+    LOG_ERR("OTA", "Refusing OTA until this target's signed-manifest and partition contract is accepted");
+    return UNSUPPORTED_DEVICE;
+  }
+  if (fetchResult == release_asset_policy::NetworkCheckResult::NetworkFailed) {
     LOG_ERR("OTA", "Release check fetch failed");
     return HTTP_ERROR;
   }
@@ -141,8 +138,7 @@ const char* OtaUpdater::getDeviceModelName() const { return targetDisplayName(cu
 
 OtaUpdater::OtaUpdaterError OtaUpdater::installUpdate(ProgressCallback onProgress, void* ctx,
                                                        PhaseCallback onPhase) {
-  if (checkedTarget == release_asset_policy::Target::Unknown || currentOtaTarget() != checkedTarget ||
-      !release_asset_policy::hasValidatedC3OtaPath(checkedTarget)) {
+  if (!release_asset_policy::canInstallForCurrentTarget(checkedTarget, currentOtaTarget())) {
     LOG_ERR("OTA", "Refusing install because device identity or OTA acceptance is unsupported");
     return UNSUPPORTED_DEVICE;
   }
