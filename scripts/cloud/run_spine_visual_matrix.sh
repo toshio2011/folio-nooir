@@ -372,8 +372,11 @@ for dark in 0 1; do
     record_case "shelf-count${count}-dark${dark}-bookish-shaded-theme4-recent" 3 1 "$dark" 4 "$count" recent
   done
   for theme in 0 1 2 3 4 5; do
-    expected_label="Recent"
-    if (( theme < 4 )); then expected_label="Continue Reading"; fi
+    case "$theme" in
+      1|2) expected_label="Recent Books" ;;
+      0|3) expected_label="Continue Reading" ;;
+      *) expected_label="Recent" ;;
+    esac
     record_case "theme${theme}-dark${dark}-bookish-shaded-books5-recent" \
       3 1 "$dark" "$theme" 5 recent 0 mixed "$expected_label"
   done
