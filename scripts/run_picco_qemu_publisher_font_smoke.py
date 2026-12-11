@@ -154,6 +154,10 @@ def fixture_face_id(family: int, font: Path) -> int:
     return result or 1
 
 
+def native_face_activation_marker(face_id: int, point_size: int) -> str:
+    return f"Activated shared publisher face={face_id} point={point_size}"
+
+
 def book_settings_path(book_path: str) -> str:
     """Match ReaderPersonalizationStore's case-sensitive FNV-1a path key."""
     result = 14695981039346656037
@@ -164,7 +168,8 @@ def book_settings_path(book_path: str) -> str:
 
 def require_publisher_font_loaded(log: str, selected_face_id: int, point_size: int) -> None:
     activation = re.search(
-        rf"Activated shared publisher face={selected_face_id} point={point_size} bytes=([1-9][0-9]*) id=([1-9][0-9]*)",
+        rf"{re.escape(native_face_activation_marker(selected_face_id, point_size))} "
+        r"bytes=([1-9][0-9]*) id=([1-9][0-9]*)",
         log,
     )
     if not activation:
@@ -333,7 +338,7 @@ def main() -> int:
         # The chooser is a centered two-row popup for the default and the
         # fixture's single embedded family on this disposable book.
         "touch:240,450:300",
-        f"wait-log:Loaded publisher family={selected_id}",
+        f"wait-log:{native_face_activation_marker(selected_face_id, args.point_size)}",
         "timeout:60",
         "wait-log:Page render",
         # Let the first grayscale waveform settle before taking the capture.
@@ -405,7 +410,7 @@ def main() -> int:
         "touch:80,32:500", "wait:3",
         "touch:120,330:500",
         "wait-log:Entering activity: EpubReader",
-        f"wait-log:Loaded publisher family={selected_id}",
+        f"wait-log:{native_face_activation_marker(selected_face_id, args.point_size)}",
         # `reportReaderQuiescent` deliberately suppresses this marker while
         # Bluetooth resources are still sensitive. A completed Page render
         # followed by the same settle interval used by the first guest proves
