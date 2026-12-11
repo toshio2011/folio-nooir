@@ -1050,15 +1050,19 @@ void EpubReaderActivity::bindPublisherFontContext(ReaderRenderSpec& spec) {
   spec.publisherFamilyId = SETTINGS.epubPublisherFontFamilyId;
   spec.publisherCssRunsEnabled = true;
   publisherFontCacheIdentity = epub_publisher_font_catalog::ReaderFontCacheIdentity::from(spec, source);
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
   publisherFontSession.bindCssRenderer(*epub, renderer, *publisherFontCatalog, *publisherFontPublication,
                                        publisherFontCacheIdentity, source.publicationContentIdentity,
                                        source.publicationGeneration, source.catalogGeneration,
                                        source.providerGeneration);
+#endif
   publisherCssRenderContext = *publisherFontDeviceAdapter.cssTextContext;
   publisherCssRenderContext.catalog = publisherFontCatalog.get();
   publisherCssRenderContext.selector = &publisherFontDeviceAdapter;
   publisherCssRenderContext.identity = &publisherFontCacheIdentity;
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
   publisherCssRenderContext.adapter = &publisherFontSession;
+#endif
   publisherCssRenderContext.pagePassContext = publisherFontDeviceAdapter.context;
   publisherCssRenderContext.beginPagePass = publisherFontDeviceAdapter.beginPagePass;
   publisherCssRenderContext.endPagePass = publisherFontDeviceAdapter.endPagePass;
