@@ -423,6 +423,7 @@ def main() -> int:
         "touch:80,32:500", "wait:3",
         "touch:120,330:500",
         "wait-log:Entering activity: EpubReader",
+        "timeout:60",
         f"wait-log:{native_face_activation_marker(selected_face_id, args.point_size)}",
         # `reportReaderQuiescent` deliberately suppresses this marker while
         # Bluetooth resources are still sensitive. A completed Page render
