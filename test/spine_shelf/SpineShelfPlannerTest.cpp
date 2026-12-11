@@ -361,6 +361,47 @@ TEST(SpineShelfPlanner, BookishGeometryReservesPaperBindingAndPageEdgeSpace) {
   EXPECT_FALSE(SpineShelfPlanner::bookishSpineGeometryFor(book, Rect{0, 0, 27, 128}).valid());
 }
 
+TEST(SpineShelfPlanner, RealisticDecorationKeepsPhysicalPaperGeometryWithoutBookishIdentity) {
+  SpineShelfPlanner::Book book{"/books/realistic.epub",
+                               "A realistic example",
+                               0,
+                               "Author",
+                               37,
+                               static_cast<uint8_t>(SpineShelfPlanner::DecorationStyle::Realistic)};
+  const SpineShelfPlanner::Rect spine{8, 12, 38, 150};
+  EXPECT_TRUE(SpineShelfPlanner::isRealistic(book));
+  EXPECT_FALSE(SpineShelfPlanner::isBookish(book));
+  const auto geometry = SpineShelfPlanner::bookishSpineGeometryFor(book, spine);
+  ASSERT_TRUE(geometry.valid());
+  EXPECT_GE(geometry.paperTop.height * 100, spine.height * 15);
+  EXPECT_LE(geometry.paperTop.height * 100, spine.height * 25);
+  const SpineShelfPlanner::Rect tallSpine{8, 12, 38, 240};
+  const auto tallGeometry = SpineShelfPlanner::bookishSpineGeometryFor(book, tallSpine);
+  ASSERT_TRUE(tallGeometry.valid());
+  EXPECT_GE(tallGeometry.paperTop.height * 100, tallSpine.height * 15);
+  EXPECT_LE(tallGeometry.paperTop.height * 100, tallSpine.height * 25);
+  const SpineShelfPlanner::Rect widerSpine{8, 12, 90, 240};
+  const auto widerGeometry = SpineShelfPlanner::bookishSpineGeometryFor(book, widerSpine);
+  ASSERT_TRUE(widerGeometry.valid());
+  EXPECT_LT(tallGeometry.paperTop.height, widerGeometry.paperTop.height);
+  EXPECT_GE(widerGeometry.paperTop.height * 100, widerSpine.height * 15);
+  EXPECT_LE(widerGeometry.paperTop.height * 100, widerSpine.height * 25);
+  EXPECT_GE(geometry.paperTop.x, spine.x);
+  EXPECT_LT(geometry.paperTop.x + geometry.paperTop.width, spine.x + spine.width);
+  EXPECT_EQ(geometry.pageEdge.x, geometry.paperTop.x);
+  EXPECT_GT(SpineShelfPlanner::pageEdgeGeometryFor(book, spine).pageBlock.width, 0);
+}
+
+TEST(SpineShelfPlanner, MixedFinishIsStablePerBookAndIndependentOfAppearance) {
+  SpineShelfPlanner::Book first{"/books/a.epub", "A", 0, "Author", 77};
+  first.finishStyle = static_cast<uint8_t>(SpineShelfPlanner::FinishStyle::Mixed);
+  SpineShelfPlanner::Book refreshed = first;
+  refreshed.appearance = SpineShelfPlanner::Appearance::CoversOnly;
+  EXPECT_EQ(SpineShelfPlanner::finishFor(first), SpineShelfPlanner::finishFor(refreshed));
+  EXPECT_LT(static_cast<uint8_t>(SpineShelfPlanner::finishFor(first)),
+            static_cast<uint8_t>(SpineShelfPlanner::FinishStyle::Mixed));
+}
+
 TEST(SpineShelfPlanner, RotatedTitleCenteringUsesVisibleGlyphBounds) {
   SpineShelfPlanner::RotatedInkBounds ink{};
   SpineShelfPlanner::includeRotatedGlyphInk(ink, 0, 0, 12, -2, 9, 5, 8);
@@ -943,4 +984,37 @@ TEST(SpineShelfPlanner, TwoRowAppearanceModesPreserveBothRowsAndCoverFallbackGeo
   }
   EXPECT_TRUE(sawMixedSpine);
   EXPECT_TRUE(sawMixedCover);
+}
+
+TEST(SpineShelfPlanner, RealisticTitlesFitOnNarrowSpinesWithoutChangingOtherStyles) {
+  SpineShelfPlanner::Book realistic{};
+  realistic.key = "/books/narrow.epub";
+  realistic.title = "Visual Book 01";
+  realistic.author = "Author";
+  realistic.decorationStyle = static_cast<uint8_t>(SpineShelfPlanner::DecorationStyle::Realistic);
+  char title[40]{};
+  ASSERT_TRUE(SpineShelfPlanner::makeBookTitle(title, sizeof(title), realistic, Rect{10, 20, 18, 82}));
+  EXPECT_STREQ("Visual B...", title);
+
+  realistic.decorationStyle = static_cast<uint8_t>(SpineShelfPlanner::DecorationStyle::Balanced);
+  EXPECT_FALSE(SpineShelfPlanner::makeBookTitle(title, sizeof(title), realistic, Rect{10, 20, 18, 82}));
+}
+
+TEST(SpineShelfPlanner, RealisticTitleUsesBodyFaceBelowExposedPages) {
+  SpineShelfPlanner::Book realistic{};
+  realistic.key = "/books/realistic.epub";
+  realistic.title = "Visual Book 01";
+  realistic.author = "Author";
+  realistic.decorationStyle = static_cast<uint8_t>(SpineShelfPlanner::DecorationStyle::Realistic);
+  const Rect spine{8, 386, 48, 209};
+  const auto geometry = SpineShelfPlanner::bookishSpineGeometryFor(realistic, spine);
+
+  ASSERT_TRUE(geometry.valid());
+  EXPECT_EQ(spine.width - 16, geometry.titleFace.width);
+  EXPECT_GT(geometry.titleFace.y, geometry.paperTop.y + geometry.paperTop.height);
+  EXPECT_LT(geometry.titleFace.height, spine.height);
+
+  char title[40]{};
+  ASSERT_TRUE(SpineShelfPlanner::makeBookTitle(title, sizeof(title), realistic, geometry.titleFace));
+  EXPECT_STREQ("Visual Book 01", title);
 }

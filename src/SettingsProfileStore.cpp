@@ -49,6 +49,7 @@ bool hasCurrentRc1ProfileShape(JsonVariantConst profile) {
   for (const char* key : requiredCurrentKeys) {
     if (profile[key].isNull()) return false;
   }
+  if (profile["spineFinishStyle"].isNull()) return false;
   return true;
 }
 }  // namespace

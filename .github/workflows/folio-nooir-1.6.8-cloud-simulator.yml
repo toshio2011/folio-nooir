@@ -7,9 +7,11 @@ on:
       - codex/nooir-1.6.8-unified-integration
       - codex/plugin-hub-settings-css-production-2026-12-07
       - codex/s3-resolver-b74-intake
+      - codex/nooir-reader-drawer-integration-2026-12-06
       - codex/nooir-reader-settings-a077-2026-12-05
       - codex/nooir-settings-intake-90f280-2026-12-05
       - codex/nooir-settings-forwardport-ea860
+      - codex/spine-finish-realistic-20261208
     paths:
       - '.github/workflows/folio-nooir-1.6.8-cloud-simulator.yml'
       - 'platformio.ini'
@@ -34,6 +36,12 @@ on:
       - 'scripts/simulator_*.py'
       - 'scripts/cloud/**'
   workflow_dispatch:
+    inputs:
+      full_matrix:
+        description: "Run all 72 shelf screenshots (focused Realistic review is the default)"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -46,7 +54,7 @@ jobs:
   linux-sdl2-simulator:
     name: Linux SDL2 X4/X3 simulator
     runs-on: ubuntu-24.04
-    timeout-minutes: 55
+    timeout-minutes: 90
     env:
       PYTHONUTF8: '1'
       PYTHONIOENCODING: utf-8
@@ -79,16 +87,56 @@ jobs:
         run: pio run -e simulator_x4 -e simulator_x3 -j 2
       - name: Record pinned simulator revision
         run: git -C .pio/libdeps/simulator_x4/simulator rev-parse HEAD | tee -a "$RUNNER_TEMP/nooir-simulator-toolchain.log"
+      - name: Detect bookshelf visual source changes
+        id: spine_changes
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            echo "run_matrix=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [[ -z "$BASE_SHA" || "$BASE_SHA" =~ ^0+$ ]]; then
+            changed="$(git ls-tree -r --name-only "$GITHUB_SHA")"
+          else
+            git fetch --no-tags --depth=1 origin "$BASE_SHA"
+            changed="$(git diff --name-only "$BASE_SHA" "$GITHUB_SHA")"
+          fi
+          if printf '%s\n' "$changed" | grep -Eq '^(lib/GfxRenderer/|src/activities/home/|src/util/SpineShelfPlanner|src/CrossPointSettings|src/SettingsGroups|src/SettingsList|src/SettingsProfileStore|scripts/cloud/run_spine_visual_matrix)'; then
+            echo "run_matrix=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run_matrix=false" >> "$GITHUB_OUTPUT"
+          fi
       - name: Assert headless SDL2 navigation and reader formats
+        env:
+          NOOIR_SPINE_FOCUSED_ONLY: ${{ (inputs.full_matrix != true && !contains(github.event.head_commit.message || '', '[full-spine-matrix]')) && '1' || '0' }}
         run: |
           set -euo pipefail
           output="$RUNNER_TEMP/nooir-simulator"
           mkdir -p "$output"
+          status=0
           for profile in simulator_x4 simulator_x3; do
-            xvfb-run -a -s '-screen 0 1600x1600x24' \
-              bash scripts/cloud/run_native_simulator_smoke.sh "$profile" "$output/$profile"
+            if ! xvfb-run -a -s '-screen 0 1600x1600x24' \
+              bash scripts/cloud/run_native_simulator_smoke.sh "$profile" "$output/$profile"; then
+              echo "Base simulator smoke failed: $profile" | tee -a "$output/failures.txt"
+              status=1
+            fi
           done
-          cp "$RUNNER_TEMP/nooir-simulator-toolchain.log" "$output/toolchain.log"
+          exit "$status"
+      - name: Run approved 72-case bookshelf visual matrix
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_matrix == true) || steps.spine_changes.outputs.run_matrix == 'true' }}
+        run: |
+          set -euo pipefail
+          xvfb-run -a -s '-screen 0 1600x1600x24' \
+            bash scripts/cloud/run_spine_visual_matrix.sh simulator_x4 "$RUNNER_TEMP/nooir-simulator/simulator_x4-spine-visual"
+      - name: Record simulator toolchain metadata
+        if: always()
+        run: |
+          if [[ -f "$RUNNER_TEMP/nooir-simulator-toolchain.log" ]]; then
+            cp "$RUNNER_TEMP/nooir-simulator-toolchain.log" "$RUNNER_TEMP/nooir-simulator/toolchain.log"
+          fi
       - name: Preserve screenshots, logs, and host measurements
         if: always()
         uses: actions/upload-artifact@v6
@@ -97,3 +145,5 @@ jobs:
           path: ${{ runner.temp }}/nooir-simulator/
           if-no-files-found: warn
           retention-days: 90
+
+
