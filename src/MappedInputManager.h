@@ -4,6 +4,7 @@
 
 #include "util/BleKeyMapping.h"
 #include "util/ReaderTouchGesturePolicy.h"
+#include "util/TouchLongPressLatch.h"
 
 #ifndef NOOIR_BLE_DIAGNOSTICS
 #define NOOIR_BLE_DIAGNOSTICS 0
@@ -93,11 +94,14 @@ class MappedInputManager {
 #endif
   bool hasTouch() const;
   bool wasScreenTapped(int& x, int& y) const;
+  bool wasScreenLongPressed(int& x, int& y, uint16_t thresholdMs = 500) const;
   bool wasScreenTouchDown(int& x, int& y) const;
   bool isScreenTouchHeld(int& x, int& y) const;
   bool wasTapInRect(int x, int y, int width, int height) const;
   bool wasListItemTapped(int& index, int itemCount, int selectedIndex, int listTop, int listHeight,
                          bool hasSubtitle) const;
+  bool wasListItemLongPressed(int& index, int itemCount, int selectedIndex, int listTop, int listHeight,
+                              bool hasSubtitle, uint16_t thresholdMs = 500) const;
   bool wasListItemTouchedDown(int& index, int itemCount, int selectedIndex, int listTop, int listHeight,
                               bool hasSubtitle) const;
 
@@ -160,6 +164,7 @@ class MappedInputManager {
   // preference and stays "rotated" even while portrait UI like home/settings is on screen.
   const GfxRenderer& renderer;
   bool readerMappingMode = false;
+  mutable bool readerShortcutConsumedThisFrame = false;
 
   bool mapButton(Button button, bool (HalGPIO::*fn)(uint8_t) const) const;
   bool bleEdge(const bool* edges, Button button) const;
@@ -175,7 +180,7 @@ class MappedInputManager {
   mutable bool touchHeldOverrideValid = false;
   mutable unsigned long touchHeldOverrideMs = 0;
   mutable unsigned long touchHeldOverrideAt = 0;
-  mutable bool readerShortcutConsumedThisFrame = false;
+  mutable mappedinput::TouchLongPressLatch touchLongPressLatch;
   bool blePressEdge[kButtonCount] = {};
   bool bleReleaseEdge[kButtonCount] = {};
   bool bleHeld[kButtonCount] = {};

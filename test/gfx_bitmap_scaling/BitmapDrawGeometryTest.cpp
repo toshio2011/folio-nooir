@@ -32,3 +32,15 @@ TEST(BitmapDrawGeometry, DownscalingKeepsSinglePixelSampling) {
   EXPECT_EQ(BitmapDrawGeometry::pixelStart(3, 0.48f), 1);
   EXPECT_EQ(BitmapDrawGeometry::pixelEndExclusive(3, 0.48f), 2);
 }
+
+TEST(BitmapDrawGeometry, DarkModeBitmapMaskIsTheLightModeNegative) {
+  for (uint8_t sourceTone = 0; sourceTone <= 3; ++sourceTone) {
+    const bool lightVisible = BitmapDrawGeometry::visibleInBW(sourceTone, false);
+    const bool darkVisible = BitmapDrawGeometry::visibleInBW(static_cast<uint8_t>(3 - sourceTone), true);
+    EXPECT_EQ(lightVisible, darkVisible);
+  }
+  EXPECT_TRUE(BitmapDrawGeometry::visibleInBW(2, false));
+  EXPECT_FALSE(BitmapDrawGeometry::visibleInBW(3, false));
+  EXPECT_TRUE(BitmapDrawGeometry::visibleInBW(1, true));
+  EXPECT_FALSE(BitmapDrawGeometry::visibleInBW(0, true));
+}

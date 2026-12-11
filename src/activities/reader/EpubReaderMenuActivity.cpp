@@ -3,9 +3,10 @@
 #include <GfxRenderer.h>
 #include <I18n.h>
 
-#include "CrossPointSettings.h"
 #include "BleInput.h"
+#include "CrossPointSettings.h"
 #include "MappedInputManager.h"
+#include "ReaderOverlayGeometry.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 
@@ -220,9 +221,14 @@ void EpubReaderMenuActivity::loop() {
 
   auto metrics = UITheme::getInstance().getMetrics();
   Rect screen = UITheme::getInstance().getScreenSafeArea(renderer, true, false);
-  const int contentTop =
-      screen.y + metrics.topPadding + metrics.headerHeight + metrics.tabBarHeight + metrics.verticalSpacing;
-  const int contentHeight = screen.height - contentTop - metrics.verticalSpacing;
+  const auto orientation = renderer.getOrientation();
+  const bool landscape = orientation == GfxRenderer::Orientation::LandscapeClockwise ||
+                         orientation == GfxRenderer::Orientation::LandscapeCounterClockwise;
+  const auto geometry =
+      reader_overlay::geometryFor(screen.y, screen.height, metrics.topPadding, metrics.headerHeight,
+                                  metrics.tabBarHeight, metrics.verticalSpacing, metrics.buttonHintsHeight, landscape);
+  const int contentTop = geometry.contentTop;
+  const int contentHeight = geometry.contentHeight;
   switch (handleListTouch(selectedIndex, static_cast<int>(menuItems.size()), contentTop, contentHeight, false)) {
     case ListTouchResult::Activated:
       activateSelected();
@@ -264,14 +270,32 @@ void EpubReaderMenuActivity::loop() {
 
 void EpubReaderMenuActivity::render(RenderLock&&) {
   renderer.setUiScaleTextEnabled(true);
+  // The action menu is a child activity over a preserved Reader framebuffer.
+  // Keep it on the per-book Reader palette even if the activity stack has not
+  // yet propagated the Reader context to this child render.
+  const bool darkReader = SETTINGS.readerDarkMode != 0 && renderer.getRenderMode() == GfxRenderer::BW;
+  renderer.setDarkMode(darkReader);
   if (optionPopup.processRender(renderer, mappedInput)) return;
-
-  renderer.clearScreen();
 
   auto metrics = UITheme::getInstance().getMetrics();
   Rect screen = UITheme::getInstance().getScreenSafeArea(renderer, true, false);
+  const auto orientation = renderer.getOrientation();
+  const bool landscape = orientation == GfxRenderer::Orientation::LandscapeClockwise ||
+                         orientation == GfxRenderer::Orientation::LandscapeCounterClockwise;
+  const auto geometry =
+      reader_overlay::geometryFor(screen.y, screen.height, metrics.topPadding, metrics.headerHeight,
+                                  metrics.tabBarHeight, metrics.verticalSpacing, metrics.buttonHintsHeight, landscape);
 
-  GUI.drawHeader(renderer, Rect{screen.x, screen.y + metrics.topPadding, screen.width, metrics.headerHeight},
+  // Only replace the sheet area. The framebuffer still contains the Reader
+  // page above it, matching the quick settings drawer and avoiding an
+  // unnecessary page redraw while the menu is open.
+  const int displayWidth = renderer.getScreenWidth();
+  // Paint the requested light paper; GfxRenderer applies the same BW
+  // polarity inversion as text and pixel primitives for a dark Reader page.
+  renderer.fillRect(0, geometry.top, displayWidth, geometry.height, false);
+  renderer.drawLine(0, geometry.top, displayWidth - 1, geometry.top);
+
+  GUI.drawHeader(renderer, Rect{screen.x, geometry.top + metrics.topPadding, screen.width, metrics.headerHeight},
                  title.c_str());
 
   // Progress summary
@@ -284,12 +308,11 @@ void EpubReaderMenuActivity::render(RenderLock&&) {
   progressLine += std::string(tr(STR_BOOK_PREFIX)) + std::to_string(bookProgressPercent) + "%";
   GUI.drawSubHeader(
       renderer,
-      Rect{screen.x, screen.y + metrics.topPadding + metrics.headerHeight, screen.width, metrics.tabBarHeight},
+      Rect{screen.x, geometry.top + metrics.topPadding + metrics.headerHeight, screen.width, metrics.tabBarHeight},
       progressLine.c_str());
 
-  const int contentTop =
-      screen.y + metrics.topPadding + metrics.headerHeight + metrics.tabBarHeight + metrics.verticalSpacing;
-  const int contentHeight = screen.height - contentTop - metrics.verticalSpacing;
+  const int contentTop = geometry.contentTop;
+  const int contentHeight = geometry.contentHeight;
 
   GUI.drawList(
       renderer, Rect{screen.x, contentTop, screen.width, contentHeight}, menuItems.size(), selectedIndex,
@@ -324,7 +347,25 @@ void EpubReaderMenuActivity::render(RenderLock&&) {
 
   // Footer / Hints
   const auto labels = mappedInput.mapLabels(tr(STR_BACK), tr(STR_SELECT), tr(STR_DIR_UP), tr(STR_DIR_DOWN));
-  GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
+  if (reader_overlay::needsCompactButtonFooter(orientation == GfxRenderer::PortraitInverted, landscape,
+                                               mappedInput.hasTouch(), SETTINGS.uiScalePercent >= 110)) {
+    // BaseTheme's legacy button hint renderer rotates to portrait and lays out
+    // four wide buttons. On a landscape Reader overlay those buttons rotate
+    // into a clipped vertical strip; keep the physical labels in a compact
+    // landscape footer instead.
+    const int hintTop = screen.y + screen.height - metrics.buttonHintsHeight;
+    renderer.drawLine(0, hintTop, displayWidth - 1, hintTop);
+    const char* hintLabels[] = {labels.btn1, labels.btn2, labels.btn3, labels.btn4};
+    const int segmentWidth = screen.width / 4;
+    for (int i = 0; i < 4; ++i) {
+      if (hintLabels[i] == nullptr || hintLabels[i][0] == '\0') continue;
+      const int textWidth = renderer.getTextWidth(UI_10_FONT_ID, hintLabels[i]);
+      const int x = screen.x + i * segmentWidth + (segmentWidth - textWidth) / 2;
+      renderer.drawText(UI_10_FONT_ID, x, hintTop + 7, hintLabels[i]);
+    }
+  } else {
+    GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
+  }
 
   renderer.displayBuffer();
 }
