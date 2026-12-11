@@ -957,4 +957,3 @@ inline std::vector<SettingInfo> getSettingsList(const SdCardFontRegistry* regist
       registry, dictionaries, [&v](const SettingInfo& setting) { v.push_back(setting); }, includeInterfaceFontFamilies);
   return v;
 }
-
