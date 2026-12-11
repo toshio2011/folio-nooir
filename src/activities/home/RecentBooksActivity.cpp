@@ -1309,8 +1309,8 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
   if (drawBoth) {
     const int textTop = textRect.y + (textRect.height - titleLength - titleAuthorGap - authorLength) / 2;
     const int titleY = textTop + titleLength;
-    renderer.drawTextRotated90CW(titleFontId, titleCenterX, titleY, titleRenderText, blackDetailsAndText,
-                                  EpdFontFamily::BOLD);
+    renderer.drawTextRotated90CW(titleFontId, titleCenterX, titleY,
+                                  titleRenderText, blackDetailsAndText, EpdFontFamily::BOLD);
     drawSpineHorizontalRule(renderer, rect.x + 7, rect.x + rect.width - 8, textTop + titleLength + titleAuthorGap / 2,
                             blackDetailsAndText);
     const int authorY = textTop + titleLength + titleAuthorGap + authorLength;
