@@ -14,7 +14,10 @@
 #include "S3PublisherFontStaging.h"
 
 namespace {
-constexpr size_t kCssRunBytes = 1024;
+// ChapterHtmlSlimParser bounds a word to MAX_WORD_SIZE (200) bytes. Keep the
+// NUL-terminated copy within that production limit and below a 256-byte stack
+// frame; oversized external TextAdapter requests take the bitmap fallback.
+constexpr size_t kCssRunBytes = 201;
 
 bool copyCssRun(const std::string_view text, std::array<char, kCssRunBytes>& buffer) {
   if (text.empty() || text.size() >= buffer.size() || text.find('\0') != std::string_view::npos) return false;
