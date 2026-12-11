@@ -400,6 +400,19 @@ def main() -> int:
         raise RuntimeError("publisher font session reported cleanup failure or a guest crash")
     save_fat_mirror_report(card, out, "fat-mirrors-after-selection")
 
+    # Capture the shared per-book preference before reboot. If the next guest
+    # fails to activate the face, this distinguishes persistence failure from
+    # a cold-cache/Reader activation failure without relying on a post-failure
+    # action that the QEMU runner will never reach.
+    profile_path = out / "reader-book-settings-before-cold-restart.json"
+    run([str(qemu), "sd", "get", str(card), per_book_path, str(profile_path)],
+        out, "reader-book-settings-before-cold-restart")
+    profile = json.loads(profile_path.read_text(encoding="utf-8"))
+    if profile.get("schema") != 1 or profile.get("bookPath") != reader_book_path:
+        raise RuntimeError("shared Reader personalization profile has the wrong schema or book identity")
+    if profile.get("reader", {}).get("epubPublisherFontFamilyId") != selected_id:
+        raise RuntimeError("confirmed publisher family was not committed to the per-book settings file")
+
     cold_steps = [
         "heap-on-log:publisher-reader-exit=stage=pressure_state_reset",
         "wait-log:Picco touch power-on acknowledged",
@@ -447,14 +460,6 @@ def main() -> int:
     require_publisher_font_loaded(cold_log, selected_face_id, args.point_size)
     save_fat_mirror_report(card, out, "fat-mirrors-after-cold-restart")
 
-    profile_path = out / "reader-book-settings-roundtrip.json"
-    run([str(qemu), "sd", "get", str(card), per_book_path, str(profile_path)],
-        out, "reader-book-settings-roundtrip")
-    profile = json.loads(profile_path.read_text(encoding="utf-8"))
-    if profile.get("schema") != 1 or profile.get("bookPath") != reader_book_path:
-        raise RuntimeError("shared Reader personalization profile has the wrong schema or book identity")
-    if profile.get("reader", {}).get("epubPublisherFontFamilyId") != selected_id:
-        raise RuntimeError("confirmed publisher family was not committed to the per-book settings file")
     # eink-qemu 0.9.3 writes `shot:` captures as PNGs under each guest's shots.
     # Keep this tied to the pinned runner's output contract so a successful
     # render is not misreported because of a stale BMP path from an older runner.
