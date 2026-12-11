@@ -639,8 +639,7 @@ void drawBookishPaperTop(const GfxRenderer& renderer,
   }
 }
 
-void drawRealisticPageBlock(const GfxRenderer& renderer,
-                            const SpineShelfPlanner::Rect& pages) {
+void drawRealisticPageBlock(const GfxRenderer& renderer, const SpineShelfPlanner::Rect& pages) {
   if (pages.width < 8 || pages.height < 8) return;
   const int left = pages.x;
   const int right = pages.x + pages.width - 1;
@@ -689,9 +688,7 @@ void drawRealisticPageBlock(const GfxRenderer& renderer,
     stripe = (stripe + 1) % (sizeof(stripeSteps) / sizeof(stripeSteps[0]));
   }
 }
-int realisticEdgeThicknessForWidth(const int width) {
-  return std::clamp((width + 10) / 20, 1, 3);
-}
+int realisticEdgeThicknessForWidth(const int width) { return std::clamp((width + 10) / 20, 1, 3); }
 
 void drawRealisticBinding(const GfxRenderer& renderer, const SpineShelfPlanner::Rect& rect,
                           const SpineShelfPlanner::Rect& pages) {
@@ -704,9 +701,9 @@ void drawRealisticBinding(const GfxRenderer& renderer, const SpineShelfPlanner::
   const bool bindingInk = true;
   drawSpineVerticalRule(renderer, leftEdgeX, rect.y + 2, bottom - 2, bindingInk, edgeThickness);
   drawSpineVerticalRule(renderer, rightEdgeX, rect.y + 2, bottom - 2, bindingInk, edgeThickness);
+  const int rightInnerEdgeX = rect.x + rect.width - 1 - innerEdgeInset;
   drawSpineVerticalRule(renderer, rect.x + innerEdgeInset, pagesBottom + 1, bottom - 5, !bindingInk);
-  drawSpineVerticalRule(renderer, rect.x + rect.width - 1 - innerEdgeInset, pagesBottom + 1, bottom - 5,
-                        !bindingInk);
+  drawSpineVerticalRule(renderer, rightInnerEdgeX, pagesBottom + 1, bottom - 5, !bindingInk);
 }
 void drawBookishSpineDetails(const GfxRenderer& renderer, const SpineShelfPlanner::Rect& rect,
                              const SpineShelfPlanner::BookishSpineGeometry& geometry, const bool darkFill) {
@@ -1147,8 +1144,8 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
       const size_t titleBytes = std::strlen(title) + 1;
       std::memcpy(candidateTitle, title, titleBytes);
       SpineShelfPlanner::RotatedInkBounds candidateInk{};
-      if (!fitBookishTitleToFace(renderer, candidateTitle, sizeof(candidateTitle), candidateFontId,
-                                 titleStyle, bookishGeometry.titleFace, candidateInk))
+      if (!fitBookishTitleToFace(renderer, candidateTitle, sizeof(candidateTitle), candidateFontId, titleStyle,
+                                  bookishGeometry.titleFace, candidateInk))
         continue;
       const int candidateLength = renderer.getTextWidth(candidateFontId, candidateTitle, titleStyle);
       // The rotated text is drawn in this remaining body face. Fitting against
@@ -1212,12 +1209,13 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
     blackDetailsAndText = !darkFill;
   }
   const auto pageEdgeGeometry = SpineShelfPlanner::pageEdgeGeometryFor(renderedBook, rect);
-  const SpineShelfPlanner::Rect realisticPages =
-      realistic ? (detailedPhysical
-                       ? bookishGeometry.paperTop
-                       : SpineShelfPlanner::Rect{rect.x + 3, rect.y + 3, std::max(1, rect.width - 6),
-                                                  std::max(8, rect.height / 5)})
-                : SpineShelfPlanner::Rect{};
+  SpineShelfPlanner::Rect realisticPages{};
+  if (realistic) {
+    realisticPages = detailedPhysical
+                         ? bookishGeometry.paperTop
+                         : SpineShelfPlanner::Rect{rect.x + 3, rect.y + 3, std::max(1, rect.width - 6),
+                                                   std::max(8, rect.height / 5)};
+  }
   if (detailedPhysical && bookish) {
     drawSpineBookShadow(renderer, rect);
     drawBookishSpineBody(renderer, rect, darkFill, bookishGeometry.leanTopOffset);
@@ -1302,28 +1300,27 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
   }
   const int textInset = bookish ? 5 : 10;
   const int titleAuthorGap = bookish ? 8 : 14;
-  const int titleCenterX =
-      realistic && detailedPhysical ? textRect.x + textRect.width / 2 : rect.x + rect.width / 2;
+  const int titleCenterX = realistic && detailedPhysical ? textRect.x + textRect.width / 2 : rect.x + rect.width / 2;
   const int authorBudget = std::min(bookish ? 24 : 28, std::max(18, rect.height / 6));
   const bool drawBoth = drawTitle && drawAuthor && authorLength <= authorBudget &&
                         titleLength + titleAuthorGap + authorLength <= rect.height - textInset * 2;
   if (drawBoth) {
     const int textTop = textRect.y + (textRect.height - titleLength - titleAuthorGap - authorLength) / 2;
-    renderer.drawTextRotated90CW(titleFontId, titleCenterX, textTop + titleLength, titleRenderText,
-                                 blackDetailsAndText, EpdFontFamily::BOLD);
+    renderer.drawTextRotated90CW(titleFontId, titleCenterX, textTop + titleLength,
+                                  titleRenderText, blackDetailsAndText, EpdFontFamily::BOLD);
     drawSpineHorizontalRule(renderer, rect.x + 7, rect.x + rect.width - 8, textTop + titleLength + titleAuthorGap / 2,
                             blackDetailsAndText);
     renderer.drawTextRotated90CW(authorFontId, titleCenterX,
-                                 textTop + titleLength + titleAuthorGap + authorLength, authorRenderText,
-                                 blackDetailsAndText);
+                                  textTop + titleLength + titleAuthorGap + authorLength, authorRenderText,
+                                  blackDetailsAndText);
   } else if (drawTitle && titleLength <= textRect.height - textInset * 2) {
     const bool measuredRealisticTitle = realistic && detailedPhysical && titleInk.valid();
-    const int titleBaselineX = measuredRealisticTitle
-                                   ? SpineShelfPlanner::centeredRotatedBaselineX(textRect, titleInk)
-                                   : titleCenterX;
-    const int titleBaselineY = measuredRealisticTitle
-                                   ? SpineShelfPlanner::centeredRotatedBaselineY(textRect, titleInk)
-                                   : textRect.y + (textRect.height + titleLength) / 2;
+    int titleBaselineX = titleCenterX;
+    int titleBaselineY = textRect.y + (textRect.height + titleLength) / 2;
+    if (measuredRealisticTitle) {
+      titleBaselineX = SpineShelfPlanner::centeredRotatedBaselineX(textRect, titleInk);
+      titleBaselineY = SpineShelfPlanner::centeredRotatedBaselineY(textRect, titleInk);
+    }
     if (rect.width >= 38) {
       const int railTop = std::max(rect.y + 8, titleBaselineY - titleLength - 3);
       const int railBottom = std::min(rect.y + rect.height - 9, titleBaselineY + 3);
