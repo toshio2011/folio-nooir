@@ -436,6 +436,7 @@ bool CrossPointSettings::fromJsonForProfile(JsonVariantConst doc, const bool pre
     if (doc["coverProgressStyle"].isNull()) coverProgressStyle = COVER_PROGRESS_BOOKMARK;
     if (doc["spineDecorationStyle"].isNull()) spineDecorationStyle = SPINE_DECORATION_BALANCED;
     if (doc["spineAppearanceMode"].isNull()) spineAppearanceMode = SPINE_APPEARANCE_ALL_SPINES;
+    if (doc["spineFinishStyle"].isNull()) spineFinishStyle = SPINE_FINISH_WHITE;
     if (doc["featuredShowCover"].isNull()) featuredShowCover = 1;
     if (doc["featuredShowAuthor"].isNull()) featuredShowAuthor = 1;
     if (doc["featuredShowSynopsis"].isNull()) featuredShowSynopsis = 1;
@@ -485,6 +486,10 @@ bool CrossPointSettings::fromJsonForProfile(JsonVariantConst doc, const bool pre
   }
   if (hasInvalidInteger("spineAppearanceMode", 0, SPINE_APPEARANCE_MODE_COUNT - 1)) {
     spineAppearanceMode = SPINE_APPEARANCE_ALL_SPINES;
+    needsResave = true;
+  }
+  if (hasInvalidInteger("spineFinishStyle", 0, SPINE_FINISH_STYLE_COUNT - 1)) {
+    spineFinishStyle = SPINE_FINISH_WHITE;
     needsResave = true;
   }
   const auto validateFeaturedToggle = [&hasInvalidInteger, &needsResave](const char* key, uint8_t& value,

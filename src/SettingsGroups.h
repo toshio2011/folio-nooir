@@ -87,6 +87,8 @@ inline SettingsGroupId settingsGroupIdForSettingKey(const char* key) {
       "featuredShowSessions",   "spineDecorationStyle",  "spineAppearanceMode",     "uiScalePercent",
       "fadingFix", "frontlightOn", "frontlightBrightness", "frontlightWarmth",
   };
+  static constexpr const char* spineFinishKeys[] = {"spineFinishStyle"};
+  if (settingsKeyIn(key, spineFinishKeys)) return SettingsGroupId::HomeAppearance;
   if (settingsKeyIn(key, homeKeys)) return SettingsGroupId::HomeAppearance;
 
   static constexpr const char* controlsKeys[] = {

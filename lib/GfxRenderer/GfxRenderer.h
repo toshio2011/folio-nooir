@@ -484,6 +484,8 @@ class GfxRenderer {
   void copyGrayscaleLsbBuffers() const;
   void copyGrayscaleMsbBuffers() const;
   void displayGrayBuffer() const;
+  // Clear grayscale-plane coverage from a BW-only overlay before writing planes.
+  void clearGrayscaleMaskRect(int x, int y, int width, int height) const;
 
   // Tiled grayscale (X4): stream one band of a plane straight to controller RAM
   // from `scratch` (panelWidthBytes * numRows, physical rows [yStart, yStart+

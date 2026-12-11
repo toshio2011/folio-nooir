@@ -341,7 +341,15 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
     SPINE_DECORATION_SUBTLE = 1,
     SPINE_DECORATION_EXPRESSIVE = 2,
     SPINE_DECORATION_BOOKISH = 3,
+    SPINE_DECORATION_REALISTIC = 4,
     SPINE_DECORATION_STYLE_COUNT
+  };
+  enum SPINE_FINISH_STYLE : uint8_t {
+    SPINE_FINISH_WHITE = 0,
+    SPINE_FINISH_SHADED = 1,
+    SPINE_FINISH_COVER_ART = 2,
+    SPINE_FINISH_MIXED = 3,
+    SPINE_FINISH_STYLE_COUNT
   };
 
   enum SPINE_APPEARANCE_MODE {
@@ -569,6 +577,7 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint8_t coverProgressStyle = COVER_PROGRESS_BOOKMARK;
   uint8_t spineDecorationStyle = SPINE_DECORATION_BALANCED;
   uint8_t spineAppearanceMode = SPINE_APPEARANCE_ALL_SPINES;
+  uint8_t spineFinishStyle = SPINE_FINISH_WHITE;
   // Title remains mandatory. These toggles control flexible Featured fields
   // without changing the card's existing Home footprint.
   uint8_t featuredShowCover = 1;

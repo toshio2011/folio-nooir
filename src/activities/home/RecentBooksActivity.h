@@ -180,6 +180,7 @@ class RecentBooksActivity final : public Activity {
     uint32_t visualSeed = 0;
     uint8_t decorationStyle = 0;
     uint8_t appearanceMode = CrossPointSettings::SPINE_APPEARANCE_ALL_SPINES;
+    uint8_t finishStyle = CrossPointSettings::SPINE_FINISH_WHITE;
     bool valid = false;
   };
   struct TwoRowSpinePageWindow {
@@ -195,6 +196,7 @@ class RecentBooksActivity final : public Activity {
     uint32_t visualSeed = 0;
     uint8_t decorationStyle = 0;
     uint8_t appearanceMode = CrossPointSettings::SPINE_APPEARANCE_ALL_SPINES;
+    uint8_t finishStyle = CrossPointSettings::SPINE_FINISH_WHITE;
     bool valid = false;
   };
   struct ThreeRowSpinePageWindow {
@@ -210,6 +212,7 @@ class RecentBooksActivity final : public Activity {
     uint32_t visualSeed = 0;
     uint8_t decorationStyle = 0;
     uint8_t appearanceMode = CrossPointSettings::SPINE_APPEARANCE_ALL_SPINES;
+    uint8_t finishStyle = CrossPointSettings::SPINE_FINISH_WHITE;
     bool valid = false;
   };
   using SpinePageWindowStorage =
