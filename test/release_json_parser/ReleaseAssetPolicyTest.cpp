@@ -48,6 +48,45 @@ TEST(ReleaseAssetPolicy, OnlyC3TargetsUseTheValidatedLegacyUpdaterPath) {
   EXPECT_FALSE(hasValidatedC3OtaPath(Target::Unknown));
 }
 
+TEST(ReleaseAssetPolicy, SelectsRuntimeC3AndCanonicalS3ProfilesWithoutFallback) {
+  using release_asset_policy::Target;
+  EXPECT_EQ(release_asset_policy::targetForRuntimeProfile(true, true, nullptr), Target::X3);
+  EXPECT_EQ(release_asset_policy::targetForRuntimeProfile(true, false, nullptr), Target::OriginalX4);
+  EXPECT_EQ(release_asset_policy::targetForRuntimeProfile(false, false, "xteink_x4_pro"), Target::X4Pro);
+  EXPECT_EQ(release_asset_policy::targetForRuntimeProfile(false, false, "picco"), Target::Picco);
+  EXPECT_EQ(release_asset_policy::targetForRuntimeProfile(false, false, "future_board"), Target::Unknown);
+}
+
+TEST(ReleaseAssetPolicy, UnsupportedProfilesAreRejectedBeforeNetworkCallback) {
+  using release_asset_policy::NetworkCheckResult;
+  using release_asset_policy::Target;
+  int networkRequests = 0;
+  auto fetch = [&networkRequests]() {
+    ++networkRequests;
+    return true;
+  };
+
+  EXPECT_EQ(release_asset_policy::fetchReleaseIfSupported(Target::X4Pro, fetch),
+            NetworkCheckResult::UnsupportedTarget);
+  EXPECT_EQ(release_asset_policy::fetchReleaseIfSupported(Target::X4Classic, fetch),
+            NetworkCheckResult::UnsupportedTarget);
+  EXPECT_EQ(release_asset_policy::fetchReleaseIfSupported(Target::Picco, fetch), NetworkCheckResult::UnsupportedTarget);
+  EXPECT_EQ(release_asset_policy::fetchReleaseIfSupported(Target::Unknown, fetch), NetworkCheckResult::UnsupportedTarget);
+  EXPECT_EQ(networkRequests, 0);
+
+  EXPECT_EQ(release_asset_policy::fetchReleaseIfSupported(Target::OriginalX4, fetch),
+            NetworkCheckResult::NetworkSucceeded);
+  EXPECT_EQ(networkRequests, 1);
+}
+
+TEST(ReleaseAssetPolicy, InstallationRejectsChangedOrUnsupportedDeviceIdentity) {
+  using release_asset_policy::Target;
+  EXPECT_TRUE(release_asset_policy::canInstallForCurrentTarget(Target::X3, Target::X3));
+  EXPECT_FALSE(release_asset_policy::canInstallForCurrentTarget(Target::X3, Target::OriginalX4));
+  EXPECT_FALSE(release_asset_policy::canInstallForCurrentTarget(Target::OriginalX4, Target::Unknown));
+  EXPECT_FALSE(release_asset_policy::canInstallForCurrentTarget(Target::Picco, Target::Picco));
+}
+
 TEST(ReleaseAssetPolicy, UnknownTargetAndInvalidTagFailClosed) {
   char output[80];
   EXPECT_FALSE(release_asset_policy::expectedAssetName(release_asset_policy::Target::Unknown, "1.6.8", output,
