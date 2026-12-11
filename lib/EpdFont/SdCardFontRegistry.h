@@ -36,13 +36,18 @@ struct SdCardFontFamilyInfo {
   std::string name;  // directory name, e.g. "NotoSansCJK"
   std::vector<SdCardFontFileInfo> files;
 #if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
-  // S3-only scalable SD source. The existing CPFONT set always takes priority.
+  // S3-only scalable SD source. A complete native face set may coexist with
+  // CPFONT files for bitmap fallback; the S3 manager validates and prefers
+  // the native set at supported physical point sizes.
   std::string nativeFontPath;
   std::array<std::string, 4> nativeStylePaths{};
   bool hasNativeStyleSet() const {
     for (const auto& path : nativeStylePaths)
       if (path.empty()) return false;
     return true;
+  }
+  bool hasNativeStyleSetAtPointSize(uint8_t pointSize) const {
+    return hasNativeStyleSet() && pointSize >= 8 && pointSize <= 22;
   }
 #endif
 

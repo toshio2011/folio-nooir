@@ -41,6 +41,9 @@
 #include "WeatherStore.h"
 #include "ToDoStore.h"
 #include "SdCardFontSystem.h"
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+#include "util/S3PublisherFontStaging.h"
+#endif
 #include "activities/Activity.h"
 #include "activities/ActivityManager.h"
 #include "activities/RenderLock.h"
@@ -55,8 +58,7 @@
 #include "util/ScreenshotUtil.h"
 #include "util/SleepScreenMode.h"
 #include "activities/reader/ReaderUtils.h"
-#if defined(FREEINK_DEVICE_PICCO) && FREEINK_DEVICE_PICCO && defined(FREEINK_CAP_NATIVE_FONTS) && \
-    FREEINK_CAP_NATIVE_FONTS
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
 #include "activities/reader/EpubReaderActivity.h"
 #endif
 #include "util/MemoryPressureReclaimer.h"
@@ -346,8 +348,7 @@ void setupDisplayAndFonts(bool seamless = false) {
 #endif
   display.begin(seamless);
   renderer.begin();
-#if defined(FREEINK_DEVICE_PICCO) && FREEINK_DEVICE_PICCO && defined(FREEINK_CAP_NATIVE_FONTS) && \
-    FREEINK_CAP_NATIVE_FONTS
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
   activityManager.setDefaultReaderFontDeviceAdapter(EpubReaderActivity::nativePublisherFontCallbacks());
 #endif
   activityManager.begin();
@@ -452,6 +453,14 @@ void setup() {
     activityManager.goToFullScreenMessage("SD card error", EpdFontFamily::BOLD);
     return;
   }
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+  // Publisher-face stages are disposable SD cache files. Remove only stale
+  // entries from the adapter's private directory after mount so a power loss
+  // cannot accumulate orphaned font files across Reader sessions.
+  if (!S3PublisherFontStaging::cleanupOrphanedFiles()) {
+    LOG_ERR("MAIN", "Publisher font stage cleanup incomplete; continuing with Reader fallback available");
+  }
+#endif
   EpubDiagnostics::phaseRecord("boot_sd_ready");
 
   HalSystem::checkPanic();

@@ -4,10 +4,28 @@
 
 #include <GfxRenderer.h>
 #include <Logging.h>
+#include <Utf8.h>
 
+#include <array>
+#include <cstring>
 #include <new>
 
+#include "EpubPublisherFontEpubAdapter.h"
 #include "S3PublisherFontStaging.h"
+
+namespace {
+// ChapterHtmlSlimParser bounds a word to MAX_WORD_SIZE (200) bytes. Keep the
+// NUL-terminated copy within that production limit and below a 256-byte stack
+// frame; oversized external TextAdapter requests take the bitmap fallback.
+constexpr size_t kCssRunBytes = 201;
+
+bool copyCssRun(const std::string_view text, std::array<char, kCssRunBytes>& buffer) {
+  if (text.empty() || text.size() >= buffer.size() || text.find('\0') != std::string_view::npos) return false;
+  std::memcpy(buffer.data(), text.data(), text.size());
+  buffer[text.size()] = '\0';
+  return true;
+}
+}  // namespace
 
 namespace {
 int makeRuntimeFontId(const uint64_t familyId, const uint32_t fingerprint, const uint8_t pointSize) {
@@ -191,6 +209,167 @@ bool S3PublisherFontSession::loadFace(GfxRenderer& renderer, const epub_publishe
   return true;
 }
 
+void S3PublisherFontSession::bindCssRenderer(Epub& epub, GfxRenderer& renderer,
+                                             const epub_publisher_font_catalog::Catalog& catalog,
+                                             epub_publisher_font_catalog::EpubPublicationFontAdapter& publication,
+                                             const epub_publisher_font_catalog::ReaderFontCacheIdentity& identity,
+                                             const uint64_t publicationContentIdentity,
+                                             const uint64_t publicationGeneration, const uint64_t catalogGeneration,
+                                             const uint64_t providerGeneration) {
+  cssEpub_ = &epub;
+  cssCatalog_ = &catalog;
+  cssPublication_ = &publication;
+  cssRenderer_ = &renderer;
+  cssIdentity_ = identity;
+  cssPublicationContentIdentity_ = publicationContentIdentity;
+  cssPublicationGeneration_ = publicationGeneration;
+  cssCatalogGeneration_ = catalogGeneration;
+  cssProviderGeneration_ = providerGeneration;
+}
+
+void S3PublisherFontSession::beginPagePass() {
+  cssPassFaceId_ = 0;
+  cssPassPointSize_ = 0;
+  cssPassRequestSet_ = false;
+  cssFailedFaceId_ = 0;
+  cssFailedPointSize_ = 0;
+  cssPassFailureSet_ = false;
+  cssPassDiagnosticLogged_ = false;
+  nativeFaces_.beginPagePass();
+}
+
+bool S3PublisherFontSession::activateCssFace(const epub_publisher_font_catalog::FaceId faceId,
+                                             const uint8_t pointSize) {
+  using namespace epub_publisher_font_catalog;
+  const auto logFailure = [this, faceId, pointSize](const char* reason) {
+    if (cssPassDiagnosticLogged_) return;
+    cssPassDiagnosticLogged_ = true;
+    LOG_INF("PUBFONT",
+            "css_activate_failed reason=%s face=%llu pt=%u family=%llu identity_gen=%llu/%llu/%llu provider_now=%llu",
+            reason, static_cast<unsigned long long>(faceId), static_cast<unsigned>(pointSize),
+            static_cast<unsigned long long>(cssIdentity_.persistedFamilyId),
+            static_cast<unsigned long long>(cssIdentity_.publicationGeneration),
+            static_cast<unsigned long long>(cssIdentity_.catalogGeneration),
+            static_cast<unsigned long long>(cssIdentity_.providerGeneration),
+            static_cast<unsigned long long>(cssPublication_ ? cssPublication_->generation() : 0));
+  };
+  if (!cssEpub_ || !cssCatalog_ || !cssPublication_ || !cssRenderer_ || faceId == 0 || pointSize < 8 ||
+      pointSize > 22 || cssPublication_->generation() != cssPublicationGeneration_ ||
+      cssPublication_->generation() != cssProviderGeneration_) {
+    logFailure("context_or_generation");
+    return false;
+  }
+  if (cssPassFailureSet_ && cssFailedFaceId_ == faceId && cssFailedPointSize_ == pointSize) return false;
+  if (cssPassRequestSet_ && (cssPassFaceId_ != faceId || cssPassPointSize_ != pointSize)) {
+    logFailure("one_face_page_pass_limit");
+    return false;
+  }
+  if (!cssPassRequestSet_) {
+    cssPassFaceId_ = faceId;
+    cssPassPointSize_ = pointSize;
+    cssPassRequestSet_ = true;
+  }
+
+  auto provider = cssPublication_->provider(*cssCatalog_);
+  uint64_t contentIdentity = 0;
+  if (!prepareFace(provider, faceId, cssPublicationContentIdentity_, cssPublicationGeneration_, cssCatalogGeneration_,
+                   cssProviderGeneration_, contentIdentity)) {
+    logFailure("prepare_face");
+    cssFailedFaceId_ = faceId;
+    cssFailedPointSize_ = pointSize;
+    cssPassFailureSet_ = true;
+    return false;
+  }
+
+  const NativeFaceRequest request{
+      faceId,         kPublisherFaceInternalRamBudget, kPublisherFacePsramBudget, kMaxStagedPublisherFontFiles,
+      pointSize,      cssPublicationContentIdentity_,  cssPublicationGeneration_, cssCatalogGeneration_,
+      contentIdentity};
+  if (!nativeFaces_.activate(request)) {
+    logFailure("native_residency");
+    cssFailedFaceId_ = faceId;
+    cssFailedPointSize_ = pointSize;
+    cssPassFailureSet_ = true;
+    return false;
+  }
+  return true;
+}
+
+bool S3PublisherFontSession::hasWholeGlyphCoverage(const std::string_view text) const {
+  if (!family_ || text.empty()) return false;
+  const EpdFontFamily font = family_->epdFamily();
+  const unsigned char* cursor = reinterpret_cast<const unsigned char*>(text.data());
+  const unsigned char* const end = cursor + text.size();
+  while (cursor < end) {
+    const unsigned char* before = cursor;
+    const uint32_t codepoint = utf8NextCodepoint(&cursor);
+    if (cursor <= before || cursor > end || codepoint == REPLACEMENT_GLYPH || utf8IsArabicCodepoint(codepoint) ||
+        !font.hasCodepoint(codepoint, EpdFontFamily::REGULAR)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+bool S3PublisherFontSession::supportsWholeText(const epub_publisher_font_catalog::FaceId faceId,
+                                               const uint8_t pointSize, const std::string_view text) const {
+  std::array<char, kCssRunBytes> boundedText{};
+  if (!copyCssRun(text, boundedText)) return false;
+  const unsigned char* cursor = reinterpret_cast<const unsigned char*>(boundedText.data());
+  while (*cursor) {
+    const uint32_t codepoint = utf8NextCodepoint(&cursor);
+    if (codepoint == REPLACEMENT_GLYPH || utf8IsArabicCodepoint(codepoint)) return false;
+  }
+  auto* self = const_cast<S3PublisherFontSession*>(this);
+  if (!self->activateCssFace(faceId, pointSize)) return false;
+  return hasWholeGlyphCoverage(std::string_view(boundedText.data(), text.size()));
+}
+
+bool S3PublisherFontSession::measure(const epub_publisher_font_catalog::FaceId faceId, const uint8_t pointSize,
+                                     const std::string_view text, const uint8_t bitmapStyle, int& width) const {
+  width = 0;
+  std::array<char, kCssRunBytes> boundedText{};
+  auto* self = const_cast<S3PublisherFontSession*>(this);
+  if ((bitmapStyle & ~0x03u) != 0 || !copyCssRun(text, boundedText) || !self->activateCssFace(faceId, pointSize) ||
+      !hasWholeGlyphCoverage(std::string_view(boundedText.data(), text.size()))) {
+    return false;
+  }
+  width = cssRenderer_->getTextWidth(fontId_, boundedText.data(), EpdFontFamily::REGULAR);
+  return width >= 0;
+}
+
+bool S3PublisherFontSession::draw(const epub_publisher_font_catalog::FaceId faceId, const uint8_t pointSize,
+                                  const std::string_view text, const uint8_t bitmapStyle, const int x, const int y,
+                                  const bool black) const {
+  std::array<char, kCssRunBytes> boundedText{};
+  auto* self = const_cast<S3PublisherFontSession*>(this);
+  if ((bitmapStyle & ~0x03u) != 0 || !copyCssRun(text, boundedText) || !self->activateCssFace(faceId, pointSize) ||
+      !hasWholeGlyphCoverage(std::string_view(boundedText.data(), text.size()))) {
+    return false;
+  }
+  // CSS face selection already chose the requested weight/style. Pass a regular
+  // face style here to avoid synthesizing bold/italic a second time.
+  cssRenderer_->drawText(fontId_, x, y, boundedText.data(), black, EpdFontFamily::REGULAR);
+  return true;
+}
+
+bool S3PublisherFontSession::loadNativeRequest(void* context,
+                                               const epub_publisher_font_catalog::NativeFaceRequest& request) {
+  auto* self = static_cast<S3PublisherFontSession*>(context);
+  if (!self || !self->cssRenderer_ || !self->cssCatalog_ || !self->cssPublication_) return false;
+  auto provider = self->cssPublication_->provider(*self->cssCatalog_);
+  return self->loadFace(*self->cssRenderer_, *self->cssCatalog_, provider, request.faceId,
+                        request.publicationContentIdentity, request.publicationGeneration, request.catalogGeneration,
+                        request.fontContentIdentity, self->cssProviderGeneration_, request.pointSize,
+                        self->cssIdentity_.bitmapFontId);
+}
+
+void S3PublisherFontSession::releaseNativeRequest(void* context, const epub_publisher_font_catalog::FaceId faceId) {
+  auto* self = static_cast<S3PublisherFontSession*>(context);
+  (void)faceId;
+  if (self && self->cssRenderer_) self->deactivate(*self->cssRenderer_);
+}
+
 void S3PublisherFontSession::deactivate(GfxRenderer& renderer) {
   if (renderer_ && renderer_ != &renderer) {
     deactivate(*renderer_);
@@ -213,6 +392,7 @@ void S3PublisherFontSession::releaseFace(const epub_publisher_font_catalog::Face
 }
 
 void S3PublisherFontSession::release(GfxRenderer& renderer) {
+  nativeFaces_.reset();
   deactivate(renderer);
   stagedResource_.reset();
   familyId_ = 0;
@@ -223,6 +403,18 @@ void S3PublisherFontSession::release(GfxRenderer& renderer) {
   fontContentIdentity_ = 0;
   providerGeneration_ = 0;
   pointSize_ = 0;
+  cssEpub_ = nullptr;
+  cssCatalog_ = nullptr;
+  cssPublication_ = nullptr;
+  cssRenderer_ = nullptr;
+  cssIdentity_ = {};
+  cssPublicationContentIdentity_ = 0;
+  cssPublicationGeneration_ = 0;
+  cssCatalogGeneration_ = 0;
+  cssProviderGeneration_ = 0;
+  cssPassRequestSet_ = false;
+  cssPassFailureSet_ = false;
+  cssPassDiagnosticLogged_ = false;
 }
 
 #endif  // FREEINK_CAP_NATIVE_FONTS

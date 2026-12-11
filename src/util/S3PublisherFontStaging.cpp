@@ -14,6 +14,8 @@
 #include <string>
 #include <utility>
 
+#include "S3PublisherFontHalStage.h"
+
 namespace {
 using namespace epub_publisher_font_catalog;
 
@@ -32,6 +34,28 @@ uint32_t crcUpdate(uint32_t crc, const uint8_t* bytes, const size_t size) {
   return crc;
 }
 
+uint32_t makeIdentity(const uint64_t face, const uint64_t generation, const uint32_t size, const uint32_t crc) {
+  uint32_t hash = 2166136261u;
+  const auto add = [&hash](const uint8_t* bytes, const size_t length) {
+    for (size_t i = 0; i < length; ++i) {
+      hash ^= bytes[i];
+      hash *= 16777619u;
+    }
+  };
+  add(reinterpret_cast<const uint8_t*>(&face), sizeof(face));
+  add(reinterpret_cast<const uint8_t*>(&generation), sizeof(generation));
+  add(reinterpret_cast<const uint8_t*>(&size), sizeof(size));
+  add(reinterpret_cast<const uint8_t*>(&crc), sizeof(crc));
+  return hash == 0 ? 1 : hash;
+}
+
+bool validSignature(const FontFormat format, const std::array<uint8_t, 4>& signature) {
+  constexpr std::array<uint8_t, 4> kSfnt{0, 1, 0, 0};
+  constexpr std::array<uint8_t, 4> kTrue{'t', 'r', 'u', 'e'};
+  constexpr std::array<uint8_t, 4> kOtto{'O', 'T', 'T', 'O'};
+  return signature == kSfnt || (format == FontFormat::TrueType ? signature == kTrue : signature == kOtto);
+}
+
 class StagedPublisherFontSource final : public S3NativeFontSource {
  public:
   StagedPublisherFontSource(HalFile file, std::string path, const uint64_t size, const uint32_t identity,
@@ -43,12 +67,8 @@ class StagedPublisherFontSource final : public S3NativeFontSource {
         removeOnDestroy_(removeOnDestroy) {}
   ~StagedPublisherFontSource() override {
     if (file_.isOpen()) file_.close();
-    if (removeOnDestroy_ && !path_.empty() && Storage.exists(path_.c_str())) {
-      if (!Storage.remove(path_.c_str())) {
-        LOG_ERR("PUBFONT", "Could not remove staged face after renderer release");
-      } else {
-        LOG_INF("PUBFONT", "Removed staged publisher face");
-      }
+    if (removeOnDestroy_ && !path_.empty() && Storage.exists(path_.c_str()) && !Storage.remove(path_.c_str())) {
+      LOG_ERR("PUBFONT", "Could not remove staged face after native font release");
     }
   }
 
@@ -73,31 +93,43 @@ class StagedPublisherFontSource final : public S3NativeFontSource {
 
 class StageContext final {
  public:
+  struct ResourceData {
+    std::string path;
+    uint64_t size = 0;
+    uint32_t identity = 0;
+  };
+
   ~StageContext() { abort(); }
 
   static bool begin(void* context, const Face& face, const ResourceInfo& info) {
     auto& self = *static_cast<StageContext*>(context);
-    if (self.started_ || info.size < 12 || info.size > S3PublisherFontStaging::kMaximumFontBytes) return false;
-    if (!Storage.ensureDirectoryExists(kStageDirectory)) return false;
+    if (self.started_ || face.id == 0 || info.size < 12 || info.size > S3PublisherFontStaging::kMaximumFontBytes ||
+        !Storage.ensureDirectoryExists(kStageDirectory))
+      return false;
 
     self.faceId_ = face.id;
     self.generation_ = info.generation;
-    self.expectedSize_ = info.size;
-    self.expectedCrc_ = info.crc32;
-    self.nonce_ = gStageNonce.fetch_add(1, std::memory_order_relaxed);
-    if (!self.nonce_) self.nonce_ = gStageNonce.fetch_add(1, std::memory_order_relaxed);
+    self.expected_ = info;
+    self.format_ = face.format;
+    uint32_t nonce = gStageNonce.fetch_add(1, std::memory_order_relaxed);
+    if (nonce == 0) nonce = gStageNonce.fetch_add(1, std::memory_order_relaxed);
 
-    char stem[80];
+    char stem[96];
     const int count =
         std::snprintf(stem, sizeof(stem), "%016llx_%016llx_%08lx", static_cast<unsigned long long>(self.generation_),
-                      static_cast<unsigned long long>(self.faceId_), static_cast<unsigned long>(self.nonce_));
+                      static_cast<unsigned long long>(self.faceId_), static_cast<unsigned long>(nonce));
     if (count <= 0 || static_cast<size_t>(count) >= sizeof(stem)) return false;
     const char* extension = face.format == FontFormat::TrueType ? ".ttf" : ".otf";
     self.finalPath_ = std::string(kStageDirectory) + "/" + stem + extension;
-    self.tempPath_ = self.finalPath_ + ".tmp";
-    self.output_ = Storage.open(self.tempPath_.c_str(), O_RDWR | O_CREAT | O_TRUNC);
-    if (!self.output_.isOpen()) {
-      self.resetPaths();
+    self.temporaryPath_ = self.finalPath_ + ".tmp";
+    self.halStage_.reset(new (std::nothrow)
+                             S3PublisherFontHalStage(self.temporaryPath_.c_str(), self.finalPath_.c_str()));
+    if (!self.halStage_) return false;
+    self.halSink_ = self.halStage_->sink();
+    if (!self.halSink_.begin(self.halSink_.context, face, info)) {
+      self.halStage_.reset();
+      self.finalPath_.clear();
+      self.temporaryPath_.clear();
       return false;
     }
     self.started_ = true;
@@ -106,22 +138,25 @@ class StageContext final {
 
   static bool write(void* context, const uint8_t* bytes, const size_t size) {
     auto& self = *static_cast<StageContext*>(context);
-    if (!self.started_ || self.committed_ || !bytes || size == 0 || size > S3PublisherFontStaging::kMaximumChunkBytes ||
-        self.written_ > self.expectedSize_ || size > self.expectedSize_ - self.written_)
-      return false;
-    if (self.output_.write(bytes, size) != size) return false;
-    self.written_ += size;
-    return true;
+    return self.started_ && self.halSink_.write && self.halSink_.write(self.halSink_.context, bytes, size);
   }
 
   static bool commit(void* context) {
     auto& self = *static_cast<StageContext*>(context);
-    if (!self.started_ || self.committed_ || self.written_ != self.expectedSize_) return false;
-    self.output_.flush();
-    if (!self.output_.close()) return false;
+    if (!self.started_ || !self.halSink_.commit || !self.halSink_.commit(self.halSink_.context)) return false;
+    self.started_ = false;
+    self.committed_ = true;
+    return true;
+  }
 
-    auto verify = Storage.open(self.tempPath_.c_str(), O_RDONLY);
-    if (!verify.isOpen() || verify.fileSize64() != self.expectedSize_) {
+  static void abortThunk(void* context) {
+    if (context) static_cast<StageContext*>(context)->abort();
+  }
+
+  bool verifyCommitted() const {
+    if (!committed_ || finalPath_.empty()) return false;
+    auto verify = Storage.open(finalPath_.c_str(), O_RDONLY);
+    if (!verify.isOpen() || verify.fileSize64() != expected_.size) {
       verify.close();
       return false;
     }
@@ -129,10 +164,10 @@ class StageContext final {
     std::array<uint8_t, 1024> bytes{};
     std::array<uint8_t, 4> signature{};
     size_t signatureBytes = 0;
-    size_t total = 0;
+    uint64_t total = 0;
     uint32_t crc = kCrcInitial;
-    while (total < self.expectedSize_) {
-      const size_t want = std::min(bytes.size(), static_cast<size_t>(self.expectedSize_ - total));
+    while (total < expected_.size) {
+      const size_t want = std::min(bytes.size(), static_cast<size_t>(expected_.size - total));
       const int count = verify.read(bytes.data(), want);
       if (count <= 0 || static_cast<size_t>(count) != want) {
         verify.close();
@@ -147,109 +182,71 @@ class StageContext final {
       crc = crcUpdate(crc, bytes.data(), got);
       total += got;
     }
-    const bool closed = verify.close();
-    const bool validSignature = signature == std::array<uint8_t, 4>{0, 1, 0, 0} ||
-                                signature == std::array<uint8_t, 4>{'t', 'r', 'u', 'e'} ||
-                                signature == std::array<uint8_t, 4>{'O', 'T', 'T', 'O'};
-    if (!closed || !validSignature || ~crc != self.expectedCrc_) return false;
-    if (Storage.exists(self.finalPath_.c_str()) || !Storage.rename(self.tempPath_.c_str(), self.finalPath_.c_str()))
-      return false;
-    self.committed_ = true;
-    return true;
+    return verify.close() && total == expected_.size && validSignature(format_, signature) && ~crc == expected_.crc32;
   }
-
-  static void abort(void* context) { static_cast<StageContext*>(context)->abort(); }
-
-  std::unique_ptr<S3NativeFontSource> takeSource() {
-    if (!committed_ || finalPath_.empty()) return {};
-    auto file = Storage.open(finalPath_.c_str(), O_RDONLY);
-    if (!file.isOpen() || file.fileSize64() != expectedSize_) {
-      file.close();
-      Storage.remove(finalPath_.c_str());
-      resetPaths();
-      return {};
-    }
-    const uint32_t identity = makeIdentity(faceId_, generation_, expectedSize_, expectedCrc_);
-    auto* source =
-        new (std::nothrow) StagedPublisherFontSource(std::move(file), finalPath_, expectedSize_, identity, true);
-    if (!source) {
-      file.close();
-      Storage.remove(finalPath_.c_str());
-      resetPaths();
-      return {};
-    }
-    finalPath_.clear();
-    tempPath_.clear();
-    committed_ = false;
-    started_ = false;
-    return std::unique_ptr<S3NativeFontSource>(source);
-  }
-
-  struct ResourceData {
-    std::string path;
-    uint64_t size = 0;
-    uint32_t identity = 0;
-  };
 
   ResourceData takeResourceData() {
-    if (!committed_ || finalPath_.empty()) return {};
-    auto verify = Storage.open(finalPath_.c_str(), O_RDONLY);
-    if (!verify.isOpen() || verify.fileSize64() != expectedSize_ || !verify.close()) {
-      verify.close();
-      Storage.remove(finalPath_.c_str());
-      resetPaths();
+    if (!verifyCommitted()) {
+      discard();
       return {};
     }
-    const uint32_t identity = makeIdentity(faceId_, generation_, expectedSize_, expectedCrc_);
-    ResourceData data{finalPath_, expectedSize_, identity};
+    ResourceData data{finalPath_, expected_.size, makeIdentity(faceId_, generation_, expected_.size, expected_.crc32)};
     finalPath_.clear();
-    tempPath_.clear();
+    temporaryPath_.clear();
     committed_ = false;
-    started_ = false;
     return data;
   }
 
- private:
-  static uint32_t makeIdentity(const uint64_t face, const uint64_t generation, const uint32_t size,
-                               const uint32_t crc) {
-    uint32_t hash = 2166136261u;
-    const auto add = [&hash](const uint8_t* bytes, const size_t length) {
-      for (size_t i = 0; i < length; ++i) {
-        hash ^= bytes[i];
-        hash *= 16777619u;
-      }
-    };
-    add(reinterpret_cast<const uint8_t*>(&face), sizeof(face));
-    add(reinterpret_cast<const uint8_t*>(&generation), sizeof(generation));
-    add(reinterpret_cast<const uint8_t*>(&size), sizeof(size));
-    add(reinterpret_cast<const uint8_t*>(&crc), sizeof(crc));
-    return hash;
-  }
-
-  void abort() {
-    if (output_.isOpen()) output_.close();
-    if (!tempPath_.empty() && Storage.exists(tempPath_.c_str())) Storage.remove(tempPath_.c_str());
-    if (committed_ && !finalPath_.empty() && Storage.exists(finalPath_.c_str())) Storage.remove(finalPath_.c_str());
-    resetPaths();
-    started_ = false;
-    committed_ = false;
-    written_ = 0;
-  }
-
-  void resetPaths() {
-    tempPath_.clear();
+  std::unique_ptr<S3NativeFontSource> takeSource() {
+    if (!verifyCommitted()) {
+      discard();
+      return {};
+    }
+    auto file = Storage.open(finalPath_.c_str(), O_RDONLY);
+    if (!file.isOpen() || file.fileSize64() != expected_.size) {
+      file.close();
+      discard();
+      return {};
+    }
+    const uint32_t identity = makeIdentity(faceId_, generation_, expected_.size, expected_.crc32);
+    auto* source =
+        new (std::nothrow) StagedPublisherFontSource(std::move(file), finalPath_, expected_.size, identity, true);
+    if (!source) {
+      file.close();
+      discard();
+      return {};
+    }
     finalPath_.clear();
+    temporaryPath_.clear();
+    committed_ = false;
+    return std::unique_ptr<S3NativeFontSource>(source);
   }
 
-  HalFile output_;
-  std::string tempPath_;
+ private:
+  void abort() {
+    if (started_ && halSink_.abort) halSink_.abort(halSink_.context);
+    started_ = false;
+    if (committed_) discard();
+    halStage_.reset();
+  }
+
+  void discard() {
+    if (!finalPath_.empty() && Storage.exists(finalPath_.c_str())) Storage.remove(finalPath_.c_str());
+    if (!temporaryPath_.empty() && Storage.exists(temporaryPath_.c_str())) Storage.remove(temporaryPath_.c_str());
+    committed_ = false;
+    started_ = false;
+    finalPath_.clear();
+    temporaryPath_.clear();
+  }
+
+  std::unique_ptr<S3PublisherFontHalStage> halStage_;
+  StagedResourceSink halSink_{};
+  std::string temporaryPath_;
   std::string finalPath_;
-  uint64_t faceId_ = 0;
+  ResourceInfo expected_{};
+  FaceId faceId_ = 0;
   uint64_t generation_ = 0;
-  uint32_t expectedSize_ = 0;
-  uint32_t expectedCrc_ = 0;
-  uint32_t nonce_ = 0;
-  size_t written_ = 0;
+  FontFormat format_ = FontFormat::TrueType;
   bool started_ = false;
   bool committed_ = false;
 };
@@ -303,7 +300,7 @@ epub_publisher_font_catalog::ResourceStatus S3PublisherFontStaging::stageResourc
   resource.reset();
   StageContext context;
   const StagedResourceSink sink{&context, StageContext::begin, StageContext::write, StageContext::commit,
-                                StageContext::abort};
+                                StageContext::abortThunk};
   const ResourceStatus status = provider.stream(faceId, expectedGeneration, kMaximumFontBytes, sink, resultInfo);
   if (status != ResourceStatus::Ok) return status;
   const auto data = context.takeResourceData();
@@ -326,12 +323,11 @@ epub_publisher_font_catalog::ResourceStatus S3PublisherFontStaging::stage(
   if (pointSize == 0) return ResourceStatus::Unsupported;
   StageContext context;
   const StagedResourceSink sink{&context, StageContext::begin, StageContext::write, StageContext::commit,
-                                StageContext::abort};
+                                StageContext::abortThunk};
   const ResourceStatus status = provider.stream(faceId, expectedGeneration, kMaximumFontBytes, sink, resultInfo);
   if (status != ResourceStatus::Ok) return status;
   source = context.takeSource();
-  if (!source) return ResourceStatus::IoError;
-  return ResourceStatus::Ok;
+  return source ? ResourceStatus::Ok : ResourceStatus::IoError;
 }
 
 #endif  // FREEINK_CAP_NATIVE_FONTS

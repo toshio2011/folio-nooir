@@ -366,6 +366,10 @@ class EpubReaderActivity final : public Activity {
   static void onPublisherFontFamilySelected(void* context, const std::shared_ptr<Epub>& publication,
                                             const epub_publisher_font_catalog::Catalog& catalog,
                                             epub_publisher_font_catalog::FamilyId familyId);
+  static void onPublisherFontReaderExit(void* context);
+  static void onPublisherFontBeginPagePass(void* context);
+  static void onPublisherFontEndPagePass(void* context);
+  static uint64_t publisherFontProviderGeneration(void* context);
 #endif
   void openDictionaryWordSelect();
   void requestExitToHome(HomeMenuItem item = HomeMenuItem::NONE);
@@ -399,6 +403,10 @@ class EpubReaderActivity final : public Activity {
     epub_publisher_font_catalog::DeviceAdapterCallbacks callbacks{};
     callbacks.capabilities.publisherFonts = true;
     callbacks.onFamilySelected = &EpubReaderActivity::onPublisherFontFamilySelected;
+    callbacks.onReaderExit = &EpubReaderActivity::onPublisherFontReaderExit;
+    callbacks.beginPagePass = &EpubReaderActivity::onPublisherFontBeginPagePass;
+    callbacks.endPagePass = &EpubReaderActivity::onPublisherFontEndPagePass;
+    callbacks.providerGeneration = &EpubReaderActivity::publisherFontProviderGeneration;
     return callbacks;
   }
 #endif

@@ -6,16 +6,20 @@
 #include <memory>
 
 #include "EpubPublisherFontCatalog.h"
+#include "EpubPublisherFontRenderCache.h"
 #include "EpubPublisherFontResourceProvider.h"
 #include "S3NativeFontFamily.h"
 #include "S3PublisherFontStaging.h"
 
 class Epub;
 class GfxRenderer;
+namespace epub_publisher_font_catalog {
+class EpubPublicationFontAdapter;
+}
 
 // One Reader-scoped publisher face. The EPUB/provider is consulted only while
 // staging; the committed SD source then owns its file until release().
-class S3PublisherFontSession final {
+class S3PublisherFontSession final : public epub_publisher_font_catalog::PageCssRunTable::TextAdapter {
  public:
   S3PublisherFontSession() = default;
   ~S3PublisherFontSession();
@@ -41,6 +45,19 @@ class S3PublisherFontSession final {
                 epub_publisher_font_catalog::FaceId faceId, uint64_t publicationContentIdentity,
                 uint64_t publicationGeneration, uint64_t catalogGeneration, uint64_t fontContentIdentity,
                 uint64_t providerGeneration, uint8_t pointSize, int fallbackFontId);
+  void bindCssRenderer(Epub& epub, GfxRenderer& renderer, const epub_publisher_font_catalog::Catalog& catalog,
+                       epub_publisher_font_catalog::EpubPublicationFontAdapter& publication,
+                       const epub_publisher_font_catalog::ReaderFontCacheIdentity& identity,
+                       uint64_t publicationContentIdentity, uint64_t publicationGeneration, uint64_t catalogGeneration,
+                       uint64_t providerGeneration);
+  void beginPagePass();
+  void endPagePass() {}
+  bool supportsWholeText(epub_publisher_font_catalog::FaceId faceId, uint8_t pointSize,
+                         std::string_view text) const override;
+  bool measure(epub_publisher_font_catalog::FaceId faceId, uint8_t pointSize, std::string_view text,
+               uint8_t bitmapStyle, int& width) const override;
+  bool draw(epub_publisher_font_catalog::FaceId faceId, uint8_t pointSize, std::string_view text, uint8_t bitmapStyle,
+            int x, int y, bool black) const override;
   // Drops renderer residency but retains the single validated SD stage for an
   // identical resource request during the current Reader session.
   void deactivate(GfxRenderer& renderer);
@@ -49,6 +66,10 @@ class S3PublisherFontSession final {
   int fontId() const { return fontId_; }
 
  private:
+  bool activateCssFace(epub_publisher_font_catalog::FaceId faceId, uint8_t pointSize);
+  bool hasWholeGlyphCoverage(std::string_view text) const;
+  static bool loadNativeRequest(void* context, const epub_publisher_font_catalog::NativeFaceRequest& request);
+  static void releaseNativeRequest(void* context, epub_publisher_font_catalog::FaceId faceId);
   std::unique_ptr<S3NativeFontFamily> family_;
   std::unique_ptr<S3PublisherFontStagedResource> stagedResource_;
   GfxRenderer* renderer_ = nullptr;
@@ -61,6 +82,24 @@ class S3PublisherFontSession final {
   uint64_t fontContentIdentity_ = 0;
   uint64_t providerGeneration_ = 0;
   uint8_t pointSize_ = 0;
+  Epub* cssEpub_ = nullptr;
+  const epub_publisher_font_catalog::Catalog* cssCatalog_ = nullptr;
+  epub_publisher_font_catalog::EpubPublicationFontAdapter* cssPublication_ = nullptr;
+  GfxRenderer* cssRenderer_ = nullptr;
+  epub_publisher_font_catalog::ReaderFontCacheIdentity cssIdentity_{};
+  uint64_t cssPublicationContentIdentity_ = 0;
+  uint64_t cssPublicationGeneration_ = 0;
+  uint64_t cssCatalogGeneration_ = 0;
+  uint64_t cssProviderGeneration_ = 0;
+  epub_publisher_font_catalog::FaceId cssPassFaceId_ = 0;
+  uint8_t cssPassPointSize_ = 0;
+  epub_publisher_font_catalog::FaceId cssFailedFaceId_ = 0;
+  uint8_t cssFailedPointSize_ = 0;
+  bool cssPassRequestSet_ = false;
+  bool cssPassFailureSet_ = false;
+  bool cssPassDiagnosticLogged_ = false;
+  epub_publisher_font_catalog::NativeFaceSession nativeFaces_{this, &S3PublisherFontSession::loadNativeRequest,
+                                                              &S3PublisherFontSession::releaseNativeRequest};
 };
 
 #endif  // FREEINK_CAP_NATIVE_FONTS

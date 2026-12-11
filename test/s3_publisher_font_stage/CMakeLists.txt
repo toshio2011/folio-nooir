@@ -1,0 +1,6 @@
+add_executable(s3_publisher_font_stage_test S3PublisherFontStageTest.cpp)
+target_include_directories(s3_publisher_font_stage_test PRIVATE ${REPO_ROOT})
+target_link_libraries(s3_publisher_font_stage_test PRIVATE GTest::gtest_main)
+
+include(GoogleTest)
+gtest_discover_tests(s3_publisher_font_stage_test)

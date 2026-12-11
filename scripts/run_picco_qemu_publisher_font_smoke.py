@@ -139,6 +139,25 @@ def family_id(name: str) -> int:
     return result or 1
 
 
+def fixture_face_id(family: int, font: Path) -> int:
+    """Match Catalog::stableFaceId for this fixture's single 400/normal face."""
+    path = f"OEBPS/fonts/fixture{font.suffix.lower()}"
+    font_format = 0 if font.suffix.lower() == ".ttf" else 1
+    result = 14695981039346656037
+    identity = (
+        [((family >> shift) & 0xFF) for shift in range(0, 64, 8)]
+        + [400 & 0xFF, 400 & 0xFF, 1, font_format]
+        + list(path.encode("utf-8"))
+    )
+    for byte in identity:
+        result = ((result ^ byte) * 1099511628211) & _MASK64
+    return result or 1
+
+
+def native_face_activation_marker(face_id: int, point_size: int) -> str:
+    return f"Activated shared publisher face={face_id} point={point_size}"
+
+
 def book_settings_path(book_path: str) -> str:
     """Match ReaderPersonalizationStore's case-sensitive FNV-1a path key."""
     result = 14695981039346656037
@@ -147,16 +166,51 @@ def book_settings_path(book_path: str) -> str:
     return f"/.crosspoint/reader-books/{result:016x}.json"
 
 
-def require_publisher_font_loaded(log: str, selected_id: int) -> None:
-    loaded = log.find(f"Loaded publisher family={selected_id}")
-    if loaded < 0:
-        raise RuntimeError("selected native publisher family was not loaded")
+def require_publisher_font_loaded(log: str, selected_face_id: int, point_size: int) -> None:
+    activation = re.search(
+        rf"{re.escape(native_face_activation_marker(selected_face_id, point_size))} "
+        r"bytes=([1-9][0-9]*) id=([1-9][0-9]*)",
+        log,
+    )
+    if not activation:
+        raise RuntimeError("selected native publisher face was not activated by the shared CSS renderer")
+    loaded = activation.start()
     disabled = log.find("Reader publisher font selection is disabled")
     if disabled > loaded:
         raise RuntimeError("native publisher-font selection became disabled after chooser confirmation")
-    unavailable = log.find(f"Reader publisher selection unavailable id={selected_id}")
+    unavailable = log.find("Reader publisher selection unavailable")
     if unavailable > loaded:
         raise RuntimeError("native publisher-font selection became unavailable after chooser confirmation")
+
+
+def require_cold_cached_page_activation(log: str, family_id: int, face_id: int, point_size: int) -> None:
+    """Require the restored CSS plan to activate before the first cold page paint."""
+    if "Parameters do not match" in log or "section_deserialize_fail" in log:
+        raise RuntimeError("cold Reader rejected the saved section cache instead of restoring cached pagination")
+    restore = re.search(r"publisher_css_cache_restore elements=\d+ spans=([1-9][0-9]*)", log)
+    plan = re.search(
+        r"publisher_css_plan source_spans=([1-9][0-9]*) plan_spans=([1-9][0-9]*) resolved=([1-9][0-9]*) "
+        rf"family={family_id} pt={point_size} gens=([1-9][0-9]*)/([1-9][0-9]*)/([1-9][0-9]*)",
+        log,
+    )
+    binding = re.search(
+        rf"publisher_font_bind family={family_id} pt={point_size} bitmap=(-?[1-9][0-9]*) css=1 "
+        r"pub=([1-9][0-9]*) cat=([1-9][0-9]*) provider=([1-9][0-9]*)",
+        log,
+    )
+    activation = re.search(
+        rf"{re.escape(native_face_activation_marker(face_id, point_size))} bytes=[1-9][0-9]* id=-?[1-9][0-9]*",
+        log,
+    )
+    first_render = re.search(r"\[ERS\] Page render", log)
+    if not restore or not plan or not binding or not activation or not first_render:
+        raise RuntimeError("cold cached page did not restore spans, resolve its CSS plan, bind identity, and activate")
+    generations = tuple(int(plan.group(index)) for index in (4, 5, 6))
+    bound_generations = tuple(int(binding.group(index)) for index in (2, 3, 4))
+    if generations != bound_generations:
+        raise RuntimeError("restored CSS plan generations do not match the current Reader/provider binding")
+    if not (restore.start() < plan.start() < activation.start() < first_render.start()):
+        raise RuntimeError("native publisher face activated after, not during, cached first-page rendering")
 
 
 def make_epub(path: Path, font: Path, family: str) -> None:
@@ -261,6 +315,7 @@ def main() -> int:
     fixture = out / "000-publisher-font-fixture.epub"
     make_epub(fixture, font, args.family)
     selected_id = family_id(args.family)
+    selected_face_id = fixture_face_id(selected_id, font)
     reader_book_path = "/000-publisher-font-fixture.epub"
     per_book_path = book_settings_path(reader_book_path)
     settings = out / "settings.json"
@@ -313,7 +368,7 @@ def main() -> int:
         # The chooser is a centered two-row popup for the default and the
         # fixture's single embedded family on this disposable book.
         "touch:240,450:300",
-        f"wait-log:Loaded publisher family={selected_id}",
+        f"wait-log:{native_face_activation_marker(selected_face_id, args.point_size)}",
         "timeout:60",
         "wait-log:Page render",
         # Let the first grayscale waveform settle before taking the capture.
@@ -368,12 +423,49 @@ def main() -> int:
     require_semantic_settings_load(log)
     if "Settings loaded from file" not in log:
         raise RuntimeError("Reader settings were not loaded from the validated settings file")
-    require_publisher_font_loaded(log, selected_id)
+    require_publisher_font_loaded(log, selected_face_id, args.point_size)
     if len(re.findall(r"Page render", log)) < 3:
         raise RuntimeError("expected default, selected-family, and turned-page render evidence")
     if "Could not remove staged face" in log or "Guru Meditation" in log or "abort()" in log:
         raise RuntimeError("publisher font session reported cleanup failure or a guest crash")
     save_fat_mirror_report(card, out, "fat-mirrors-after-selection")
+
+    # Preserve the exact section cache produced by selected-family pagination
+    # so cold restoration can be compared with profile and CSS-plan diagnostics.
+    cache_match = re.search(r"Failed to open file for reading: (/.crosspoint/epub_[0-9]+/sections/0\.bin)", log)
+    if not cache_match:
+        raise RuntimeError("could not determine the EPUB section-cache path from the first guest log")
+    section_cache_path = cache_match.group(1)
+    section_cache = out / "section-0-before-cold-restart.bin"
+    run([str(qemu), "sd", "get", str(card), section_cache_path, str(section_cache)],
+        out, "section-cache-before-cold-restart")
+    section_bytes = section_cache.read_bytes()
+    family_id_bytes = selected_id.to_bytes(8, "little")
+    (out / "section-cache-before-cold-restart.json").write_text(
+        json.dumps({
+            "path": section_cache_path,
+            "size_bytes": len(section_bytes),
+            "sha256": sha256(section_cache),
+            "persisted_family_id": selected_id,
+            "family_id_little_endian_occurrences": section_bytes.count(family_id_bytes),
+        }, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    if section_bytes.count(family_id_bytes) == 0:
+        raise RuntimeError("selected stable FamilyId is absent from the persisted section cache")
+
+    # Capture the shared per-book preference before reboot. If the next guest
+    # fails to activate the face, this distinguishes persistence failure from
+    # a cold-cache/Reader activation failure without relying on a post-failure
+    # action that the QEMU runner will never reach.
+    profile_path = out / "reader-book-settings-before-cold-restart.json"
+    run([str(qemu), "sd", "get", str(card), per_book_path, str(profile_path)],
+        out, "reader-book-settings-before-cold-restart")
+    profile = json.loads(profile_path.read_text(encoding="utf-8"))
+    if profile.get("schema") != 1 or profile.get("bookPath") != reader_book_path:
+        raise RuntimeError("shared Reader personalization profile has the wrong schema or book identity")
+    if profile.get("reader", {}).get("epubPublisherFontFamilyId") != selected_id:
+        raise RuntimeError("confirmed publisher family was not committed to the per-book settings file")
 
     cold_steps = [
         "heap-on-log:publisher-reader-exit=stage=pressure_state_reset",
@@ -385,7 +477,8 @@ def main() -> int:
         "touch:80,32:500", "wait:3",
         "touch:120,330:500",
         "wait-log:Entering activity: EpubReader",
-        f"wait-log:Loaded publisher family={selected_id}",
+        "timeout:60",
+        f"wait-log:{native_face_activation_marker(selected_face_id, args.point_size)}",
         # `reportReaderQuiescent` deliberately suppresses this marker while
         # Bluetooth resources are still sensitive. A completed Page render
         # followed by the same settle interval used by the first guest proves
@@ -419,17 +512,10 @@ def main() -> int:
         raise RuntimeError("cold-restart QEMU session did not report successful start/end")
     cold_log = (out / "guest-cold-restart" / "log.txt").read_text(encoding="utf-8", errors="replace")
     require_semantic_settings_load(cold_log)
-    require_publisher_font_loaded(cold_log, selected_id)
+    require_publisher_font_loaded(cold_log, selected_face_id, args.point_size)
+    require_cold_cached_page_activation(cold_log, selected_id, selected_face_id, args.point_size)
     save_fat_mirror_report(card, out, "fat-mirrors-after-cold-restart")
 
-    profile_path = out / "reader-book-settings-roundtrip.json"
-    run([str(qemu), "sd", "get", str(card), per_book_path, str(profile_path)],
-        out, "reader-book-settings-roundtrip")
-    profile = json.loads(profile_path.read_text(encoding="utf-8"))
-    if profile.get("schema") != 1 or profile.get("bookPath") != reader_book_path:
-        raise RuntimeError("shared Reader personalization profile has the wrong schema or book identity")
-    if profile.get("reader", {}).get("epubPublisherFontFamilyId") != selected_id:
-        raise RuntimeError("confirmed publisher family was not committed to the per-book settings file")
     # eink-qemu 0.9.3 writes `shot:` captures as PNGs under each guest's shots.
     # Keep this tied to the pinned runner's output contract so a successful
     # render is not misreported because of a stale BMP path from an older runner.
@@ -476,6 +562,7 @@ def main() -> int:
         "fixture_epub_sha256": sha256(fixture),
         "family": args.family,
         "family_id": selected_id,
+        "selected_face_id": selected_face_id,
         "reader_point_size": args.point_size,
         "fixture_styles": ["regular", "bold", "italic", "bold-italic"],
         "fixture_mixed_script": "Latin + Arabic Quran text without Arabic glyphs in selected Liberation Serif face",
