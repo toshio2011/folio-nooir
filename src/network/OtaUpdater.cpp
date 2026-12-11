@@ -69,13 +69,12 @@ OtaUpdater::OtaUpdaterError OtaUpdater::checkForUpdate() {
   // on top of the TLS session's heap during the fetch; with -fno-exceptions an
   // OOM there aborts. fetchUrl handles verified HTTPS, redirects and User-Agent.
   ReleaseJsonParser releaseParser(checkedTarget);
-  const auto fetchResult = release_asset_policy::fetchReleaseIfSupported(
-      checkedTarget, [&releaseParser]() {
-        return HttpDownloader::fetchUrl(latestReleaseUrl, [&releaseParser](const uint8_t* data, size_t len) {
-          releaseParser.feed(reinterpret_cast<const char*>(data), len);
-          return true;
-        });
-      });
+  const auto fetchResult = release_asset_policy::fetchReleaseIfSupported(checkedTarget, [&releaseParser]() {
+    return HttpDownloader::fetchUrl(latestReleaseUrl, [&releaseParser](const uint8_t* data, size_t len) {
+      releaseParser.feed(reinterpret_cast<const char*>(data), len);
+      return true;
+    });
+  });
   if (fetchResult == release_asset_policy::NetworkCheckResult::UnsupportedTarget) {
     LOG_ERR("OTA", "Refusing OTA until this target's signed-manifest and partition contract is accepted");
     return UNSUPPORTED_DEVICE;
