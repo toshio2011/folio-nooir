@@ -987,9 +987,11 @@ TEST(SpineShelfPlanner, TwoRowAppearanceModesPreserveBothRowsAndCoverFallbackGeo
 }
 
 TEST(SpineShelfPlanner, RealisticTitlesFitOnNarrowSpinesWithoutChangingOtherStyles) {
-  SpineShelfPlanner::Book realistic{
-      "/books/narrow.epub", "Visual Book 01", 0, "Author", 0,
-      static_cast<uint8_t>(SpineShelfPlanner::DecorationStyle::Realistic)};
+  SpineShelfPlanner::Book realistic{};
+  realistic.key = "/books/narrow.epub";
+  realistic.title = "Visual Book 01";
+  realistic.author = "Author";
+  realistic.decorationStyle = static_cast<uint8_t>(SpineShelfPlanner::DecorationStyle::Realistic);
   char title[40]{};
   ASSERT_TRUE(SpineShelfPlanner::makeBookTitle(title, sizeof(title), realistic, Rect{10, 20, 18, 82}));
   EXPECT_STREQ("Visual B...", title);
@@ -999,9 +1001,11 @@ TEST(SpineShelfPlanner, RealisticTitlesFitOnNarrowSpinesWithoutChangingOtherStyl
 }
 
 TEST(SpineShelfPlanner, RealisticTitleUsesBodyFaceBelowExposedPages) {
-  SpineShelfPlanner::Book realistic{
-      "/books/realistic.epub", "Visual Book 01", 0, "Author", 0,
-      static_cast<uint8_t>(SpineShelfPlanner::DecorationStyle::Realistic)};
+  SpineShelfPlanner::Book realistic{};
+  realistic.key = "/books/realistic.epub";
+  realistic.title = "Visual Book 01";
+  realistic.author = "Author";
+  realistic.decorationStyle = static_cast<uint8_t>(SpineShelfPlanner::DecorationStyle::Realistic);
   const Rect spine{8, 386, 48, 209};
   const auto geometry = SpineShelfPlanner::bookishSpineGeometryFor(realistic, spine);
 
