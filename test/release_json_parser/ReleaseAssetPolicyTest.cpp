@@ -66,12 +66,10 @@ TEST(ReleaseAssetPolicy, UnsupportedProfilesAreRejectedBeforeNetworkCallback) {
     return true;
   };
 
-  EXPECT_EQ(release_asset_policy::fetchReleaseIfSupported(Target::X4Pro, fetch),
-            NetworkCheckResult::UnsupportedTarget);
+  EXPECT_EQ(release_asset_policy::fetchReleaseIfSupported(Target::X4Pro, fetch), NetworkCheckResult::UnsupportedTarget);
   EXPECT_EQ(release_asset_policy::fetchReleaseIfSupported(Target::X4Classic, fetch),
             NetworkCheckResult::UnsupportedTarget);
-  EXPECT_EQ(release_asset_policy::fetchReleaseIfSupported(Target::Picco, fetch),
-            NetworkCheckResult::UnsupportedTarget);
+  EXPECT_EQ(release_asset_policy::fetchReleaseIfSupported(Target::Picco, fetch), NetworkCheckResult::UnsupportedTarget);
   EXPECT_EQ(release_asset_policy::fetchReleaseIfSupported(Target::Unknown, fetch),
             NetworkCheckResult::UnsupportedTarget);
   EXPECT_EQ(networkRequests, 0);
