@@ -22,6 +22,19 @@ on:
       - 'scripts/simulator_*.py'
       - 'scripts/cloud/**'
       - 'docs/cloud/FOLIO_NOOIR_1.6.8_CLOUD_SIMULATOR_MIGRATION.md'
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches:
+      - codex/nooir-1.6.8-unified-integration
+    paths:
+      - '.github/workflows/folio-nooir-1.6.8-cloud-simulator.yml'
+      - 'platformio.ini'
+      - 'src/**'
+      - 'lib/**'
+      - 'freeink-sdk/**'
+      - 'simulator_compat/**'
+      - 'scripts/simulator_*.py'
+      - 'scripts/cloud/**'
   workflow_dispatch:
     inputs:
       full_matrix:
