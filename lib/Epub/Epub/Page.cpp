@@ -54,7 +54,10 @@ void PageLine::renderWithGuideDots(GfxRenderer& renderer, const int fontId, cons
 }
 
 void Page::prepareCssRunPlan(const epub_publisher_font_catalog::CssRunTextContext& cssContext) const {
-  if (!cssContext.plan || !cssContext.catalog || !cssContext.selector || !cssContext.identity || !cssContext.adapter) {
+  // `plan` is supplied only by the parser while a section is being laid out.
+  // It is intentionally runtime-only and is null after Page deserialization;
+  // rebuild this Page's transient plan from the serialized TextBlock spans.
+  if (!cssContext.catalog || !cssContext.selector || !cssContext.identity || !cssContext.adapter) {
     return;
   }
   cssRunCache_.enable();

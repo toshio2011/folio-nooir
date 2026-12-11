@@ -183,6 +183,36 @@ def require_publisher_font_loaded(log: str, selected_face_id: int, point_size: i
         raise RuntimeError("native publisher-font selection became unavailable after chooser confirmation")
 
 
+def require_cold_cached_page_activation(log: str, family_id: int, face_id: int, point_size: int) -> None:
+    """Require the restored CSS plan to activate before the first cold page paint."""
+    if "Parameters do not match" in log or "section_deserialize_fail" in log:
+        raise RuntimeError("cold Reader rejected the saved section cache instead of restoring cached pagination")
+    restore = re.search(r"publisher_css_cache_restore elements=\d+ spans=([1-9][0-9]*)", log)
+    plan = re.search(
+        r"publisher_css_plan source_spans=([1-9][0-9]*) plan_spans=([1-9][0-9]*) resolved=([1-9][0-9]*) "
+        rf"family={family_id} pt={point_size} gens=([1-9][0-9]*)/([1-9][0-9]*)/([1-9][0-9]*)",
+        log,
+    )
+    binding = re.search(
+        rf"publisher_font_bind family={family_id} pt={point_size} bitmap=(-?[1-9][0-9]*) css=1 "
+        r"pub=([1-9][0-9]*) cat=([1-9][0-9]*) provider=([1-9][0-9]*)",
+        log,
+    )
+    activation = re.search(
+        rf"{re.escape(native_face_activation_marker(face_id, point_size))} bytes=[1-9][0-9]* id=-?[1-9][0-9]*",
+        log,
+    )
+    first_render = re.search(r"\[ERS\] Page render", log)
+    if not restore or not plan or not binding or not activation or not first_render:
+        raise RuntimeError("cold cached page did not restore spans, resolve its CSS plan, bind identity, and activate")
+    generations = tuple(int(plan.group(index)) for index in (4, 5, 6))
+    bound_generations = tuple(int(binding.group(index)) for index in (2, 3, 4))
+    if generations != bound_generations:
+        raise RuntimeError("restored CSS plan generations do not match the current Reader/provider binding")
+    if not (restore.start() < plan.start() < activation.start() < first_render.start()):
+        raise RuntimeError("native publisher face activated after, not during, cached first-page rendering")
+
+
 def make_epub(path: Path, font: Path, family: str) -> None:
     ext = font.suffix.lower()
     if ext not in {".ttf", ".otf"}:
@@ -421,6 +451,8 @@ def main() -> int:
         }, indent=2) + "\n",
         encoding="utf-8",
     )
+    if section_bytes.count(family_id_bytes) == 0:
+        raise RuntimeError("selected stable FamilyId is absent from the persisted section cache")
 
     # Capture the shared per-book preference before reboot. If the next guest
     # fails to activate the face, this distinguishes persistence failure from
@@ -481,6 +513,7 @@ def main() -> int:
     cold_log = (out / "guest-cold-restart" / "log.txt").read_text(encoding="utf-8", errors="replace")
     require_semantic_settings_load(cold_log)
     require_publisher_font_loaded(cold_log, selected_face_id, args.point_size)
+    require_cold_cached_page_activation(cold_log, selected_id, selected_face_id, args.point_size)
     save_fat_mirror_report(card, out, "fat-mirrors-after-cold-restart")
 
     # eink-qemu 0.9.3 writes `shot:` captures as PNGs under each guest's shots.
