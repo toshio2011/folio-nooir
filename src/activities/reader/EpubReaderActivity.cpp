@@ -560,6 +560,7 @@ void EpubReaderActivity::onEnter() {
   }
 
   epub->setupCacheDir();
+  bindPublisherFontCatalog();
 #if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
   updatePublisherFont();
 #endif
@@ -890,6 +891,14 @@ void EpubReaderActivity::onExit() {
   uint32_t releaseStartedUs = micros();
   section.reset();
   sectionReleaseUs = micros() - releaseStartedUs;
+  if (publisherFontDeviceAdapter.onReaderExit) {
+    publisherFontDeviceAdapter.onReaderExit(publisherFontDeviceAdapter.context);
+  }
+  publisherCssRenderContext = {};
+  publisherFontCacheIdentity = {};
+  publisherFontPublication.reset();
+  publisherFontCatalog.reset();
+  publisherFontCatalogDiscovered = false;
 #if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
   publisherFontSession.release(renderer);
 #endif
@@ -969,6 +978,72 @@ void EpubReaderActivity::onExit() {
   EpubDiagnostics::phaseRecord("reader_exit_cleanup_complete");
 #endif
   ReaderPersonalizationStore::leaveBook();
+}
+
+bool EpubReaderActivity::bindPublisherFontCatalog() {
+  if (!epub || !publisherFontDeviceAdapter.available()) return false;
+  if (!publisherFontCatalog) publisherFontCatalog = makeUniqueNoThrow<epub_publisher_font_catalog::Catalog>();
+  if (!publisherFontPublication) {
+    publisherFontPublication = makeUniqueNoThrow<epub_publisher_font_catalog::EpubPublicationFontAdapter>(*epub);
+  }
+  if (!publisherFontCatalog || !publisherFontPublication) return false;
+  if (!publisherFontCatalogDiscovered) {
+    const auto report = publisherFontPublication->discover(*publisherFontCatalog);
+    publisherFontCatalogDiscovered = true;
+    LOG_DBG("EPUBFONT", "catalog discovered families=%u faces=%u accepted=%u rejected=%u", publisherFontCatalog->count,
+            publisherFontCatalog->faceCount, report.acceptedFaces, report.rejectedFaces);
+    // Apply the saved per-book preference only after this publication's stable
+    // FamilyId catalog exists. Unknown IDs remain saved and naturally fall
+    // back to the existing bitmap path.
+    publisherFontDeviceAdapter.applyFamilySelection(epub, *publisherFontCatalog, SETTINGS.epubPublisherFontFamilyId);
+  }
+  return true;
+}
+
+void EpubReaderActivity::bindPublisherFontContext(ReaderRenderSpec& spec) {
+  spec.publisherCssRenderContext = nullptr;
+  spec.publisherCssRunsEnabled = false;
+  spec.publisherFamilyId = 0;
+  if (!publisherFontDeviceAdapter.available() || !publisherFontDeviceAdapter.cssTextContext ||
+      !bindPublisherFontCatalog() || !publisherFontPublication) {
+    return;
+  }
+
+  epub_publisher_font_catalog::RenderCacheSourceIdentity source;
+  source.profileFlags = publisherFontDeviceAdapter.capabilities.publisherFonts
+                            ? epub_publisher_font_catalog::kPublisherNativeFontProfile
+                            : 0;
+  source.fontPointSize = SETTINGS.fontSizePt;
+  source.persistedFamilyId = SETTINGS.epubPublisherFontFamilyId;
+  // The normalized path and immutable file size make publication identity
+  // stable across Reader reopen while changing when a book is replaced by a
+  // different-sized file. The adapter generation catches remount/reload in
+  // this session without changing persisted FamilyIds.
+  uint64_t pathHash = UINT64_C(14695981039346656037);
+  for (const unsigned char value : epub->getPath()) {
+    pathHash ^= value;
+    pathHash *= UINT64_C(1099511628211);
+  }
+  pathHash ^= static_cast<uint64_t>(epub->getBookSize());
+  pathHash *= UINT64_C(1099511628211);
+  source.publicationContentIdentity = pathHash == 0 ? 1 : pathHash;
+  source.publicationGeneration = publisherFontPublication->generation();
+  source.catalogGeneration = publisherFontPublication->generation();
+  source.providerGeneration = publisherFontDeviceAdapter.providerGeneration
+                                  ? publisherFontDeviceAdapter.providerGeneration(publisherFontDeviceAdapter.context)
+                                  : publisherFontPublication->generation();
+
+  spec.publisherFamilyId = SETTINGS.epubPublisherFontFamilyId;
+  spec.publisherCssRunsEnabled = true;
+  publisherFontCacheIdentity = epub_publisher_font_catalog::ReaderFontCacheIdentity::from(spec, source);
+  publisherCssRenderContext = *publisherFontDeviceAdapter.cssTextContext;
+  publisherCssRenderContext.catalog = publisherFontCatalog.get();
+  publisherCssRenderContext.selector = &publisherFontDeviceAdapter;
+  publisherCssRenderContext.identity = &publisherFontCacheIdentity;
+  publisherCssRenderContext.pagePassContext = publisherFontDeviceAdapter.context;
+  publisherCssRenderContext.beginPagePass = publisherFontDeviceAdapter.beginPagePass;
+  publisherCssRenderContext.endPagePass = publisherFontDeviceAdapter.endPagePass;
+  spec.publisherCssRenderContext = &publisherCssRenderContext;
 }
 
 void EpubReaderActivity::failSectionEpisode(const SectionFailureKind kind, const char* reason) {
@@ -1588,14 +1663,7 @@ void EpubReaderActivity::openReaderMenu() {
   const int bookProgressPercent = clampPercent(static_cast<int>(bookProgress + 0.5f));
   bool hasPublisherFontFamily = false;
   if (publisherFontDeviceAdapter.available()) {
-    if (!publisherFontCatalog) {
-      publisherFontCatalog = makeUniqueNoThrow<epub_publisher_font_catalog::Catalog>();
-    }
-    if (publisherFontCatalog && !publisherFontCatalogDiscovered) {
-      epub_publisher_font_catalog::EpubPublicationFontAdapter publicationFonts(*epub);
-      publicationFonts.discover(*publisherFontCatalog);
-      publisherFontCatalogDiscovered = true;
-    }
+    bindPublisherFontCatalog();
     if (publisherFontCatalog) {
       const epub_publisher_font_catalog::Chooser chooser(
           *publisherFontCatalog, publisherFontDeviceAdapter.capabilities, SETTINGS.epubPublisherFontFamilyId);
@@ -2630,10 +2698,7 @@ void EpubReaderActivity::loop() {
     // Reuse the last render's viewport so the extension paginates identically to the partial.
     ReaderRenderSpec buildSpec = SETTINGS.readerRenderSpec(buildViewportWidth, buildViewportHeight);
     buildSpec.fontId = readerFontId();
-    buildSpec.publisherCssRenderContext =
-        publisherFontDeviceAdapter.capabilities.publisherFonts ? publisherFontDeviceAdapter.cssTextContext : nullptr;
-    buildSpec.publisherCssRunsEnabled = buildSpec.publisherCssRenderContext != nullptr;
-    buildSpec.publisherFamilyId = buildSpec.publisherCssRunsEnabled ? SETTINGS.epubPublisherFontFamilyId : 0;
+    bindPublisherFontContext(buildSpec);
     if (!section->startBuild(buildSpec)) {
       // Not fatal: the partial keeps serving its pages; crossing the watermark falls back to
       // the blocking extension in render(). Don't retry every tick.
@@ -4487,10 +4552,7 @@ void EpubReaderActivity::render(RenderLock&& lock) {
 
   ReaderRenderSpec renderSpec = SETTINGS.readerRenderSpec(viewportWidth, viewportHeight);
   renderSpec.fontId = readerFontId();
-  renderSpec.publisherCssRenderContext =
-      publisherFontDeviceAdapter.capabilities.publisherFonts ? publisherFontDeviceAdapter.cssTextContext : nullptr;
-  renderSpec.publisherCssRunsEnabled = renderSpec.publisherCssRenderContext != nullptr;
-  renderSpec.publisherFamilyId = renderSpec.publisherCssRunsEnabled ? SETTINGS.epubPublisherFontFamilyId : 0;
+  bindPublisherFontContext(renderSpec);
 
   if (!section) {
     buildSuspendedAwaitingDemand = false;

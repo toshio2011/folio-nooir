@@ -8,19 +8,20 @@
 #include <optional>
 #include <span>
 
-#include "util/ReaderRenderBudget.h"
-
 #include "BookmarkEntry.h"
 #include "ClippingEntry.h"
 #include "EndOfBookOptions.h"
 #include "EpubPageTurnQueue.h"
-#include "StablePageCache.h"
 #include "EpubReaderMenuActivity.h"
-#include "util/EpubPublisherFontDeviceAdapter.h"
-#include "ReaderSettingsDrawerModel.h"
 #include "ProgressMapper.h"
+#include "ReaderSettingsDrawerModel.h"
+#include "StablePageCache.h"
 #include "activities/Activity.h"
 #include "components/LongOperationIndicator.h"
+#include "util/EpubPublisherFontDeviceAdapter.h"
+#include "util/EpubPublisherFontEpubAdapter.h"
+#include "util/EpubPublisherFontRenderCache.h"
+#include "util/ReaderRenderBudget.h"
 #if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
 #include "util/S3PublisherFontSession.h"
 #endif
@@ -36,6 +37,9 @@ class EpubReaderActivity final : public Activity {
   // bitmap-only capability and therefore allocates no publisher-font catalog.
   epub_publisher_font_catalog::DeviceAdapterCallbacks publisherFontDeviceAdapter{};
   std::unique_ptr<epub_publisher_font_catalog::Catalog> publisherFontCatalog;
+  std::unique_ptr<epub_publisher_font_catalog::EpubPublicationFontAdapter> publisherFontPublication;
+  epub_publisher_font_catalog::CssRunTextContext publisherCssRenderContext{};
+  epub_publisher_font_catalog::ReaderFontCacheIdentity publisherFontCacheIdentity{};
   bool publisherFontCatalogDiscovered = false;
   // Optional position supplied by the home bookmark list.  It is consumed on
   // entry after the normal progress cache is loaded, so ordinary reader opens
@@ -250,6 +254,8 @@ class EpubReaderActivity final : public Activity {
   bool renderContents(std::unique_ptr<Page> page, int orientedMarginTop, int orientedMarginRight,
                       int orientedMarginBottom, int orientedMarginLeft,
                       const epub_publisher_font_catalog::CssRunTextContext* cssContext);
+  bool bindPublisherFontCatalog();
+  void bindPublisherFontContext(ReaderRenderSpec& spec);
   void requestPageRender(bool immediate = false);
   void renderSavedHighlights(const Page& page, int fontId, std::span<const ReaderHighlightWord> words);
   void renderStatusBar() const;
