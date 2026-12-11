@@ -14,7 +14,7 @@ import sys
 
 
 ROW_CENTER_Y_FRACTIONS = (0.40625, 0.455, 0.505, 0.555, 0.605)
-SELECTED_MEAN_THRESHOLD = 0.97
+SELECTED_MEAN_THRESHOLD = 0.85
 
 
 def image_geometry(image: str) -> tuple[int, int]:
@@ -65,7 +65,23 @@ def main() -> int:
         if width < 300 or height < 500:
             raise ValueError(f"unexpected simulator screenshot dimensions: {width}x{height}")
         means = [gutter_mean(args.image, width, height, row) for row in range(5)]
-        selected = [index for index, mean in enumerate(means) if mean < SELECTED_MEAN_THRESHOLD]
+        # The selected patterned gutter flips polarity with the Library theme:
+        # it is dark on a light background and light on a dark background.
+        # The median of five rows represents the four unselected rows, so it
+        # identifies the background polarity without adding theme state.
+        background_is_light = sorted(means)[len(means) // 2] >= 0.5
+        if background_is_light:
+            selected = [
+                index
+                for index, mean in enumerate(means)
+                if mean < SELECTED_MEAN_THRESHOLD
+            ]
+        else:
+            selected = [
+                index
+                for index, mean in enumerate(means)
+                if mean > 1.0 - SELECTED_MEAN_THRESHOLD
+            ]
         if len(selected) != 1:
             formatted = ",".join(f"{mean:.4f}" for mean in means)
             raise ValueError(f"expected one selected Library row; gutter means were [{formatted}]")

@@ -1,13 +1,20 @@
 """Patch the downloaded native simulator storage HAL with the device checked-read API."""
 
 from pathlib import Path
+import re
 
 Import("env")  # noqa: F821 -- provided by PlatformIO
 
 
-if str(env.get("PIOENV") or "") in ("simulator_x4", "simulator_x3"):
+simulator_profile = str(env.get("PIOENV") or "")
+if simulator_profile in (
+    "simulator_x4",
+    "simulator_x3",
+    "simulator_x4pro_touch",
+    "simulator_picco_touch",
+):
     project_dir = Path(env.subst("$PROJECT_DIR"))
-    simulator_dir = project_dir / ".pio" / "libdeps" / str(env.get("PIOENV")) / "simulator"
+    simulator_dir = project_dir / ".pio" / "libdeps" / simulator_profile / "simulator"
     header_path = simulator_dir / "src" / "HalStorage.h"
     source_path = simulator_dir / "src" / "HalStorage.cpp"
 
@@ -69,7 +76,7 @@ if str(env.get("PIOENV") or "") in ("simulator_x4", "simulator_x3"):
             if method_anchor not in source:
                 raise RuntimeError("Simulator HalStorage.cpp changed: ready definition missing")
             method = """uint64_t HalStorage::cardCapacityBytes() const {
-  const std::string root = configuredStorageRoot();
+  const std::string root = crosspoint_simulator::storageRoot();
   struct statvfs info {};
   if (statvfs(root.c_str(), &info) != 0)
     return 0;
@@ -99,8 +106,21 @@ if str(env.get("PIOENV") or "") in ("simulator_x4", "simulator_x3"):
         )
         if write_open_anchor in source:
             source = source.replace(write_open_anchor, write_open_compatible, 1)
-        elif write_open_compatible not in source:
-            raise RuntimeError("Simulator HalStorage.cpp changed: write mode anchor missing")
+        else:
+            write_method = re.search(
+                r"bool HalStorage::openFileForWrite\(const char \*moduleName, const char \*path,\s*"
+                r"HalFile &file\)\s*\{(?P<body>.*?)\n\}",
+                source,
+                re.DOTALL,
+            )
+            if not write_method:
+                raise RuntimeError("Simulator HalStorage.cpp changed: write method missing")
+            if "O_RDWR | O_CREAT | O_TRUNC" not in write_method.group("body"):
+                if "O_WRONLY | O_CREAT | O_TRUNC" not in write_method.group("body"):
+                    raise RuntimeError("Simulator HalStorage.cpp changed: write mode is not recognized")
+                source = source[: write_method.start("body")] + write_method.group("body").replace(
+                    "O_WRONLY | O_CREAT | O_TRUNC", "O_RDWR | O_CREAT | O_TRUNC", 1
+                ) + source[write_method.end("body") :]
 
         if "HalStorage::readFileChecked(" not in source:
             anchor = "bool HalStorage::readFileToStream(const char *path, Print &out,\n"

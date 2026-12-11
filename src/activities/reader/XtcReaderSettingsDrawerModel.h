@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cstdint>
 
+#include "ReaderSettingsDrawerModel.h"
+
 namespace xtc_reader_settings_drawer {
 
 // XTC and XTCH are rendered page images; keep their compact drawer limited to
@@ -22,7 +24,45 @@ enum class Row : uint8_t {
 };
 
 constexpr int ROW_COUNT = static_cast<int>(Row::Count);
-constexpr int VISIBLE_ROWS = 4;
+constexpr int VISIBLE_ROWS = reader_settings_drawer::VISIBLE_ROWS;
+
+inline reader_settings_drawer::RowList rowsForCategory(const reader_settings_drawer::Category category) {
+  static constexpr uint8_t reader[] = {static_cast<uint8_t>(Row::PageFit)};
+  static constexpr uint8_t display[] = {static_cast<uint8_t>(Row::DarkMode), static_cast<uint8_t>(Row::StatusBar)};
+  static constexpr uint8_t controls[] = {
+      static_cast<uint8_t>(Row::AutoPageTurn),     static_cast<uint8_t>(Row::Orientation),
+      static_cast<uint8_t>(Row::ReadingDirection), static_cast<uint8_t>(Row::PageNote),
+      static_cast<uint8_t>(Row::Annotations),      static_cast<uint8_t>(Row::Presets),
+      static_cast<uint8_t>(Row::MoreSettings)};
+  switch (category) {
+    case reader_settings_drawer::Category::Reader:
+      return {reader, static_cast<uint8_t>(std::size(reader))};
+    case reader_settings_drawer::Category::Display:
+      return {display, static_cast<uint8_t>(std::size(display))};
+    case reader_settings_drawer::Category::Controls:
+      return {controls, static_cast<uint8_t>(std::size(controls))};
+  }
+  return {};
+}
+
+inline reader_settings_drawer::RowList allRows() {
+  static constexpr uint8_t rows[] = {
+      static_cast<uint8_t>(Row::DarkMode),    static_cast<uint8_t>(Row::PageFit),
+      static_cast<uint8_t>(Row::StatusBar),   static_cast<uint8_t>(Row::AutoPageTurn),
+      static_cast<uint8_t>(Row::Orientation), static_cast<uint8_t>(Row::ReadingDirection),
+      static_cast<uint8_t>(Row::PageNote),    static_cast<uint8_t>(Row::Annotations),
+      static_cast<uint8_t>(Row::Presets),     static_cast<uint8_t>(Row::MoreSettings)};
+  return {rows, static_cast<uint8_t>(std::size(rows))};
+}
+
+inline reader_settings_drawer::Category categoryForRow(const int row) {
+  using reader_settings_drawer::Category;
+  for (const auto category : {Category::Reader, Category::Display, Category::Controls}) {
+    if (reader_settings_drawer::localRowFor(xtc_reader_settings_drawer::rowsForCategory(category), row) >= 0)
+      return category;
+  }
+  return Category::Reader;
+}
 
 inline int clampSelection(const int index) { return std::clamp(index, 0, ROW_COUNT - 1); }
 
