@@ -130,6 +130,8 @@ jobs:
           sudo apt-get install -y cmake ninja-build
       - name: Validate evidence archival contract
         run: python3 test/cloud/test_archive_folio_c3_candidate.py -v
+      - name: Verify LFS staging gate helper
+        run: python3 scripts/test_verify_git_lfs_staging.py -v
       - name: Configure host tests
         run: cmake -S test -B build/test -G Ninja -DCMAKE_BUILD_TYPE=Release
       - name: Build host tests
