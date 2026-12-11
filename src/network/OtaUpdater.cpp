@@ -5,6 +5,7 @@
 // ip4_addr.h unless seen first. Pin this order; clang-format would otherwise sort
 // the local header last and break the build.
 #include "HttpDownloader.h"
+#include <BoardConfig.h>
 #include <HalGPIO.h>
 #include <Logging.h>
 #include <ReleaseJsonParser.h>
@@ -19,26 +20,66 @@ namespace {
 // Folio Nooir publishes its own compatible releases. Keep this separate from
 // upstream CrossPoint so users never get offered an unrelated upstream image.
 constexpr char latestReleaseUrl[] = "https://api.github.com/repos/toshio2011/folio-nooir/releases/latest";
+
+release_asset_policy::Target currentOtaTarget() {
+#if defined(FREEINK_MCU_C3) && FREEINK_MCU_C3
+  // X3 and Original X4 share the C3 image and are detected at runtime.
+  return release_asset_policy::targetForRuntimeProfile(true, gpio.deviceIsX3(), nullptr);
+#else
+  // S3/other profiles use their compile-selected BoardProfile. Unknown profile
+  // names deliberately do not inherit the Original X4 fallback.
+  return release_asset_policy::targetForRuntimeProfile(false, false, BoardConfig::ACTIVE.name);
+#endif
+}
+
+const char* targetDisplayName(const release_asset_policy::Target target) {
+  switch (target) {
+    case release_asset_policy::Target::X3:
+      return "X3";
+    case release_asset_policy::Target::OriginalX4:
+      return "Original X4";
+    case release_asset_policy::Target::X4Pro:
+      return "X4 Pro";
+    case release_asset_policy::Target::X4Classic:
+      return "X4 Classic";
+    case release_asset_policy::Target::Picco:
+      return "BOOX Picco";
+    case release_asset_policy::Target::Unknown:
+      return "Unsupported device";
+  }
+  return "Unsupported device";
+}
 }  // namespace
 
 OtaUpdater::OtaUpdaterError OtaUpdater::checkForUpdate() {
   updateAvailable = false;
+  checkedTarget = release_asset_policy::Target::Unknown;
+  latestVersion.clear();
+  otaUrl.clear();
+  otaSize = 0;
+  processedSize = 0;
+  totalSize = 0;
   verifyFirmwareSha256 = false;
   expectedFirmwareSha256[0] = '\0';
   LOG_DBG("OTA", "Checking for update (current: %s)", CROSSPOINT_VERSION);
 
+  checkedTarget = currentOtaTarget();
   // Stream the ~32KB release JSON straight into the parser as it arrives.
   // Buffering the whole body in a std::string would add a growing allocation
   // on top of the TLS session's heap during the fetch; with -fno-exceptions an
-  // OOM there aborts. fetchUrl handles the verified-https GET, redirects, and
-  // User-Agent (see HttpDownloader).
-  const auto target = gpio.deviceIsX3() ? release_asset_policy::Target::X3 : release_asset_policy::Target::OriginalX4;
-  ReleaseJsonParser releaseParser(target);
-  const bool ok = HttpDownloader::fetchUrl(latestReleaseUrl, [&releaseParser](const uint8_t* data, size_t len) {
-    releaseParser.feed(reinterpret_cast<const char*>(data), len);
-    return true;
+  // OOM there aborts. fetchUrl handles verified HTTPS, redirects and User-Agent.
+  ReleaseJsonParser releaseParser(checkedTarget);
+  const auto fetchResult = release_asset_policy::fetchReleaseIfSupported(checkedTarget, [&releaseParser]() {
+    return HttpDownloader::fetchUrl(latestReleaseUrl, [&releaseParser](const uint8_t* data, size_t len) {
+      releaseParser.feed(reinterpret_cast<const char*>(data), len);
+      return true;
+    });
   });
-  if (!ok) {
+  if (fetchResult == release_asset_policy::NetworkCheckResult::UnsupportedTarget) {
+    LOG_ERR("OTA", "Refusing OTA until this target's signed-manifest and partition contract is accepted");
+    return UNSUPPORTED_DEVICE;
+  }
+  if (fetchResult == release_asset_policy::NetworkCheckResult::NetworkFailed) {
     LOG_ERR("OTA", "Release check fetch failed");
     return HTTP_ERROR;
   }
@@ -92,10 +133,14 @@ bool OtaUpdater::isUpdateNewer() const {
 
 const std::string& OtaUpdater::getLatestVersion() const { return latestVersion; }
 
-const char* OtaUpdater::getDeviceModelName() const { return gpio.deviceIsX3() ? "X3" : "Original X4"; }
+const char* OtaUpdater::getDeviceModelName() const { return targetDisplayName(currentOtaTarget()); }
 
 OtaUpdater::OtaUpdaterError OtaUpdater::installUpdate(ProgressCallback onProgress, void* ctx,
                                                        PhaseCallback onPhase) {
+  if (!release_asset_policy::canInstallForCurrentTarget(checkedTarget, currentOtaTarget())) {
+    LOG_ERR("OTA", "Refusing install because device identity or OTA acceptance is unsupported");
+    return UNSUPPORTED_DEVICE;
+  }
   if (!isUpdateNewer()) {
     return UPDATE_OLDER_ERROR;
   }
