@@ -362,7 +362,7 @@ def main() -> int:
         "swipe:270,32,270,330:500",
         "timeout:60",
         "wait-log:Entering activity: EpubReaderMenu",
-        "touch:270,245:300",
+        "touch:150,645:300",
         "timeout:60",
         "wait-log:Entering activity: EpubPublisherFontChooser",
         # The chooser is a centered two-row popup for the default and the

@@ -14,7 +14,12 @@ Import("env")  # noqa: F821  -- provided by PlatformIO
 
 simulator_env = str(env.get("PIOENV") or "")
 
-if simulator_env in ("simulator_x4", "simulator_x3"):
+if simulator_env in (
+    "simulator_x4",
+    "simulator_x3",
+    "simulator_x4pro_touch",
+    "simulator_picco_touch",
+):
     project_dir = Path(env.subst("$PROJECT_DIR"))
     string_path = (
         project_dir

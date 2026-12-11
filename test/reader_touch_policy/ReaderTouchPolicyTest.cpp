@@ -1,6 +1,7 @@
-#include "util/ReaderTouchGesturePolicy.h"
-
 #include <gtest/gtest.h>
+
+#include "util/ReaderTouchGesturePolicy.h"
+#include "util/TouchLongPressLatch.h"
 
 using ReaderTouchGesturePolicy::Action;
 
@@ -71,4 +72,18 @@ TEST(ReaderTouchGesturePolicy, CoalescesMatchingDirectionsAndCancelsOpposingInpu
             ReaderTouchGesturePolicy::coalescePageTurn(true, false, false, true));
   EXPECT_EQ((ReaderTouchGesturePolicy::Directions{false, false}),
             ReaderTouchGesturePolicy::coalescePageTurn(true, true, false, false));
+}
+
+TEST(TouchLongPressLatch, FiresOnceAndConsumesOnlyTheMatchingReleaseTap) {
+  mappedinput::TouchLongPressLatch latch;
+  latch.beginContact();
+  EXPECT_FALSE(latch.fireOnce(false, 900, 500));
+  EXPECT_FALSE(latch.fireOnce(true, 499, 500));
+  EXPECT_TRUE(latch.fireOnce(true, 500, 500));
+  EXPECT_FALSE(latch.fireOnce(true, 900, 500));
+  EXPECT_TRUE(latch.suppressReleaseTap());
+  EXPECT_FALSE(latch.suppressReleaseTap());
+
+  latch.beginContact();
+  EXPECT_TRUE(latch.fireOnce(true, 650, 500));
 }

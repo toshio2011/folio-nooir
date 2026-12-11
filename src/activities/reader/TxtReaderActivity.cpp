@@ -24,6 +24,7 @@
 #include "ReaderAutoPageTurn.h"
 #include "ReaderPersonalizationStore.h"
 #include "ReaderPresetsActivity.h"
+#include "ReaderSettingsDrawerView.h"
 #include "ReaderUtils.h"
 #include "ReadingStatsStore.h"
 #include "RecentBooksStore.h"
@@ -328,6 +329,7 @@ void TxtReaderActivity::openReaderSettingsDrawer() {
   nextAutoTurnMs = 0;
   readerSettingsDrawerOnlyRedraw = false;
   readerSettingsDrawerSelected = 0;
+  readerSettingsDrawerCategory = static_cast<uint8_t>(reader_settings_drawer::Category::Reader);
   requestUpdate();
 }
 
@@ -605,6 +607,19 @@ bool TxtReaderActivity::adjustReaderSettingsDrawerValue(const int direction) {
 
 bool TxtReaderActivity::handleReaderSettingsDrawerInput() {
   if (!readerSettingsDrawerOpen) return false;
+  const bool touch = mappedInput.hasTouch();
+  const auto category = static_cast<reader_settings_drawer::Category>(
+      std::min<uint8_t>(readerSettingsDrawerCategory, reader_settings_drawer::CATEGORY_COUNT - 1));
+  auto rowList = touch ? txt_reader_settings_drawer::rowsForCategory(category) : txt_reader_settings_drawer::allRows();
+  int selectedLocal = reader_settings_drawer::localRowFor(
+      rowList, txt_reader_settings_drawer::clampSelection(readerSettingsDrawerSelected));
+  if (selectedLocal < 0) {
+    selectedLocal = 0;
+    readerSettingsDrawerSelected = reader_settings_drawer::globalRowAt(rowList, selectedLocal);
+  }
+  const auto geometry = reader_settings_drawer::geometryFor(
+      renderer.getScreenHeight(), renderer.getLineHeight(UI_10_FONT_ID), renderer.getLineHeight(SMALL_FONT_ID), touch,
+      rowList.count, renderer.getScreenWidth());
   const auto close = [this] {
     flushReaderSettingsRelayout();
     flushReaderSettingsSave();
@@ -628,6 +643,8 @@ bool TxtReaderActivity::handleReaderSettingsDrawerInput() {
       openFullReaderSettings();
     } else if (row == Row::Presets) {
       openReaderPresets();
+    } else if (row == Row::DarkMode || row == Row::StatusBarTop || row == Row::StatusBarBottom) {
+      adjustReaderSettingsDrawerValue(1);
     } else {
       close();
     }
@@ -636,17 +653,29 @@ bool TxtReaderActivity::handleReaderSettingsDrawerInput() {
   int touchX = 0;
   int touchY = 0;
   if (mappedInput.wasScreenTapped(touchX, touchY)) {
-    constexpr int panelHeight = 108;
-    const int panelTop = renderer.getScreenHeight() - panelHeight;
-    if (touchY < panelTop) {
+    if (touchY < geometry.top) {
       close();
       return true;
     }
-    const int firstRowTop = panelTop + 19;
-    const int touchedRow = txt_reader_settings_drawer::firstVisibleRow(readerSettingsDrawerSelected) +
-                           std::clamp((touchY - firstRowTop) / 17, 0,
-                                      txt_reader_settings_drawer::VISIBLE_ROWS - 1);
-    readerSettingsDrawerSelected = txt_reader_settings_drawer::clampSelection(touchedRow);
+    if (touch && touchY >= geometry.top + geometry.handleHeight &&
+        touchY < geometry.top + geometry.handleHeight + geometry.tabHeight) {
+      const auto nextCategory = reader_settings_drawer::categoryTabAt(touchX, renderer.getScreenWidth());
+      if (nextCategory != readerSettingsDrawerCategory) {
+        readerSettingsDrawerCategory = static_cast<uint8_t>(nextCategory);
+        rowList =
+            txt_reader_settings_drawer::rowsForCategory(static_cast<reader_settings_drawer::Category>(nextCategory));
+        readerSettingsDrawerSelected = reader_settings_drawer::globalRowAt(rowList, 0);
+        readerSettingsDrawerOnlyRedraw = true;
+        requestUpdate();
+      }
+      return true;
+    }
+    const int visibleRow = geometry.visibleRowAt(touchY);
+    if (visibleRow < 0) return true;
+    selectedLocal =
+        reader_settings_drawer::firstVisibleRow(selectedLocal, rowList.count, geometry.visibleRows) + visibleRow;
+    selectedLocal = std::clamp(selectedLocal, 0, static_cast<int>(rowList.count) - 1);
+    readerSettingsDrawerSelected = reader_settings_drawer::globalRowAt(rowList, selectedLocal);
     if (readerSettingsDrawerSelected == static_cast<int>(Row::PageNote)) {
       openPageNoteEditor();
     } else if (readerSettingsDrawerSelected == static_cast<int>(Row::Annotations)) {
@@ -663,14 +692,36 @@ bool TxtReaderActivity::handleReaderSettingsDrawerInput() {
     }
     return true;
   }
+  const auto swipe = mappedInput.wasSwipe();
+  if (touch && (swipe == MappedInputManager::SwipeDir::Left || swipe == MappedInputManager::SwipeDir::Right)) {
+    const int next =
+        (static_cast<int>(readerSettingsDrawerCategory) + (swipe == MappedInputManager::SwipeDir::Right ? 1 : 2)) %
+        reader_settings_drawer::CATEGORY_COUNT;
+    readerSettingsDrawerCategory = static_cast<uint8_t>(next);
+    rowList = txt_reader_settings_drawer::rowsForCategory(static_cast<reader_settings_drawer::Category>(next));
+    readerSettingsDrawerSelected = reader_settings_drawer::globalRowAt(rowList, 0);
+    readerSettingsDrawerOnlyRedraw = true;
+    requestUpdate();
+    return true;
+  }
+  if (swipe == MappedInputManager::SwipeDir::Up || swipe == MappedInputManager::SwipeDir::Down) {
+    const int direction = swipe == MappedInputManager::SwipeDir::Up ? 1 : -1;
+    selectedLocal = std::clamp(selectedLocal + direction, 0, static_cast<int>(rowList.count) - 1);
+    readerSettingsDrawerSelected = reader_settings_drawer::globalRowAt(rowList, selectedLocal);
+    readerSettingsDrawerOnlyRedraw = true;
+    requestUpdate();
+    return true;
+  }
   if (mappedInput.wasPressed(MappedInputManager::Button::Up)) {
-    readerSettingsDrawerSelected = std::max(0, readerSettingsDrawerSelected - 1);
+    selectedLocal = std::max(0, selectedLocal - 1);
+    readerSettingsDrawerSelected = reader_settings_drawer::globalRowAt(rowList, selectedLocal);
     readerSettingsDrawerOnlyRedraw = true;
     requestUpdate();
     return true;
   }
   if (mappedInput.wasPressed(MappedInputManager::Button::Down)) {
-    readerSettingsDrawerSelected = std::min(txt_reader_settings_drawer::ROW_COUNT - 1, readerSettingsDrawerSelected + 1);
+    selectedLocal = std::min(static_cast<int>(rowList.count) - 1, selectedLocal + 1);
+    readerSettingsDrawerSelected = reader_settings_drawer::globalRowAt(rowList, selectedLocal);
     readerSettingsDrawerOnlyRedraw = true;
     requestUpdate();
     return true;
@@ -704,31 +755,31 @@ bool TxtReaderActivity::handleReaderSettingsDrawerInput() {
 
 void TxtReaderActivity::renderReaderSettingsDrawer() const {
   if (!readerSettingsDrawerOpen) return;
-  constexpr int panelHeight = 108;
-  constexpr int headerHeight = 19;
-  constexpr int rowHeight = 17;
-  const int width = renderer.getScreenWidth();
-  const int top = renderer.getScreenHeight() - panelHeight;
-  const bool inverted = SETTINGS.readerDarkMode != 0;
-  const bool black = !inverted;
-  const bool white = inverted;
-  const int selected = txt_reader_settings_drawer::clampSelection(readerSettingsDrawerSelected);
-  const int firstRow = txt_reader_settings_drawer::firstVisibleRow(selected);
+  renderer.setUiScaleTextEnabled(true);
+  const int uiLineHeight = renderer.getLineHeight(UI_10_FONT_ID);
+  const int hintLineHeight = renderer.getLineHeight(SMALL_FONT_ID);
+  const bool touch = mappedInput.hasTouch();
+  const auto category = static_cast<reader_settings_drawer::Category>(
+      std::min<uint8_t>(readerSettingsDrawerCategory, reader_settings_drawer::CATEGORY_COUNT - 1));
+  const auto rowList =
+      touch ? txt_reader_settings_drawer::rowsForCategory(category) : txt_reader_settings_drawer::allRows();
+  const auto geometry = reader_settings_drawer::geometryFor(renderer.getScreenHeight(), uiLineHeight, hintLineHeight,
+                                                            touch, rowList.count, renderer.getScreenWidth());
+  const int selected =
+      std::max(0, reader_settings_drawer::localRowFor(
+                      rowList, txt_reader_settings_drawer::clampSelection(readerSettingsDrawerSelected)));
+  const int firstRow = reader_settings_drawer::firstVisibleRow(selected, rowList.count, geometry.visibleRows);
+  const bool dark = SETTINGS.readerDarkMode != 0 && renderer.getRenderMode() == GfxRenderer::BW;
   const auto& families = sdFontSystem.registry().getFamilies();
-  renderer.fillRect(0, top, width, panelHeight, black);
-  renderer.drawRect(0, top, width, panelHeight, white);
-  renderer.drawText(UI_10_FONT_ID, 7, top + 4, I18N.get(StrId::STR_READER_OPTIONS), white);
-  renderer.drawLine(1, top + headerHeight, width - 2, top + headerHeight, white);
   char valueBuffer[64] = {};
-  for (int visible = 0; visible < txt_reader_settings_drawer::VISIBLE_ROWS; ++visible) {
-    const int rowIndex = firstRow + visible;
-    if (rowIndex >= txt_reader_settings_drawer::ROW_COUNT) break;
+  std::string valueStorage;
+  auto resolveRow = [&](const int localIndex) {
+    const int rowIndex = reader_settings_drawer::globalRowAt(rowList, localIndex);
     const Row row = static_cast<Row>(rowIndex);
-    const int rowTop = top + headerHeight + visible * rowHeight;
-    const bool focused = rowIndex == selected;
-    if (focused) renderer.fillRect(1, rowTop, width - 2, rowHeight, white);
-    const bool textBlack = focused ? black : white;
     const char* value = "";
+    bool toggle = false;
+    bool checked = false;
+    bool navigate = false;
     switch (row) {
       case Row::FontFamily:
         value = I18N.get(StrId::STR_NOTO_SERIF);
@@ -772,17 +823,21 @@ void TxtReaderActivity::renderReaderSettingsDrawer() const {
             std::min<size_t>(SETTINGS.textDarkness, std::size(READER_DRAWER_DARKNESS_IDS) - 1)]);
         break;
       case Row::DarkMode:
-        value = I18N.get(SETTINGS.readerDarkMode ? StrId::STR_STATE_ON : StrId::STR_STATE_OFF);
+        toggle = true;
+        checked = SETTINGS.readerDarkMode != 0;
         break;
       case Row::StatusBarTop:
-        value = I18N.get(SETTINGS.readerStatusBarTop ? StrId::STR_STATE_ON : StrId::STR_STATE_OFF);
+        toggle = true;
+        checked = SETTINGS.readerStatusBarTop != 0;
         break;
       case Row::StatusBarBottom:
-        value = I18N.get(SETTINGS.readerStatusBarBottom ? StrId::STR_STATE_ON : StrId::STR_STATE_OFF);
+        toggle = true;
+        checked = SETTINGS.readerStatusBarBottom != 0;
         break;
       case Row::AutoPageTurn: {
         const uint8_t rate = reader_auto_page_turn::pagesPerMinute(SETTINGS.autoPageTurnOption);
-        if (rate == 0) value = I18N.get(StrId::STR_STATE_OFF);
+        if (rate == 0)
+          value = I18N.get(StrId::STR_STATE_OFF);
         else {
           std::snprintf(valueBuffer, sizeof(valueBuffer), "%u/min", static_cast<unsigned>(rate));
           value = valueBuffer;
@@ -791,24 +846,40 @@ void TxtReaderActivity::renderReaderSettingsDrawer() const {
       }
       case Row::Presets:
         value = I18N.get(StrId::STR_SELECT);
+        navigate = true;
         break;
       case Row::PageNote:
         value = I18N.get(StrId::STR_SELECT);
+        navigate = true;
         break;
       case Row::Annotations:
         value = I18N.get(StrId::STR_SELECT);
+        navigate = true;
         break;
       case Row::MoreSettings:
         value = I18N.get(StrId::STR_SELECT);
+        navigate = true;
         break;
       case Row::Count:
         break;
     }
-    const int valueX = width * 2 / 3;
-    renderer.drawText(UI_10_FONT_ID, 7, rowTop + 3, I18N.get(READER_DRAWER_ROW_LABELS[rowIndex]), textBlack);
-    renderer.drawText(UI_10_FONT_ID, valueX, rowTop + 3, value, textBlack);
-  }
-  renderer.drawText(SMALL_FONT_ID, 7, top + panelHeight - 14, "Up/Down Select  Left/Right Adjust  OK Open", white);
+    valueStorage = renderer.truncatedText(UI_10_FONT_ID, value, std::max(1, renderer.getScreenWidth() / 2 - 26));
+    return reader_settings_drawer::view::Row{I18N.get(READER_DRAWER_ROW_LABELS[rowIndex]),
+                                             toggle ? nullptr : valueStorage.c_str(),
+                                             true,
+                                             toggle,
+                                             checked,
+                                             navigate};
+  };
+  const auto* categories = reader_settings_drawer::view::defaultCategories();
+  const auto displayedCategory =
+      touch ? category : txt_reader_settings_drawer::categoryForRow(readerSettingsDrawerSelected);
+  const char* categoryTitle = categories[static_cast<uint8_t>(displayedCategory)].label;
+  reader_settings_drawer::view::render(
+      renderer, geometry, UI_10_FONT_ID, SMALL_FONT_ID, I18N.get(StrId::STR_READER_OPTIONS), categoryTitle, categories,
+      static_cast<int>(displayedCategory), rowList.count, selected, firstRow, touch, dark,
+      touch ? "Tap row to select · tap value to change" : "Up/Down select · Left/Right change",
+      touch ? "Swipe to scroll · tap outside to close" : "OK open · Back close", resolveRow);
 }
 
 void TxtReaderActivity::initializeReader() {
@@ -1054,6 +1125,7 @@ bool TxtReaderActivity::loadPageAtOffset(size_t offset, std::vector<std::string>
 }
 
 void TxtReaderActivity::render(RenderLock&&) {
+  renderer.setUiScaleTextEnabled(true);
   if (!txt) {
     return;
   }

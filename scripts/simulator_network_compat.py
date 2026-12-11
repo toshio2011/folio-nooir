@@ -1,6 +1,7 @@
 """Fill the small current-network API gaps in the native simulator HAL."""
 
 from pathlib import Path
+import re
 
 Import("env")  # noqa: F821 -- provided by PlatformIO
 
@@ -13,16 +14,23 @@ def add_after(text, anchor, addition, description):
     return text.replace(anchor, anchor + addition, 1)
 
 
-if str(env.get("PIOENV") or "") in ("simulator_x4", "simulator_x3"):
+simulator_profile = str(env.get("PIOENV") or "")
+if simulator_profile in (
+    "simulator_x4",
+    "simulator_x3",
+    "simulator_x4pro_touch",
+    "simulator_picco_touch",
+):
     project_dir = Path(env.subst("$PROJECT_DIR"))
-    simulator_dir = project_dir / ".pio" / "libdeps" / str(env.get("PIOENV")) / "simulator" / "src"
+    simulator_dir = project_dir / ".pio" / "libdeps" / simulator_profile / "simulator" / "src"
     client_header = simulator_dir / "NetworkClient.h"
     client_source = simulator_dir / "NetworkClient.cpp"
     server_header = simulator_dir / "WebServer.h"
     wifi_header = simulator_dir / "WiFi.h"
+    gpio_header = simulator_dir / "HalGPIO.h"
     serial_header = simulator_dir / "HardwareSerial.h"
     stubs_source = simulator_dir / "firmware_link_stubs.cpp"
-    paths = (client_header, client_source, server_header, wifi_header, serial_header, stubs_source)
+    paths = (client_header, client_source, server_header, wifi_header, gpio_header, serial_header, stubs_source)
 
     if not all(path.is_file() for path in paths):
         print("Simulator network compatibility: simulator dependency not installed yet")
@@ -31,8 +39,23 @@ if str(env.get("PIOENV") or "") in ("simulator_x4", "simulator_x3"):
         client_cpp = client_source.read_text(encoding="utf-8")
         server_h = server_header.read_text(encoding="utf-8")
         wifi_h = wifi_header.read_text(encoding="utf-8")
+        gpio_h = gpio_header.read_text(encoding="utf-8")
         serial_h = serial_header.read_text(encoding="utf-8")
         stubs_cpp = stubs_source.read_text(encoding="utf-8")
+
+        # Protected-book import is intentionally unsupported by the native
+        # simulator. Keep its existing failure stub without requiring the
+        # device-only LcpLicense definition in the simulator dependency tree.
+        stubs_cpp = stubs_cpp.replace("#include <LcpLicense.h>\n", "")
+        lcp_namespace = "namespace freeink::content {\n"
+        if "struct LcpLicense;" not in stubs_cpp:
+            if lcp_namespace not in stubs_cpp:
+                raise RuntimeError("Simulator content compatibility: content namespace missing")
+            stubs_cpp = stubs_cpp.replace(
+                lcp_namespace,
+                lcp_namespace + "\nstruct LcpLicense;\n",
+                1,
+            )
 
         client_h = add_after(
             client_h,
@@ -48,12 +71,16 @@ if str(env.get("PIOENV") or "") in ("simulator_x4", "simulator_x3"):
             "  int fd() const;\n",
             "NetworkClient::connected",
         )
-        client_cpp = add_after(
-            client_cpp,
-            "uint8_t NetworkClient::connected() { return (impl_ && impl_->fd >= 0) ? 1 : 0; }\n",
-            "\nint NetworkClient::fd() const { return impl_ ? impl_->fd : -1; }\n",
-            "NetworkClient::connected definition",
-        )
+        if "int NetworkClient::fd() const" not in client_cpp:
+            connected = re.search(r"uint8_t NetworkClient::connected\(\)\s*\{[^}]*\}\s*", client_cpp)
+            if not connected:
+                raise RuntimeError("Simulator network compatibility: NetworkClient::connected definition missing")
+            fd_method = (
+                "\nint NetworkClient::fd() const {\n"
+                "  return impl_ && simSocketValid(impl_->fd) ? static_cast<int>(impl_->fd) : -1;\n"
+                "}\n"
+            )
+            client_cpp = client_cpp[: connected.end()] + fd_method + client_cpp[connected.end() :]
         server_h = add_after(
             server_h,
             "  NetworkClient client();\n",
@@ -84,6 +111,17 @@ if str(env.get("PIOENV") or "") in ("simulator_x4", "simulator_x3"):
             "\n" + event_declarations + mode_marker.lstrip("\n"),
             1,
         )
+        # Current application calls bind to a non-const WiFi callback by value.
+        # The pinned simulator's empty forwarding-reference overload is
+        # ambiguous with that overload on GCC 13. Remove only that redundant
+        # no-op overload; the callback is still accepted by the by-value shim.
+        rvalue_on_event = re.compile(
+            r"\s*template\s*<\s*typename\s+Callback\s*>\s*"
+            r"void onEvent\(Callback\s*&&,\s*arduino_event_id_t\)\s*\{\s*\}"
+        )
+        wifi_h, removed_event_overloads = rvalue_on_event.subn("", wifi_h)
+        if removed_event_overloads > 1:
+            raise RuntimeError("Simulator network compatibility: unexpected WiFi onEvent overload count")
         class_start = wifi_h.find("class WiFiClass")
         public_index = wifi_h.find("public:\n", class_start)
         if class_start < 0 or public_index < 0:
@@ -98,6 +136,20 @@ if str(env.get("PIOENV") or "") in ("simulator_x4", "simulator_x3"):
         if "void onEvent(Callback callback" not in wifi_h:
             insert_at = public_index + len("public:\n")
             wifi_h = wifi_h[:insert_at] + event_method + wifi_h[insert_at:]
+
+        # The current firmware passes the configured press duration and
+        # short-press policy. Hardware wake verification is not simulated, so
+        # the host adapter accepts that wake without altering firmware APIs.
+        gpio_h = add_after(
+            gpio_h,
+            "  bool verifyPowerButtonWakeup();\n",
+            "  bool verifyPowerButtonWakeup(uint16_t durationMs, bool shortPressSleeps) {\n"
+            "    (void)durationMs;\n"
+            "    (void)shortPressSleeps;\n"
+            "    return true;\n"
+            "  }\n",
+            "HalGPIO::verifyPowerButtonWakeup",
+        )
 
         serial_h = add_after(
             serial_h,
@@ -131,6 +183,7 @@ if str(env.get("PIOENV") or "") in ("simulator_x4", "simulator_x3"):
         client_source.write_text(client_cpp, encoding="utf-8", newline="")
         server_header.write_text(server_h, encoding="utf-8", newline="")
         wifi_header.write_text(wifi_h, encoding="utf-8", newline="")
+        gpio_header.write_text(gpio_h, encoding="utf-8", newline="")
         serial_header.write_text(serial_h, encoding="utf-8", newline="")
         stubs_source.write_text(stubs_cpp, encoding="utf-8", newline="")
         print("Patched simulator Wi-Fi, TCP, chunked-response, and serial APIs")
