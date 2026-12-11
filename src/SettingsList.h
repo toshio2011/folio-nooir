@@ -953,9 +953,8 @@ inline std::vector<SettingInfo> getSettingsList(const SdCardFontRegistry* regist
   const auto& baseList = getBaseSettingsList();
   std::vector<SettingInfo> v;
   v.reserve(baseList.size() + ((dictionaries && !dictionaries->empty()) ? 1 : 0));
-  forEachEffectiveSetting(
-      registry, dictionaries, [&v](const SettingInfo& setting) { v.push_back(setting); },
-      includeInterfaceFontFamilies);
+  const auto appendSetting = [&v](const SettingInfo& setting) { v.push_back(setting); };
+  forEachEffectiveSetting(registry, dictionaries, appendSetting, includeInterfaceFontFamilies);
   return v;
 }
 
