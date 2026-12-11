@@ -18,7 +18,9 @@ inline uint8_t pointSizeFromFilename(std::string_view filename) {
   constexpr std::string_view suffix = ".cpfont";
   if (filename.size() <= suffix.size() || filename.substr(filename.size() - suffix.size()) != suffix) return 0;
   if (filename.find('/') != std::string_view::npos || filename.find('\\') != std::string_view::npos ||
-      filename.find("..") != std::string_view::npos) return 0;
+      filename.find("..") != std::string_view::npos) {
+    return 0;
+  }
   filename.remove_suffix(suffix.size());
   const size_t underscore = filename.find_last_of('_');
   if (underscore == std::string_view::npos || underscore + 1 == filename.size()) return 0;
