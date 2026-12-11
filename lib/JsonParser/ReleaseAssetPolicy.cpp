@@ -178,6 +178,15 @@ Target targetForDeviceProfile(const char* profileName) {
 
 bool hasValidatedC3OtaPath(const Target target) { return target == Target::X3 || target == Target::OriginalX4; }
 
+Target targetForRuntimeProfile(const bool c3Build, const bool x3Detected, const char* profileName) {
+  if (c3Build) return x3Detected ? Target::X3 : Target::OriginalX4;
+  return targetForDeviceProfile(profileName);
+}
+
+bool canInstallForCurrentTarget(const Target checkedTarget, const Target currentTarget) {
+  return checkedTarget != Target::Unknown && checkedTarget == currentTarget && hasValidatedC3OtaPath(checkedTarget);
+}
+
 bool permitsLegacyC3Asset(const Target target, const char* releaseTag) {
   if (target != Target::X3 && target != Target::OriginalX4) return false;
   ParsedVersion version;
