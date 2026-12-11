@@ -1325,8 +1325,8 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
                                    ? SpineShelfPlanner::centeredRotatedBaselineY(textRect, titleInk)
                                    : textRect.y + (textRect.height + titleLength) / 2;
     if (rect.width >= 38) {
-      const int railTop = std::max(rect.y + 8, titleY - titleLength - 3);
-      const int railBottom = std::min(rect.y + rect.height - 9, titleY + 3);
+      const int railTop = std::max(rect.y + 8, titleBaselineY - titleLength - 3);
+      const int railBottom = std::min(rect.y + rect.height - 9, titleBaselineY + 3);
       if (railBottom > railTop) {
         drawSpineVerticalRule(renderer, rect.x + 8, railTop, railBottom, true);
         drawSpineVerticalRule(renderer, rect.x + rect.width - 9, railTop, railBottom, true);
