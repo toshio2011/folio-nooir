@@ -400,6 +400,28 @@ def main() -> int:
         raise RuntimeError("publisher font session reported cleanup failure or a guest crash")
     save_fat_mirror_report(card, out, "fat-mirrors-after-selection")
 
+    # Preserve the exact section cache produced by selected-family pagination
+    # so cold restoration can be compared with profile and CSS-plan diagnostics.
+    cache_match = re.search(r"Failed to open file for reading: (/.crosspoint/epub_[0-9]+/sections/0\.bin)", log)
+    if not cache_match:
+        raise RuntimeError("could not determine the EPUB section-cache path from the first guest log")
+    section_cache_path = cache_match.group(1)
+    section_cache = out / "section-0-before-cold-restart.bin"
+    run([str(qemu), "sd", "get", str(card), section_cache_path, str(section_cache)],
+        out, "section-cache-before-cold-restart")
+    section_bytes = section_cache.read_bytes()
+    family_id_bytes = selected_id.to_bytes(8, "little")
+    (out / "section-cache-before-cold-restart.json").write_text(
+        json.dumps({
+            "path": section_cache_path,
+            "size_bytes": len(section_bytes),
+            "sha256": sha256(section_cache),
+            "persisted_family_id": selected_id,
+            "family_id_little_endian_occurrences": section_bytes.count(family_id_bytes),
+        }, indent=2) + "\n",
+        encoding="utf-8",
+    )
+
     # Capture the shared per-book preference before reboot. If the next guest
     # fails to activate the face, this distinguishes persistence failure from
     # a cold-cache/Reader activation failure without relying on a post-failure

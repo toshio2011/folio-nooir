@@ -1050,6 +1050,13 @@ void EpubReaderActivity::bindPublisherFontContext(ReaderRenderSpec& spec) {
   spec.publisherFamilyId = SETTINGS.epubPublisherFontFamilyId;
   spec.publisherCssRunsEnabled = true;
   publisherFontCacheIdentity = epub_publisher_font_catalog::ReaderFontCacheIdentity::from(spec, source);
+  LOG_INF("ERS", "publisher_font_bind family=%llu pt=%u bitmap=%d css=%u pub=%llu cat=%llu provider=%llu",
+          static_cast<unsigned long long>(publisherFontCacheIdentity.persistedFamilyId),
+          static_cast<unsigned>(publisherFontCacheIdentity.fontPointSize), publisherFontCacheIdentity.bitmapFontId,
+          publisherFontCacheIdentity.publisherCssRunsEnabled ? 1u : 0u,
+          static_cast<unsigned long long>(publisherFontCacheIdentity.publicationGeneration),
+          static_cast<unsigned long long>(publisherFontCacheIdentity.catalogGeneration),
+          static_cast<unsigned long long>(publisherFontCacheIdentity.providerGeneration));
 #if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
   publisherFontSession.bindCssRenderer(*epub, renderer, *publisherFontCatalog, *publisherFontPublication,
                                        publisherFontCacheIdentity, source.publicationContentIdentity,

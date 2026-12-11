@@ -59,10 +59,12 @@ void Page::prepareCssRunPlan(const epub_publisher_font_catalog::CssRunTextContex
   }
   cssRunCache_.enable();
   uint16_t nextBlockId = 0;
+  uint16_t sourceSpanCount = 0;
   for (const auto& element : elements) {
     if (element->getTag() != TAG_PageLine) continue;
     const TextBlock* block = static_cast<const PageLine&>(*element).getBlock();
     if (!block || !block->cssRuns()) continue;
+    sourceSpanCount = static_cast<uint16_t>(sourceSpanCount + block->cssRunCount());
     for (uint8_t i = 0; i < block->cssRunCount(); ++i) {
       const auto& span = block->cssRuns()[i];
       const auto* plan = cssRunCache_.get();
@@ -72,6 +74,19 @@ void Page::prepareCssRunPlan(const epub_publisher_font_catalog::CssRunTextContex
   }
   auto* plan = cssRunCache_.get();
   if (plan && plan->spanCount() > 0) plan->resolve(*cssContext.catalog, *cssContext.selector, *cssContext.identity);
+  size_t resolvedFaces = 0;
+  if (plan) {
+    for (size_t i = 0; i < plan->spanCount(); ++i) {
+      if (plan->resolvedFace(i, *cssContext.identity) != 0) ++resolvedFaces;
+    }
+  }
+  const auto& identity = *cssContext.identity;
+  LOG_INF("PGE", "publisher_css_plan source_spans=%u plan_spans=%u resolved=%u family=%llu pt=%u gens=%llu/%llu/%llu",
+          static_cast<unsigned>(sourceSpanCount), static_cast<unsigned>(plan ? plan->spanCount() : 0),
+          static_cast<unsigned>(resolvedFaces), static_cast<unsigned long long>(identity.persistedFamilyId),
+          static_cast<unsigned>(identity.fontPointSize), static_cast<unsigned long long>(identity.publicationGeneration),
+          static_cast<unsigned long long>(identity.catalogGeneration),
+          static_cast<unsigned long long>(identity.providerGeneration));
 }
 
 bool PageLine::serialize(HalFile& file) {
@@ -381,6 +396,9 @@ std::unique_ptr<Page> Page::deserialize(HalFile& file) {
     entry.number[sizeof(entry.number) - 1] = '\0';
     entry.href[sizeof(entry.href) - 1] = '\0';
   }
+
+  LOG_INF("PGE", "publisher_css_cache_restore elements=%u spans=%u", static_cast<unsigned>(count),
+          static_cast<unsigned>(page->publisherCssRunCount()));
 
   return page;
 }

@@ -124,20 +124,24 @@ jobs:
           qemu="$RUNNER_TEMP/qemu/bin/eink-qemu"
           font="$(fc-match --format='%{file}\n' 'Liberation Serif' | head -n 1)"
           mkdir -p "$output"
+          status=0
           for point_size in 8 14 22; do
-            python scripts/run_picco_qemu_publisher_font_smoke.py \
+            if ! python scripts/run_picco_qemu_publisher_font_smoke.py \
               --qemu "$qemu" \
               --build-dir .pio/build/unified_picco_s3 \
               --font "$font" \
               --point-size "$point_size" \
               --source-commit "$GITHUB_SHA" \
-              --output "$output/${point_size}pt"
+              --output "$output/${point_size}pt"; then
+              status=1
+            fi
           done
           cp "$RUNNER_TEMP/picco-qemu-version.txt" "$output/"
           cp "$RUNNER_TEMP/picco-qemu-runner.sha256" "$output/"
           cp "$RUNNER_TEMP/picco-qemu/downloads.sha256" "$output/"
           sha256sum "$output/firmware.bin" "$output/firmware.elf" "$font" \
             > "$output/SHA256SUMS.txt"
+          exit "$status"
 
       - name: Preserve firmware, Reader captures, persistence and PSRAM evidence
         if: always()
