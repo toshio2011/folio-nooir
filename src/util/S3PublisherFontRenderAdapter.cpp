@@ -244,7 +244,8 @@ bool S3PublisherFontSession::activateCssFace(const epub_publisher_font_catalog::
   const auto logFailure = [this, faceId, pointSize](const char* reason) {
     if (cssPassDiagnosticLogged_) return;
     cssPassDiagnosticLogged_ = true;
-    LOG_INF("PUBFONT", "css_activate_failed reason=%s face=%llu pt=%u family=%llu identity_gen=%llu/%llu/%llu provider_now=%llu",
+    LOG_INF("PUBFONT",
+            "css_activate_failed reason=%s face=%llu pt=%u family=%llu identity_gen=%llu/%llu/%llu provider_now=%llu",
             reason, static_cast<unsigned long long>(faceId), static_cast<unsigned>(pointSize),
             static_cast<unsigned long long>(cssIdentity_.persistedFamilyId),
             static_cast<unsigned long long>(cssIdentity_.publicationGeneration),

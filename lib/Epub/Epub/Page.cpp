@@ -87,7 +87,8 @@ void Page::prepareCssRunPlan(const epub_publisher_font_catalog::CssRunTextContex
   LOG_INF("PGE", "publisher_css_plan source_spans=%u plan_spans=%u resolved=%u family=%llu pt=%u gens=%llu/%llu/%llu",
           static_cast<unsigned>(sourceSpanCount), static_cast<unsigned>(plan ? plan->spanCount() : 0),
           static_cast<unsigned>(resolvedFaces), static_cast<unsigned long long>(identity.persistedFamilyId),
-          static_cast<unsigned>(identity.fontPointSize), static_cast<unsigned long long>(identity.publicationGeneration),
+          static_cast<unsigned>(identity.fontPointSize),
+          static_cast<unsigned long long>(identity.publicationGeneration),
           static_cast<unsigned long long>(identity.catalogGeneration),
           static_cast<unsigned long long>(identity.providerGeneration));
 }
