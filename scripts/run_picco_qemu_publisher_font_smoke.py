@@ -139,6 +139,21 @@ def family_id(name: str) -> int:
     return result or 1
 
 
+def fixture_face_id(family: int, font: Path) -> int:
+    """Match Catalog::stableFaceId for this fixture's single 400/normal face."""
+    path = f"OEBPS/fonts/fixture{font.suffix.lower()}"
+    font_format = 0 if font.suffix.lower() == ".ttf" else 1
+    result = 14695981039346656037
+    identity = (
+        [((family >> shift) & 0xFF) for shift in range(0, 64, 8)]
+        + [400 & 0xFF, 400 & 0xFF, 1, font_format]
+        + list(path.encode("utf-8"))
+    )
+    for byte in identity:
+        result = ((result ^ byte) * 1099511628211) & _MASK64
+    return result or 1
+
+
 def book_settings_path(book_path: str) -> str:
     """Match ReaderPersonalizationStore's case-sensitive FNV-1a path key."""
     result = 14695981039346656037
@@ -147,14 +162,18 @@ def book_settings_path(book_path: str) -> str:
     return f"/.crosspoint/reader-books/{result:016x}.json"
 
 
-def require_publisher_font_loaded(log: str, selected_id: int) -> None:
-    loaded = log.find(f"Loaded publisher family={selected_id}")
-    if loaded < 0:
-        raise RuntimeError("selected native publisher family was not loaded")
+def require_publisher_font_loaded(log: str, selected_face_id: int, point_size: int) -> None:
+    activation = re.search(
+        rf"Activated shared publisher face={selected_face_id} point={point_size} bytes=([1-9][0-9]*) id=([1-9][0-9]*)",
+        log,
+    )
+    if not activation:
+        raise RuntimeError("selected native publisher face was not activated by the shared CSS renderer")
+    loaded = activation.start()
     disabled = log.find("Reader publisher font selection is disabled")
     if disabled > loaded:
         raise RuntimeError("native publisher-font selection became disabled after chooser confirmation")
-    unavailable = log.find(f"Reader publisher selection unavailable id={selected_id}")
+    unavailable = log.find("Reader publisher selection unavailable")
     if unavailable > loaded:
         raise RuntimeError("native publisher-font selection became unavailable after chooser confirmation")
 
@@ -261,6 +280,7 @@ def main() -> int:
     fixture = out / "000-publisher-font-fixture.epub"
     make_epub(fixture, font, args.family)
     selected_id = family_id(args.family)
+    selected_face_id = fixture_face_id(selected_id, font)
     reader_book_path = "/000-publisher-font-fixture.epub"
     per_book_path = book_settings_path(reader_book_path)
     settings = out / "settings.json"
@@ -368,7 +388,7 @@ def main() -> int:
     require_semantic_settings_load(log)
     if "Settings loaded from file" not in log:
         raise RuntimeError("Reader settings were not loaded from the validated settings file")
-    require_publisher_font_loaded(log, selected_id)
+    require_publisher_font_loaded(log, selected_face_id, args.point_size)
     if len(re.findall(r"Page render", log)) < 3:
         raise RuntimeError("expected default, selected-family, and turned-page render evidence")
     if "Could not remove staged face" in log or "Guru Meditation" in log or "abort()" in log:
@@ -419,7 +439,7 @@ def main() -> int:
         raise RuntimeError("cold-restart QEMU session did not report successful start/end")
     cold_log = (out / "guest-cold-restart" / "log.txt").read_text(encoding="utf-8", errors="replace")
     require_semantic_settings_load(cold_log)
-    require_publisher_font_loaded(cold_log, selected_id)
+    require_publisher_font_loaded(cold_log, selected_face_id, args.point_size)
     save_fat_mirror_report(card, out, "fat-mirrors-after-cold-restart")
 
     profile_path = out / "reader-book-settings-roundtrip.json"
@@ -476,6 +496,7 @@ def main() -> int:
         "fixture_epub_sha256": sha256(fixture),
         "family": args.family,
         "family_id": selected_id,
+        "selected_face_id": selected_face_id,
         "reader_point_size": args.point_size,
         "fixture_styles": ["regular", "bold", "italic", "bold-italic"],
         "fixture_mixed_script": "Latin + Arabic Quran text without Arabic glyphs in selected Liberation Serif face",
