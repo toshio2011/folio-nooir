@@ -632,25 +632,18 @@ void EpubReaderActivity::onEnter() {
 }
 
 int EpubReaderActivity::readerFontId() const {
-#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
-  if (publisherFontSession.fontId() > 0) return publisherFontSession.fontId();
-#endif
+  // The shared CSS TextAdapter owns the transient publisher face. Keep the
+  // configured base-font fallback ID stable so unsupported glyphs, Arabic,
+  // and non-publisher runs never reference a face the one-face session evicted.
   return SETTINGS.getReaderFontId();
 }
 
 void EpubReaderActivity::updatePublisherFont() {
 #if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
-  if (!epub || SETTINGS.epubPublisherFontFamilyId == 0) {
-    publisherFontSession.release(renderer);
-    return;
-  }
-  const uint8_t pointSize = reader_font_preference::isPointSizeSupported(SETTINGS.fontSizePt)
-                                ? SETTINGS.fontSizePt
-                                : reader_font_preference::kDefaultPointSize;
-  if (!publisherFontSession.load(*epub, renderer, SETTINGS.epubPublisherFontFamilyId, pointSize,
-                                 SETTINGS.getReaderFontId())) {
-    LOG_INF("PUBFONT", "Selected publisher family unavailable; using configured Reader font");
-  }
+  // Publisher faces are activated lazily by the shared per-run TextAdapter.
+  // Loading a second profile-wide face here would compete for the one-face
+  // residency budget and could evict the bitmap fallback used by mixed pages.
+  publisherFontSession.release(renderer);
 #endif
 }
 
