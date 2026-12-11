@@ -1144,8 +1144,8 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
       const size_t titleBytes = std::strlen(title) + 1;
       std::memcpy(candidateTitle, title, titleBytes);
       SpineShelfPlanner::RotatedInkBounds candidateInk{};
-      if (!fitBookishTitleToFace(renderer, candidateTitle, sizeof(candidateTitle), candidateFontId,
-                                  titleStyle, bookishGeometry.titleFace, candidateInk))
+      if (!fitBookishTitleToFace(renderer, candidateTitle, sizeof(candidateTitle), candidateFontId, titleStyle,
+                                 bookishGeometry.titleFace, candidateInk))
         continue;
       const int candidateLength = renderer.getTextWidth(candidateFontId, candidateTitle, titleStyle);
       // The rotated text is drawn in this remaining body face. Fitting against
@@ -1308,12 +1308,13 @@ void drawSpineBook(const GfxRenderer& renderer, const SpineShelfPlanner::Book& b
                         titleLength + titleAuthorGap + authorLength <= rect.height - textInset * 2;
   if (drawBoth) {
     const int textTop = textRect.y + (textRect.height - titleLength - titleAuthorGap - authorLength) / 2;
-    renderer.drawTextRotated90CW(titleFontId, titleCenterX, textTop + titleLength, titleRenderText,
-                                  blackDetailsAndText, EpdFontFamily::BOLD);
+    renderer.drawTextRotated90CW(titleFontId, titleCenterX, textTop + titleLength,
+                                  titleRenderText, blackDetailsAndText, EpdFontFamily::BOLD);
     drawSpineHorizontalRule(renderer, rect.x + 7, rect.x + rect.width - 8, textTop + titleLength + titleAuthorGap / 2,
                             blackDetailsAndText);
-    renderer.drawTextRotated90CW(authorFontId, titleCenterX, textTop + titleLength + titleAuthorGap + authorLength,
-                                  authorRenderText, blackDetailsAndText);
+    renderer.drawTextRotated90CW(authorFontId, titleCenterX,
+                                  textTop + titleLength + titleAuthorGap + authorLength, authorRenderText,
+                                  blackDetailsAndText);
   } else if (drawTitle && titleLength <= textRect.height - textInset * 2) {
     const bool measuredRealisticTitle = realistic && detailedPhysical && titleInk.valid();
     int titleBaselineX = titleCenterX;
