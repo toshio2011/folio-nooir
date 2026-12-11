@@ -5,15 +5,32 @@
 #include <array>
 #include <map>
 #include <string>
+#include <vector>
 
 #include "EpdFontFamily.h"
 #include "FontSelectionCompatibility.h"
 #include "GlyphFallbackResolver.h"
 #include "InterfaceFontSelection.h"
 #include "SdCardFontRegistry.h"
+#include "activities/settings/FontCatalogSizeSelection.h"
 #include "util/ReaderFontPreference.h"
 
 namespace {
+
+TEST(FontCatalogSizeSelection, UsesOnlySupportedPointSizesPresentInCatalog) {
+  EXPECT_EQ(font_catalog_size_selection::pointSizeFromFilename("LexendDeca_8.cpfont"), 8);
+  EXPECT_EQ(font_catalog_size_selection::pointSizeFromFilename("LexendDeca_22.cpfont"), 22);
+  EXPECT_EQ(font_catalog_size_selection::pointSizeFromFilename("LexendDeca_23.cpfont"), 0);
+  EXPECT_EQ(font_catalog_size_selection::pointSizeFromFilename("LexendDeca_6.cpfont"), 0);
+  EXPECT_EQ(font_catalog_size_selection::pointSizeFromFilename("../22.cpfont"), 0);
+  std::vector<uint8_t> sizes;
+  font_catalog_size_selection::appendAvailablePointSize(sizes, 16);
+  font_catalog_size_selection::appendAvailablePointSize(sizes, 10);
+  font_catalog_size_selection::appendAvailablePointSize(sizes, 16);
+  font_catalog_size_selection::appendAvailablePointSize(sizes, 23);
+  ASSERT_EQ(sizes, (std::vector<uint8_t>{10, 16}));
+  EXPECT_EQ(font_catalog_size_selection::nearestAvailablePointSize(sizes, 13), 10);
+}
 
 struct TestGlyphFont {
   std::array<uint32_t, 4> codepoints{};

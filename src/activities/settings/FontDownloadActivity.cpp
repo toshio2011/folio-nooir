@@ -219,6 +219,10 @@ bool FontDownloadActivity::fetchAndParseManifest() {
     ManifestFamily family;
     family.name = fObj["name"] | "";
     family.description = fObj["description"] | "";
+    if (!FontInstaller::isValidFamilyName(family.name.c_str())) {
+      errorMessage_ = "Invalid font manifest";
+      return false;
+    }
 
     // The file count is known from the parsed manifest; reserve it once so
     // repeated vector growth does not leave stale allocation holes behind.
@@ -230,6 +234,18 @@ bool FontDownloadActivity::fetchAndParseManifest() {
       ManifestFile file;
       file.name = fileObj["name"] | "";
       file.size = fileObj["size"] | 0;
+      if (!FontInstaller::isValidCpfontFilename(file.name.c_str()) || file.size == 0) {
+        errorMessage_ = "Invalid font manifest";
+        return false;
+      }
+      for (const auto& prior : family.files) {
+        if (prior.name == file.name) {
+          errorMessage_ = "Invalid font manifest";
+          return false;
+        }
+      }
+      file.pointSize = font_catalog_size_selection::pointSizeFromFilename(file.name);
+      font_catalog_size_selection::appendAvailablePointSize(family.availablePointSizes, file.pointSize);
 
       if (!fileObj["crc32"].is<uint32_t>()) {
         LOG_ERR("FONT", "Malformed manifest file entry: missing or invalid crc32 for %s", file.name.c_str());
@@ -245,29 +261,7 @@ bool FontDownloadActivity::fetchAndParseManifest() {
       family.files.push_back(std::move(file));
     }
 
-    family.installed = fontInstaller_.isFamilyInstalled(family.name.c_str());
-
-    // Detect updates by comparing manifest file sizes with files on disk.
-    // Not a checksum, but a size mismatch reliably indicates a rebuild in practice.
-    if (family.installed) {
-      for (const auto& file : family.files) {
-        char path[128];
-        FontInstaller::buildFontPath(family.name.c_str(), file.name.c_str(), path, sizeof(path));
-        HalFile f;
-        if (Storage.openFileForRead("FONT", path, f)) {
-          size_t actual = f.fileSize();
-          f.close();
-          if (actual != file.size) {
-            family.hasUpdate = true;
-            break;
-          }
-        } else {
-          // File missing on disk but family dir exists — treat as update
-          family.hasUpdate = true;
-          break;
-        }
-      }
-    }
+    refreshFamilyStatus(family);
 
     families_.push_back(std::move(family));
   }
@@ -368,10 +362,33 @@ bool FontDownloadActivity::computeFileCrc32(const char* path, uint32_t& outCrc) 
     crc = esp_rom_crc32_le(crc, buf, static_cast<uint32_t>(n));
   }
   outCrc = crc;
+  f.close();
   return true;
 }
 
-void FontDownloadActivity::downloadFamily(ManifestFamily& family) {
+void FontDownloadActivity::refreshFamilyStatus(ManifestFamily& family) {
+  family.installed = fontInstaller_.isFamilyInstalled(family.name.c_str());
+  family.hasUpdate = false;
+  if (!family.installed) return;
+  for (const auto& file : family.files) {
+    char path[128];
+    FontInstaller::buildFontPath(family.name.c_str(), file.name.c_str(), path, sizeof(path));
+    HalFile installed;
+    if (!Storage.openFileForRead("FONT", path, installed)) {
+      family.hasUpdate = true;
+      return;
+    }
+    const size_t actualSize = installed.fileSize();
+    installed.close();
+    uint32_t actualCrc = 0;
+    if (actualSize != file.size || !computeFileCrc32(path, actualCrc) || actualCrc != file.crc32) {
+      family.hasUpdate = true;
+      return;
+    }
+  }
+}
+
+void FontDownloadActivity::downloadFamily(ManifestFamily& family, const uint8_t pointSize) {
 #if NOOIR_KOSYNC_FONT_DIAGNOSTICS
   diagnosticReset();
   diagnosticRecord("family_begin", 0, 0, family.files.size());
@@ -380,8 +397,13 @@ void FontDownloadActivity::downloadFamily(ManifestFamily& family) {
     RenderLock lock(*this);
     state_ = DOWNLOADING;
     downloadingFamilyIndex_ = static_cast<int>(&family - families_.data());
+    downloadingPointSize_ = pointSize;
     fileProgress_ = 0;
     fileTotal_ = 0;
+    currentFileTotal_ = 0;
+    for (const auto& file : family.files) {
+      if (pointSize == 0 || file.pointSize == pointSize) ++currentFileTotal_;
+    }
     cancelRequested_ = false;
   }
   requestUpdateAndWait();
@@ -424,6 +446,7 @@ void FontDownloadActivity::downloadFamily(ManifestFamily& family) {
 
   for (size_t i = 0; i < family.files.size(); i++) {
     const auto& file = family.files[i];
+    if (pointSize != 0 && file.pointSize != pointSize) continue;
 
     {
       RenderLock lock(*this);
@@ -434,15 +457,36 @@ void FontDownloadActivity::downloadFamily(ManifestFamily& family) {
 
     char destPath[128];
     FontInstaller::buildFontPath(family.name.c_str(), file.name.c_str(), destPath, sizeof(destPath));
+    char stagedPath[144];
+    char backupPath[144];
+    snprintf(stagedPath, sizeof(stagedPath), "%s.part", destPath);
+    snprintf(backupPath, sizeof(backupPath), "%s.bak", destPath);
+
+    bool hadExisting = false;
+    HalFile existing;
+    if (Storage.openFileForRead("FONT", destPath, existing)) {
+      hadExisting = true;
+      existing.close();
+    }
+    HalFile priorBackup;
+    if (Storage.openFileForRead("FONT", backupPath, priorBackup)) {
+      priorBackup.close();
+      if (hadExisting) {
+        Storage.remove(backupPath);
+      } else if (Storage.rename(backupPath, destPath)) {
+        hadExisting = true;
+      }
+    }
 
     std::string url = baseUrl_ + file.name;
+    Storage.remove(stagedPath);
 
 #if NOOIR_KOSYNC_FONT_DIAGNOSTICS
     diagnosticRecord("asset_begin", file.size, 0, i);
     diagnosticRecord("asset_http");
 #endif
     auto result = HttpDownloader::downloadToFile(
-        url, destPath,
+        url, stagedPath,
         [this](size_t downloaded, size_t total) {
           fileProgress_ = downloaded;
           fileTotal_ = total;
@@ -453,7 +497,7 @@ void FontDownloadActivity::downloadFamily(ManifestFamily& family) {
           }
           requestUpdate(true);
         },
-        &cancelRequested_, "", "", /*downgradeRedirectsToHttp=*/true);
+        &cancelRequested_, "", "", /*downgradeRedirectsToHttp=*/false);
 
 #if NOOIR_KOSYNC_FONT_DIAGNOSTICS
     diagnosticRecord("asset_done", file.size, result, i);
@@ -463,10 +507,10 @@ void FontDownloadActivity::downloadFamily(ManifestFamily& family) {
 #if NOOIR_KOSYNC_FONT_DIAGNOSTICS
       diagnosticRecord("asset_abort", file.size, -1, i);
 #endif
-      fontInstaller_.deleteFamily(family.name.c_str());
+      Storage.remove(stagedPath);
+      fontInstaller_.refreshRegistry();
       sdFontSystem.markRegistryDirty();
-      family.installed = false;
-      family.hasUpdate = false;
+      refreshFamilyStatus(family);
       {
         RenderLock lock(*this);
         state_ = FAMILY_LIST;
@@ -479,26 +523,40 @@ void FontDownloadActivity::downloadFamily(ManifestFamily& family) {
 #if NOOIR_KOSYNC_FONT_DIAGNOSTICS
       diagnosticRecord("asset_fail", file.size, result, i);
 #endif
-      fontInstaller_.deleteFamily(family.name.c_str());
+      Storage.remove(stagedPath);
+      fontInstaller_.refreshRegistry();
       sdFontSystem.markRegistryDirty();
-      family.installed = false;
-      family.hasUpdate = false;
+      refreshFamilyStatus(family);
       RenderLock lock(*this);
       state_ = ERROR;
       errorMessage_ = "Download failed: " + file.name;
       return;
     }
 
+    HalFile stagedFile;
+    if (!Storage.openFileForRead("FONT", stagedPath, stagedFile) || stagedFile.fileSize() != file.size) {
+      stagedFile.close();
+      Storage.remove(stagedPath);
+      fontInstaller_.refreshRegistry();
+      sdFontSystem.markRegistryDirty();
+      refreshFamilyStatus(family);
+      RenderLock lock(*this);
+      state_ = ERROR;
+      errorMessage_ = "Font size mismatch: " + file.name;
+      return;
+    }
+    stagedFile.close();
+
     uint32_t actualCrc = 0;
 #if NOOIR_KOSYNC_FONT_DIAGNOSTICS
     diagnosticRecord("asset_crc", file.size);
 #endif
-    if (!computeFileCrc32(destPath, actualCrc)) {
-      LOG_ERR("FONT", "Failed to open file for CRC check: %s", destPath);
-      fontInstaller_.deleteFamily(family.name.c_str());
+    if (!computeFileCrc32(stagedPath, actualCrc)) {
+      LOG_ERR("FONT", "Failed to open staged file for CRC check: %s", stagedPath);
+      Storage.remove(stagedPath);
+      fontInstaller_.refreshRegistry();
       sdFontSystem.markRegistryDirty();
-      family.installed = false;
-      family.hasUpdate = false;
+      refreshFamilyStatus(family);
       RenderLock lock(*this);
       state_ = ERROR;
       errorMessage_ = "Failed to compute checksum: " + file.name;
@@ -509,10 +567,10 @@ void FontDownloadActivity::downloadFamily(ManifestFamily& family) {
     }
     if (actualCrc != file.crc32) {
       LOG_ERR("FONT", "CRC32 mismatch for %s: got %08x expected %08x", file.name.c_str(), actualCrc, file.crc32);
-      fontInstaller_.deleteFamily(family.name.c_str());
+      Storage.remove(stagedPath);
+      fontInstaller_.refreshRegistry();
       sdFontSystem.markRegistryDirty();
-      family.installed = false;
-      family.hasUpdate = false;
+      refreshFamilyStatus(family);
       RenderLock lock(*this);
       state_ = ERROR;
       errorMessage_ = "Checksum mismatch: " + file.name;
@@ -526,12 +584,12 @@ void FontDownloadActivity::downloadFamily(ManifestFamily& family) {
 #if NOOIR_KOSYNC_FONT_DIAGNOSTICS
     diagnosticRecord("asset_cpfont", file.size, 0, i);
 #endif
-    if (!fontInstaller_.validateCpfontFile(destPath)) {
-      LOG_ERR("FONT", "Invalid .cpfont: %s", destPath);
-      fontInstaller_.deleteFamily(family.name.c_str());
+    if (!fontInstaller_.validateCpfontFile(stagedPath)) {
+      LOG_ERR("FONT", "Invalid .cpfont: %s", stagedPath);
+      Storage.remove(stagedPath);
+      fontInstaller_.refreshRegistry();
       sdFontSystem.markRegistryDirty();
-      family.installed = false;
-      family.hasUpdate = false;
+      refreshFamilyStatus(family);
       RenderLock lock(*this);
       state_ = ERROR;
       errorMessage_ = "Invalid font file: " + file.name;
@@ -540,6 +598,24 @@ void FontDownloadActivity::downloadFamily(ManifestFamily& family) {
 #endif
       return;
     }
+    if (hadExisting && !Storage.rename(destPath, backupPath)) {
+      Storage.remove(stagedPath);
+      refreshFamilyStatus(family);
+      RenderLock lock(*this);
+      state_ = ERROR;
+      errorMessage_ = "Could not preserve installed font: " + file.name;
+      return;
+    }
+    if (!Storage.rename(stagedPath, destPath)) {
+      if (hadExisting) Storage.rename(backupPath, destPath);
+      Storage.remove(stagedPath);
+      refreshFamilyStatus(family);
+      RenderLock lock(*this);
+      state_ = ERROR;
+      errorMessage_ = "Could not publish font: " + file.name;
+      return;
+    }
+    if (hadExisting) Storage.remove(backupPath);
     currentFileIndex_++;
   }
 
@@ -550,8 +626,7 @@ void FontDownloadActivity::downloadFamily(ManifestFamily& family) {
 #if NOOIR_KOSYNC_FONT_DIAGNOSTICS
   diagnosticRecord("font_refresh", 0, 0, family.files.size());
 #endif
-  family.installed = true;
-  family.hasUpdate = false;
+  refreshFamilyStatus(family);
 
   {
     RenderLock lock(*this);
@@ -627,9 +702,11 @@ void FontDownloadActivity::loop() {
       } else {
         auto& family = families_[familyIndexFromList(selectedIndex_)];
         if (!family.installed || family.hasUpdate) {
-          currentFileIndex_ = 0;
-          currentFileTotal_ = family.files.size();
-          downloadFamily(family);
+          selectedFamilyForSize_ = familyIndexFromList(selectedIndex_);
+          selectedIndex_ = 0;
+          state_ = SIZE_SELECT;
+          requestUpdate();
+          return;
         } else {
           promptDeleteSelectedFamily();
           return;
@@ -698,6 +775,61 @@ void FontDownloadActivity::loop() {
       activateSelected();
       return;
     }
+  } else if (state_ == SIZE_SELECT) {
+    if (selectedFamilyForSize_ < 0 || selectedFamilyForSize_ >= static_cast<int>(families_.size())) {
+      state_ = FAMILY_LIST;
+      requestUpdate();
+      return;
+    }
+    auto& family = families_[selectedFamilyForSize_];
+    const int optionCount = static_cast<int>(family.availablePointSizes.size()) + 1;
+    const int pageItems = UITheme::getNumberOfItemsPerPage(renderer, true, false, true, false);
+    if (mappedInput.wasPressed(MappedInputManager::Button::Back)) {
+      state_ = FAMILY_LIST;
+      selectedIndex_ = specialRowCount() + selectedFamilyForSize_;
+      selectedFamilyForSize_ = -1;
+      requestUpdate();
+      return;
+    }
+    const auto& metrics = UITheme::getInstance().getMetrics();
+    const int contentTop = metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing;
+    const int contentHeight =
+        renderer.getScreenHeight() - contentTop - metrics.buttonHintsHeight - metrics.verticalSpacing;
+    auto activateSize = [this, &family] {
+      const uint8_t pointSize = selectedIndex_ == 0 ? 0 : family.availablePointSizes[selectedIndex_ - 1];
+      currentFileIndex_ = 0;
+      downloadFamily(family, pointSize);
+      requestUpdateAndWait();
+    };
+    switch (handleListTouch(selectedIndex_, optionCount, contentTop, contentHeight, true)) {
+      case ListTouchResult::Activated:
+        activateSize();
+        return;
+      case ListTouchResult::Consumed:
+        return;
+      case ListTouchResult::None:
+        break;
+    }
+    buttonNavigator_.onNextRelease([this, optionCount] {
+      selectedIndex_ = ButtonNavigator::nextIndex(selectedIndex_, optionCount);
+      requestUpdate();
+    });
+    buttonNavigator_.onPreviousRelease([this, optionCount] {
+      selectedIndex_ = ButtonNavigator::previousIndex(selectedIndex_, optionCount);
+      requestUpdate();
+    });
+    buttonNavigator_.onNextContinuous([this, optionCount, pageItems] {
+      selectedIndex_ = ButtonNavigator::nextPageIndex(selectedIndex_, optionCount, pageItems);
+      requestUpdate();
+    });
+    buttonNavigator_.onPreviousContinuous([this, optionCount, pageItems] {
+      selectedIndex_ = ButtonNavigator::previousPageIndex(selectedIndex_, optionCount, pageItems);
+      requestUpdate();
+    });
+    if (mappedInput.wasPressed(MappedInputManager::Button::Confirm)) {
+      activateSize();
+      return;
+    }
   } else if (state_ == COMPLETE) {
     int x = 0;
     int y = 0;
@@ -706,6 +838,10 @@ void FontDownloadActivity::loop() {
       {
         RenderLock lock(*this);
         state_ = FAMILY_LIST;
+        if (selectedFamilyForSize_ >= 0) {
+          selectedIndex_ = specialRowCount() + selectedFamilyForSize_;
+          selectedFamilyForSize_ = -1;
+        }
       }
       requestUpdate();
     }
@@ -714,11 +850,13 @@ void FontDownloadActivity::loop() {
       {
         RenderLock lock(*this);
         state_ = FAMILY_LIST;
+        selectedIndex_ = specialRowCount() + downloadingFamilyIndex_;
+        selectedFamilyForSize_ = -1;
       }
       requestUpdate();
     } else if (mappedInput.wasPressed(MappedInputManager::Button::Confirm)) {
       if (downloadingFamilyIndex_ >= 0 && downloadingFamilyIndex_ < static_cast<int>(families_.size())) {
-        downloadFamily(families_[downloadingFamilyIndex_]);
+        downloadFamily(families_[downloadingFamilyIndex_], downloadingPointSize_);
         requestUpdateAndWait();
         return;
       } else {
@@ -733,7 +871,7 @@ void FontDownloadActivity::loop() {
       int y = 0;
       if (mappedInput.wasScreenTapped(x, y)) {
         if (downloadingFamilyIndex_ >= 0 && downloadingFamilyIndex_ < static_cast<int>(families_.size())) {
-          downloadFamily(families_[downloadingFamilyIndex_]);
+          downloadFamily(families_[downloadingFamilyIndex_], downloadingPointSize_);
           requestUpdateAndWait();
           return;
         }
@@ -821,6 +959,19 @@ void FontDownloadActivity::render(RenderLock&&) {
                                                 tr(STR_DIR_UP), tr(STR_DIR_DOWN));
       GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
     }
+  } else if (state_ == SIZE_SELECT) {
+    const auto& family = families_[selectedFamilyForSize_];
+    GUI.drawList(
+        renderer,
+        Rect{0, contentTop, pageWidth, pageHeight - contentTop - metrics.buttonHintsHeight - metrics.verticalSpacing},
+        static_cast<int>(family.availablePointSizes.size()) + 1, selectedIndex_,
+        [this, &family](int index) -> std::string {
+          if (index == 0) return "All available sizes (" + formatSize(family.totalSize) + ")";
+          return std::to_string(family.availablePointSizes[index - 1]) + " pt";
+        },
+        [](int) -> std::string { return {}; }, nullptr, [](int) -> std::string { return {}; }, true);
+    const auto labels = mappedInput.mapLabels(tr(STR_BACK), tr(STR_DOWNLOAD), tr(STR_DIR_UP), tr(STR_DIR_DOWN));
+    GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
   } else if (state_ == DOWNLOADING) {
     const auto& family = families_[downloadingFamilyIndex_];
 

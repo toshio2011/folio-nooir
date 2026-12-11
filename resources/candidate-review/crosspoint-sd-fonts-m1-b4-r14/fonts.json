@@ -1,0 +1,3070 @@
+{
+  "version": 1,
+  "baseUrl": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/download/sd-fonts-m1-b4/",
+  "scriptGroups": [
+    {
+      "tag": "latin",
+      "label": "Latin"
+    },
+    {
+      "tag": "cyrillic",
+      "label": "Cyrillic"
+    },
+    {
+      "tag": "greek",
+      "label": "Greek"
+    },
+    {
+      "tag": "hebrew",
+      "label": "Hebrew"
+    },
+    {
+      "tag": "arabic",
+      "label": "Arabic"
+    },
+    {
+      "tag": "devanagari",
+      "label": "Devanagari"
+    },
+    {
+      "tag": "bengali",
+      "label": "Bengali"
+    },
+    {
+      "tag": "gurmukhi",
+      "label": "Gurmukhi"
+    },
+    {
+      "tag": "gujarati",
+      "label": "Gujarati"
+    },
+    {
+      "tag": "oriya",
+      "label": "Odia"
+    },
+    {
+      "tag": "tamil",
+      "label": "Tamil"
+    },
+    {
+      "tag": "telugu",
+      "label": "Telugu"
+    },
+    {
+      "tag": "kannada",
+      "label": "Kannada"
+    },
+    {
+      "tag": "malayalam",
+      "label": "Malayalam"
+    },
+    {
+      "tag": "sinhala",
+      "label": "Sinhala"
+    },
+    {
+      "tag": "georgian",
+      "label": "Georgian"
+    },
+    {
+      "tag": "armenian",
+      "label": "Armenian"
+    },
+    {
+      "tag": "ethiopic",
+      "label": "Ethiopic"
+    },
+    {
+      "tag": "japanese",
+      "label": "Japanese"
+    },
+    {
+      "tag": "hangul",
+      "label": "Korean"
+    },
+    {
+      "tag": "chinese",
+      "label": "Chinese"
+    }
+  ],
+  "families": [
+    {
+      "name": "Alef",
+      "description": "Simple, legible Hebrew sans-serif (Hebrew, Latin)",
+      "styles": [
+        "regular",
+        "bold"
+      ],
+      "scripts": [
+        "hebrew",
+        "latin"
+      ],
+      "files": [
+        {
+          "name": "Alef_10.cpfont",
+          "size": 221115,
+          "crc32": 4238903201
+        },
+        {
+          "name": "Alef_12.cpfont",
+          "size": 284249,
+          "crc32": 1964698191
+        },
+        {
+          "name": "Alef_14.cpfont",
+          "size": 360356,
+          "crc32": 1391847389
+        },
+        {
+          "name": "Alef_16.cpfont",
+          "size": 444862,
+          "crc32": 990946572
+        },
+        {
+          "name": "Alef_18.cpfont",
+          "size": 546440,
+          "crc32": 2426038756
+        },
+        {
+          "name": "Alef_8.cpfont",
+          "size": 168215,
+          "crc32": 1798877155
+        }
+      ]
+    },
+    {
+      "name": "Alegreya",
+      "description": "Calligraphic serif/display (Latin, Greek, Cyrillic)",
+      "styles": [
+        "regular",
+        "bold",
+        "italic",
+        "bolditalic"
+      ],
+      "scripts": [
+        "latin",
+        "cyrillic",
+        "greek"
+      ],
+      "files": [
+        {
+          "name": "Alegreya_10.cpfont",
+          "size": 518011,
+          "crc32": 925650512
+        },
+        {
+          "name": "Alegreya_12.cpfont",
+          "size": 657591,
+          "crc32": 2342026565
+        },
+        {
+          "name": "Alegreya_14.cpfont",
+          "size": 822680,
+          "crc32": 2405348657
+        },
+        {
+          "name": "Alegreya_16.cpfont",
+          "size": 1009743,
+          "crc32": 3470339765
+        },
+        {
+          "name": "Alegreya_18.cpfont",
+          "size": 1223609,
+          "crc32": 220581077
+        },
+        {
+          "name": "Alegreya_8.cpfont",
+          "size": 398656,
+          "crc32": 1467497147
+        }
+      ]
+    },
+    {
+      "name": "Amiri",
+      "description": "Arabic naskh-style serif (Arabic, Latin)",
+      "styles": [
+        "regular",
+        "bold",
+        "italic",
+        "bolditalic"
+      ],
+      "scripts": [
+        "arabic",
+        "latin"
+      ],
+      "files": [
+        {
+          "name": "Amiri_10.cpfont",
+          "size": 705653,
+          "crc32": 4235911228
+        },
+        {
+          "name": "Amiri_12.cpfont",
+          "size": 922976,
+          "crc32": 567493062
+        },
+        {
+          "name": "Amiri_14.cpfont",
+          "size": 1181033,
+          "crc32": 481912745
+        },
+        {
+          "name": "Amiri_16.cpfont",
+          "size": 1468208,
+          "crc32": 1540067779
+        },
+        {
+          "name": "Amiri_18.cpfont",
+          "size": 1801906,
+          "crc32": 3587748702
+        },
+        {
+          "name": "Amiri_8.cpfont",
+          "size": 528690,
+          "crc32": 4129955589
+        }
+      ]
+    },
+    {
+      "name": "AtkinsonHyperlegibleNext",
+      "description": "Accessibility font for low vision (Latin)",
+      "styles": [
+        "regular",
+        "bold",
+        "italic",
+        "bolditalic"
+      ],
+      "scripts": [
+        "latin"
+      ],
+      "files": [
+        {
+          "name": "AtkinsonHyperlegibleNext_10.cpfont",
+          "size": 349159,
+          "crc32": 4061906606
+        },
+        {
+          "name": "AtkinsonHyperlegibleNext_12.cpfont",
+          "size": 436863,
+          "crc32": 2759175355
+        },
+        {
+          "name": "AtkinsonHyperlegibleNext_14.cpfont",
+          "size": 544836,
+          "crc32": 1219699674
+        },
+        {
+          "name": "AtkinsonHyperlegibleNext_16.cpfont",
+          "size": 660963,
+          "crc32": 3834346891
+        },
+        {
+          "name": "AtkinsonHyperlegibleNext_18.cpfont",
+          "size": 799673,
+          "crc32": 1998813171
+        },
+        {
+          "name": "AtkinsonHyperlegibleNext_8.cpfont",
+          "size": 274750,
+          "crc32": 3833611654
+        }
+      ]
+    },
+    {
+      "name": "BIZUDGothic",
+      "description": "Japanese Gothic (sans-serif) by Morisawa (Kanji, Kana, Latin)",
+      "styles": [
+        "regular",
+        "bold"
+      ],
+      "scripts": [
+        "japanese"
+      ],
+      "files": [
+        {
+          "name": "BIZUDGothic_10.cpfont",
+          "size": 5408813,
+          "crc32": 1061690758
+        },
+        {
+          "name": "BIZUDGothic_12.cpfont",
+          "size": 7431164,
+          "crc32": 974774598
+        },
+        {
+          "name": "BIZUDGothic_14.cpfont",
+          "size": 9954606,
+          "crc32": 3481602605
+        },
+        {
+          "name": "BIZUDGothic_16.cpfont",
+          "size": 12311024,
+          "crc32": 3061537691
+        },
+        {
+          "name": "BIZUDGothic_18.cpfont",
+          "size": 15769426,
+          "crc32": 1590431432
+        },
+        {
+          "name": "BIZUDGothic_8.cpfont",
+          "size": 3980313,
+          "crc32": 4280884169
+        }
+      ]
+    },
+    {
+      "name": "BIZUDMincho",
+      "description": "Japanese Mincho by Morisawa with thicker thin strokes (Kanji, Kana, Latin)",
+      "styles": [
+        "regular",
+        "bold"
+      ],
+      "scripts": [
+        "japanese"
+      ],
+      "files": [
+        {
+          "name": "BIZUDMincho_10.cpfont",
+          "size": 5471868,
+          "crc32": 4194349919
+        },
+        {
+          "name": "BIZUDMincho_12.cpfont",
+          "size": 7526108,
+          "crc32": 1150289241
+        },
+        {
+          "name": "BIZUDMincho_14.cpfont",
+          "size": 10031601,
+          "crc32": 1276552967
+        },
+        {
+          "name": "BIZUDMincho_16.cpfont",
+          "size": 12436643,
+          "crc32": 1915481188
+        },
+        {
+          "name": "BIZUDMincho_18.cpfont",
+          "size": 15874408,
+          "crc32": 74255177
+        },
+        {
+          "name": "BIZUDMincho_8.cpfont",
+          "size": 3963338,
+          "crc32": 1330352414
+        }
+      ]
+    },
+    {
+      "name": "Bitter",
+      "description": "Slab serif designed for e-ink (Latin, Cyrillic)",
+      "styles": [
+        "regular",
+        "bold",
+        "italic",
+        "bolditalic"
+      ],
+      "scripts": [
+        "latin",
+        "cyrillic"
+      ],
+      "files": [
+        {
+          "name": "Bitter_10.cpfont",
+          "size": 503762,
+          "crc32": 2761431551
+        },
+        {
+          "name": "Bitter_12.cpfont",
+          "size": 628865,
+          "crc32": 3229452444
+        },
+        {
+          "name": "Bitter_14.cpfont",
+          "size": 780856,
+          "crc32": 3512290532
+        },
+        {
+          "name": "Bitter_16.cpfont",
+          "size": 949251,
+          "crc32": 3651089634
+        },
+        {
+          "name": "Bitter_18.cpfont",
+          "size": 1144788,
+          "crc32": 1471407462
+        },
+        {
+          "name": "Bitter_8.cpfont",
+          "size": 394443,
+          "crc32": 1116420948
+        }
+      ]
+    },
+    {
+      "name": "DavidLibre",
+      "description": "Traditional Hebrew serif (Hebrew, Latin)",
+      "styles": [
+        "regular",
+        "bold"
+      ],
+      "scripts": [
+        "hebrew",
+        "latin"
+      ],
+      "files": [
+        {
+          "name": "DavidLibre_10.cpfont",
+          "size": 219227,
+          "crc32": 2039237792
+        },
+        {
+          "name": "DavidLibre_12.cpfont",
+          "size": 281814,
+          "crc32": 4279755158
+        },
+        {
+          "name": "DavidLibre_14.cpfont",
+          "size": 355618,
+          "crc32": 2748673205
+        },
+        {
+          "name": "DavidLibre_16.cpfont",
+          "size": 439606,
+          "crc32": 426870923
+        },
+        {
+          "name": "DavidLibre_18.cpfont",
+          "size": 542520,
+          "crc32": 1583838108
+        },
+        {
+          "name": "DavidLibre_8.cpfont",
+          "size": 166946,
+          "crc32": 540526036
+        }
+      ]
+    },
+    {
+      "name": "Domitian",
+      "description": "A humanist serif for literary reading (Latin, Greek, Cyrillic)",
+      "styles": [
+        "regular",
+        "bold",
+        "italic",
+        "bolditalic"
+      ],
+      "scripts": [
+        "latin",
+        "cyrillic",
+        "greek"
+      ],
+      "files": [
+        {
+          "name": "Domitian_10.cpfont",
+          "size": 576922,
+          "crc32": 4122957010
+        },
+        {
+          "name": "Domitian_12.cpfont",
+          "size": 724039,
+          "crc32": 985925019
+        },
+        {
+          "name": "Domitian_14.cpfont",
+          "size": 903962,
+          "crc32": 51640129
+        },
+        {
+          "name": "Domitian_16.cpfont",
+          "size": 1103658,
+          "crc32": 3653769678
+        },
+        {
+          "name": "Domitian_18.cpfont",
+          "size": 1334112,
+          "crc32": 1713141532
+        },
+        {
+          "name": "Domitian_8.cpfont",
+          "size": 449258,
+          "crc32": 3633236409
+        }
+      ]
+    },
+    {
+      "name": "FrankRuhlLibre",
+      "description": "Hebrew serif (Hebrew, Latin)",
+      "styles": [
+        "regular",
+        "bold"
+      ],
+      "scripts": [
+        "hebrew",
+        "latin"
+      ],
+      "files": [
+        {
+          "name": "FrankRuhlLibre_10.cpfont",
+          "size": 237989,
+          "crc32": 926994170
+        },
+        {
+          "name": "FrankRuhlLibre_12.cpfont",
+          "size": 302807,
+          "crc32": 1393793679
+        },
+        {
+          "name": "FrankRuhlLibre_14.cpfont",
+          "size": 382412,
+          "crc32": 445487283
+        },
+        {
+          "name": "FrankRuhlLibre_16.cpfont",
+          "size": 468350,
+          "crc32": 2987997075
+        },
+        {
+          "name": "FrankRuhlLibre_18.cpfont",
+          "size": 569528,
+          "crc32": 2869570927
+        },
+        {
+          "name": "FrankRuhlLibre_8.cpfont",
+          "size": 183223,
+          "crc32": 2419429479
+        }
+      ]
+    },
+    {
+      "name": "GentiumBookPlus",
+      "description": "Scholarly serif with wide Unicode coverage (Latin, Greek, Cyrillic, IPA)",
+      "styles": [
+        "regular",
+        "bold",
+        "italic",
+        "bolditalic"
+      ],
+      "scripts": [
+        "latin",
+        "cyrillic",
+        "greek"
+      ],
+      "files": [
+        {
+          "name": "GentiumBookPlus_10.cpfont",
+          "size": 492524,
+          "crc32": 3620772307
+        },
+        {
+          "name": "GentiumBookPlus_12.cpfont",
+          "size": 638440,
+          "crc32": 973187975
+        },
+        {
+          "name": "GentiumBookPlus_14.cpfont",
+          "size": 793253,
+          "crc32": 239498630
+        },
+        {
+          "name": "GentiumBookPlus_16.cpfont",
+          "size": 981623,
+          "crc32": 3723456160
+        },
+        {
+          "name": "GentiumBookPlus_18.cpfont",
+          "size": 1205109,
+          "crc32": 1045380853
+        },
+        {
+          "name": "GentiumBookPlus_8.cpfont",
+          "size": 375630,
+          "crc32": 287822640
+        }
+      ]
+    },
+    {
+      "name": "IBMPlexMono",
+      "description": "Monospace for code and technical reading (Latin, Greek, Cyrillic)",
+      "styles": [
+        "regular",
+        "bold",
+        "italic",
+        "bolditalic"
+      ],
+      "scripts": [
+        "latin",
+        "cyrillic",
+        "greek"
+      ],
+      "files": [
+        {
+          "name": "IBMPlexMono_10.cpfont",
+          "size": 493580,
+          "crc32": 144293008
+        },
+        {
+          "name": "IBMPlexMono_12.cpfont",
+          "size": 635451,
+          "crc32": 3332836747
+        },
+        {
+          "name": "IBMPlexMono_14.cpfont",
+          "size": 810430,
+          "crc32": 1297766894
+        },
+        {
+          "name": "IBMPlexMono_16.cpfont",
+          "size": 1004848,
+          "crc32": 2402985372
+        },
+        {
+          "name": "IBMPlexMono_18.cpfont",
+          "size": 1251722,
+          "crc32": 318853778
+        },
+        {
+          "name": "IBMPlexMono_8.cpfont",
+          "size": 370430,
+          "crc32": 1453106127
+        }
+      ]
+    },
+    {
+      "name": "IBMPlexSans",
+      "description": "IBM corporate sans-serif (Latin, Greek, Cyrillic)",
+      "styles": [
+        "regular",
+        "bold",
+        "italic",
+        "bolditalic"
+      ],
+      "scripts": [
+        "latin",
+        "cyrillic",
+        "greek"
+      ],
+      "files": [
+        {
+          "name": "IBMPlexSans_10.cpfont",
+          "size": 651406,
+          "crc32": 4058185024
+        },
+        {
+          "name": "IBMPlexSans_12.cpfont",
+          "size": 796367,
+          "crc32": 2452067753
+        },
+        {
+          "name": "IBMPlexSans_14.cpfont",
+          "size": 969172,
+          "crc32": 3858852531
+        },
+        {
+          "name": "IBMPlexSans_16.cpfont",
+          "size": 1166359,
+          "crc32": 3034273122
+        },
+        {
+          "name": "IBMPlexSans_18.cpfont",
+          "size": 1424534,
+          "crc32": 1421668496
+        },
+        {
+          "name": "IBMPlexSans_8.cpfont",
+          "size": 528270,
+          "crc32": 1148536481
+        }
+      ]
+    },
+    {
+      "name": "IBMPlexSerif",
+      "description": "Professional serif (Latin, Greek, Cyrillic)",
+      "styles": [
+        "regular",
+        "bold",
+        "italic",
+        "bolditalic"
+      ],
+      "scripts": [
+        "latin",
+        "cyrillic",
+        "greek"
+      ],
+      "files": [
+        {
+          "name": "IBMPlexSerif_10.cpfont",
+          "size": 597198,
+          "crc32": 959055684
+        },
+        {
+          "name": "IBMPlexSerif_12.cpfont",
+          "size": 744803,
+          "crc32": 3408116322
+        },
+        {
+          "name": "IBMPlexSerif_14.cpfont",
+          "size": 925850,
+          "crc32": 3380158871
+        },
+        {
+          "name": "IBMPlexSerif_16.cpfont",
+          "size": 1128189,
+          "crc32": 785584334
+        },
+        {
+          "name": "IBMPlexSerif_18.cpfont",
+          "size": 1385208,
+          "crc32": 74968336
+        },
+        {
+          "name": "IBMPlexSerif_8.cpfont",
+          "size": 469909,
+          "crc32": 909807950
+        }
+      ]
+    },
+    {
+      "name": "Iansui",
+      "description": "Traditional Chinese handwriting style",
+      "styles": [
+        "regular",
+        "bold"
+      ],
+      "scripts": [
+        "chinese"
+      ],
+      "files": [
+        {
+          "name": "Iansui_10.cpfont",
+          "size": 5376445,
+          "crc32": 984177275
+        },
+        {
+          "name": "Iansui_12.cpfont",
+          "size": 7378481,
+          "crc32": 1633301087
+        },
+        {
+          "name": "Iansui_14.cpfont",
+          "size": 9805407,
+          "crc32": 3382820218
+        },
+        {
+          "name": "Iansui_16.cpfont",
+          "size": 12149085,
+          "crc32": 2330829809
+        },
+        {
+          "name": "Iansui_18.cpfont",
+          "size": 15155220,
+          "crc32": 1313566076
+        },
+        {
+          "name": "Iansui_8.cpfont",
+          "size": 3879104,
+          "crc32": 2335258361
+        }
+      ]
+    },
+    {
+      "name": "Inter",
+      "description": "Modern sans-serif (Latin, Greek, Cyrillic)",
+      "styles": [
+        "regular",
+        "bold",
+        "italic",
+        "bolditalic"
+      ],
+      "scripts": [
+        "latin",
+        "cyrillic",
+        "greek"
+      ],
+      "files": [
+        {
+          "name": "Inter_10.cpfont",
+          "size": 669320,
+          "crc32": 478495827
+        },
+        {
+          "name": "Inter_12.cpfont",
+          "size": 837179,
+          "crc32": 4013733463
+        },
+        {
+          "name": "Inter_14.cpfont",
+          "size": 1026838,
+          "crc32": 2608295170
+        },
+        {
+          "name": "Inter_16.cpfont",
+          "size": 1248939,
+          "crc32": 3905806273
+        },
+        {
+          "name": "Inter_18.cpfont",
+          "size": 1496501,
+          "crc32": 4137320638
+        },
+        {
+          "name": "Inter_8.cpfont",
+          "size": 532439,
+          "crc32": 1835177753
+        }
+      ]
+    },
+    {
+      "name": "KleeOne",
+      "description": "Japanese textbook-style (Kyokasho) handwriting font (Kanji, Kana, Latin)",
+      "styles": [
+        "regular",
+        "bold"
+      ],
+      "scripts": [
+        "japanese"
+      ],
+      "files": [
+        {
+          "name": "KleeOne_10.cpfont",
+          "size": 5410800,
+          "crc32": 2467732094
+        },
+        {
+          "name": "KleeOne_12.cpfont",
+          "size": 7469140,
+          "crc32": 4290510833
+        },
+        {
+          "name": "KleeOne_14.cpfont",
+          "size": 9937019,
+          "crc32": 2607280816
+        },
+        {
+          "name": "KleeOne_16.cpfont",
+          "size": 12283490,
+          "crc32": 3215588637
+        },
+        {
+          "name": "KleeOne_18.cpfont",
+          "size": 15343896,
+          "crc32": 3994728622
+        },
+        {
+          "name": "KleeOne_8.cpfont",
+          "size": 3930600,
+          "crc32": 3541601779
+        }
+      ]
+    },
+    {
+      "name": "LexicaUltralegible",
+      "description": "Accessibility font for low vision / dyslexia (Latin)",
+      "styles": [
+        "regular",
+        "bold",
+        "italic",
+        "bolditalic"
+      ],
+      "scripts": [
+        "latin"
+      ],
+      "files": [
+        {
+          "name": "LexicaUltralegible_10.cpfont",
+          "size": 327652,
+          "crc32": 2588881901
+        },
+        {
+          "name": "LexicaUltralegible_12.cpfont",
+          "size": 415293,
+          "crc32": 3269657327
+        },
+        {
+          "name": "LexicaUltralegible_14.cpfont",
+          "size": 523140,
+          "crc32": 3477417783
+        },
+        {
+          "name": "LexicaUltralegible_16.cpfont",
+          "size": 640848,
+          "crc32": 3934739856
+        },
+        {
+          "name": "LexicaUltralegible_18.cpfont",
+          "size": 775622,
+          "crc32": 426483068
+        },
+        {
+          "name": "LexicaUltralegible_8.cpfont",
+          "size": 253409,
+          "crc32": 3935044145
+        }
+      ]
+    },
+    {
+      "name": "LibreBaskerville",
+      "description": "A serif reimplementing the classic Baskerville (Latin)",
+      "styles": [
+        "regular",
+        "bold",
+        "italic",
+        "bolditalic"
+      ],
+      "scripts": [
+        "latin"
+      ],
+      "files": [
+        {
+          "name": "LibreBaskerville_10.cpfont",
+          "size": 419483,
+          "crc32": 3443206228
+        },
+        {
+          "name": "LibreBaskerville_12.cpfont",
+          "size": 540829,
+          "crc32": 1534265902
+        },
+        {
+          "name": "LibreBaskerville_14.cpfont",
+          "size": 667781,
+          "crc32": 3249689121
+        },
+        {
+          "name": "LibreBaskerville_16.cpfont",
+          "size": 810829,
+          "crc32": 377502834
+        },
+        {
+          "name": "LibreBaskerville_18.cpfont",
+          "size": 1012760,
+          "crc32": 2163453621
+        },
+        {
+          "name": "LibreBaskerville_8.cpfont",
+          "size": 330264,
+          "crc32": 3247880219
+        }
+      ]
+    },
+    {
+      "name": "Libron",
+      "description": "Serif optimized for digital reading and e-readers (Latin)",
+      "styles": [
+        "regular",
+        "bold",
+        "italic",
+        "bolditalic"
+      ],
+      "scripts": [
+        "latin"
+      ],
+      "files": [
+        {
+          "name": "Libron_10.cpfont",
+          "size": 438321,
+          "crc32": 1044387865
+        },
+        {
+          "name": "Libron_12.cpfont",
+          "size": 528330,
+          "crc32": 3482669780
+        },
+        {
+          "name": "Libron_14.cpfont",
+          "size": 637205,
+          "crc32": 3560171175
+        },
+        {
+          "name": "Libron_16.cpfont",
+          "size": 757630,
+          "crc32": 355022094
+        },
+        {
+          "name": "Libron_18.cpfont",
+          "size": 934383,
+          "crc32": 3473060716
+        },
+        {
+          "name": "Libron_8.cpfont",
+          "size": 346656,
+          "crc32": 1543039652
+        }
+      ]
+    },
+    {
+      "name": "Literata",
+      "description": "Screen-optimized serif (Latin, Greek, Cyrillic)",
+      "styles": [
+        "regular",
+        "bold",
+        "italic",
+        "bolditalic"
+      ],
+      "scripts": [
+        "latin",
+        "cyrillic",
+        "greek"
+      ],
+      "files": [
+        {
+          "name": "Literata_10.cpfont",
+          "size": 713913,
+          "crc32": 3728404708
+        },
+        {
+          "name": "Literata_12.cpfont",
+          "size": 861579,
+          "crc32": 2163943703
+        },
+        {
+          "name": "Literata_14.cpfont",
+          "size": 1046424,
+          "crc32": 1391984760
+        },
+        {
+          "name": "Literata_16.cpfont",
+          "size": 1254706,
+          "crc32": 3978172450
+        },
+        {
+          "name": "Literata_18.cpfont",
+          "size": 1554682,
+          "crc32": 1901396040
+        },
+        {
+          "name": "Literata_8.cpfont",
+          "size": 583665,
+          "crc32": 211065539
+        }
+      ]
+    },
+    {
+      "name": "Lora",
+      "description": "Calligraphic serif for literary reading (Latin, Cyrillic)",
+      "styles": [
+        "regular",
+        "bold",
+        "italic",
+        "bolditalic"
+      ],
+      "scripts": [
+        "latin",
+        "cyrillic"
+      ],
+      "files": [
+        {
+          "name": "Lora_10.cpfont",
+          "size": 453025,
+          "crc32": 3736243492
+        },
+        {
+          "name": "Lora_12.cpfont",
+          "size": 569861,
+          "crc32": 1838054993
+        },
+        {
+          "name": "Lora_14.cpfont",
+          "size": 710482,
+          "crc32": 2085872243
+        },
+        {
+          "name": "Lora_16.cpfont",
+          "size": 873691,
+          "crc32": 1571142285
+        },
+        {
+          "name": "Lora_18.cpfont",
+          "size": 1085480,
+          "crc32": 4060837447
+        },
+        {
+          "name": "Lora_8.cpfont",
+          "size": 352483,
+          "crc32": 3347732300
+        }
+      ]
+    },
+    {
+      "name": "MaruBuri",
+      "description": "Naver's serif for screen reading (Hangul, Latin)",
+      "styles": [
+        "regular",
+        "bold"
+      ],
+      "scripts": [
+        "hangul"
+      ],
+      "files": [
+        {
+          "name": "MaruBuri_10.cpfont",
+          "size": 1516443,
+          "crc32": 3664086923
+        },
+        {
+          "name": "MaruBuri_12.cpfont",
+          "size": 1948791,
+          "crc32": 621159468
+        },
+        {
+          "name": "MaruBuri_14.cpfont",
+          "size": 2483766,
+          "crc32": 3774637784
+        },
+        {
+          "name": "MaruBuri_16.cpfont",
+          "size": 3075899,
+          "crc32": 3818740166
+        },
+        {
+          "name": "MaruBuri_18.cpfont",
+          "size": 3755104,
+          "crc32": 894089027
+        },
+        {
+          "name": "MaruBuri_8.cpfont",
+          "size": 1149148,
+          "crc32": 3051064071
+        }
+      ]
+    },
+    {
+      "name": "MaruBuriSemiBold",
+      "description": "MaruBuri at SemiBold weight, heavier body text (Hangul, Latin)",
+      "styles": [
+        "regular",
+        "bold"
+      ],
+      "scripts": [
+        "hangul"
+      ],
+      "files": [
+        {
+          "name": "MaruBuriSemiBold_10.cpfont",
+          "size": 1528225,
+          "crc32": 1655508009
+        },
+        {
+          "name": "MaruBuriSemiBold_12.cpfont",
+          "size": 1960912,
+          "crc32": 1606158571
+        },
+        {
+          "name": "MaruBuriSemiBold_14.cpfont",
+          "size": 2510071,
+          "crc32": 2901286931
+        },
+        {
+          "name": "MaruBuriSemiBold_16.cpfont",
+          "size": 3128258,
+          "crc32": 186326072
+        },
+        {
+          "name": "MaruBuriSemiBold_18.cpfont",
+          "size": 3785287,
+          "crc32": 3914140233
+        },
+        {
+          "name": "MaruBuriSemiBold_8.cpfont",
+          "size": 1165135,
+          "crc32": 968313173
+        }
+      ]
+    },
+    {
+      "name": "Merriweather",
+      "description": "Warm serif for long-form reading (Latin, Cyrillic)",
+      "styles": [
+        "regular",
+        "bold",
+        "italic",
+        "bolditalic"
+      ],
+      "scripts": [
+        "latin",
+        "cyrillic"
+      ],
+      "files": [
+        {
+          "name": "Merriweather_10.cpfont",
+          "size": 546048,
+          "crc32": 1378484639
+        },
+        {
+          "name": "Merriweather_12.cpfont",
+          "size": 681032,
+          "crc32": 4213607276
+        },
+        {
+          "name": "Merriweather_14.cpfont",
+          "size": 838857,
+          "crc32": 3852939301
+        },
+        {
+          "name": "Merriweather_16.cpfont",
+          "size": 1019573,
+          "crc32": 3284400190
+        },
+        {
+          "name": "Merriweather_18.cpfont",
+          "size": 1224800,
+          "crc32": 3246043896
+        },
+        {
+          "name": "Merriweather_8.cpfont",
+          "size": 432883,
+          "crc32": 3460988008
+        }
+      ]
+    },
+    {
+      "name": "NotoKufiArabic",
+      "description": "Arabic kufi-style sans-serif (Arabic, Latin)",
+      "styles": [
+        "regular",
+        "bold"
+      ],
+      "scripts": [
+        "arabic",
+        "latin"
+      ],
+      "files": [
+        {
+          "name": "NotoKufiArabic_10.cpfont",
+          "size": 413866,
+          "crc32": 518716481
+        },
+        {
+          "name": "NotoKufiArabic_12.cpfont",
+          "size": 547513,
+          "crc32": 1585700644
+        },
+        {
+          "name": "NotoKufiArabic_14.cpfont",
+          "size": 714652,
+          "crc32": 773148983
+        },
+        {
+          "name": "NotoKufiArabic_16.cpfont",
+          "size": 889167,
+          "crc32": 2556008087
+        },
+        {
+          "name": "NotoKufiArabic_18.cpfont",
+          "size": 1099822,
+          "crc32": 660956487
+        },
+        {
+          "name": "NotoKufiArabic_8.cpfont",
+          "size": 301612,
+          "crc32": 1999199761
+        }
+      ]
+    },
+    {
+      "name": "NotoNaskhArabicUI",
+      "description": "Arabic naskh tuned for screen reading (Arabic)",
+      "styles": [
+        "regular",
+        "bold"
+      ],
+      "scripts": [
+        "arabic"
+      ],
+      "files": [
+        {
+          "name": "NotoNaskhArabicUI_10.cpfont",
+          "size": 207225,
+          "crc32": 3477674634
+        },
+        {
+          "name": "NotoNaskhArabicUI_12.cpfont",
+          "size": 275348,
+          "crc32": 514058571
+        },
+        {
+          "name": "NotoNaskhArabicUI_14.cpfont",
+          "size": 355700,
+          "crc32": 3729256322
+        },
+        {
+          "name": "NotoNaskhArabicUI_16.cpfont",
+          "size": 436911,
+          "crc32": 1266797320
+        },
+        {
+          "name": "NotoNaskhArabicUI_18.cpfont",
+          "size": 546180,
+          "crc32": 1666293189
+        },
+        {
+          "name": "NotoNaskhArabicUI_8.cpfont",
+          "size": 151672,
+          "crc32": 2071989991
+        }
+      ]
+    },
+    {
+      "name": "NotoNaskhArabicUISemiBold",
+      "description": "Noto Naskh Arabic UI at SemiBold weight, heavier body text (Arabic)",
+      "styles": [
+        "regular",
+        "bold"
+      ],
+      "scripts": [
+        "arabic"
+      ],
+      "files": [
+        {
+          "name": "NotoNaskhArabicUISemiBold_10.cpfont",
+          "size": 210536,
+          "crc32": 3234068162
+        },
+        {
+          "name": "NotoNaskhArabicUISemiBold_12.cpfont",
+          "size": 277244,
+          "crc32": 3544378649
+        },
+        {
+          "name": "NotoNaskhArabicUISemiBold_14.cpfont",
+          "size": 362676,
+          "crc32": 3969862857
+        },
+        {
+          "name": "NotoNaskhArabicUISemiBold_16.cpfont",
+          "size": 446204,
+          "crc32": 2837153288
+        },
+        {
+          "name": "NotoNaskhArabicUISemiBold_18.cpfont",
+          "size": 554366,
+          "crc32": 594662564
+        },
+        {
+          "name": "NotoNaskhArabicUISemiBold_8.cpfont",
+          "size": 152533,
+          "crc32": 1492621999
+        }
+      ]
+    },
+    {
+      "name": "NotoSansBengali",
+      "description": "Bengali sans-serif with shaping (Bengali, Latin)",
+      "styles": [
+        "regular",
+        "bold"
+      ],
+      "scripts": [
+        "bengali",
+        "latin"
+      ],
+      "files": [
+        {
+          "name": "NotoSansBengali_10.cpfont",
+          "size": 329261,
+          "crc32": 2028046667
+        },
+        {
+          "name": "NotoSansBengali_12.cpfont",
+          "size": 389218,
+          "crc32": 2466652319
+        },
+        {
+          "name": "NotoSansBengali_14.cpfont",
+          "size": 461015,
+          "crc32": 3026362002
+        },
+        {
+          "name": "NotoSansBengali_16.cpfont",
+          "size": 538440,
+          "crc32": 1316706513
+        },
+        {
+          "name": "NotoSansBengali_18.cpfont",
+          "size": 627960,
+          "crc32": 817555203
+        },
+        {
+          "name": "NotoSansBengali_8.cpfont",
+          "size": 280745,
+          "crc32": 2004488161
+        }
+      ]
+    },
+    {
+      "name": "NotoSansDevanagari",
+      "description": "Devanagari sans-serif with shaping (Hindi, Marathi, Nepali, Sanskrit, Latin)",
+      "styles": [
+        "regular",
+        "bold"
+      ],
+      "scripts": [
+        "devanagari",
+        "latin"
+      ],
+      "files": [
+        {
+          "name": "NotoSansDevanagari_10.cpfont",
+          "size": 441344,
+          "crc32": 87041527
+        },
+        {
+          "name": "NotoSansDevanagari_12.cpfont",
+          "size": 517576,
+          "crc32": 4283397694
+        },
+        {
+          "name": "NotoSansDevanagari_14.cpfont",
+          "size": 604534,
+          "crc32": 648147954
+        },
+        {
+          "name": "NotoSansDevanagari_16.cpfont",
+          "size": 707809,
+          "crc32": 1152747972
+        },
+        {
+          "name": "NotoSansDevanagari_18.cpfont",
+          "size": 816404,
+          "crc32": 3973151647
+        },
+        {
+          "name": "NotoSansDevanagari_8.cpfont",
+          "size": 376429,
+          "crc32": 1513165829
+        }
+      ]
+    },
+    {
+      "name": "NotoSansExtended",
+      "description": "Sans-serif (Latin, Greek, Cyrillic, Georgian, Armenian, Ethiopic)",
+      "styles": [
+        "regular",
+        "bold",
+        "italic",
+        "bolditalic"
+      ],
+      "scripts": [
+        "latin",
+        "cyrillic",
+        "greek",
+        "georgian",
+        "armenian",
+        "ethiopic"
+      ],
+      "files": [
+        {
+          "name": "NotoSansExtended_10.cpfont",
+          "size": 584517,
+          "crc32": 463185523
+        },
+        {
+          "name": "NotoSansExtended_12.cpfont",
+          "size": 739232,
+          "crc32": 1911666428
+        },
+        {
+          "name": "NotoSansExtended_14.cpfont",
+          "size": 931182,
+          "crc32": 1211953286
+        },
+        {
+          "name": "NotoSansExtended_16.cpfont",
+          "size": 1146609,
+          "crc32": 867300940
+        },
+        {
+          "name": "NotoSansExtended_18.cpfont",
+          "size": 1389403,
+          "crc32": 2179491627
+        },
+        {
+          "name": "NotoSansExtended_8.cpfont",
+          "size": 449977,
+          "crc32": 774328729
+        }
+      ]
+    },
+    {
+      "name": "NotoSansGujarati",
+      "description": "Gujarati sans-serif with shaping (Gujarati, Latin)",
+      "styles": [
+        "regular",
+        "bold"
+      ],
+      "scripts": [
+        "gujarati",
+        "latin"
+      ],
+      "files": [
+        {
+          "name": "NotoSansGujarati_10.cpfont",
+          "size": 353281,
+          "crc32": 1998753173
+        },
+        {
+          "name": "NotoSansGujarati_12.cpfont",
+          "size": 423444,
+          "crc32": 1720730061
+        },
+        {
+          "name": "NotoSansGujarati_14.cpfont",
+          "size": 518184,
+          "crc32": 410171125
+        },
+        {
+          "name": "NotoSansGujarati_16.cpfont",
+          "size": 610901,
+          "crc32": 3142756799
+        },
+        {
+          "name": "NotoSansGujarati_18.cpfont",
+          "size": 729617,
+          "crc32": 2897774144
+        },
+        {
+          "name": "NotoSansGujarati_8.cpfont",
+          "size": 288284,
+          "crc32": 1429263790
+        }
+      ]
+    },
+    {
+      "name": "NotoSansGurmukhi",
+      "description": "Gurmukhi sans-serif with shaping (Punjabi, Latin)",
+      "styles": [
+        "regular",
+        "bold"
+      ],
+      "scripts": [
+        "gurmukhi",
+        "latin"
+      ],
+      "files": [
+        {
+          "name": "NotoSansGurmukhi_10.cpfont",
+          "size": 189151,
+          "crc32": 4281842098
+        },
+        {
+          "name": "NotoSansGurmukhi_12.cpfont",
+          "size": 239758,
+          "crc32": 4000840556
+        },
+        {
+          "name": "NotoSansGurmukhi_14.cpfont",
+          "size": 300894,
+          "crc32": 2359827594
+        },
+        {
+          "name": "NotoSansGurmukhi_16.cpfont",
+          "size": 369020,
+          "crc32": 2680083242
+        },
+        {
+          "name": "NotoSansGurmukhi_18.cpfont",
+          "size": 449673,
+          "crc32": 2853720286
+        },
+        {
+          "name": "NotoSansGurmukhi_8.cpfont",
+          "size": 147426,
+          "crc32": 1145623485
+        }
+      ]
+    },
+    {
+      "name": "NotoSansJP",
+      "description": "Japanese sans-serif with full kanji coverage (Kanji, Kana, Latin)",
+      "styles": [
+        "regular",
+        "bold"
+      ],
+      "scripts": [
+        "japanese"
+      ],
+      "files": [
+        {
+          "name": "NotoSansJP_10.cpfont",
+          "size": 5624095,
+          "crc32": 1818571329
+        },
+        {
+          "name": "NotoSansJP_12.cpfont",
+          "size": 7852611,
+          "crc32": 3591869749
+        },
+        {
+          "name": "NotoSansJP_14.cpfont",
+          "size": 10471672,
+          "crc32": 2754011307
+        },
+        {
+          "name": "NotoSansJP_16.cpfont",
+          "size": 12839923,
+          "crc32": 3375698099
+        },
+        {
+          "name": "NotoSansJP_18.cpfont",
+          "size": 16051083,
+          "crc32": 606050319
+        },
+        {
+          "name": "NotoSansJP_8.cpfont",
+          "size": 4191311,
+          "crc32": 3505851252
+        }
+      ]
+    },
+    {
+      "name": "NotoSansKannada",
+      "description": "Kannada sans-serif with shaping (Kannada, Latin)",
+      "styles": [
+        "regular",
+        "bold"
+      ],
+      "scripts": [
+        "kannada",
+        "latin"
+      ],
+      "files": [
+        {
+          "name": "NotoSansKannada_10.cpfont",
+          "size": 326904,
+          "crc32": 1367573216
+        },
+        {
+          "name": "NotoSansKannada_12.cpfont",
+          "size": 393315,
+          "crc32": 1676529399
+        },
+        {
+          "name": "NotoSansKannada_14.cpfont",
+          "size": 471859,
+          "crc32": 2681839025
+        },
+        {
+          "name": "NotoSansKannada_16.cpfont",
+          "size": 557740,
+          "crc32": 3326727579
+        },
+        {
+          "name": "NotoSansKannada_18.cpfont",
+          "size": 660071,
+          "crc32": 2364901793
+        },
+        {
+          "name": "NotoSansKannada_8.cpfont",
+          "size": 273174,
+          "crc32": 1293743700
+        }
+      ]
+    },
+    {
+      "name": "NotoSansMalayalam",
+      "description": "Malayalam sans-serif with shaping (Malayalam, Latin)",
+      "styles": [
+        "regular",
+        "bold"
+      ],
+      "scripts": [
+        "malayalam",
+        "latin"
+      ],
+      "files": [
+        {
+          "name": "NotoSansMalayalam_10.cpfont",
+          "size": 252227,
+          "crc32": 828278426
+        },
+        {
+          "name": "NotoSansMalayalam_12.cpfont",
+          "size": 317294,
+          "crc32": 3489031014
+        },
+        {
+          "name": "NotoSansMalayalam_14.cpfont",
+          "size": 395889,
+          "crc32": 1870688787
+        },
+        {
+          "name": "NotoSansMalayalam_16.cpfont",
+          "size": 485527,
+          "crc32": 2719208367
+        },
+        {
+          "name": "NotoSansMalayalam_18.cpfont",
+          "size": 595684,
+          "crc32": 2870532845
+        },
+        {
+          "name": "NotoSansMalayalam_8.cpfont",
+          "size": 195731,
+          "crc32": 2354088644
+        }
+      ]
+    },
+    {
+      "name": "NotoSansOriya",
+      "description": "Odia sans-serif with shaping (Odia, Latin)",
+      "styles": [
+        "regular",
+        "bold"
+      ],
+      "scripts": [
+        "oriya",
+        "latin"
+      ],
+      "files": [
+        {
+          "name": "NotoSansOriya_10.cpfont",
+          "size": 308611,
+          "crc32": 824426676
+        },
+        {
+          "name": "NotoSansOriya_12.cpfont",
+          "size": 372206,
+          "crc32": 1511552635
+        },
+        {
+          "name": "NotoSansOriya_14.cpfont",
+          "size": 451407,
+          "crc32": 1159036034
+        },
+        {
+          "name": "NotoSansOriya_16.cpfont",
+          "size": 536760,
+          "crc32": 2589338391
+        },
+        {
+          "name": "NotoSansOriya_18.cpfont",
+          "size": 635145,
+          "crc32": 2829976820
+        },
+        {
+          "name": "NotoSansOriya_8.cpfont",
+          "size": 256431,
+          "crc32": 797380778
+        }
+      ]
+    },
+    {
+      "name": "NotoSansSC",
+      "description": "Simplified Chinese sans-serif (Hei)",
+      "styles": [
+        "regular",
+        "bold"
+      ],
+      "scripts": [
+        "chinese"
+      ],
+      "files": [
+        {
+          "name": "NotoSansSC_10.cpfont",
+          "size": 5620290,
+          "crc32": 2231940553
+        },
+        {
+          "name": "NotoSansSC_12.cpfont",
+          "size": 7833547,
+          "crc32": 603693993
+        },
+        {
+          "name": "NotoSansSC_14.cpfont",
+          "size": 10448914,
+          "crc32": 2608331025
+        },
+        {
+          "name": "NotoSansSC_16.cpfont",
+          "size": 12809392,
+          "crc32": 1650681434
+        },
+        {
+          "name": "NotoSansSC_18.cpfont",
+          "size": 16033127,
+          "crc32": 2277480817
+        },
+        {
+          "name": "NotoSansSC_8.cpfont",
+          "size": 4189086,
+          "crc32": 1792361089
+        }
+      ]
+    },
+    {
+      "name": "NotoSansSinhala",
+      "description": "Sinhala sans-serif with shaping (Sinhala, Latin)",
+      "styles": [
+        "regular",
+        "bold"
+      ],
+      "scripts": [
+        "sinhala",
+        "latin"
+      ],
+      "files": [
+        {
+          "name": "NotoSansSinhala_10.cpfont",
+          "size": 229358,
+          "crc32": 2124919993
+        },
+        {
+          "name": "NotoSansSinhala_12.cpfont",
+          "size": 290286,
+          "crc32": 3297481761
+        },
+        {
+          "name": "NotoSansSinhala_14.cpfont",
+          "size": 368425,
+          "crc32": 220996187
+        },
+        {
+          "name": "NotoSansSinhala_16.cpfont",
+          "size": 452215,
+          "crc32": 2906774596
+        },
+        {
+          "name": "NotoSansSinhala_18.cpfont",
+          "size": 548560,
+          "crc32": 1226671144
+        },
+        {
+          "name": "NotoSansSinhala_8.cpfont",
+          "size": 174681,
+          "crc32": 4187462957
+        }
+      ]
+    },
+    {
+      "name": "NotoSansTC",
+      "description": "Traditional Chinese sans-serif (Hei)",
+      "styles": [
+        "regular",
+        "bold"
+      ],
+      "scripts": [
+        "chinese"
+      ],
+      "files": [
+        {
+          "name": "NotoSansTC_10.cpfont",
+          "size": 5606512,
+          "crc32": 4042603008
+        },
+        {
+          "name": "NotoSansTC_12.cpfont",
+          "size": 7821026,
+          "crc32": 2652777044
+        },
+        {
+          "name": "NotoSansTC_14.cpfont",
+          "size": 10439489,
+          "crc32": 2176115385
+        },
+        {
+          "name": "NotoSansTC_16.cpfont",
+          "size": 12798529,
+          "crc32": 1053377000
+        },
+        {
+          "name": "NotoSansTC_18.cpfont",
+          "size": 16023990,
+          "crc32": 1872224822
+        },
+        {
+          "name": "NotoSansTC_8.cpfont",
+          "size": 4175640,
+          "crc32": 753972665
+        }
+      ]
+    },
+    {
+      "name": "NotoSansTamil",
+      "description": "Tamil sans-serif with shaping (Tamil, Latin)",
+      "styles": [
+        "regular",
+        "bold"
+      ],
+      "scripts": [
+        "tamil",
+        "latin"
+      ],
+      "files": [
+        {
+          "name": "NotoSansTamil_10.cpfont",
+          "size": 214685,
+          "crc32": 1860546383
+        },
+        {
+          "name": "NotoSansTamil_12.cpfont",
+          "size": 273299,
+          "crc32": 2987467008
+        },
+        {
+          "name": "NotoSansTamil_14.cpfont",
+          "size": 347161,
+          "crc32": 3409055446
+        },
+        {
+          "name": "NotoSansTamil_16.cpfont",
+          "size": 427519,
+          "crc32": 120217302
+        },
+        {
+          "name": "NotoSansTamil_18.cpfont",
+          "size": 527482,
+          "crc32": 1558303167
+        },
+        {
+          "name": "NotoSansTamil_8.cpfont",
+          "size": 164167,
+          "crc32": 2101807242
+        }
+      ]
+    },
+    {
+      "name": "NotoSansTelugu",
+      "description": "Telugu sans-serif with shaping (Telugu, Latin)",
+      "styles": [
+        "regular",
+        "bold"
+      ],
+      "scripts": [
+        "telugu",
+        "latin"
+      ],
+      "files": [
+        {
+          "name": "NotoSansTelugu_10.cpfont",
+          "size": 346411,
+          "crc32": 1753139144
+        },
+        {
+          "name": "NotoSansTelugu_12.cpfont",
+          "size": 432239,
+          "crc32": 2705570429
+        },
+        {
+          "name": "NotoSansTelugu_14.cpfont",
+          "size": 533976,
+          "crc32": 2605438946
+        },
+        {
+          "name": "NotoSansTelugu_16.cpfont",
+          "size": 649783,
+          "crc32": 1107154565
+        },
+        {
+          "name": "NotoSansTelugu_18.cpfont",
+          "size": 777931,
+          "crc32": 1205058931
+        },
+        {
+          "name": "NotoSansTelugu_8.cpfont",
+          "size": 277613,
+          "crc32": 3680373357
+        }
+      ]
+    },
+    {
+      "name": "NotoSerif",
+      "description": "Former built-in serif (Latin, Cyrillic)",
+      "styles": [
+        "regular",
+        "bold",
+        "italic",
+        "bolditalic"
+      ],
+      "scripts": [
+        "latin",
+        "cyrillic"
+      ],
+      "files": [
+        {
+          "name": "NotoSerif_10.cpfont",
+          "size": 320906,
+          "crc32": 4266120780
+        },
+        {
+          "name": "NotoSerif_12.cpfont",
+          "size": 408409,
+          "crc32": 4133614344
+        },
+        {
+          "name": "NotoSerif_14.cpfont",
+          "size": 510509,
+          "crc32": 3632702425
+        },
+        {
+          "name": "NotoSerif_16.cpfont",
+          "size": 627207,
+          "crc32": 1499908561
+        },
+        {
+          "name": "NotoSerif_18.cpfont",
+          "size": 754900,
+          "crc32": 1715813809
+        },
+        {
+          "name": "NotoSerif_8.cpfont",
+          "size": 250144,
+          "crc32": 3097635942
+        }
+      ]
+    },
+    {
+      "name": "NotoSerifBengali",
+      "description": "Bengali serif for long-form reading, with shaping (Bengali, Latin)",
+      "styles": [
+        "regular",
+        "bold"
+      ],
+      "scripts": [
+        "bengali",
+        "latin"
+      ],
+      "files": [
+        {
+          "name": "NotoSerifBengali_10.cpfont",
+          "size": 349429,
+          "crc32": 848038843
+        },
+        {
+          "name": "NotoSerifBengali_12.cpfont",
+          "size": 436634,
+          "crc32": 3649829275
+        },
+        {
+          "name": "NotoSerifBengali_14.cpfont",
+          "size": 534407,
+          "crc32": 3522759581
+        },
+        {
+          "name": "NotoSerifBengali_16.cpfont",
+          "size": 650090,
+          "crc32": 2785029328
+        },
+        {
+          "name": "NotoSerifBengali_18.cpfont",
+          "size": 775092,
+          "crc32": 214807593
+        },
+        {
+          "name": "NotoSerifBengali_8.cpfont",
+          "size": 277780,
+          "crc32": 3890918284
+        }
+      ]
+    },
+    {
+      "name": "NotoSerifDevanagari",
+      "description": "Devanagari serif for long-form reading, with shaping (Hindi, Marathi, Nepali, Sanskrit, Latin)",
+      "styles": [
+        "regular",
+        "bold"
+      ],
+      "scripts": [
+        "devanagari",
+        "latin"
+      ],
+      "files": [
+        {
+          "name": "NotoSerifDevanagari_10.cpfont",
+          "size": 433681,
+          "crc32": 1094935796
+        },
+        {
+          "name": "NotoSerifDevanagari_12.cpfont",
+          "size": 509478,
+          "crc32": 3146551671
+        },
+        {
+          "name": "NotoSerifDevanagari_14.cpfont",
+          "size": 596696,
+          "crc32": 2657545636
+        },
+        {
+          "name": "NotoSerifDevanagari_16.cpfont",
+          "size": 698109,
+          "crc32": 1475061384
+        },
+        {
+          "name": "NotoSerifDevanagari_18.cpfont",
+          "size": 813015,
+          "crc32": 1733997595
+        },
+        {
+          "name": "NotoSerifDevanagari_8.cpfont",
+          "size": 373676,
+          "crc32": 1296471558
+        }
+      ]
+    },
+    {
+      "name": "NotoSerifExtended",
+      "description": "Serif (Latin, Greek, Cyrillic)",
+      "styles": [
+        "regular",
+        "bold",
+        "italic",
+        "bolditalic"
+      ],
+      "scripts": [
+        "latin",
+        "cyrillic",
+        "greek"
+      ],
+      "files": [
+        {
+          "name": "NotoSerifExtended_10.cpfont",
+          "size": 608735,
+          "crc32": 2926706097
+        },
+        {
+          "name": "NotoSerifExtended_12.cpfont",
+          "size": 759037,
+          "crc32": 4090355215
+        },
+        {
+          "name": "NotoSerifExtended_14.cpfont",
+          "size": 949263,
+          "crc32": 2972971947
+        },
+        {
+          "name": "NotoSerifExtended_16.cpfont",
+          "size": 1163477,
+          "crc32": 1498130945
+        },
+        {
+          "name": "NotoSerifExtended_18.cpfont",
+          "size": 1447448,
+          "crc32": 3613688582
+        },
+        {
+          "name": "NotoSerifExtended_8.cpfont",
+          "size": 449609,
+          "crc32": 712238114
+        }
+      ]
+    },
+    {
+      "name": "NotoSerifGujarati",
+      "description": "Gujarati serif for long-form reading, with shaping (Gujarati, Latin)",
+      "styles": [
+        "regular",
+        "bold"
+      ],
+      "scripts": [
+        "gujarati",
+        "latin"
+      ],
+      "files": [
+        {
+          "name": "NotoSerifGujarati_10.cpfont",
+          "size": 267426,
+          "crc32": 1292079604
+        },
+        {
+          "name": "NotoSerifGujarati_12.cpfont",
+          "size": 325797,
+          "crc32": 240949404
+        },
+        {
+          "name": "NotoSerifGujarati_14.cpfont",
+          "size": 403036,
+          "crc32": 537887181
+        },
+        {
+          "name": "NotoSerifGujarati_16.cpfont",
+          "size": 481556,
+          "crc32": 3359230766
+        },
+        {
+          "name": "NotoSerifGujarati_18.cpfont",
+          "size": 577070,
+          "crc32": 1160493406
+        },
+        {
+          "name": "NotoSerifGujarati_8.cpfont",
+          "size": 214980,
+          "crc32": 1107373133
+        }
+      ]
+    },
+    {
+      "name": "NotoSerifGurmukhi",
+      "description": "Gurmukhi serif for long-form reading, with shaping (Punjabi, Latin)",
+      "styles": [
+        "regular",
+        "bold"
+      ],
+      "scripts": [
+        "gurmukhi",
+        "latin"
+      ],
+      "files": [
+        {
+          "name": "NotoSerifGurmukhi_10.cpfont",
+          "size": 205800,
+          "crc32": 3215655875
+        },
+        {
+          "name": "NotoSerifGurmukhi_12.cpfont",
+          "size": 262923,
+          "crc32": 438852624
+        },
+        {
+          "name": "NotoSerifGurmukhi_14.cpfont",
+          "size": 329011,
+          "crc32": 1690606456
+        },
+        {
+          "name": "NotoSerifGurmukhi_16.cpfont",
+          "size": 403539,
+          "crc32": 2503875269
+        },
+        {
+          "name": "NotoSerifGurmukhi_18.cpfont",
+          "size": 492951,
+          "crc32": 1260436545
+        },
+        {
+          "name": "NotoSerifGurmukhi_8.cpfont",
+          "size": 160734,
+          "crc32": 1501950827
+        }
+      ]
+    },
+    {
+      "name": "NotoSerifJP",
+      "description": "Japanese serif (Mincho) with full kanji coverage (Kanji, Kana, Latin)",
+      "styles": [
+        "regular",
+        "bold"
+      ],
+      "scripts": [
+        "japanese"
+      ],
+      "files": [
+        {
+          "name": "NotoSerifJP_10.cpfont",
+          "size": 5711577,
+          "crc32": 1760196831
+        },
+        {
+          "name": "NotoSerifJP_12.cpfont",
+          "size": 8021814,
+          "crc32": 3865282528
+        },
+        {
+          "name": "NotoSerifJP_14.cpfont",
+          "size": 10710849,
+          "crc32": 3232843650
+        },
+        {
+          "name": "NotoSerifJP_16.cpfont",
+          "size": 13120480,
+          "crc32": 1967748995
+        },
+        {
+          "name": "NotoSerifJP_18.cpfont",
+          "size": 16469777,
+          "crc32": 2279539035
+        },
+        {
+          "name": "NotoSerifJP_8.cpfont",
+          "size": 4258878,
+          "crc32": 2927995664
+        }
+      ]
+    },
+    {
+      "name": "NotoSerifKannada",
+      "description": "Kannada serif for long-form reading, with shaping (Kannada, Latin)",
+      "styles": [
+        "regular",
+        "bold"
+      ],
+      "scripts": [
+        "kannada",
+        "latin"
+      ],
+      "files": [
+        {
+          "name": "NotoSerifKannada_10.cpfont",
+          "size": 274091,
+          "crc32": 2057824011
+        },
+        {
+          "name": "NotoSerifKannada_12.cpfont",
+          "size": 338326,
+          "crc32": 355828611
+        },
+        {
+          "name": "NotoSerifKannada_14.cpfont",
+          "size": 415187,
+          "crc32": 3289084361
+        },
+        {
+          "name": "NotoSerifKannada_16.cpfont",
+          "size": 500885,
+          "crc32": 4061488495
+        },
+        {
+          "name": "NotoSerifKannada_18.cpfont",
+          "size": 599095,
+          "crc32": 2838990423
+        },
+        {
+          "name": "NotoSerifKannada_8.cpfont",
+          "size": 222295,
+          "crc32": 3578843609
+        }
+      ]
+    },
+    {
+      "name": "NotoSerifMalayalam",
+      "description": "Malayalam serif for long-form reading, with shaping (Malayalam, Latin)",
+      "styles": [
+        "regular",
+        "bold"
+      ],
+      "scripts": [
+        "malayalam",
+        "latin"
+      ],
+      "files": [
+        {
+          "name": "NotoSerifMalayalam_10.cpfont",
+          "size": 247737,
+          "crc32": 2730287075
+        },
+        {
+          "name": "NotoSerifMalayalam_12.cpfont",
+          "size": 309138,
+          "crc32": 191388220
+        },
+        {
+          "name": "NotoSerifMalayalam_14.cpfont",
+          "size": 387197,
+          "crc32": 1126661623
+        },
+        {
+          "name": "NotoSerifMalayalam_16.cpfont",
+          "size": 473973,
+          "crc32": 2483543875
+        },
+        {
+          "name": "NotoSerifMalayalam_18.cpfont",
+          "size": 582299,
+          "crc32": 939753149
+        },
+        {
+          "name": "NotoSerifMalayalam_8.cpfont",
+          "size": 192479,
+          "crc32": 3290432031
+        }
+      ]
+    },
+    {
+      "name": "NotoSerifOriya",
+      "description": "Odia serif for long-form reading, with shaping (Odia, Latin)",
+      "styles": [
+        "regular",
+        "bold"
+      ],
+      "scripts": [
+        "oriya",
+        "latin"
+      ],
+      "files": [
+        {
+          "name": "NotoSerifOriya_10.cpfont",
+          "size": 293587,
+          "crc32": 1872342350
+        },
+        {
+          "name": "NotoSerifOriya_12.cpfont",
+          "size": 360415,
+          "crc32": 2708998570
+        },
+        {
+          "name": "NotoSerifOriya_14.cpfont",
+          "size": 439833,
+          "crc32": 1607053523
+        },
+        {
+          "name": "NotoSerifOriya_16.cpfont",
+          "size": 526660,
+          "crc32": 468027738
+        },
+        {
+          "name": "NotoSerifOriya_18.cpfont",
+          "size": 635863,
+          "crc32": 2589252027
+        },
+        {
+          "name": "NotoSerifOriya_8.cpfont",
+          "size": 237314,
+          "crc32": 2761518927
+        }
+      ]
+    },
+    {
+      "name": "NotoSerifSC",
+      "description": "Simplified Chinese serif (Song)",
+      "styles": [
+        "regular",
+        "bold"
+      ],
+      "scripts": [
+        "chinese"
+      ],
+      "files": [
+        {
+          "name": "NotoSerifSC_10.cpfont",
+          "size": 5705675,
+          "crc32": 3439917326
+        },
+        {
+          "name": "NotoSerifSC_12.cpfont",
+          "size": 8006646,
+          "crc32": 1721241757
+        },
+        {
+          "name": "NotoSerifSC_14.cpfont",
+          "size": 10686930,
+          "crc32": 2976659593
+        },
+        {
+          "name": "NotoSerifSC_16.cpfont",
+          "size": 13093762,
+          "crc32": 3745508234
+        },
+        {
+          "name": "NotoSerifSC_18.cpfont",
+          "size": 16440415,
+          "crc32": 1861110700
+        },
+        {
+          "name": "NotoSerifSC_8.cpfont",
+          "size": 4252579,
+          "crc32": 3713488791
+        }
+      ]
+    },
+    {
+      "name": "NotoSerifSinhala",
+      "description": "Sinhala serif for long-form reading, with shaping (Sinhala, Latin)",
+      "styles": [
+        "regular",
+        "bold"
+      ],
+      "scripts": [
+        "sinhala",
+        "latin"
+      ],
+      "files": [
+        {
+          "name": "NotoSerifSinhala_10.cpfont",
+          "size": 324584,
+          "crc32": 2696341819
+        },
+        {
+          "name": "NotoSerifSinhala_12.cpfont",
+          "size": 410681,
+          "crc32": 2452103805
+        },
+        {
+          "name": "NotoSerifSinhala_14.cpfont",
+          "size": 510492,
+          "crc32": 295915626
+        },
+        {
+          "name": "NotoSerifSinhala_16.cpfont",
+          "size": 627140,
+          "crc32": 3600906025
+        },
+        {
+          "name": "NotoSerifSinhala_18.cpfont",
+          "size": 777887,
+          "crc32": 2120163397
+        },
+        {
+          "name": "NotoSerifSinhala_8.cpfont",
+          "size": 251079,
+          "crc32": 2745963701
+        }
+      ]
+    },
+    {
+      "name": "NotoSerifTC",
+      "description": "Traditional Chinese serif (Ming)",
+      "styles": [
+        "regular",
+        "bold"
+      ],
+      "scripts": [
+        "chinese"
+      ],
+      "files": [
+        {
+          "name": "NotoSerifTC_10.cpfont",
+          "size": 5708806,
+          "crc32": 490915021
+        },
+        {
+          "name": "NotoSerifTC_12.cpfont",
+          "size": 8012502,
+          "crc32": 2382666705
+        },
+        {
+          "name": "NotoSerifTC_14.cpfont",
+          "size": 10700705,
+          "crc32": 4081872910
+        },
+        {
+          "name": "NotoSerifTC_16.cpfont",
+          "size": 13112094,
+          "crc32": 610028576
+        },
+        {
+          "name": "NotoSerifTC_18.cpfont",
+          "size": 16467709,
+          "crc32": 434114111
+        },
+        {
+          "name": "NotoSerifTC_8.cpfont",
+          "size": 4255946,
+          "crc32": 3664262573
+        }
+      ]
+    },
+    {
+      "name": "NotoSerifTamil",
+      "description": "Tamil serif for long-form reading, with shaping (Tamil, Latin)",
+      "styles": [
+        "regular",
+        "bold"
+      ],
+      "scripts": [
+        "tamil",
+        "latin"
+      ],
+      "files": [
+        {
+          "name": "NotoSerifTamil_10.cpfont",
+          "size": 210730,
+          "crc32": 1126852779
+        },
+        {
+          "name": "NotoSerifTamil_12.cpfont",
+          "size": 268375,
+          "crc32": 2296212550
+        },
+        {
+          "name": "NotoSerifTamil_14.cpfont",
+          "size": 339602,
+          "crc32": 2892793886
+        },
+        {
+          "name": "NotoSerifTamil_16.cpfont",
+          "size": 419073,
+          "crc32": 1832485150
+        },
+        {
+          "name": "NotoSerifTamil_18.cpfont",
+          "size": 515246,
+          "crc32": 3308672252
+        },
+        {
+          "name": "NotoSerifTamil_8.cpfont",
+          "size": 160097,
+          "crc32": 1947953148
+        }
+      ]
+    },
+    {
+      "name": "NotoSerifTelugu",
+      "description": "Telugu serif for long-form reading, with shaping (Telugu, Latin)",
+      "styles": [
+        "regular",
+        "bold"
+      ],
+      "scripts": [
+        "telugu",
+        "latin"
+      ],
+      "files": [
+        {
+          "name": "NotoSerifTelugu_10.cpfont",
+          "size": 324547,
+          "crc32": 1352589904
+        },
+        {
+          "name": "NotoSerifTelugu_12.cpfont",
+          "size": 405590,
+          "crc32": 706290141
+        },
+        {
+          "name": "NotoSerifTelugu_14.cpfont",
+          "size": 499621,
+          "crc32": 2531518293
+        },
+        {
+          "name": "NotoSerifTelugu_16.cpfont",
+          "size": 600958,
+          "crc32": 1829802553
+        },
+        {
+          "name": "NotoSerifTelugu_18.cpfont",
+          "size": 719952,
+          "crc32": 1702000600
+        },
+        {
+          "name": "NotoSerifTelugu_8.cpfont",
+          "size": 259079,
+          "crc32": 1570475554
+        }
+      ]
+    },
+    {
+      "name": "OpenDyslexic",
+      "description": "Dyslexia-friendly font (Latin)",
+      "styles": [
+        "regular",
+        "bold",
+        "italic",
+        "bolditalic"
+      ],
+      "scripts": [
+        "latin"
+      ],
+      "files": [
+        {
+          "name": "OpenDyslexic_10.cpfont",
+          "size": 437122,
+          "crc32": 3286219760
+        },
+        {
+          "name": "OpenDyslexic_12.cpfont",
+          "size": 571471,
+          "crc32": 208434207
+        },
+        {
+          "name": "OpenDyslexic_14.cpfont",
+          "size": 729370,
+          "crc32": 1949261957
+        },
+        {
+          "name": "OpenDyslexic_8.cpfont",
+          "size": 324267,
+          "crc32": 2014321367
+        }
+      ]
+    },
+    {
+      "name": "Pretendard",
+      "description": "Modern Korean sans-serif (Hangul, Latin)",
+      "styles": [
+        "regular",
+        "bold"
+      ],
+      "scripts": [
+        "hangul",
+        "latin"
+      ],
+      "files": [
+        {
+          "name": "Pretendard_10.cpfont",
+          "size": 2556241,
+          "crc32": 2553989339
+        },
+        {
+          "name": "Pretendard_12.cpfont",
+          "size": 3392827,
+          "crc32": 619294823
+        },
+        {
+          "name": "Pretendard_14.cpfont",
+          "size": 4391069,
+          "crc32": 2881513373
+        },
+        {
+          "name": "Pretendard_16.cpfont",
+          "size": 5489427,
+          "crc32": 2373876519
+        },
+        {
+          "name": "Pretendard_18.cpfont",
+          "size": 6731797,
+          "crc32": 2495777323
+        },
+        {
+          "name": "Pretendard_8.cpfont",
+          "size": 1880411,
+          "crc32": 2910821818
+        }
+      ]
+    },
+    {
+      "name": "PretendardMedium",
+      "description": "Pretendard at Medium weight, slightly heavier body text (Hangul, Latin)",
+      "styles": [
+        "regular",
+        "bold"
+      ],
+      "scripts": [
+        "hangul",
+        "latin"
+      ],
+      "files": [
+        {
+          "name": "PretendardMedium_10.cpfont",
+          "size": 2575991,
+          "crc32": 3299189504
+        },
+        {
+          "name": "PretendardMedium_12.cpfont",
+          "size": 3480466,
+          "crc32": 3193262823
+        },
+        {
+          "name": "PretendardMedium_14.cpfont",
+          "size": 4500223,
+          "crc32": 3151280053
+        },
+        {
+          "name": "PretendardMedium_16.cpfont",
+          "size": 5598355,
+          "crc32": 1775154774
+        },
+        {
+          "name": "PretendardMedium_18.cpfont",
+          "size": 6906877,
+          "crc32": 1053945193
+        },
+        {
+          "name": "PretendardMedium_8.cpfont",
+          "size": 1903536,
+          "crc32": 3578913586
+        }
+      ]
+    },
+    {
+      "name": "RIDIBatang",
+      "description": "RIDI's e-book serif, single weight (Hangul, Latin)",
+      "styles": [
+        "regular"
+      ],
+      "scripts": [
+        "hangul"
+      ],
+      "files": [
+        {
+          "name": "RIDIBatang_10.cpfont",
+          "size": 1397693,
+          "crc32": 3125466500
+        },
+        {
+          "name": "RIDIBatang_12.cpfont",
+          "size": 1854917,
+          "crc32": 1807623673
+        },
+        {
+          "name": "RIDIBatang_14.cpfont",
+          "size": 2408112,
+          "crc32": 3443668813
+        },
+        {
+          "name": "RIDIBatang_16.cpfont",
+          "size": 3110635,
+          "crc32": 2374021406
+        },
+        {
+          "name": "RIDIBatang_18.cpfont",
+          "size": 3835259,
+          "crc32": 969309927
+        },
+        {
+          "name": "RIDIBatang_8.cpfont",
+          "size": 991113,
+          "crc32": 2135301473
+        }
+      ]
+    },
+    {
+      "name": "SourceCodePro",
+      "description": "Adobe monospace with excellent hinting (Latin)",
+      "styles": [
+        "regular",
+        "bold",
+        "italic",
+        "bolditalic"
+      ],
+      "scripts": [
+        "latin"
+      ],
+      "files": [
+        {
+          "name": "SourceCodePro_10.cpfont",
+          "size": 298380,
+          "crc32": 4159093025
+        },
+        {
+          "name": "SourceCodePro_12.cpfont",
+          "size": 387979,
+          "crc32": 2614037463
+        },
+        {
+          "name": "SourceCodePro_14.cpfont",
+          "size": 490602,
+          "crc32": 2979786507
+        },
+        {
+          "name": "SourceCodePro_16.cpfont",
+          "size": 603923,
+          "crc32": 2508761155
+        },
+        {
+          "name": "SourceCodePro_18.cpfont",
+          "size": 737792,
+          "crc32": 114792762
+        },
+        {
+          "name": "SourceCodePro_8.cpfont",
+          "size": 225654,
+          "crc32": 2762193097
+        }
+      ]
+    },
+    {
+      "name": "SourceSans3",
+      "description": "Adobe humanist sans-serif (Latin, Greek, Cyrillic)",
+      "styles": [
+        "regular",
+        "bold",
+        "italic",
+        "bolditalic"
+      ],
+      "scripts": [
+        "latin",
+        "cyrillic",
+        "greek"
+      ],
+      "files": [
+        {
+          "name": "SourceSans3_10.cpfont",
+          "size": 591162,
+          "crc32": 374518198
+        },
+        {
+          "name": "SourceSans3_12.cpfont",
+          "size": 735583,
+          "crc32": 3305959621
+        },
+        {
+          "name": "SourceSans3_14.cpfont",
+          "size": 892525,
+          "crc32": 4142427594
+        },
+        {
+          "name": "SourceSans3_16.cpfont",
+          "size": 1073361,
+          "crc32": 405173174
+        },
+        {
+          "name": "SourceSans3_18.cpfont",
+          "size": 1280786,
+          "crc32": 2286894922
+        },
+        {
+          "name": "SourceSans3_8.cpfont",
+          "size": 477888,
+          "crc32": 3729232882
+        }
+      ]
+    },
+    {
+      "name": "SourceSerif4",
+      "description": "Adobe transitional serif (Latin, Greek, Cyrillic)",
+      "styles": [
+        "regular",
+        "bold",
+        "italic",
+        "bolditalic"
+      ],
+      "scripts": [
+        "latin",
+        "cyrillic",
+        "greek"
+      ],
+      "files": [
+        {
+          "name": "SourceSerif4_10.cpfont",
+          "size": 606113,
+          "crc32": 1869191702
+        },
+        {
+          "name": "SourceSerif4_12.cpfont",
+          "size": 752545,
+          "crc32": 3963268164
+        },
+        {
+          "name": "SourceSerif4_14.cpfont",
+          "size": 931556,
+          "crc32": 2532771407
+        },
+        {
+          "name": "SourceSerif4_16.cpfont",
+          "size": 1131298,
+          "crc32": 3659642335
+        },
+        {
+          "name": "SourceSerif4_18.cpfont",
+          "size": 1362634,
+          "crc32": 2589989912
+        },
+        {
+          "name": "SourceSerif4_8.cpfont",
+          "size": 477129,
+          "crc32": 3643549956
+        }
+      ]
+    },
+    {
+      "name": "Vollkorn",
+      "description": "A serif for bread and butter use by Friedrich Althausen (Latin, Greek, Cyrillic)",
+      "styles": [
+        "regular",
+        "bold",
+        "italic",
+        "bolditalic"
+      ],
+      "scripts": [
+        "latin",
+        "cyrillic",
+        "greek"
+      ],
+      "files": [
+        {
+          "name": "Vollkorn_10.cpfont",
+          "size": 648026,
+          "crc32": 3112510640
+        },
+        {
+          "name": "Vollkorn_12.cpfont",
+          "size": 795976,
+          "crc32": 3300211203
+        },
+        {
+          "name": "Vollkorn_14.cpfont",
+          "size": 973848,
+          "crc32": 3434178128
+        },
+        {
+          "name": "Vollkorn_16.cpfont",
+          "size": 1176380,
+          "crc32": 3850762031
+        },
+        {
+          "name": "Vollkorn_18.cpfont",
+          "size": 1410238,
+          "crc32": 455463158
+        },
+        {
+          "name": "Vollkorn_8.cpfont",
+          "size": 518055,
+          "crc32": 2662298200
+        }
+      ]
+    },
+    {
+      "name": "WenKaiSC",
+      "description": "Simplified Chinese Kai (brush) style",
+      "styles": [
+        "regular",
+        "bold"
+      ],
+      "scripts": [
+        "chinese"
+      ],
+      "files": [
+        {
+          "name": "WenKaiSC_10.cpfont",
+          "size": 5446052,
+          "crc32": 4199829512
+        },
+        {
+          "name": "WenKaiSC_12.cpfont",
+          "size": 7255869,
+          "crc32": 2870555676
+        },
+        {
+          "name": "WenKaiSC_14.cpfont",
+          "size": 9356937,
+          "crc32": 2197856528
+        },
+        {
+          "name": "WenKaiSC_16.cpfont",
+          "size": 11812617,
+          "crc32": 3850581728
+        },
+        {
+          "name": "WenKaiSC_18.cpfont",
+          "size": 15245153,
+          "crc32": 409217542
+        },
+        {
+          "name": "WenKaiSC_8.cpfont",
+          "size": 3862614,
+          "crc32": 2355310766
+        }
+      ]
+    },
+    {
+      "name": "WenKaiTC",
+      "description": "Traditional Chinese Kai (brush) style",
+      "styles": [
+        "regular",
+        "bold"
+      ],
+      "scripts": [
+        "chinese"
+      ],
+      "files": [
+        {
+          "name": "WenKaiTC_10.cpfont",
+          "size": 5361939,
+          "crc32": 729775969
+        },
+        {
+          "name": "WenKaiTC_12.cpfont",
+          "size": 7296724,
+          "crc32": 2867955092
+        },
+        {
+          "name": "WenKaiTC_14.cpfont",
+          "size": 9541820,
+          "crc32": 1562285646
+        },
+        {
+          "name": "WenKaiTC_16.cpfont",
+          "size": 12068550,
+          "crc32": 454127769
+        },
+        {
+          "name": "WenKaiTC_18.cpfont",
+          "size": 14969090,
+          "crc32": 3569420261
+        },
+        {
+          "name": "WenKaiTC_8.cpfont",
+          "size": 3801499,
+          "crc32": 1748125886
+        }
+      ]
+    }
+  ]
+}
