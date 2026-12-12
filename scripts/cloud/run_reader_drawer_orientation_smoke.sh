@@ -123,16 +123,27 @@ case "$PROFILE" in
     capture library
     ;;
 esac
-selected="$("${PYTHON:-python}" "$ROOT/scripts/cloud/detect_simulator_library_selection.py" "$OUTPUT_DIR/library.png")"
-for _ in 1 2 3 4 5; do
-  [[ "$selected" == 1 ]] && break
-  press Down
-  capture library
+if touch_profile; then
+  # The Pro/Picco reader smoke must exercise direct-touch opening. Button-only
+  # selection followed by Confirm does not validate the supported touch path.
+  read -r screen_width screen_height <<<"$(identify -format '%w %h' "$OUTPUT_DIR/library.png")"
+  tap_x=$((screen_width / 2))
+  tap_y=$((screen_height * 43 / 100))
+  xdotool mousemove --sync --window "$WINDOW" "$tap_x" "$tap_y"
+  xdotool click --clearmodifiers 1
+  sleep 1.4
+else
   selected="$("${PYTHON:-python}" "$ROOT/scripts/cloud/detect_simulator_library_selection.py" "$OUTPUT_DIR/library.png")"
-done
-[[ "$selected" == 1 ]] || { echo "Could not select the synthetic EPUB fixture." >&2; exit 1; }
-press Return
-sleep 1.4
+  for _ in 1 2 3 4 5; do
+    [[ "$selected" == 1 ]] && break
+    press Down
+    capture library
+    selected="$("${PYTHON:-python}" "$ROOT/scripts/cloud/detect_simulator_library_selection.py" "$OUTPUT_DIR/library.png")"
+  done
+  [[ "$selected" == 1 ]] || { echo "Could not select the synthetic EPUB fixture." >&2; exit 1; }
+  press Return
+  sleep 1.4
+fi
 xdotool keydown --clearmodifiers Return
 sleep 0.8
 xdotool keyup Return
