@@ -37,6 +37,8 @@ SD_ROOT="$OUTPUT_DIR/virtual-sd"
 mkdir -p "$SD_ROOT"
 "${PYTHON:-python}" "$ROOT/scripts/cloud/create_simulator_fixtures.py" "$SD_ROOT" \
   >"$OUTPUT_DIR/fixture.log" 2>&1
+DENSE_BOOK_COUNT="${NOOIR_SMOKE_DENSE_BOOK_COUNT:-0}"
+if [[ ! "$DENSE_BOOK_COUNT" =~ ^[0-9]+$ ]] || (( DENSE_BOOK_COUNT > 200 )); then echo "Dense book count must be 0-200." >&2; exit 2; fi
 if (( DENSE_BOOK_COUNT > 0 )); then
   fixture="$SD_ROOT/books/01 Nooir Cloud Smoke EPUB.epub"
   for ((index = 1; index <= DENSE_BOOK_COUNT; ++index)); do
@@ -50,9 +52,7 @@ fi
 mkdir -p "$SD_ROOT/books/.crosspoint"
 UI_THEME="${NOOIR_SMOKE_UI_THEME:-4}"
 if [[ "$UI_THEME" != "4" && "$UI_THEME" != "5" ]]; then echo "NOOIR_SMOKE_UI_THEME must be 4 or 5." >&2; exit 2; fi
-DENSE_BOOK_COUNT="${NOOIR_SMOKE_DENSE_BOOK_COUNT:-0}"
 PAGE_REPEAT="${NOOIR_SMOKE_PAGE_REPEAT:-0}"
-if [[ ! "$DENSE_BOOK_COUNT" =~ ^[0-9]+$ ]] || (( DENSE_BOOK_COUNT > 200 )); then echo "Dense book count must be 0-200." >&2; exit 2; fi
 if [[ ! "$PAGE_REPEAT" =~ ^[0-9]+$ ]] || (( PAGE_REPEAT > 50 )); then echo "Page repeat must be 0-50." >&2; exit 2; fi
 tilt_setting=""
 if [[ "$PROFILE" == simulator_x3 ]]; then
