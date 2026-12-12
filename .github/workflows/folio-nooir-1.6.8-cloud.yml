@@ -424,35 +424,44 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import hashlib
-          import re
           import shutil
+          import subprocess
 
           candidate = Path("candidate")
           baseline = Path("baseline")
           cfg = "platformio.ini"
-          def section(text, name):
-              start = re.search(r"(?m)^\\[" + re.escape(name) + r"\\][ \\t]*$", text)
-              if not start:
+
+          def section(lines, name):
+              start = next((i for i, line in enumerate(lines) if line.strip() == f"[{name}]"), None)
+              if start is None:
                   raise SystemExit(f"missing [{name}]")
-              end = re.search(r"(?m)^\\[[^]]+\\][ \\t]*$", text[start.end():])
-              return (start.start(), start.end() + (end.start() if end else len(text[start.end():])), text[start.start(): start.end() + (end.start() if end else len(text[start.end():]))])
+              end = next(
+                  (i for i in range(start + 1, len(lines))
+                   if lines[i].strip().startswith("[") and lines[i].strip().endswith("]")),
+                  len(lines),
+              )
+              return start, end, lines[start:end]
 
-          baseline_text = (baseline / cfg).read_text(encoding="utf-8")
-          candidate_text = (candidate / cfg).read_text(encoding="utf-8")
-          b0, b1, _ = section(baseline_text, "env:simulator_x4")
-          _, _, candidate_section = section(candidate_text, "env:simulator_x4")
-          (baseline / cfg).write_text(baseline_text[:b0] + candidate_section + baseline_text[b1:], encoding="utf-8")
+          baseline_lines = (baseline / cfg).read_text(encoding="utf-8").splitlines(keepends=True)
+          candidate_lines = (candidate / cfg).read_text(encoding="utf-8").splitlines(keepends=True)
+          b0, b1, _ = section(baseline_lines, "env:simulator_x4")
+          _, _, candidate_section = section(candidate_lines, "env:simulator_x4")
+          (baseline / cfg).write_text(
+              "".join(baseline_lines[:b0] + candidate_section + baseline_lines[b1:]),
+              encoding="utf-8",
+          )
 
-          # Reuse the current, already validated host-only compatibility scripts.
-          # Keep each source revision's own i18n and HTML generators.
-          script_names = re.findall(r"(?m)^\\s+pre:scripts/([^\\s]+)", candidate_section)
-          skip = {"gen_i18n.py", "build_html.py"}
+          # Reuse the current host-only simulator compatibility scripts, but keep
+          # each source revision's own content generators.
           copied = []
-          for name in script_names:
-              if name in skip:
+          for line in candidate_section:
+              entry = line.strip()
+              if not entry.startswith("pre:scripts/"):
                   continue
-              source = candidate / "scripts" / name
-              target = baseline / "scripts" / name
+              name = entry.removeprefix("pre:scripts/")
+              if name in {"gen_i18n.py", "build_html.py"}:
+                  continue
+              source, target = candidate / "scripts" / name, baseline / "scripts" / name
               if not source.is_file():
                   raise SystemExit(f"candidate simulator helper missing: {source}")
               target.parent.mkdir(parents=True, exist_ok=True)
@@ -472,27 +481,34 @@ jobs:
               copied.append(rel)
 
           sdk = baseline / "freeink-sdk"
-          actual_sdk = __import__("subprocess").check_output(
+          sdk_pin = subprocess.check_output(
               ["git", "-C", str(sdk), "rev-parse", "HEAD"], text=True
           ).strip()
-          if actual_sdk != "958720659ea289ae325e83db20049d0ea844800d":
-              raise SystemExit(f"baseline FreeInk SDK pin changed: {actual_sdk}")
-          overlay = {
-              "baseline_source": __import__("subprocess").check_output(
-                  ["git", "-C", str(baseline), "rev-parse", "HEAD"], text=True
-              ).strip(),
-              "baseline_freeink_sdk_pin": actual_sdk,
-              "simulator_config_sha256": hashlib.sha256(candidate_section.encode()).hexdigest(),
-              "files": sorted(copied),
-          }
-          out = Path(__import__("os").environ["RUNNER_TEMP"]) / "baseline-simulator-overlay.txt"
-          out.write_text("\\n".join([
-              f"baseline_source={overlay['baseline_source']}",
-              f"baseline_freeink_sdk_pin={actual_sdk}",
-              f"simulator_config_sha256={overlay['simulator_config_sha256']}",
-              "files=" + ",".join(overlay["files"]),
-          ]) + "\\n", encoding="utf-8")
-          print(out.read_text(encoding="utf-8"), end="")
+          if sdk_pin != "958720659ea289ae325e83db20049d0ea844800d":
+              raise SystemExit(f"baseline FreeInk SDK pin changed: {sdk_pin}")
+          source_sha = subprocess.check_output(
+              ["git", "-C", str(baseline), "rev-parse", "HEAD"], text=True
+          ).strip()
+          simulator_cfg_hash = hashlib.sha256("".join(candidate_section).encode()).hexdigest()
+          patch_path = baseline / extra[0]
+          patch_hash = hashlib.sha256(patch_path.read_bytes()).hexdigest()
+
+          temp = Path(__import__("os").environ["RUNNER_TEMP"])
+          report = [
+              f"baseline_source={source_sha}",
+              f"baseline_freeink_sdk_pin={sdk_pin}",
+              f"candidate_simulator_config_sha256={simulator_cfg_hash}",
+              f"nooir_freeink_patch_sha256={patch_hash}",
+              "validation_only_overlay_files=" + ",".join(sorted(copied)),
+          ]
+          (temp / "baseline-simulator-overlay.txt").write_text("\n".join(report) + "\n", encoding="utf-8")
+          with (temp / "baseline-simulator-config.diff").open("w", encoding="utf-8") as out:
+              subprocess.run(
+                  ["git", "-C", str(baseline), "diff", "--", cfg],
+                  stdout=out,
+                  check=True,
+              )
+          print("\n".join(report))
           PY
       - name: Override only simulator revision in temporary checkouts
         run: |
@@ -541,6 +557,8 @@ jobs:
           name: nooir-matched-simulator-build-${{ github.sha }}
           path: |
             ${{ runner.temp }}/matched-source-metadata.txt
+            ${{ runner.temp }}/baseline-simulator-overlay.txt
+            ${{ runner.temp }}/baseline-simulator-config.diff
             ${{ runner.temp }}/original-simulator-pins.txt
             ${{ runner.temp }}/nooir-1.6.7-simulator-build.log
             ${{ runner.temp }}/nooir-1.6.8-simulator-build.log
