@@ -525,10 +525,8 @@ jobs:
               shutil.copyfile(source, target)
               copied.append(target.relative_to(baseline).as_posix())
 
-          extra = [
-              "patches/freeink-sdk/nooir-1.6.7_20261120_04.patch",
-              "simulator_compat/HostPlatform.h",
-          ]
+          extra = ["patches/freeink-sdk/nooir-1.6.7_20261120_04.patch"]
+          overlay_hashes = {}
           for rel in extra:
               source, target = candidate / rel, baseline / rel
               if not source.is_file():
@@ -536,6 +534,23 @@ jobs:
               target.parent.mkdir(parents=True, exist_ok=True)
               shutil.copyfile(source, target)
               copied.append(rel)
+              overlay_hashes[rel] = hashlib.sha256(source.read_bytes()).hexdigest()
+
+          compat_root = candidate / "simulator_compat"
+          if not compat_root.is_dir():
+              raise SystemExit(f"candidate simulator compatibility tree missing: {compat_root}")
+          compat_files = sorted(path for path in compat_root.rglob("*") if path.is_file())
+          if not compat_files:
+              raise SystemExit("candidate simulator compatibility tree is empty")
+          for source in compat_files:
+              if source.is_symlink():
+                  raise SystemExit(f"simulator compatibility overlay may not contain symlinks: {source}")
+              rel = source.relative_to(candidate).as_posix()
+              target = baseline / rel
+              target.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copyfile(source, target)
+              copied.append(rel)
+              overlay_hashes[rel] = hashlib.sha256(source.read_bytes()).hexdigest()
 
           sdk = baseline / "freeink-sdk"
           sdk_pin = subprocess.check_output(
@@ -557,6 +572,9 @@ jobs:
               f"candidate_simulator_config_sha256={simulator_cfg_hash}",
               f"nooir_freeink_patch_sha256={patch_hash}",
               "validation_only_overlay_files=" + ",".join(sorted(copied)),
+              "validation_only_overlay_sha256=" + ",".join(
+                  f"{rel}:{overlay_hashes[rel]}" for rel in sorted(overlay_hashes)
+              ),
               "validation_only_excluded_sources=src/NooirAppDescriptor.cpp",
               "validation_only_cxx_standard=gnu++20",
               "validation_only_compatibility_defines=UBaseType_t=uint32_t",
