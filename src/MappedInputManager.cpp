@@ -139,8 +139,8 @@ bool MappedInputManager::wasScreenTapped(int& x, int& y) const {
   const bool suppressRelease = touchLongPressLatch.suppressReleaseTap();
   renderer.tapToLogical(nx, ny, x, y);
 #if defined(SIMULATOR)
-  LOG_INF("TOUCHDIAG", "tap point=%d,%d held_ms=%lu suppressed_longpress_release=%u", x, y,
-          gpio.lastTouchHeldMs(), suppressRelease ? 1U : 0U);
+  LOG_INF("TOUCHDIAG", "tap point=%d,%d held_ms=%lu suppressed_longpress_release=%u", x, y, gpio.lastTouchHeldMs(),
+          suppressRelease ? 1U : 0U);
 #endif
   if (suppressRelease) return false;
   rememberTouchHeldTime();
