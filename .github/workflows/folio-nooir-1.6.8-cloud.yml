@@ -462,24 +462,25 @@ jobs:
           )
           if filter_end is None:
               raise SystemExit("missing simulator build_flags boundary")
-          excluded = "  -<NooirAppDescriptor.cpp>\\n"
+          excluded = "  -<NooirAppDescriptor.cpp>\n"
           if any(line.strip() == excluded.strip() for line in baseline_simulator_section):
               raise SystemExit("baseline descriptor exclusion already present")
           baseline_simulator_section.insert(filter_end, excluded)
 
           helper_rel = "scripts/cloud/force_simulator_cxx20.py"
-          helper_text = \"\"\"Import("env")
-
-          ccflags = list(env.get("CCFLAGS", []))
-          cxxflags_before = list(env.get("CXXFLAGS", []))
-          env.Append(CXXFLAGS=["-std=gnu++20"])
-          cxxflags_after = list(env.get("CXXFLAGS", []))
-          print("MATCHED_SIM_CCFLAGS=" + " ".join(map(str, ccflags)))
-          print("MATCHED_SIM_CXXFLAGS_BEFORE=" + " ".join(map(str, cxxflags_before)))
-          print("MATCHED_SIM_CXXFLAGS_EFFECTIVE=" + " ".join(map(str, cxxflags_after)))
-          if not cxxflags_after or str(cxxflags_after[-1]) != "-std=gnu++20":
-              raise RuntimeError("matched simulator C++20 override was not applied")
-          \"\"
+          helper_text = "\n".join([
+              'Import("env")',
+              "",
+              'ccflags = list(env.get("CCFLAGS", []))',
+              'cxxflags_before = list(env.get("CXXFLAGS", []))',
+              'env.Append(CXXFLAGS=["-std=gnu++20"])',
+              'cxxflags_after = list(env.get("CXXFLAGS", []))',
+              'print("MATCHED_SIM_CCFLAGS=" + " ".join(map(str, ccflags)))',
+              'print("MATCHED_SIM_CXXFLAGS_BEFORE=" + " ".join(map(str, cxxflags_before)))',
+              'print("MATCHED_SIM_CXXFLAGS_EFFECTIVE=" + " ".join(map(str, cxxflags_after)))',
+              'if not cxxflags_after or str(cxxflags_after[-1]) != "-std=gnu++20":',
+              '    raise RuntimeError("matched simulator C++20 override was not applied")',
+          ]) + "\n"
           helper_path = candidate / helper_rel
           helper_path.parent.mkdir(parents=True, exist_ok=True)
           helper_path.write_text(helper_text, encoding="utf-8")
@@ -490,8 +491,8 @@ jobs:
           )
           if script_insert is None or not any(line.strip() == "extra_scripts =" for line in candidate_section):
               raise SystemExit("could not append temporary simulator compiler compatibility script")
-          candidate_section.insert(script_insert, f"  pre:{helper_rel}\\n")
-          baseline_simulator_section.insert(script_insert, f"  pre:{helper_rel}\\n")
+          candidate_section.insert(script_insert, f"  pre:{helper_rel}\n")
+          baseline_simulator_section.insert(script_insert, f"  pre:{helper_rel}\n")
 
           (baseline / cfg).write_text(
               "".join(baseline_lines[:b0] + baseline_simulator_section + baseline_lines[b1:]),
