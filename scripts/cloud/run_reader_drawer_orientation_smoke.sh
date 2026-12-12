@@ -98,6 +98,23 @@ swipe_down_from_top_edge() {
   xdotool mouseup 1
   sleep 0.4
 }
+swipe_home_from_bottom_edge() {
+  local screen_width screen_height x start_y end_y step y
+  read -r screen_width screen_height <<<"$(identify -format '%w %h' "$OUTPUT_DIR/reader-action-menu-raw.png")"
+  x=$((screen_width / 2))
+  start_y=$((screen_height * 99 / 100))
+  end_y=$((screen_height * 3 / 4))
+  xdotool mousemove --sync --window "$WINDOW" "$x" "$start_y"
+  xdotool mousedown 1
+  sleep 0.08
+  for step in 1 2 3 4; do
+    y=$((start_y + (end_y - start_y) * step / 4))
+    xdotool mousemove --sync --window "$WINDOW" "$x" "$y"
+    sleep 0.06
+  done
+  xdotool mouseup 1
+  sleep 0.4
+}
 
 # Open the same synthetic EPUB used by the complete native simulator tour.
 case "$PROFILE" in
@@ -134,9 +151,11 @@ done
 
 if touch_profile && [[ "$ORIENTATION" == "0" ]]; then
   read -r screen_width screen_height <<<"$(identify -format '%w %h' "$OUTPUT_DIR/library.png")"
-  touch_x=$((screen_width / 5))
-  touch_y=$((screen_height * 42 / 100))
+  # Match row 1's source-validated center fraction in detect_simulator_library_selection.py.
+  touch_x=$((screen_width / 2))
+  touch_y=$((screen_height * 13 / 32))
   reader_entries_before="$(grep -F -c 'Entering activity: EpubReader' "$OUTPUT_DIR/simulator.log" || true)"
+  longpress_events_before="$(grep -c 'TOUCHDIAG long_press' "$OUTPUT_DIR/simulator.log" || true)"
   xdotool mousemove --sync --window "$WINDOW" "$touch_x" "$touch_y"
   xdotool mousedown 1
   sleep 0.7
@@ -154,6 +173,12 @@ if touch_profile && [[ "$ORIENTATION" == "0" ]]; then
   reader_entries_after_hold="$(grep -F -c 'Entering activity: EpubReader' "$OUTPUT_DIR/simulator.log" || true)"
   if [[ "$reader_entries_after_hold" != "$reader_entries_before" ]]; then
     echo "Library long-press release also activated the selected book." >&2
+    exit 1
+  fi
+  longpress_events_after="$(grep -c 'TOUCHDIAG long_press' "$OUTPUT_DIR/simulator.log" || true)"
+  if (( longpress_events_after != longpress_events_before + 1 )); then
+    echo "Library contact did not deliver exactly one touch long-press event at the selected row." >&2
+    tail -n 80 "$OUTPUT_DIR/simulator.log" >&2
     exit 1
   fi
   press Escape touch_dismiss_library_book_actions
@@ -190,11 +215,22 @@ if touch_profile && [[ "$ORIENTATION" == "0" ]]; then
   xdotool mouseup 1
   sleep 1.4
   reader_entries_after_tap="$(grep -F -c 'Entering activity: EpubReader' "$OUTPUT_DIR/simulator.log" || true)"
-  if (( reader_entries_after_tap <= reader_entries_before )); then
-    echo "A short tap on the selected Library book did not open Reader after verified menu dismissal." >&2
+  if (( reader_entries_after_tap != reader_entries_before + 1 )); then
+    echo "A short tap must enter EpubReader exactly once after verified menu dismissal." >&2
     tail -n 80 "$OUTPUT_DIR/simulator.log" >&2
     exit 1
   fi
+  if ! grep -Eq 'TOUCHDIAG list_tap point=[0-9]+,[0-9]+ hit=1 row=0 count=[1-9]' \
+    "$OUTPUT_DIR/simulator.log"; then
+    echo "Selected Library-row tap was not consumed as row 1 before EpubReader entry." >&2
+    tail -n 80 "$OUTPUT_DIR/simulator.log" >&2
+    exit 1
+  fi
+  printf 'selected_row=%s\ntap_point=%s,%s\nreader_entries_before=%s\nreader_entries_after_longpress=%s\nreader_entries_after_short_tap=%s\n' \
+    "$selected" "$touch_x" "$touch_y" "$reader_entries_before" "$reader_entries_after_hold" \
+    "$reader_entries_after_tap" > "$OUTPUT_DIR/library-touch-trace.txt"
+  grep -F 'TOUCHDIAG' "$OUTPUT_DIR/simulator.log" > "$OUTPUT_DIR/library-touch-events.txt" || true
+  grep -E 'Entering activity: (Reader|EpubReader)' "$OUTPUT_DIR/simulator.log" >> "$OUTPUT_DIR/library-touch-trace.txt" || true
   printf 'PASS Library touch long press opens actions once, consumes release, and short tap opens Reader\n' \
     >> "$OUTPUT_DIR/interaction-assertions.txt"
 else
@@ -405,14 +441,44 @@ tesseract "$OUTPUT_DIR/reader-action-menu-upright.png" "$OUTPUT_DIR/reader-actio
   > "$OUTPUT_DIR/action-menu-geometry-check.txt"
 
 if touch_profile && [[ "$ORIENTATION" == "0" ]]; then
-  press Escape close_reader_action_menu
-  press Escape return_to_recent_shelf
+  # Escape is not a touch action and did not restore the Reader action menu's
+  # parent in the recorded Picco run. Use the configured bottom-edge Home
+  # gesture: first it dismisses EpubReaderMenu, then it returns Reader to the
+  # Recent shelf. Assert each transition before sending another touch.
+  menu_exits_before="$(grep -F -c 'Exiting activity: EpubReaderMenu' "$OUTPUT_DIR/simulator.log" || true)"
+  swipe_home_from_bottom_edge
+  sleep 0.3
+  capture reader-action-menu-dismissed
+  tesseract "$OUTPUT_DIR/reader-action-menu-dismissed.png" "$OUTPUT_DIR/reader-action-menu-dismissed" --psm 6 2>/dev/null
+  dismissed_reader_text="$(tr -cd '[:alnum:]' < "$OUTPUT_DIR/reader-action-menu-dismissed.txt" | tr '[:lower:]' '[:upper:]')"
+  menu_exits_after_dismiss="$(grep -F -c 'Exiting activity: EpubReaderMenu' "$OUTPUT_DIR/simulator.log" || true)"
+  if (( menu_exits_after_dismiss != menu_exits_before + 1 )) ||
+     [[ "$dismissed_reader_text" == *"SELECTCHAPTER"* || "$dismissed_reader_text" == *"READEROPTIONS"* ]]; then
+    echo "Bottom-edge Home gesture did not dismiss Reader action menu exactly once." >&2
+    cat "$OUTPUT_DIR/reader-action-menu-dismissed.txt" >&2
+    tail -n 80 "$OUTPUT_DIR/simulator.log" >&2
+    exit 1
+  fi
+  reader_entries_before_home="$(grep -F -c 'Entering activity: RecentBooks' "$OUTPUT_DIR/simulator.log" || true)"
+  swipe_home_from_bottom_edge
   sleep 0.5
   capture recent-before-longpress
+  tesseract "$OUTPUT_DIR/recent-before-longpress.png" "$OUTPUT_DIR/recent-before-longpress" --psm 6 2>/dev/null
+  recent_state_text="$(tr -cd '[:alnum:]' < "$OUTPUT_DIR/recent-before-longpress.txt" | tr '[:lower:]' '[:upper:]')"
+  reader_entries_after_home="$(grep -F -c 'Entering activity: RecentBooks' "$OUTPUT_DIR/simulator.log" || true)"
+  if (( reader_entries_after_home != reader_entries_before_home + 1 )) ||
+     [[ "$recent_state_text" != *"RECENT"* ]] ||
+     [[ "$recent_state_text" == *"SELECTCHAPTER"* || "$recent_state_text" == *"READEROPTIONS"* ]]; then
+    echo "Reader did not return to the Recent shelf before its long-press test." >&2
+    cat "$OUTPUT_DIR/recent-before-longpress.txt" >&2
+    tail -n 80 "$OUTPUT_DIR/simulator.log" >&2
+    exit 1
+  fi
   read -r screen_width screen_height <<<"$(identify -format '%w %h' "$OUTPUT_DIR/recent-before-longpress.png")"
   touch_x=$((screen_width / 2))
   touch_y=$((screen_height / 2))
   reader_entries_before_recent="$(grep -F -c 'Entering activity: EpubReader' "$OUTPUT_DIR/simulator.log" || true)"
+  recent_longpress_before="$(grep -c 'TOUCHDIAG long_press' "$OUTPUT_DIR/simulator.log" || true)"
   xdotool mousemove --sync --window "$WINDOW" "$touch_x" "$touch_y"
   xdotool mousedown 1
   sleep 0.7
@@ -432,6 +498,14 @@ if touch_profile && [[ "$ORIENTATION" == "0" ]]; then
     echo "Recent shelf long-press release activated the selected book." >&2
     exit 1
   fi
+  recent_longpress_after="$(grep -c 'TOUCHDIAG long_press' "$OUTPUT_DIR/simulator.log" || true)"
+  if (( recent_longpress_after != recent_longpress_before + 1 )); then
+    echo "Recent shelf contact did not deliver exactly one touch long-press event." >&2
+    tail -n 80 "$OUTPUT_DIR/simulator.log" >&2
+    exit 1
+  fi
+  printf 'PASS Reader action menu dismissed, Recent shelf restored, and long-press release consumed\n' \
+    >> "$OUTPUT_DIR/interaction-assertions.txt"
   printf 'PASS Recent shelf touch long press opens actions once and consumes release\n' \
     >> "$OUTPUT_DIR/interaction-assertions.txt"
 fi
@@ -451,6 +525,7 @@ selected_row_polarity=$expected_row
 action_menu_screenshot=reader-action-menu-upright.png
 action_menu_rotation_degrees=$action_menu_rotation
 assertions=drawer_and_action_menu_ocr,partial_overlay_geometry,reading_page_visible_above_both_overlays,row_boundaries,selected_row_contrast,footer_navigation_ocr,dark_light_category_content_ocr,touch_library_longpress,consumed_release,short_tap_open,touch_recent_longpress
+touch_input_backend=CrossPoint SDL2 simulator HalGPIO; S3 firmware TouchTapLatch acceptance is separate
 physical_acceptance=not performed
 EOF
 (cd "$OUTPUT_DIR" && find . -maxdepth 1 -type f -name '*.png' -print0 | sort -z | xargs -0 sha256sum > screenshots.sha256 && sha256sum --check screenshots.sha256 >/dev/null)
