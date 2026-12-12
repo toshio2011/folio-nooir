@@ -411,7 +411,7 @@ jobs:
               index = matches[0]
               line = lines[index]
               indent = line[: len(line) - len(line.lstrip())]
-              ending = "\\r\\n" if line.endswith("\\r\\n") else "\\n" if line.endswith("\\n") else ""
+              ending = "\n" if line.endswith("\n") else ""
               lines[index] = f"{indent}{prefix}{common}{ending}"
               path.write_text("".join(lines), encoding="utf-8")
               print(f"{name}: temporary simulator pin set to {common}; firmware SDK pins untouched")
