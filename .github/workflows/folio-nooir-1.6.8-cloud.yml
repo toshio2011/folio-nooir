@@ -386,6 +386,10 @@ jobs:
             echo "baseline_freeink_sdk=$(git -C baseline/freeink-sdk rev-parse HEAD)"
             echo "candidate_freeink_sdk=$(git -C candidate/freeink-sdk rev-parse HEAD)"
             echo "candidate_freeink_sdk_s3=$(git -C candidate/freeink-sdk-s3 rev-parse HEAD)"
+            for source in baseline candidate; do
+              echo "[$source] recursive_submodule_status"
+              git -C "$source" submodule status --recursive
+            done
             python --version
             pio --version
           } | tee "$RUNNER_TEMP/matched-source-metadata.txt"
