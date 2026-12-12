@@ -14,6 +14,7 @@ on:
       # Changes to the actual firmware QEMU boot runner must revalidate the
       # firmware profile; simulator-only helpers stay in the SDL2 workflow.
       - '**'
+      - '.github/workflows/folio-nooir-1.6.8-cloud.yml'
       - '!**/*.md'
       - '!docs/**'
       - '!HANDOFF.md'
@@ -28,6 +29,7 @@ on:
       - codex/nooir-1.6.8-unified-integration
     paths:
       - '**'
+      - '.github/workflows/folio-nooir-1.6.8-cloud.yml'
       - '!**/*.md'
       - '!docs/**'
       - '!HANDOFF.md'
