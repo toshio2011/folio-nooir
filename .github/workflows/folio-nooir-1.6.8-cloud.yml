@@ -629,6 +629,68 @@ jobs:
           test -x .pio/build/simulator_x4/program
           test "$(git -C .pio/libdeps/simulator_x4/simulator rev-parse HEAD)" = "$COMMON_SIMULATOR"
           git diff -- platformio.ini | tee "$RUNNER_TEMP/nooir-1.6.8-validation-only-pin-diff.txt"
+      - name: Run matched SDL2 runtime workloads
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/nooir-matched-runtime"
+          mkdir -p "$output"
+          for theme in 4 5; do
+            if [[ "$theme" == 4 ]]; then label=main; else label=lite; fi
+            for source in baseline candidate; do
+              binary="$GITHUB_WORKSPACE/$source/.pio/build/simulator_x4/program"
+              test -x "$binary"
+              target="$output/$source-$label"
+              NOOIR_SIMULATOR_PROGRAM="$binary" \
+              NOOIR_SMOKE_UI_THEME="$theme" \
+              NOOIR_SMOKE_SKIP_SYSTEM_SETTINGS=1 \
+              NOOIR_SMOKE_DENSE_BOOK_COUNT=60 \
+              NOOIR_SMOKE_PAGE_REPEAT=12 \
+                xvfb-run -a -s '-screen 0 1600x1600x24' \
+                  bash candidate/scripts/cloud/run_native_simulator_smoke.sh simulator_x4 "$target"
+            done
+          done
+          python3 - <<'PY'
+          from pathlib import Path
+          import csv, math, re
+
+          root = Path(__import__("os").environ["RUNNER_TEMP"]) / "nooir-matched-runtime"
+          rows = []
+          for variant in ("main", "lite"):
+              for source in ("baseline", "candidate"):
+                  run = root / f"{source}-{variant}"
+                  report = dict(
+                      line.split("=", 1)
+                      for line in (run / "report.txt").read_text(encoding="utf-8").splitlines()
+                      if "=" in line
+                  )
+                  log = (run / "simulator.log").read_text(encoding="utf-8", errors="replace")
+                  page_ms = [int(x) for x in re.findall(r"Rendered page in (\d+)ms", log)]
+                  shelf_us = [int(x) for x in re.findall(r"SHELFPERF[^\n]*?total_us=(\d+)", log)]
+                  if not page_ms or not shelf_us:
+                      raise SystemExit(f"missing render timing samples for {source}/{variant}")
+                  def percentile(values, p):
+                      values = sorted(values)
+                      return values[max(0, math.ceil(p * len(values)) - 1)]
+                  rows.append({
+                      "source": source, "variant": variant,
+                      "startup_to_window_ms": report.get("startup_to_window_ms", ""),
+                      "peak_process_rss_kb": report.get("peak_process_rss_kb", ""),
+                      "page_render_samples": len(page_ms),
+                      "page_render_median_ms": percentile(page_ms, .5),
+                      "page_render_p95_ms": percentile(page_ms, .95),
+                      "shelf_render_samples": len(shelf_us),
+                      "shelf_render_median_us": percentile(shelf_us, .5),
+                      "shelf_render_p95_us": percentile(shelf_us, .95),
+                      "measurement_scope": "host SDL2 simulator; not ESP32 heap, panel, BLE, radio, power, or physical acceptance",
+                  })
+          out = root / "matched-runtime.csv"
+          with out.open("w", newline="", encoding="utf-8") as stream:
+              writer = csv.DictWriter(stream, fieldnames=rows[0].keys())
+              writer.writeheader()
+              writer.writerows(rows)
+          print(out.read_text(encoding="utf-8"))
+          PY
+          cat "$RUNNER_TEMP/nooir-matched-runtime/matched-runtime.csv" >> "$GITHUB_STEP_SUMMARY"
       - name: Preserve matched build provenance and logs
         if: always()
         uses: actions/upload-artifact@v6
@@ -641,6 +703,7 @@ jobs:
             ${{ runner.temp }}/original-simulator-pins.txt
             ${{ runner.temp }}/nooir-1.6.7-simulator-build.log
             ${{ runner.temp }}/nooir-1.6.8-simulator-build.log
+            ${{ runner.temp }}/nooir-matched-runtime/
             ${{ runner.temp }}/nooir-1.6.7-validation-only-pin-diff.txt
             ${{ runner.temp }}/nooir-1.6.8-validation-only-pin-diff.txt
             baseline/.pio/build/simulator_x4/program
