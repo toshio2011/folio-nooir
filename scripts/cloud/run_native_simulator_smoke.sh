@@ -41,12 +41,14 @@ mkdir -p "$SD_ROOT"
 # Recent/Finished bookshelf, Bookish spine layout, and format Reader options.
 # Keep it inside this run's disposable virtual SD fixture.
 mkdir -p "$SD_ROOT/books/.crosspoint"
+UI_THEME="${NOOIR_SMOKE_UI_THEME:-4}"
+if [[ "$UI_THEME" != "4" && "$UI_THEME" != "5" ]]; then echo "NOOIR_SMOKE_UI_THEME must be 4 or 5." >&2; exit 2; fi
 tilt_setting=""
 if [[ "$PROFILE" == simulator_x3 ]]; then
   tilt_setting=',"tiltPageTurn":1'
 fi
-printf '{"fontFamily":0,"fontSize":1,"sleepScreen":0,"sleepTimeoutMinutes":10,"orientation":0,"fadingFix":0,"sideButtonLayout":0,"longPressMenuFunction":5,"uiTheme":4,"recentBookLayout":4,"finishedBookLayout":4,"spineDecorationStyle":3,"readerDarkMode":0,"readerStatusBarTop":0,"readerStatusBarBottom":1%s}\n' \
-  "$tilt_setting" > "$SD_ROOT/books/.crosspoint/settings.json"
+printf '{"fontFamily":0,"fontSize":1,"sleepScreen":0,"sleepTimeoutMinutes":10,"orientation":0,"fadingFix":0,"sideButtonLayout":0,"longPressMenuFunction":5,"uiTheme":%s,"recentBookLayout":4,"finishedBookLayout":4,"spineDecorationStyle":3,"readerDarkMode":0,"readerStatusBarTop":0,"readerStatusBarBottom":1%s}\n' \
+  "$UI_THEME" "$tilt_setting" > "$SD_ROOT/books/.crosspoint/settings.json"
 
 START_NS="$(date +%s%N)"
 CROSSPOINT_SIM_SD="$SD_ROOT/books" "$PROGRAM" >"$OUTPUT_DIR/simulator.log" 2>&1 &
@@ -407,6 +409,7 @@ assert_changed settings_reader_tab settings_reader_section
 assert_ocr_text settings_reader_section TEXTSETTINGS
 printf 'PASS Home -> Library -> all reader formats -> Bookish shelf -> Reader settings\n' >> "$ASSERTIONS"
 
+if [[ "${NOOIR_SMOKE_SKIP_SYSTEM_SETTINGS:-0}" != "1" ]]; then
 # Return from the Text Settings child activity before switching the parent
 # Settings tab to System.
 press Escape settings_return_from_text_settings
@@ -447,6 +450,7 @@ assert_ocr_text settings_plugin_hub_read_only PLUGINHUB
 assert_ocr_text settings_plugin_hub_read_only UNVERIFIED
 assert_ocr_text settings_plugin_hub_read_only DISABLED
 
+fi
 sample_rss
 cat > "$OUTPUT_DIR/report.txt" <<EOF
 profile=$PROFILE
