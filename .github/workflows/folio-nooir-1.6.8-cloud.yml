@@ -348,7 +348,7 @@ jobs:
           retention-days: 90
 
   matched-simulator-compatibility:
-    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'codex/perf-common-simulator-validation-2026-12-12' }}
+    if: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'codex/perf-common-simulator-validation-2026-12-12') || (github.event_name == 'push' && github.ref == 'refs/heads/codex/nooir-1.6.8-unified-integration') }}
     name: 1.6.7/1.6.8 common SDL2 simulator build
     runs-on: ubuntu-24.04
     timeout-minutes: 70
@@ -362,7 +362,7 @@ jobs:
       - name: Check out exact 1.6.8 candidate and pinned SDKs
         uses: actions/checkout@v6
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: 7f7d400f14e00ce35aba49981022964216e716a4
           path: candidate
           submodules: recursive
       - name: Check out official 1.6.7 source and pinned SDKs
@@ -399,15 +399,19 @@ jobs:
           from pathlib import Path
           import re
           import os
-          url = re.compile(r"(?m)^(\\s*simulator=https://github\\.com/crosspoint-reader/crosspoint-simulator\\.git)#([0-9a-f]{40})$")
+          prefix = "simulator=https://github.com/crosspoint-reader/crosspoint-simulator.git#"
+
           common = os.environ["COMMON_SIMULATOR"]
           for name in ("baseline", "candidate"):
               path = Path(name) / "platformio.ini"
               text = path.read_text(encoding="utf-8")
-              changed, count = url.subn(lambda match: f"{match.group(1)}#{common}", text)
-              if count != 1:
-                  raise SystemExit(f"{name}: expected one simulator pin, found {count}")
-              path.write_text(changed, encoding="utf-8")
+              lines = text.splitlines(keepends=True)
+              matches = [index for index, line in enumerate(lines) if line.startswith(prefix)]
+              if len(matches) != 1:
+                  raise SystemExit(f"{name}: expected one simulator pin, found {len(matches)}")
+              index = matches[0]
+              lines[index] = f"{prefix}{common}\n"
+              path.write_text("".join(lines), encoding="utf-8")
               print(f"{name}: temporary simulator pin set to {common}; firmware SDK pins untouched")
           PY
       - name: Build official 1.6.7 Original X4 simulator
@@ -430,7 +434,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: nooir-matched-simulator-build-${{ github.event.pull_request.head.sha }}
+          name: nooir-matched-simulator-build-7f7d400f14e00ce35aba49981022964216e716a4
           path: |
             ${{ runner.temp }}/matched-source-metadata.txt
             ${{ runner.temp }}/original-simulator-pins.txt
