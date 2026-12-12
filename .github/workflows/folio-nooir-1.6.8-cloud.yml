@@ -445,8 +445,9 @@ jobs:
           baseline_lines = (baseline / cfg).read_text(encoding="utf-8").splitlines(keepends=True)
           candidate_lines = (candidate / cfg).read_text(encoding="utf-8").splitlines(keepends=True)
           b0, b1, _ = section(baseline_lines, "env:simulator_x4")
-          _, _, candidate_section = section(candidate_lines, "env:simulator_x4")
+          c0, c1, candidate_section = section(candidate_lines, "env:simulator_x4")
           baseline_simulator_section = candidate_section.copy()
+
           filter_start = next(
               (i for i, line in enumerate(baseline_simulator_section)
                if line.strip() == "build_src_filter ="),
@@ -465,8 +466,39 @@ jobs:
           if any(line.strip() == excluded.strip() for line in baseline_simulator_section):
               raise SystemExit("baseline descriptor exclusion already present")
           baseline_simulator_section.insert(filter_end, excluded)
+
+          helper_rel = "scripts/cloud/force_simulator_cxx20.py"
+          helper_text = \"\"\"Import("env")
+
+          ccflags = list(env.get("CCFLAGS", []))
+          cxxflags_before = list(env.get("CXXFLAGS", []))
+          env.Append(CXXFLAGS=["-std=gnu++20"])
+          cxxflags_after = list(env.get("CXXFLAGS", []))
+          print("MATCHED_SIM_CCFLAGS=" + " ".join(map(str, ccflags)))
+          print("MATCHED_SIM_CXXFLAGS_BEFORE=" + " ".join(map(str, cxxflags_before)))
+          print("MATCHED_SIM_CXXFLAGS_EFFECTIVE=" + " ".join(map(str, cxxflags_after)))
+          if not cxxflags_after or str(cxxflags_after[-1]) != "-std=gnu++20":
+              raise RuntimeError("matched simulator C++20 override was not applied")
+          \"\"
+          helper_path = candidate / helper_rel
+          helper_path.parent.mkdir(parents=True, exist_ok=True)
+          helper_path.write_text(helper_text, encoding="utf-8")
+          script_insert = next(
+              (i for i, line in enumerate(candidate_section)
+               if line.strip().startswith("post:")),
+              None,
+          )
+          if script_insert is None or not any(line.strip() == "extra_scripts =" for line in candidate_section):
+              raise SystemExit("could not append temporary simulator compiler compatibility script")
+          candidate_section.insert(script_insert, f"  pre:{helper_rel}\\n")
+          baseline_simulator_section.insert(script_insert, f"  pre:{helper_rel}\\n")
+
           (baseline / cfg).write_text(
               "".join(baseline_lines[:b0] + baseline_simulator_section + baseline_lines[b1:]),
+              encoding="utf-8",
+          )
+          (candidate / cfg).write_text(
+              "".join(candidate_lines[:c0] + candidate_section + candidate_lines[c1:]),
               encoding="utf-8",
           )
 
@@ -520,6 +552,8 @@ jobs:
               f"nooir_freeink_patch_sha256={patch_hash}",
               "validation_only_overlay_files=" + ",".join(sorted(copied)),
               "validation_only_excluded_sources=src/NooirAppDescriptor.cpp",
+              "validation_only_cxx_standard=gnu++20",
+              "validation_only_compiler_script=" + helper_rel + ":" + hashlib.sha256(helper_path.read_bytes()).hexdigest(),
           ]
           (temp / "baseline-simulator-overlay.txt").write_text("\n".join(report) + "\n", encoding="utf-8")
           with (temp / "baseline-simulator-config.diff").open("w", encoding="utf-8") as out:
