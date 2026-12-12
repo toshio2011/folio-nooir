@@ -557,17 +557,19 @@ jobs:
           # when BLE HID exists in this temporary SDL2 baseline checkout.
           reader_cpp = baseline / "src/activities/reader/EpubReaderActivity.cpp"
           reader_text = reader_cpp.read_text(encoding="utf-8")
+          nl = chr(10)
           reader_old = (
-              "        !activityManager.hasPendingRenderWork() &&\\n"
+              "        !activityManager.hasPendingRenderWork() &&" + nl +
               "        !readerSurvivalStopRequested.load(std::memory_order_acquire) && activityManager.bluetoothShouldBeActive();"
           )
           reader_new = (
-              "        !activityManager.hasPendingRenderWork() &&\\n"
-              "#if FREEINK_CAP_BLE_HID_HOST && NOOIR_BLE_READER_COEXISTENCE\\n"
-              "        !readerSurvivalStopRequested.load(std::memory_order_acquire) &&\\n"
-              "#endif\\n"
+              "        !activityManager.hasPendingRenderWork() &&" + nl +
+              "#if FREEINK_CAP_BLE_HID_HOST && NOOIR_BLE_READER_COEXISTENCE" + nl +
+              "        !readerSurvivalStopRequested.load(std::memory_order_acquire) &&" + nl +
+              "#endif" + nl +
               "        activityManager.bluetoothShouldBeActive();"
           )
+
           if reader_text.count(reader_old) != 1:
               raise SystemExit("expected exactly one baseline Reader BLE quiescence expression")
           reader_text = reader_text.replace(reader_old, reader_new)
