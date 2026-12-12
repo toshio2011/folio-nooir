@@ -360,9 +360,11 @@ jobs:
       PYTHONUTF8: "1"
       PYTHONIOENCODING: utf-8
       LC_ALL: C.UTF-8
-      PLATFORMIO_CORE_DIR: ${{ runner.temp }}/nooir-matched-sim-platformio
       COMMON_SIMULATOR: 20ded4de6e6573f03b53f60b88e08b4c1059ce4d
     steps:
+      - name: Initialize matched simulator PlatformIO directory
+        shell: bash
+        run: echo "PLATFORMIO_CORE_DIR=$RUNNER_TEMP/nooir-matched-sim-platformio" >> "$GITHUB_ENV"
       - name: Check out exact 1.6.8 candidate and pinned SDKs
         uses: actions/checkout@v6
         with:
