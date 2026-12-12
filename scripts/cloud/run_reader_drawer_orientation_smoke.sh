@@ -158,6 +158,32 @@ if touch_profile && [[ "$ORIENTATION" == "0" ]]; then
   fi
   press Escape touch_dismiss_library_book_actions
   sleep 0.35
+  dismiss_image="$OUTPUT_DIR/library-after-actions-dismiss.png"
+  capture library-after-actions-dismiss
+  tesseract "$dismiss_image" "$OUTPUT_DIR/library-after-actions-dismiss" --psm 6 2>/dev/null
+  dismissed_text="$(tr -cd '[:alnum:]' < "$OUTPUT_DIR/library-after-actions-dismiss.txt" | tr '[:lower:]' '[:upper:]')"
+  if [[ "$dismissed_text" == *"BOOKACTIONS"* ]]; then
+    # Touch profiles may not map Escape. Dismiss the centered actions sheet by
+    # tapping in the Library gutter, then verify the selected row is restored
+    # before sending the short tap being tested.
+    xdotool mousemove --sync --window "$WINDOW" "$((screen_width / 20))" "$((screen_height / 2))"
+    xdotool click --clearmodifiers 1
+    sleep 0.35
+    dismiss_image="$OUTPUT_DIR/library-after-actions-outside-tap.png"
+    capture library-after-actions-outside-tap
+    tesseract "$dismiss_image" "$OUTPUT_DIR/library-after-actions-outside-tap" --psm 6 2>/dev/null
+    dismissed_text="$(tr -cd '[:alnum:]' < "$OUTPUT_DIR/library-after-actions-outside-tap.txt" | tr '[:lower:]' '[:upper:]')"
+  fi
+  if [[ "$dismissed_text" == *"BOOKACTIONS"* ]]; then
+    echo "Touch harness could not dismiss Book Actions before short-tap validation." >&2
+    cat "$OUTPUT_DIR/library-after-actions-outside-tap.txt" >&2
+    exit 1
+  fi
+  if [[ "$dismissed_text" != *"LIBRARY"* ]] ||
+     [[ "$(python "$ROOT/scripts/cloud/detect_simulator_library_selection.py" "$dismiss_image")" != "1" ]]; then
+    echo "Book Actions dismissal did not restore the selected Library row." >&2
+    exit 1
+  fi
   xdotool mousemove --sync --window "$WINDOW" "$touch_x" "$touch_y"
   xdotool mousedown 1
   sleep 0.12
@@ -165,7 +191,7 @@ if touch_profile && [[ "$ORIENTATION" == "0" ]]; then
   sleep 1.4
   reader_entries_after_tap="$(grep -F -c 'Entering activity: EpubReader' "$OUTPUT_DIR/simulator.log" || true)"
   if (( reader_entries_after_tap <= reader_entries_before )); then
-    echo "A short tap on the selected Library book did not open Reader." >&2
+    echo "A short tap on the selected Library book did not open Reader after verified menu dismissal." >&2
     tail -n 80 "$OUTPUT_DIR/simulator.log" >&2
     exit 1
   fi
