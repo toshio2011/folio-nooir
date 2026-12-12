@@ -382,10 +382,10 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C baseline rev-parse HEAD)" = "f39bbd75568c74223217114825cad97c691047a5"
-          git -C baseline checkout --detach 5696a555f9f741e8b80c7360d26a74129750610
+          git -C baseline checkout --detach 5696a555f9f741e8b80c7360d26a74129750610d
           git -C baseline submodule sync --recursive
           git -C baseline submodule update --init --recursive --depth 1
-          test "$(git -C baseline rev-parse HEAD)" = "5696a555f9f741e8b80c7360d26a74129750610"
+          test "$(git -C baseline rev-parse HEAD)" = "5696a555f9f741e8b80c7360d26a74129750610d"
       - name: Set up Python
         uses: actions/setup-python@v6
         with:
