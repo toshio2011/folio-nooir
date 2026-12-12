@@ -37,16 +37,29 @@ SD_ROOT="$OUTPUT_DIR/virtual-sd"
 mkdir -p "$SD_ROOT"
 "${PYTHON:-python}" "$ROOT/scripts/cloud/create_simulator_fixtures.py" "$SD_ROOT" \
   >"$OUTPUT_DIR/fixture.log" 2>&1
+if (( DENSE_BOOK_COUNT > 0 )); then
+  fixture="$SD_ROOT/books/01 Nooir Cloud Smoke EPUB.epub"
+  for ((index = 1; index <= DENSE_BOOK_COUNT; ++index)); do
+    printf -v title '%02d' "$((5 + index))"
+    cp "$fixture" "$SD_ROOT/books/$title Nooir Dense Fixture $index.epub"
+  done
+fi
 # Use a fully valid minimal settings document so each run opens the shared
 # Recent/Finished bookshelf, Bookish spine layout, and format Reader options.
 # Keep it inside this run's disposable virtual SD fixture.
 mkdir -p "$SD_ROOT/books/.crosspoint"
+UI_THEME="${NOOIR_SMOKE_UI_THEME:-4}"
+if [[ "$UI_THEME" != "4" && "$UI_THEME" != "5" ]]; then echo "NOOIR_SMOKE_UI_THEME must be 4 or 5." >&2; exit 2; fi
+DENSE_BOOK_COUNT="${NOOIR_SMOKE_DENSE_BOOK_COUNT:-0}"
+PAGE_REPEAT="${NOOIR_SMOKE_PAGE_REPEAT:-0}"
+if [[ ! "$DENSE_BOOK_COUNT" =~ ^[0-9]+$ ]] || (( DENSE_BOOK_COUNT > 200 )); then echo "Dense book count must be 0-200." >&2; exit 2; fi
+if [[ ! "$PAGE_REPEAT" =~ ^[0-9]+$ ]] || (( PAGE_REPEAT > 50 )); then echo "Page repeat must be 0-50." >&2; exit 2; fi
 tilt_setting=""
 if [[ "$PROFILE" == simulator_x3 ]]; then
   tilt_setting=',"tiltPageTurn":1'
 fi
-printf '{"fontFamily":0,"fontSize":1,"sleepScreen":0,"sleepTimeoutMinutes":10,"orientation":0,"fadingFix":0,"sideButtonLayout":0,"longPressMenuFunction":5,"uiTheme":4,"recentBookLayout":4,"finishedBookLayout":4,"spineDecorationStyle":3,"readerDarkMode":0,"readerStatusBarTop":0,"readerStatusBarBottom":1%s}\n' \
-  "$tilt_setting" > "$SD_ROOT/books/.crosspoint/settings.json"
+printf '{"fontFamily":0,"fontSize":1,"sleepScreen":0,"sleepTimeoutMinutes":10,"orientation":0,"fadingFix":0,"sideButtonLayout":0,"longPressMenuFunction":5,"uiTheme":%s,"recentBookLayout":4,"finishedBookLayout":4,"spineDecorationStyle":3,"readerDarkMode":0,"readerStatusBarTop":0,"readerStatusBarBottom":1%s}\n' \
+  "$UI_THEME" "$tilt_setting" > "$SD_ROOT/books/.crosspoint/settings.json"
 
 START_NS="$(date +%s%N)"
 CROSSPOINT_SIM_SD="$SD_ROOT/books" "$PROGRAM" >"$OUTPUT_DIR/simulator.log" 2>&1 &
@@ -92,6 +105,7 @@ PEAK_RSS_KB=0
 ASSERTIONS="$OUTPUT_DIR/assertions.txt"
 printf 'profile=%s\n' "$PROFILE" > "$ASSERTIONS"
 printf 'utc_time,event\n' > "$OUTPUT_DIR/input-events.csv"
+printf 'event,latency_ms,changed_pixels\n' > "$OUTPUT_DIR/visible-response-ms.csv"
 printf 'before,after,pixel_difference\n' > "$OUTPUT_DIR/screenshot-comparisons.csv"
 sample_rss() {
   local rss
@@ -125,6 +139,31 @@ press_hold() {
   printf '%s,%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$label" >> "$OUTPUT_DIR/input-events.csv"
   sleep 0.35
   sample_rss
+}
+measure_visible_change() {
+  local key="$1" label="$2" reference="$3" start_ns end_ns metric attempt raw image
+  raw="$OUTPUT_DIR/$PROFILE-measure-$label.xwd"
+  image="$OUTPUT_DIR/$PROFILE-measure-$label.png"
+  start_ns="$(date +%s%N)"
+  xdotool key --clearmodifiers --delay 8 "$key"
+  printf '%s,%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$label" >> "$OUTPUT_DIR/input-events.csv"
+  for attempt in $(seq 1 160); do
+    xwd -silent -id "$WINDOW" -out "$raw"
+    convert "$raw" "$image"
+    metric="$(compare -metric AE "$reference" "$image" null: 2>&1 || true)"
+    metric="${metric%% *}"
+    if [[ "$metric" =~ ^[0-9]+$ ]] && (( metric > 0 )); then
+      end_ns="$(date +%s%N)"
+      printf '%s,%s,%s\n' "$label" "$(( (end_ns - start_ns) / 1000000 ))" "$metric" >> "$OUTPUT_DIR/visible-response-ms.csv"
+      rm -f "$raw"
+      MEASURED_SCREEN="$image"
+      sample_rss
+      return 0
+    fi
+    sleep 0.05
+  done
+  echo "No visible screen response within 8 seconds for $label." >&2
+  return 1
 }
 assert_changed() {
   local before="$1" after="$2" metric
@@ -317,10 +356,10 @@ capture home
 press Left home_open_library
 sleep 0.7
 capture library
-press Down library_move_next
+measure_visible_change Down library_move_next "$OUTPUT_DIR/$PROFILE-library.png"
 capture library_next
 assert_changed library library_next
-press Up library_move_previous
+measure_visible_change Up library_move_previous "$OUTPUT_DIR/$PROFILE-library_next.png"
 capture library_previous
 assert_changed library_next library_previous
 
@@ -336,7 +375,12 @@ for index in "${!formats[@]}"; do
     assert_changed "home_after_${formats[$((index - 1))]}" "library_before_$format"
   fi
   select_library_fixture "$format" "$((index + 1))"
-  press Return "open_$format"
+  if [[ "$format" == "EPUB" ]]; then
+    capture benchmark_epub_open_before
+    measure_visible_change Return reader_open_to_visible "$OUTPUT_DIR/$PROFILE-benchmark_epub_open_before.png"
+  else
+    press Return "open_$format"
+  fi
   sleep 1.4
   capture "reader_${format}_page1"
   assert_reader_text "reader_${format}_page1" "$format"
@@ -360,7 +404,11 @@ for index in "${!formats[@]}"; do
     press Down "reader_${format}_next_page"
     wait_for_cbz_page_ready 2 "$previous_page_ready_count"
   else
-    press Down "reader_${format}_next_page"
+    if [[ "$format" == "EPUB" ]]; then
+      measure_visible_change Down reader_page_forward "$OUTPUT_DIR/$PROFILE-reader_${format}_page1.png"
+    else
+      press Down "reader_${format}_next_page"
+    fi
   fi
   capture "reader_${format}_page2"
   assert_changed "reader_${format}_page1" "reader_${format}_page2"
@@ -372,13 +420,29 @@ for index in "${!formats[@]}"; do
     press Up "reader_${format}_previous_page"
     wait_for_cbz_page_ready 1 "$previous_page_ready_count"
   else
-    press Up "reader_${format}_previous_page"
+    if [[ "$format" == "EPUB" ]]; then
+      measure_visible_change Up reader_page_back "$OUTPUT_DIR/$PROFILE-reader_${format}_page2.png"
+    else
+      press Up "reader_${format}_previous_page"
+    fi
   fi
   capture "reader_${format}_page_back"
   assert_changed "reader_${format}_page2" "reader_${format}_page_back"
   assert_reader_page_marker "$format" "reader_${format}_page_back" back
   assert_reader_page_restored "$format"
-  press Escape "reader_${format}_return_home"
+  if [[ "$format" == "EPUB" ]] && (( PAGE_REPEAT > 0 )); then
+    MEASURED_SCREEN="$OUTPUT_DIR/$PROFILE-reader_${format}_page_back.png"
+    for iteration in $(seq 1 "$PAGE_REPEAT"); do
+      measure_visible_change Down "benchmark_reader_forward_$iteration" "$MEASURED_SCREEN"
+      previous_screen="$MEASURED_SCREEN"
+      measure_visible_change Up "benchmark_reader_back_$iteration" "$previous_screen"
+    done
+  fi
+  if [[ "$format" == "EPUB" ]]; then
+    measure_visible_change Escape reader_exit_to_visible "$MEASURED_SCREEN"
+  else
+    press Escape "reader_${format}_return_home"
+  fi
   sleep 0.45
   capture "home_after_${format}"
   assert_changed "reader_${format}_page_back" "home_after_${format}"
@@ -407,6 +471,7 @@ assert_changed settings_reader_tab settings_reader_section
 assert_ocr_text settings_reader_section TEXTSETTINGS
 printf 'PASS Home -> Library -> all reader formats -> Bookish shelf -> Reader settings\n' >> "$ASSERTIONS"
 
+if [[ "${NOOIR_SMOKE_SKIP_SYSTEM_SETTINGS:-0}" != "1" ]]; then
 # Return from the Text Settings child activity before switching the parent
 # Settings tab to System.
 press Escape settings_return_from_text_settings
@@ -447,6 +512,7 @@ assert_ocr_text settings_plugin_hub_read_only PLUGINHUB
 assert_ocr_text settings_plugin_hub_read_only UNVERIFIED
 assert_ocr_text settings_plugin_hub_read_only DISABLED
 
+fi
 sample_rss
 cat > "$OUTPUT_DIR/report.txt" <<EOF
 profile=$PROFILE
