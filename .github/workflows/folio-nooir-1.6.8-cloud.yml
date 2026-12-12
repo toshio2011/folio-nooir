@@ -446,8 +446,27 @@ jobs:
           candidate_lines = (candidate / cfg).read_text(encoding="utf-8").splitlines(keepends=True)
           b0, b1, _ = section(baseline_lines, "env:simulator_x4")
           _, _, candidate_section = section(candidate_lines, "env:simulator_x4")
+          baseline_simulator_section = candidate_section.copy()
+          filter_start = next(
+              (i for i, line in enumerate(baseline_simulator_section)
+               if line.strip() == "build_src_filter ="),
+              None,
+          )
+          if filter_start is None:
+              raise SystemExit("missing simulator build_src_filter")
+          filter_end = next(
+              (i for i in range(filter_start + 1, len(baseline_simulator_section))
+               if baseline_simulator_section[i].strip().startswith("build_flags =")),
+              None,
+          )
+          if filter_end is None:
+              raise SystemExit("missing simulator build_flags boundary")
+          excluded = "  -<NooirAppDescriptor.cpp>\\n"
+          if any(line.strip() == excluded.strip() for line in baseline_simulator_section):
+              raise SystemExit("baseline descriptor exclusion already present")
+          baseline_simulator_section.insert(filter_end, excluded)
           (baseline / cfg).write_text(
-              "".join(baseline_lines[:b0] + candidate_section + baseline_lines[b1:]),
+              "".join(baseline_lines[:b0] + baseline_simulator_section + baseline_lines[b1:]),
               encoding="utf-8",
           )
 
@@ -500,6 +519,7 @@ jobs:
               f"candidate_simulator_config_sha256={simulator_cfg_hash}",
               f"nooir_freeink_patch_sha256={patch_hash}",
               "validation_only_overlay_files=" + ",".join(sorted(copied)),
+              "validation_only_excluded_sources=src/NooirAppDescriptor.cpp",
           ]
           (temp / "baseline-simulator-overlay.txt").write_text("\n".join(report) + "\n", encoding="utf-8")
           with (temp / "baseline-simulator-config.diff").open("w", encoding="utf-8") as out:
