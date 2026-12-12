@@ -264,7 +264,17 @@ void HalGPIO::begin() {
 }
 
 void HalGPIO::update() {
+#if defined(FREEINK_DEVICE_X4PRO) && FREEINK_DEVICE_X4PRO
+  // Preserve an unconsumed release sampled by an earlier nested poll. The
+  // generation check prevents a still-visible InputManager edge from being
+  // enqueued twice before InputManager clears it on this update.
+  latchProTouchTap();
+#endif
   inputMgr.update();
+#if defined(FREEINK_DEVICE_X4PRO) && FREEINK_DEVICE_X4PRO
+  ++proTouchInputGeneration;
+  latchProTouchTap();
+#endif
   const bool connected = isUsbConnected();
   usbStateChanged = (connected != lastUsbConnected);
   lastUsbConnected = connected;
@@ -288,7 +298,25 @@ unsigned long HalGPIO::getPowerButtonHeldTime() const { return inputMgr.getPower
 
 bool HalGPIO::hasTouch() const { return inputMgr.hasTouch(); }
 
-bool HalGPIO::wasTouchTap(float& nx, float& ny) const { return inputMgr.wasTouchTap(nx, ny); }
+bool HalGPIO::wasTouchTap(float& nx, float& ny) const {
+#if defined(FREEINK_DEVICE_X4PRO) && FREEINK_DEVICE_X4PRO
+  TouchTapLatch::Point point;
+  if (!proTouchTaps.pop(point)) return false;
+  nx = point.x;
+  ny = point.y;
+  return true;
+#else
+  return inputMgr.wasTouchTap(nx, ny);
+#endif
+}
+
+#if defined(FREEINK_DEVICE_X4PRO) && FREEINK_DEVICE_X4PRO
+void HalGPIO::latchProTouchTap() {
+  float nx = 0.0f;
+  float ny = 0.0f;
+  if (inputMgr.wasTouchTap(nx, ny)) proTouchTaps.capture(proTouchInputGeneration, nx, ny);
+}
+#endif
 
 bool HalGPIO::wasTouchDown(float& nx, float& ny) const { return inputMgr.wasTouchPressedAt(nx, ny); }
 

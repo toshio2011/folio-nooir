@@ -1,0 +1,3 @@
+add_executable(s3_touch_tap_latch_test TouchTapLatchTest.cpp)
+target_link_libraries(s3_touch_tap_latch_test PRIVATE crosspoint_test_common GTest::gtest_main)
+gtest_discover_tests(s3_touch_tap_latch_test)
