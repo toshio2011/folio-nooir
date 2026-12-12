@@ -1,8 +1,10 @@
 # Folio Nooir 1.6.8 — User guide preparation
 
-**Status: internal development draft, 8 December 2026. Not final release documentation.**
+**Status: internal development draft, evidence updated 12 December 2026. Not final release documentation.**
 
 - [English user guide](en.md)
+- [Latest Pro/Picco touch screenshot evidence and bilingual captions](evidence-2026-12-12.md)
+- [Language, hyphenation and dictionary intake review](../../resources/catalogs/review/language-hyphenation-dictionary-intake.md)
 - [Panduan Bahasa Melayu](ms.md)
 - [Existing font documentation](../sd-card-fonts.md) and [dictionary documentation](../dictionary.md)
 - [Current simulator gallery](../development/screenshot-gallery/folio-nooir-1.6.8/README.md)
@@ -38,7 +40,7 @@ Use accepted actual simulator/device screenshots, not generated mockups or inacc
 | ID | Required visual coverage | Status |
 | --- | --- | --- |
 | G01 | Five model control diagrams, supported buttons/gestures, orientation | Pending board verification |
-| G02 | Library, Recent, Finished, search, book actions, featured details | Historical Library image embedded; final pending |
+| G02 | Library, Recent, Finished, search, book actions, featured details | Historical Library image embedded; four Pro/Picco Book Actions captures independently hash-checked against artifact 16596755799; durable guide images and final physical acceptance pending |
 | G03 | All six themes in supported Light/Dark states; Folio Nooir Main and all five Lite layouts | Existing partial gallery only |
 | G04 | Four spine decorations × three finishes, coverless/cover-derived artwork, representative shelf sizes | Pending accepted comparison |
 | G05 | EPUB, TXT, XTC, XTCH, CBZ, direction, navigation and fit/zoom | Historical EPUB/CBZ images embedded; final pending |
