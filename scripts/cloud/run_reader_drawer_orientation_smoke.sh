@@ -209,6 +209,10 @@ if touch_profile && [[ "$ORIENTATION" == "0" ]]; then
     echo "Book Actions dismissal did not restore the selected Library row." >&2
     exit 1
   fi
+  delivered_taps_before="$(grep -Ec 'TOUCHDIAG tap point=[0-9]+,[0-9]+ held_ms=[0-9]+ suppressed_longpress_release=0' \
+    "$OUTPUT_DIR/simulator.log" || true)"
+  consumed_row_taps_before="$(grep -Ec 'TOUCHDIAG list_tap point=[0-9]+,[0-9]+ hit=1 row=0 count=[1-9]' \
+    "$OUTPUT_DIR/simulator.log" || true)"
   xdotool mousemove --sync --window "$WINDOW" "$touch_x" "$touch_y"
   xdotool mousedown 1
   sleep 0.12
@@ -220,15 +224,19 @@ if touch_profile && [[ "$ORIENTATION" == "0" ]]; then
     tail -n 80 "$OUTPUT_DIR/simulator.log" >&2
     exit 1
   fi
-  if ! grep -Eq 'TOUCHDIAG list_tap point=[0-9]+,[0-9]+ hit=1 row=0 count=[1-9]' \
-    "$OUTPUT_DIR/simulator.log"; then
-    echo "Selected Library-row tap was not consumed as row 1 before EpubReader entry." >&2
+  delivered_taps_after="$(grep -Ec 'TOUCHDIAG tap point=[0-9]+,[0-9]+ held_ms=[0-9]+ suppressed_longpress_release=0' \
+    "$OUTPUT_DIR/simulator.log" || true)"
+  consumed_row_taps_after="$(grep -Ec 'TOUCHDIAG list_tap point=[0-9]+,[0-9]+ hit=1 row=0 count=[1-9]' \
+    "$OUTPUT_DIR/simulator.log" || true)"
+  if (( delivered_taps_after != delivered_taps_before + 1 || consumed_row_taps_after != consumed_row_taps_before + 1 )); then
+    echo "Selected Library-row tap was not delivered and consumed exactly once as row 1." >&2
     tail -n 80 "$OUTPUT_DIR/simulator.log" >&2
     exit 1
   fi
-  printf 'selected_row=%s\ntap_point=%s,%s\nreader_entries_before=%s\nreader_entries_after_longpress=%s\nreader_entries_after_short_tap=%s\n' \
-    "$selected" "$touch_x" "$touch_y" "$reader_entries_before" "$reader_entries_after_hold" \
-    "$reader_entries_after_tap" > "$OUTPUT_DIR/library-touch-trace.txt"
+  printf 'selected_row=%s\ntap_point=%s,%s\ndelivered_taps_before=%s\ndelivered_taps_after=%s\nconsumed_row_taps_before=%s\nconsumed_row_taps_after=%s\nreader_entries_before=%s\nreader_entries_after_longpress=%s\nreader_entries_after_short_tap=%s\n' \
+    "$selected" "$touch_x" "$touch_y" "$delivered_taps_before" "$delivered_taps_after" \
+    "$consumed_row_taps_before" "$consumed_row_taps_after" "$reader_entries_before" \
+    "$reader_entries_after_hold" "$reader_entries_after_tap" > "$OUTPUT_DIR/library-touch-trace.txt"
   grep -F 'TOUCHDIAG' "$OUTPUT_DIR/simulator.log" > "$OUTPUT_DIR/library-touch-events.txt" || true
   grep -E 'Entering activity: (Reader|EpubReader)' "$OUTPUT_DIR/simulator.log" >> "$OUTPUT_DIR/library-touch-trace.txt" || true
   printf 'PASS Library touch long press opens actions once, consumes release, and short tap opens Reader\n' \
