@@ -552,6 +552,28 @@ jobs:
               copied.append(rel)
               overlay_hashes[rel] = hashlib.sha256(source.read_bytes()).hexdigest()
 
+          # The 1.6.7 source guards this BLE survival state in its header,
+          # but one BLE quiescence term is unguarded. Compile that term only
+          # when BLE HID exists in this temporary SDL2 baseline checkout.
+          reader_cpp = baseline / "src/activities/reader/EpubReaderActivity.cpp"
+          reader_text = reader_cpp.read_text(encoding="utf-8")
+          reader_old = (
+              "        !activityManager.hasPendingRenderWork() &&\\n"
+              "        !readerSurvivalStopRequested.load(std::memory_order_acquire) && activityManager.bluetoothShouldBeActive();"
+          )
+          reader_new = (
+              "        !activityManager.hasPendingRenderWork() &&\\n"
+              "#if FREEINK_CAP_BLE_HID_HOST && NOOIR_BLE_READER_COEXISTENCE\\n"
+              "        !readerSurvivalStopRequested.load(std::memory_order_acquire) &&\\n"
+              "#endif\\n"
+              "        activityManager.bluetoothShouldBeActive();"
+          )
+          if reader_text.count(reader_old) != 1:
+              raise SystemExit("expected exactly one baseline Reader BLE quiescence expression")
+          reader_text = reader_text.replace(reader_old, reader_new)
+          reader_cpp.write_text(reader_text, encoding="utf-8")
+          reader_guard_hash = hashlib.sha256(reader_new.encode("utf-8")).hexdigest()
+
           sdk = baseline / "freeink-sdk"
           sdk_pin = subprocess.check_output(
               ["git", "-C", str(sdk), "rev-parse", "HEAD"], text=True
@@ -578,9 +600,16 @@ jobs:
               "validation_only_excluded_sources=src/NooirAppDescriptor.cpp",
               "validation_only_cxx_standard=gnu++20",
               "validation_only_compatibility_defines=UBaseType_t=uint32_t",
+              "validation_only_baseline_reader_ble_guard_sha256=" + reader_guard_hash,
               "validation_only_compiler_script=" + helper_rel + ":" + hashlib.sha256(helper_path.read_bytes()).hexdigest(),
           ]
           (temp / "baseline-simulator-overlay.txt").write_text("\n".join(report) + "\n", encoding="utf-8")
+          with (temp / "baseline-simulator-source.diff").open("w", encoding="utf-8") as out:
+              subprocess.run(
+                  ["git", "-C", str(baseline), "diff", "--", "src/activities/reader/EpubReaderActivity.cpp"],
+                  stdout=out,
+                  check=True,
+              )
           with (temp / "baseline-simulator-config.diff").open("w", encoding="utf-8") as out:
               subprocess.run(
                   ["git", "-C", str(baseline), "diff", "--", cfg],
@@ -715,6 +744,7 @@ jobs:
             ${{ runner.temp }}/matched-source-metadata.txt
             ${{ runner.temp }}/baseline-simulator-overlay.txt
             ${{ runner.temp }}/baseline-simulator-config.diff
+            ${{ runner.temp }}/baseline-simulator-source.diff
             ${{ runner.temp }}/original-simulator-pins.txt
             ${{ runner.temp }}/nooir-1.6.7-simulator-build.log
             ${{ runner.temp }}/nooir-1.6.8-simulator-build.log
