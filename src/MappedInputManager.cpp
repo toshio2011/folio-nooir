@@ -136,8 +136,13 @@ bool MappedInputManager::wasScreenTapped(int& x, int& y) const {
   float nx = 0.0f;
   float ny = 0.0f;
   if (!gpio.wasTouchTap(nx, ny)) return false;
-  if (touchLongPressLatch.suppressReleaseTap()) return false;
+  const bool suppressRelease = touchLongPressLatch.suppressReleaseTap();
   renderer.tapToLogical(nx, ny, x, y);
+#if defined(SIMULATOR)
+  LOG_INF("TOUCHDIAG", "tap point=%d,%d held_ms=%lu suppressed_longpress_release=%u", x, y, gpio.lastTouchHeldMs(),
+          suppressRelease ? 1U : 0U);
+#endif
+  if (suppressRelease) return false;
   rememberTouchHeldTime();
   return true;
 }
@@ -150,6 +155,9 @@ bool MappedInputManager::wasScreenLongPressed(int& x, int& y, const uint16_t thr
   const bool candidate = gpio.isTouchTapCandidate(nx, ny, heldMs);
   if (!touchLongPressLatch.fireOnce(candidate, static_cast<uint32_t>(heldMs), thresholdMs)) return false;
   renderer.tapToLogical(nx, ny, x, y);
+#if defined(SIMULATOR)
+  LOG_INF("TOUCHDIAG", "long_press point=%d,%d held_ms=%lu threshold_ms=%u", x, y, heldMs, thresholdMs);
+#endif
   rememberTouchHeldTime();
   return true;
 }
@@ -206,8 +214,12 @@ bool MappedInputManager::wasListItemTapped(int& index, const int itemCount, cons
                                            const int listHeight, const bool hasSubtitle) const {
   int tx = 0;
   int ty = 0;
-  return wasScreenTapped(tx, ty) &&
-         listItemFromPoint(tx, ty, index, itemCount, selectedIndex, listTop, listHeight, hasSubtitle);
+  if (!wasScreenTapped(tx, ty)) return false;
+  const bool hit = listItemFromPoint(tx, ty, index, itemCount, selectedIndex, listTop, listHeight, hasSubtitle);
+#if defined(SIMULATOR)
+  LOG_INF("TOUCHDIAG", "list_tap point=%d,%d hit=%u row=%d count=%d", tx, ty, hit ? 1U : 0U, index, itemCount);
+#endif
+  return hit;
 }
 
 bool MappedInputManager::wasListItemLongPressed(int& index, const int itemCount, const int selectedIndex,

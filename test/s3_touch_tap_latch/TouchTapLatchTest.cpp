@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 
 #include "hal/TouchTapLatch.h"
+#include "util/TouchLongPressLatch.h"
 
 TEST(TouchTapLatch, CapturesEachInputReleaseExactlyOnce) {
   TouchTapLatch latch;
@@ -57,4 +58,25 @@ TEST(TouchTapLatch, BoundedQueueDiscardsOldestStaleTap) {
   ASSERT_TRUE(latch.pop(point));
   EXPECT_FLOAT_EQ(point.x, 2.0f);
   EXPECT_FLOAT_EQ(point.y, -2.0f);
+}
+
+TEST(TouchTapLatch, LongPressReleaseIsSuppressedAndNextTapStillArrives) {
+  TouchTapLatch tapQueue;
+  mappedinput::TouchLongPressLatch longPress;
+  longPress.beginContact();
+  ASSERT_TRUE(longPress.fireOnce(true, 700, 500));
+  EXPECT_FALSE(longPress.fireOnce(true, 701, 500));
+
+  // The release may be read after the Book Actions overlay closes. Its event
+  // stays queued until the matching long-press suppression consumes it.
+  ASSERT_TRUE(tapQueue.capture(8, 0.5f, 0.40625f));
+  TouchTapLatch::Point point;
+  ASSERT_TRUE(tapQueue.pop(point));
+  EXPECT_TRUE(longPress.suppressReleaseTap());
+
+  ASSERT_TRUE(tapQueue.capture(9, 0.5f, 0.40625f));
+  ASSERT_TRUE(tapQueue.pop(point));
+  EXPECT_FALSE(longPress.suppressReleaseTap());
+  EXPECT_FLOAT_EQ(point.x, 0.5f);
+  EXPECT_FLOAT_EQ(point.y, 0.40625f);
 }
