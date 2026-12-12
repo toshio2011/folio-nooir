@@ -155,7 +155,7 @@ if touch_profile && [[ "$ORIENTATION" == "0" ]]; then
   touch_x=$((screen_width / 2))
   touch_y=$((screen_height * 13 / 32))
   reader_entries_before="$(grep -F -c 'Entering activity: EpubReader' "$OUTPUT_DIR/simulator.log" || true)"
-  longpress_events_before="$(grep -c 'TOUCHDIAG long_press' "$OUTPUT_DIR/simulator.log" || true)"
+  longpress_events_before="$(grep -F -c '[TOUCHDIAG] long_press' "$OUTPUT_DIR/simulator.log" || true)"
   xdotool mousemove --sync --window "$WINDOW" "$touch_x" "$touch_y"
   xdotool mousedown 1
   sleep 0.7
@@ -175,7 +175,7 @@ if touch_profile && [[ "$ORIENTATION" == "0" ]]; then
     echo "Library long-press release also activated the selected book." >&2
     exit 1
   fi
-  longpress_events_after="$(grep -c 'TOUCHDIAG long_press' "$OUTPUT_DIR/simulator.log" || true)"
+  longpress_events_after="$(grep -F -c '[TOUCHDIAG] long_press' "$OUTPUT_DIR/simulator.log" || true)"
   if (( longpress_events_after != longpress_events_before + 1 )); then
     echo "Library contact did not deliver exactly one touch long-press event at the selected row." >&2
     tail -n 80 "$OUTPUT_DIR/simulator.log" >&2
@@ -209,9 +209,9 @@ if touch_profile && [[ "$ORIENTATION" == "0" ]]; then
     echo "Book Actions dismissal did not restore the selected Library row." >&2
     exit 1
   fi
-  delivered_taps_before="$(grep -Ec 'TOUCHDIAG tap point=[0-9]+,[0-9]+ held_ms=[0-9]+ suppressed_longpress_release=0' \
+  delivered_taps_before="$(grep -Ec '\[TOUCHDIAG\] tap point=[0-9]+,[0-9]+ held_ms=[0-9]+ suppressed_longpress_release=0' \
     "$OUTPUT_DIR/simulator.log" || true)"
-  consumed_row_taps_before="$(grep -Ec 'TOUCHDIAG list_tap point=[0-9]+,[0-9]+ hit=1 row=0 count=[1-9]' \
+  consumed_row_taps_before="$(grep -Ec '\[TOUCHDIAG\] list_tap point=[0-9]+,[0-9]+ hit=1 row=0 count=[1-9]' \
     "$OUTPUT_DIR/simulator.log" || true)"
   xdotool mousemove --sync --window "$WINDOW" "$touch_x" "$touch_y"
   xdotool mousedown 1
@@ -224,9 +224,9 @@ if touch_profile && [[ "$ORIENTATION" == "0" ]]; then
     tail -n 80 "$OUTPUT_DIR/simulator.log" >&2
     exit 1
   fi
-  delivered_taps_after="$(grep -Ec 'TOUCHDIAG tap point=[0-9]+,[0-9]+ held_ms=[0-9]+ suppressed_longpress_release=0' \
+  delivered_taps_after="$(grep -Ec '\[TOUCHDIAG\] tap point=[0-9]+,[0-9]+ held_ms=[0-9]+ suppressed_longpress_release=0' \
     "$OUTPUT_DIR/simulator.log" || true)"
-  consumed_row_taps_after="$(grep -Ec 'TOUCHDIAG list_tap point=[0-9]+,[0-9]+ hit=1 row=0 count=[1-9]' \
+  consumed_row_taps_after="$(grep -Ec '\[TOUCHDIAG\] list_tap point=[0-9]+,[0-9]+ hit=1 row=0 count=[1-9]' \
     "$OUTPUT_DIR/simulator.log" || true)"
   if (( delivered_taps_after != delivered_taps_before + 1 || consumed_row_taps_after != consumed_row_taps_before + 1 )); then
     echo "Selected Library-row tap was not delivered and consumed exactly once as row 1." >&2
@@ -486,7 +486,7 @@ if touch_profile && [[ "$ORIENTATION" == "0" ]]; then
   touch_x=$((screen_width / 2))
   touch_y=$((screen_height / 2))
   reader_entries_before_recent="$(grep -F -c 'Entering activity: EpubReader' "$OUTPUT_DIR/simulator.log" || true)"
-  recent_longpress_before="$(grep -c 'TOUCHDIAG long_press' "$OUTPUT_DIR/simulator.log" || true)"
+  recent_longpress_before="$(grep -F -c '[TOUCHDIAG] long_press' "$OUTPUT_DIR/simulator.log" || true)"
   xdotool mousemove --sync --window "$WINDOW" "$touch_x" "$touch_y"
   xdotool mousedown 1
   sleep 0.7
@@ -506,7 +506,7 @@ if touch_profile && [[ "$ORIENTATION" == "0" ]]; then
     echo "Recent shelf long-press release activated the selected book." >&2
     exit 1
   fi
-  recent_longpress_after="$(grep -c 'TOUCHDIAG long_press' "$OUTPUT_DIR/simulator.log" || true)"
+  recent_longpress_after="$(grep -F -c '[TOUCHDIAG] long_press' "$OUTPUT_DIR/simulator.log" || true)"
   if (( recent_longpress_after != recent_longpress_before + 1 )); then
     echo "Recent shelf contact did not deliver exactly one touch long-press event." >&2
     tail -n 80 "$OUTPUT_DIR/simulator.log" >&2
