@@ -131,8 +131,51 @@ for _ in 1 2 3 4 5; do
   selected="$("${PYTHON:-python}" "$ROOT/scripts/cloud/detect_simulator_library_selection.py" "$OUTPUT_DIR/library.png")"
 done
 [[ "$selected" == 1 ]] || { echo "Could not select the synthetic EPUB fixture." >&2; exit 1; }
-press Return
-sleep 1.4
+
+if touch_profile && [[ "$ORIENTATION" == "0" ]]; then
+  read -r screen_width screen_height <<<"$(identify -format '%w %h' "$OUTPUT_DIR/library.png")"
+  touch_x=$((screen_width / 5))
+  touch_y=$((screen_height * 42 / 100))
+  reader_entries_before="$(grep -F -c 'Entering activity: EpubReader' "$OUTPUT_DIR/simulator.log" || true)"
+  xdotool mousemove --sync --window "$WINDOW" "$touch_x" "$touch_y"
+  xdotool mousedown 1
+  sleep 0.7
+  xdotool mouseup 1
+  sleep 0.45
+  capture library-book-actions
+  tesseract "$OUTPUT_DIR/library-book-actions.png" "$OUTPUT_DIR/library-book-actions" --psm 6 2>/dev/null
+  longpress_text="$(tr -cd '[:alnum:]' < "$OUTPUT_DIR/library-book-actions.txt" | tr '[:lower:]' '[:upper:]')"
+  if [[ "$longpress_text" != *"BOOK"* || "$longpress_text" != *"ACTIONS"* ]]; then
+    echo "Library long press did not open the Book Actions menu." >&2
+    cat "$OUTPUT_DIR/library-book-actions.txt" >&2
+    tail -n 80 "$OUTPUT_DIR/simulator.log" >&2
+    exit 1
+  fi
+  reader_entries_after_hold="$(grep -F -c 'Entering activity: EpubReader' "$OUTPUT_DIR/simulator.log" || true)"
+  if [[ "$reader_entries_after_hold" != "$reader_entries_before" ]]; then
+    echo "Library long-press release also activated the selected book." >&2
+    exit 1
+  fi
+  press Escape touch_dismiss_library_book_actions
+  sleep 0.35
+  xdotool mousemove --sync --window "$WINDOW" "$touch_x" "$touch_y"
+  xdotool mousedown 1
+  sleep 0.12
+  xdotool mouseup 1
+  sleep 1.4
+  reader_entries_after_tap="$(grep -F -c 'Entering activity: EpubReader' "$OUTPUT_DIR/simulator.log" || true)"
+  if (( reader_entries_after_tap <= reader_entries_before )); then
+    echo "A short tap on the selected Library book did not open Reader." >&2
+    tail -n 80 "$OUTPUT_DIR/simulator.log" >&2
+    exit 1
+  fi
+  printf 'PASS Library touch long press opens actions once, consumes release, and short tap opens Reader\n' \
+    >> "$OUTPUT_DIR/interaction-assertions.txt"
+else
+  press Return
+  sleep 1.4
+fi
+
 xdotool keydown --clearmodifiers Return
 sleep 0.8
 xdotool keyup Return
@@ -335,6 +378,38 @@ tesseract "$OUTPUT_DIR/reader-action-menu-upright.png" "$OUTPUT_DIR/reader-actio
   "$OUTPUT_DIR/reader-action-menu-geometry.tsv" "$PROFILE" "$READER_DARK" "$ORIENTATION" \
   > "$OUTPUT_DIR/action-menu-geometry-check.txt"
 
+if touch_profile && [[ "$ORIENTATION" == "0" ]]; then
+  press Escape close_reader_action_menu
+  press Escape return_to_recent_shelf
+  sleep 0.5
+  capture recent-before-longpress
+  read -r screen_width screen_height <<<"$(identify -format '%w %h' "$OUTPUT_DIR/recent-before-longpress.png")"
+  touch_x=$((screen_width / 2))
+  touch_y=$((screen_height / 2))
+  reader_entries_before_recent="$(grep -F -c 'Entering activity: EpubReader' "$OUTPUT_DIR/simulator.log" || true)"
+  xdotool mousemove --sync --window "$WINDOW" "$touch_x" "$touch_y"
+  xdotool mousedown 1
+  sleep 0.7
+  xdotool mouseup 1
+  sleep 0.45
+  capture recent-book-actions
+  tesseract "$OUTPUT_DIR/recent-book-actions.png" "$OUTPUT_DIR/recent-book-actions" --psm 6 2>/dev/null
+  recent_text="$(tr -cd '[:alnum:]' < "$OUTPUT_DIR/recent-book-actions.txt" | tr '[:lower:]' '[:upper:]')"
+  if [[ "$recent_text" != *"BOOK"* || "$recent_text" != *"ACTIONS"* ]]; then
+    echo "Recent shelf long press did not open the Book Actions menu." >&2
+    cat "$OUTPUT_DIR/recent-book-actions.txt" >&2
+    tail -n 80 "$OUTPUT_DIR/simulator.log" >&2
+    exit 1
+  fi
+  reader_entries_after_recent_hold="$(grep -F -c 'Entering activity: EpubReader' "$OUTPUT_DIR/simulator.log" || true)"
+  if [[ "$reader_entries_after_recent_hold" != "$reader_entries_before_recent" ]]; then
+    echo "Recent shelf long-press release activated the selected book." >&2
+    exit 1
+  fi
+  printf 'PASS Recent shelf touch long press opens actions once and consumes release\n' \
+    >> "$OUTPUT_DIR/interaction-assertions.txt"
+fi
+
 cat > "$OUTPUT_DIR/report.txt" <<EOF
 profile=$PROFILE
 reader_orientation=$ORIENTATION
@@ -349,7 +424,7 @@ selected_row_center_y=$selected_y
 selected_row_polarity=$expected_row
 action_menu_screenshot=reader-action-menu-upright.png
 action_menu_rotation_degrees=$action_menu_rotation
-assertions=drawer_and_action_menu_ocr,partial_overlay_geometry,reading_page_visible_above_both_overlays,row_boundaries,selected_row_contrast,footer_navigation_ocr,dark_light_category_content_ocr
+assertions=drawer_and_action_menu_ocr,partial_overlay_geometry,reading_page_visible_above_both_overlays,row_boundaries,selected_row_contrast,footer_navigation_ocr,dark_light_category_content_ocr,touch_library_longpress,consumed_release,short_tap_open,touch_recent_longpress
 physical_acceptance=not performed
 EOF
 (cd "$OUTPUT_DIR" && find . -maxdepth 1 -type f -name '*.png' -print0 | sort -z | xargs -0 sha256sum > screenshots.sha256 && sha256sum --check screenshots.sha256 >/dev/null)
