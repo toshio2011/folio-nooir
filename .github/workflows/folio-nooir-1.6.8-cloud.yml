@@ -346,3 +346,99 @@ jobs:
             ${{ runner.temp }}/nooir-qemu-tool/qemu-archive.sha256
           if-no-files-found: warn
           retention-days: 90
+
+  matched-simulator-compatibility:
+    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'codex/perf-common-simulator-validation-2026-12-12' }}
+    name: 1.6.7/1.6.8 common SDL2 simulator build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    env:
+      PYTHONUTF8: "1"
+      PYTHONIOENCODING: utf-8
+      LC_ALL: C.UTF-8
+      PLATFORMIO_CORE_DIR: ${{ runner.temp }}/nooir-matched-sim-platformio
+      COMMON_SIMULATOR: 20ded4de6e6573f03b53f60b88e08b4c1059ce4d
+    steps:
+      - name: Check out exact 1.6.8 candidate and pinned SDKs
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: candidate
+          submodules: recursive
+      - name: Check out official 1.6.7 source and pinned SDKs
+        uses: actions/checkout@v6
+        with:
+          ref: 5696a555f9f741e8b80c7360d26a74129750610
+          path: baseline
+          submodules: recursive
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12.10"
+      - name: Install pinned pioarduino PlatformIO Core
+        run: python -m pip install --disable-pip-version-check https://github.com/pioarduino/platformio-core/archive/refs/tags/v6.1.19.zip
+      - name: Record sources, SDKs, and original simulator pins
+        run: |
+          set -euo pipefail
+          {
+            echo "baseline_source=$(git -C baseline rev-parse HEAD)"
+            echo "candidate_source=$(git -C candidate rev-parse HEAD)"
+            echo "baseline_freeink_sdk=$(git -C baseline/freeink-sdk rev-parse HEAD)"
+            echo "candidate_freeink_sdk=$(git -C candidate/freeink-sdk rev-parse HEAD)"
+            echo "candidate_freeink_sdk_s3=$(git -C candidate/freeink-sdk-s3 rev-parse HEAD)"
+            python --version
+            pio --version
+          } | tee "$RUNNER_TEMP/matched-source-metadata.txt"
+          for source in baseline candidate; do
+            git -C "$source" show HEAD:platformio.ini | grep -E '^[[:space:]]*simulator=https://github.com/crosspoint-reader/crosspoint-simulator.git#'
+          done | tee "$RUNNER_TEMP/original-simulator-pins.txt"
+      - name: Override only simulator revision in temporary checkouts
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          import os
+          url = re.compile(r"(?m)^(\\s*simulator=https://github\\.com/crosspoint-reader/crosspoint-simulator\\.git)#([0-9a-f]{40})$")
+          common = os.environ["COMMON_SIMULATOR"]
+          for name in ("baseline", "candidate"):
+              path = Path(name) / "platformio.ini"
+              text = path.read_text(encoding="utf-8")
+              changed, count = url.subn(lambda match: f"{match.group(1)}#{common}", text)
+              if count != 1:
+                  raise SystemExit(f"{name}: expected one simulator pin, found {count}")
+              path.write_text(changed, encoding="utf-8")
+              print(f"{name}: temporary simulator pin set to {common}; firmware SDK pins untouched")
+          PY
+      - name: Build official 1.6.7 Original X4 simulator
+        run: |
+          set -euo pipefail
+          cd baseline
+          pio run -e simulator_x4 -j 2 2>&1 | tee "$RUNNER_TEMP/nooir-1.6.7-simulator-build.log"
+          test -x .pio/build/simulator_x4/program
+          test "$(git -C .pio/libdeps/simulator_x4/simulator rev-parse HEAD)" = "$COMMON_SIMULATOR"
+          git diff -- platformio.ini | tee "$RUNNER_TEMP/nooir-1.6.7-validation-only-pin-diff.txt"
+      - name: Build exact 1.6.8 candidate Original X4 simulator
+        run: |
+          set -euo pipefail
+          cd candidate
+          pio run -e simulator_x4 -j 2 2>&1 | tee "$RUNNER_TEMP/nooir-1.6.8-simulator-build.log"
+          test -x .pio/build/simulator_x4/program
+          test "$(git -C .pio/libdeps/simulator_x4/simulator rev-parse HEAD)" = "$COMMON_SIMULATOR"
+          git diff -- platformio.ini | tee "$RUNNER_TEMP/nooir-1.6.8-validation-only-pin-diff.txt"
+      - name: Preserve matched build provenance and logs
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: nooir-matched-simulator-build-${{ github.event.pull_request.head.sha }}
+          path: |
+            ${{ runner.temp }}/matched-source-metadata.txt
+            ${{ runner.temp }}/original-simulator-pins.txt
+            ${{ runner.temp }}/nooir-1.6.7-simulator-build.log
+            ${{ runner.temp }}/nooir-1.6.8-simulator-build.log
+            ${{ runner.temp }}/nooir-1.6.7-validation-only-pin-diff.txt
+            ${{ runner.temp }}/nooir-1.6.8-validation-only-pin-diff.txt
+            baseline/.pio/build/simulator_x4/program
+            candidate/.pio/build/simulator_x4/program
+          if-no-files-found: warn
+          retention-days: 90
