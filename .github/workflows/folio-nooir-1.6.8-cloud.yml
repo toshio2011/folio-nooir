@@ -371,11 +371,19 @@ jobs:
           ref: ${{ github.sha }}
           path: candidate
           submodules: recursive
-      - name: Fetch exact official 1.6.7 source and pinned SDKs
+      - name: Check out verified 1.6.7 history
+        uses: actions/checkout@v6
+        with:
+          ref: codex/folio-nooir-1.6.7-integrated-20261120
+          path: baseline
+          fetch-depth: 5
+          submodules: false
+      - name: Select exact official 1.6.7 source and pinned SDKs
         run: |
           set -euo pipefail
-          git -C candidate fetch --no-tags --depth=1 origin 5696a555f9f741e8b80c7360d26a74129750610
-          git -C candidate worktree add --detach baseline 5696a555f9f741e8b80c7360d26a74129750610
+          test "$(git -C baseline rev-parse HEAD)" = "f39bbd75568c74223217114825cad97c691047a5"
+          git -C baseline checkout --detach 5696a555f9f741e8b80c7360d26a74129750610
+          git -C baseline submodule sync --recursive
           git -C baseline submodule update --init --recursive --depth 1
           test "$(git -C baseline rev-parse HEAD)" = "5696a555f9f741e8b80c7360d26a74129750610"
       - name: Set up Python
