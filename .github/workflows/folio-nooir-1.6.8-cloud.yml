@@ -474,12 +474,17 @@ jobs:
               'ccflags = list(env.get("CCFLAGS", []))',
               'cxxflags_before = list(env.get("CXXFLAGS", []))',
               'env.Append(CXXFLAGS=["-std=gnu++20"])',
+              'env.Append(CPPDEFINES=["UBaseType_t=uint32_t"])',
               'cxxflags_after = list(env.get("CXXFLAGS", []))',
+              'cppdefines_after = list(env.get("CPPDEFINES", []))',
               'print("MATCHED_SIM_CCFLAGS=" + " ".join(map(str, ccflags)))',
               'print("MATCHED_SIM_CXXFLAGS_BEFORE=" + " ".join(map(str, cxxflags_before)))',
               'print("MATCHED_SIM_CXXFLAGS_EFFECTIVE=" + " ".join(map(str, cxxflags_after)))',
+              'print("MATCHED_SIM_CPPDEFINES_EFFECTIVE=" + " ".join(map(str, cppdefines_after)))',
               'if not cxxflags_after or str(cxxflags_after[-1]) != "-std=gnu++20":',
               '    raise RuntimeError("matched simulator C++20 override was not applied")',
+              'if "UBaseType_t=uint32_t" not in list(map(str, cppdefines_after)):',
+              '    raise RuntimeError("matched simulator UBaseType_t compatibility define was not applied")',
           ]) + "\n"
           helper_path = candidate / helper_rel
           helper_path.parent.mkdir(parents=True, exist_ok=True)
@@ -554,6 +559,7 @@ jobs:
               "validation_only_overlay_files=" + ",".join(sorted(copied)),
               "validation_only_excluded_sources=src/NooirAppDescriptor.cpp",
               "validation_only_cxx_standard=gnu++20",
+              "validation_only_compatibility_defines=UBaseType_t=uint32_t",
               "validation_only_compiler_script=" + helper_rel + ":" + hashlib.sha256(helper_path.read_bytes()).hexdigest(),
           ]
           (temp / "baseline-simulator-overlay.txt").write_text("\n".join(report) + "\n", encoding="utf-8")
