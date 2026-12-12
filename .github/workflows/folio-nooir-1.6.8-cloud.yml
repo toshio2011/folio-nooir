@@ -397,7 +397,6 @@ jobs:
           set -euo pipefail
           python3 - <<'PY'
           from pathlib import Path
-          import re
           import os
           prefix = "simulator=https://github.com/crosspoint-reader/crosspoint-simulator.git#"
 
@@ -406,11 +405,14 @@ jobs:
               path = Path(name) / "platformio.ini"
               text = path.read_text(encoding="utf-8")
               lines = text.splitlines(keepends=True)
-              matches = [index for index, line in enumerate(lines) if line.startswith(prefix)]
+              matches = [index for index, line in enumerate(lines) if line.lstrip().startswith(prefix)]
               if len(matches) != 1:
                   raise SystemExit(f"{name}: expected one simulator pin, found {len(matches)}")
               index = matches[0]
-              lines[index] = f"{prefix}{common}\n"
+              line = lines[index]
+              indent = line[: len(line) - len(line.lstrip())]
+              ending = "\\r\\n" if line.endswith("\\r\\n") else "\\n" if line.endswith("\\n") else ""
+              lines[index] = f"{indent}{prefix}{common}{ending}"
               path.write_text("".join(lines), encoding="utf-8")
               print(f"{name}: temporary simulator pin set to {common}; firmware SDK pins untouched")
           PY
