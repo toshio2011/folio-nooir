@@ -390,6 +390,13 @@ jobs:
         uses: actions/setup-python@v6
         with:
           python-version: "3.12.10"
+      - name: Install Linux SDL2 and headless desktop tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config libsdl2-dev libssl-dev xvfb xdotool x11-utils x11-apps imagemagick tesseract-ocr
+          sdl2-config --version
+          pkg-config --modversion sdl2
+          pkg-config --modversion openssl
       - name: Install pinned pioarduino PlatformIO Core
         run: python -m pip install --disable-pip-version-check https://github.com/pioarduino/platformio-core/archive/refs/tags/v6.1.19.zip
       - name: Record sources, SDKs, and original simulator pins
