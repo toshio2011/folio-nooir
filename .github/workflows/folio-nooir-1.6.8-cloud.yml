@@ -668,6 +668,15 @@ jobs:
                   shelf_us = [int(x) for x in re.findall(r"SHELFPERF[^\n]*?total_us=(\d+)", log)]
                   if not page_ms or not shelf_us:
                       raise SystemExit(f"missing render timing samples for {source}/{variant}")
+                  response_rows = list(csv.DictReader((run / "visible-response-ms.csv").open(encoding="utf-8")))
+                  def response_values(prefix):
+                      return [int(row["latency_ms"]) for row in response_rows if row["event"].startswith(prefix)]
+                  open_ms = response_values("reader_open_to_visible")
+                  exit_ms = response_values("reader_exit_to_visible")
+                  nav_ms = response_values("library_move_")
+                  turn_ms = response_values("reader_page_") + response_values("benchmark_reader_")
+                  if not open_ms or not exit_ms or not nav_ms or not turn_ms:
+                      raise SystemExit(f"missing visible response measurements for {source}/{variant}")
                   def percentile(values, p):
                       values = sorted(values)
                       return values[max(0, math.ceil(p * len(values)) - 1)]
@@ -675,6 +684,12 @@ jobs:
                       "source": source, "variant": variant,
                       "startup_to_window_ms": report.get("startup_to_window_ms", ""),
                       "peak_process_rss_kb": report.get("peak_process_rss_kb", ""),
+                      "reader_open_to_visible_ms": open_ms[0],
+                      "reader_exit_to_visible_ms": exit_ms[0],
+                      "library_navigation_median_ms": percentile(nav_ms, .5),
+                      "library_navigation_p95_ms": percentile(nav_ms, .95),
+                      "page_turn_visible_median_ms": percentile(turn_ms, .5),
+                      "page_turn_visible_p95_ms": percentile(turn_ms, .95),
                       "page_render_samples": len(page_ms),
                       "page_render_median_ms": percentile(page_ms, .5),
                       "page_render_p95_ms": percentile(page_ms, .95),
