@@ -1,0 +1,1185 @@
+{
+  "schema": "nooir-starter-bitmap-intake-plan-v1",
+  "status": "review-only",
+  "sourceCommit": "2f4e04d73f6b57570d4f39df7ee1e2982f73fb6d",
+  "inventoryBlob": "81c7ea164a8190a1e2ae6c57f5aeac43fa27bd72",
+  "upstreamIndexBlob": "522cdaefe54f37654cce964c907bd575a2433782",
+  "productionPublicationEnabled": false,
+  "directInstallationEnabled": false,
+  "notes": [
+    "Existing review-only entries are not qualified for any profile.",
+    "Preferred upstream asset is a discovery choice, not a license or format approval. Prefer CrossInk for missing sizes, then CrossPoint; compare family versions, glyph coverage, style and rendering before mixing builds.",
+    "Downloaded bytes must match upstream size and SHA-256; retain exact family license and notices, validate CPFONT with Nooir tooling and render tests, then review canonical inventory. Never promote by filename alone.",
+    "Generate missing sizes from licensed pinned sources with the compatible generator; do not rename or rescale packs."
+  ],
+  "counts": {
+    "present-review-only": 20,
+    "upstream-candidate-not-downloaded": 42,
+    "generation-required": 10
+  },
+  "preferredDownloadBytes": 35221752,
+  "slots": [
+    {
+      "family": "Bitter",
+      "pointSize": 8,
+      "name": "Bitter_8.cpfont",
+      "status": "present-review-only",
+      "existing": {
+        "path": "fonts/bitmap/Bitter/Bitter_8.cpfont",
+        "bytes": 394443,
+        "sha256": "aaf94b610dca6871bc1e765b5320aeb2e74718e1c3ba37748fa0c08f675c3a58"
+      }
+    },
+    {
+      "family": "Bitter",
+      "pointSize": 10,
+      "name": "Bitter_10.cpfont",
+      "status": "present-review-only",
+      "existing": {
+        "path": "fonts/bitmap/Bitter/Bitter_10.cpfont",
+        "bytes": 503762,
+        "sha256": "019fbf1d74dfa5556215f3a687d7c1d750dda9c7ab1b9fde217df1ccdcb3d0b6"
+      }
+    },
+    {
+      "family": "Bitter",
+      "pointSize": 12,
+      "name": "Bitter_12.cpfont",
+      "status": "present-review-only",
+      "existing": {
+        "path": "fonts/bitmap/Bitter/Bitter_12.cpfont",
+        "bytes": 628865,
+        "sha256": "656a74ed2504cedeb67af87bd2549172eaab779363aa88af293406d16ee54569"
+      }
+    },
+    {
+      "family": "Bitter",
+      "pointSize": 14,
+      "name": "Bitter_14.cpfont",
+      "status": "present-review-only",
+      "existing": {
+        "path": "fonts/bitmap/Bitter/Bitter_14.cpfont",
+        "bytes": 780856,
+        "sha256": "dd89078f5b1316da94966a1eb4152efb0b9a7e96d223ebc543a9297056b07bc0"
+      }
+    },
+    {
+      "family": "Bitter",
+      "pointSize": 16,
+      "name": "Bitter_16.cpfont",
+      "status": "present-review-only",
+      "existing": {
+        "path": "fonts/bitmap/Bitter/Bitter_16.cpfont",
+        "bytes": 949251,
+        "sha256": "12f77c5c8c4b4b6660df6730336bf210b2a9ac969f910fcd20271dcceeba023b"
+      }
+    },
+    {
+      "family": "Bitter",
+      "pointSize": 18,
+      "name": "Bitter_18.cpfont",
+      "status": "present-review-only",
+      "existing": {
+        "path": "fonts/bitmap/Bitter/Bitter_18.cpfont",
+        "bytes": 1144788,
+        "sha256": "cf7a98719d2d349f601793a14bbec55c6d8bb9a54e0ed50bd9553787abfe3bb9"
+      }
+    },
+    {
+      "family": "Bitter",
+      "pointSize": 20,
+      "name": "Bitter_20.cpfont",
+      "status": "upstream-candidate-not-downloaded",
+      "preferred": {
+        "source": "crossink-current",
+        "release": "https://github.com/uxjulia/crossink-assets/releases/tag/sd-fonts-m1-b4",
+        "assetId": 498053100,
+        "url": "https://github.com/uxjulia/crossink-assets/releases/download/sd-fonts-m1-b4/Bitter_20.cpfont",
+        "bytes": 1249694,
+        "sha256": "e65ae1214db6136a103ad790aabe3634218594c2512e25f483eaa59cea0346a9"
+      },
+      "alternatives": []
+    },
+    {
+      "family": "Bitter",
+      "pointSize": 22,
+      "name": "Bitter_22.cpfont",
+      "status": "generation-required"
+    },
+    {
+      "family": "LexendDeca",
+      "pointSize": 8,
+      "name": "LexendDeca_8.cpfont",
+      "status": "present-review-only",
+      "existing": {
+        "path": "fonts/bitmap/LexendDeca/LexendDeca_8.cpfont",
+        "bytes": 111126,
+        "sha256": "8bf14959b00382167f75b899648438f2db34bb7558c1965fe3c23f7d8c697360"
+      }
+    },
+    {
+      "family": "LexendDeca",
+      "pointSize": 10,
+      "name": "LexendDeca_10.cpfont",
+      "status": "present-review-only",
+      "existing": {
+        "path": "fonts/bitmap/LexendDeca/LexendDeca_10.cpfont",
+        "bytes": 143822,
+        "sha256": "a5ec1816eeacc77caa6b59fc698c4412e3e56ca770a650b1b5ac26e5dcb72a86"
+      }
+    },
+    {
+      "family": "LexendDeca",
+      "pointSize": 12,
+      "name": "LexendDeca_12.cpfont",
+      "status": "present-review-only",
+      "existing": {
+        "path": "fonts/bitmap/LexendDeca/LexendDeca_12.cpfont",
+        "bytes": 181598,
+        "sha256": "553f4d89bf9ab7aeafeedc1027c96532140946832499d1a28dabd053c3bf56ff"
+      }
+    },
+    {
+      "family": "LexendDeca",
+      "pointSize": 14,
+      "name": "LexendDeca_14.cpfont",
+      "status": "present-review-only",
+      "existing": {
+        "path": "fonts/bitmap/LexendDeca/LexendDeca_14.cpfont",
+        "bytes": 226944,
+        "sha256": "5febe1564c30e829fcf54cb0859e59bf6476e5129a657338eddca39ccd1504ad"
+      }
+    },
+    {
+      "family": "LexendDeca",
+      "pointSize": 16,
+      "name": "LexendDeca_16.cpfont",
+      "status": "present-review-only",
+      "existing": {
+        "path": "fonts/bitmap/LexendDeca/LexendDeca_16.cpfont",
+        "bytes": 277463,
+        "sha256": "8956d6d90f97ac6219705d5961fe6874cb0cb198b2411deb7dd77a7dac673368"
+      }
+    },
+    {
+      "family": "LexendDeca",
+      "pointSize": 18,
+      "name": "LexendDeca_18.cpfont",
+      "status": "present-review-only",
+      "existing": {
+        "path": "fonts/bitmap/LexendDeca/LexendDeca_18.cpfont",
+        "bytes": 337235,
+        "sha256": "0039aea7c0c27f49621849a0f51e2d122e11f84158acfa2b069b79dde5029631"
+      }
+    },
+    {
+      "family": "LexendDeca",
+      "pointSize": 20,
+      "name": "LexendDeca_20.cpfont",
+      "status": "present-review-only",
+      "existing": {
+        "path": "fonts/bitmap/LexendDeca/LexendDeca_20.cpfont",
+        "bytes": 399977,
+        "sha256": "c4bd45dc77c2ef10f940b02bad5c8dfab50f5516bdfa85e31eb593e739278d04"
+      }
+    },
+    {
+      "family": "LexendDeca",
+      "pointSize": 22,
+      "name": "LexendDeca_22.cpfont",
+      "status": "present-review-only",
+      "existing": {
+        "path": "fonts/bitmap/LexendDeca/LexendDeca_22.cpfont",
+        "bytes": 473532,
+        "sha256": "917da2b0652ab9dc798a29c647f016c3a9ba7cd40c3a0721d645dc7a19a586aa"
+      }
+    },
+    {
+      "family": "NotoSerif",
+      "pointSize": 8,
+      "name": "NotoSerif_8.cpfont",
+      "status": "present-review-only",
+      "existing": {
+        "path": "fonts/bitmap/NotoSerif/NotoSerif_8.cpfont",
+        "bytes": 250144,
+        "sha256": "152be6dfafb4918eacd2dbeb0aa6b8ce0959a2a7022ebb94498c24f889ed5f1c"
+      }
+    },
+    {
+      "family": "NotoSerif",
+      "pointSize": 10,
+      "name": "NotoSerif_10.cpfont",
+      "status": "present-review-only",
+      "existing": {
+        "path": "fonts/bitmap/NotoSerif/NotoSerif_10.cpfont",
+        "bytes": 320906,
+        "sha256": "577f26a9e41c3cb04fe2b04c1df3835da17983c3139674698f8ad439b610938d"
+      }
+    },
+    {
+      "family": "NotoSerif",
+      "pointSize": 12,
+      "name": "NotoSerif_12.cpfont",
+      "status": "present-review-only",
+      "existing": {
+        "path": "fonts/bitmap/NotoSerif/NotoSerif_12.cpfont",
+        "bytes": 408409,
+        "sha256": "071a9bac1d1161b7bc4824cd9938f70385286940bc5084ef9171a2584de2e83b"
+      }
+    },
+    {
+      "family": "NotoSerif",
+      "pointSize": 14,
+      "name": "NotoSerif_14.cpfont",
+      "status": "present-review-only",
+      "existing": {
+        "path": "fonts/bitmap/NotoSerif/NotoSerif_14.cpfont",
+        "bytes": 510509,
+        "sha256": "09e8c651c3307bd0e63bcf2637321187e1daf93339710ab27964ed1cd0e51c65"
+      }
+    },
+    {
+      "family": "NotoSerif",
+      "pointSize": 16,
+      "name": "NotoSerif_16.cpfont",
+      "status": "present-review-only",
+      "existing": {
+        "path": "fonts/bitmap/NotoSerif/NotoSerif_16.cpfont",
+        "bytes": 627207,
+        "sha256": "70c503acdb586d88f346a9508aef59ad87b12d1f38062700d3cc00440bb93297"
+      }
+    },
+    {
+      "family": "NotoSerif",
+      "pointSize": 18,
+      "name": "NotoSerif_18.cpfont",
+      "status": "present-review-only",
+      "existing": {
+        "path": "fonts/bitmap/NotoSerif/NotoSerif_18.cpfont",
+        "bytes": 754900,
+        "sha256": "965d3b3523fb67ec6afacd95c8a70da7fca5185541938586309b473b0bffc4ed"
+      }
+    },
+    {
+      "family": "NotoSerif",
+      "pointSize": 20,
+      "name": "NotoSerif_20.cpfont",
+      "status": "generation-required"
+    },
+    {
+      "family": "NotoSerif",
+      "pointSize": 22,
+      "name": "NotoSerif_22.cpfont",
+      "status": "generation-required"
+    },
+    {
+      "family": "Alegreya",
+      "pointSize": 8,
+      "name": "Alegreya_8.cpfont",
+      "status": "upstream-candidate-not-downloaded",
+      "preferred": {
+        "source": "crossink-current",
+        "release": "https://github.com/uxjulia/crossink-assets/releases/tag/sd-fonts-m1-b4",
+        "assetId": 498053078,
+        "url": "https://github.com/uxjulia/crossink-assets/releases/download/sd-fonts-m1-b4/Alegreya_8.cpfont",
+        "bytes": 375864,
+        "sha256": "fbba4cc40afba07e40d3d03ae936ac947643c7870e68dd34f7327eb62b67788b"
+      },
+      "alternatives": [
+        {
+          "source": "crosspoint-r14",
+          "release": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/tag/sd-fonts-m1-b4-r14",
+          "assetId": 821019758,
+          "url": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/download/sd-fonts-m1-b4-r14/Alegreya_8.cpfont",
+          "bytes": 398656,
+          "sha256": "7b80d47e36a78c7982fb47b27cd645af18934d3f16440a507e8012a53bf7d288"
+        }
+      ]
+    },
+    {
+      "family": "Alegreya",
+      "pointSize": 10,
+      "name": "Alegreya_10.cpfont",
+      "status": "upstream-candidate-not-downloaded",
+      "preferred": {
+        "source": "crossink-current",
+        "release": "https://github.com/uxjulia/crossink-assets/releases/tag/sd-fonts-m1-b4",
+        "assetId": 498053070,
+        "url": "https://github.com/uxjulia/crossink-assets/releases/download/sd-fonts-m1-b4/Alegreya_10.cpfont",
+        "bytes": 484736,
+        "sha256": "cb7c18bdfc1a7550154268b2674b1df74178211309dc3390080720ed2e82e180"
+      },
+      "alternatives": [
+        {
+          "source": "crosspoint-r14",
+          "release": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/tag/sd-fonts-m1-b4-r14",
+          "assetId": 821019714,
+          "url": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/download/sd-fonts-m1-b4-r14/Alegreya_10.cpfont",
+          "bytes": 518011,
+          "sha256": "8255e2c896e96bcc216ba9bf39dbf1c8670367b3accb425d3f52f65f806f108d"
+        }
+      ]
+    },
+    {
+      "family": "Alegreya",
+      "pointSize": 12,
+      "name": "Alegreya_12.cpfont",
+      "status": "upstream-candidate-not-downloaded",
+      "preferred": {
+        "source": "crossink-current",
+        "release": "https://github.com/uxjulia/crossink-assets/releases/tag/sd-fonts-m1-b4",
+        "assetId": 498053068,
+        "url": "https://github.com/uxjulia/crossink-assets/releases/download/sd-fonts-m1-b4/Alegreya_12.cpfont",
+        "bytes": 612114,
+        "sha256": "7a813cc8145f91666900f7df5de65d2575f358b0fe706de9fc8fa2ee90c272ea"
+      },
+      "alternatives": [
+        {
+          "source": "crosspoint-r14",
+          "release": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/tag/sd-fonts-m1-b4-r14",
+          "assetId": 821019716,
+          "url": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/download/sd-fonts-m1-b4-r14/Alegreya_12.cpfont",
+          "bytes": 657591,
+          "sha256": "349a21d02772da639a51f12bd1219f00cb06ffb552154cc6873415f7642cd129"
+        }
+      ]
+    },
+    {
+      "family": "Alegreya",
+      "pointSize": 14,
+      "name": "Alegreya_14.cpfont",
+      "status": "upstream-candidate-not-downloaded",
+      "preferred": {
+        "source": "crossink-current",
+        "release": "https://github.com/uxjulia/crossink-assets/releases/tag/sd-fonts-m1-b4",
+        "assetId": 498053069,
+        "url": "https://github.com/uxjulia/crossink-assets/releases/download/sd-fonts-m1-b4/Alegreya_14.cpfont",
+        "bytes": 762090,
+        "sha256": "77941371ab4c3a768519f84df53322806a7ec05db6c3e5c56e53a81e2ee9da25"
+      },
+      "alternatives": [
+        {
+          "source": "crosspoint-r14",
+          "release": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/tag/sd-fonts-m1-b4-r14",
+          "assetId": 821019719,
+          "url": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/download/sd-fonts-m1-b4-r14/Alegreya_14.cpfont",
+          "bytes": 822680,
+          "sha256": "80cfb7e1758f976b6f92f8404f924724b34466df3f795f6e960bb7bacda2dae4"
+        }
+      ]
+    },
+    {
+      "family": "Alegreya",
+      "pointSize": 16,
+      "name": "Alegreya_16.cpfont",
+      "status": "upstream-candidate-not-downloaded",
+      "preferred": {
+        "source": "crossink-current",
+        "release": "https://github.com/uxjulia/crossink-assets/releases/tag/sd-fonts-m1-b4",
+        "assetId": 498053071,
+        "url": "https://github.com/uxjulia/crossink-assets/releases/download/sd-fonts-m1-b4/Alegreya_16.cpfont",
+        "bytes": 932432,
+        "sha256": "cc3e2967a95e72869a6de37b0b40930754cb9db78e6c9d8d61a55a4341d34c18"
+      },
+      "alternatives": [
+        {
+          "source": "crosspoint-r14",
+          "release": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/tag/sd-fonts-m1-b4-r14",
+          "assetId": 821019717,
+          "url": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/download/sd-fonts-m1-b4-r14/Alegreya_16.cpfont",
+          "bytes": 1009743,
+          "sha256": "3a8dc4c64d1da4d015fb0301511cb1614cf55cdb54123180ec9e4a31ca149493"
+        }
+      ]
+    },
+    {
+      "family": "Alegreya",
+      "pointSize": 18,
+      "name": "Alegreya_18.cpfont",
+      "status": "upstream-candidate-not-downloaded",
+      "preferred": {
+        "source": "crossink-current",
+        "release": "https://github.com/uxjulia/crossink-assets/releases/tag/sd-fonts-m1-b4",
+        "assetId": 498053072,
+        "url": "https://github.com/uxjulia/crossink-assets/releases/download/sd-fonts-m1-b4/Alegreya_18.cpfont",
+        "bytes": 1127213,
+        "sha256": "bd080c7fec1f04c1fda6fadab30a3684d23139783cce88efe6dcfd84588df719"
+      },
+      "alternatives": [
+        {
+          "source": "crosspoint-r14",
+          "release": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/tag/sd-fonts-m1-b4-r14",
+          "assetId": 821019751,
+          "url": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/download/sd-fonts-m1-b4-r14/Alegreya_18.cpfont",
+          "bytes": 1223609,
+          "sha256": "f9d676afe8e6d3e55b32ec52495da2a1690b151bda7e5ecffcf6faf990ed9ba1"
+        }
+      ]
+    },
+    {
+      "family": "Alegreya",
+      "pointSize": 20,
+      "name": "Alegreya_20.cpfont",
+      "status": "upstream-candidate-not-downloaded",
+      "preferred": {
+        "source": "crossink-current",
+        "release": "https://github.com/uxjulia/crossink-assets/releases/tag/sd-fonts-m1-b4",
+        "assetId": 498053077,
+        "url": "https://github.com/uxjulia/crossink-assets/releases/download/sd-fonts-m1-b4/Alegreya_20.cpfont",
+        "bytes": 1339545,
+        "sha256": "9c1d821f44c5658d766a9e5885d583635b675f4a893f6d2c1f1c6d8ee0895192"
+      },
+      "alternatives": []
+    },
+    {
+      "family": "Alegreya",
+      "pointSize": 22,
+      "name": "Alegreya_22.cpfont",
+      "status": "generation-required"
+    },
+    {
+      "family": "Lora",
+      "pointSize": 8,
+      "name": "Lora_8.cpfont",
+      "status": "upstream-candidate-not-downloaded",
+      "preferred": {
+        "source": "crossink-current",
+        "release": "https://github.com/uxjulia/crossink-assets/releases/tag/sd-fonts-m1-b4",
+        "assetId": 498053287,
+        "url": "https://github.com/uxjulia/crossink-assets/releases/download/sd-fonts-m1-b4/Lora_8.cpfont",
+        "bytes": 327642,
+        "sha256": "6ebe397a1609f49fd9aefa752c304a867d3ac3cef01caeeb258b3c4aae655702"
+      },
+      "alternatives": [
+        {
+          "source": "crosspoint-r14",
+          "release": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/tag/sd-fonts-m1-b4-r14",
+          "assetId": 821021581,
+          "url": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/download/sd-fonts-m1-b4-r14/Lora_8.cpfont",
+          "bytes": 352483,
+          "sha256": "c066aba22215621c9a0bcd2436395ef95117654c974c0821a931a70755af63c4"
+        }
+      ]
+    },
+    {
+      "family": "Lora",
+      "pointSize": 10,
+      "name": "Lora_10.cpfont",
+      "status": "upstream-candidate-not-downloaded",
+      "preferred": {
+        "source": "crossink-current",
+        "release": "https://github.com/uxjulia/crossink-assets/releases/tag/sd-fonts-m1-b4",
+        "assetId": 498053275,
+        "url": "https://github.com/uxjulia/crossink-assets/releases/download/sd-fonts-m1-b4/Lora_10.cpfont",
+        "bytes": 417278,
+        "sha256": "cf6f83d234600d205801cd9f5be37702b0f3ff184711353f5c0ef514cc0b2b87"
+      },
+      "alternatives": [
+        {
+          "source": "crosspoint-r14",
+          "release": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/tag/sd-fonts-m1-b4-r14",
+          "assetId": 821021527,
+          "url": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/download/sd-fonts-m1-b4-r14/Lora_10.cpfont",
+          "bytes": 453025,
+          "sha256": "be2f74cdec46dedfcfebd0b43c2fe794319ffc42e19332cd1e1ed222087520d2"
+        }
+      ]
+    },
+    {
+      "family": "Lora",
+      "pointSize": 12,
+      "name": "Lora_12.cpfont",
+      "status": "upstream-candidate-not-downloaded",
+      "preferred": {
+        "source": "crossink-current",
+        "release": "https://github.com/uxjulia/crossink-assets/releases/tag/sd-fonts-m1-b4",
+        "assetId": 498053272,
+        "url": "https://github.com/uxjulia/crossink-assets/releases/download/sd-fonts-m1-b4/Lora_12.cpfont",
+        "bytes": 521771,
+        "sha256": "1986755ca812a85a5f6aa19be0e4a6f8d9b37c81b1e9d0dd87fc2131d2dbfae5"
+      },
+      "alternatives": [
+        {
+          "source": "crosspoint-r14",
+          "release": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/tag/sd-fonts-m1-b4-r14",
+          "assetId": 821021554,
+          "url": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/download/sd-fonts-m1-b4-r14/Lora_12.cpfont",
+          "bytes": 569861,
+          "sha256": "8ddaa6362645ce4921ba5eb40db2acd7d6f158d88f0897eca497bb4f3364f9fa"
+        }
+      ]
+    },
+    {
+      "family": "Lora",
+      "pointSize": 14,
+      "name": "Lora_14.cpfont",
+      "status": "upstream-candidate-not-downloaded",
+      "preferred": {
+        "source": "crossink-current",
+        "release": "https://github.com/uxjulia/crossink-assets/releases/tag/sd-fonts-m1-b4",
+        "assetId": 498053277,
+        "url": "https://github.com/uxjulia/crossink-assets/releases/download/sd-fonts-m1-b4/Lora_14.cpfont",
+        "bytes": 646992,
+        "sha256": "53815e9b6b348a2345a369cc284ba6d2c7926b1a51cc586fac4f4670ae48faac"
+      },
+      "alternatives": [
+        {
+          "source": "crosspoint-r14",
+          "release": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/tag/sd-fonts-m1-b4-r14",
+          "assetId": 821021560,
+          "url": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/download/sd-fonts-m1-b4-r14/Lora_14.cpfont",
+          "bytes": 710482,
+          "sha256": "38efd40bc9448b13f959a991c5fcdecec46a49e0adf8f8cf090959d3fa56980f"
+        }
+      ]
+    },
+    {
+      "family": "Lora",
+      "pointSize": 16,
+      "name": "Lora_16.cpfont",
+      "status": "upstream-candidate-not-downloaded",
+      "preferred": {
+        "source": "crossink-current",
+        "release": "https://github.com/uxjulia/crossink-assets/releases/tag/sd-fonts-m1-b4",
+        "assetId": 498053278,
+        "url": "https://github.com/uxjulia/crossink-assets/releases/download/sd-fonts-m1-b4/Lora_16.cpfont",
+        "bytes": 793160,
+        "sha256": "9ebdcf79f995e62d8678d61ce5c86edf940b1bab33560dd8b81fd70ce5440375"
+      },
+      "alternatives": [
+        {
+          "source": "crosspoint-r14",
+          "release": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/tag/sd-fonts-m1-b4-r14",
+          "assetId": 821021565,
+          "url": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/download/sd-fonts-m1-b4-r14/Lora_16.cpfont",
+          "bytes": 873691,
+          "sha256": "d76cb8ed701e1f6b5c74e9764d03ab45c667b9c9b89b7fea98478efd928d94e9"
+        }
+      ]
+    },
+    {
+      "family": "Lora",
+      "pointSize": 18,
+      "name": "Lora_18.cpfont",
+      "status": "upstream-candidate-not-downloaded",
+      "preferred": {
+        "source": "crossink-current",
+        "release": "https://github.com/uxjulia/crossink-assets/releases/tag/sd-fonts-m1-b4",
+        "assetId": 498053285,
+        "url": "https://github.com/uxjulia/crossink-assets/releases/download/sd-fonts-m1-b4/Lora_18.cpfont",
+        "bytes": 985593,
+        "sha256": "d67a2711dc692897a0ae9db7a37717f3bd98b1aee6bc5a67953c7edc8f87f41a"
+      },
+      "alternatives": [
+        {
+          "source": "crosspoint-r14",
+          "release": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/tag/sd-fonts-m1-b4-r14",
+          "assetId": 821021567,
+          "url": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/download/sd-fonts-m1-b4-r14/Lora_18.cpfont",
+          "bytes": 1085480,
+          "sha256": "bed62055d782c75b13769eb748b93ad7606fb2c6ad916a0d0743cf2a89427a96"
+        }
+      ]
+    },
+    {
+      "family": "Lora",
+      "pointSize": 20,
+      "name": "Lora_20.cpfont",
+      "status": "upstream-candidate-not-downloaded",
+      "preferred": {
+        "source": "crossink-current",
+        "release": "https://github.com/uxjulia/crossink-assets/releases/tag/sd-fonts-m1-b4",
+        "assetId": 498053286,
+        "url": "https://github.com/uxjulia/crossink-assets/releases/download/sd-fonts-m1-b4/Lora_20.cpfont",
+        "bytes": 1164851,
+        "sha256": "5104331dfb9785777af23a8362b4e227e2f2184f01ccd62668e1c925396e26da"
+      },
+      "alternatives": []
+    },
+    {
+      "family": "Lora",
+      "pointSize": 22,
+      "name": "Lora_22.cpfont",
+      "status": "generation-required"
+    },
+    {
+      "family": "SourceSerif4",
+      "pointSize": 8,
+      "name": "SourceSerif4_8.cpfont",
+      "status": "upstream-candidate-not-downloaded",
+      "preferred": {
+        "source": "crossink-current",
+        "release": "https://github.com/uxjulia/crossink-assets/releases/tag/sd-fonts-m1-b4",
+        "assetId": 498053381,
+        "url": "https://github.com/uxjulia/crossink-assets/releases/download/sd-fonts-m1-b4/SourceSerif4_8.cpfont",
+        "bytes": 455604,
+        "sha256": "6c2d34df68f226cccc5326beb08a4acc83742a607d382b9043653e1bb866296a"
+      },
+      "alternatives": [
+        {
+          "source": "crosspoint-r14",
+          "release": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/tag/sd-fonts-m1-b4-r14",
+          "assetId": 821024734,
+          "url": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/download/sd-fonts-m1-b4-r14/SourceSerif4_8.cpfont",
+          "bytes": 477129,
+          "sha256": "022b6e44d1bf32d9df053d25b6c66e2c7e66f9d946506799acf13305689636e3"
+        }
+      ]
+    },
+    {
+      "family": "SourceSerif4",
+      "pointSize": 10,
+      "name": "SourceSerif4_10.cpfont",
+      "status": "upstream-candidate-not-downloaded",
+      "preferred": {
+        "source": "crossink-current",
+        "release": "https://github.com/uxjulia/crossink-assets/releases/tag/sd-fonts-m1-b4",
+        "assetId": 498053370,
+        "url": "https://github.com/uxjulia/crossink-assets/releases/download/sd-fonts-m1-b4/SourceSerif4_10.cpfont",
+        "bytes": 574199,
+        "sha256": "d4562b56571c8b734109a7cc2d2dc5c659af96b83fd9216b523cd0fc447eafcb"
+      },
+      "alternatives": [
+        {
+          "source": "crosspoint-r14",
+          "release": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/tag/sd-fonts-m1-b4-r14",
+          "assetId": 821024659,
+          "url": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/download/sd-fonts-m1-b4-r14/SourceSerif4_10.cpfont",
+          "bytes": 606113,
+          "sha256": "61b00beb3f4d3300eea6b6476711d4a76426735770a87ce3d9ee2fea28b7a3b1"
+        }
+      ]
+    },
+    {
+      "family": "SourceSerif4",
+      "pointSize": 12,
+      "name": "SourceSerif4_12.cpfont",
+      "status": "upstream-candidate-not-downloaded",
+      "preferred": {
+        "source": "crossink-current",
+        "release": "https://github.com/uxjulia/crossink-assets/releases/tag/sd-fonts-m1-b4",
+        "assetId": 498053371,
+        "url": "https://github.com/uxjulia/crossink-assets/releases/download/sd-fonts-m1-b4/SourceSerif4_12.cpfont",
+        "bytes": 708581,
+        "sha256": "17e417865b4c4ee16a9f908a91381bab4b671c3b6defc1ce453a6c3a6500d056"
+      },
+      "alternatives": [
+        {
+          "source": "crosspoint-r14",
+          "release": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/tag/sd-fonts-m1-b4-r14",
+          "assetId": 821024669,
+          "url": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/download/sd-fonts-m1-b4-r14/SourceSerif4_12.cpfont",
+          "bytes": 752545,
+          "sha256": "410283f9e8b02c68f31650391554da3b912fb47f3ce83f08ae58f981202ed976"
+        }
+      ]
+    },
+    {
+      "family": "SourceSerif4",
+      "pointSize": 14,
+      "name": "SourceSerif4_14.cpfont",
+      "status": "upstream-candidate-not-downloaded",
+      "preferred": {
+        "source": "crossink-current",
+        "release": "https://github.com/uxjulia/crossink-assets/releases/tag/sd-fonts-m1-b4",
+        "assetId": 498053372,
+        "url": "https://github.com/uxjulia/crossink-assets/releases/download/sd-fonts-m1-b4/SourceSerif4_14.cpfont",
+        "bytes": 872757,
+        "sha256": "658fe3d1def9e95de188c8bee7b65f1ac37a5ca21fb16946136352fa58e0dc78"
+      },
+      "alternatives": [
+        {
+          "source": "crosspoint-r14",
+          "release": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/tag/sd-fonts-m1-b4-r14",
+          "assetId": 821024673,
+          "url": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/download/sd-fonts-m1-b4-r14/SourceSerif4_14.cpfont",
+          "bytes": 931556,
+          "sha256": "da7d84a0ea44d20eeac3626dd611cd9cda2e744d3638f873b38f6c789fe344e8"
+        }
+      ]
+    },
+    {
+      "family": "SourceSerif4",
+      "pointSize": 16,
+      "name": "SourceSerif4_16.cpfont",
+      "status": "upstream-candidate-not-downloaded",
+      "preferred": {
+        "source": "crossink-current",
+        "release": "https://github.com/uxjulia/crossink-assets/releases/tag/sd-fonts-m1-b4",
+        "assetId": 498053373,
+        "url": "https://github.com/uxjulia/crossink-assets/releases/download/sd-fonts-m1-b4/SourceSerif4_16.cpfont",
+        "bytes": 1055973,
+        "sha256": "3d71a68590ef5c52fbf6d68959e008ea90f412730b06e0698a3615aadd36ce12"
+      },
+      "alternatives": [
+        {
+          "source": "crosspoint-r14",
+          "release": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/tag/sd-fonts-m1-b4-r14",
+          "assetId": 821024730,
+          "url": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/download/sd-fonts-m1-b4-r14/SourceSerif4_16.cpfont",
+          "bytes": 1131298,
+          "sha256": "a676083ddbccdd67d9a516f792dee066a579be0cba614af6c577e7cc6bf4e93d"
+        }
+      ]
+    },
+    {
+      "family": "SourceSerif4",
+      "pointSize": 18,
+      "name": "SourceSerif4_18.cpfont",
+      "status": "upstream-candidate-not-downloaded",
+      "preferred": {
+        "source": "crossink-current",
+        "release": "https://github.com/uxjulia/crossink-assets/releases/tag/sd-fonts-m1-b4",
+        "assetId": 498053374,
+        "url": "https://github.com/uxjulia/crossink-assets/releases/download/sd-fonts-m1-b4/SourceSerif4_18.cpfont",
+        "bytes": 1268427,
+        "sha256": "128b438c112e9f79c8968341d9479e95401969054222c12a292770e2164fa805"
+      },
+      "alternatives": [
+        {
+          "source": "crosspoint-r14",
+          "release": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/tag/sd-fonts-m1-b4-r14",
+          "assetId": 821024732,
+          "url": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/download/sd-fonts-m1-b4-r14/SourceSerif4_18.cpfont",
+          "bytes": 1362634,
+          "sha256": "8466a78ee1d707bef4038b0d9291baa2c7f4aacfa36e2d98bdf8fb7b9d6cdb4b"
+        }
+      ]
+    },
+    {
+      "family": "SourceSerif4",
+      "pointSize": 20,
+      "name": "SourceSerif4_20.cpfont",
+      "status": "upstream-candidate-not-downloaded",
+      "preferred": {
+        "source": "crossink-current",
+        "release": "https://github.com/uxjulia/crossink-assets/releases/tag/sd-fonts-m1-b4",
+        "assetId": 498053377,
+        "url": "https://github.com/uxjulia/crossink-assets/releases/download/sd-fonts-m1-b4/SourceSerif4_20.cpfont",
+        "bytes": 1494499,
+        "sha256": "f3eaa2f7e365fab356001df4045d36372d707befeaf98b43f0daca6114d73d19"
+      },
+      "alternatives": []
+    },
+    {
+      "family": "SourceSerif4",
+      "pointSize": 22,
+      "name": "SourceSerif4_22.cpfont",
+      "status": "generation-required"
+    },
+    {
+      "family": "AtkinsonHyperlegibleNext",
+      "pointSize": 8,
+      "name": "AtkinsonHyperlegibleNext_8.cpfont",
+      "status": "upstream-candidate-not-downloaded",
+      "preferred": {
+        "source": "crossink-current",
+        "release": "https://github.com/uxjulia/crossink-assets/releases/tag/sd-fonts-m1-b4",
+        "assetId": 498053087,
+        "url": "https://github.com/uxjulia/crossink-assets/releases/download/sd-fonts-m1-b4/AtkinsonHyperlegibleNext_8.cpfont",
+        "bytes": 302003,
+        "sha256": "a2ec2119084b1db770236c52f014e7d51907bdb2f6f09f5a5cecfac8ee9e0439"
+      },
+      "alternatives": [
+        {
+          "source": "crosspoint-r14",
+          "release": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/tag/sd-fonts-m1-b4-r14",
+          "assetId": 821019892,
+          "url": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/download/sd-fonts-m1-b4-r14/AtkinsonHyperlegibleNext_8.cpfont",
+          "bytes": 274750,
+          "sha256": "7061a85421ec4b3177df5017bd4d689584819d2168a9f1feba751e4fd9ef0571"
+        }
+      ]
+    },
+    {
+      "family": "AtkinsonHyperlegibleNext",
+      "pointSize": 10,
+      "name": "AtkinsonHyperlegibleNext_10.cpfont",
+      "status": "upstream-candidate-not-downloaded",
+      "preferred": {
+        "source": "crossink-current",
+        "release": "https://github.com/uxjulia/crossink-assets/releases/tag/sd-fonts-m1-b4",
+        "assetId": 498053081,
+        "url": "https://github.com/uxjulia/crossink-assets/releases/download/sd-fonts-m1-b4/AtkinsonHyperlegibleNext_10.cpfont",
+        "bytes": 383167,
+        "sha256": "d98688173e3d7f9dfe4d0417535d1ff222c1fd318e13af64e847565a30b8ea1a"
+      },
+      "alternatives": [
+        {
+          "source": "crosspoint-r14",
+          "release": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/tag/sd-fonts-m1-b4-r14",
+          "assetId": 821019808,
+          "url": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/download/sd-fonts-m1-b4-r14/AtkinsonHyperlegibleNext_10.cpfont",
+          "bytes": 349159,
+          "sha256": "3c4359381a415d43e71e3b9cccb3909f460e71d4c1e1aea9d6bb2adf7e59f065"
+        }
+      ]
+    },
+    {
+      "family": "AtkinsonHyperlegibleNext",
+      "pointSize": 12,
+      "name": "AtkinsonHyperlegibleNext_12.cpfont",
+      "status": "upstream-candidate-not-downloaded",
+      "preferred": {
+        "source": "crossink-current",
+        "release": "https://github.com/uxjulia/crossink-assets/releases/tag/sd-fonts-m1-b4",
+        "assetId": 498053080,
+        "url": "https://github.com/uxjulia/crossink-assets/releases/download/sd-fonts-m1-b4/AtkinsonHyperlegibleNext_12.cpfont",
+        "bytes": 479955,
+        "sha256": "5f88e067a29d323b164474e83781fba56b33c78e9288c754bd841b8036c5f539"
+      },
+      "alternatives": [
+        {
+          "source": "crosspoint-r14",
+          "release": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/tag/sd-fonts-m1-b4-r14",
+          "assetId": 821019811,
+          "url": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/download/sd-fonts-m1-b4-r14/AtkinsonHyperlegibleNext_12.cpfont",
+          "bytes": 436863,
+          "sha256": "73e1609d5052324649e2e8758804b6d9e95ded4433d6767ba177222dc659d1c6"
+        }
+      ]
+    },
+    {
+      "family": "AtkinsonHyperlegibleNext",
+      "pointSize": 14,
+      "name": "AtkinsonHyperlegibleNext_14.cpfont",
+      "status": "upstream-candidate-not-downloaded",
+      "preferred": {
+        "source": "crossink-current",
+        "release": "https://github.com/uxjulia/crossink-assets/releases/tag/sd-fonts-m1-b4",
+        "assetId": 498053083,
+        "url": "https://github.com/uxjulia/crossink-assets/releases/download/sd-fonts-m1-b4/AtkinsonHyperlegibleNext_14.cpfont",
+        "bytes": 598533,
+        "sha256": "9396fc0f136616cad700ed5d30827b041b34db3a6f9ff326348550fbddfae031"
+      },
+      "alternatives": [
+        {
+          "source": "crosspoint-r14",
+          "release": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/tag/sd-fonts-m1-b4-r14",
+          "assetId": 821019878,
+          "url": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/download/sd-fonts-m1-b4-r14/AtkinsonHyperlegibleNext_14.cpfont",
+          "bytes": 544836,
+          "sha256": "515c6752ffc47f4a19451449556676485736a109007cae37da93bfdaeb6b40da"
+        }
+      ]
+    },
+    {
+      "family": "AtkinsonHyperlegibleNext",
+      "pointSize": 16,
+      "name": "AtkinsonHyperlegibleNext_16.cpfont",
+      "status": "upstream-candidate-not-downloaded",
+      "preferred": {
+        "source": "crossink-current",
+        "release": "https://github.com/uxjulia/crossink-assets/releases/tag/sd-fonts-m1-b4",
+        "assetId": 498053084,
+        "url": "https://github.com/uxjulia/crossink-assets/releases/download/sd-fonts-m1-b4/AtkinsonHyperlegibleNext_16.cpfont",
+        "bytes": 726449,
+        "sha256": "dc71dc411392a5ccbea9b051cb999ecf3986d30f3a59b95895981cf0d122a9e3"
+      },
+      "alternatives": [
+        {
+          "source": "crosspoint-r14",
+          "release": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/tag/sd-fonts-m1-b4-r14",
+          "assetId": 821019884,
+          "url": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/download/sd-fonts-m1-b4-r14/AtkinsonHyperlegibleNext_16.cpfont",
+          "bytes": 660963,
+          "sha256": "d9373daeefd9f6b2e3b9453c43657b35582c7cd9861b57b772cd2033984ed794"
+        }
+      ]
+    },
+    {
+      "family": "AtkinsonHyperlegibleNext",
+      "pointSize": 18,
+      "name": "AtkinsonHyperlegibleNext_18.cpfont",
+      "status": "upstream-candidate-not-downloaded",
+      "preferred": {
+        "source": "crossink-current",
+        "release": "https://github.com/uxjulia/crossink-assets/releases/tag/sd-fonts-m1-b4",
+        "assetId": 498053085,
+        "url": "https://github.com/uxjulia/crossink-assets/releases/download/sd-fonts-m1-b4/AtkinsonHyperlegibleNext_18.cpfont",
+        "bytes": 879833,
+        "sha256": "367dc78b0e78577a2c7c3d5bcb1e6580c5e48fb9cf9b855e6b74d29b1d829d18"
+      },
+      "alternatives": [
+        {
+          "source": "crosspoint-r14",
+          "release": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/tag/sd-fonts-m1-b4-r14",
+          "assetId": 821019888,
+          "url": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/download/sd-fonts-m1-b4-r14/AtkinsonHyperlegibleNext_18.cpfont",
+          "bytes": 799673,
+          "sha256": "eb036af47feadef9685a817458b22016f604186b5886d24e9d794882d556a0c2"
+        }
+      ]
+    },
+    {
+      "family": "AtkinsonHyperlegibleNext",
+      "pointSize": 20,
+      "name": "AtkinsonHyperlegibleNext_20.cpfont",
+      "status": "upstream-candidate-not-downloaded",
+      "preferred": {
+        "source": "crossink-current",
+        "release": "https://github.com/uxjulia/crossink-assets/releases/tag/sd-fonts-m1-b4",
+        "assetId": 498053086,
+        "url": "https://github.com/uxjulia/crossink-assets/releases/download/sd-fonts-m1-b4/AtkinsonHyperlegibleNext_20.cpfont",
+        "bytes": 1048438,
+        "sha256": "9e8b4175e5908ca488c1cb7b72507a20b82d5bb93de57af9152a50ffbe740590"
+      },
+      "alternatives": []
+    },
+    {
+      "family": "AtkinsonHyperlegibleNext",
+      "pointSize": 22,
+      "name": "AtkinsonHyperlegibleNext_22.cpfont",
+      "status": "generation-required"
+    },
+    {
+      "family": "OpenDyslexic",
+      "pointSize": 8,
+      "name": "OpenDyslexic_8.cpfont",
+      "status": "upstream-candidate-not-downloaded",
+      "preferred": {
+        "source": "crossink-current",
+        "release": "https://github.com/uxjulia/crossink-assets/releases/tag/sd-fonts-m1-b4",
+        "assetId": 498053336,
+        "url": "https://github.com/uxjulia/crossink-assets/releases/download/sd-fonts-m1-b4/OpenDyslexic_8.cpfont",
+        "bytes": 361407,
+        "sha256": "819cc5bf151781e10c38fc5003a8a5501c0d7c54d62ffe4598c3baac108a23f6"
+      },
+      "alternatives": [
+        {
+          "source": "crosspoint-r14",
+          "release": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/tag/sd-fonts-m1-b4-r14",
+          "assetId": 821024318,
+          "url": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/download/sd-fonts-m1-b4-r14/OpenDyslexic_8.cpfont",
+          "bytes": 324267,
+          "sha256": "0dda82683652ca70cf32a287207596c4fbe8c4d7342eddb0bb15f5b187d90f3b"
+        }
+      ]
+    },
+    {
+      "family": "OpenDyslexic",
+      "pointSize": 10,
+      "name": "OpenDyslexic_10.cpfont",
+      "status": "upstream-candidate-not-downloaded",
+      "preferred": {
+        "source": "crossink-current",
+        "release": "https://github.com/uxjulia/crossink-assets/releases/tag/sd-fonts-m1-b4",
+        "assetId": 498053326,
+        "url": "https://github.com/uxjulia/crossink-assets/releases/download/sd-fonts-m1-b4/OpenDyslexic_10.cpfont",
+        "bytes": 486144,
+        "sha256": "70835d5136d4f3093b6fbb52e1667af58f74b75adab27bb4b0b906023a6be7b2"
+      },
+      "alternatives": [
+        {
+          "source": "crosspoint-r14",
+          "release": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/tag/sd-fonts-m1-b4-r14",
+          "assetId": 821024286,
+          "url": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/download/sd-fonts-m1-b4-r14/OpenDyslexic_10.cpfont",
+          "bytes": 437122,
+          "sha256": "6c11519b3736b00435f7646469cd9747b59bf17e51fd8cd7077a148edc9c2eb1"
+        }
+      ]
+    },
+    {
+      "family": "OpenDyslexic",
+      "pointSize": 12,
+      "name": "OpenDyslexic_12.cpfont",
+      "status": "upstream-candidate-not-downloaded",
+      "preferred": {
+        "source": "crossink-current",
+        "release": "https://github.com/uxjulia/crossink-assets/releases/tag/sd-fonts-m1-b4",
+        "assetId": 498053327,
+        "url": "https://github.com/uxjulia/crossink-assets/releases/download/sd-fonts-m1-b4/OpenDyslexic_12.cpfont",
+        "bytes": 635116,
+        "sha256": "8e584a0f365a8d23a9ac2e95d63a72d9c7ce9b4de789cc715ca31ece2a82b7c3"
+      },
+      "alternatives": [
+        {
+          "source": "crosspoint-r14",
+          "release": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/tag/sd-fonts-m1-b4-r14",
+          "assetId": 821024300,
+          "url": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/download/sd-fonts-m1-b4-r14/OpenDyslexic_12.cpfont",
+          "bytes": 571471,
+          "sha256": "07763f183d264b903882c9061f7bfc15e468428d8178ee27e9660f10f89b63e5"
+        }
+      ]
+    },
+    {
+      "family": "OpenDyslexic",
+      "pointSize": 14,
+      "name": "OpenDyslexic_14.cpfont",
+      "status": "upstream-candidate-not-downloaded",
+      "preferred": {
+        "source": "crossink-current",
+        "release": "https://github.com/uxjulia/crossink-assets/releases/tag/sd-fonts-m1-b4",
+        "assetId": 498053331,
+        "url": "https://github.com/uxjulia/crossink-assets/releases/download/sd-fonts-m1-b4/OpenDyslexic_14.cpfont",
+        "bytes": 809551,
+        "sha256": "caefedfdbc18b27e28feed3fa361ce584c4fd74eb533e96c520ee6436440bccf"
+      },
+      "alternatives": [
+        {
+          "source": "crosspoint-r14",
+          "release": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/tag/sd-fonts-m1-b4-r14",
+          "assetId": 821024302,
+          "url": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/download/sd-fonts-m1-b4-r14/OpenDyslexic_14.cpfont",
+          "bytes": 729370,
+          "sha256": "6069dcca8e233ddd96b8ddaac9217569ad1de2a8ef5f456558a21cf8f4db49d7"
+        }
+      ]
+    },
+    {
+      "family": "OpenDyslexic",
+      "pointSize": 16,
+      "name": "OpenDyslexic_16.cpfont",
+      "status": "upstream-candidate-not-downloaded",
+      "preferred": {
+        "source": "crossink-current",
+        "release": "https://github.com/uxjulia/crossink-assets/releases/tag/sd-fonts-m1-b4",
+        "assetId": 498053332,
+        "url": "https://github.com/uxjulia/crossink-assets/releases/download/sd-fonts-m1-b4/OpenDyslexic_16.cpfont",
+        "bytes": 1007733,
+        "sha256": "d32f2d0319cc16e158fb36a2ae4088a33b79161f96c098f7d6caf427f40abf96"
+      },
+      "alternatives": []
+    },
+    {
+      "family": "OpenDyslexic",
+      "pointSize": 18,
+      "name": "OpenDyslexic_18.cpfont",
+      "status": "upstream-candidate-not-downloaded",
+      "preferred": {
+        "source": "crossink-current",
+        "release": "https://github.com/uxjulia/crossink-assets/releases/tag/sd-fonts-m1-b4",
+        "assetId": 498053333,
+        "url": "https://github.com/uxjulia/crossink-assets/releases/download/sd-fonts-m1-b4/OpenDyslexic_18.cpfont",
+        "bytes": 1239665,
+        "sha256": "47bb319bb69d9981a482146c0d6b52de33475232464ccebc696790d517b7dad4"
+      },
+      "alternatives": []
+    },
+    {
+      "family": "OpenDyslexic",
+      "pointSize": 20,
+      "name": "OpenDyslexic_20.cpfont",
+      "status": "upstream-candidate-not-downloaded",
+      "preferred": {
+        "source": "crossink-current",
+        "release": "https://github.com/uxjulia/crossink-assets/releases/tag/sd-fonts-m1-b4",
+        "assetId": 498053334,
+        "url": "https://github.com/uxjulia/crossink-assets/releases/download/sd-fonts-m1-b4/OpenDyslexic_20.cpfont",
+        "bytes": 1484277,
+        "sha256": "5605b77c3eb7ded4de88694937c00b5685ee64d8fcc248a8a3b58cef2a4b75a7"
+      },
+      "alternatives": []
+    },
+    {
+      "family": "OpenDyslexic",
+      "pointSize": 22,
+      "name": "OpenDyslexic_22.cpfont",
+      "status": "generation-required"
+    },
+    {
+      "family": "Amiri",
+      "pointSize": 8,
+      "name": "Amiri_8.cpfont",
+      "status": "upstream-candidate-not-downloaded",
+      "preferred": {
+        "source": "crosspoint-r14",
+        "release": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/tag/sd-fonts-m1-b4-r14",
+        "assetId": 821019803,
+        "url": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/download/sd-fonts-m1-b4-r14/Amiri_8.cpfont",
+        "bytes": 528690,
+        "sha256": "3f2acefaa13f87c1f8e46e8cdfc5e8753cca6f4f604654ddd04d3b7e17751e2f"
+      },
+      "alternatives": []
+    },
+    {
+      "family": "Amiri",
+      "pointSize": 10,
+      "name": "Amiri_10.cpfont",
+      "status": "upstream-candidate-not-downloaded",
+      "preferred": {
+        "source": "crosspoint-r14",
+        "release": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/tag/sd-fonts-m1-b4-r14",
+        "assetId": 821019765,
+        "url": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/download/sd-fonts-m1-b4-r14/Amiri_10.cpfont",
+        "bytes": 705653,
+        "sha256": "c0be76c5d354dad83f7160c891323b60baba754271276288eaf538e33f33074d"
+      },
+      "alternatives": []
+    },
+    {
+      "family": "Amiri",
+      "pointSize": 12,
+      "name": "Amiri_12.cpfont",
+      "status": "upstream-candidate-not-downloaded",
+      "preferred": {
+        "source": "crosspoint-r14",
+        "release": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/tag/sd-fonts-m1-b4-r14",
+        "assetId": 821019769,
+        "url": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/download/sd-fonts-m1-b4-r14/Amiri_12.cpfont",
+        "bytes": 922976,
+        "sha256": "ba154fc99f9b2cdd420e9727be990e03d9a4ee2bac7c017b28f0edafe5a81f33"
+      },
+      "alternatives": []
+    },
+    {
+      "family": "Amiri",
+      "pointSize": 14,
+      "name": "Amiri_14.cpfont",
+      "status": "upstream-candidate-not-downloaded",
+      "preferred": {
+        "source": "crosspoint-r14",
+        "release": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/tag/sd-fonts-m1-b4-r14",
+        "assetId": 821019772,
+        "url": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/download/sd-fonts-m1-b4-r14/Amiri_14.cpfont",
+        "bytes": 1181033,
+        "sha256": "09aedbd1077a22a63d763b54fbb5faeacea65e2c016f84f0bec3d20ef6ea4f53"
+      },
+      "alternatives": []
+    },
+    {
+      "family": "Amiri",
+      "pointSize": 16,
+      "name": "Amiri_16.cpfont",
+      "status": "upstream-candidate-not-downloaded",
+      "preferred": {
+        "source": "crosspoint-r14",
+        "release": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/tag/sd-fonts-m1-b4-r14",
+        "assetId": 821019798,
+        "url": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/download/sd-fonts-m1-b4-r14/Amiri_16.cpfont",
+        "bytes": 1468208,
+        "sha256": "51d537902e16a4331c2ec0e68095b27ffc4e0452213b827d0c8d9c55ed54c856"
+      },
+      "alternatives": []
+    },
+    {
+      "family": "Amiri",
+      "pointSize": 18,
+      "name": "Amiri_18.cpfont",
+      "status": "upstream-candidate-not-downloaded",
+      "preferred": {
+        "source": "crosspoint-r14",
+        "release": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/tag/sd-fonts-m1-b4-r14",
+        "assetId": 821019799,
+        "url": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/download/sd-fonts-m1-b4-r14/Amiri_18.cpfont",
+        "bytes": 1801906,
+        "sha256": "a9f28925a9714e450697d59f2d941a9270ecbbc214af73d2955cb8a2f2a0a299"
+      },
+      "alternatives": []
+    },
+    {
+      "family": "Amiri",
+      "pointSize": 20,
+      "name": "Amiri_20.cpfont",
+      "status": "generation-required"
+    },
+    {
+      "family": "Amiri",
+      "pointSize": 22,
+      "name": "Amiri_22.cpfont",
+      "status": "generation-required"
+    }
+  ]
+}
