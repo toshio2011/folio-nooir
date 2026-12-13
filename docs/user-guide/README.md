@@ -1,8 +1,9 @@
 # Folio Nooir 1.6.8 — User guide preparation
 
-**Status: internal development draft, evidence updated 12 December 2026. Not final release documentation.**
+**Status: internal development draft, evidence updated 13 December 2026. Not final release documentation.**
 
 - [English user guide](en.md)
+- [Resource intake and compatibility evidence](../../resources/catalogs/review/intake-evidence-2026-12-13.md)
 - [Latest Pro/Picco touch screenshot evidence and bilingual captions](evidence-2026-12-12.md)
 - [Language, hyphenation and dictionary intake review](../../resources/catalogs/review/language-hyphenation-dictionary-intake.md)
 - [Panduan Bahasa Melayu](ms.md)
@@ -25,7 +26,7 @@ All thirteen chapters have initial English and Malay prose, not just placeholder
 | 4. Personalize your bookshelf | EN/MS drafted | All themes, Main/Lite, spine decorations and finishes, Light/Dark |
 | 5. Read books and manga | EN/MS drafted | Five format reader screens, format-specific controls; retained Markdown behavior |
 | 6. Make reading comfortable | EN/MS drafted | Action/quick settings/full settings, base font sizes, presets, status bars |
-| 7. Fonts, languages and hyphenation | EN/MS drafted | Final packages/catalogue/endpoints, supported font and language lists, Quran results |
+| 7. Fonts, languages and hyphenation | EN/MS drafted | Offline path and device-family instructions updated in EN/MS; final qualified packages/catalogue, loader/device results and Quran results pending |
 | 8. Look up words offline | EN/MS drafted | Source picker, history, indexing, actual available licensed packs |
 | 9. Keep your reading history | EN/MS drafted | Journal, summary, calendar, achievements, annotations, reset semantics |
 | 10. Sleep, controls and connectivity | EN/MS drafted | Sleep modes, device hardware controls, BLE, file transfer, sync/Nearby |

@@ -94,6 +94,23 @@ Language packs translate the interface; hyphenation packs control word breaking 
 
 The intended resource collection is hosted through the existing Folio Nooir repository, with compatible font, language, hyphenation and dictionary downloads plus optional offline bundles. Resources remain independent of firmware updates where compatible. **Pending:** final versioned catalogue, licenses, checksums, download links, package availability and all-board acceptance. The current 30-language/nine-hyphenation C3 development candidate is unsigned and not a public catalogue. New remote installation is disabled pending trust and transport requirements. See [resource contract](../integration/FOLIO_NOOIR_RESOURCE_PACK_CONTRACT_2026-12-04.md).
 
+### Install an approved offline resource pack
+
+Choose a package that explicitly lists your device and firmware version. Back up your SD card and check the published SHA-256 before copying. Extract the package on a computer first; do not copy the entire download ZIP into a font or dictionary directory.
+
+| Resource | SD card location | Important requirement |
+| --- | --- | --- |
+| Bitmap font | `/.fonts/Bitter/Bitter_14.cpfont` | CPFONT v4, correct family and point size; one file bundles the styles |
+| UI language | `/.crossink/languages/<lowercase-code>.yaml` | Exact firmware English source/keyset compatibility |
+| Hyphenation | `/.crossink/hyphenation/hyph-<code>.cphyph` | CPHY v1; supported codes de, es, fi, fr, it, pl, ru, sv, uk |
+| Dictionary | `/dictionaries/<name>/` | Matching uncompressed IDX and DICT/DICT.DZ files |
+
+On X3 and Original X4, use bitmap fonts at available installed sizes; a TTF/OTF file alone is not a C3 font. On native-font-capable X4 Pro, X4 Classic and Picco builds, compatible static TTF/OTF sources and complete style sets can use scalable sizes from 8 to 22 pt. Native support depends on the exact firmware capability; it does not approve every font or EPUB embedded face. Keep the file names prescribed by the package. The bitmap registry selects an available size rather than scaling a bitmap to an arbitrary size.
+
+Safely eject the card, reopen the reader, and use the relevant resource manager. For fonts, the existing path is **Settings → System → Manage Fonts**; select a family in Reader settings and open a sample book. Use the on-device language or hyphenation manager to select/install a compatible pack, following any restart prompt. If a resource fails validation, retain the previous working selection or built-in fallback. Do not rename a content-addressed download arbitrarily; use its declared SD filename and destination.
+
+**Current development evidence (13 December 2026):** 30 language packs and nine hyphenation packs were regenerated from the integrated source. The 42 newly downloaded bitmap candidates passed byte checks and offline structural checks of their v4 tables. They are not yet approved for installation: redistribution licenses, actual loader/render tests and device memory acceptance remain open. The generated language/hyphenation catalog is C3-only (X3/Original X4, 1.6.8-dev); do not infer compatibility on other devices or on 1.6.7. See [resource intake evidence](../../resources/catalogs/review/intake-evidence-2026-12-13.md). No public download is promised here.
+
 ### Quran and multilingual books
 
 Use a properly encoded EPUB and a font with appropriate Arabic glyph coverage. Check joining, right-to-left order, harakat, verse numbers and symbols; do not rely on a display that omits or misplaces marks. Changing typeface or size may change layout. If a Quran page renders incorrectly, stop using that rendering for recitation and compare against a trusted edition; report the book, device, font, page and settings. The three existing Quran fixtures are mandatory release regression cases, not proof the current candidate has passed.

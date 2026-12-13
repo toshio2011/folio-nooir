@@ -96,6 +96,23 @@ Pek bahasa menterjemah antara muka, manakala pek hyphenation membantu pemenggala
 
 Koleksi sumber yang disasarkan akan menggunakan repositori Folio Nooir sedia ada: fon, bahasa, hyphenation, kamus dan himpunan luar talian pilihan. **Menunggu pengesahan:** katalog berversi, lesen, checksum, pautan muat turun dan keserasian setiap model. Calon pembangunan C3 dengan 30 pek bahasa dan sembilan pek hyphenation belum ditandatangani atau diterbitkan sebagai katalog rasmi. Pemasangan jauh baharu kekal dinyahaktifkan sehingga keperluan keselamatan dipenuhi. Lihat [kontrak sumber](../integration/FOLIO_NOOIR_RESOURCE_PACK_CONTRACT_2026-12-04.md).
 
+### Pasang pek sumber luar talian yang diluluskan
+
+Pilih pakej yang menyenaraikan model peranti dan versi firmware anda. Sandarkan kad SD dan semak SHA-256 yang diterbitkan sebelum menyalin. Ekstrak ZIP pada komputer terlebih dahulu; jangan salin keseluruhan ZIP ke folder fon atau kamus.
+
+| Sumber | Lokasi pada kad SD | Syarat penting |
+| --- | --- | --- |
+| Fon bitmap | `/.fonts/Bitter/Bitter_14.cpfont` | CPFONT v4, keluarga dan saiz yang betul; satu fail mengandungi gaya fon |
+| Bahasa antara muka | `/.crossink/languages/<kod-huruf-kecil>.yaml` | Serasi dengan sumber bahasa Inggeris dan set kekunci firmware |
+| Hyphenation | `/.crossink/hyphenation/hyph-<code>.cphyph` | CPHY v1; kod disokong de, es, fi, fr, it, pl, ru, sv, uk |
+| Kamus | `/dictionaries/<nama>/` | Fail IDX tanpa mampatan dan DICT/DICT.DZ dengan nama asas sepadan |
+
+Pada X3 dan Original X4, gunakan fon bitmap pada saiz tersedia; fail TTF/OTF sahaja bukan fon C3. Pada binaan X4 Pro, X4 Classic dan Picco yang menyokong fon natif, sumber TTF/OTF statik yang serasi dan set gaya lengkap boleh menggunakan saiz boleh ubah 8 hingga 22 pt. Sokongan bergantung pada keupayaan firmware sebenar; bukan semua fon atau fon terbenam EPUB diluluskan. Kekalkan nama fail yang ditetapkan oleh pakej. Pendaftaran fon bitmap memilih saiz tersedia, bukan membesarkan bitmap kepada sebarang saiz.
+
+Keluarkan kad dengan selamat, buka semula peranti dan gunakan pengurus sumber berkaitan. Untuk fon, laluan sedia ada ialah **Settings → System → Manage Fonts**; pilih keluarga fon dalam tetapan Reader dan buka buku contoh. Gunakan pengurus bahasa atau hyphenation pada peranti untuk memilih/memasang pek serasi dan ikuti arahan mula semula jika dipaparkan. Jika pengesahan gagal, kekalkan pilihan yang berfungsi atau pilihan terbina dalam. Gunakan nama dan destinasi fail SD yang dinyatakan dalam pakej, bukan menamakan semula fail muat turun sesuka hati.
+
+**Bukti pembangunan (13 Disember 2026):** 30 pek bahasa dan sembilan pek hyphenation dijana semula daripada sumber integrasi. Kesemua 42 calon fon bitmap baharu lulus semakan checksum dan struktur jadual v4 luar talian. Pemasangan belum diluluskan: lesen pengedaran, ujian pemuat/paparan sebenar dan penggunaan memori peranti masih perlu disahkan. Katalog bahasa/hyphenation yang dijana hanya untuk C3 (X3/Original X4, 1.6.8-dev); jangan anggap ia serasi dengan model lain atau 1.6.7. Lihat [bukti semakan sumber](../../resources/catalogs/review/intake-evidence-2026-12-13.md). Pautan muat turun awam belum diluluskan.
+
 ### Al-Quran dan buku pelbagai bahasa
 
 Gunakan EPUB dengan pengekodan yang betul serta fon yang mempunyai aksara Arab yang sesuai. Periksa sambungan huruf, arah kanan-ke-kiri, baris (harakat), nombor ayat dan simbol. Jangan bergantung pada paparan yang menggugurkan atau mengalihkan tanda bacaan. Jika paparan Al-Quran tidak tepat, hentikan penggunaannya untuk tilawah, bandingkan dengan naskhah yang dipercayai dan laporkan buku, model, fon, halaman serta tetapan. Ketiga-tiga EPUB Al-Quran sedia ada ialah kes ujian regresi wajib sebelum keluaran stabil, bukan bukti calon semasa sudah lulus.
