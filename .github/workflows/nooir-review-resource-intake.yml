@@ -1,0 +1,72 @@
+name: Nooir review-only resource intake
+on:
+  push:
+    branches: [codex/nooir-resource-guide-intake-20261212]
+    paths:
+      - '.github/workflows/nooir-review-resource-intake.yml'
+      - 'scripts/fetch_starter_fonts.py'
+      - 'resources/catalogs/review/starter-bitmap-intake-plan.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nooir-resource-review-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  resource-review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Checkout review tooling
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Checkout exact integrated source separately
+        uses: actions/checkout@v6
+        with:
+          ref: 2f4e04d73f6b57570d4f39df7ee1e2982f73fb6d
+          path: source-snapshot
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Generate review-only distribution using existing exporter
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/nooir-resource-review"
+          mkdir -p "$out"
+          source="$GITHUB_WORKSPACE/source-snapshot"
+          sha=$(git -C "$source" rev-parse HEAD)
+          test "$sha" = 2f4e04d73f6b57570d4f39df7ee1e2982f73fb6d
+          tree=$(git -C "$source" rev-parse HEAD^{tree})
+          printf 'source=%s\ntree=%s\ntooling=%s\n' "$sha" "$tree" "$GITHUB_SHA" > "$out/provenance.txt"
+          python "$source/scripts/export_resource_distribution.py" --source-root "$source" --source-commit "$sha" --source-tree "$tree" --published-at 2026-12-13T00:00:00Z --output-dir "$out/distribution"
+          (cd "$out/distribution" && sha256sum -c SHA256SUMS.txt) > "$out/distribution-checksums.log"
+      - name: Run existing resource generator tests
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/nooir-resource-review"
+          mkdir -p "$out"
+          python source-snapshot/test/resource_packs/package_test.py source-snapshot 2>&1 | tee "$out/package-tests.log"
+      - name: Stage pinned font candidates without installation
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/nooir-resource-review"
+          mkdir -p "$out"
+          python scripts/fetch_starter_fonts.py resources/catalogs/review/starter-bitmap-intake-plan.json "$out/fonts-byte-review" --fetch 2>&1 | tee "$out/font-intake.log"
+      - name: Retain review evidence only
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: nooir-unsigned-resource-review-${{ github.sha }}
+          path: ${{ runner.temp }}/nooir-resource-review/
+          if-no-files-found: warn
+          retention-days: 30
