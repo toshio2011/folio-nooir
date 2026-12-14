@@ -30,6 +30,7 @@ enum class Result {
   ERASE_FAIL,
   WRITE_FAIL,
   OTADATA_FAIL,
+  WRITE_DISABLED,
 };
 
 // Progress callback: called after every chunk write. `written`/`total` are bytes.

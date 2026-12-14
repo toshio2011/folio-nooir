@@ -1,3 +1,4 @@
+#include "FirmwareWritePolicy.h"
 #include "OtaUpdater.h"
 
 // clang-format off
@@ -137,6 +138,13 @@ const char* OtaUpdater::getDeviceModelName() const { return targetDisplayName(cu
 
 OtaUpdater::OtaUpdaterError OtaUpdater::installUpdate(ProgressCallback onProgress, void* ctx,
                                                        PhaseCallback onPhase) {
+#if !NOOIR_FIRMWARE_WRITE_ENABLED
+  (void)onProgress;
+  (void)ctx;
+  (void)onPhase;
+  LOG_ERR("OTA", "firmware writes are disabled in this build profile");
+  return UNSUPPORTED_DEVICE;
+#else
   if (!release_asset_policy::canInstallForCurrentTarget(checkedTarget, currentOtaTarget())) {
     LOG_ERR("OTA", "Refusing install because device identity or OTA acceptance is unsupported");
     return UNSUPPORTED_DEVICE;
@@ -264,4 +272,5 @@ OtaUpdater::OtaUpdaterError OtaUpdater::installUpdate(ProgressCallback onProgres
 
   LOG_INF("OTA", "Update completed");
   return OK;
+#endif
 }
