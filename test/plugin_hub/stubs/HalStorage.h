@@ -22,6 +22,7 @@ class HalFile {
   HalFile& operator=(HalFile&&) noexcept = default;
   explicit operator bool() const { return storage_ != nullptr; }
   bool isDirectory() const { return directory_; }
+  bool hasError() const;
   uint64_t fileSize64() const;
   int read(void* destination, size_t requested);
   size_t getName(char* destination, size_t capacity) const;
@@ -46,6 +47,8 @@ class HalStorage {
     std::vector<std::string> children;
   };
 
+  bool failRead = false;
+  bool failIteration = false;
   bool failSync = false;
   bool failClose = false;
   bool failWrite = false;
@@ -165,6 +168,7 @@ inline uint64_t HalFile::fileSize64() const {
 
 inline int HalFile::read(void* destination, const size_t requested) {
   const auto* entry = storage_ ? storage_->node(path_) : nullptr;
+  if (storage_ && storage_->failRead) return -1;
   if (!entry || entry->directory || position_ >= entry->contents.size()) return 0;
   const size_t count = std::min(requested, entry->contents.size() - position_);
   std::memcpy(destination, entry->contents.data() + position_, count);
@@ -202,4 +206,8 @@ inline bool HalFile::close() {
   const bool ok = storage_ && !storage_->failClose;
   storage_ = nullptr;
   return ok;
+}
+
+inline bool HalFile::hasError() const {
+  return !storage_ || (directory_ ? storage_->failIteration : storage_->failRead);
 }

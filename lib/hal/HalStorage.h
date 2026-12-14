@@ -102,6 +102,8 @@ class HalFile : public Print {
   size_t write(uint8_t b) override;
   bool rename(const char* newPath);
   bool isDirectory() const;
+  // Check a file/directory I/O error before treating iteration end as EOF.
+  bool hasError() const;
   void rewindDirectory();
   bool close();
   HalFile openNextFile();

@@ -15,3 +15,15 @@ target_include_directories(PluginHubOfflineTest PRIVATE
   ${REPO_ROOT}/lib/JsonParser)
 target_link_libraries(PluginHubOfflineTest PRIVATE crosspoint_test_common GTest::gtest_main)
 gtest_discover_tests(PluginHubOfflineTest)
+
+# Native verifier uses the same OpenSSL backend as the SDL simulator. The
+# focused CI workflow always installs OpenSSL and runs this suite.
+find_package(OpenSSL QUIET)
+if(OpenSSL_FOUND)
+  target_sources(PluginHubOfflineTest PRIVATE
+    PluginPackageVerifierTest.cpp
+    ${REPO_ROOT}/lib/PluginHub/PluginPackageVerifier.cpp)
+  target_link_libraries(PluginHubOfflineTest PRIVATE OpenSSL::Crypto)
+else()
+  message(WARNING "OpenSSL not available: PluginPackageVerifierTest requires the focused plugin workflow")
+endif()
