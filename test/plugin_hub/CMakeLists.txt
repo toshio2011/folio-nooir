@@ -1,6 +1,8 @@
 add_executable(PluginHubOfflineTest
   PluginHubOfflineTest.cpp
   PluginBundleTransactionTest.cpp
+  PluginBundleHalStorageTest.cpp
+  ${REPO_ROOT}/lib/PluginHub/PluginBundleHalStorage.cpp
   ${REPO_ROOT}/lib/PluginHub/PluginBundleTransaction.cpp
   ${REPO_ROOT}/lib/PluginHub/PluginHubOffline.cpp
   ${REPO_ROOT}/lib/PluginHub/PluginHubManifestReader.cpp

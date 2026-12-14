@@ -27,6 +27,7 @@ jobs:
           g++ -std=c++20 -Wall -Wextra -Werror -pedantic -pthread \
             -Itest/plugin_hub/stubs -Ilib/PluginHub -Ilib/JsonParser \
             test/plugin_hub/PluginHubOfflineTest.cpp test/plugin_hub/PluginBundleTransactionTest.cpp \
+            test/plugin_hub/PluginBundleHalStorageTest.cpp lib/PluginHub/PluginBundleHalStorage.cpp \
             lib/PluginHub/PluginHubOffline.cpp lib/PluginHub/PluginHubManifestReader.cpp \
             lib/PluginHub/PluginHubLocalScanner.cpp lib/PluginHub/PluginBundleTransaction.cpp \
             lib/JsonParser/StreamingJsonParser.cpp -lgtest_main -lgtest -o /tmp/nooir-plugin-tests
