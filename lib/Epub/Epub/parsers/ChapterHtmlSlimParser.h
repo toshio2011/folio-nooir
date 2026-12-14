@@ -63,6 +63,7 @@ class ChapterHtmlSlimParser {
   epub_publisher_font_catalog::FamilyId publisherFamilyId = 0;
   bool publisherCssRunsEnabled = false;
   const epub_publisher_font_catalog::CssRunTextContext* publisherCssRenderContext = nullptr;
+  bool publisherCssPagePassOpen = false;
   std::string contentBase;
   std::string imageBasePath;
   int imageCounter = 0;
@@ -222,6 +223,8 @@ class ChapterHtmlSlimParser {
   void pushDecorationStyleEntry(CssTextDecoration defaultDecoration, const CssStyle& cssStyle);
   void emitHorizontalRule(const BlockStyle& blockStyle);
   bool bindPublisherCssTextContext(epub_publisher_font_catalog::CssRunTextContext& context);
+  void completeCurrentPage();
+  void endPublisherCssPagePass();
   // XML callbacks
   static void XMLCALL startElement(void* userData, const XML_Char* name, const XML_Char** atts);
   static void XMLCALL characterData(void* userData, const XML_Char* s, int len);

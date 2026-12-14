@@ -55,6 +55,7 @@ struct RenderCacheSourceIdentity {
   uint64_t publicationContentIdentity = 0;
   uint64_t publicationGeneration = 0;
   uint64_t catalogGeneration = 0;
+  uint64_t providerGeneration = 0;
 };
 
 // FaceId is deliberately excluded: this is the stable layout/cache identity.
@@ -77,6 +78,7 @@ struct ReaderFontCacheIdentity {
   uint64_t publicationContentIdentity = 0;
   uint64_t publicationGeneration = 0;
   uint64_t catalogGeneration = 0;
+  uint64_t providerGeneration = 0;
 
   static uint32_t stableFloatBits(float value) {
     uint32_t bits = 0;
@@ -108,6 +110,7 @@ struct ReaderFontCacheIdentity {
     identity.publicationContentIdentity = source.publicationContentIdentity;
     identity.publicationGeneration = source.publicationGeneration;
     identity.catalogGeneration = source.catalogGeneration;
+    identity.providerGeneration = source.providerGeneration;
     return identity;
   }
 
@@ -120,7 +123,8 @@ struct ReaderFontCacheIdentity {
            paragraphAlignment == other.paragraphAlignment && imageRendering == other.imageRendering &&
            wordSpacing == other.wordSpacing && characterSpacing == other.characterSpacing &&
            publicationContentIdentity == other.publicationContentIdentity &&
-           publicationGeneration == other.publicationGeneration && catalogGeneration == other.catalogGeneration;
+           publicationGeneration == other.publicationGeneration && catalogGeneration == other.catalogGeneration &&
+           providerGeneration == other.providerGeneration;
   }
   bool operator!=(const ReaderFontCacheIdentity& other) const { return !(*this == other); }
 };
@@ -309,6 +313,16 @@ struct CssRunTextContext {
   const ReaderFontCacheIdentity* identity = nullptr;
   const PageCssRunTable::TextAdapter* adapter = nullptr;
   mutable uint16_t blockId = 0;
+  void* pagePassContext = nullptr;
+  PagePassCallback beginPagePass = nullptr;
+  PagePassCallback endPagePass = nullptr;
+
+  void beginPass() const {
+    if (beginPagePass) beginPagePass(pagePassContext);
+  }
+  void endPass() const {
+    if (endPagePass) endPagePass(pagePassContext);
+  }
 
   bool registerBlock(const CssRunSpan* spans, size_t count) const {
     if (!plan || !catalog || !selector || !identity || !adapter || !spans || count == 0) return false;

@@ -130,6 +130,9 @@ TEST(EpubPublisherFontRenderPlan, StableIdentityInvalidatesOnFamilyGenerationOrP
   spec.publisherCssRunsEnabled = false;
   ++source.catalogGeneration;
   EXPECT_NE(original, ReaderFontCacheIdentity::from(spec, source));
+  const auto catalogIdentity = ReaderFontCacheIdentity::from(spec, source);
+  ++source.providerGeneration;
+  EXPECT_NE(catalogIdentity, ReaderFontCacheIdentity::from(spec, source));
 }
 
 TEST(EpubPublisherFontRenderPlan, MissingDeviceContextLeavesBitmapOnlyFallback) {

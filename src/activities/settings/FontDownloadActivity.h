@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 
+#include "FontCatalogSizeSelection.h"
 #include "FontInstaller.h"
 #include "SdCardFont.h"
 #include "activities/Activity.h"
@@ -57,18 +58,21 @@ class FontDownloadActivity : public Activity {
     DOWNLOADING,
     COMPLETE,
     ERROR,
+    SIZE_SELECT,
   };
 
   struct ManifestFile {
     std::string name;
     size_t size = 0;
     uint32_t crc32 = 0;
+    uint8_t pointSize = 0;
   };
 
   struct ManifestFamily {
     std::string name;
     std::string description;
     std::vector<ManifestFile> files;
+    std::vector<uint8_t> availablePointSizes;
     size_t totalSize = 0;
     bool installed = false;
     bool hasUpdate = false;
@@ -82,6 +86,7 @@ class FontDownloadActivity : public Activity {
   std::string baseUrl_;
   std::vector<ManifestFamily> families_;
   int selectedIndex_ = 0;
+  int selectedFamilyForSize_ = -1;
 
   // Download progress
   size_t currentFileIndex_ = 0;
@@ -89,6 +94,7 @@ class FontDownloadActivity : public Activity {
   size_t fileProgress_ = 0;
   size_t fileTotal_ = 0;
   int downloadingFamilyIndex_ = 0;
+  uint8_t downloadingPointSize_ = 0;
   std::string errorMessage_;
   bool cancelRequested_ = false;
 
@@ -103,10 +109,11 @@ class FontDownloadActivity : public Activity {
 
   void onWifiSelectionComplete(bool success);
   bool fetchAndParseManifest();
-  void downloadFamily(ManifestFamily& family);
+  void downloadFamily(ManifestFamily& family, uint8_t pointSize = 0);
   void downloadAll();
   void updateAll();
   static bool computeFileCrc32(const char* path, uint32_t& outCrc);
+  void refreshFamilyStatus(ManifestFamily& family);
   bool showDownloadAllRow() const;
   bool showUpdateAllRow() const;
   int specialRowCount() const;

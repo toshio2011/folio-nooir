@@ -547,7 +547,7 @@ void ChapterHtmlSlimParser::flushPendingAnchor() {
   // block is flushed so the chapter starts on a fresh page.
   if (std::find(tocAnchors.begin(), tocAnchors.end(), pendingAnchorId) != tocAnchors.end()) {
     if (currentPage && !currentPage->elements.empty()) {
-      completePageFn(std::move(currentPage), xpathParagraphIndex, xpathListItemIndex);
+      completeCurrentPage();
       completedPageCount++;
       currentPage.reset(new (std::nothrow) Page());
       if (!currentPage) {
@@ -722,7 +722,7 @@ void ChapterHtmlSlimParser::emitHorizontalRule(const BlockStyle& blockStyle) {
   const int totalHeight = static_cast<int>(topSpacing) + ruleThickness + bottomSpacing;
 
   if (!currentPage->elements.empty() && currentPageNextY + totalHeight > viewportHeight) {
-    completePageFn(std::move(currentPage), xpathParagraphIndex, xpathListItemIndex);
+    completeCurrentPage();
     completedPageCount++;
     currentPage.reset(new (std::nothrow) Page());
     if (!currentPage) {
@@ -1213,8 +1213,7 @@ void XMLCALL ChapterHtmlSlimParser::startElement(void* userData, const XML_Char*
                     (fullPageImage ||
                      self->currentPageNextY + imageMarginTop + displayHeight + imageMarginBottom >
                          self->viewportHeight)) {
-                  self->completePageFn(std::move(self->currentPage), self->xpathParagraphIndex,
-                                       self->xpathListItemIndex);
+                  self->completeCurrentPage();
                   self->completedPageCount++;
                   self->currentPage.reset(new (std::nothrow) Page());
                   if (!self->currentPage) {
@@ -1263,8 +1262,7 @@ void XMLCALL ChapterHtmlSlimParser::startElement(void* userData, const XML_Char*
                 // page, while keeping the existing lazy image extraction and
                 // viewport clamps unchanged.
                 if (fullPageImage) {
-                  self->completePageFn(std::move(self->currentPage), self->xpathParagraphIndex,
-                                       self->xpathListItemIndex);
+                  self->completeCurrentPage();
                   self->completedPageCount++;
                   self->currentPage.reset(new (std::nothrow) Page());
                   if (!self->currentPage) {
@@ -2069,11 +2067,26 @@ ChapterHtmlSlimParser::~ChapterHtmlSlimParser() { abortParse(); }
 
 bool ChapterHtmlSlimParser::bindPublisherCssTextContext(epub_publisher_font_catalog::CssRunTextContext& context) {
   if (!publisherCssRunsEnabled || !publisherCssRenderContext || !currentPage) return false;
+  if (!publisherCssPagePassOpen) {
+    publisherCssRenderContext->beginPass();
+    publisherCssPagePassOpen = true;
+  }
   context = *publisherCssRenderContext;
   context.plan = currentPage->beginPublisherCssRunPlan();
   if (!context.plan) return false;
   context.blockId = static_cast<uint16_t>(context.plan->blockCount());
   return true;
+}
+
+void ChapterHtmlSlimParser::endPublisherCssPagePass() {
+  if (!publisherCssPagePassOpen) return;
+  publisherCssRenderContext->endPass();
+  publisherCssPagePassOpen = false;
+}
+
+void ChapterHtmlSlimParser::completeCurrentPage() {
+  endPublisherCssPagePass();
+  completePageFn(std::move(currentPage), xpathParagraphIndex, xpathListItemIndex);
 }
 
 bool ChapterHtmlSlimParser::writeSanitizedChunk(void* userData, const uint8_t* data, const size_t size) {
@@ -2263,6 +2276,7 @@ ChapterHtmlSlimParser::ParseStatus ChapterHtmlSlimParser::parseStep() {
 void ChapterHtmlSlimParser::abortParse() {
   const bool wasActive = xmlParser_ || parseFile_.isOpen() || ampersandSanitizer_ || recoveryInputBuffer_;
   const unsigned long abortStartMs = millis();
+  endPublisherCssPagePass();
   if (wasActive) EpubDiagnostics::record("parser_abort_start");
   if (xmlParser_) {
     destroyXmlParser(xmlParser_);
@@ -2311,7 +2325,7 @@ bool ChapterHtmlSlimParser::finishParse() {
   // Do not drop a partially filled final page when the last parser event was a
   // skipped/hidden element. Never emit an empty trailing page.
   if (currentPage && !currentPage->elements.empty()) {
-    completePageFn(std::move(currentPage), xpathParagraphIndex, xpathListItemIndex);
+    completeCurrentPage();
     completedPageCount++;
   }
   currentPage.reset();
@@ -2351,7 +2365,7 @@ void ChapterHtmlSlimParser::addLineToPage(std::unique_ptr<TextBlock> line) {
   }
 
   if (currentPageNextY + lineHeight > viewportHeight) {
-    completePageFn(std::move(currentPage), xpathParagraphIndex, xpathListItemIndex);
+    completeCurrentPage();
     completedPageCount++;
     currentPage.reset(new (std::nothrow) Page());
     if (!currentPage) {
