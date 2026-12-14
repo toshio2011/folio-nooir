@@ -55,7 +55,11 @@ BundleResult BundleTransaction::publish(const char* id, BundleVerifier verifier,
   if (!pathsFor(id, live, stage, backup, journal)) return BundleResult::InvalidId;
   const auto old = storage_.inspect(live);
   if (!validEntry(old)) return BundleResult::StorageError;
-  if (storage_.inspect(backup) != BundleEntry::Missing || storage_.inspect(journal) != BundleEntry::Missing)
+  char committed[kPathCapacity];
+  const int markerLength = snprintf(committed, sizeof(committed), "%s.done", journal);
+  if (markerLength <= 0 || static_cast<size_t>(markerLength) >= sizeof(committed)) return BundleResult::InvalidId;
+  if (storage_.inspect(backup) != BundleEntry::Missing || storage_.inspect(journal) != BundleEntry::Missing ||
+      storage_.inspect(committed) != BundleEntry::Missing)
     return BundleResult::RecoveryRequired;
   if (storage_.inspect(stage) != BundleEntry::Directory) return BundleResult::StorageError;
   if (!verifier || !verifier(context, stage)) return BundleResult::VerificationFailed;
@@ -75,12 +79,19 @@ BundleResult BundleTransaction::publish(const char* id, BundleVerifier verifier,
 BundleResult BundleTransaction::recover(const char* id, BundleVerifier verifier, void* context) {
   char live[kPathCapacity], stage[kPathCapacity], backup[kPathCapacity], journal[kPathCapacity];
   if (!pathsFor(id, live, stage, backup, journal)) return BundleResult::InvalidId;
+  char committed[kPathCapacity];
+  const int markerLength = snprintf(committed, sizeof(committed), "%s.done", journal);
+  if (markerLength <= 0 || static_cast<size_t>(markerLength) >= sizeof(committed)) return BundleResult::InvalidId;
   const auto j = storage_.inspect(journal);
+  const auto m = storage_.inspect(committed);
   if (j == BundleEntry::Missing) {
-    return storage_.inspect(backup) == BundleEntry::Missing ? BundleResult::NothingToRecover
-                                                            : BundleResult::RecoveryRequired;
+    return storage_.inspect(backup) == BundleEntry::Missing && m == BundleEntry::Missing
+               ? BundleResult::NothingToRecover
+               : BundleResult::RecoveryRequired;
   }
-  if (j != BundleEntry::Other) return BundleResult::StorageError;
+  if (j != BundleEntry::Other || (m != BundleEntry::Missing && m != BundleEntry::Other))
+    return BundleResult::RecoveryRequired;
+
   uint8_t record[kRecordSize], expected[kRecordSize];
   if (!storage_.readJournal(journal, record, sizeof(record)) || record[4] > 1)
     return BundleResult::RecoveryRequired;
@@ -95,35 +106,47 @@ BundleResult BundleTransaction::recover(const char* id, BundleVerifier verifier,
   const bool hasLive = l == BundleEntry::Directory;
   const bool hasStage = s == BundleEntry::Directory;
   const bool hasBackup = b == BundleEntry::Directory;
+  if (hasBackup && !hadLive) return BundleResult::RecoveryRequired;
 
-  // A backup with no live directory means publication did not finish (or a
-  // rejected replacement was moved out). Restore before cleaning the stage.
-  if (hasBackup && !hasLive) {
-    if (!hadLive || !storage_.renameDirectory(backup, live)) return BundleResult::RecoveryRequired;
-    if (hasStage && !storage_.removeDirectory(stage)) return BundleResult::RecoveryRequired;
-  } else if (hasBackup && hasLive) {
-    if (!hadLive || hasStage || !verifier) return BundleResult::RecoveryRequired;
-    if (!verifier(context, live)) {
-      // Quarantine the invalid replacement, then restore the known old tree.
-      if (!storage_.renameDirectory(live, stage) || !storage_.renameDirectory(backup, live))
-        return BundleResult::RecoveryRequired;
-      if (!storage_.removeDirectory(stage) || !storage_.removeJournal(journal))
-        return BundleResult::RecoveryRequired;
-      return BundleResult::VerificationFailed;
-    }
-    if (!storage_.removeDirectory(backup)) return BundleResult::RecoveryRequired;
-  } else if (hasStage) {
-    // Before the first rename, or after a completed rollback whose cleanup
-    // was interrupted. The current live directory is never modified here.
-    if (hadLive != hasLive || !storage_.removeDirectory(stage)) return BundleResult::RecoveryRequired;
-  } else if (hasLive) {
-    // Fresh publication or completed replacement with only journal cleanup left.
-    if (!verifier || !verifier(context, live)) return BundleResult::RecoveryRequired;
-  } else if (hadLive) {
-    // Journal says an original existed, but both copies are missing.
-    return BundleResult::RecoveryRequired;
+  if (m == BundleEntry::Other) {
+    // A durable commit decision precedes backup cleanup. A partially removed
+    // backup can never be restored, even if the new live tree later fails.
+    if (!storage_.readJournal(committed, record, sizeof(record)) || memcmp(record, expected, sizeof(record)) != 0 ||
+        !hasLive || hasStage || !verifier || !verifier(context, live))
+      return BundleResult::RecoveryRequired;
+    if (hasBackup && !storage_.removeDirectory(backup)) return BundleResult::RecoveryRequired;
+    if (!storage_.removeJournal(committed) || !storage_.removeJournal(journal))
+      return BundleResult::RecoveryRequired;
+    return BundleResult::Ok;
   }
-  return storage_.removeJournal(journal) ? BundleResult::Ok : BundleResult::RecoveryRequired;
+
+  // Before the durable commit decision, rollback must retain the entire old
+  // tree. A private stage is deliberately preserved for explicit disposal or
+  // re-verification, including when interrupted while clearing the journal.
+  if (hasBackup && !hasLive) {
+    if (!storage_.renameDirectory(backup, live)) return BundleResult::RecoveryRequired;
+    return storage_.removeJournal(journal) ? BundleResult::RolledBack : BundleResult::RecoveryRequired;
+  }
+  if (hasStage) {
+    if (hasBackup || hadLive != hasLive) return BundleResult::RecoveryRequired;
+    return storage_.removeJournal(journal) ? BundleResult::RolledBack : BundleResult::RecoveryRequired;
+  }
+  if (!hasLive) return BundleResult::RecoveryRequired;
+  if (!verifier) return BundleResult::RecoveryRequired;
+  if (!verifier(context, live)) {
+    if (hadLive && !hasBackup) return BundleResult::RecoveryRequired;
+    if (!storage_.renameDirectory(live, stage)) return BundleResult::RecoveryRequired;
+    if (hadLive && !storage_.renameDirectory(backup, live)) return BundleResult::RecoveryRequired;
+    return storage_.removeJournal(journal) ? BundleResult::VerificationFailed : BundleResult::RecoveryRequired;
+  }
+
+  // Rechecking the new live tree is mandatory before deleting the previous
+  // version. No further rollback after the marker has been created.
+  if (!storage_.createJournal(committed, expected, sizeof(expected))) return BundleResult::RecoveryRequired;
+  if (hasBackup && !storage_.removeDirectory(backup)) return BundleResult::RecoveryRequired;
+  if (!storage_.removeJournal(committed) || !storage_.removeJournal(journal))
+    return BundleResult::RecoveryRequired;
+  return BundleResult::Ok;
 }
 
 }  // namespace PluginHubOffline

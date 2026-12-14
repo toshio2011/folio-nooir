@@ -15,6 +15,7 @@ enum class BundleResult : uint8_t {
   RecoveryRequired,
   VerificationFailed,
   NothingToRecover,
+  RolledBack,
 };
 
 enum class BundleEntry : uint8_t { Missing, Directory, Other, Error };
@@ -46,6 +47,7 @@ class BundleTransaction {
   static bool pathsFor(const char* id, char (&live)[kPathCapacity], char (&stage)[kPathCapacity],
                        char (&backup)[kPathCapacity], char (&journal)[kPathCapacity]);
   BundleResult publish(const char* id, BundleVerifier verifier, void* context);
+  // RolledBack leaves the rejected or interrupted stage private for explicit disposal.
   BundleResult recover(const char* id, BundleVerifier verifier, void* context);
 
  private:

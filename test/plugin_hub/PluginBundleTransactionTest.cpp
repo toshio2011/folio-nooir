@@ -18,6 +18,8 @@ class MemoryStore final : public BundleStorage {
   int failRename = 0;
   bool failJournal = false;
   bool failCleanup = false;
+  bool failCommitMarker = false;
+  bool failJournalRemoval = false;
 
   BundleEntry inspect(const char* path) override {
     if (dirs.count(path)) return BundleEntry::Directory;
@@ -36,7 +38,8 @@ class MemoryStore final : public BundleStorage {
     return dirs.erase(path) == 1;
   }
   bool createJournal(const char* path, const uint8_t* bytes, size_t size) override {
-    if (failJournal || inspect(path) != BundleEntry::Missing) return false;
+    if (failJournal || (failCommitMarker && std::string(path).ends_with(".done")) ||
+        inspect(path) != BundleEntry::Missing) return false;
     files[path] = std::vector<uint8_t>(bytes, bytes + size);
     return true;
   }
@@ -46,7 +49,7 @@ class MemoryStore final : public BundleStorage {
     memcpy(bytes, it->second.data(), size);
     return true;
   }
-  bool removeJournal(const char* path) override { return files.erase(path) == 1; }
+  bool removeJournal(const char* path) override { return !failJournalRemoval && files.erase(path) == 1; }
 };
 
 bool verify(void* context, const char* path) {
@@ -115,9 +118,10 @@ TEST_F(BundleTransactionTest, BothRenameFailuresRecoverOriginal) {
     store.dirs[stage] = "verified-new";
     EXPECT_EQ(txn.publish("example", verify, &store), BundleResult::RecoveryRequired);
     store.failRename = 0;
-    EXPECT_EQ(txn.recover("example", verify, &store), BundleResult::Ok);
+    EXPECT_EQ(txn.recover("example", verify, &store), BundleResult::RolledBack);
     EXPECT_EQ(store.dirs.at(live), "old");
-    EXPECT_EQ(store.dirs.size(), 1u);
+    EXPECT_EQ(store.dirs.at(stage), "verified-new");
+    EXPECT_EQ(store.dirs.size(), 2u);
     EXPECT_TRUE(store.files.empty());
   }
 }
@@ -138,13 +142,14 @@ TEST_F(BundleTransactionTest, InterruptedCleanupRetainsBothUntilVerified) {
 TEST_F(BundleTransactionTest, RejectedReplacementRestoresOldTree) {
   store.dirs[live] = "old";
   store.dirs[stage] = "verified-new";
-  store.failCleanup = true;
+  store.failCommitMarker = true;
   ASSERT_EQ(txn.publish("example", verify, &store), BundleResult::RecoveryRequired);
-  store.failCleanup = false;
+  store.failCommitMarker = false;
   store.dirs[live] = "tampered";
   EXPECT_EQ(txn.recover("example", verify, &store), BundleResult::VerificationFailed);
   EXPECT_EQ(store.dirs.at(live), "old");
-  EXPECT_EQ(store.dirs.size(), 1u);
+  EXPECT_EQ(store.dirs.at(stage), "tampered");
+  EXPECT_EQ(store.dirs.size(), 2u);
   EXPECT_TRUE(store.files.empty());
 }
 
@@ -165,6 +170,44 @@ TEST_F(BundleTransactionTest, OrphanBackupAndConflictingStageFailClosed) {
   EXPECT_EQ(txn.recover("example", verify, &store), BundleResult::RecoveryRequired);
   EXPECT_EQ(txn.publish("example", verify, &store), BundleResult::RecoveryRequired);
   EXPECT_EQ(store.dirs.at(backup), "old");
+}
+
+TEST_F(BundleTransactionTest, NeverRollsBackToPartiallyCleanedBackup) {
+  store.dirs[live] = "old";
+  store.dirs[stage] = "verified-new";
+  store.failCleanup = true;
+  ASSERT_EQ(txn.publish("example", verify, &store), BundleResult::RecoveryRequired);
+  store.dirs[backup] = "partially-deleted";
+  store.dirs[live] = "tampered";
+  store.failCleanup = false;
+  EXPECT_EQ(txn.recover("example", verify, &store), BundleResult::RecoveryRequired);
+  EXPECT_EQ(store.dirs.at(live), "tampered");
+  EXPECT_EQ(store.dirs.at(backup), "partially-deleted");
+}
+
+TEST_F(BundleTransactionTest, FreshInstallRejectedBeforeCommitReturnsToStage) {
+  store.dirs[stage] = "verified-new";
+  store.failCommitMarker = true;
+  ASSERT_EQ(txn.publish("example", verify, &store), BundleResult::RecoveryRequired);
+  store.failCommitMarker = false;
+  store.dirs[live] = "tampered";
+  EXPECT_EQ(txn.recover("example", verify, &store), BundleResult::VerificationFailed);
+  EXPECT_EQ(store.inspect(live), BundleEntry::Missing);
+  EXPECT_EQ(store.dirs.at(stage), "tampered");
+}
+
+TEST_F(BundleTransactionTest, RollbackJournalCleanupCanBeRetried) {
+  store.dirs[live] = "old";
+  store.dirs[stage] = "verified-new";
+  store.failRename = 2;
+  ASSERT_EQ(txn.publish("example", verify, &store), BundleResult::RecoveryRequired);
+  store.failRename = 0;
+  store.failJournalRemoval = true;
+  EXPECT_EQ(txn.recover("example", verify, &store), BundleResult::RecoveryRequired);
+  EXPECT_EQ(store.dirs.at(live), "old");
+  store.failJournalRemoval = false;
+  EXPECT_EQ(txn.recover("example", verify, &store), BundleResult::RolledBack);
+  EXPECT_EQ(store.dirs.at(stage), "verified-new");
 }
 
 }  // namespace
