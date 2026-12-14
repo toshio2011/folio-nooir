@@ -4,6 +4,7 @@
 #include <stdint.h>
 
 #include "PluginBundleTransaction.h"
+#include "PluginHubOffline.h"
 
 class HalStorage;
 
@@ -26,7 +27,9 @@ class PluginPackageVerifier {
   static constexpr size_t kMaxNameBytes = 127;
   static constexpr uint32_t kMaxPackageBytes = 4u * 1024u * 1024u;
 
-  PluginPackageVerifier(HalStorage& storage, const char* id, const VerifiedFileSpec* files, size_t count);
+  // Expected version is bound to the external inventory, not inferred from the package.
+  PluginPackageVerifier(HalStorage& storage, const char* id, const char* expectedVersion,
+                        const VerifiedFileSpec* files, size_t count);
   bool valid() const { return valid_; }
   bool verify(const char* directory);
   static bool callback(void* context, const char* directory);
@@ -37,6 +40,7 @@ class PluginPackageVerifier {
   const VerifiedFileSpec* files_;
   size_t count_;
   char live_[BundleTransaction::kPathCapacity]{}, stage_[BundleTransaction::kPathCapacity]{};
+  char id_[kIdCapacity]{}, version_[kVersionCapacity]{};
   bool valid_ = false;
 };
 

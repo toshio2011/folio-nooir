@@ -1,6 +1,8 @@
 #include <HalStorage.h>
 #include <gtest/gtest.h>
 
+#include <openssl/evp.h>
+
 #include <cstring>
 #include <string>
 
@@ -10,11 +12,20 @@
 namespace {
 using namespace PluginHubOffline;
 
-// SHA-256 test vectors for "abc" and "hello", not self-reported package hashes.
-constexpr VerifiedFileSpec kFiles[] = {
-    {"manifest.json", 3, {0xba, 0x78, 0x16, 0xbf, 0x8f, 0x01, 0xcf, 0xea, 0x41, 0x41, 0x40,
-                         0xde, 0x5d, 0xae, 0x22, 0x23, 0xb0, 0x03, 0x61, 0xa3, 0x96, 0x17,
-                         0x7a, 0x9c, 0xb4, 0x10, 0xff, 0x61, 0xf2, 0x00, 0x15, 0xad}},
+constexpr char kManifest[] = R"({"name":"example","title":"Example","version":"1.2.3","files":["manifest.json","plugin.js"]})";
+
+// Generate the external test inventory using OpenSSL's independent one-shot
+// API. The production verifier uses the streaming API and actual storage reads.
+VerifiedFileSpec manifestSpec(const char* bytes) {
+  VerifiedFileSpec spec{"manifest.json", static_cast<uint32_t>(strlen(bytes)), {}};
+  unsigned length = 0;
+  if (EVP_Digest(bytes, spec.bytes, spec.sha256, &length, EVP_sha256(), nullptr) != 1 || length != 32)
+    ADD_FAILURE() << "Could not construct SHA-256 fixture";
+  return spec;
+}
+
+const VerifiedFileSpec kFiles[] = {
+    manifestSpec(kManifest),
     {"plugin.js", 5, {0x2c, 0xf2, 0x4d, 0xba, 0x5f, 0xb0, 0xa3, 0x0e, 0x26, 0xe8, 0x3b,
                       0x2a, 0xc5, 0xb9, 0xe2, 0x9e, 0x1b, 0x16, 0x1e, 0x5c, 0x1f, 0xa7,
                       0x42, 0x5e, 0x73, 0x04, 0x33, 0x62, 0x93, 0x8b, 0x98, 0x24}},
@@ -23,7 +34,7 @@ constexpr VerifiedFileSpec kFiles[] = {
 class PackageVerifierTest : public testing::Test {
  protected:
   HalStorage storage;
-  PluginPackageVerifier verifier{storage, "example", kFiles, 2};
+  PluginPackageVerifier verifier{storage, "example", "1.2.3", kFiles, 2};
   char live[BundleTransaction::kPathCapacity], stage[BundleTransaction::kPathCapacity];
   char backup[BundleTransaction::kPathCapacity], journal[BundleTransaction::kPathCapacity];
   void SetUp() override {
@@ -31,7 +42,7 @@ class PackageVerifierTest : public testing::Test {
     storage.addDirectory("/.crosspoint/plugins");
     ASSERT_TRUE(BundleTransaction::pathsFor("example", live, stage, backup, journal));
     storage.addDirectory(stage);
-    storage.addFile(std::string(stage) + "/manifest.json", "abc");
+    storage.addFile(std::string(stage) + "/manifest.json", kManifest);
     storage.addFile(std::string(stage) + "/plugin.js", "hello");
   }
 };
@@ -83,20 +94,20 @@ TEST_F(PackageVerifierTest, RejectsCaseAliasesAndUnsafeInventory) {
   for (const char* name : {"../plugin.js", "a/b", "a\\b", "a:foo", ".hidden", "a.", "a ", "MANIFEST.JSON",
                            "plugin~1.js"}) {
     specs[1].name = name;
-    EXPECT_FALSE(PluginPackageVerifier(storage, "example", specs, 2).valid()) << name;
+    EXPECT_FALSE(PluginPackageVerifier(storage, "example", "1.2.3", specs, 2).valid()) << name;
   }
-  EXPECT_FALSE(PluginPackageVerifier(storage, "../example", kFiles, 2).valid());
-  EXPECT_FALSE(PluginPackageVerifier(storage, "example", nullptr, 2).valid());
-  EXPECT_FALSE(PluginPackageVerifier(storage, "example", kFiles, 1).valid());
-  EXPECT_FALSE(PluginPackageVerifier(storage, "example", kFiles, 65).valid());
+  EXPECT_FALSE(PluginPackageVerifier(storage, "../example", "1.2.3", kFiles, 2).valid());
+  EXPECT_FALSE(PluginPackageVerifier(storage, "example", "1.2.3", nullptr, 2).valid());
+  EXPECT_FALSE(PluginPackageVerifier(storage, "example", "1.2.3", kFiles, 1).valid());
+  EXPECT_FALSE(PluginPackageVerifier(storage, "example", "1.2.3", kFiles, 65).valid());
 }
 
 TEST_F(PackageVerifierTest, RejectsOversizedInventoryAndEmptyRuntime) {
   VerifiedFileSpec specs[2] = {kFiles[0], kFiles[1]};
   specs[1].bytes = PluginPackageVerifier::kMaxPackageBytes;
-  EXPECT_FALSE(PluginPackageVerifier(storage, "example", specs, 2).valid());
+  EXPECT_FALSE(PluginPackageVerifier(storage, "example", "1.2.3", specs, 2).valid());
   specs[1].bytes = 0;
-  EXPECT_FALSE(PluginPackageVerifier(storage, "example", specs, 2).valid());
+  EXPECT_FALSE(PluginPackageVerifier(storage, "example", "1.2.3", specs, 2).valid());
 }
 
 TEST_F(PackageVerifierTest, ReadIterationAndCloseFailuresFailClosed) {
@@ -119,6 +130,39 @@ TEST_F(PackageVerifierTest, OnlyOwnLiveAndStagePathsAllowed) {
   EXPECT_FALSE(PluginPackageVerifier::callback(nullptr, stage));
   storage.setReady(false);
   EXPECT_FALSE(verifier.verify(stage));
+}
+
+TEST_F(PackageVerifierTest, MatchingHashesDoNotAuthorizeWrongPackageIdentity) {
+  constexpr char wrong[] = R"({"name":"other","version":"1.2.3"})";
+  VerifiedFileSpec specs[] = {manifestSpec(wrong), kFiles[1]};
+  storage.addFile(std::string(stage) + "/manifest.json", wrong);
+  PluginPackageVerifier check(storage, "example", "1.2.3", specs, 2);
+  EXPECT_TRUE(check.valid());
+  EXPECT_FALSE(check.verify(stage));
+}
+
+TEST_F(PackageVerifierTest, MatchingHashesDoNotAuthorizeWrongVersion) {
+  PluginPackageVerifier check(storage, "example", "2.0.0", kFiles, 2);
+  EXPECT_TRUE(check.valid());
+  EXPECT_FALSE(check.verify(stage));
+  EXPECT_FALSE(PluginPackageVerifier(storage, "example", "bad", kFiles, 2).valid());
+  EXPECT_FALSE(PluginPackageVerifier(storage, "example", nullptr, kFiles, 2).valid());
+}
+
+TEST_F(PackageVerifierTest, MatchingHashesDoNotAuthorizeInvalidManifest) {
+  for (const char* malformed : {"abc", "{}", R"({"name":"example","version":"1.2.3","version":"1.2.3"})",
+                                R"({"name":"example","version":"1.2.3")", R"({"name":"example","version":"1.2.3"} trailing)"}) {
+    VerifiedFileSpec specs[] = {manifestSpec(malformed), kFiles[1]};
+    storage.addFile(std::string(stage) + "/manifest.json", malformed);
+    PluginPackageVerifier check(storage, "example", "1.2.3", specs, 2);
+    EXPECT_FALSE(check.verify(stage)) << malformed;
+  }
+}
+
+TEST_F(PackageVerifierTest, ManifestSizeLimitIsCheckedBeforeReading) {
+  VerifiedFileSpec specs[] = {kFiles[0], kFiles[1]};
+  specs[0].bytes = 4097;
+  EXPECT_FALSE(PluginPackageVerifier(storage, "example", "1.2.3", specs, 2).valid());
 }
 
 }  // namespace

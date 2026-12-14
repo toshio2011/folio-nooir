@@ -3,6 +3,11 @@
 #include <HalStorage.h>
 #include <string.h>
 
+#include <memory>
+#include <new>
+
+#include "PluginHubManifestReader.h"
+
 #if defined(ARDUINO_ARCH_ESP32) && !defined(SIMULATOR)
 #include <mbedtls/sha256.h>
 #else
@@ -61,7 +66,7 @@ class Sha256 {
 #endif
 };
 
-bool verifyFile(HalFile& file, const VerifiedFileSpec& spec) {
+bool verifyFile(HalFile& file, const VerifiedFileSpec& spec, ManifestReader* manifest) {
   if (file.isDirectory() || file.fileSize64() != spec.bytes) return false;
   Sha256 hash;
   if (!hash.start()) return false;
@@ -72,6 +77,9 @@ bool verifyFile(HalFile& file, const VerifiedFileSpec& spec) {
     const int count = file.read(buffer, want);
     if (count <= 0 || static_cast<size_t>(count) > want || !hash.update(buffer, static_cast<size_t>(count)))
       return false;
+    if (manifest && manifest->feed(reinterpret_cast<const char*>(buffer), static_cast<size_t>(count)) !=
+                        ManifestReader::Status::Ready)
+      return false;
     remaining -= static_cast<uint32_t>(count);
   }
   uint8_t digest[32];
@@ -81,11 +89,19 @@ bool verifyFile(HalFile& file, const VerifiedFileSpec& spec) {
 
 }  // namespace
 
-PluginPackageVerifier::PluginPackageVerifier(HalStorage& storage, const char* id, const VerifiedFileSpec* files,
-                                             const size_t count)
+PluginPackageVerifier::PluginPackageVerifier(HalStorage& storage, const char* id, const char* expectedVersion,
+                                             const VerifiedFileSpec* files, const size_t count)
     : storage_(storage), files_(files), count_(count) {
   char backup[BundleTransaction::kPathCapacity], journal[BundleTransaction::kPathCapacity];
-  valid_ = BundleTransaction::pathsFor(id, live_, stage_, backup, journal) && validateInventory();
+  if (!BundleTransaction::pathsFor(id, live_, stage_, backup, journal) || !expectedVersion) return;
+  // Reuse the established catalog version/ID validation without putting a
+  // full Catalog or streaming parser on the caller's small device stack.
+  auto catalog = std::unique_ptr<Catalog>(new (std::nothrow) Catalog());
+  if (!catalog || catalog->add({id, id, expectedVersion, 0}) != Result::Ok) return;
+  const auto* descriptor = catalog->at(0);
+  memcpy(id_, descriptor->id, sizeof(id_));
+  memcpy(version_, descriptor->version, sizeof(version_));
+  valid_ = validateInventory();
 }
 
 bool PluginPackageVerifier::validateInventory() const {
@@ -99,7 +115,10 @@ bool PluginPackageVerifier::validateInventory() const {
     for (size_t j = 0; j < i; ++j) {
       if (sameFatName(spec.name, files_[j].name)) return false;
     }
-    if (strcmp(spec.name, "manifest.json") == 0) manifest = spec.bytes != 0;
+    if (strcmp(spec.name, "manifest.json") == 0) {
+      if (!spec.bytes || spec.bytes > ManifestReader::kMaxManifestBytes) return false;
+      manifest = true;
+    }
     if (strcmp(spec.name, "device.json") == 0 || strcmp(spec.name, "plugin.js") == 0) {
       if (!spec.bytes) return false;
       runtime = true;
@@ -112,6 +131,9 @@ bool PluginPackageVerifier::verify(const char* directory) {
   if (!valid_ || !validateInventory() || !directory ||
       (strcmp(directory, live_) != 0 && strcmp(directory, stage_) != 0) || !storage_.ready())
     return false;
+  auto manifest = std::unique_ptr<ManifestReader>(new (std::nothrow) ManifestReader(id_));
+  auto catalog = std::unique_ptr<Catalog>(new (std::nothrow) Catalog());
+  if (!manifest || !catalog) return false;
   auto dir = storage_.open(directory);
   if (!dir || !dir.isDirectory()) return false;
 
@@ -128,7 +150,8 @@ bool PluginPackageVerifier::verify(const char* directory) {
       ok = false;
     } else {
       while (index < count_ && strcmp(name, files_[index].name) != 0) ++index;
-      if (index == count_ || (seen & (uint64_t{1} << index)) || !verifyFile(file, files_[index])) {
+      if (index == count_ || (seen & (uint64_t{1} << index)) ||
+          !verifyFile(file, files_[index], strcmp(name, "manifest.json") == 0 ? manifest.get() : nullptr)) {
         ok = false;
       } else {
         seen |= uint64_t{1} << index;
@@ -143,7 +166,10 @@ bool PluginPackageVerifier::verify(const char* directory) {
   }
   const bool cleanIteration = !dir.hasError();
   const bool closed = dir.close();
-  return ok && cleanIteration && closed && matched == count_;
+  if (!ok || !cleanIteration || !closed || matched != count_ || manifest->finish(*catalog) != Result::Ok)
+    return false;
+  const auto* descriptor = catalog->at(0);
+  return descriptor && strcmp(descriptor->version, version_) == 0;
 }
 
 bool PluginPackageVerifier::callback(void* context, const char* directory) {
