@@ -1,10 +1,11 @@
-#include "FirmwareWritePolicy.h"
 #include "OtaBootSwitch.h"
 
 #include <Logging.h>
 #include <esp_rom_crc.h>
 #include <spi_flash_mmap.h>
 #include <string.h>
+
+#include "FirmwareWritePolicy.h"
 
 namespace ota_boot {
 

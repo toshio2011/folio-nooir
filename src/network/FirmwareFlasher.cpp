@@ -1,5 +1,4 @@
 #include "FirmwareFlasher.h"
-#include "FirmwareWritePolicy.h"
 
 #include <Arduino.h>
 #include <HalStorage.h>
@@ -13,6 +12,7 @@
 #include <cstring>
 #include <memory>
 
+#include "FirmwareWritePolicy.h"
 #include "OtaBootSwitch.h"
 
 namespace firmware_flash {

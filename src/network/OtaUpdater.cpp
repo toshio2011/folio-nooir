@@ -1,5 +1,6 @@
-#include "FirmwareWritePolicy.h"
 #include "OtaUpdater.h"
+
+#include "FirmwareWritePolicy.h"
 
 // clang-format off
 // HttpDownloader.h pulls Arduino/SdFat, whose macros collide with lwip's
@@ -136,8 +137,7 @@ const std::string& OtaUpdater::getLatestVersion() const { return latestVersion; 
 
 const char* OtaUpdater::getDeviceModelName() const { return targetDisplayName(currentOtaTarget()); }
 
-OtaUpdater::OtaUpdaterError OtaUpdater::installUpdate(ProgressCallback onProgress, void* ctx,
-                                                       PhaseCallback onPhase) {
+OtaUpdater::OtaUpdaterError OtaUpdater::installUpdate(ProgressCallback onProgress, void* ctx, PhaseCallback onPhase) {
 #if !NOOIR_FIRMWARE_WRITE_ENABLED
   (void)onProgress;
   (void)ctx;
@@ -219,7 +219,8 @@ OtaUpdater::OtaUpdaterError OtaUpdater::installUpdate(ProgressCallback onProgres
   esp_wifi_set_ps(WIFI_PS_MIN_MODEM);
 
   if (!fetchOk || !flashOk) {
-    LOG_ERR("OTA", "Firmware install failed (%s)", !lengthOk ? "asset size mismatch" : (flashOk ? "download" : "flash write"));
+    LOG_ERR("OTA", "Firmware install failed (%s)",
+            !lengthOk ? "asset size mismatch" : (flashOk ? "download" : "flash write"));
     if (verifyFirmwareSha256) mbedtls_sha256_free(&shaCtx);
     esp_ota_abort(otaHandle);
     if (!lengthOk) return INTEGRITY_ERROR;
