@@ -67,6 +67,8 @@ def main():
         temp = Path(td)
         css = temp / "guide.css"
         css.write_text(CSS, encoding="utf-8")
+        epub_css = temp / "reader.css"
+        epub_css.write_text("body { line-height: 1.45; } img { max-width: 100%; height: auto; } table { width: 100%; border-collapse: collapse; } th, td { padding: 0.25em; border: 1px solid #888; } pre { white-space: pre-wrap; }", encoding="utf-8")
         for lang in ("en", "ms"):
             original = (guide / (lang + ".md")).read_text(encoding="utf-8")
             if len(re.findall(r"^## \d+\.", original, re.M)) != 13:
@@ -99,11 +101,11 @@ def main():
             stem = output / ("Folio-Nooir-1.6.8-guide-" + lang + "-DRAFT")
             html = temp / (lang + ".html")
             common = ["pandoc", md, "--from=gfm", "--standalone", "--metadata", "title=" + title,
-                      "--metadata", "lang=" + lang, "--toc", "--css", css]
-            run(*common, "--to=html5", "--output", html)
-            run("weasyprint", html, stem.with_suffix(".pdf"))
-            run(*common, "--to=epub3", "--epub-chapter-level=2", "--output", stem.with_suffix(".epub"))
-            with zipfile.ZipFile(stem.with_suffix(".epub")) as archive:
+                      "--metadata", "lang=" + lang, "--toc"]
+            run(*common, "--css", css, "--to=html5", "--output", html)
+            run("weasyprint", html, Path(str(stem) + ".pdf"))
+            run(*common, "--css", epub_css, "--to=epub3", "--epub-chapter-level=2", "--output", Path(str(stem) + ".epub"))
+            with zipfile.ZipFile(Path(str(stem) + ".epub")) as archive:
                 if archive.testzip() is not None or archive.read("mimetype") != b"application/epub+zip":
                     raise ValueError("Invalid EPUB archive")
                 if not any(n.endswith("nav.xhtml") for n in archive.namelist()):

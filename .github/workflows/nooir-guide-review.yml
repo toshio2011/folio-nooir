@@ -35,9 +35,11 @@ jobs:
         run: |
           set -euo pipefail
           python scripts/export_nooir_guides.py --touch-root "$RUNNER_TEMP/nooir-touch-evidence" --output "$RUNNER_TEMP/nooir-guides"
+          test "$(find "$RUNNER_TEMP/nooir-guides" -maxdepth 1 -name '*.pdf' | wc -l)" -eq 2
+          test "$(find "$RUNNER_TEMP/nooir-guides" -maxdepth 1 -name '*.epub' | wc -l)" -eq 2
           for pdf in "$RUNNER_TEMP/nooir-guides/"*.pdf; do
             pdfinfo "$pdf"
-            pdftotext "$pdf" - | grep -q 'Folio Nooir'
+            pdftotext "$pdf" - | grep 'Folio Nooir' >/dev/null
           done
       - uses: actions/upload-artifact@v4
         with:
