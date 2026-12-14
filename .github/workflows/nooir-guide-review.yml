@@ -1,0 +1,47 @@
+name: Nooir bilingual guide review
+on:
+  push:
+    branches: [codex/nooir-resource-guide-intake-20261212]
+    paths:
+      - '.github/workflows/nooir-guide-review.yml'
+      - 'scripts/export_nooir_guides.py'
+      - 'docs/user-guide/en.md'
+      - 'docs/user-guide/ms.md'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  guides:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Get exact original screenshot evidence
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: '16596755799'
+          run-id: '48926024581'
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/nooir-touch-evidence
+          merge-multiple: true
+      - name: Install guide tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y pandoc weasyprint poppler-utils fonts-dejavu-core
+      - name: Build EN and MS review editions
+        run: |
+          set -euo pipefail
+          python scripts/export_nooir_guides.py --touch-root "$RUNNER_TEMP/nooir-touch-evidence" --output "$RUNNER_TEMP/nooir-guides"
+          for pdf in "$RUNNER_TEMP/nooir-guides/"*.pdf; do
+            pdfinfo "$pdf"
+            pdftotext "$pdf" - | grep -q 'Folio Nooir'
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nooir-bilingual-guide-DRAFT-${{ github.sha }}
+          path: ${{ runner.temp }}/nooir-guides/
+          if-no-files-found: error
+          retention-days: 30
