@@ -27,14 +27,14 @@ body { font-family: "DejaVu Sans", sans-serif; font-size: 10pt;
   line-height: 1.45; color: #202020; }
 h1 { font-size: 19pt; line-height: 1.2; }
 h2 { font-size: 15pt; margin-top: 1.2em; break-after: avoid; }
-h3 { font-size: 11.5pt; break-after: avoid; }
+h3 { font-size: 11.5pt; break-after: avoid; }\n/* Keep adjacent screenshot headings with their images. */\nh3 + p:has(> img:only-child) { break-before: avoid; break-inside: avoid; text-align: center; }
 a { color: #245e81; overflow-wrap: anywhere; }
 table { width: 100%; border-collapse: collapse; font-size: 8.5pt; }
 th, td { padding: 4px; border: 1px solid #aaa; vertical-align: top;
   overflow-wrap: anywhere; }
 th { background: #eee; }
 tr { break-inside: avoid; }
-img { max-width: 100%; max-height: 110mm; object-fit: contain; }
+img { max-width: 100%; max-height: 92mm; object-fit: contain; }
 figure { break-inside: avoid; margin: 1em 0; text-align: center; }
 figcaption { font-size: 8pt; color: #444; }
 code, pre { font-size: 8pt; overflow-wrap: anywhere; white-space: pre-wrap; }
@@ -85,6 +85,10 @@ def main():
                     return f"![{label}]({path.as_posix()})"
                 return f"[{label}](https://github.com/toshio2011/folio-nooir/blob/{ref}/{rel})"
             document = LINK.sub(link, original)
+            # Pandoc provides the title from metadata; avoid duplicating the source H1.
+            document = re.sub(r"^# [^\n]+\n+", "", document, count=1)
+            # Pandoc GFM does not treat bare images as implicit figures. Give each
+            # verified appendix screenshot a visible, localized heading/caption.
             if lang == "en":
                 document += "\n\n## Appendix: Book Actions (development simulator)\n\n"
                 document += "Exact source a629e620; simulator artifact 16596755799. Screens are evidence of earlier software behavior, not physical-device acceptance. Touch controls depend on model and firmware.\n\n"
@@ -94,7 +98,8 @@ def main():
             for name, path in evidence.items():
                 model = "X4 Pro" if name.startswith("pro") else "BOOX Picco"
                 menu = "Library" if "library" in name else "Recent Books"
-                document += f"![{model}: {menu}, Book Actions]({path.as_posix()})\n\n"
+                caption = f"{model} — {menu}: Book Actions" if lang == "en" else f"{model} — {menu}: Tindakan buku"
+                document += f"### {caption}\n\n![{caption}]({path.as_posix()})\n\n"
             md = temp / (lang + ".md")
             md.write_text(document, encoding="utf-8")
             title = "Folio Nooir 1.6.8 — " + ("User Guide (Draft)" if lang == "en" else "Panduan Pengguna (Draf)")
