@@ -396,7 +396,7 @@ exercise_epub_reader_controls() {
     tail -n 50 "$OUTPUT_DIR/simulator.log" >&2
     exit 1
   fi
-  printf 'PASS Reader font-size control accepted 16 pt before page reflow\n' >> "$ASSERTIONS"
+  printf 'PASS Reader font-size control displayed 16 pt after input; render wait remains active\n' >> "$ASSERTIONS"
   wait_for_reader_render "$previous_render_count" epub_drawer_increase_font_size
   capture reader_EPUB_font_size_changed
   assert_changed reader_EPUB_drawer_open reader_EPUB_font_size_changed
