@@ -242,3 +242,5 @@ target_compile_options(LanguagePackValidationTest PRIVATE -Wall -Wextra -Werror 
 target_compile_definitions(LanguagePackValidationTest PRIVATE
   NOOIR_LANGUAGE_PACK_DIR="${LANGUAGE_PACKS_DIR}")
 add_test(NAME LanguagePackValidationTest COMMAND LanguagePackValidationTest)
+
+add_subdirectory(stardict_package)
