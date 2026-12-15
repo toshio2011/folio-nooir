@@ -116,9 +116,12 @@ capture() {
   sample_rss
 }
 press() {
-  local key="$1" label="$2"
+  local key="$1" label="$2" capture_stage="${3:-}"
   xdotool key --clearmodifiers --delay 8 "$key"
   printf '%s,%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$label" >> "$OUTPUT_DIR/input-events.csv"
+  # Optional immediate capture records the UI state before a debounced Reader
+  # relayout can replace the settings drawer with the page render.
+  if [[ -n "$capture_stage" ]]; then capture "$capture_stage"; fi
   sleep 0.35
   sample_rss
 }
@@ -347,8 +350,18 @@ exercise_epub_reader_controls() {
   press_hold Return epub_open_reader_drawer
   capture reader_EPUB_drawer_open
   assert_changed reader_EPUB_page1 reader_EPUB_drawer_open
-  press Down epub_drawer_select_font_size
-  press Right epub_drawer_increase_font_size
+  if touch_profile; then
+    press Down epub_drawer_select_font_size reader_EPUB_font_size_row_selected
+  else
+    press Down epub_drawer_select_font_size
+  fi
+  previous_render_count="$(reader_render_count)"
+  if touch_profile; then
+    press Right epub_drawer_increase_font_size reader_EPUB_font_size_after_input
+  else
+    press Right epub_drawer_increase_font_size
+  fi
+  wait_for_reader_render "$previous_render_count" epub_drawer_increase_font_size
   capture reader_EPUB_font_size_changed
   assert_changed reader_EPUB_drawer_open reader_EPUB_font_size_changed
   press Left epub_drawer_restore_font_size
