@@ -136,7 +136,7 @@ TEST(ResourcePackageBridge, PlansEveryCanonicalResourceTypeWithFormatAndSizeBoun
   entry.pointSize = 14;
   entry.styleMask = 0x0f;
   ASSERT_EQ(makePlan(entry, Target{"x3", "1.6.8-dev"}, plan), Result::OK);
-  EXPECT_EQ(plan.kind, Kind::BitmapFont);
+  EXPECT_EQ(plan.kind, ResourcePackageBridge::Kind::BitmapFont);
   EXPECT_STREQ(plan.format, "cpfont-v4");
   EXPECT_EQ(plan.pointSize, 14);
   EXPECT_EQ(plan.styleMask, 0x0f);
@@ -148,7 +148,7 @@ TEST(ResourcePackageBridge, PlansEveryCanonicalResourceTypeWithFormatAndSizeBoun
   entry.minPointSize = 8;
   entry.maxPointSize = 22;
   ASSERT_EQ(makePlan(entry, Target{"picco", "1.6.8-dev"}, plan), Result::OK);
-  EXPECT_EQ(plan.kind, Kind::NativeFont);
+  EXPECT_EQ(plan.kind, ResourcePackageBridge::Kind::NativeFont);
   EXPECT_EQ(plan.minPointSize, 8);
   EXPECT_EQ(plan.maxPointSize, 22);
 
@@ -163,7 +163,7 @@ TEST(ResourcePackageBridge, PlansEveryCanonicalResourceTypeWithFormatAndSizeBoun
   entry.minPointSize = entry.maxPointSize = entry.styleMask = 0;
   entry.bytes = MAX_DICTIONARY_BYTES;
   ASSERT_EQ(makePlan(entry, Target{"x4-classic", "1.6.8-dev"}, plan), Result::OK);
-  EXPECT_EQ(plan.kind, Kind::Dictionary);
+  EXPECT_EQ(plan.kind, ResourcePackageBridge::Kind::Dictionary);
   EXPECT_EQ(plan.bytes, MAX_DICTIONARY_BYTES);
 
   entry.bytes = MAX_DICTIONARY_BYTES + 1u;
