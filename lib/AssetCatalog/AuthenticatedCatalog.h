@@ -1,0 +1,74 @@
+#pragma once
+
+#include "AssetCatalog.h"
+
+#if defined(ARDUINO_ARCH_ESP32) && !defined(SIMULATOR)
+#include <mbedtls/sha256.h>
+#else
+#include <openssl/evp.h>
+#endif
+
+namespace AssetCatalog {
+
+constexpr size_t SIGNING_KEY_ID_HEX_BYTES = 64;
+constexpr size_t SIGNING_MAX_SPKI_DER_BYTES = 160;
+constexpr size_t SIGNING_MAX_ECDSA_DER_BYTES = 80;
+
+struct TrustAnchor {
+  // SHA-256(SPKI DER), exactly 64 lowercase hexadecimal characters.
+  const char* keyId = nullptr;
+  const uint8_t* subjectPublicKeyInfoDer = nullptr;
+  size_t subjectPublicKeyInfoDerBytes = 0;
+};
+
+enum class AuthenticationResult : uint8_t {
+  READY,
+  OK,
+  INVALID_INPUT,
+  SEQUENCE_ROLLBACK,
+  KEY_ID_MISMATCH,
+  UNSUPPORTED_KEY,
+  INVALID_SIGNATURE,
+  CRYPTO_ERROR,
+  INVALID_CATALOG,
+};
+
+// Authenticates the exact catalog byte stream in a versioned, domain-separated
+// envelope. Callers must persist sequence only after the associated resource
+// transaction commits; this class does not perform storage writes or enable
+// network installation.
+class AuthenticatedParser {
+ public:
+  explicit AuthenticatedParser(const Options& options);
+  ~AuthenticatedParser();
+  AuthenticatedParser(const AuthenticatedParser&) = delete;
+  AuthenticatedParser& operator=(const AuthenticatedParser&) = delete;
+
+  AuthenticationResult begin(const TrustAnchor& trustAnchor, uint64_t sequence, uint64_t highestAcceptedSequence,
+                             const uint8_t* signatureDer, size_t signatureBytes);
+  bool feed(const char* bytes, size_t size);
+  AuthenticationResult finish();
+  const Catalog* catalog() const { return result_ == AuthenticationResult::OK ? &catalog_ : nullptr; }
+  const char* error() const { return parser_.error(); }
+  size_t receivedBytes() const { return parser_.receivedBytes(); }
+
+ private:
+  Catalog catalog_{};
+  Parser parser_;
+#if defined(ARDUINO_ARCH_ESP32) && !defined(SIMULATOR)
+  mbedtls_sha256_context sha_{};
+#else
+  EVP_MD_CTX* sha_ = nullptr;
+#endif
+  const TrustAnchor* anchor_ = nullptr;
+  const uint8_t* signature_ = nullptr;
+  size_t signatureBytes_ = 0;
+  AuthenticationResult result_ = AuthenticationResult::INVALID_INPUT;
+  bool begun_ = false;
+};
+
+// Public for key enrollment and host tests. Output is always NUL terminated.
+bool fingerprint(const uint8_t* subjectPublicKeyInfoDer, size_t derBytes, char output[65]);
+
+static_assert(sizeof(AuthenticatedParser) < 16384, "Authenticated catalog parser exceeds the C3 memory budget");
+}  // namespace AssetCatalog
