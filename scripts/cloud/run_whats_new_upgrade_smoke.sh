@@ -60,8 +60,17 @@ trap 'stop_simulator' EXIT INT TERM
 
 start_simulator upgrade
 capture_ocr fresh-upgrade
-grep -Eiq "WHAT'?S NEW.*1[.]6[.]8" "$OUTPUT_DIR/fresh-upgrade.txt" || {
+grep -Fq "[ACT] Entering activity: WhatsNew" "$OUTPUT_DIR/upgrade.log" || {
+  echo "A legacy state without a release marker did not enter the What's New activity." >&2
+  cat "$OUTPUT_DIR/upgrade.log" >&2
+  exit 1
+}
+# OCR may split a heading across lines; preserve the full title/version
+# assertion while matching the captured screen as one normalized line.
+normalized_title="$(tr '\\n' ' ' < "$OUTPUT_DIR/fresh-upgrade.txt")"
+grep -Eiq "WHAT'?S NEW.*1[.]6[.]8" <<<"$normalized_title" || {
   echo "A legacy state without a release marker did not show 1.6.8 What's New." >&2
+  cat "$OUTPUT_DIR/fresh-upgrade.txt" >&2
   exit 1
 }
 xdotool key --clearmodifiers Return
