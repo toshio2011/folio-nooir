@@ -66,6 +66,16 @@ inline bool append(char* output, const size_t capacity, size_t& used, const char
   return true;
 }
 
+inline uint32_t checksum(const char* bytes, const size_t length) {
+  uint32_t value = 0xFFFFFFFFu;
+  for (size_t i = 0; i < length; ++i) {
+    value ^= static_cast<uint8_t>(bytes[i]);
+    for (uint8_t bit = 0; bit < 8; ++bit)
+      value = (value >> 1) ^ ((value & 1u) != 0 ? 0xEDB88320u : 0u);
+  }
+  return value ^ 0xFFFFFFFFu;
+}
+
 inline bool serialize(const Journal& journal, char* output, const size_t capacity, size_t& length) {
   length = 0;
   if (!output || !validJournal(journal)) return false;
@@ -82,11 +92,15 @@ inline bool serialize(const Journal& journal, char* output, const size_t capacit
         !append(output, capacity, length, "\n", 1))
       return false;
   }
+  char checksumLine[11];
+  const int checksumLength = std::snprintf(checksumLine, sizeof(checksumLine), "#%08X\n", checksum(output, length));
+  if (checksumLength != 10 || !append(output, capacity, length, checksumLine, static_cast<size_t>(checksumLength)))
+    return false;
   return true;
 }
 
 inline bool parse(const char* input, const size_t length, Journal& output) {
-  if (!input || length == 0 || length > kMaxJournalBytes) return false;
+  if (!input || length < 10 || length > kMaxJournalBytes) return false;
   static constexpr char header[] = "NOOIR_FONT_TXN_V1\n";
   if (length < sizeof(header) + 3 || std::memcmp(input, header, sizeof(header) - 1) != 0) return false;
   size_t cursor = sizeof(header) - 1;
@@ -110,7 +124,18 @@ inline bool parse(const char* input, const size_t length, Journal& output) {
     candidate.entries[i].filename[nameLength] = '\0';
     ++cursor;
   }
-  if (cursor != length || !validJournal(candidate)) return false;
+  if (cursor + 10 != length || input[cursor] != '#') return false;
+  uint32_t storedChecksum = 0;
+  for (size_t i = cursor + 1; i < cursor + 9; ++i) {
+    const char digit = input[i];
+    const uint8_t value = digit >= '0' && digit <= '9' ? digit - '0'
+                         : digit >= 'A' && digit <= 'F' ? digit - 'A' + 10
+                         : digit >= 'a' && digit <= 'f' ? digit - 'a' + 10
+                                                        : 0xFF;
+    if (value == 0xFF) return false;
+    storedChecksum = (storedChecksum << 4) | value;
+  }
+  if (input[cursor + 9] != '\n' || checksum(input, cursor) != storedChecksum || !validJournal(candidate)) return false;
   output = candidate;
   return true;
 }

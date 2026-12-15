@@ -131,6 +131,12 @@ TEST(FontFamilyTransaction, JournalRejectsTraversalDuplicatesAndTruncation) {
   font_family_transaction::Journal parsed;
   EXPECT_TRUE(font_family_transaction::parse(bytes, size, parsed));
   EXPECT_FALSE(font_family_transaction::parse(bytes, size - 1, parsed));
+  char corrupted[font_family_transaction::kMaxJournalBytes];
+  std::memcpy(corrupted, bytes, size);
+  const char* face = std::strstr(corrupted, "LexendDeca_12.cpfont");
+  ASSERT_TRUE(face != nullptr);
+  const_cast<char*>(face)[11] = '3';
+  EXPECT_FALSE(font_family_transaction::parse(corrupted, size, parsed));
   std::strcpy(journal.entries[1].filename, "../outside.cpfont");
   EXPECT_FALSE(font_family_transaction::serialize(journal, bytes, sizeof(bytes), size));
   std::strcpy(journal.entries[1].filename, "LexendDeca_12.cpfont");
