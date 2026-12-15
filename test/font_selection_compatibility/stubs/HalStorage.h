@@ -21,6 +21,12 @@ class HalFile {
   explicit HalFile(FontRegistryTestNode* node) : node_(node) {}
   explicit operator bool() const { return node_ != nullptr; }
   bool isDirectory() const { return node_ && node_->directory; }
+  size_t fileSize() const { return node_ ? node_->name.size() : 0; }
+  uint64_t fileSize64() const { return fileSize(); }
+  int available() const { return 0; }
+  int read(void*, size_t) { return 0; }
+  size_t write(const void*, size_t) { return 0; }
+  bool sync() { return true; }
   HalFile openNextFile() {
     if (!isDirectory() || node_->nextChild >= node_->children.size()) return {};
     return HalFile(node_->children[node_->nextChild++]);

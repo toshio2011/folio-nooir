@@ -87,7 +87,11 @@ class StorageOps {
           !path(destination, sizeof(destination), directory, name))
         return false;
       if (Storage.exists(destination)) {
-        if (!Storage.remove(backup)) return false;
+        // A stale backup without a journal can come from an older updater
+        // which did not record its commit point. Remove it only if it is an
+        // identical copy of the installed face; differing generations are
+        // ambiguous and the registry must fail closed.
+        if (!sameContents(backup, destination) || !Storage.remove(backup)) return false;
       } else if (!Storage.rename(backup, destination)) {
         return false;
       }
@@ -131,6 +135,39 @@ class StorageOps {
   }
 
  private:
+  static bool sameContents(const char* firstPath, const char* secondPath) {
+    HalFile first, second;
+    if (!Storage.openFileForRead("FONT", firstPath, first) ||
+        !Storage.openFileForRead("FONT", secondPath, second)) {
+      first.close();
+      second.close();
+      return false;
+    }
+    const uint64_t firstSize = first.fileSize64();
+    const uint64_t secondSize = second.fileSize64();
+    if (firstSize != secondSize) {
+      first.close();
+      second.close();
+      return false;
+    }
+    uint64_t remaining = firstSize;
+    uint8_t firstBuffer[128], secondBuffer[128];
+    while (remaining != 0) {
+      const size_t chunk = remaining < sizeof(firstBuffer) ? static_cast<size_t>(remaining) : sizeof(firstBuffer);
+      const int firstRead = first.read(firstBuffer, chunk);
+      const int secondRead = second.read(secondBuffer, chunk);
+      if (firstRead != static_cast<int>(chunk) || secondRead != static_cast<int>(chunk) ||
+          std::memcmp(firstBuffer, secondBuffer, chunk) != 0) {
+        first.close();
+        second.close();
+        return false;
+      }
+      remaining -= chunk;
+    }
+    first.close();
+    second.close();
+    return true;
+  }
   static bool buildMarkerPath(char* output, const size_t capacity, const char* directory, const char* name) {
     if (!output || !directory || !name) return false;
     const int size = std::snprintf(output, capacity, "%s/%s", directory, name);
