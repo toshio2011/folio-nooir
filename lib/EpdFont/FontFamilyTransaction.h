@@ -79,7 +79,7 @@ inline uint32_t checksum(const char* bytes, const size_t length) {
 inline bool serialize(const Journal& journal, char* output, const size_t capacity, size_t& length) {
   length = 0;
   if (!output || !validJournal(journal)) return false;
-  static constexpr char header[] = "NOOIR_FONT_TXN_V1\n";
+  static constexpr char header[] = "NOOIR_FONT_TXN_V2\n";
   if (!append(output, capacity, length, header, sizeof(header) - 1)) return false;
   const char count = static_cast<char>('0' + journal.count / 10);
   const char ones = static_cast<char>('0' + journal.count % 10);
@@ -101,7 +101,7 @@ inline bool serialize(const Journal& journal, char* output, const size_t capacit
 
 inline bool parse(const char* input, const size_t length, Journal& output) {
   if (!input || length < 10 || length > kMaxJournalBytes) return false;
-  static constexpr char header[] = "NOOIR_FONT_TXN_V1\n";
+  static constexpr char header[] = "NOOIR_FONT_TXN_V2\n";
   if (length < sizeof(header) + 3 || std::memcmp(input, header, sizeof(header) - 1) != 0) return false;
   size_t cursor = sizeof(header) - 1;
   if (input[cursor] < '0' || input[cursor] > '1' || input[cursor + 1] < '0' || input[cursor + 1] > '9' ||
