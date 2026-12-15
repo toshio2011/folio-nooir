@@ -269,6 +269,21 @@ TEST(StarDictZipPackage, ExistingTargetAndInvalidIdsPreserveExistingData) {
   FakeInstallStore invalid;
   EXPECT_EQ(StarDictZipPackage::install(archive, invalid, "../escape"), Result::InvalidId);
   EXPECT_FALSE(invalid.began);
+
+  const auto root = std::filesystem::temp_directory_path() / "nooir-stardict-visible-existing-test";
+  std::filesystem::remove_all(root);
+  std::filesystem::create_directories(root / "dictionaries" / "english-basic");
+  std::filesystem::create_directories(root / "packages");
+  HalStorage::setTestRoot(root);
+  const auto archiveBytes = makeZip(validFiles());
+  {
+    std::ofstream package(root / "packages" / "sample.zip", std::ios::binary);
+    package.write(reinterpret_cast<const char*>(archiveBytes.data()), static_cast<std::streamsize>(archiveBytes.size()));
+  }
+  HalStorage storage;
+  EXPECT_EQ(StarDictZipPackage::installFromSd(storage, "/packages/sample.zip", "english-basic"), Result::TargetExists);
+  EXPECT_TRUE(std::filesystem::exists(root / "dictionaries" / "english-basic"));
+  std::filesystem::remove_all(root);
 }
 
 TEST(StarDictZipPackage, ValidationAndPublicationFailuresRollbackPrivateStage) {
