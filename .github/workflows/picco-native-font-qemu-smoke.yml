@@ -125,11 +125,20 @@ jobs:
           font="$(fc-match --format='%{file}\n' 'Liberation Serif' | head -n 1)"
           mkdir -p "$output"
           status=0
+          font_bold="$(fc-match --format='%{file}\n' 'Liberation Serif:style=Bold' | head -n 1)"
+          font_italic="$(fc-match --format='%{file}\n' 'Liberation Serif:style=Italic' | head -n 1)"
+          font_bold_italic="$(fc-match --format='%{file}\n' 'Liberation Serif:style=Bold Italic' | head -n 1)"
           for point_size in 8 14 22; do
+            style_args=()
+            if [[ "$point_size" == 14 ]]; then
+              style_args=(--font-bold "$font_bold" --font-italic "$font_italic" \
+                --font-bold-italic "$font_bold_italic")
+            fi
             if ! python scripts/run_picco_qemu_publisher_font_smoke.py \
               --qemu "$qemu" \
               --build-dir .pio/build/unified_picco_s3 \
               --font "$font" \
+              "${style_args[@]}" \
               --point-size "$point_size" \
               --source-commit "$GITHUB_SHA" \
               --output "$output/${point_size}pt"; then
@@ -140,6 +149,7 @@ jobs:
           cp "$RUNNER_TEMP/picco-qemu-runner.sha256" "$output/"
           cp "$RUNNER_TEMP/picco-qemu/downloads.sha256" "$output/"
           sha256sum "$output/firmware.bin" "$output/firmware.elf" "$font" \
+            "$font_bold" "$font_italic" "$font_bold_italic" \
             > "$output/SHA256SUMS.txt"
           exit "$status"
 

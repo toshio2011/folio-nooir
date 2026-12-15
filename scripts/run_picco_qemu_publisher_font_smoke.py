@@ -139,14 +139,15 @@ def family_id(name: str) -> int:
     return result or 1
 
 
-def fixture_face_id(family: int, font: Path) -> int:
-    """Match Catalog::stableFaceId for this fixture's single 400/normal face."""
-    path = f"OEBPS/fonts/fixture{font.suffix.lower()}"
+def fixture_face_id(family: int, font: Path, weight: int = 400, style: int = 1,
+                    filename: str = "fixture") -> int:
+    """Match Catalog::stableFaceId for one generated CSS face."""
+    path = f"OEBPS/fonts/{filename}{font.suffix.lower()}"
     font_format = 0 if font.suffix.lower() == ".ttf" else 1
     result = 14695981039346656037
     identity = (
         [((family >> shift) & 0xFF) for shift in range(0, 64, 8)]
-        + [400 & 0xFF, 400 & 0xFF, 1, font_format]
+        + [weight & 0xFF, weight & 0xFF, style, font_format]
         + list(path.encode("utf-8"))
     )
     for byte in identity:
@@ -183,6 +184,15 @@ def require_publisher_font_loaded(log: str, selected_face_id: int, point_size: i
         raise RuntimeError("native publisher-font selection became unavailable after chooser confirmation")
 
 
+def require_style_faces_loaded(log: str, face_ids: dict[str, int], point_size: int) -> None:
+    missing = [name for name, face_id in face_ids.items()
+               if not re.search(
+                   rf"{re.escape(native_face_activation_marker(face_id, point_size))} "
+                   r"bytes=([1-9][0-9]*) id=([1-9][0-9]*)", log)]
+    if missing:
+        raise RuntimeError(f"native publisher CSS face activation missing for: {', '.join(missing)}")
+
+
 def require_cold_cached_page_activation(log: str, family_id: int, face_id: int, point_size: int) -> None:
     """Require the restored CSS plan to activate before the first cold page paint."""
     if "Parameters do not match" in log or "section_deserialize_fail" in log:
@@ -213,12 +223,18 @@ def require_cold_cached_page_activation(log: str, family_id: int, face_id: int, 
         raise RuntimeError("native publisher face activated after, not during, cached first-page rendering")
 
 
-def make_epub(path: Path, font: Path, family: str) -> None:
-    ext = font.suffix.lower()
-    if ext not in {".ttf", ".otf"}:
-        raise ValueError("publisher font fixture must be a .ttf or .otf file")
-    css_format = "truetype" if ext == ".ttf" else "opentype"
-    font_media = "font/ttf" if ext == ".ttf" else "font/otf"
+def make_epub(path: Path, fonts: dict[str, Path], family: str) -> None:
+    specs = {
+        "regular": (400, "normal", 1, "fixture"),
+        "bold": (700, "normal", 1, "fixture-bold"),
+        "italic": (400, "italic", 2, "fixture-italic"),
+        "bold_italic": (700, "italic", 2, "fixture-bold-italic"),
+    }
+    if "regular" not in fonts:
+        raise ValueError("publisher font fixture requires a regular face")
+    for name, font in fonts.items():
+        if name not in specs or font.suffix.lower() not in {".ttf", ".otf"}:
+            raise ValueError(f"unsupported publisher font fixture face: {name} ({font})")
     safe_family = escape(family, {'"': "&quot;", "'": "&apos;"})
     container = """<?xml version="1.0" encoding="UTF-8"?>
 <container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
@@ -236,20 +252,23 @@ def make_epub(path: Path, font: Path, family: str) -> None:
   <manifest>
     <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
     <item id="css" href="styles.css" media-type="text/css"/>
-    <item id="font" href="fonts/fixture{ext}" media-type="{font_media}"/>
+    {''.join(f'<item id="font-{name}" href="fonts/{specs[name][3]}{font.suffix.lower()}" media-type="font/{"ttf" if font.suffix.lower() == ".ttf" else "otf"}"/>' for name, font in fonts.items())}
     <item id="chapter" href="chapter.xhtml" media-type="application/xhtml+xml"/>
   </manifest>
   <spine><itemref idref="chapter"/></spine>
 </package>
 """
-    stylesheet = f"""@font-face {{
-  font-family: "{safe_family}";
-  src: url("fonts/fixture{ext}") format("{css_format}");
-  font-weight: 400;
-  font-style: normal;
-}}
-body {{ font-family: "{safe_family}"; }}
-"""
+    css_rules = []
+    for name, font in fonts.items():
+        weight, style_name, _, basename = specs[name]
+        ext = font.suffix.lower()
+        fmt = "truetype" if ext == ".ttf" else "opentype"
+        css_rules.append(
+            f'@font-face {{ font-family: "{safe_family}"; '
+            f'src: url("fonts/{basename}{ext}") format("{fmt}"); '
+            f'font-weight: {weight}; font-style: {style_name}; }}'
+        )
+    stylesheet = "\n".join(css_rules) + f'\nbody {{ font-family: "{safe_family}"; }}\n'
     repeated = "".join(
         "<p>Embedded face bytes are read from the EPUB, staged to SD, reopened by FreeInk, then released. "
         "0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz.</p>\\n"
@@ -259,7 +278,7 @@ body {{ font-family: "{safe_family}"; }}
 <html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en">
 <head><title>Staging check</title><link rel="stylesheet" type="text/css" href="styles.css"/></head>
 <body><h1>Picco publisher-font staging</h1>
-<p><b>Bold publisher text</b> <i>Italic publisher text</i> <b><i>Bold italic publisher text</i></b></p>
+<p><span>Regular publisher text</span> <b>Bold publisher text</b> <i>Italic publisher text</i> <b><i>Bold italic publisher text</i></b></p>
 <p xml:lang="ar" dir="rtl">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ ۞ إِنَّ مَعَ الْعُسْرِ يُسْرًا</p>
 {repeated}</body></html>
 """
@@ -274,7 +293,9 @@ body {{ font-family: "{safe_family}"; }}
         archive.writestr("OEBPS/styles.css", stylesheet, compress_type=zipfile.ZIP_DEFLATED)
         archive.writestr("OEBPS/chapter.xhtml", chapter, compress_type=zipfile.ZIP_DEFLATED)
         archive.writestr("OEBPS/nav.xhtml", nav, compress_type=zipfile.ZIP_DEFLATED)
-        archive.write(font, f"OEBPS/fonts/fixture{ext}", compress_type=zipfile.ZIP_DEFLATED)
+        for name, font in fonts.items():
+            archive.write(font, f"OEBPS/fonts/{specs[name][3]}{font.suffix.lower()}",
+                          compress_type=zipfile.ZIP_DEFLATED)
 
 
 def run(argv: list[str], out: Path, label: str) -> str:
@@ -296,6 +317,9 @@ def main() -> int:
     parser.add_argument("--qemu", type=Path, required=True)
     parser.add_argument("--build-dir", type=Path, required=True)
     parser.add_argument("--font", type=Path, required=True)
+    parser.add_argument("--font-bold", type=Path)
+    parser.add_argument("--font-italic", type=Path)
+    parser.add_argument("--font-bold-italic", type=Path)
     parser.add_argument("--family", default=FAMILY)
     parser.add_argument("--point-size", type=int, choices=range(8, 23), default=14)
     parser.add_argument("--source-commit", required=True)
@@ -313,9 +337,35 @@ def main() -> int:
         parser.error(f"output already exists: {out}")
     out.mkdir(parents=True)
     fixture = out / "000-publisher-font-fixture.epub"
-    make_epub(fixture, font, args.family)
+    style_inputs = {
+        name: path.resolve()
+        for name, path in {
+            "bold": args.font_bold,
+            "italic": args.font_italic,
+            "bold_italic": args.font_bold_italic,
+        }.items() if path is not None
+    }
+    if style_inputs and len(style_inputs) != 3:
+        parser.error("provide all three additional faces to validate all four CSS styles")
+    fonts = {"regular": font, **style_inputs}
+    for style_name, style_font in fonts.items():
+        if not style_font.is_file():
+            parser.error(f"missing {style_name} font input: {style_font}")
+    if len({sha256(path) for path in fonts.values()}) != len(fonts):
+        parser.error("each CSS style must use a distinct font file")
+    make_epub(fixture, fonts, args.family)
     selected_id = family_id(args.family)
-    selected_face_id = fixture_face_id(selected_id, font)
+    style_identity = {
+        "regular": (400, 1, "fixture"),
+        "bold": (700, 1, "fixture-bold"),
+        "italic": (400, 2, "fixture-italic"),
+        "bold_italic": (700, 2, "fixture-bold-italic"),
+    }
+    face_ids = {
+        name: fixture_face_id(selected_id, source, *style_identity[name])
+        for name, source in fonts.items()
+    }
+    selected_face_id = face_ids["regular"]
     reader_book_path = "/000-publisher-font-fixture.epub"
     per_book_path = book_settings_path(reader_book_path)
     settings = out / "settings.json"
@@ -424,6 +474,8 @@ def main() -> int:
     if "Settings loaded from file" not in log:
         raise RuntimeError("Reader settings were not loaded from the validated settings file")
     require_publisher_font_loaded(log, selected_face_id, args.point_size)
+    if style_inputs:
+        require_style_faces_loaded(log, face_ids, args.point_size)
     if len(re.findall(r"Page render", log)) < 3:
         raise RuntimeError("expected default, selected-family, and turned-page render evidence")
     if "Could not remove staged face" in log or "Guru Meditation" in log or "abort()" in log:
@@ -513,6 +565,8 @@ def main() -> int:
     cold_log = (out / "guest-cold-restart" / "log.txt").read_text(encoding="utf-8", errors="replace")
     require_semantic_settings_load(cold_log)
     require_publisher_font_loaded(cold_log, selected_face_id, args.point_size)
+    if style_inputs:
+        require_style_faces_loaded(cold_log, face_ids, args.point_size)
     require_cold_cached_page_activation(cold_log, selected_id, selected_face_id, args.point_size)
     save_fat_mirror_report(card, out, "fat-mirrors-after-cold-restart")
 
@@ -563,8 +617,10 @@ def main() -> int:
         "family": args.family,
         "family_id": selected_id,
         "selected_face_id": selected_face_id,
+        "css_style_face_ids": face_ids,
+        "style_font_sha256": {name: sha256(path) for name, path in fonts.items()},
         "reader_point_size": args.point_size,
-        "fixture_styles": ["regular", "bold", "italic", "bold-italic"],
+        "fixture_styles": list(face_ids),
         "fixture_mixed_script": "Latin + Arabic Quran text without Arabic glyphs in selected Liberation Serif face",
         "reader_entries": reader_entries,
         "reader_exits": reader_exits,
