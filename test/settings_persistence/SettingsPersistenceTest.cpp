@@ -1,11 +1,9 @@
 #include <ArduinoJson.h>
-#include <HalStorage.h>
 #include <CrossPointSettings.h>
 #include <CrossPointState.h>
-
+#include <HalStorage.h>
 #include <Serialization/PersistableStore.h>
 #include <Serialization/PersistableStorePolicy.h>
-
 #include <gtest/gtest.h>
 
 namespace {
