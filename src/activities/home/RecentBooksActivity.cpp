@@ -28,6 +28,7 @@
 #include "BookStateStore.h"
 #include "BookMetadataOverridesStore.h"
 #include "activities/util/ConfirmationActivity.h"
+#include "activities/util/WhatsNewActivity.h"
 #include "activities/home/SynopsisActivity.h"
 #include "activities/home/ReadingStatsActivity.h"
 #include "activities/home/ClockWeatherActivity.h"
@@ -3972,6 +3973,11 @@ void RecentBooksActivity::onEnter() {
   overlayFrameShown = false;
   litePopupFrameRetainsShelf = false;
   initialRenderPending = true;
+  if (APP_STATE.whatsNewVersion < WhatsNewActivity::RELEASE_VERSION) {
+    startActivityForResult(std::make_unique<WhatsNewActivity>(renderer, mappedInput),
+                           [this](const ActivityResult&) { requestUpdate(); });
+    return;
+  }
   requestUpdate();
 }
 
