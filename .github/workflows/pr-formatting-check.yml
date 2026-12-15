@@ -9,6 +9,7 @@ on:
       - edited
 
 permissions:
+  contents: read
   statuses: write
 
 jobs:
@@ -25,3 +26,32 @@ jobs:
         uses: amannn/action-semantic-pull-request@v6
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  changed-cpp-format:
+    name: Changed C++ Formatting
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@ec9f2d5744a09debf3a187a3f4f675c53b671911 # v2.13.0
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+
+      - name: Install pinned clang-format 21.1.8
+        run: |
+          python3 -m pip install --disable-pip-version-check clang-format==21.1.8
+          FORMATTER_DIR="$(python3 -c 'import pathlib, clang_format; print(pathlib.Path(clang_format.__file__).parent / "data" / "bin")')"
+          echo "$FORMATTER_DIR" >> "$GITHUB_PATH"
+
+      - name: Check changed C++ formatting
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: python3 scripts/check_cpp_format.py --base "$BASE_SHA"
