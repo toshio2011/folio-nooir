@@ -28,8 +28,8 @@ class PluginPackageVerifier {
   static constexpr uint32_t kMaxPackageBytes = 4u * 1024u * 1024u;
 
   // Expected version is bound to the external inventory, not inferred from the package.
-  PluginPackageVerifier(HalStorage& storage, const char* id, const char* expectedVersion,
-                        const VerifiedFileSpec* files, size_t count);
+  PluginPackageVerifier(HalStorage& storage, const char* id, const char* expectedVersion, const VerifiedFileSpec* files,
+                        size_t count);
   bool valid() const { return valid_; }
   bool verify(const char* directory);
   static bool callback(void* context, const char* directory);

@@ -1,6 +1,5 @@
 #include <HalStorage.h>
 #include <gtest/gtest.h>
-
 #include <openssl/ec.h>
 #include <openssl/evp.h>
 #include <openssl/obj_mac.h>
@@ -16,7 +15,8 @@
 namespace {
 using namespace PluginHubOffline;
 
-constexpr char kManifest[] = R"({"name":"example","title":"Example","version":"1.2.3","files":["manifest.json","plugin.js"]})";
+constexpr char kManifest[] =
+    R"({"name":"example","title":"Example","version":"1.2.3","files":["manifest.json","plugin.js"]})";
 
 // Generate the external test inventory using OpenSSL's independent one-shot
 // API. The production verifier uses the streaming API and actual storage reads.
@@ -30,9 +30,8 @@ VerifiedFileSpec manifestSpec(const char* bytes) {
 
 const VerifiedFileSpec kFiles[] = {
     manifestSpec(kManifest),
-    {"plugin.js", 5, {0x2c, 0xf2, 0x4d, 0xba, 0x5f, 0xb0, 0xa3, 0x0e, 0x26, 0xe8, 0x3b,
-                      0x2a, 0xc5, 0xb9, 0xe2, 0x9e, 0x1b, 0x16, 0x1e, 0x5c, 0x1f, 0xa7,
-                      0x42, 0x5e, 0x73, 0x04, 0x33, 0x62, 0x93, 0x8b, 0x98, 0x24}},
+    {"plugin.js", 5, {0x2c, 0xf2, 0x4d, 0xba, 0x5f, 0xb0, 0xa3, 0x0e, 0x26, 0xe8, 0x3b, 0x2a, 0xc5, 0xb9, 0xe2, 0x9e,
+                      0x1b, 0x16, 0x1e, 0x5c, 0x1f, 0xa7, 0x42, 0x5e, 0x73, 0x04, 0x33, 0x62, 0x93, 0x8b, 0x98, 0x24}},
 };
 
 class PackageVerifierTest : public testing::Test {
@@ -95,8 +94,8 @@ TEST_F(PackageVerifierTest, RejectsUnlistedFilesAndDirectories) {
 
 TEST_F(PackageVerifierTest, RejectsCaseAliasesAndUnsafeInventory) {
   VerifiedFileSpec specs[2] = {kFiles[0], kFiles[1]};
-  for (const char* name : {"../plugin.js", "a/b", "a\\b", "a:foo", ".hidden", "a.", "a ", "MANIFEST.JSON",
-                           "plugin~1.js"}) {
+  for (const char* name :
+       {"../plugin.js", "a/b", "a\\b", "a:foo", ".hidden", "a.", "a ", "MANIFEST.JSON", "plugin~1.js"}) {
     specs[1].name = name;
     EXPECT_FALSE(PluginPackageVerifier(storage, "example", "1.2.3", specs, 2).valid()) << name;
   }
@@ -154,8 +153,9 @@ TEST_F(PackageVerifierTest, MatchingHashesDoNotAuthorizeWrongVersion) {
 }
 
 TEST_F(PackageVerifierTest, MatchingHashesDoNotAuthorizeInvalidManifest) {
-  for (const char* malformed : {"abc", "{}", R"({"name":"example","version":"1.2.3","version":"1.2.3"})",
-                                R"({"name":"example","version":"1.2.3")", R"({"name":"example","version":"1.2.3"} trailing)"}) {
+  for (const char* malformed :
+       {"abc", "{}", R"({"name":"example","version":"1.2.3","version":"1.2.3"})",
+        R"({"name":"example","version":"1.2.3")", R"({"name":"example","version":"1.2.3"} trailing)"}) {
     VerifiedFileSpec specs[] = {manifestSpec(malformed), kFiles[1]};
     storage.addFile(std::string(stage) + "/manifest.json", malformed);
     PluginPackageVerifier check(storage, "example", "1.2.3", specs, 2);
@@ -168,7 +168,6 @@ TEST_F(PackageVerifierTest, ManifestSizeLimitIsCheckedBeforeReading) {
   specs[0].bytes = 4097;
   EXPECT_FALSE(PluginPackageVerifier(storage, "example", "1.2.3", specs, 2).valid());
 }
-
 
 struct SignedDevelopmentFixture {
   PluginPackageVerifier& verifier;
@@ -223,11 +222,13 @@ TEST_F(PackageVerifierTest, EphemeralSignedCatalogGatesRealPackagePublication) {
   ASSERT_NE(signer, nullptr);
   ASSERT_EQ(EVP_DigestSignInit(signer, nullptr, EVP_sha256(), nullptr, key), 1);
   size_t signatureSize = 0;
-  ASSERT_EQ(EVP_DigestSign(signer, nullptr, &signatureSize,
-                           reinterpret_cast<const uint8_t*>(fixture.payload.data()), fixture.payload.size()), 1);
+  ASSERT_EQ(EVP_DigestSign(signer, nullptr, &signatureSize, reinterpret_cast<const uint8_t*>(fixture.payload.data()),
+                           fixture.payload.size()),
+            1);
   fixture.signature.resize(signatureSize);
   ASSERT_EQ(EVP_DigestSign(signer, fixture.signature.data(), &signatureSize,
-                           reinterpret_cast<const uint8_t*>(fixture.payload.data()), fixture.payload.size()), 1);
+                           reinterpret_cast<const uint8_t*>(fixture.payload.data()), fixture.payload.size()),
+            1);
   fixture.signature.resize(signatureSize);
   EVP_MD_CTX_free(signer);
 

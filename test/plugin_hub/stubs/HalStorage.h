@@ -95,8 +95,7 @@ class HalStorage {
     if (!entry) {
       const std::string p(path);
       const auto parent = p.substr(0, p.find_last_of('/'));
-      return node(parent.empty() ? "/" : parent) ? HalStorageReadStatus::NotFound
-                                                  : HalStorageReadStatus::ParentMissing;
+      return node(parent.empty() ? "/" : parent) ? HalStorageReadStatus::NotFound : HalStorageReadStatus::ParentMissing;
     }
     if (entry->directory) return HalStorageReadStatus::IoError;
     if (entry->contents.size() > maxBytes) return HalStorageReadStatus::TooLarge;
@@ -133,8 +132,10 @@ class HalStorage {
       }
     }
     for (auto it = nodes_.begin(); it != nodes_.end();) {
-      if (it->first == old || it->first.starts_with(old + "/")) it = nodes_.erase(it);
-      else ++it;
+      if (it->first == old || it->first.starts_with(old + "/"))
+        it = nodes_.erase(it);
+      else
+        ++it;
     }
     auto& oldSiblings = nodes_[old.substr(0, old.find_last_of('/'))].children;
     oldSiblings.erase(std::remove(oldSiblings.begin(), oldSiblings.end(), old), oldSiblings.end());

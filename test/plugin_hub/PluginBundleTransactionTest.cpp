@@ -40,7 +40,8 @@ class MemoryStore final : public BundleStorage {
   }
   bool createJournal(const char* path, const uint8_t* bytes, size_t size) override {
     if (failJournal || (failCommitMarker && std::string(path).ends_with(".done")) ||
-        inspect(path) != BundleEntry::Missing) return false;
+        inspect(path) != BundleEntry::Missing)
+      return false;
     files[path] = std::vector<uint8_t>(bytes, bytes + size);
     return true;
   }
@@ -68,9 +69,7 @@ class BundleTransactionTest : public testing::Test {
   BundleTransaction txn{store};
   char live[BundleTransaction::kPathCapacity], stage[BundleTransaction::kPathCapacity];
   char backup[BundleTransaction::kPathCapacity], journal[BundleTransaction::kPathCapacity];
-  void SetUp() override {
-    ASSERT_TRUE(BundleTransaction::pathsFor("example", live, stage, backup, journal));
-  }
+  void SetUp() override { ASSERT_TRUE(BundleTransaction::pathsFor("example", live, stage, backup, journal)); }
 };
 
 TEST_F(BundleTransactionTest, FreshInstallAndUpdatePublishVerifiedBundle) {
@@ -96,8 +95,8 @@ TEST_F(BundleTransactionTest, NoVerificationNoMutation) {
 }
 
 TEST_F(BundleTransactionTest, RejectsTraversalAndAmbiguousNames) {
-  for (const auto id : {"", ".", "..", "../other", "a/b", "a\\b", "Example", ".hidden", "a_", "a.b",
-                        "abcdefghijklmnopqrstuvwxy"}) {
+  for (const auto id :
+       {"", ".", "..", "../other", "a/b", "a\\b", "Example", ".hidden", "a_", "a.b", "abcdefghijklmnopqrstuvwxy"}) {
     EXPECT_EQ(txn.publish(id, verify, &store), BundleResult::InvalidId);
   }
   EXPECT_TRUE(store.dirs.empty());
@@ -213,7 +212,6 @@ TEST_F(BundleTransactionTest, RollbackJournalCleanupCanBeRetried) {
   EXPECT_EQ(txn.recover("example", verify, &store), BundleResult::RolledBack);
   EXPECT_EQ(store.dirs.at(stage), "verified-new");
 }
-
 
 TEST_F(BundleTransactionTest, RemovePublishesDurableDeletion) {
   store.dirs[live] = "old";
