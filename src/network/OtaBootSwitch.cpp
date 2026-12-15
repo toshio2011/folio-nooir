@@ -5,6 +5,8 @@
 #include <spi_flash_mmap.h>
 #include <string.h>
 
+#include "FirmwareWritePolicy.h"
+
 namespace ota_boot {
 
 uint32_t computeSeqCrc(uint32_t seq) {
@@ -12,6 +14,11 @@ uint32_t computeSeqCrc(uint32_t seq) {
 }
 
 bool switchTo(const esp_partition_t* dest) {
+#if !NOOIR_FIRMWARE_WRITE_ENABLED
+  (void)dest;
+  LOG_ERR("BOOT", "boot partition writes are disabled in this build profile");
+  return false;
+#else
   if (!dest) return false;
 
   const esp_partition_t* otadata =
@@ -81,6 +88,7 @@ bool switchTo(const esp_partition_t* dest) {
   LOG_INF("BOOT", "otadata: wrote slot=%d seq=%u crc=0x%08x -> %s", targetSlot, static_cast<unsigned>(newSeq),
           static_cast<unsigned>(next.crc), dest->label);
   return true;
+#endif
 }
 
 }  // namespace ota_boot
