@@ -236,8 +236,9 @@ Result publish(const char* directory, const Journal& journal, Ops& ops) {
     if (!path(staged, sizeof(staged), directory, filename, ".part") ||
         !path(destination, sizeof(destination), directory, filename) || !ops.rename(staged, destination)) {
       const Result recovered = recover(directory, ops);
-      return recovered == Result::RolledBack || recovered == Result::RolledBackCleanupPending ? Result::Failed
-                                                                                              : Result::RecoveryRequired;
+      return recovered == Result::RolledBack || recovered == Result::RolledBackCleanupPending
+                 ? Result::Failed
+                 : Result::RecoveryRequired;
     }
   }
   if (!ops.markCommitted(directory)) {
