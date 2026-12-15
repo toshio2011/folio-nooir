@@ -389,6 +389,14 @@ exercise_epub_reader_controls() {
   press Down epub_drawer_select_font_size
   previous_render_count="$(reader_render_count)"
   press Right epub_drawer_increase_font_size
+  capture reader_EPUB_font_size_pending
+  if ! grep -Eiq '16[[:space:]]*pt' "$OUTPUT_DIR/$PROFILE-reader_EPUB_font_size_pending.txt"; then
+    echo "Reader font-size control did not display the expected 16 pt value after input." >&2
+    cat "$OUTPUT_DIR/$PROFILE-reader_EPUB_font_size_pending.txt" >&2
+    tail -n 50 "$OUTPUT_DIR/simulator.log" >&2
+    exit 1
+  fi
+  printf 'PASS Reader font-size control accepted 16 pt before page reflow\n' >> "$ASSERTIONS"
   wait_for_reader_render "$previous_render_count" epub_drawer_increase_font_size
   capture reader_EPUB_font_size_changed
   assert_changed reader_EPUB_drawer_open reader_EPUB_font_size_changed
