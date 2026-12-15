@@ -336,7 +336,8 @@ bool MappedInputManager::wasMenuGesture() const {
   return hit;
 }
 
-ReaderTouchGesturePolicy::Action MappedInputManager::takeReaderTouchGesture(const bool preserveTopEdgeMenu) const {
+ReaderTouchGesturePolicy::Action MappedInputManager::takeReaderTouchGesture(const bool preserveTopEdgeMenu,
+                                                                            const bool modalOwnsInput) const {
   if (readerShortcutConsumedThisFrame || !readerMappingMode || !hasTouch() ||
       SETTINGS.touchReaderControls != CrossPointSettings::TOUCH_READER_ON ||
       (SETTINGS.tiltPageTurn && halTiltSensor.hasPendingPageTurnEvent())) {
@@ -354,9 +355,9 @@ ReaderTouchGesturePolicy::Action MappedInputManager::takeReaderTouchGesture(cons
   frontlightAvailable = Frontlight.present();
 #endif
   const auto action = ReaderTouchGesturePolicy::classify(
-      hasTouch(), readerTouchEnabled(), false, gpio.wasAnyPressed() || gpio.wasAnyReleased(), preserveTopEdgeMenu,
-      SETTINGS.readerSwipeDownFrontlight != 0 && frontlightAvailable, SETTINGS.readerSwipeUpMenu != 0, sx, sy, ex, ey,
-      renderer.getScreenWidth(), renderer.getScreenHeight());
+      hasTouch(), readerTouchEnabled(), modalOwnsInput, gpio.wasAnyPressed() || gpio.wasAnyReleased(),
+      preserveTopEdgeMenu, SETTINGS.readerSwipeDownFrontlight != 0 && frontlightAvailable,
+      SETTINGS.readerSwipeUpMenu != 0, sx, sy, ex, ey, renderer.getScreenWidth(), renderer.getScreenHeight());
   if (action != ReaderTouchGesturePolicy::Action::None) {
     readerShortcutConsumedThisFrame = true;
     rememberTouchHeldTime();

@@ -120,7 +120,8 @@ class MappedInputManager {
   SwipeDir wasSwipe() const;
   bool wasHomeGesture() const;
   bool wasMenuGesture() const;
-  ReaderTouchGesturePolicy::Action takeReaderTouchGesture(bool preserveTopEdgeMenu = true) const;
+  ReaderTouchGesturePolicy::Action takeReaderTouchGesture(bool preserveTopEdgeMenu = true,
+                                                           bool modalOwnsInput = false) const;
   bool wasAnyPressed() const;
   bool wasAnyReleased() const;
   unsigned long getHeldTime() const;

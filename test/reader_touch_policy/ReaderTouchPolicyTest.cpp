@@ -41,6 +41,9 @@ TEST(ReaderTouchGesturePolicy, RespectsDeviceLockOverlayAndPhysicalInputPriority
             ReaderTouchGesturePolicy::classify(true, true, true, false, true, true, true, 240, 300, 240, 600, 480,
                                                800));
   EXPECT_EQ(Action::None,
+            ReaderTouchGesturePolicy::classify(true, true, true, false, true, true, true, 240, 600, 240, 300, 480,
+                                               800));
+  EXPECT_EQ(Action::None,
             ReaderTouchGesturePolicy::classify(true, true, false, true, true, true, true, 240, 300, 240, 600, 480,
                                                800));
 }
