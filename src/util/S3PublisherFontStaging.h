@@ -19,6 +19,7 @@ class S3PublisherFontStagedResource final {
   S3PublisherFontStagedResource& operator=(const S3PublisherFontStagedResource&) = delete;
 
   std::unique_ptr<S3NativeFontSource> openSource() const;
+  const std::string& path() const { return path_; }
   uint64_t size() const { return size_; }
   uint32_t stableIdentity() const { return identity_; }
 

@@ -47,9 +47,13 @@ int makeRuntimeFontId(const uint64_t familyId, const uint32_t fingerprint, const
 S3PublisherFontSession::~S3PublisherFontSession() {
   if (renderer_)
     release(*renderer_);
+  else if (cssStyleRenderer_)
+    release(*cssStyleRenderer_);
   else {
     family_.reset();
     stagedResource_.reset();
+    cssStyleFamily_.reset();
+    for (auto& resource : cssStyleResources_) resource.reset();
   }
 }
 
@@ -261,6 +265,35 @@ bool S3PublisherFontSession::activateCssFace(const epub_publisher_font_catalog::
     logFailure("page_face_budget");
     return false;
   }
+  if (prepareCssStyleSet(faceId, pointSize)) {
+    const Face* face = cssCatalog_->findFace(faceId);
+    if (!face || face->familyId != cssStyleFamilyId_) {
+      logFailure("style_set_face_mismatch");
+      return false;
+    }
+    // The shared static-style family keeps one FreeType face and the glyph
+    // cache alive while CSS switches among its four prevalidated files.
+    size_t styleIndex = 4;
+    for (size_t index = 0; index < 4; ++index) {
+      const Face* styleFace = cssCatalog_->selectFace(cssStyleFamilyId_, index == 1 || index == 3 ? 700 : 400,
+                                                      index >= 2 ? kItalicStyle : kNormalStyle);
+      if (styleFace && styleFace->id == faceId) styleIndex = index;
+    }
+    if (styleIndex >= cssStyleResources_.size()) {
+      logFailure("style_set_face_mismatch");
+      return false;
+    }
+    const NativeFaceRequest request{faceId,
+                                    kPublisherFaceInternalRamBudget,
+                                    kPublisherFacePsramBudget,
+                                    1,
+                                    pointSize,
+                                    cssPublicationContentIdentity_,
+                                    cssPublicationGeneration_,
+                                    cssCatalogGeneration_,
+                                    cssStyleResources_[styleIndex]->stableIdentity()};
+    return nativeFaces_.activate(request);
+  }
   auto provider = cssPublication_->provider(*cssCatalog_);
   uint64_t contentIdentity = 0;
   if (!prepareFace(provider, faceId, cssPublicationContentIdentity_, cssPublicationGeneration_, cssCatalogGeneration_,
@@ -286,16 +319,127 @@ bool S3PublisherFontSession::activateCssFace(const epub_publisher_font_catalog::
   return true;
 }
 
-bool S3PublisherFontSession::hasWholeGlyphCoverage(const std::string_view text) const {
-  if (!family_ || text.empty()) return false;
-  const EpdFontFamily font = family_->epdFamily();
+bool S3PublisherFontSession::prepareCssStyleSet(const epub_publisher_font_catalog::FaceId faceId,
+                                                const uint8_t pointSize) {
+  using namespace epub_publisher_font_catalog;
+  const Face* requested = cssCatalog_ ? cssCatalog_->findFace(faceId) : nullptr;
+  if (!requested || requested->familyId != cssIdentity_.persistedFamilyId) return false;
+  const bool matching =
+      cssStyleSetAttempted_ && cssStyleRenderer_ == cssRenderer_ && cssStyleFamilyId_ == requested->familyId &&
+      cssStylePointSize_ == pointSize && cssStylePublicationContentIdentity_ == cssPublicationContentIdentity_ &&
+      cssStylePublicationGeneration_ == cssPublicationGeneration_ &&
+      cssStyleCatalogGeneration_ == cssCatalogGeneration_ && cssStyleProviderGeneration_ == cssProviderGeneration_;
+  if (matching) return cssStyleSetComplete_;
+
+  deactivateCssStyleFamily(true);
+  cssStyleSetAttempted_ = true;
+  cssStyleRenderer_ = cssRenderer_;
+  cssStyleFamilyId_ = requested->familyId;
+  cssStylePointSize_ = pointSize;
+  cssStylePublicationContentIdentity_ = cssPublicationContentIdentity_;
+  cssStylePublicationGeneration_ = cssPublicationGeneration_;
+  cssStyleCatalogGeneration_ = cssCatalogGeneration_;
+  cssStyleProviderGeneration_ = cssProviderGeneration_;
+
+  // S3NativeFontFamily's static style set swaps one active HalFile while
+  // retaining its shared glyph cache. Only use it when discovery provides all
+  // four distinct, concrete CSS faces; variable or incomplete families keep
+  // the existing one-face activation path.
+  constexpr std::array<uint16_t, 4> kWeights{400, 700, 400, 700};
+  constexpr std::array<uint8_t, 4> kStyles{kNormalStyle, kNormalStyle, kItalicStyle, kItalicStyle};
+  std::array<FaceId, 4> faceIds{};
+  std::array<std::string, 4> paths{};
+  size_t totalBytes = 0;
+  for (size_t index = 0; index < faceIds.size(); ++index) {
+    const Face* face = cssCatalog_->selectFace(requested->familyId, kWeights[index], kStyles[index]);
+    if (!face || face->variableWeight || face->style != kStyles[index] || face->weightMin != kWeights[index] ||
+        face->weightMax != kWeights[index]) {
+      return false;
+    }
+    for (size_t prior = 0; prior < index; ++prior)
+      if (faceIds[prior] == face->id) return false;
+    faceIds[index] = face->id;
+  }
+
+  auto provider = cssPublication_->provider(*cssCatalog_);
+  for (size_t index = 0; index < faceIds.size(); ++index) {
+    epub_publisher_font_catalog::ResourceInfo info{};
+    const ResourceStatus status = S3PublisherFontStaging::stageResource(
+        provider, faceIds[index], cssProviderGeneration_, cssStyleResources_[index], &info);
+    if (status != ResourceStatus::Ok || !cssStyleResources_[index] ||
+        cssStyleResources_[index]->size() > kMaximumCssStyleSetStageBytes - totalBytes) {
+      deactivateCssStyleFamily(true);
+      cssStyleSetAttempted_ = true;
+      cssStyleRenderer_ = cssRenderer_;
+      cssStyleFamilyId_ = requested->familyId;
+      cssStylePointSize_ = pointSize;
+      cssStylePublicationContentIdentity_ = cssPublicationContentIdentity_;
+      cssStylePublicationGeneration_ = cssPublicationGeneration_;
+      cssStyleCatalogGeneration_ = cssCatalogGeneration_;
+      cssStyleProviderGeneration_ = cssProviderGeneration_;
+      return false;
+    }
+    totalBytes += static_cast<size_t>(cssStyleResources_[index]->size());
+    paths[index] = cssStyleResources_[index]->path();
+  }
+
+  auto candidate = std::unique_ptr<S3NativeFontFamily>(new (std::nothrow) S3NativeFontFamily());
+  if (!candidate || !candidate->loadStyleSet(paths, pointSize, true)) {
+    candidate.reset();
+    for (auto& resource : cssStyleResources_) resource.reset();
+    return false;
+  }
+  const int id = makeRuntimeFontId(requested->familyId, candidate->contentFingerprint(), pointSize);
+  if (cssRenderer_->getFontMap().count(id) != 0) {
+    candidate.reset();
+    for (auto& resource : cssStyleResources_) resource.reset();
+    return false;
+  }
+  cssRenderer_->insertFont(id, candidate->epdFamily());
+  if (cssRenderer_->getFontMap().count(id) == 0) {
+    candidate.reset();
+    for (auto& resource : cssStyleResources_) resource.reset();
+    return false;
+  }
+  cssRenderer_->registerFontPointSize(id, pointSize);
+  if (cssIdentity_.bitmapFontId > 0 && cssIdentity_.bitmapFontId != id)
+    cssRenderer_->setFallbackFont(id, cssIdentity_.bitmapFontId);
+  cssStyleFontId_ = id;
+  cssStyleFamily_ = std::move(candidate);
+  cssStyleSetComplete_ = true;
+  LOG_INF("PUBFONT", "Loaded CSS style family=%llu point=%u faces=4 staged_bytes=%u id=%d",
+          static_cast<unsigned long long>(requested->familyId), static_cast<unsigned>(pointSize),
+          static_cast<unsigned>(totalBytes), id);
+  return true;
+}
+
+void S3PublisherFontSession::deactivateCssStyleFamily(const bool removeStagedResources) {
+  if (cssStyleFontId_ != 0 && cssStyleRenderer_) cssStyleRenderer_->removeFont(cssStyleFontId_);
+  cssStyleFontId_ = 0;
+  cssStyleFamily_.reset();  // closes its active HalFile before staged paths are removed
+  if (removeStagedResources)
+    for (auto& resource : cssStyleResources_) resource.reset();
+  cssStyleSetComplete_ = false;
+  cssStyleSetAttempted_ = false;
+  cssStyleFamilyId_ = 0;
+  cssStylePointSize_ = 0;
+  cssStylePublicationContentIdentity_ = 0;
+  cssStylePublicationGeneration_ = 0;
+  cssStyleCatalogGeneration_ = 0;
+  cssStyleProviderGeneration_ = 0;
+}
+
+bool S3PublisherFontSession::hasWholeGlyphCoverage(const std::string_view text,
+                                                   const EpdFontFamily::Style style) const {
+  if ((!family_ && !cssStyleFamily_) || text.empty()) return false;
+  const EpdFontFamily font = cssStyleSetComplete_ ? cssStyleFamily_->epdFamily() : family_->epdFamily();
   const unsigned char* cursor = reinterpret_cast<const unsigned char*>(text.data());
   const unsigned char* const end = cursor + text.size();
   while (cursor < end) {
     const unsigned char* before = cursor;
     const uint32_t codepoint = utf8NextCodepoint(&cursor);
     if (cursor <= before || cursor > end || codepoint == REPLACEMENT_GLYPH || utf8IsArabicCodepoint(codepoint) ||
-        !font.hasCodepoint(codepoint, EpdFontFamily::REGULAR)) {
+        !font.hasCodepoint(codepoint, style)) {
       return false;
     }
   }
@@ -313,7 +457,11 @@ bool S3PublisherFontSession::supportsWholeText(const epub_publisher_font_catalog
   }
   auto* self = const_cast<S3PublisherFontSession*>(this);
   if (!self->activateCssFace(faceId, pointSize)) return false;
-  return hasWholeGlyphCoverage(std::string_view(boundedText.data(), text.size()));
+  const Face* face = cssCatalog_ ? cssCatalog_->findFace(faceId) : nullptr;
+  const auto style = face && face->style == kItalicStyle
+                         ? (face->weightMin >= 600 ? EpdFontFamily::BOLD_ITALIC : EpdFontFamily::ITALIC)
+                         : (face && face->weightMin >= 600 ? EpdFontFamily::BOLD : EpdFontFamily::REGULAR);
+  return hasWholeGlyphCoverage(std::string_view(boundedText.data(), text.size()), style);
 }
 
 bool S3PublisherFontSession::measure(const epub_publisher_font_catalog::FaceId faceId, const uint8_t pointSize,
@@ -322,10 +470,13 @@ bool S3PublisherFontSession::measure(const epub_publisher_font_catalog::FaceId f
   std::array<char, kCssRunBytes> boundedText{};
   auto* self = const_cast<S3PublisherFontSession*>(this);
   if ((bitmapStyle & ~0x03u) != 0 || !copyCssRun(text, boundedText) || !self->activateCssFace(faceId, pointSize) ||
-      !hasWholeGlyphCoverage(std::string_view(boundedText.data(), text.size()))) {
+      !hasWholeGlyphCoverage(std::string_view(boundedText.data(), text.size()),
+                             static_cast<EpdFontFamily::Style>(bitmapStyle))) {
     return false;
   }
-  width = cssRenderer_->getTextWidth(fontId_, boundedText.data(), EpdFontFamily::REGULAR);
+  const int activeFontId = cssStyleSetComplete_ ? cssStyleFontId_ : fontId_;
+  const auto style = cssStyleSetComplete_ ? static_cast<EpdFontFamily::Style>(bitmapStyle) : EpdFontFamily::REGULAR;
+  width = cssRenderer_->getTextWidth(activeFontId, boundedText.data(), style);
   return width >= 0;
 }
 
@@ -335,12 +486,15 @@ bool S3PublisherFontSession::draw(const epub_publisher_font_catalog::FaceId face
   std::array<char, kCssRunBytes> boundedText{};
   auto* self = const_cast<S3PublisherFontSession*>(this);
   if ((bitmapStyle & ~0x03u) != 0 || !copyCssRun(text, boundedText) || !self->activateCssFace(faceId, pointSize) ||
-      !hasWholeGlyphCoverage(std::string_view(boundedText.data(), text.size()))) {
+      !hasWholeGlyphCoverage(std::string_view(boundedText.data(), text.size()),
+                             static_cast<EpdFontFamily::Style>(bitmapStyle))) {
     return false;
   }
-  // CSS face selection already chose the requested weight/style. Pass a regular
-  // face style here to avoid synthesizing bold/italic a second time.
-  cssRenderer_->drawText(fontId_, x, y, boundedText.data(), black, EpdFontFamily::REGULAR);
+  // A complete static style set uses its role-specific proxy; the single-face
+  // fallback already represents the selected CSS face and must not synthesize.
+  const int activeFontId = cssStyleSetComplete_ ? cssStyleFontId_ : fontId_;
+  const auto style = cssStyleSetComplete_ ? static_cast<EpdFontFamily::Style>(bitmapStyle) : EpdFontFamily::REGULAR;
+  cssRenderer_->drawText(activeFontId, x, y, boundedText.data(), black, style);
   return true;
 }
 
@@ -348,6 +502,21 @@ bool S3PublisherFontSession::loadNativeRequest(void* context,
                                                const epub_publisher_font_catalog::NativeFaceRequest& request) {
   auto* self = static_cast<S3PublisherFontSession*>(context);
   if (!self || !self->cssRenderer_ || !self->cssCatalog_ || !self->cssPublication_) return false;
+  if (self->cssStyleSetComplete_ && request.publicationContentIdentity == self->cssStylePublicationContentIdentity_ &&
+      request.publicationGeneration == self->cssStylePublicationGeneration_ &&
+      request.catalogGeneration == self->cssStyleCatalogGeneration_ && request.pointSize == self->cssStylePointSize_) {
+    const Face* face = self->cssCatalog_->findFace(request.faceId);
+    if (face && face->familyId == self->cssStyleFamilyId_) {
+      for (const auto& resource : self->cssStyleResources_) {
+        if (resource && resource->stableIdentity() == request.fontContentIdentity) {
+          LOG_INF("PUBFONT", "Activated shared publisher face=%llu point=%u bytes=%u id=%d",
+                  static_cast<unsigned long long>(request.faceId), static_cast<unsigned>(request.pointSize),
+                  static_cast<unsigned>(resource->size()), self->cssStyleFontId_);
+          return true;
+        }
+      }
+    }
+  }
   auto provider = self->cssPublication_->provider(*self->cssCatalog_);
   return self->loadFace(*self->cssRenderer_, *self->cssCatalog_, provider, request.faceId,
                         request.publicationContentIdentity, request.publicationGeneration, request.catalogGeneration,
@@ -384,6 +553,7 @@ void S3PublisherFontSession::releaseFace(const epub_publisher_font_catalog::Face
 
 void S3PublisherFontSession::release(GfxRenderer& renderer) {
   nativeFaces_.reset();
+  deactivateCssStyleFamily(true);
   deactivate(renderer);
   stagedResource_.reset();
   familyId_ = 0;
@@ -403,6 +573,7 @@ void S3PublisherFontSession::release(GfxRenderer& renderer) {
   cssPublicationGeneration_ = 0;
   cssCatalogGeneration_ = 0;
   cssProviderGeneration_ = 0;
+  cssStyleRenderer_ = nullptr;
   cssPassFailureSet_ = false;
   cssPassDiagnosticLogged_ = false;
 }

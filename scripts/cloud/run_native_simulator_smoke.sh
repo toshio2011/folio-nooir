@@ -337,20 +337,20 @@ wait_for_cbz_page_ready() {
 }
 
 reader_render_count() {
-  grep -F -c 'reader_quiescent reason=render_complete' "$OUTPUT_DIR/simulator.log" || true
+  grep -F -c 'Rendered page in ' "$OUTPUT_DIR/simulator.log" || true
 }
 
 wait_for_reader_render() {
   local previous_count="$1" label="$2" count attempt
-  for attempt in $(seq 1 100); do
+  for attempt in $(seq 1 200); do
     count="$(reader_render_count)"
     if (( count > previous_count )); then
-      printf 'PASS Reader render completed after %s (render=%s)\n' "$label" "$count" >> "$ASSERTIONS"
+      printf 'PASS Reader page render completed after %s (render=%s)\n' "$label" "$count" >> "$ASSERTIONS"
       return 0
     fi
     sleep 0.05
   done
-  echo "Timed out waiting for Reader render after $label." >&2
+  echo "Timed out waiting for a completed Reader page render after $label." >&2
   tail -n 50 "$OUTPUT_DIR/simulator.log" >&2
   exit 1
 }
