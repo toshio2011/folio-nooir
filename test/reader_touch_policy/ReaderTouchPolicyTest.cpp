@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 
 #include "util/ReaderTouchGesturePolicy.h"
+#include "util/ReleaseEdgeGuard.h"
 #include "util/TouchLongPressLatch.h"
 
 using ReaderTouchGesturePolicy::Action;
@@ -86,4 +87,23 @@ TEST(TouchLongPressLatch, FiresOnceAndConsumesOnlyTheMatchingReleaseTap) {
 
   latch.beginContact();
   EXPECT_TRUE(latch.fireOnce(true, 650, 500));
+}
+
+TEST(ReleaseEdgeGuard, ConsumesReleaseDeliveredOnFollowingUpdate) {
+  mappedinput::ReleaseEdgeGuard guard;
+  guard.arm();
+
+  EXPECT_TRUE(guard.consume(false, true));
+  EXPECT_TRUE(guard.consume(true, false));
+  EXPECT_FALSE(guard.consume(false, false));
+}
+
+TEST(ReleaseEdgeGuard, ClearsCoalescedReleaseWithoutSwallowingNextTouchUpdate) {
+  mappedinput::ReleaseEdgeGuard guard;
+  guard.arm();
+
+  // The key-up edge was coalesced with key-down and cleared at the frame
+  // boundary. The next update is idle for Back and may carry the user's touch.
+  EXPECT_FALSE(guard.consume(false, false));
+  EXPECT_FALSE(guard.consume(false, false));
 }

@@ -1958,7 +1958,7 @@ void FolioLibraryActivity::loop() {
         mappedInput.isPressed(MappedInputManager::Button::Back)) {
       // The release belongs to the Stop action, not to the library behind it.
       // Consume it after we return so the menu does not open accidentally.
-      swallowBackRelease = true;
+      swallowBackRelease.arm();
       cancelRetrieveAllBooks();
       return;
     }
@@ -1985,11 +1985,11 @@ void FolioLibraryActivity::loop() {
   const bool menuActive = menuPopup.isActive();
   const bool menuBackPressed = menuActive && mappedInput.wasPressed(MappedInputManager::Button::Back);
   if (menuPopup.handleInput(mappedInput, [this] { requestUpdate(); })) {
-    if (menuBackPressed) swallowMenuBackRelease = true;
+    if (menuBackPressed) swallowMenuBackRelease.arm();
     return;
   }
-  if (swallowMenuBackRelease) {
-    if (mappedInput.wasReleased(MappedInputManager::Button::Back)) swallowMenuBackRelease = false;
+  if (swallowMenuBackRelease.consume(mappedInput.wasReleased(MappedInputManager::Button::Back),
+                                     mappedInput.isPressed(MappedInputManager::Button::Back))) {
     return;
   }
 
@@ -1998,11 +1998,11 @@ void FolioLibraryActivity::loop() {
   const bool popupBackPressed = popupActive && mappedInput.wasPressed(MappedInputManager::Button::Back);
   if (bookActionsPopup.handleInput(mappedInput, [this] { requestUpdate(); })) {
     if (popupConfirmPressed) swallowConfirmRelease = true;
-    if (popupBackPressed) swallowBackRelease = true;
+    if (popupBackPressed) swallowBackRelease.arm();
     return;
   }
-  if (swallowBackRelease) {
-    if (mappedInput.wasReleased(MappedInputManager::Button::Back)) swallowBackRelease = false;
+  if (swallowBackRelease.consume(mappedInput.wasReleased(MappedInputManager::Button::Back),
+                                 mappedInput.isPressed(MappedInputManager::Button::Back))) {
     return;
   }
 
