@@ -93,6 +93,7 @@ class MappedInputManager {
   bool bleIsNavigationPressed(Button button) const;
 #endif
   bool hasTouch() const;
+  bool isReaderTouchEnabled() const { return readerTouchEnabled(); }
   bool wasScreenTapped(int& x, int& y) const;
   bool wasScreenLongPressed(int& x, int& y, uint16_t thresholdMs = 500) const;
   bool wasScreenTouchDown(int& x, int& y) const;
