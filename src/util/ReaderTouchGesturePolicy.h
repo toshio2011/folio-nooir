@@ -14,6 +14,10 @@ struct Directions {
 
 constexpr int magnitude(const int value) { return value < 0 ? -value : value; }
 
+constexpr bool touchActivityCanInterruptReader(const bool readerTouchEnabled, const bool touchActivity) {
+  return readerTouchEnabled && touchActivity;
+}
+
 // Multiple input sources may report the same page-turn direction in one
 // frame. Coalesce that to one action; cancel an opposing pair to avoid an
 // unpredictable double turn when touch, tilt or a button arrives together.
