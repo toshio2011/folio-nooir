@@ -87,6 +87,9 @@ class XtcReaderActivity final : public Activity {
   void loop() override;
   void render(RenderLock&&) override;
   bool isReaderActivity() const override { return true; }
-  bool hasModalOverlay() const override { return readerSettingsDrawerOpen; }
+  bool hasModalOverlay() const override {
+    const bool endOfBookMenuActive = xtc && currentPage >= xtc->getPageCount() && endOfBookOptions.menuActive();
+    return readerSettingsDrawerOpen || endOfBookMenuActive;
+  }
   ScreenshotInfo getScreenshotInfo() const override;
 };

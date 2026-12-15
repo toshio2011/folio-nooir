@@ -433,7 +433,11 @@ class EpubReaderActivity final : public Activity {
   // speed would only burn battery; the suspended episode does not retry idle).
   bool skipLoopDelay() override { return section && section->isBuilding() && !buildHeapPaused; }
   bool isReaderActivity() const override { return true; }
-  bool hasModalOverlay() const override { return readerSettingsDrawerOpen; }
+  bool hasModalOverlay() const override {
+    const bool endOfBookMenuActive = epub && currentSpineIndex > 0 && currentSpineIndex >= epub->getSpineItemsCount() &&
+                                     endOfBookOptions.menuActive();
+    return readerSettingsDrawerOpen || endOfBookMenuActive;
+  }
   bool bluetoothResourceSensitive() const override {
     const bool terminalFailure = sectionFailureKind != SectionFailureKind::None &&
                                  failedSectionSpineIndex == currentSpineIndex && !section;
