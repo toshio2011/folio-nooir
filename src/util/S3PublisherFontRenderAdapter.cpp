@@ -457,8 +457,8 @@ bool S3PublisherFontSession::supportsWholeText(const epub_publisher_font_catalog
   }
   auto* self = const_cast<S3PublisherFontSession*>(this);
   if (!self->activateCssFace(faceId, pointSize)) return false;
-  const Face* face = cssCatalog_ ? cssCatalog_->findFace(faceId) : nullptr;
-  const auto style = face && face->style == kItalicStyle
+  const epub_publisher_font_catalog::Face* face = cssCatalog_ ? cssCatalog_->findFace(faceId) : nullptr;
+  const auto style = face && face->style == epub_publisher_font_catalog::kItalicStyle
                          ? (face->weightMin >= 600 ? EpdFontFamily::BOLD_ITALIC : EpdFontFamily::ITALIC)
                          : (face && face->weightMin >= 600 ? EpdFontFamily::BOLD : EpdFontFamily::REGULAR);
   return hasWholeGlyphCoverage(std::string_view(boundedText.data(), text.size()), style);
@@ -505,7 +505,7 @@ bool S3PublisherFontSession::loadNativeRequest(void* context,
   if (self->cssStyleSetComplete_ && request.publicationContentIdentity == self->cssStylePublicationContentIdentity_ &&
       request.publicationGeneration == self->cssStylePublicationGeneration_ &&
       request.catalogGeneration == self->cssStyleCatalogGeneration_ && request.pointSize == self->cssStylePointSize_) {
-    const Face* face = self->cssCatalog_->findFace(request.faceId);
+    const epub_publisher_font_catalog::Face* face = self->cssCatalog_->findFace(request.faceId);
     if (face && face->familyId == self->cssStyleFamilyId_) {
       for (const auto& resource : self->cssStyleResources_) {
         if (resource && resource->stableIdentity() == request.fontContentIdentity) {
