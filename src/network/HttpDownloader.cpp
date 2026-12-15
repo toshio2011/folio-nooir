@@ -21,13 +21,14 @@
 #include <SecureHttpClient.h>
 
 extern "C" void wolfSSL_Arduino_Serial_Print(const char* const msg) { LOG_DBG("WOLFSSL", "%s", msg); }
-#else
+#endif
+#if defined(ARDUINO_ARCH_ESP32)
 #include <esp_crt_bundle.h>
 #include <esp_http_client.h>
 #endif
 
 namespace {
-#if !defined(FREEINK_NET_WOLFSSL)
+#if defined(ARDUINO_ARCH_ESP32)
 // RX holds the response headers. Smaller buffers leave enough contiguous heap
 // for mbedTLS on redirect-heavy OPDS feeds while still preserving the headers
 // we read directly (Location, Content-Length).
@@ -68,6 +69,8 @@ struct Sink {
   bool* cancelFlag = nullptr;
   size_t total = 0;
   size_t downloaded = 0;
+  const char* const* allowedHttpsHosts = nullptr;
+  size_t allowedHttpsHostCount = 0;
 };
 
 #if defined(FREEINK_NET_WOLFSSL)
@@ -182,14 +185,19 @@ HttpDownloader::DownloadError runGetWolf(const std::string& startUrl, const std:
 }
 #endif
 
-#if !defined(FREEINK_NET_WOLFSSL)
 // Streams a GET body through sink.write in READ_CHUNK pieces. Uses the manual
 // open/fetch_headers/read path rather than esp_http_client_perform(): perform()
 // pushes the whole body through an event callback and reports a chunked body
 // that ends early as ESP_ERR_HTTP_INCOMPLETE_DATA, whereas the read loop streams
 // large/slow files and surfaces a short read directly.
+#if defined(ARDUINO_ARCH_ESP32)
 HttpDownloader::DownloadError runGet(const std::string& url, const std::string& username, const std::string& password,
                                      Sink& sink) {
+  if (sink.allowedHttpsHostCount &&
+      !UrlUtils::isHttpsHostAllowed(url, sink.allowedHttpsHosts, sink.allowedHttpsHostCount)) {
+    LOG_ERR("HTTP", "verified HTTPS URL is outside the allowed host set");
+    return HttpDownloader::HTTP_ERROR;
+  }
   esp_http_client_config_t config = {};
   config.url = url.c_str();
   config.buffer_size = HTTP_RX_BUF;
@@ -249,6 +257,12 @@ HttpDownloader::DownloadError runGet(const std::string& url, const std::string& 
       return HttpDownloader::HTTP_ERROR;
     }
     const std::string redirectedUrl(redirectedUrlBuffer);
+    if (sink.allowedHttpsHostCount &&
+        !UrlUtils::isHttpsHostAllowed(redirectedUrl, sink.allowedHttpsHosts, sink.allowedHttpsHostCount)) {
+      LOG_ERR("HTTP", "verified HTTPS redirect is outside the allowed host set");
+      esp_http_client_cleanup(client);
+      return HttpDownloader::HTTP_ERROR;
+    }
     if (UrlUtils::isHttpsDowngrade(currentUrl, redirectedUrl)) {
       LOG_ERR("HTTP", "refusing HTTPS downgrade redirect");
       esp_http_client_cleanup(client);
@@ -326,7 +340,7 @@ HttpDownloader::DownloadError runGet(const std::string& url, const std::string& 
   }
   return HttpDownloader::OK;
 }
-#endif  // !FREEINK_NET_WOLFSSL
+#endif
 
 // All HTTP(S) fetches go through wolfSSL when it is the active TLS stack: it
 // speaks TLS 1.3 and reads large bodies from servers where the esp_http_client/
@@ -337,12 +351,38 @@ HttpDownloader::DownloadError runGetSecure(const std::string& url, const std::st
                                            const bool downgradeRedirectsToHttp = false) {
 #if defined(FREEINK_NET_WOLFSSL)
   return runGetWolf(url, username, password, sink, downgradeRedirectsToHttp);
-#else
+#elif defined(ARDUINO_ARCH_ESP32)
   // The current esp_http_client path does not expose the redirect target to
   // this streaming loop. Keep the opt-in ignored there rather than weakening
   // its verified-HTTPS redirect behavior.
   (void)downgradeRedirectsToHttp;
   return runGet(url, username, password, sink);
+#else
+  (void)url;
+  (void)username;
+  (void)password;
+  (void)sink;
+  (void)downgradeRedirectsToHttp;
+  return HttpDownloader::HTTP_ERROR;
+#endif
+}
+
+HttpDownloader::DownloadError runGetVerifiedHttps(const std::string& url, const char* const* allowedHosts,
+                                                  const size_t allowedHostCount, Sink& sink) {
+#if defined(ARDUINO_ARCH_ESP32)
+  if (!allowedHosts || !allowedHostCount || !UrlUtils::isHttpsHostAllowed(url, allowedHosts, allowedHostCount))
+    return HttpDownloader::HTTP_ERROR;
+  sink.allowedHttpsHosts = allowedHosts;
+  sink.allowedHttpsHostCount = allowedHostCount;
+  // Always use esp_http_client with the bundled CA roots for this path, even
+  // when the legacy WolfSSL transport is enabled for unrelated TLS 1.3 hosts.
+  return runGet(url, "", "", sink);
+#else
+  (void)url;
+  (void)allowedHosts;
+  (void)allowedHostCount;
+  (void)sink;
+  return HttpDownloader::HTTP_ERROR;
 #endif
 }
 }  // namespace
@@ -374,6 +414,26 @@ bool HttpDownloader::fetchUrl(const std::string& url, const DataCallback& onData
   sink.write = onData;
   sink.cancelFlag = cancelFlag;
   return runGetSecure(url, username, password, sink) == OK;
+}
+
+bool HttpDownloader::fetchVerifiedHttps(const std::string& url, const DataCallback& onData,
+                                        const char* const* allowedHosts, const size_t allowedHostCount,
+                                        bool* cancelFlag) {
+#if defined(ARDUINO_ARCH_ESP32)
+  if (!onData) return false;
+  LOG_DBG("HTTP", "Fetching verified HTTPS: %s", url.c_str());
+  Sink sink;
+  sink.write = onData;
+  sink.cancelFlag = cancelFlag;
+  return runGetVerifiedHttps(url, allowedHosts, allowedHostCount, sink) == OK;
+#else
+  (void)url;
+  (void)onData;
+  (void)allowedHosts;
+  (void)allowedHostCount;
+  (void)cancelFlag;
+  return false;
+#endif
 }
 
 HttpDownloader::DownloadError HttpDownloader::downloadToFile(const std::string& url, const std::string& destPath,
