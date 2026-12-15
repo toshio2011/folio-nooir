@@ -9,6 +9,10 @@
 #include <WiFi.h>
 #include <esp_rom_crc.h>
 
+#include <array>
+#include <cstring>
+
+#include "FontFamilyTransactionStorage.h"
 #include "MappedInputManager.h"
 #include "SdCardFontSystem.h"
 #include "SilentRestart.h"
@@ -227,6 +231,10 @@ bool FontDownloadActivity::fetchAndParseManifest() {
     // The file count is known from the parsed manifest; reserve it once so
     // repeated vector growth does not leave stale allocation holes behind.
     const JsonArray filesArr = fObj["files"].as<JsonArray>();
+    if (filesArr.size() == 0 || filesArr.size() > font_family_transaction::kMaxFiles) {
+      errorMessage_ = "Font manifest family is too large";
+      return false;
+    }
     family.files.reserve(filesArr.size());
 
     family.totalSize = 0;
@@ -234,7 +242,8 @@ bool FontDownloadActivity::fetchAndParseManifest() {
       ManifestFile file;
       file.name = fileObj["name"] | "";
       file.size = fileObj["size"] | 0;
-      if (!FontInstaller::isValidCpfontFilename(file.name.c_str()) || file.size == 0) {
+      if (!FontInstaller::isValidCpfontFilename(file.name.c_str()) ||
+          !font_family_transaction::validFilename(file.name.c_str()) || file.size == 0) {
         errorMessage_ = "Invalid font manifest";
         return false;
       }
@@ -245,6 +254,10 @@ bool FontDownloadActivity::fetchAndParseManifest() {
         }
       }
       file.pointSize = font_catalog_size_selection::pointSizeFromFilename(file.name);
+      if (file.pointSize == 0) {
+        errorMessage_ = "Unsupported font size in manifest";
+        return false;
+      }
       font_catalog_size_selection::appendAvailablePointSize(family.availablePointSizes, file.pointSize);
 
       if (!fileObj["crc32"].is<uint32_t>()) {
@@ -444,9 +457,48 @@ void FontDownloadActivity::downloadFamily(ManifestFamily& family, const uint8_t 
     return;
   }
 
+  font_family_transaction::StorageOps transactionStorage;
+  auto selected = [pointSize](const ManifestFile& file) { return pointSize == 0 || file.pointSize == pointSize; };
+  auto makePaths = [&family](const ManifestFile& file, char* destPath, char* stagedPath) {
+    FontInstaller::buildFontPath(family.name.c_str(), file.name.c_str(), destPath, 256);
+    snprintf(stagedPath, 272, "%s.part", destPath);
+  };
+  auto cleanupStages = [&]() {
+    for (const auto& file : family.files) {
+      if (!selected(file)) continue;
+      char destPath[256], stagedPath[272];
+      makePaths(file, destPath, stagedPath);
+      Storage.remove(stagedPath);
+    }
+  };
+  char familyDirectory[160];
+  const char* familyRoot = SdCardFontRegistry::findFamilyRoot(family.name.c_str());
+  if (!familyRoot) familyRoot = SdCardFontRegistry::defaultWriteRoot();
+  const int directoryLength =
+      snprintf(familyDirectory, sizeof(familyDirectory), "%s/%s", familyRoot, family.name.c_str());
+  if (directoryLength <= 0 || static_cast<size_t>(directoryLength) >= sizeof(familyDirectory)) {
+    RenderLock lock(*this);
+    state_ = ERROR;
+    errorMessage_ = "Invalid font directory";
+    return;
+  }
+  const auto previousTransaction = font_family_transaction::recover(familyDirectory, transactionStorage);
+  if (previousTransaction == font_family_transaction::Result::Failed ||
+      previousTransaction == font_family_transaction::Result::RecoveryRequired ||
+      !transactionStorage.cleanupOrphanBackups(familyDirectory)) {
+    fontInstaller_.refreshRegistry();
+    RenderLock lock(*this);
+    state_ = ERROR;
+    errorMessage_ = "Could not recover installed font family";
+    return;
+  }
+
+  std::array<bool, font_family_transaction::kMaxFiles> hadOriginal{};
+  // Download and validate the complete requested selection before changing
+  // any installed face, so a failed transfer leaves the previous font intact.
   for (size_t i = 0; i < family.files.size(); i++) {
     const auto& file = family.files[i];
-    if (pointSize != 0 && file.pointSize != pointSize) continue;
+    if (!selected(file)) continue;
 
     {
       RenderLock lock(*this);
@@ -455,28 +507,11 @@ void FontDownloadActivity::downloadFamily(ManifestFamily& family, const uint8_t 
     }
     requestUpdateAndWait();
 
-    char destPath[128];
-    FontInstaller::buildFontPath(family.name.c_str(), file.name.c_str(), destPath, sizeof(destPath));
-    char stagedPath[144];
-    char backupPath[144];
-    snprintf(stagedPath, sizeof(stagedPath), "%s.part", destPath);
-    snprintf(backupPath, sizeof(backupPath), "%s.bak", destPath);
-
-    bool hadExisting = false;
+    char destPath[256], stagedPath[272];
+    makePaths(file, destPath, stagedPath);
     HalFile existing;
-    if (Storage.openFileForRead("FONT", destPath, existing)) {
-      hadExisting = true;
-      existing.close();
-    }
-    HalFile priorBackup;
-    if (Storage.openFileForRead("FONT", backupPath, priorBackup)) {
-      priorBackup.close();
-      if (hadExisting) {
-        Storage.remove(backupPath);
-      } else if (Storage.rename(backupPath, destPath)) {
-        hadExisting = true;
-      }
-    }
+    hadOriginal[i] = Storage.openFileForRead("FONT", destPath, existing);
+    if (hadOriginal[i]) existing.close();
 
     std::string url = baseUrl_ + file.name;
     Storage.remove(stagedPath);
@@ -507,7 +542,7 @@ void FontDownloadActivity::downloadFamily(ManifestFamily& family, const uint8_t 
 #if NOOIR_KOSYNC_FONT_DIAGNOSTICS
       diagnosticRecord("asset_abort", file.size, -1, i);
 #endif
-      Storage.remove(stagedPath);
+      cleanupStages();
       fontInstaller_.refreshRegistry();
       sdFontSystem.markRegistryDirty();
       refreshFamilyStatus(family);
@@ -523,7 +558,7 @@ void FontDownloadActivity::downloadFamily(ManifestFamily& family, const uint8_t 
 #if NOOIR_KOSYNC_FONT_DIAGNOSTICS
       diagnosticRecord("asset_fail", file.size, result, i);
 #endif
-      Storage.remove(stagedPath);
+      cleanupStages();
       fontInstaller_.refreshRegistry();
       sdFontSystem.markRegistryDirty();
       refreshFamilyStatus(family);
@@ -536,7 +571,7 @@ void FontDownloadActivity::downloadFamily(ManifestFamily& family, const uint8_t 
     HalFile stagedFile;
     if (!Storage.openFileForRead("FONT", stagedPath, stagedFile) || stagedFile.fileSize() != file.size) {
       stagedFile.close();
-      Storage.remove(stagedPath);
+      cleanupStages();
       fontInstaller_.refreshRegistry();
       sdFontSystem.markRegistryDirty();
       refreshFamilyStatus(family);
@@ -553,7 +588,7 @@ void FontDownloadActivity::downloadFamily(ManifestFamily& family, const uint8_t 
 #endif
     if (!computeFileCrc32(stagedPath, actualCrc)) {
       LOG_ERR("FONT", "Failed to open staged file for CRC check: %s", stagedPath);
-      Storage.remove(stagedPath);
+      cleanupStages();
       fontInstaller_.refreshRegistry();
       sdFontSystem.markRegistryDirty();
       refreshFamilyStatus(family);
@@ -567,7 +602,7 @@ void FontDownloadActivity::downloadFamily(ManifestFamily& family, const uint8_t 
     }
     if (actualCrc != file.crc32) {
       LOG_ERR("FONT", "CRC32 mismatch for %s: got %08x expected %08x", file.name.c_str(), actualCrc, file.crc32);
-      Storage.remove(stagedPath);
+      cleanupStages();
       fontInstaller_.refreshRegistry();
       sdFontSystem.markRegistryDirty();
       refreshFamilyStatus(family);
@@ -586,7 +621,7 @@ void FontDownloadActivity::downloadFamily(ManifestFamily& family, const uint8_t 
 #endif
     if (!fontInstaller_.validateCpfontFile(stagedPath)) {
       LOG_ERR("FONT", "Invalid .cpfont: %s", stagedPath);
-      Storage.remove(stagedPath);
+      cleanupStages();
       fontInstaller_.refreshRegistry();
       sdFontSystem.markRegistryDirty();
       refreshFamilyStatus(family);
@@ -598,25 +633,38 @@ void FontDownloadActivity::downloadFamily(ManifestFamily& family, const uint8_t 
 #endif
       return;
     }
-    if (hadExisting && !Storage.rename(destPath, backupPath)) {
-      Storage.remove(stagedPath);
-      refreshFamilyStatus(family);
-      RenderLock lock(*this);
-      state_ = ERROR;
-      errorMessage_ = "Could not preserve installed font: " + file.name;
-      return;
-    }
-    if (!Storage.rename(stagedPath, destPath)) {
-      if (hadExisting) Storage.rename(backupPath, destPath);
-      Storage.remove(stagedPath);
-      refreshFamilyStatus(family);
-      RenderLock lock(*this);
-      state_ = ERROR;
-      errorMessage_ = "Could not publish font: " + file.name;
-      return;
-    }
-    if (hadExisting) Storage.remove(backupPath);
     currentFileIndex_++;
+  }
+
+  if (cancelRequested_) {
+    cleanupStages();
+    refreshFamilyStatus(family);
+    RenderLock lock(*this);
+    state_ = FAMILY_LIST;
+    return;
+  }
+
+  font_family_transaction::Journal journal;
+  for (size_t i = 0; i < family.files.size(); ++i) {
+    const auto& file = family.files[i];
+    if (!selected(file)) continue;
+    auto& entry = journal.entries[journal.count++];
+    std::memcpy(entry.filename, file.name.c_str(), file.name.size() + 1);
+    entry.hadOriginal = hadOriginal[i];
+  }
+  const auto publication = font_family_transaction::publish(familyDirectory, journal, transactionStorage);
+  if (publication != font_family_transaction::Result::Committed &&
+      publication != font_family_transaction::Result::CommittedCleanupPending) {
+    cleanupStages();
+    fontInstaller_.refreshRegistry();
+    sdFontSystem.markRegistryDirty();
+    refreshFamilyStatus(family);
+    RenderLock lock(*this);
+    state_ = ERROR;
+    errorMessage_ = publication == font_family_transaction::Result::RecoveryRequired
+                        ? "Font recovery required; installed family hidden until restart"
+                        : "Could not publish font family";
+    return;
   }
 
   fontInstaller_.refreshRegistry();
