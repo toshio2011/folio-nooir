@@ -23,9 +23,11 @@ bool safeName(const char* name) {
   for (; name[length]; ++length) {
     if (length >= PluginPackageVerifier::kMaxNameBytes) return false;
     const char c = name[length];
-    if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
-          c == '-' || c == '_' || c == '.'))
-      return false;
+    if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_' ||
+        c == '.') {
+      continue;
+    }
+    return false;
   }
   return name[length - 1] != '.';
 }
@@ -166,8 +168,8 @@ bool PluginPackageVerifier::verify(const char* directory) {
   }
   const bool cleanIteration = !dir.hasError();
   const bool closed = dir.close();
-  if (!ok || !cleanIteration || !closed || matched != count_ || manifest->finish(*catalog) != Result::Ok)
-    return false;
+  if (!ok || !cleanIteration || !closed || matched != count_) return false;
+  if (manifest->finish(*catalog) != Result::Ok) return false;
   const auto* descriptor = catalog->at(0);
   return descriptor && strcmp(descriptor->version, version_) == 0;
 }
