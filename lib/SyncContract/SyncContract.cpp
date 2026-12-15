@@ -3,7 +3,9 @@
 namespace FolioNooirSyncV1 {
 namespace {
 bool nonzero(const std::array<uint8_t, kIdBytes>& id) {
-  for (const auto byte : id) if (byte != 0) return true;
+  for (const auto byte : id) {
+    if (byte != 0) return true;
+  }
   return false;
 }
 bool validToken(const char* value, const size_t length, const size_t maximum) {
@@ -11,7 +13,9 @@ bool validToken(const char* value, const size_t length, const size_t maximum) {
   for (size_t i = 0; i < length; ++i) {
     const unsigned char ch = static_cast<unsigned char>(value[i]);
     if (!((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') ||
-          ch == '-' || ch == '_' || ch == '.' || ch == ':')) return false;
+          ch == '-' || ch == '_' || ch == '.' || ch == ':')) {
+      return false;
+    }
   }
   return true;
 }
@@ -37,7 +41,9 @@ bool validateBatch(const Batch& batch) {
   for (size_t i = 0; i < batch.changeCount; ++i) {
     const auto& change = batch.changes[i];
     if (!nonzero(change.operationId) || !validToken(change.entityId, change.entityIdLength, kMaxEntityIdBytes) ||
-        !validEntity(change.entity) || !validMutation(change.entity, change.mutation)) return false;
+        !validEntity(change.entity) || !validMutation(change.entity, change.mutation)) {
+      return false;
+    }
     for (size_t j = 0; j < i; ++j) {
       if (sameId(change.operationId, batch.changes[j].operationId)) return false;
     }
@@ -53,7 +59,9 @@ Validation validateAcknowledgement(const Batch& batch, const BatchAck& ack) {
   for (size_t i = 0; i < ack.ackCount; ++i) {
     const auto& response = ack.acknowledgements[i];
     if (response.result != Ack::Applied && response.result != Ack::Replayed && response.result != Ack::Conflict &&
-        response.result != Ack::Rejected) return Validation::InvalidAcknowledgement;
+        response.result != Ack::Rejected) {
+      return Validation::InvalidAcknowledgement;
+    }
     bool found = false;
     for (size_t j = 0; j < batch.changeCount; ++j) {
       if (sameId(response.operationId, batch.changes[j].operationId)) {
@@ -70,10 +78,14 @@ Validation validateAcknowledgement(const Batch& batch, const BatchAck& ack) {
 
 ConflictPolicy conflictPolicy(EntityKind entity) {
   switch (entity) {
-    case EntityKind::Annotation: return ConflictPolicy::ReturnBoth;
-    case EntityKind::Folder: return ConflictPolicy::Tombstone;
-    case EntityKind::ReadingSession: return ConflictPolicy::AppendDeduplicateSession;
-    case EntityKind::Progress: return ConflictPolicy::ReturnBoth;
+    case EntityKind::Annotation:
+      return ConflictPolicy::ReturnBoth;
+    case EntityKind::Folder:
+      return ConflictPolicy::Tombstone;
+    case EntityKind::ReadingSession:
+      return ConflictPolicy::AppendDeduplicateSession;
+    case EntityKind::Progress:
+      return ConflictPolicy::ReturnBoth;
   }
   return ConflictPolicy::ReturnBoth;
 }
