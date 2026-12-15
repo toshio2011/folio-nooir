@@ -15,25 +15,25 @@
 #include <memory>
 #include <vector>
 
-#include "BookStateStore.h"
 #include "BleInput.h"
+#include "BookStateStore.h"
 #include "CrossPointSettings.h"
 #include "CrossPointState.h"
 #include "MappedInputManager.h"
 #include "OpdsServerStore.h"
-#include "activities/home/ClockWeatherActivity.h"
-#include "activities/home/ToDoListActivity.h"
 #include "RecentBooksStore.h"
+#include "activities/home/ClockWeatherActivity.h"
 #include "activities/home/ReadingStatsActivity.h"
 #include "activities/home/SynopsisActivity.h"
+#include "activities/home/ToDoListActivity.h"
 #include "activities/reader/EpubReaderBookmarksActivity.h"
 #include "activities/reader/EpubReaderClippingListActivity.h"
 #include "activities/util/WhatsNewActivity.h"
+#include "components/UITheme.h"
+#include "fontIds.h"
 #include "util/BookCacheUtils.h"
 #include "util/BookProgressReset.h"
 #include "util/CbzDiagnostics.h"
-#include "components/UITheme.h"
-#include "fontIds.h"
 
 int HomeActivity::getMenuItemCount() const {
   int count = 4;  // File Browser, Recents, File transfer, Settings
