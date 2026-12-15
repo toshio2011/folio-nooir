@@ -12,8 +12,8 @@ bool validToken(const char* value, const size_t length, const size_t maximum) {
   if (length == 0 || length > maximum || value[length] != '\0') return false;
   for (size_t i = 0; i < length; ++i) {
     const unsigned char ch = static_cast<unsigned char>(value[i]);
-    if (!((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') ||
-          ch == '-' || ch == '_' || ch == '.' || ch == ':')) {
+    if (!((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') ||
+          (ch >= '0' && ch <= '9') || ch == '-' || ch == '_' || ch == '.' || ch == ':')) {
       return false;
     }
   }
