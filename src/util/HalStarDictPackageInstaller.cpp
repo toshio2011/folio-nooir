@@ -15,6 +15,7 @@
 namespace StarDictZipPackage {
 namespace {
 constexpr char kRoot[] = "/.dictionaries";
+constexpr char kVisibleRoot[] = "/dictionaries";
 constexpr uint32_t kMaxDictBytes = 128u * 1024u * 1024u;
 
 bool safePathComponent(const char* value) {
@@ -212,11 +213,18 @@ class HalStore final : public InstallStore {
   explicit HalStore(HalStorage& storage) : storage_(storage) {}
 
   bool targetExists(const char* id) override {
-    return makeDirectories(id) && storage_.exists(livePath_);
+    char visiblePath[128];
+    const int length = id ? std::snprintf(visiblePath, sizeof(visiblePath), "%s/%s", kVisibleRoot, id) : -1;
+    return makeDirectories(id) && length > 0 && static_cast<size_t>(length) < sizeof(visiblePath) &&
+           (storage_.exists(livePath_) || storage_.exists(visiblePath));
   }
 
   bool begin(const Plan& plan) override {
-    if (!makeDirectories(plan.id) || storage_.exists(livePath_)) return false;
+    char visiblePath[128];
+    const int length = std::snprintf(visiblePath, sizeof(visiblePath), "%s/%s", kVisibleRoot, plan.id);
+    if (!makeDirectories(plan.id) || length <= 0 || static_cast<size_t>(length) >= sizeof(visiblePath) ||
+        storage_.exists(livePath_) || storage_.exists(visiblePath))
+      return false;
     if (storage_.exists(stagePath_) && !removeStage(storage_, stagePath_)) return false;
     return storage_.mkdir(stagePath_);
   }
