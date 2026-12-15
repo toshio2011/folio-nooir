@@ -29,7 +29,7 @@ def main() -> int:
         text=True,
     )
     rows = []
-    for row in csv.DictReader(result.stdout.splitlines(), delimiter="\\t"):
+    for row in csv.DictReader(result.stdout.splitlines(), delimiter="\t"):
         if row.get("level") != "5" or not row.get("text", "").strip():
             continue
         try:
