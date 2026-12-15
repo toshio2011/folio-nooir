@@ -1,10 +1,9 @@
 #include <ArduinoJson.h>
-#include <HalStorage.h>
 #include <CrossPointSettings.h>
-
+#include <CrossPointState.h>
+#include <HalStorage.h>
 #include <Serialization/PersistableStore.h>
 #include <Serialization/PersistableStorePolicy.h>
-
 #include <gtest/gtest.h>
 
 namespace {
@@ -92,6 +91,25 @@ TEST_F(SettingsPersistenceTest, LoadsAnExistingValidMainSettingsFile) {
 
   EXPECT_EQ(loadedTheme(), 3);
   EXPECT_FALSE(persistable::settingsRecoveryRequired(true, true));
+}
+
+TEST_F(SettingsPersistenceTest, WhatsNewAcknowledgementDefaultsForOldStateAndRoundTrips) {
+  auto& state = CrossPointState::getInstance();
+  JsonDocument legacy;
+  legacy["showBootScreen"] = false;
+  EXPECT_TRUE(state.fromJson(legacy.as<JsonVariantConst>()));
+  EXPECT_EQ(state.whatsNewVersion, 0);
+  EXPECT_FALSE(state.showBootScreen);
+
+  state.whatsNewVersion = 168;
+  JsonDocument saved;
+  state.toJson(saved);
+  EXPECT_EQ(saved["whatsNewVersion"].as<uint16_t>(), 168);
+  EXPECT_FALSE(saved["showBootScreen"].as<bool>());
+
+  auto& reloaded = CrossPointState::getInstance();
+  EXPECT_TRUE(reloaded.fromJson(saved.as<JsonVariantConst>()));
+  EXPECT_EQ(reloaded.whatsNewVersion, 168);
 }
 
 TEST_F(SettingsPersistenceTest, BinaryAndTruncatedFilesAreConfirmedCorruptionOnlyAfterCompleteReads) {

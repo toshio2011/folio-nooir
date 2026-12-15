@@ -15,24 +15,25 @@
 #include <memory>
 #include <vector>
 
-#include "BookStateStore.h"
 #include "BleInput.h"
+#include "BookStateStore.h"
 #include "CrossPointSettings.h"
 #include "CrossPointState.h"
 #include "MappedInputManager.h"
 #include "OpdsServerStore.h"
-#include "activities/home/ClockWeatherActivity.h"
-#include "activities/home/ToDoListActivity.h"
 #include "RecentBooksStore.h"
+#include "activities/home/ClockWeatherActivity.h"
 #include "activities/home/ReadingStatsActivity.h"
 #include "activities/home/SynopsisActivity.h"
+#include "activities/home/ToDoListActivity.h"
 #include "activities/reader/EpubReaderBookmarksActivity.h"
 #include "activities/reader/EpubReaderClippingListActivity.h"
+#include "activities/util/WhatsNewActivity.h"
+#include "components/UITheme.h"
+#include "fontIds.h"
 #include "util/BookCacheUtils.h"
 #include "util/BookProgressReset.h"
 #include "util/CbzDiagnostics.h"
-#include "components/UITheme.h"
-#include "fontIds.h"
 
 int HomeActivity::getMenuItemCount() const {
   int count = 4;  // File Browser, Recents, File transfer, Settings
@@ -289,6 +290,14 @@ void HomeActivity::onEnter() {
 
   const auto base = static_cast<int>(recentBooks.size());
   selectorIndex = initialMenuItem == HomeMenuItem::NONE ? 0 : base + menuItemToIndex(initialMenuItem, hasOpdsServers);
+
+  // Show this release's notes once after upgrade. A manual route remains in
+  // System settings; the acknowledgement is kept in app state, not settings.
+  if (initialMenuItem == HomeMenuItem::NONE && APP_STATE.whatsNewVersion < WhatsNewActivity::RELEASE_VERSION) {
+    startActivityForResult(std::make_unique<WhatsNewActivity>(renderer, mappedInput),
+                           [this](const ActivityResult&) { requestUpdate(); });
+    return;
+  }
 
   // Trigger first update
   requestUpdate();

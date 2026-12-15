@@ -116,6 +116,7 @@ write_settings() {
   local decoration="$1" finish="$2" dark="$3" theme="$4" appearance="$5"
   printf '{"fontFamily":0,"fontSize":1,"sleepScreen":0,"sleepTimeoutMinutes":10,"orientation":0,"fadingFix":0,"sideButtonLayout":0,"longPressMenuFunction":5,"uiTheme":%s,"recentBookLayout":4,"finishedBookLayout":4,"liteRecentBookLayout":2,"liteFinishedBookLayout":2,"spineDecorationStyle":%s,"spineFinishStyle":%s,"spineAppearanceMode":%s,"uiDarkMode":%s,"readerDarkMode":0}\n' \
     "$theme" "$decoration" "$finish" "$appearance" "$dark" > "$SD/books/.crosspoint/settings.json"
+  printf '{"whatsNewVersion":168}\n' > "$SD/books/.crosspoint/state.json"
 }
 
 write_recent() {

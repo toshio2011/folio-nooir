@@ -32,6 +32,9 @@ class CrossPointState : public PersistableStore<CrossPointState> {
   // directly into Reader and is consumed when Home is next opened.
   bool selectFirstHomeBookAfterWake = false;
   bool showBootScreen = true;
+  // Last release-notes version acknowledged by the user. Stored separately
+  // from preferences so a software upgrade never changes reader settings.
+  uint16_t whatsNewVersion = 0;
   // Compact Random Sleep cycle state. This is written with the existing
   // state snapshot at sleep; preview keeps a separate stack-local copy.
   uint16_t randomSleepShuffleRemainingMask = 0;

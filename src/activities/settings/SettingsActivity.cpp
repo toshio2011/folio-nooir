@@ -43,6 +43,7 @@
 #include "activities/boot_sleep/SleepActivity.h"
 #include "activities/network/WifiSelectionActivity.h"
 #include "activities/util/IntervalSelectionActivity.h"
+#include "activities/util/WhatsNewActivity.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 #include "util/BleMemoryPolicy.h"
@@ -496,6 +497,7 @@ void SettingsActivity::rebuildSettingsLists() {
       currentGroupSettings.push_back(
           SettingInfo::Action(StrId::STR_SETTINGS_PROFILES, SettingAction::SettingsProfiles));
       currentGroupSettings.push_back(SettingInfo::Action(StrId::STR_PLUGIN_HUB, SettingAction::PluginHub));
+      currentGroupSettings.push_back(SettingInfo::Action(StrId::STR_WHATS_NEW, SettingAction::WhatsNew));
       currentGroupSettings.push_back(SettingInfo::Action(StrId::STR_CLEAR_READING_CACHE, SettingAction::ClearCache));
       if (!BoardConfig::hasTouch()) {
         currentGroupSettings.push_back(SettingInfo::Action(StrId::STR_CHECK_UPDATES, SettingAction::CheckForUpdates));
@@ -994,6 +996,9 @@ void SettingsActivity::toggleCurrentSetting() {
         break;
       case SettingAction::PluginHub:
         startActivityForResult(std::make_unique<PluginHubSettingsActivity>(renderer, mappedInput), resultHandler);
+        break;
+      case SettingAction::WhatsNew:
+        startActivityForResult(std::make_unique<WhatsNewActivity>(renderer, mappedInput), resultHandler);
         break;
       case SettingAction::VisualPreview:
         startActivityForResult(std::make_unique<VisualPreviewActivity>(renderer, mappedInput),

@@ -109,6 +109,12 @@ jobs:
           else
             echo "run_matrix=false" >> "$GITHUB_OUTPUT"
           fi
+      - name: Verify first-upgrade What's New and acknowledgement
+        run: |
+          set -euo pipefail
+          xvfb-run -a -s '-screen 0 1600x1600x24' \
+            bash scripts/cloud/run_whats_new_upgrade_smoke.sh simulator_x4 \
+              "$RUNNER_TEMP/nooir-simulator/whats-new-upgrade"
       - name: Assert headless SDL2 navigation and reader formats
         env:
           NOOIR_SPINE_FOCUSED_ONLY: ${{ (inputs.full_matrix != true && !contains(github.event.head_commit.message || '', '[full-spine-matrix]')) && '1' || '0' }}

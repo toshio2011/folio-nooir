@@ -47,6 +47,7 @@ if [[ "$PROFILE" == simulator_x3 ]]; then
 fi
 printf '{"fontFamily":0,"fontSize":1,"sleepScreen":0,"sleepTimeoutMinutes":10,"orientation":0,"fadingFix":0,"sideButtonLayout":0,"longPressMenuFunction":5,"uiTheme":4,"recentBookLayout":4,"finishedBookLayout":4,"spineDecorationStyle":3,"readerDarkMode":0,"readerStatusBarTop":0,"readerStatusBarBottom":1%s}\n' \
   "$tilt_setting" > "$SD_ROOT/books/.crosspoint/settings.json"
+printf '{"whatsNewVersion":168}\n' > "$SD_ROOT/books/.crosspoint/state.json"
 
 START_NS="$(date +%s%N)"
 CROSSPOINT_SIM_SD="$SD_ROOT/books" "$PROGRAM" >"$OUTPUT_DIR/simulator.log" 2>&1 &
