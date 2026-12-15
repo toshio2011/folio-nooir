@@ -165,8 +165,19 @@ void SettingsProfilesActivity::render(RenderLock&&) {
 
   GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight}, tr(STR_SETTINGS_PROFILES));
   const int contentTop = metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing;
-  const int noticeHeight = (recoveryNotice || !statusMessage.empty()) ? 34 : 0;
-  const int contentHeight = pageHeight - contentTop - FOOTER_HEIGHT - metrics.verticalSpacing - noticeHeight;
+  std::vector<std::string> noticeLines;
+  if (recoveryNotice || !statusMessage.empty()) {
+    const char* message = statusMessage.empty()
+                              ? "Settings recovery is pending. Apply a profile to restore saving."
+                              : statusMessage.c_str();
+    noticeLines = renderer.wrappedText(SMALL_FONT_ID, message, std::max(1, pageWidth - 32), 6);
+  }
+  const int noticeLineHeight = std::max(1, renderer.getLineHeight(SMALL_FONT_ID));
+  const int noticeHeight = noticeLines.empty()
+                               ? 0
+                               : static_cast<int>(noticeLines.size()) * noticeLineHeight + 2 * metrics.verticalSpacing;
+  const int contentHeight =
+      std::max(1, pageHeight - contentTop - FOOTER_HEIGHT - metrics.verticalSpacing - noticeHeight);
 
   if (profiles.empty()) {
     renderer.drawCenteredText(UI_12_FONT_ID, contentTop + contentHeight / 2 - 20, "No profiles saved", true,
@@ -178,12 +189,12 @@ void SettingsProfilesActivity::render(RenderLock&&) {
                  [](const int) { return std::string("Settings"); }, true);
   }
 
-  if (recoveryNotice || !statusMessage.empty()) {
-    const char* message = statusMessage.empty()
-                              ? "Settings recovery is pending. Apply a profile to restore saving."
-                              : statusMessage.c_str();
-    renderer.drawCenteredText(SMALL_FONT_ID, contentTop + contentHeight + metrics.verticalSpacing,
-                              message);
+  if (!noticeLines.empty()) {
+    int noticeY = contentTop + contentHeight + metrics.verticalSpacing;
+    for (const auto& line : noticeLines) {
+      renderer.drawCenteredText(SMALL_FONT_ID, noticeY, line.c_str());
+      noticeY += noticeLineHeight;
+    }
   }
 
   if (actionsPopup.processRender(renderer, mappedInput)) return;
