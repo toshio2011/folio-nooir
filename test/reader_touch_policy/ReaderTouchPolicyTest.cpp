@@ -1,9 +1,16 @@
 #include <gtest/gtest.h>
 
 #include "util/ReaderTouchGesturePolicy.h"
+#include "util/ReleaseEdgeGuard.h"
 #include "util/TouchLongPressLatch.h"
 
 using ReaderTouchGesturePolicy::Action;
+
+TEST(ReaderTouchGesturePolicy, LockedTouchDoesNotInterruptReaderWork) {
+  EXPECT_FALSE(ReaderTouchGesturePolicy::touchActivityCanInterruptReader(false, true));
+  EXPECT_TRUE(ReaderTouchGesturePolicy::touchActivityCanInterruptReader(true, true));
+  EXPECT_FALSE(ReaderTouchGesturePolicy::touchActivityCanInterruptReader(true, false));
+}
 
 TEST(ReaderTouchGesturePolicy, RoutesCenterSwipesAndKeepsLegacyEdgesReserved) {
   EXPECT_EQ(Action::FrontlightPanel,
@@ -33,9 +40,10 @@ TEST(ReaderTouchGesturePolicy, RespectsDeviceLockOverlayAndPhysicalInputPriority
   EXPECT_EQ(Action::None,
             ReaderTouchGesturePolicy::classify(true, true, true, false, true, true, true, 240, 300, 240, 600, 480,
                                                800));
-  EXPECT_EQ(Action::None,
-            ReaderTouchGesturePolicy::classify(true, true, false, true, true, true, true, 240, 300, 240, 600, 480,
-                                               800));
+  EXPECT_EQ(Action::None, ReaderTouchGesturePolicy::classify(true, true, true, false, true, true, true, 240, 600, 240,
+                                                             300, 480, 800));
+  EXPECT_EQ(Action::None, ReaderTouchGesturePolicy::classify(true, true, false, true, true, true, true, 240, 300, 240,
+                                                             600, 480, 800));
 }
 
 TEST(ReaderTouchGesturePolicy, ShortHorizontalAndDisabledGesturesDoNothing) {
@@ -86,4 +94,23 @@ TEST(TouchLongPressLatch, FiresOnceAndConsumesOnlyTheMatchingReleaseTap) {
 
   latch.beginContact();
   EXPECT_TRUE(latch.fireOnce(true, 650, 500));
+}
+
+TEST(ReleaseEdgeGuard, ConsumesReleaseDeliveredOnFollowingUpdate) {
+  mappedinput::ReleaseEdgeGuard guard;
+  guard.arm();
+
+  EXPECT_TRUE(guard.consume(false, true));
+  EXPECT_TRUE(guard.consume(true, false));
+  EXPECT_FALSE(guard.consume(false, false));
+}
+
+TEST(ReleaseEdgeGuard, ClearsCoalescedReleaseWithoutSwallowingNextTouchUpdate) {
+  mappedinput::ReleaseEdgeGuard guard;
+  guard.arm();
+
+  // The key-up edge was coalesced with key-down and cleared at the frame
+  // boundary. The next update is idle for Back and may carry the user's touch.
+  EXPECT_FALSE(guard.consume(false, false));
+  EXPECT_FALSE(guard.consume(false, false));
 }

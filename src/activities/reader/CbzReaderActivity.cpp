@@ -467,7 +467,9 @@ bool CbzReaderActivity::pollPrefetchAbort() {
   prefetchLastInputPollMs = now;
   gpio.update();
 
-  if (!gpio.wasAnyPressed() && !gpio.wasTouchActivity()) return false;
+  const bool touchCanInterrupt = ReaderTouchGesturePolicy::touchActivityCanInterruptReader(
+      mappedInput.isReaderTouchEnabled(), gpio.wasTouchActivity());
+  if (!gpio.wasAnyPressed() && !touchCanInterrupt) return false;
 
   prefetchCancelRequested = true;
   const MappedInputManager::Button candidates[] = {

@@ -1100,7 +1100,8 @@ void XtcReaderActivity::loop() {
   // input. Anything it doesn't handle (e.g. long-press Back to the file browser) falls
   // through to the regular handlers below; page turns are absorbed by the end-of-book
   // block.
-  if (atEndOfBook && endOfBookOptions.menuActive()) {
+  const bool endOfBookMenuOwnsInput = atEndOfBook && endOfBookOptions.menuActive();
+  if (endOfBookMenuOwnsInput) {
     std::string openPath;
     switch (endOfBookOptions.handleMenuInput(mappedInput, &openPath)) {
       case EndOfBookOptions::Action::OpenBook:
@@ -1121,7 +1122,7 @@ void XtcReaderActivity::loop() {
     }
   }
 
-  const auto touchGesture = mappedInput.takeReaderTouchGesture();
+  const auto touchGesture = mappedInput.takeReaderTouchGesture(true, endOfBookMenuOwnsInput);
   if (touchGesture == ReaderTouchGesturePolicy::Action::FrontlightPanel) {
     openFrontlightPanel();
     return;
@@ -1132,7 +1133,8 @@ void XtcReaderActivity::loop() {
   }
 
   // Enter chapter selection activity
-  if (mappedInput.wasReleased(MappedInputManager::Button::Confirm) || ReaderUtils::isTouchMenuGesture(mappedInput)) {
+  if (mappedInput.wasReleased(MappedInputManager::Button::Confirm) ||
+      (!endOfBookMenuOwnsInput && ReaderUtils::isTouchMenuGesture(mappedInput))) {
     openReaderMenu();
     return;
   }
