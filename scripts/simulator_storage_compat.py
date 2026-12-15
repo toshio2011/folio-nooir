@@ -200,7 +200,7 @@ if simulator_profile in (
             source = source.replace(anchor, anchor + "  int lastError = 0;\n", 1)
             replacements = [
                 ("    fd = ::open(path.c_str(), flags | SIM_OPEN_BINARY, 0666);",
-                 "    errno = 0;\n    fd = ::open(path.c_str(), flags, 0666);\n    if (fd < 0) lastError = errno ? errno : EIO;", "open"),
+                 "    errno = 0;\n    fd = ::open(path.c_str(), flags | SIM_OPEN_BINARY, 0666);\n    if (fd < 0) lastError = errno ? errno : EIO;", "open"),
                 ("    dir = opendir(p);",
                  "    errno = 0;\n    dir = opendir(p);\n    if (!dir) lastError = errno ? errno : EIO;", "opendir"),
                 ("  if (!impl || impl->fd < 0)\n    return -1;\n  ssize_t n = ::read(impl->fd, buf, count);\n  return (int)n;",
