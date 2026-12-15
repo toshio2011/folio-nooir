@@ -3,7 +3,11 @@
 #include <GfxRenderer.h>
 #include <I18n.h>
 
+#include <algorithm>
 #include <array>
+#include <string>
+
+#include "fontIds.h"
 
 #include "CrossPointState.h"
 #include "components/UITheme.h"
@@ -41,7 +45,7 @@ void WhatsNewActivity::loop() {
   const int contentHeight =
       renderer.getScreenHeight() - contentTop - metrics.buttonHintsHeight - metrics.verticalSpacing;
   const auto touch =
-      handleListTouch(selected_, static_cast<int>(kReleaseNotes.size()), contentTop, contentHeight, false);
+      handleListTouch(selected_, static_cast<int>(kReleaseNotes.size()), contentTop, contentHeight, true);
   if (touch == ListTouchResult::Activated) {
     finish();
     return;
@@ -67,12 +71,23 @@ void WhatsNewActivity::render(RenderLock&&) {
   GUI.drawHeader(renderer, Rect{0, metrics.topPadding, width, metrics.headerHeight}, tr(STR_WHATS_NEW));
   const int contentTop = metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing;
   const int contentHeight = height - contentTop - metrics.buttonHintsHeight - metrics.verticalSpacing;
+  const int rowTextWidth = std::max(1, width - metrics.contentSidePadding * 2 - 5);
+  std::array<std::string, kReleaseNotes.size()> titles{};
+  std::array<std::string, kReleaseNotes.size()> subtitles{};
+  for (size_t row = 0; row < kReleaseNotes.size(); ++row) {
+    const auto lines = renderer.wrappedText(UI_10_FONT_ID, I18N.get(kReleaseNotes[row]), rowTextWidth, 2);
+    if (!lines.empty()) titles[row] = lines[0];
+    if (lines.size() > 1) subtitles[row] = lines[1];
+  }
   GUI.drawList(
       renderer, Rect{0, contentTop, width, contentHeight}, static_cast<int>(kReleaseNotes.size()), selected_,
-      [](const int row) {
-        return row >= 0 && row < static_cast<int>(kReleaseNotes.size()) ? I18N.get(kReleaseNotes[row]) : "";
+      [&titles](const int row) {
+        return row >= 0 && row < static_cast<int>(titles.size()) ? titles[row] : "";
       },
-      nullptr, nullptr, nullptr, true);
+      [&subtitles](const int row) {
+        return row >= 0 && row < static_cast<int>(subtitles.size()) ? subtitles[row] : "";
+      },
+      nullptr, nullptr, true);
   const auto labels = mappedInput.mapLabels(tr(STR_BACK), tr(STR_SELECT), tr(STR_DIR_UP), tr(STR_DIR_DOWN));
   GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
   renderer.displayBuffer();
