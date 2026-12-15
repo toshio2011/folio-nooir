@@ -14,8 +14,8 @@ constexpr unsigned kMaxCleanupEntries = 128;
 bool same(const char* a, const char* b) { return a && b && strcmp(a, b) == 0; }
 
 bool safeComponent(const char* name, const size_t length) {
-  if (length == 0 || length >= 128 || same(name, ".") || same(name, "..") ||
-      name[length - 1] == '.' || name[length - 1] == ' ')
+  if (length == 0 || length >= 128 || same(name, ".") || same(name, "..") || name[length - 1] == '.' ||
+      name[length - 1] == ' ')
     return false;
   for (size_t i = 0; i < length; ++i) {
     const unsigned char c = static_cast<unsigned char>(name[i]);
@@ -57,18 +57,16 @@ BundleEntry PluginBundleHalStorage::inspect(const char* path) {
 
 bool PluginBundleHalStorage::renameDirectory(const char* from, const char* to) {
   if (!valid_ || !((same(from, live_) && (same(to, backup_) || same(to, stage_))) ||
-                  ((same(from, stage_) || same(from, backup_)) && same(to, live_))))
+                   ((same(from, stage_) || same(from, backup_)) && same(to, live_))))
     return false;
-  return inspect(from) == BundleEntry::Directory && inspect(to) == BundleEntry::Missing &&
-         storage_.rename(from, to);
+  return inspect(from) == BundleEntry::Directory && inspect(to) == BundleEntry::Missing && storage_.rename(from, to);
 }
 
 bool PluginBundleHalStorage::readExact(const char* path, uint8_t* bytes, const size_t size) {
   if (!bytes || size != kJournalBytes) return false;
   HalFile file;
   if (!storage_.openFileForRead("PLUG", path, file)) return false;
-  const bool ok = !file.isDirectory() && file.fileSize64() == size &&
-                  file.read(bytes, size) == static_cast<int>(size);
+  const bool ok = !file.isDirectory() && file.fileSize64() == size && file.read(bytes, size) == static_cast<int>(size);
   const bool closed = file.close();
   return ok && closed;
 }
@@ -138,8 +136,7 @@ bool PluginBundleHalStorage::removeTree(char* path, const size_t length, const u
 bool PluginBundleHalStorage::removeDirectory(const char* path) {
   // The transaction's cleanup may never remove the live package or other
   // packages. A budget failure leaves the journal for an explicit retry.
-  if (!valid_ || (!same(path, stage_) && !same(path, backup_)) || inspect(path) != BundleEntry::Directory)
-    return false;
+  if (!valid_ || (!same(path, stage_) && !same(path, backup_)) || inspect(path) != BundleEntry::Directory) return false;
   char scratch[kCleanupPathCapacity];
   const size_t n = strlen(path);
   memcpy(scratch, path, n + 1);
