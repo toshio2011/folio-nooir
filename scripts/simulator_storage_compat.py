@@ -188,55 +188,55 @@ if simulator_profile in (
         # Plugin verification requires checked EOF and directory iteration.
         # Keep POSIX read/open/iteration errors visible through HalFile.
         if "bool hasError() const;" not in header:
-            anchor = "  bool close();\\n"
+            anchor = "  bool close();\n"
             if anchor not in header:
                 raise RuntimeError("Simulator HalStorage.h close declaration missing")
-            header = header.replace(anchor, anchor + "  bool hasError() const;\\n", 1)
+            header = header.replace(anchor, anchor + "  bool hasError() const;\n", 1)
 
         if "bool HalFile::hasError() const" not in source:
-            anchor = "  DIR *dir = nullptr;\\n"
+            anchor = "  DIR *dir = nullptr;\n"
             if anchor not in source:
                 raise RuntimeError("Simulator HalStorage.cpp Impl directory field missing")
-            source = source.replace(anchor, anchor + "  int lastError = 0;\\n", 1)
+            source = source.replace(anchor, anchor + "  int lastError = 0;\n", 1)
             replacements = [
                 ("    fd = ::open(path.c_str(), flags, 0666);",
-                 "    errno = 0;\\n    fd = ::open(path.c_str(), flags, 0666);\\n    if (fd < 0) lastError = errno ? errno : EIO;", "open"),
+                 "    errno = 0;\n    fd = ::open(path.c_str(), flags, 0666);\n    if (fd < 0) lastError = errno ? errno : EIO;", "open"),
                 ("    dir = opendir(p);",
-                 "    errno = 0;\\n    dir = opendir(p);\\n    if (!dir) lastError = errno ? errno : EIO;", "opendir"),
-                ("  if (!impl || impl->fd < 0)\\n    return -1;\\n  ssize_t n = ::read(impl->fd, buf, count);\\n  return (int)n;",
-                 "  if (!impl) return -1;\\n  if (impl->fd < 0) {\\n    impl->lastError = EBADF;\\n    return -1;\\n  }\\n"
-                 "  const ssize_t n = ::read(impl->fd, buf, count);\\n  if (n < 0) impl->lastError = errno ? errno : EIO;\\n  return static_cast<int>(n);", "read"),
-                ("  if (!impl || impl->fd < 0)\\n    return -1;\\n  uint8_t c;\\n  return (::read(impl->fd, &c, 1) == 1) ? c : -1;",
-                 "  if (!impl) return -1;\\n  if (impl->fd < 0) {\\n    impl->lastError = EBADF;\\n    return -1;\\n  }\\n  uint8_t c;\\n"
-                 "  const ssize_t count = ::read(impl->fd, &c, 1);\\n  if (count < 0) {\\n    impl->lastError = errno ? errno : EIO;\\n    return -1;\\n  }\\n  return count == 1 ? c : -1;", "single-byte read"),
-                ("    struct dirent *entry = readdir(impl->dir);\\n    if (!entry)\\n      return HalFile();",
-                 "    errno = 0;\\n    struct dirent *entry = readdir(impl->dir);\\n    if (!entry) {\\n      if (errno != 0) impl->lastError = errno;\\n      return HalFile();\\n    }", "directory iteration"),
-                ("    if (stat(childFsPath.c_str(), &st) != 0)\\n      continue;",
-                 "    if (stat(childFsPath.c_str(), &st) != 0) {\\n      impl->lastError = errno ? errno : EIO;\\n      continue;\\n    }", "directory stat"),
-                ("bool HalFile::sync() {\\n  if (!impl || impl->fd < 0)\\n    return false;\\n  return fsync(impl->fd) == 0;\\n}",
-                 "bool HalFile::sync() {\\n  if (!impl) return false;\\n  if (impl->fd < 0) {\\n    impl->lastError = EBADF;\\n    return false;\\n  }\\n"
-                 "  if (fsync(impl->fd) == 0) return true;\\n  impl->lastError = errno ? errno : EIO;\\n  return false;\\n}", "sync"),
+                 "    errno = 0;\n    dir = opendir(p);\n    if (!dir) lastError = errno ? errno : EIO;", "opendir"),
+                ("  if (!impl || impl->fd < 0)\n    return -1;\n  ssize_t n = ::read(impl->fd, buf, count);\n  return (int)n;",
+                 "  if (!impl) return -1;\n  if (impl->fd < 0) {\n    impl->lastError = EBADF;\n    return -1;\n  }\n"
+                 "  const ssize_t n = ::read(impl->fd, buf, count);\n  if (n < 0) impl->lastError = errno ? errno : EIO;\n  return static_cast<int>(n);", "read"),
+                ("  if (!impl || impl->fd < 0)\n    return -1;\n  uint8_t c;\n  return (::read(impl->fd, &c, 1) == 1) ? c : -1;",
+                 "  if (!impl) return -1;\n  if (impl->fd < 0) {\n    impl->lastError = EBADF;\n    return -1;\n  }\n  uint8_t c;\n"
+                 "  const ssize_t count = ::read(impl->fd, &c, 1);\n  if (count < 0) {\n    impl->lastError = errno ? errno : EIO;\n    return -1;\n  }\n  return count == 1 ? c : -1;", "single-byte read"),
+                ("    struct dirent *entry = readdir(impl->dir);\n    if (!entry)\n      return HalFile();",
+                 "    errno = 0;\n    struct dirent *entry = readdir(impl->dir);\n    if (!entry) {\n      if (errno != 0) impl->lastError = errno;\n      return HalFile();\n    }", "directory iteration"),
+                ("    if (stat(childFsPath.c_str(), &st) != 0)\n      continue;",
+                 "    if (stat(childFsPath.c_str(), &st) != 0) {\n      impl->lastError = errno ? errno : EIO;\n      continue;\n    }", "directory stat"),
+                ("bool HalFile::sync() {\n  if (!impl || impl->fd < 0)\n    return false;\n  return fsync(impl->fd) == 0;\n}",
+                 "bool HalFile::sync() {\n  if (!impl) return false;\n  if (impl->fd < 0) {\n    impl->lastError = EBADF;\n    return false;\n  }\n"
+                 "  if (fsync(impl->fd) == 0) return true;\n  impl->lastError = errno ? errno : EIO;\n  return false;\n}", "sync"),
             ]
             for old, new, label in replacements:
                 if old not in source:
                     raise RuntimeError("Simulator HalStorage.cpp " + label + " anchor missing")
                 source = source.replace(old, new, 1)
 
-            close_old = ("bool HalFile::close() {\\n  if (!impl)\\n    return true;\\n  if (impl->dir) {\\n"
-                         "    closedir(impl->dir);\\n    impl->dir = nullptr;\\n  }\\n  if (impl->fd >= 0) {\\n"
-                         "    ::close(impl->fd);\\n    impl->fd = -1;\\n  }\\n  return true;\\n}")
-            close_new = ("bool HalFile::close() {\\n  if (!impl) return true;\\n  bool ok = true;\\n  if (impl->dir) {\\n"
-                         "    if (closedir(impl->dir) != 0) {\\n      impl->lastError = errno ? errno : EIO;\\n      ok = false;\\n"
-                         "    }\\n    impl->dir = nullptr;\\n  }\\n  if (impl->fd >= 0) {\\n"
-                         "    if (::close(impl->fd) != 0) {\\n      impl->lastError = errno ? errno : EIO;\\n      ok = false;\\n"
-                         "    }\\n    impl->fd = -1;\\n  }\\n  return ok;\\n}")
+            close_old = ("bool HalFile::close() {\n  if (!impl)\n    return true;\n  if (impl->dir) {\n"
+                         "    closedir(impl->dir);\n    impl->dir = nullptr;\n  }\n  if (impl->fd >= 0) {\n"
+                         "    ::close(impl->fd);\n    impl->fd = -1;\n  }\n  return true;\n}")
+            close_new = ("bool HalFile::close() {\n  if (!impl) return true;\n  bool ok = true;\n  if (impl->dir) {\n"
+                         "    if (closedir(impl->dir) != 0) {\n      impl->lastError = errno ? errno : EIO;\n      ok = false;\n"
+                         "    }\n    impl->dir = nullptr;\n  }\n  if (impl->fd >= 0) {\n"
+                         "    if (::close(impl->fd) != 0) {\n      impl->lastError = errno ? errno : EIO;\n      ok = false;\n"
+                         "    }\n    impl->fd = -1;\n  }\n  return ok;\n}")
             if close_old not in source:
                 raise RuntimeError("Simulator HalStorage.cpp close anchor missing")
             source = source.replace(close_old, close_new, 1)
-            anchor = "bool HalFile::isOpen() const {\\n"
+            anchor = "bool HalFile::isOpen() const {\n"
             if anchor not in source:
                 raise RuntimeError("Simulator HalStorage.cpp isOpen definition missing")
-            source = source.replace(anchor, "bool HalFile::hasError() const { return !impl || impl->lastError != 0; }\\n" + anchor, 1)
+            source = source.replace(anchor, "bool HalFile::hasError() const { return !impl || impl->lastError != 0; }\n" + anchor, 1)
 
         if "bool HalFile::getModifyDateTime(" not in source:
             anchor = "uint64_t HalFile::fileSize64() { return size(); }\n"
