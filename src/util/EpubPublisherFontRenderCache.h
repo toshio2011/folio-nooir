@@ -434,14 +434,12 @@ constexpr bool nativeFaceRequestFits(const NativeFaceRequest& request) {
 using LoadNativeFace = bool (*)(void* context, const NativeFaceRequest& request);
 using ReleaseNativeFace = void (*)(void* context, FaceId faceId);
 
-// The current S3 baseline permits one active face and one staged file. Until
-// an adapter timing budget is measured against PR #17 on target hardware, each
-// page pass admits one distinct face request. Repeated spans for that exact
-// request are warm; later differing requests take bitmap fallback. This avoids
-// alternating CSS runs repeatedly staging files or initializing FreeType.
-// Adapters may keep the one validated staged resource keyed by sameResource()
-// across renderer teardown, independently of active face residency.
-inline constexpr size_t kMaxNativeFaceRequestsPerPagePass = kMaxStagedPublisherFontFiles;
+// A CSS page can contain regular, bold, italic, and bold-italic runs. Permit
+// one sequential activation for each style while keeping only one active face
+// and one staged file resident at a time. Repeated spans for an already-seen
+// request may reactivate it without consuming another slot. The fixed request
+// array keeps memory use bounded.
+inline constexpr size_t kMaxNativeFaceRequestsPerPagePass = 4;
 
 // Owns one committed streamed face. The adapter owns the bounded staged-byte
 // cache; release() tears down active renderer state and must leave any separately
@@ -456,28 +454,40 @@ class NativeFaceSession {
 
   void beginPagePass() {
     activationsThisPass_ = 0;
-    passRequestValid_ = false;
-    failedRequestValid_ = false;
+    pagePassRequestCount_ = 0;
+  }
+
+  bool canActivate(const FaceId faceId, const uint8_t pointSize) const {
+    for (size_t index = 0; index < pagePassRequestCount_; ++index) {
+      const auto& tracked = pagePassRequests_[index];
+      if (tracked.request.faceId == faceId && tracked.request.pointSize == pointSize) return !tracked.failed;
+    }
+    return pagePassRequestCount_ < kMaxNativeFaceRequestsPerPagePass;
   }
 
   bool activate(const NativeFaceRequest& request) {
     if (!nativeFaceRequestFits(request) || !load_ || !release_) return false;
-    if (passRequestValid_) {
-      if (!passRequest_.sameResidency(request)) return false;
-      if (residentValid_ && resident_.sameResidency(request)) return true;
-      if (failedRequestValid_ && failed_.sameResidency(request)) return false;
-      if (activationsThisPass_ >= kMaxNativeFaceRequestsPerPagePass) return false;
-    } else {
-      passRequest_ = request;
-      passRequestValid_ = true;
-      activationsThisPass_ = 1;
+    if (residentValid_ && resident_.sameResidency(request)) return true;
+    if (!canActivate(request.faceId, request.pointSize)) return false;
+    PagePassRequest* trackedRequest = nullptr;
+    for (size_t index = 0; index < pagePassRequestCount_; ++index) {
+      if (pagePassRequests_[index].request.sameResidency(request)) {
+        trackedRequest = &pagePassRequests_[index];
+        break;
+      }
+    }
+    if (trackedRequest && trackedRequest->failed) return false;
+    if (!trackedRequest) {
+      if (pagePassRequestCount_ >= kMaxNativeFaceRequestsPerPagePass) return false;
+      trackedRequest = &pagePassRequests_[pagePassRequestCount_++];
+      trackedRequest->request = request;
+      activationsThisPass_ = pagePassRequestCount_;
     }
 
     if (residentValid_) reset();
     if (!load_(context_, request)) {
       release_(context_, request.faceId);
-      failed_ = request;
-      failedRequestValid_ = true;
+      trackedRequest->failed = true;
       return false;
     }
     resident_ = request;
@@ -494,16 +504,18 @@ class NativeFaceSession {
   size_t activationsThisPass() const { return activationsThisPass_; }
 
  private:
+  struct PagePassRequest {
+    NativeFaceRequest request{};
+    bool failed = false;
+  };
   void* context_ = nullptr;
   LoadNativeFace load_ = nullptr;
   ReleaseNativeFace release_ = nullptr;
   NativeFaceRequest resident_{};
-  NativeFaceRequest failed_{};
-  NativeFaceRequest passRequest_{};
+  std::array<PagePassRequest, kMaxNativeFaceRequestsPerPagePass> pagePassRequests_{};
   size_t activationsThisPass_ = 0;
+  size_t pagePassRequestCount_ = 0;
   bool residentValid_ = false;
-  bool passRequestValid_ = false;
-  bool failedRequestValid_ = false;
 };
 
 // Glyph fallback is opt-in and one-hop. Coverage is queried for the whole

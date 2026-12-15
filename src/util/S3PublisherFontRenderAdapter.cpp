@@ -228,9 +228,6 @@ void S3PublisherFontSession::bindCssRenderer(Epub& epub, GfxRenderer& renderer,
 }
 
 void S3PublisherFontSession::beginPagePass() {
-  cssPassFaceId_ = 0;
-  cssPassPointSize_ = 0;
-  cssPassRequestSet_ = false;
   cssFailedFaceId_ = 0;
   cssFailedPointSize_ = 0;
   cssPassFailureSet_ = false;
@@ -260,16 +257,10 @@ bool S3PublisherFontSession::activateCssFace(const epub_publisher_font_catalog::
     return false;
   }
   if (cssPassFailureSet_ && cssFailedFaceId_ == faceId && cssFailedPointSize_ == pointSize) return false;
-  if (cssPassRequestSet_ && (cssPassFaceId_ != faceId || cssPassPointSize_ != pointSize)) {
-    logFailure("one_face_page_pass_limit");
+  if (!nativeFaces_.canActivate(faceId, pointSize)) {
+    logFailure("page_face_budget");
     return false;
   }
-  if (!cssPassRequestSet_) {
-    cssPassFaceId_ = faceId;
-    cssPassPointSize_ = pointSize;
-    cssPassRequestSet_ = true;
-  }
-
   auto provider = cssPublication_->provider(*cssCatalog_);
   uint64_t contentIdentity = 0;
   if (!prepareFace(provider, faceId, cssPublicationContentIdentity_, cssPublicationGeneration_, cssCatalogGeneration_,
@@ -412,7 +403,6 @@ void S3PublisherFontSession::release(GfxRenderer& renderer) {
   cssPublicationGeneration_ = 0;
   cssCatalogGeneration_ = 0;
   cssProviderGeneration_ = 0;
-  cssPassRequestSet_ = false;
   cssPassFailureSet_ = false;
   cssPassDiagnosticLogged_ = false;
 }

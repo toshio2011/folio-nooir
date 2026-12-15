@@ -255,45 +255,50 @@ bool loadFace(void* context, const NativeFaceRequest& request) {
 void releaseFace(void* context, FaceId faceId) { static_cast<FakeFaceBackend*>(context)->released.push_back(faceId); }
 }  // namespace
 
-TEST(EpubPublisherFontRenderCache, AlternatingFacesAndSizesStayBoundedAndFallbackDeterministically) {
+TEST(EpubPublisherFontRenderCache, FourCssFacesStaySequentialAndFifthFallsBackDeterministically) {
   FakeFaceBackend backend;
   NativeFaceSession session(&backend, loadFace, releaseFace);
   const auto regular = faceRequest(1, 16, 0xF001u);
   const auto bold = faceRequest(2, 16, 0xF002u);
   const auto italic = faceRequest(3, 16, 0xF003u);
+  const auto boldItalic = faceRequest(4, 16, 0xF004u);
   const auto regularLarge = faceRequest(1, 22, 0xF001u);
 
   session.beginPagePass();
+  EXPECT_TRUE(session.canActivate(1, 16));
   EXPECT_TRUE(session.activate(regular));        // cold stage + initialize
   EXPECT_TRUE(session.activate(regular));        // warm same request, no work
-  EXPECT_FALSE(session.activate(bold));          // over pass budget => bitmap
-  EXPECT_FALSE(session.activate(italic));        // no alternating file staging
-  EXPECT_FALSE(session.activate(regularLarge));  // size changes renderer identity
-  EXPECT_FALSE(session.activate(bold));          // stable fallback; no retry
-  EXPECT_EQ(session.activationsThisPass(), 1u);
-  EXPECT_EQ(backend.loaded.size(), 1u);
-  EXPECT_EQ(backend.stageLoads, 1u);
-  EXPECT_EQ(backend.initializations, 1u);
-  EXPECT_EQ(session.residentFace(), 1u);
+  EXPECT_TRUE(session.activate(bold));
+  EXPECT_TRUE(session.activate(italic));
+  EXPECT_TRUE(session.activate(boldItalic));
+  EXPECT_TRUE(session.activate(bold));  // reactivation does not consume another request slot
+  EXPECT_FALSE(session.canActivate(1, 22));
+  EXPECT_FALSE(session.activate(regularLarge));  // fifth distinct face/size request falls back
+  EXPECT_FALSE(session.activate(regularLarge));  // stable fallback; no retry
+  EXPECT_EQ(session.activationsThisPass(), 4u);
+  EXPECT_EQ(backend.loaded.size(), 5u);
+  EXPECT_EQ(backend.stageLoads, 5u);
+  EXPECT_EQ(backend.initializations, 5u);
+  EXPECT_EQ(session.residentFace(), 2u);
   session.reset();
-  EXPECT_FALSE(session.activate(regular));  // Explicit release cannot reload during this pass.
-  EXPECT_EQ(backend.loaded.size(), 1u);
-  EXPECT_EQ(backend.initializations, 1u);
+  EXPECT_TRUE(session.activate(regular));  // A seen request may reactivate after explicit release.
+  EXPECT_EQ(backend.loaded.size(), 6u);
+  EXPECT_EQ(backend.initializations, 6u);
 
   // A new pass may select another size while reusing the same validated font
   // bytes; stage residency remains separate from active renderer residency.
   session.beginPagePass();
   EXPECT_TRUE(session.activate(regularLarge));
   EXPECT_TRUE(session.activate(regularLarge));
-  EXPECT_EQ(backend.loaded.size(), 2u);
-  EXPECT_EQ(backend.stageLoads, 1u);
-  EXPECT_EQ(backend.initializations, 2u);
+  EXPECT_EQ(backend.loaded.size(), 7u);
+  EXPECT_EQ(backend.stageLoads, 6u);
+  EXPECT_EQ(backend.initializations, 7u);
   EXPECT_EQ(session.activationsThisPass(), 1u);
   session.reset();
-  EXPECT_EQ(backend.released, (std::vector<FaceId>{1, 1}));
+  EXPECT_EQ(backend.released.size(), 7u);
 }
 
-TEST(EpubPublisherFontRenderCache, AlternatingFacePlanCachesBitmapFallbackForMeasureAndDraw) {
+TEST(EpubPublisherFontRenderCache, AlternatingFacePlanActivatesForMeasureAndDraw) {
   auto catalog = renderCatalog();
   const auto family = stableFamilyId("Publisher");
   DeviceAdapterCallbacks adapter;
@@ -332,12 +337,12 @@ TEST(EpubPublisherFontRenderCache, AlternatingFacePlanCachesBitmapFallbackForMea
   EXPECT_EQ(drawnFaces, measuredFaces);
   EXPECT_EQ(drawnSizes, measuredSizes);
   EXPECT_NE(measuredFaces[0], 0u);
-  EXPECT_EQ(measuredFaces[1], 0u);
-  EXPECT_EQ(measuredFaces[2], 0u);
+  EXPECT_NE(measuredFaces[1], 0u);
+  EXPECT_NE(measuredFaces[2], 0u);
   EXPECT_EQ(measuredSizes, (std::array<uint8_t, 3>{12, 18, 24}));
-  EXPECT_EQ(backend.loaded.size(), 1u);
-  EXPECT_EQ(backend.stageLoads, 1u);
-  EXPECT_EQ(backend.initializations, 1u);
+  EXPECT_EQ(backend.loaded.size(), spans.size());
+  EXPECT_EQ(backend.stageLoads, spans.size());
+  EXPECT_EQ(backend.initializations, spans.size());
 }
 
 TEST(EpubPublisherFontRenderCache, ChangedGenerationOrContentCannotReuseRendererResidency) {
@@ -370,12 +375,15 @@ TEST(EpubPublisherFontRenderCache, FailedResourceIsReleasedAndNotRetriedWithinPa
   NativeFaceSession session(&backend, loadFace, releaseFace);
   session.beginPagePass();
   const auto request = faceRequest(9);
+  const auto secondRequest = faceRequest(10, 16, 0xF002u);
   EXPECT_FALSE(session.activate(request));
+  EXPECT_FALSE(session.activate(secondRequest));
+  EXPECT_FALSE(session.canActivate(9, 16));
   EXPECT_FALSE(session.activate(request));
-  EXPECT_EQ(backend.loaded.size(), 1u);
-  EXPECT_EQ(backend.stageLoads, 1u);
-  EXPECT_EQ(backend.initializations, 1u);
-  EXPECT_EQ(backend.released, std::vector<FaceId>{9});
+  EXPECT_EQ(backend.loaded.size(), 2u);
+  EXPECT_EQ(backend.stageLoads, 2u);
+  EXPECT_EQ(backend.initializations, 2u);
+  EXPECT_EQ(backend.released, (std::vector<FaceId>{9, 10}));
 }
 
 TEST(EpubPublisherFontRenderCache, FallbackIsOptInOneHopAndPreservesArabicCjkClusters) {

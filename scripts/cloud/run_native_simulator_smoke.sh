@@ -131,6 +131,27 @@ touch_tap() {
   sleep 0.4
   sample_rss
 }
+touch_swipe() {
+  local x="$1" start_y="$2" end_y="$3" label="$4"
+  xdotool mousemove --sync --window "$WINDOW" "$x" "$start_y"
+  xdotool mousedown 1
+  xdotool mousemove --sync --window "$WINDOW" "$x" "$end_y"
+  xdotool mouseup 1
+  printf '%s,%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$label" >> "$OUTPUT_DIR/input-events.csv"
+  sleep 0.4
+  sample_rss
+}
+touch_ocr_text() {
+  local image="$1" query="$2" label="$3" coords x y
+  coords="$(tesseract "$image" stdout --psm 6 tsv 2>/dev/null | "${PYTHON:-python}" -c \
+    'import csv,sys; rows=csv.DictReader(sys.stdin,delimiter=chr(9)); q=sys.argv[1].casefold(); hit=next((r for r in rows if q in r["text"].casefold()),None); print("{} {}".format(int(hit["left"])+int(hit["width"])//2, int(hit["top"])+int(hit["height"])//2) if hit else "")' "$query")"
+  if [[ -z "$coords" ]]; then
+    echo "Could not find $query in $image for $label." >&2
+    exit 1
+  fi
+  read -r x y <<<"$coords"
+  touch_tap "$x" "$y" "$label"
+}
 open_library() {
   if touch_profile; then
     local width height
@@ -315,6 +336,25 @@ wait_for_cbz_page_ready() {
   exit 1
 }
 
+reader_render_count() {
+  grep -F -c 'reader_quiescent reason=render_complete' "$OUTPUT_DIR/simulator.log" || true
+}
+
+wait_for_reader_render() {
+  local previous_count="$1" label="$2" count attempt
+  for attempt in $(seq 1 100); do
+    count="$(reader_render_count)"
+    if (( count > previous_count )); then
+      printf 'PASS Reader render completed after %s (render=%s)\n' "$label" "$count" >> "$ASSERTIONS"
+      return 0
+    fi
+    sleep 0.05
+  done
+  echo "Timed out waiting for Reader render after $label." >&2
+  tail -n 50 "$OUTPUT_DIR/simulator.log" >&2
+  exit 1
+}
+
 select_library_fixture() {
   local format="$1" expected_row="$2" attempt stage screenshot selected
   # The Library preserves its selected row across Reader returns, while detail
@@ -340,16 +380,21 @@ select_library_fixture() {
 }
 
 exercise_epub_reader_controls() {
+  local previous_render_count
   # The virtual settings profile maps a held Confirm to the real shared Reader
   # drawer, then checks font size, polarity, and each status edge independently.
   press_hold Return epub_open_reader_drawer
   capture reader_EPUB_drawer_open
   assert_changed reader_EPUB_page1 reader_EPUB_drawer_open
   press Down epub_drawer_select_font_size
+  previous_render_count="$(reader_render_count)"
   press Right epub_drawer_increase_font_size
+  wait_for_reader_render "$previous_render_count" epub_drawer_increase_font_size
   capture reader_EPUB_font_size_changed
   assert_changed reader_EPUB_drawer_open reader_EPUB_font_size_changed
+  previous_render_count="$(reader_render_count)"
   press Left epub_drawer_restore_font_size
+  wait_for_reader_render "$previous_render_count" epub_drawer_restore_font_size
   capture reader_EPUB_font_size_restored
   assert_changed reader_EPUB_font_size_changed reader_EPUB_font_size_restored
 
@@ -459,11 +504,21 @@ for index in "${!formats[@]}"; do
   fi
 done
 
-# Open Settings through the bookshelf's real menu and then navigate its Reader
-# tab and accordion section using device-mapped side-button input.
-press Escape home_settings_menu
-press Down home_menu_transfer_to_settings
-press Return open_settings
+# Open Settings through the shared Home-edge gesture and select the rendered
+# Settings option by touch on Picco; button profiles keep their existing route.
+if touch_profile; then
+  local_width="$(identify -format '%w' "$OUTPUT_DIR/$PROFILE-home.png")"
+  local_height="$(identify -format '%h' "$OUTPUT_DIR/$PROFILE-home.png")"
+  touch_swipe "$((local_width / 2))" "$((local_height * 99 / 100))" "$((local_height * 3 / 4))" home_open_actions_menu_touch
+  capture home_actions_menu_touch
+  assert_changed home home_actions_menu_touch
+  assert_ocr_text home_actions_menu_touch SETTINGS
+  touch_ocr_text "$OUTPUT_DIR/$PROFILE-home_actions_menu_touch.png" SETTINGS home_open_settings_touch
+else
+  press Escape home_settings_menu
+  press Down home_menu_transfer_to_settings
+  press Return open_settings
+fi
 sleep 0.45
 capture settings
 assert_changed home settings

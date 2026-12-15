@@ -91,11 +91,8 @@ class S3PublisherFontSession final : public epub_publisher_font_catalog::PageCss
   uint64_t cssPublicationGeneration_ = 0;
   uint64_t cssCatalogGeneration_ = 0;
   uint64_t cssProviderGeneration_ = 0;
-  epub_publisher_font_catalog::FaceId cssPassFaceId_ = 0;
-  uint8_t cssPassPointSize_ = 0;
   epub_publisher_font_catalog::FaceId cssFailedFaceId_ = 0;
   uint8_t cssFailedPointSize_ = 0;
-  bool cssPassRequestSet_ = false;
   bool cssPassFailureSet_ = false;
   bool cssPassDiagnosticLogged_ = false;
   epub_publisher_font_catalog::NativeFaceSession nativeFaces_{this, &S3PublisherFontSession::loadNativeRequest,
