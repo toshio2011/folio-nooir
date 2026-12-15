@@ -17,6 +17,8 @@ bool slugByte(const unsigned char ch) { return (ch >= 'a' && ch <= 'z') || (ch >
 
 bool categoryByte(const unsigned char ch) { return (ch >= 'a' && ch <= 'z') || ch == '-'; }
 
+bool formatByte(const unsigned char ch) { return slugByte(ch) || ch == '.'; }
+
 constexpr bool asciiLetter(const unsigned char ch) { return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z'); }
 
 constexpr bool asciiDigit(const unsigned char ch) { return ch >= '0' && ch <= '9'; }
@@ -87,6 +89,12 @@ bool expectedPath(const char* path, const char* category, const char* id, const 
          std::strcmp(slash + 1, "..") != 0 && slash[1] != '.' && slash[filenameLength] != '.';
 }
 
+bool endsWith(const char* value, const char* suffix) {
+  const size_t valueLength = std::strlen(value);
+  const size_t suffixLength = std::strlen(suffix);
+  return valueLength > suffixLength && std::strcmp(value + valueLength - suffixLength, suffix) == 0;
+}
+
 bool copy(char* output, const size_t capacity, const char* value) {
   const size_t length = std::strlen(value);
   if (length >= capacity) return false;
@@ -105,18 +113,56 @@ Result makePlan(const WebsiteEntryView& entry, const Target& target, Plan& outpu
   if (!requiredPointers || !validTarget || !validCategory || !validId || !validVersionText || !validPath)
     return Result::INVALID_METADATA;
   if (!validVersion(entry.version)) return Result::INVALID_METADATA;
+  if (!boundedText(entry.format, 23, formatByte)) return Result::INVALID_METADATA;
 
   Kind kind;
   uint32_t maxBytes;
+  const char* requiredFormat = nullptr;
+  const char* requiredSuffix = nullptr;
+  const bool hasFontMetrics = entry.styleMask != 0;
   if (std::strcmp(entry.category, "language") == 0) {
     kind = Kind::Language;
     maxBytes = MAX_LANGUAGE_BYTES;
+    requiredFormat = "yaml-v1";
+    requiredSuffix = ".yaml";
   } else if (std::strcmp(entry.category, "hyphenation") == 0) {
     kind = Kind::Hyphenation;
     maxBytes = MAX_HYPHENATION_BYTES;
+    requiredFormat = "cphyph-v1";
+    requiredSuffix = ".cphyph";
+  } else if (std::strcmp(entry.category, "bitmap-font") == 0) {
+    kind = Kind::BitmapFont;
+    maxBytes = MAX_BITMAP_FONT_BYTES;
+    requiredFormat = "cpfont-v4";
+    requiredSuffix = ".cpfont";
+    if (!hasFontMetrics || (entry.styleMask & ~0x0fu) || entry.pointSize < 8 || entry.pointSize > 22 ||
+        entry.minPointSize || entry.maxPointSize)
+      return Result::INVALID_METADATA;
+  } else if (std::strcmp(entry.category, "native-font") == 0) {
+    kind = Kind::NativeFont;
+    maxBytes = MAX_NATIVE_FONT_BYTES;
+    if (std::strcmp(entry.format, "ttf") == 0)
+      requiredSuffix = ".ttf";
+    else if (std::strcmp(entry.format, "otf") == 0)
+      requiredSuffix = ".otf";
+    else
+      return Result::INVALID_METADATA;
+    if (!hasFontMetrics || (entry.styleMask & ~0x0fu) || entry.pointSize || entry.minPointSize < 8 ||
+        entry.maxPointSize > 22 || entry.minPointSize > entry.maxPointSize)
+      return Result::INVALID_METADATA;
+  } else if (std::strcmp(entry.category, "dictionary") == 0) {
+    kind = Kind::Dictionary;
+    maxBytes = MAX_DICTIONARY_BYTES;
+    requiredFormat = "stardict-zip-v1";
+    requiredSuffix = ".zip";
   } else {
     return Result::UNSUPPORTED_CATEGORY;
   }
+  if (kind != Kind::BitmapFont && kind != Kind::NativeFont &&
+      (entry.pointSize || entry.minPointSize || entry.maxPointSize || entry.styleMask))
+    return Result::INVALID_METADATA;
+  if ((requiredFormat && std::strcmp(entry.format, requiredFormat) != 0) || !endsWith(entry.assetPath, requiredSuffix))
+    return Result::INVALID_METADATA;
 
   if (!contains(entry.compatibleDeviceIds, entry.compatibleDeviceCount, target.deviceId) ||
       !contains(entry.compatibleFirmware, entry.compatibleFirmwareCount, target.firmware))
@@ -128,9 +174,14 @@ Result makePlan(const WebsiteEntryView& entry, const Target& target, Plan& outpu
   Plan candidate;
   candidate.kind = kind;
   candidate.bytes = static_cast<uint32_t>(entry.bytes);
+  candidate.pointSize = entry.pointSize;
+  candidate.minPointSize = entry.minPointSize;
+  candidate.maxPointSize = entry.maxPointSize;
+  candidate.styleMask = entry.styleMask;
   if (!copy(candidate.id, sizeof(candidate.id), entry.id) ||
       !copy(candidate.version, sizeof(candidate.version), entry.version) ||
-      !copy(candidate.assetPath, sizeof(candidate.assetPath), entry.assetPath))
+      !copy(candidate.assetPath, sizeof(candidate.assetPath), entry.assetPath) ||
+      !copy(candidate.format, sizeof(candidate.format), entry.format))
     return Result::INVALID_METADATA;
   for (size_t i = 0; i < 64; ++i) candidate.sha256[i] = lower(entry.sha256[i]);
   candidate.sha256[64] = '\0';

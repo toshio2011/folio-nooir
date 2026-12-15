@@ -87,6 +87,7 @@ TEST(ResourcePackageBridge, ProducesBoundedPlanOnlyForExactCompatiblePackages) {
   entry.version = "1.0.0";
   entry.assetPath = "hyphenation/fi/1.0.0/fi.cphyph";
   entry.sha256 = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+  entry.format = "cphyph-v1";
   entry.bytes = 1200;
   entry.compatibleDeviceIds = devices;
   entry.compatibleDeviceCount = 2;
@@ -106,11 +107,67 @@ TEST(ResourcePackageBridge, ProducesBoundedPlanOnlyForExactCompatiblePackages) {
   entry.category = "language";
   entry.id = "fi";
   entry.assetPath = "language/fi/1.0.0/fi.yaml";
+  entry.format = "yaml-v1";
   entry.compatibleDeviceIds = languageDevices;
   entry.compatibleDeviceCount = 1;
   entry.bytes = 65000;
   ASSERT_EQ(makePlan(entry, Target{"x4", "1.6.8-dev"}, plan), Result::OK);
   EXPECT_EQ(plan.kind, ResourcePackageBridge::Kind::Language);
+}
+
+TEST(ResourcePackageBridge, PlansEveryCanonicalResourceTypeWithFormatAndSizeBounds) {
+  using namespace ResourcePackageBridge;
+  const char* devices[] = {"x3", "x4", "x4-pro", "x4-classic", "picco"};
+  const char* firmware[] = {"1.6.8-dev"};
+  WebsiteEntryView entry{};
+  entry.id = "lexend-deca";
+  entry.version = "1.0.0";
+  entry.sha256 = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+  entry.bytes = 1024;
+  entry.compatibleDeviceIds = devices;
+  entry.compatibleDeviceCount = 5;
+  entry.compatibleFirmware = firmware;
+  entry.compatibleFirmwareCount = 1;
+  Plan plan{};
+
+  entry.category = "bitmap-font";
+  entry.format = "cpfont-v4";
+  entry.assetPath = "bitmap-font/lexend-deca/1.0.0/LexendDeca_14.cpfont";
+  entry.pointSize = 14;
+  entry.styleMask = 0x0f;
+  ASSERT_EQ(makePlan(entry, Target{"x3", "1.6.8-dev"}, plan), Result::OK);
+  EXPECT_EQ(plan.kind, Kind::BitmapFont);
+  EXPECT_STREQ(plan.format, "cpfont-v4");
+  EXPECT_EQ(plan.pointSize, 14);
+  EXPECT_EQ(plan.styleMask, 0x0f);
+
+  entry.category = "native-font";
+  entry.format = "ttf";
+  entry.assetPath = "native-font/lexend-deca/1.0.0/LexendDeca-Regular.ttf";
+  entry.pointSize = 0;
+  entry.minPointSize = 8;
+  entry.maxPointSize = 22;
+  ASSERT_EQ(makePlan(entry, Target{"picco", "1.6.8-dev"}, plan), Result::OK);
+  EXPECT_EQ(plan.kind, Kind::NativeFont);
+  EXPECT_EQ(plan.minPointSize, 8);
+  EXPECT_EQ(plan.maxPointSize, 22);
+
+  entry.maxPointSize = 23;
+  EXPECT_EQ(makePlan(entry, Target{"picco", "1.6.8-dev"}, plan), Result::INVALID_METADATA);
+  entry.maxPointSize = 22;
+
+  entry.category = "dictionary";
+  entry.id = "en-basic";
+  entry.format = "stardict-zip-v1";
+  entry.assetPath = "dictionary/en-basic/1.0.0/en-basic.zip";
+  entry.minPointSize = entry.maxPointSize = entry.styleMask = 0;
+  entry.bytes = MAX_DICTIONARY_BYTES;
+  ASSERT_EQ(makePlan(entry, Target{"x4-classic", "1.6.8-dev"}, plan), Result::OK);
+  EXPECT_EQ(plan.kind, Kind::Dictionary);
+  EXPECT_EQ(plan.bytes, MAX_DICTIONARY_BYTES);
+
+  entry.bytes = MAX_DICTIONARY_BYTES + 1u;
+  EXPECT_EQ(makePlan(entry, Target{"x4-classic", "1.6.8-dev"}, plan), Result::INVALID_SIZE);
 }
 
 TEST(ResourcePackageBridge, RejectsUnsafeOrUnsupportedEntriesWithoutChangingOutput) {
@@ -119,6 +176,7 @@ TEST(ResourcePackageBridge, RejectsUnsafeOrUnsupportedEntriesWithoutChangingOutp
   const char* firmware[] = {"1.6.8-dev"};
   WebsiteEntryView entry{};
   entry.category = "language";
+  entry.format = "yaml-v1";
   entry.id = "fr";
   entry.version = "1.0.0";
   entry.assetPath = "language/fr/1.0.0/fr.yaml";
@@ -142,6 +200,7 @@ TEST(ResourcePackageBridge, RejectsUnsafeOrUnsupportedEntriesWithoutChangingOutp
   entry.category = "offline-bundle";
   EXPECT_EQ(makePlan(entry, x4, plan), Result::UNSUPPORTED_CATEGORY);
   entry.category = "language";
+  entry.format = "yaml-v1";
   entry.bytes = MAX_LANGUAGE_BYTES + 1;
   EXPECT_EQ(makePlan(entry, x4, plan), Result::INVALID_SIZE);
   entry.bytes = 1024;
