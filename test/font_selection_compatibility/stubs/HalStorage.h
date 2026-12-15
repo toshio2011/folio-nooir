@@ -42,6 +42,10 @@ class HalStorage {
   HalStorage();
   HalFile open(const char* path) const;
   bool exists(const char* path) const;
+  bool remove(const char*) { return false; }
+  bool rename(const char*, const char*) { return false; }
+  bool openFileForRead(const char*, const char*, HalFile&) { return false; }
+  bool openFileForWrite(const char*, const char*, HalFile&) { return false; }
   void reset();
   void addFile(const std::string& path);
 

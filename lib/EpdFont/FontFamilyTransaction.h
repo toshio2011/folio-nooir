@@ -1,0 +1,219 @@
+#pragma once
+
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+
+// Crash-recoverable publication for one bounded set of CPFONT files. Storage
+// adapters persist the pending/committed journal; this policy is host-testable.
+namespace font_family_transaction {
+inline constexpr size_t kMaxFiles = 16;  // one entry for every integer size from 8 through 22 pt
+inline constexpr size_t kMaxFilenameBytes = 63;
+inline constexpr size_t kMaxDirectoryBytes = 128;
+inline constexpr size_t kMaxJournalBytes = 24 + kMaxFiles * (kMaxFilenameBytes + 4);
+
+struct Entry {
+  char filename[kMaxFilenameBytes + 1] = {};
+  bool hadOriginal = false;
+};
+
+struct Journal {
+  uint8_t count = 0;
+  Entry entries[kMaxFiles] = {};
+};
+
+enum class Result : uint8_t {
+  NothingToRecover,
+  RolledBack,
+  RolledBackCleanupPending,
+  Committed,
+  CommittedCleanupPending,
+  Failed,
+  RecoveryRequired,
+};
+
+inline bool validFilename(const char* name) {
+  if (!name) return false;
+  const size_t length = std::strlen(name);
+  constexpr char suffix[] = ".cpfont";
+  if (length <= sizeof(suffix) - 1 || length > kMaxFilenameBytes ||
+      std::strcmp(name + length - (sizeof(suffix) - 1), suffix) != 0 || std::strstr(name, ".."))
+    return false;
+  for (size_t i = 0; i < length; ++i) {
+    const char ch = name[i];
+    if (!((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') || ch == '_' ||
+          ch == '-' || (i >= length - (sizeof(suffix) - 1) && ch == '.')))
+      return false;
+  }
+  return true;
+}
+
+inline bool validJournal(const Journal& journal) {
+  if (journal.count == 0 || journal.count > kMaxFiles) return false;
+  for (size_t i = 0; i < journal.count; ++i) {
+    if (!validFilename(journal.entries[i].filename)) return false;
+    for (size_t prior = 0; prior < i; ++prior)
+      if (std::strcmp(journal.entries[i].filename, journal.entries[prior].filename) == 0) return false;
+  }
+  return true;
+}
+
+inline bool append(char* output, const size_t capacity, size_t& used, const char* value, const size_t length) {
+  if (length > capacity - used) return false;
+  std::memcpy(output + used, value, length);
+  used += length;
+  return true;
+}
+
+inline bool serialize(const Journal& journal, char* output, const size_t capacity, size_t& length) {
+  length = 0;
+  if (!output || !validJournal(journal)) return false;
+  static constexpr char header[] = "NOOIR_FONT_TXN_V1\n";
+  if (!append(output, capacity, length, header, sizeof(header) - 1)) return false;
+  const char count = static_cast<char>('0' + journal.count / 10);
+  const char ones = static_cast<char>('0' + journal.count % 10);
+  const char countLine[] = {count, ones, '\n'};
+  if (!append(output, capacity, length, countLine, sizeof(countLine))) return false;
+  for (size_t i = 0; i < journal.count; ++i) {
+    const char row[] = {journal.entries[i].hadOriginal ? '1' : '0', '\t'};
+    if (!append(output, capacity, length, row, sizeof(row)) ||
+        !append(output, capacity, length, journal.entries[i].filename, std::strlen(journal.entries[i].filename)) ||
+        !append(output, capacity, length, "\n", 1))
+      return false;
+  }
+  return true;
+}
+
+inline bool parse(const char* input, const size_t length, Journal& output) {
+  if (!input || length == 0 || length > kMaxJournalBytes) return false;
+  static constexpr char header[] = "NOOIR_FONT_TXN_V1\n";
+  if (length < sizeof(header) + 3 || std::memcmp(input, header, sizeof(header) - 1) != 0) return false;
+  size_t cursor = sizeof(header) - 1;
+  if (input[cursor] < '0' || input[cursor] > '1' || input[cursor + 1] < '0' || input[cursor + 1] > '9' ||
+      input[cursor + 2] != '\n')
+    return false;
+  Journal candidate;
+  candidate.count = static_cast<uint8_t>((input[cursor] - '0') * 10 + input[cursor + 1] - '0');
+  cursor += 3;
+  if (candidate.count == 0 || candidate.count > kMaxFiles) return false;
+  for (size_t i = 0; i < candidate.count; ++i) {
+    if (cursor + 3 > length || (input[cursor] != '0' && input[cursor] != '1') || input[cursor + 1] != '\t')
+      return false;
+    candidate.entries[i].hadOriginal = input[cursor] == '1';
+    cursor += 2;
+    const size_t first = cursor;
+    while (cursor < length && input[cursor] != '\n') ++cursor;
+    const size_t nameLength = cursor - first;
+    if (cursor >= length || nameLength == 0 || nameLength > kMaxFilenameBytes) return false;
+    std::memcpy(candidate.entries[i].filename, input + first, nameLength);
+    candidate.entries[i].filename[nameLength] = '\0';
+    ++cursor;
+  }
+  if (cursor != length || !validJournal(candidate)) return false;
+  output = candidate;
+  return true;
+}
+
+inline bool path(char* output, const size_t capacity, const char* directory, const char* filename,
+                 const char* suffix = nullptr) {
+  if (!output || !directory || !filename) return false;
+  const int written = std::snprintf(output, capacity, "%s/%s%s", directory, filename, suffix ? suffix : "");
+  return written > 0 && static_cast<size_t>(written) < capacity;
+}
+
+template <typename Ops>
+bool rollback(const char* directory, const Journal& journal, Ops& ops) {
+  if (!validJournal(journal)) return false;
+  for (size_t i = 0; i < journal.count; ++i) {
+    char destination[256], staged[256], backup[256];
+    const char* filename = journal.entries[i].filename;
+    if (!path(destination, sizeof(destination), directory, filename) ||
+        !path(staged, sizeof(staged), directory, filename, ".part") ||
+        !path(backup, sizeof(backup), directory, filename, ".bak"))
+      return false;
+    const bool hasBackup = ops.exists(backup);
+    const bool hasStage = ops.exists(staged);
+    const bool hasDestination = ops.exists(destination);
+    if (journal.entries[i].hadOriginal) {
+      if (hasBackup) {
+        if (!ops.restore(backup, destination)) return false;
+      } else if (!hasDestination) {
+        // A backup is retained until the pending marker is removed. Without
+        // one, the original never left this destination.
+        return false;
+      }
+    } else {
+      if (hasStage && hasDestination) return false;
+      if (hasDestination && !ops.remove(destination)) return false;
+    }
+    if (hasStage && !ops.remove(staged)) return false;
+  }
+  return true;
+}
+
+template <typename Ops>
+Result recover(const char* directory, Ops& ops) {
+  const bool pending = ops.hasPending(directory);
+  const bool committed = ops.hasCommitted(directory);
+  if (!pending && !committed) return Result::NothingToRecover;
+  if (pending && committed) return Result::Failed;
+  Journal journal;
+  const bool readOk = committed ? ops.readCommitted(directory, journal) : ops.readPending(directory, journal);
+  if (!readOk || !validJournal(journal)) return Result::Failed;
+  if (pending) {
+    if (!rollback(directory, journal, ops) || !ops.removePending(directory)) return Result::Failed;
+    bool cleanupOk = true;
+    for (size_t i = 0; i < journal.count; ++i) {
+      char destination[256], backup[256];
+      if (!path(destination, sizeof(destination), directory, journal.entries[i].filename) ||
+          !path(backup, sizeof(backup), directory, journal.entries[i].filename, ".bak"))
+        return Result::RolledBackCleanupPending;
+      if (ops.exists(backup) && !ops.remove(backup)) cleanupOk = false;
+    }
+    return cleanupOk ? Result::RolledBack : Result::RolledBackCleanupPending;
+  }
+  for (size_t i = 0; i < journal.count; ++i) {
+    char destination[256], staged[256], backup[256];
+    const char* filename = journal.entries[i].filename;
+    if (!path(destination, sizeof(destination), directory, filename) ||
+        !path(staged, sizeof(staged), directory, filename, ".part") ||
+        !path(backup, sizeof(backup), directory, filename, ".bak") || !ops.exists(destination))
+      return Result::Failed;
+    if (ops.exists(backup) && !ops.remove(backup)) return Result::CommittedCleanupPending;
+    if (ops.exists(staged) && !ops.remove(staged)) return Result::CommittedCleanupPending;
+  }
+  if (!ops.removeCommitted(directory)) return Result::CommittedCleanupPending;
+  return Result::Committed;
+}
+
+template <typename Ops>
+Result publish(const char* directory, const Journal& journal, Ops& ops) {
+  if (!directory || !validJournal(journal) || !ops.writePending(directory, journal)) return Result::Failed;
+  for (size_t i = 0; i < journal.count; ++i) {
+    if (!journal.entries[i].hadOriginal) continue;
+    char destination[256], backup[256];
+    const char* filename = journal.entries[i].filename;
+    if (!path(destination, sizeof(destination), directory, filename) ||
+        !path(backup, sizeof(backup), directory, filename, ".bak") || !ops.rename(destination, backup)) {
+      return recover(directory, ops) == Result::RolledBack ? Result::Failed : Result::RecoveryRequired;
+    }
+  }
+  for (size_t i = 0; i < journal.count; ++i) {
+    char staged[256], destination[256];
+    const char* filename = journal.entries[i].filename;
+    if (!path(staged, sizeof(staged), directory, filename, ".part") ||
+        !path(destination, sizeof(destination), directory, filename) || !ops.rename(staged, destination)) {
+      return recover(directory, ops) == Result::RolledBack ? Result::Failed : Result::RecoveryRequired;
+    }
+  }
+  if (!ops.markCommitted(directory)) {
+    const Result recovered = recover(directory, ops);
+    if (recovered == Result::Committed || recovered == Result::CommittedCleanupPending) return recovered;
+    return recovered == Result::RolledBack ? Result::Failed : Result::RecoveryRequired;
+  }
+  const Result finalized = recover(directory, ops);
+  return finalized == Result::CommittedCleanupPending ? finalized
+       : finalized == Result::Committed ? finalized : Result::RecoveryRequired;
+}
+}  // namespace font_family_transaction
