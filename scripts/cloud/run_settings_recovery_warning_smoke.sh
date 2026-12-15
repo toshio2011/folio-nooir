@@ -98,7 +98,7 @@ sleep 0.5
 capture settings-recovery-warning
 "${PYTHON:-python}" "$ROOT/scripts/cloud/assert_settings_recovery_notice_bounds.py" \
   "$OUTPUT_DIR/settings-recovery-warning.png"
-grep -Fq 'settings_save=blocked reason=recovery_required' "$OUTPUT_DIR/simulator.log" || {
+grep -Fq 'settings_source=defaults save_guard=1' "$OUTPUT_DIR/simulator.log" || {
   echo "Recovery save guard was not retained." >&2
   tail -n 100 "$OUTPUT_DIR/simulator.log" >&2
   exit 1
