@@ -353,6 +353,10 @@ wait_for_reader_render() {
     fi
     sleep 0.05
   done
+  if touch_profile; then
+    echo "Reader render diagnostic: label=$label count_before=$previous_count count_at_timeout=$count" >&2
+    capture "${label}_timeout"
+  fi
   echo "Timed out waiting for a completed Reader page render after $label." >&2
   tail -n 50 "$OUTPUT_DIR/simulator.log" >&2
   exit 1
