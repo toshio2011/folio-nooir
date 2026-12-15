@@ -57,7 +57,9 @@ void DictionaryIndexActivity::refreshEntries() {
       if (!valid) continue;
       ImportArchive candidate;
       candidate.id.assign(name, idLength);
-      if (storage.exists((std::string("/.dictionaries/") + candidate.id).c_str())) continue;
+      if (storage.exists((std::string("/.dictionaries/") + candidate.id).c_str()) ||
+          storage.exists((std::string("/dictionaries/") + candidate.id).c_str()))
+        continue;
       if (std::any_of(importArchives.begin(), importArchives.end(), [&candidate](const ImportArchive& entry) {
             return entry.id == candidate.id;
           }))
