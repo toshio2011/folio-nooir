@@ -6,6 +6,12 @@
 
 using ReaderTouchGesturePolicy::Action;
 
+TEST(ReaderTouchGesturePolicy, LockedTouchDoesNotInterruptReaderWork) {
+  EXPECT_FALSE(ReaderTouchGesturePolicy::touchActivityCanInterruptReader(false, true));
+  EXPECT_TRUE(ReaderTouchGesturePolicy::touchActivityCanInterruptReader(true, true));
+  EXPECT_FALSE(ReaderTouchGesturePolicy::touchActivityCanInterruptReader(true, false));
+}
+
 TEST(ReaderTouchGesturePolicy, RoutesCenterSwipesAndKeepsLegacyEdgesReserved) {
   EXPECT_EQ(Action::FrontlightPanel,
             ReaderTouchGesturePolicy::classify(true, true, false, false, true, true, true, 240, 360, 240, 620, 480,
