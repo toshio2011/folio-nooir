@@ -10,6 +10,7 @@ namespace PluginHubOffline {
 // A caller must hold the exclusive SD writer and supply an actual verifier.
 enum class BundleResult : uint8_t {
   Ok,
+  Removed,
   InvalidId,
   StorageError,
   RecoveryRequired,
@@ -47,6 +48,7 @@ class BundleTransaction {
   static bool pathsFor(const char* id, char (&live)[kPathCapacity], char (&stage)[kPathCapacity],
                        char (&backup)[kPathCapacity], char (&journal)[kPathCapacity]);
   BundleResult publish(const char* id, BundleVerifier verifier, void* context);
+  BundleResult remove(const char* id);
   // RolledBack leaves the rejected or interrupted stage private for explicit disposal.
   BundleResult recover(const char* id, BundleVerifier verifier, void* context);
 

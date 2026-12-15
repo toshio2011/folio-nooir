@@ -20,6 +20,7 @@ class MemoryStore final : public BundleStorage {
   bool failCleanup = false;
   bool failCommitMarker = false;
   bool failJournalRemoval = false;
+  bool failCommittedRemoval = false;
 
   BundleEntry inspect(const char* path) override {
     if (dirs.count(path)) return BundleEntry::Directory;
@@ -49,7 +50,10 @@ class MemoryStore final : public BundleStorage {
     memcpy(bytes, it->second.data(), size);
     return true;
   }
-  bool removeJournal(const char* path) override { return !failJournalRemoval && files.erase(path) == 1; }
+  bool removeJournal(const char* path) override {
+    if (failJournalRemoval || (failCommittedRemoval && std::string(path).ends_with(".done"))) return false;
+    return files.erase(path) == 1;
+  }
 };
 
 bool verify(void* context, const char* path) {
@@ -208,6 +212,44 @@ TEST_F(BundleTransactionTest, RollbackJournalCleanupCanBeRetried) {
   store.failJournalRemoval = false;
   EXPECT_EQ(txn.recover("example", verify, &store), BundleResult::RolledBack);
   EXPECT_EQ(store.dirs.at(stage), "verified-new");
+}
+
+
+TEST_F(BundleTransactionTest, RemovePublishesDurableDeletion) {
+  store.dirs[live] = "old";
+  EXPECT_EQ(txn.remove("example"), BundleResult::Removed);
+  EXPECT_EQ(store.inspect(live), BundleEntry::Missing);
+  EXPECT_EQ(txn.recover("example", nullptr, nullptr), BundleResult::NothingToRecover);
+}
+
+TEST_F(BundleTransactionTest, FailedRemoveCommitRestoresOldBundle) {
+  store.dirs[live] = "old";
+  store.failCommitMarker = true;
+  EXPECT_EQ(txn.remove("example"), BundleResult::StorageError);
+  EXPECT_EQ(store.dirs.at(live), "old");
+  EXPECT_EQ(store.inspect(backup), BundleEntry::Missing);
+  EXPECT_EQ(txn.recover("example", nullptr, nullptr), BundleResult::NothingToRecover);
+}
+
+TEST_F(BundleTransactionTest, RemoveCleanupFailureRecoversAfterBoot) {
+  store.dirs[live] = "old";
+  store.failCleanup = true;
+  EXPECT_EQ(txn.remove("example"), BundleResult::RecoveryRequired);
+  EXPECT_EQ(store.inspect(live), BundleEntry::Missing);
+  store.failCleanup = false;
+  EXPECT_EQ(txn.recover("example", nullptr, nullptr), BundleResult::Removed);
+  EXPECT_EQ(store.inspect(backup), BundleEntry::Missing);
+}
+
+TEST_F(BundleTransactionTest, CommittedRemoveRecoversAfterPendingJournalRemoval) {
+  store.dirs[live] = "old";
+  store.failCommittedRemoval = true;
+  EXPECT_EQ(txn.remove("example"), BundleResult::RecoveryRequired);
+  EXPECT_EQ(store.inspect(live), BundleEntry::Missing);
+  EXPECT_EQ(store.inspect(journal), BundleEntry::Missing);
+  store.failCommittedRemoval = false;
+  EXPECT_EQ(txn.recover("example", nullptr, nullptr), BundleResult::Removed);
+  EXPECT_EQ(store.inspect(backup), BundleEntry::Missing);
 }
 
 }  // namespace
