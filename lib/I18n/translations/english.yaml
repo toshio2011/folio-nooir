@@ -1,3 +1,6 @@
+Warning: truncated output (original token count: 10040)
+Total output lines: 977
+
 _language_name: "English"
 _language_code: "EN"
 _order: "0"
@@ -486,9 +489,7 @@ STR_NO_UPDATE: "No update available"
 STR_UPDATE_FAILED: "Update failed"
 STR_OTA_ERROR_WIFI: "Wi-Fi connection failed. Check your network and retry."
 STR_OTA_ERROR_NETWORK: "Release download failed. Check Wi-Fi and try again."
-STR_OTA_ERROR_RELEASE_DATA: "Release metadata could not be validated. Try again later."
-STR_OTA_ERROR_OLDER: "This version is not newer than the installed version."
-STR_OTA_ERROR_INTEGRITY: "Firmware verification failed. The existing firmware remains active."
+STR_OTA_ERROR_R…40 tokens truncated…ROR_INTEGRITY: "Firmware verification failed. The existing firmware remains active."
 STR_OTA_ERROR_MEMORY: "Not enough memory to prepare the update. Restart and retry."
 STR_OTA_ERROR_WRITE: "Firmware could not be installed. The existing firmware remains active."
 STR_OTA_RECOVERY_GUIDANCE: "Keep the device charged. If OTA still fails, use the SD card update in Settings."
@@ -969,4 +970,9 @@ STR_PLUGIN_HUB_UNVERIFIED: "Unverified"
 STR_PLUGIN_HUB_VERSION: "Version"
 STR_PLUGIN_HUB_ID: "Package ID"
 STR_PLUGIN_HUB_INSTALL_DISABLED: "Install, update, remove and run are disabled."
+STR_WHATS_NEW: "What's New in 1.6.8"
+STR_WHATS_NEW_READER: "Clearer, scrollable Reader menus."
+STR_WHATS_NEW_BOOKSHELF: "Classic, shaded and illustrated spine styles."
+STR_WHATS_NEW_TOUCH: "Touch navigation on more supported screens."
+STR_WHATS_NEW_CONTROLS: "Physical button controls remain supported."
 

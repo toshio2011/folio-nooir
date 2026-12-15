@@ -28,6 +28,7 @@
 #include "activities/home/SynopsisActivity.h"
 #include "activities/reader/EpubReaderBookmarksActivity.h"
 #include "activities/reader/EpubReaderClippingListActivity.h"
+#include "activities/util/WhatsNewActivity.h"
 #include "util/BookCacheUtils.h"
 #include "util/BookProgressReset.h"
 #include "util/CbzDiagnostics.h"
@@ -289,6 +290,14 @@ void HomeActivity::onEnter() {
 
   const auto base = static_cast<int>(recentBooks.size());
   selectorIndex = initialMenuItem == HomeMenuItem::NONE ? 0 : base + menuItemToIndex(initialMenuItem, hasOpdsServers);
+
+  // Show this release's notes once after upgrade. A manual route remains in
+  // System settings; the acknowledgement is kept in app state, not settings.
+  if (initialMenuItem == HomeMenuItem::NONE && APP_STATE.whatsNewVersion < WhatsNewActivity::RELEASE_VERSION) {
+    startActivityForResult(std::make_unique<WhatsNewActivity>(renderer, mappedInput),
+                           [this](const ActivityResult&) { requestUpdate(); });
+    return;
+  }
 
   // Trigger first update
   requestUpdate();
