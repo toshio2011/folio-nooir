@@ -167,15 +167,17 @@ void SettingsProfilesActivity::render(RenderLock&&) {
   const int contentTop = metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing;
   std::vector<std::string> noticeLines;
   if (recoveryNotice || !statusMessage.empty()) {
-    const char* message = statusMessage.empty()
-                              ? "Settings recovery is pending. Apply a profile to restore saving."
-                              : statusMessage.c_str();
+    const char* message = statusMessage.c_str();
+    if (statusMessage.empty()) {
+      message = "Settings recovery is pending. Apply a profile to restore saving.";
+    }
     noticeLines = renderer.wrappedText(SMALL_FONT_ID, message, std::max(1, pageWidth - 32), 6);
   }
   const int noticeLineHeight = std::max(1, renderer.getLineHeight(SMALL_FONT_ID));
-  const int noticeHeight = noticeLines.empty()
-                               ? 0
-                               : static_cast<int>(noticeLines.size()) * noticeLineHeight + 2 * metrics.verticalSpacing;
+  int noticeHeight = 0;
+  if (!noticeLines.empty()) {
+    noticeHeight = static_cast<int>(noticeLines.size()) * noticeLineHeight + 2 * metrics.verticalSpacing;
+  }
   const int contentHeight =
       std::max(1, pageHeight - contentTop - FOOTER_HEIGHT - metrics.verticalSpacing - noticeHeight);
 

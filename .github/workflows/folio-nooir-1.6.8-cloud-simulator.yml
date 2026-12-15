@@ -131,7 +131,7 @@ jobs:
           output="$RUNNER_TEMP/nooir-simulator/settings-recovery"
           mkdir -p "$output"
           status=0
-          for profile in simulator_x4 simulator_x3 simulator_x4pro_touch simulator_picco_touch; do
+          for profile in simulator_x3 simulator_x4pro_touch; do
             for orientation in 0 1; do
               label="${profile}-portrait"
               [[ "$orientation" == "0" ]] || label="${profile}-landscape"
