@@ -79,8 +79,8 @@ class StorageOps {
       entry.close();
       constexpr char suffix[] = ".cpfont.bak";
       const size_t length = std::strlen(name);
-      if (length <= sizeof(suffix) - 1 || std::strcmp(name + length - (sizeof(suffix) - 1), suffix) != 0)
-        continue;
+      if (length <= sizeof(suffix) - 1) continue;
+      if (std::strcmp(name + length - (sizeof(suffix) - 1), suffix) != 0) continue;
       name[length - 4] = '\0';  // remove only the trailing ".bak"
       char backup[256], destination[256];
       if (!path(backup, sizeof(backup), directory, name, ".bak") ||
@@ -107,8 +107,13 @@ class StorageOps {
     if (size <= 0 || static_cast<size_t>(size) >= sizeof(restorePath)) return false;
     if (Storage.exists(restorePath) && !Storage.remove(restorePath)) return false;
     HalFile input, output;
-    if (!Storage.openFileForRead("FONT", backupPath, input) ||
-        !Storage.openFileForWrite("FONT", restorePath, output)) {
+    if (!Storage.openFileForRead("FONT", backupPath, input)) {
+      input.close();
+      output.close();
+      Storage.remove(restorePath);
+      return false;
+    }
+    if (!Storage.openFileForWrite("FONT", restorePath, output)) {
       input.close();
       output.close();
       Storage.remove(restorePath);
@@ -137,8 +142,12 @@ class StorageOps {
  private:
   static bool sameContents(const char* firstPath, const char* secondPath) {
     HalFile first, second;
-    if (!Storage.openFileForRead("FONT", firstPath, first) ||
-        !Storage.openFileForRead("FONT", secondPath, second)) {
+    if (!Storage.openFileForRead("FONT", firstPath, first)) {
+      first.close();
+      second.close();
+      return false;
+    }
+    if (!Storage.openFileForRead("FONT", secondPath, second)) {
       first.close();
       second.close();
       return false;
