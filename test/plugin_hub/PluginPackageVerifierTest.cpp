@@ -1,10 +1,14 @@
 #include <HalStorage.h>
 #include <gtest/gtest.h>
 
+#include <openssl/ec.h>
 #include <openssl/evp.h>
+#include <openssl/obj_mac.h>
 
 #include <cstring>
+#include <memory>
 #include <string>
+#include <vector>
 
 #include "PluginBundleHalStorage.h"
 #include "PluginPackageVerifier.h"
@@ -163,6 +167,86 @@ TEST_F(PackageVerifierTest, ManifestSizeLimitIsCheckedBeforeReading) {
   VerifiedFileSpec specs[] = {kFiles[0], kFiles[1]};
   specs[0].bytes = 4097;
   EXPECT_FALSE(PluginPackageVerifier(storage, "example", "1.2.3", specs, 2).valid());
+}
+
+
+struct SignedDevelopmentFixture {
+  PluginPackageVerifier& verifier;
+  EVP_PKEY* key;
+  std::string payload;
+  std::vector<uint8_t> signature;
+};
+
+bool verifyDevelopmentFixture(void* context, const char* directory) {
+  auto* fixture = static_cast<SignedDevelopmentFixture*>(context);
+  if (!fixture || !fixture->key || fixture->signature.empty()) return false;
+  EVP_MD_CTX* digest = EVP_MD_CTX_new();
+  if (!digest) return false;
+  const bool signatureValid =
+      EVP_DigestVerifyInit(digest, nullptr, EVP_sha256(), nullptr, fixture->key) == 1 &&
+      EVP_DigestVerify(digest, fixture->signature.data(), fixture->signature.size(),
+                       reinterpret_cast<const uint8_t*>(fixture->payload.data()), fixture->payload.size()) == 1;
+  EVP_MD_CTX_free(digest);
+  return signatureValid && fixture->verifier.verify(directory);
+}
+
+std::string developmentCatalogPayload() {
+  static constexpr char hex[] = "0123456789abcdef";
+  std::string payload = "NOOIR_PLUGIN_CATALOG_DEV_V1\\nsequence=1\\nkey_id=ephemeral-test-only\\n";
+  payload += "id=example\\nversion=1.2.3\\n";
+  for (const auto& file : kFiles) {
+    payload += file.name;
+    payload += '\\t';
+    payload += std::to_string(file.bytes);
+    payload += '\\t';
+    for (const uint8_t byte : file.sha256) {
+      payload += hex[byte >> 4];
+      payload += hex[byte & 0x0f];
+    }
+    payload += '\\n';
+  }
+  return payload;
+}
+
+TEST_F(PackageVerifierTest, EphemeralSignedCatalogGatesRealPackagePublication) {
+  EVP_PKEY_CTX* keyContext = EVP_PKEY_CTX_new_id(EVP_PKEY_EC, nullptr);
+  ASSERT_NE(keyContext, nullptr);
+  ASSERT_EQ(EVP_PKEY_keygen_init(keyContext), 1);
+  ASSERT_EQ(EVP_PKEY_CTX_set_ec_paramgen_curve_nid(keyContext, NID_X9_62_prime256v1), 1);
+  EVP_PKEY* key = nullptr;
+  ASSERT_EQ(EVP_PKEY_keygen(keyContext, &key), 1);
+  EVP_PKEY_CTX_free(keyContext);
+  ASSERT_NE(key, nullptr);
+
+  SignedDevelopmentFixture fixture{verifier, key, developmentCatalogPayload(), {}};
+  EVP_MD_CTX* signer = EVP_MD_CTX_new();
+  ASSERT_NE(signer, nullptr);
+  ASSERT_EQ(EVP_DigestSignInit(signer, nullptr, EVP_sha256(), nullptr, key), 1);
+  size_t signatureSize = 0;
+  ASSERT_EQ(EVP_DigestSign(signer, nullptr, &signatureSize,
+                           reinterpret_cast<const uint8_t*>(fixture.payload.data()), fixture.payload.size()), 1);
+  fixture.signature.resize(signatureSize);
+  ASSERT_EQ(EVP_DigestSign(signer, fixture.signature.data(), &signatureSize,
+                           reinterpret_cast<const uint8_t*>(fixture.payload.data()), fixture.payload.size()), 1);
+  fixture.signature.resize(signatureSize);
+  EVP_MD_CTX_free(signer);
+
+  PluginBundleHalStorage adapter(storage, "example");
+  ASSERT_TRUE(adapter.valid());
+  BundleTransaction transaction(adapter);
+  const auto trustedSignature = fixture.signature;
+  fixture.signature[0] ^= 0x01;
+  EXPECT_EQ(transaction.publish("example", verifyDevelopmentFixture, &fixture), BundleResult::VerificationFailed);
+  EXPECT_FALSE(storage.exists(live));
+  EXPECT_TRUE(storage.exists(stage + std::string("/manifest.json")));
+
+  fixture.signature = trustedSignature;
+  EXPECT_EQ(transaction.publish("example", verifyDevelopmentFixture, &fixture), BundleResult::Ok);
+  EXPECT_TRUE(storage.exists(live + std::string("/manifest.json")));
+  EXPECT_FALSE(storage.exists(stage));
+  EXPECT_FALSE(RuntimePolicy::packageMutationEnabled());
+  EXPECT_FALSE(RuntimePolicy::executionEnabled());
+  EVP_PKEY_free(key);
 }
 
 }  // namespace
