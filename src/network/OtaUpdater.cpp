@@ -1,5 +1,7 @@
 #include "OtaUpdater.h"
 
+#include "FirmwareWritePolicy.h"
+
 // clang-format off
 // HttpDownloader.h pulls Arduino/SdFat, whose macros collide with lwip's
 // ip4_addr.h unless seen first. Pin this order; clang-format would otherwise sort
@@ -135,8 +137,14 @@ const std::string& OtaUpdater::getLatestVersion() const { return latestVersion; 
 
 const char* OtaUpdater::getDeviceModelName() const { return targetDisplayName(currentOtaTarget()); }
 
-OtaUpdater::OtaUpdaterError OtaUpdater::installUpdate(ProgressCallback onProgress, void* ctx,
-                                                       PhaseCallback onPhase) {
+OtaUpdater::OtaUpdaterError OtaUpdater::installUpdate(ProgressCallback onProgress, void* ctx, PhaseCallback onPhase) {
+#if !NOOIR_FIRMWARE_WRITE_ENABLED
+  (void)onProgress;
+  (void)ctx;
+  (void)onPhase;
+  LOG_ERR("OTA", "firmware writes are disabled in this build profile");
+  return UNSUPPORTED_DEVICE;
+#else
   if (!release_asset_policy::canInstallForCurrentTarget(checkedTarget, currentOtaTarget())) {
     LOG_ERR("OTA", "Refusing install because device identity or OTA acceptance is unsupported");
     return UNSUPPORTED_DEVICE;
@@ -211,7 +219,8 @@ OtaUpdater::OtaUpdaterError OtaUpdater::installUpdate(ProgressCallback onProgres
   esp_wifi_set_ps(WIFI_PS_MIN_MODEM);
 
   if (!fetchOk || !flashOk) {
-    LOG_ERR("OTA", "Firmware install failed (%s)", !lengthOk ? "asset size mismatch" : (flashOk ? "download" : "flash write"));
+    LOG_ERR("OTA", "Firmware install failed (%s)",
+            !lengthOk ? "asset size mismatch" : (flashOk ? "download" : "flash write"));
     if (verifyFirmwareSha256) mbedtls_sha256_free(&shaCtx);
     esp_ota_abort(otaHandle);
     if (!lengthOk) return INTEGRITY_ERROR;
@@ -264,4 +273,5 @@ OtaUpdater::OtaUpdaterError OtaUpdater::installUpdate(ProgressCallback onProgres
 
   LOG_INF("OTA", "Update completed");
   return OK;
+#endif
 }
