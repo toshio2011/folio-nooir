@@ -122,7 +122,7 @@ class MappedInputManager {
   bool wasHomeGesture() const;
   bool wasMenuGesture() const;
   ReaderTouchGesturePolicy::Action takeReaderTouchGesture(bool preserveTopEdgeMenu = true,
-                                                           bool modalOwnsInput = false) const;
+                                                          bool modalOwnsInput = false) const;
   bool wasAnyPressed() const;
   bool wasAnyReleased() const;
   unsigned long getHeldTime() const;
