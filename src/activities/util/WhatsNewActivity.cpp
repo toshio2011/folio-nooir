@@ -1,5 +1,3 @@
-#include "WhatsNewActivity.h"
-
 #include <GfxRenderer.h>
 #include <I18n.h>
 
@@ -7,10 +5,10 @@
 #include <array>
 #include <string>
 
-#include "fontIds.h"
-
 #include "CrossPointState.h"
+#include "WhatsNewActivity.h"
 #include "components/UITheme.h"
+#include "fontIds.h"
 
 namespace {
 constexpr std::array<StrId, 4> kReleaseNotes = {
@@ -81,9 +79,7 @@ void WhatsNewActivity::render(RenderLock&&) {
   }
   GUI.drawList(
       renderer, Rect{0, contentTop, width, contentHeight}, static_cast<int>(kReleaseNotes.size()), selected_,
-      [&titles](const int row) {
-        return row >= 0 && row < static_cast<int>(titles.size()) ? titles[row] : "";
-      },
+      [&titles](const int row) { return row >= 0 && row < static_cast<int>(titles.size()) ? titles[row] : ""; },
       [&subtitles](const int row) {
         return row >= 0 && row < static_cast<int>(subtitles.size()) ? subtitles[row] : "";
       },
