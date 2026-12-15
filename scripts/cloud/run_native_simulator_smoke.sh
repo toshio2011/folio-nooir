@@ -12,7 +12,7 @@ if [[ -z "$OUTPUT_DIR" ]]; then
   echo "An isolated output directory is required." >&2
   exit 2
 fi
-for tool in xdotool xwd convert identify compare tesseract; do
+for tool in stdbuf xdotool xwd convert identify compare tesseract; do
   if ! command -v "$tool" >/dev/null 2>&1; then
     echo "Missing simulator smoke tool: $tool" >&2
     exit 2
@@ -52,7 +52,7 @@ printf '{"fontFamily":0,"fontSize":1,"sleepScreen":0,"sleepTimeoutMinutes":10,"o
   "$tilt_setting" > "$SD_ROOT/books/.crosspoint/settings.json"
 
 START_NS="$(date +%s%N)"
-CROSSPOINT_SIM_SD="$SD_ROOT/books" "$PROGRAM" >"$OUTPUT_DIR/simulator.log" 2>&1 &
+CROSSPOINT_SIM_SD="$SD_ROOT/books" stdbuf -oL -eL "$PROGRAM" >"$OUTPUT_DIR/simulator.log" 2>&1 &
 SIM_PID=$!
 cleanup() {
   if kill -0 "$SIM_PID" 2>/dev/null; then
