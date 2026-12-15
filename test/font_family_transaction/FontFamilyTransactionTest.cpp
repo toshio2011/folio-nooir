@@ -208,5 +208,15 @@ TEST(FontFamilyTransaction, JournalWriteFailureLeavesInstalledFamilyUntouched) {
   EXPECT_FALSE(ops.hasPending("/.fonts/Lexend"));
 }
 
+TEST(FontFamilyTransaction, CancellationDuringStagingNeverPublishesPartialFaces) {
+  auto ops = readyFontUpdate();
+  // Download cancellation happens before publish(); deleting incomplete staging
+  // files must leave every installed face untouched.
+  EXPECT_TRUE(ops.remove("/.fonts/Lexend/LexendDeca_12.cpfont.part"));
+  EXPECT_TRUE(ops.remove("/.fonts/Lexend/LexendDeca_14.cpfont.part"));
+  EXPECT_TRUE(hasCompleteOldGeneration(ops));
+  EXPECT_FALSE(ops.hasPending("/.fonts/Lexend"));
+}
+
 
 }  // namespace
