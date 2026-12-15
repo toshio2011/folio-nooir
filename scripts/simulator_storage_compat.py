@@ -199,7 +199,7 @@ if simulator_profile in (
                 raise RuntimeError("Simulator HalStorage.cpp Impl directory field missing")
             source = source.replace(anchor, anchor + "  int lastError = 0;\n", 1)
             replacements = [
-                ("    fd = ::open(path.c_str(), flags, 0666);",
+                ("    fd = ::open(path.c_str(), flags | SIM_OPEN_BINARY, 0666);",
                  "    errno = 0;\n    fd = ::open(path.c_str(), flags, 0666);\n    if (fd < 0) lastError = errno ? errno : EIO;", "open"),
                 ("    dir = opendir(p);",
                  "    errno = 0;\n    dir = opendir(p);\n    if (!dir) lastError = errno ? errno : EIO;", "opendir"),
