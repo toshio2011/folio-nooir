@@ -42,9 +42,10 @@ inline bool validFilename(const char* name) {
     return false;
   for (size_t i = 0; i < length; ++i) {
     const char ch = name[i];
-    if (!((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') ||
-          ch == '_' || ch == '-' || (i >= length - (sizeof(suffix) - 1) && ch == '.')))
-      return false;
+    const bool asciiAlpha = (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z');
+    const bool asciiDigit = ch >= '0' && ch <= '9';
+    const bool suffixPeriod = i >= length - (sizeof(suffix) - 1) && ch == '.';
+    if (!(asciiAlpha || asciiDigit || ch == '_' || ch == '-' || suffixPeriod)) return false;
   }
   return true;
 }
@@ -127,13 +128,14 @@ inline bool parse(const char* input, const size_t length, Journal& output) {
   uint32_t storedChecksum = 0;
   for (size_t i = cursor + 1; i < cursor + 9; ++i) {
     const char digit = input[i];
-    const uint8_t value = digit >= '0' && digit <= '9'
-                              ? digit - '0'
-                          : digit >= 'A' && digit <= 'F'
-                                ? digit - 'A' + 10
-                            : digit >= 'a' && digit <= 'f'
-                                  ? digit - 'a' + 10
-                              : 0xFF;
+    uint8_t value = 0xFF;
+    if (digit >= '0' && digit <= '9') {
+      value = static_cast<uint8_t>(digit - '0');
+    } else if (digit >= 'A' && digit <= 'F') {
+      value = static_cast<uint8_t>(digit - 'A' + 10);
+    } else if (digit >= 'a' && digit <= 'f') {
+      value = static_cast<uint8_t>(digit - 'a' + 10);
+    }
     if (value == 0xFF) return false;
     storedChecksum = (storedChecksum << 4) | value;
   }
@@ -224,9 +226,8 @@ Result publish(const char* directory, const Journal& journal, Ops& ops) {
     if (!path(destination, sizeof(destination), directory, filename) ||
         !path(backup, sizeof(backup), directory, filename, ".bak") || !ops.rename(destination, backup)) {
       const Result recovered = recover(directory, ops);
-      return recovered == Result::RolledBack || recovered == Result::RolledBackCleanupPending
-                 ? Result::Failed
-                 : Result::RecoveryRequired;
+      if (recovered == Result::RolledBack || recovered == Result::RolledBackCleanupPending) return Result::Failed;
+      return Result::RecoveryRequired;
     }
   }
   for (size_t i = 0; i < journal.count; ++i) {
@@ -246,8 +247,7 @@ Result publish(const char* directory, const Journal& journal, Ops& ops) {
                                                                                             : Result::RecoveryRequired;
   }
   const Result finalized = recover(directory, ops);
-  return finalized == Result::CommittedCleanupPending
-             ? finalized
-             : finalized == Result::Committed ? finalized : Result::RecoveryRequired;
+  if (finalized == Result::CommittedCleanupPending || finalized == Result::Committed) return finalized;
+  return Result::RecoveryRequired;
 }
 }  // namespace font_family_transaction
