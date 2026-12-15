@@ -185,6 +185,20 @@ TEST(FontFamilyTransaction, CommittedCleanupFailurePreservesNewFamilyAndRetries)
   EXPECT_FALSE(ops.hasCommitted("/.fonts/Lexend"));
 }
 
+TEST(FontFamilyTransaction, RollbackCleanupFailureLeavesPriorFamilyUsable) {
+  auto ops = readyFontUpdate();
+  ops.failNextPublish = true;
+  ops.failBackupCleanup = true;
+  EXPECT_EQ(font_family_transaction::publish("/.fonts/Lexend", twoFaceUpdate(), ops),
+            font_family_transaction::Result::Failed);
+  EXPECT_TRUE(hasCompleteOldGeneration(ops));
+  EXPECT_FALSE(ops.hasPending("/.fonts/Lexend"));
+  EXPECT_TRUE(ops.exists("/.fonts/Lexend/LexendDeca_12.cpfont.bak"));
+  ops.failBackupCleanup = false;
+  EXPECT_TRUE(ops.remove("/.fonts/Lexend/LexendDeca_12.cpfont.bak"));
+  EXPECT_TRUE(hasCompleteOldGeneration(ops));
+}
+
 TEST(FontFamilyTransaction, JournalWriteFailureLeavesInstalledFamilyUntouched) {
   auto ops = readyFontUpdate();
   ops.failJournalWrite = true;

@@ -196,7 +196,9 @@ Result publish(const char* directory, const Journal& journal, Ops& ops) {
     const char* filename = journal.entries[i].filename;
     if (!path(destination, sizeof(destination), directory, filename) ||
         !path(backup, sizeof(backup), directory, filename, ".bak") || !ops.rename(destination, backup)) {
-      return recover(directory, ops) == Result::RolledBack ? Result::Failed : Result::RecoveryRequired;
+      const Result recovered = recover(directory, ops);
+      return recovered == Result::RolledBack || recovered == Result::RolledBackCleanupPending ? Result::Failed
+                                                                                              : Result::RecoveryRequired;
     }
   }
   for (size_t i = 0; i < journal.count; ++i) {
@@ -204,13 +206,16 @@ Result publish(const char* directory, const Journal& journal, Ops& ops) {
     const char* filename = journal.entries[i].filename;
     if (!path(staged, sizeof(staged), directory, filename, ".part") ||
         !path(destination, sizeof(destination), directory, filename) || !ops.rename(staged, destination)) {
-      return recover(directory, ops) == Result::RolledBack ? Result::Failed : Result::RecoveryRequired;
+      const Result recovered = recover(directory, ops);
+      return recovered == Result::RolledBack || recovered == Result::RolledBackCleanupPending ? Result::Failed
+                                                                                              : Result::RecoveryRequired;
     }
   }
   if (!ops.markCommitted(directory)) {
     const Result recovered = recover(directory, ops);
     if (recovered == Result::Committed || recovered == Result::CommittedCleanupPending) return recovered;
-    return recovered == Result::RolledBack ? Result::Failed : Result::RecoveryRequired;
+    return recovered == Result::RolledBack || recovered == Result::RolledBackCleanupPending ? Result::Failed
+                                                                                            : Result::RecoveryRequired;
   }
   const Result finalized = recover(directory, ops);
   return finalized == Result::CommittedCleanupPending ? finalized
