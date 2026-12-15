@@ -1,16 +1,17 @@
 #include "RecentBooksActivity.h"
 
-#include <GfxRenderer.h>
 #include <BidiUtils.h>
-#include <HalClock.h>
-#include <HalStorage.h>
-#include <I18n.h>
 #include <Bitmap.h>
 #include <Cbz.h>
 #include <Epub.h>
 #include <FsHelpers.h>
+#include <GfxRenderer.h>
+#include <HalClock.h>
+#include <HalStorage.h>
+#include <I18n.h>
 #include <Utf8.h>
 #include <Xtc.h>
+
 #include <algorithm>
 #include <cctype>
 #include <cstdint>
@@ -21,41 +22,41 @@
 #include <memory>
 #include <optional>
 
-#include "MappedInputManager.h"
-#include "CrossPointState.h"
 #include "BleInput.h"
-#include "RecentBooksStore.h"
-#include "BookStateStore.h"
 #include "BookMetadataOverridesStore.h"
-#include "activities/util/ConfirmationActivity.h"
-#include "activities/home/SynopsisActivity.h"
-#include "activities/home/ReadingStatsActivity.h"
+#include "BookStateStore.h"
+#include "CrossPointState.h"
+#include "MappedInputManager.h"
+#include "RecentBooksStore.h"
+#include "activities/RenderLock.h"
 #include "activities/home/ClockWeatherActivity.h"
+#include "activities/home/ReadingStatsActivity.h"
+#include "activities/home/SynopsisActivity.h"
 #include "activities/home/ToDoListActivity.h"
 #include "activities/reader/EpubReaderBookmarksActivity.h"
 #include "activities/reader/EpubReaderClippingListActivity.h"
-#include "activities/RenderLock.h"
-#include "activities/util/WhatsNewActivity.h"
-#include "util/BookCacheUtils.h"
-#include "util/BookProgressReset.h"
-#include "util/BookFormat.h"
-#include "util/HomeSnapshotPolicy.h"
-#include "util/FolioLiteLayoutPolicy.h"
-#include "util/StatisticsDate.h"
-#include "util/RecentBooksViewPolicy.h"
-#include "util/RecentBooksProgressPolicy.h"
-#include "util/LibraryBookPreparationPolicy.h"
-#include "util/SynopsisPreview.h"
-#include "util/BookRating.h"
+#include "activities/util/ConfirmationActivity.h"
 #include "activities/util/KeyboardEntryActivity.h"
-#include "util/EpubDiagnostics.h"
+#include "activities/util/WhatsNewActivity.h"
 #include "components/UITheme.h"
 #include "components/themes/BookCoverTreatment.h"
 #include "components/themes/folio_nooir/CarouselTheme.h"
 #include "components/themes/folio_nooir/FolioNooirTheme.h"
-#include "util/CoverStackGeometry.h"
-#include "util/CbzDiagnostics.h"
 #include "fontIds.h"
+#include "util/BookCacheUtils.h"
+#include "util/BookFormat.h"
+#include "util/BookProgressReset.h"
+#include "util/BookRating.h"
+#include "util/CbzDiagnostics.h"
+#include "util/CoverStackGeometry.h"
+#include "util/EpubDiagnostics.h"
+#include "util/FolioLiteLayoutPolicy.h"
+#include "util/HomeSnapshotPolicy.h"
+#include "util/LibraryBookPreparationPolicy.h"
+#include "util/RecentBooksProgressPolicy.h"
+#include "util/RecentBooksViewPolicy.h"
+#include "util/StatisticsDate.h"
+#include "util/SynopsisPreview.h"
 
 namespace {
 enum class CarouselBitmapDrawResult : uint8_t { Unavailable, Drawn, Failed };
@@ -3974,9 +3975,8 @@ void RecentBooksActivity::onEnter() {
   litePopupFrameRetainsShelf = false;
   initialRenderPending = true;
   if (APP_STATE.whatsNewVersion < WhatsNewActivity::RELEASE_VERSION) {
-    startActivityForResult(
-        std::make_unique<WhatsNewActivity>(renderer, mappedInput),
-        [this](const ActivityResult&) { requestUpdate(); });
+    startActivityForResult(std::make_unique<WhatsNewActivity>(renderer, mappedInput),
+                           [this](const ActivityResult&) { requestUpdate(); });
     return;
   }
   requestUpdate();
