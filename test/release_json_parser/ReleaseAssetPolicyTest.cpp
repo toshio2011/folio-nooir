@@ -79,8 +79,7 @@ TEST(ReleaseAssetPolicy, UnsupportedProfilesAreRejectedBeforeNetworkCallback) {
   for (const auto& profile : s3Profiles) {
     const Target target = release_asset_policy::targetForRuntimeProfile(false, false, profile.profileName);
     EXPECT_EQ(target, profile.target);
-    EXPECT_EQ(release_asset_policy::fetchReleaseIfSupported(target, fetch),
-              NetworkCheckResult::UnsupportedTarget);
+    EXPECT_EQ(release_asset_policy::fetchReleaseIfSupported(target, fetch), NetworkCheckResult::UnsupportedTarget);
   }
   const Target unknown = release_asset_policy::targetForRuntimeProfile(false, false, "future_board");
   EXPECT_EQ(unknown, Target::Unknown);
@@ -106,10 +105,10 @@ TEST(ReleaseAssetPolicy, InstallationRejectsChangedOrUnsupportedDeviceIdentity) 
 
 TEST(ReleaseAssetPolicy, UnknownTargetAndInvalidTagFailClosed) {
   char output[80];
-  EXPECT_FALSE(release_asset_policy::expectedAssetName(release_asset_policy::Target::Unknown, "1.6.8", output,
-                                                       sizeof(output)));
-  EXPECT_FALSE(release_asset_policy::expectedAssetName(release_asset_policy::Target::Picco, "latest", output,
-                                                       sizeof(output)));
+  EXPECT_FALSE(
+      release_asset_policy::expectedAssetName(release_asset_policy::Target::Unknown, "1.6.8", output, sizeof(output)));
+  EXPECT_FALSE(
+      release_asset_policy::expectedAssetName(release_asset_policy::Target::Picco, "latest", output, sizeof(output)));
 }
 
 TEST(ReleaseAssetPolicy, LegacyGenericAssetIsC3OnlyAndLimitedToOldReleases) {
