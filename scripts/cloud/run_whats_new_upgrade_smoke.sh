@@ -28,7 +28,8 @@ printf '{"fontFamily":0,"fontSize":1,"sleepScreen":0,"orientation":0,"uiTheme":4
   > "$SD_ROOT/books/.crosspoint/settings.json"
 
 start_simulator() {
-  local label="$1" log="$OUTPUT_DIR/$label.log"
+  local label="$1"
+  local log="$OUTPUT_DIR/$label.log"
   CROSSPOINT_SIM_SD="$SD_ROOT/books" "$PROGRAM" >"$log" 2>&1 &
   SIM_PID=$!
   WINDOW=""
@@ -43,7 +44,7 @@ start_simulator() {
   sleep 2
 }
 stop_simulator() {
-  if kill -0 "$SIM_PID" 2>/dev/null; then
+  if [[ -n "${SIM_PID:-}" ]] && kill -0 "$SIM_PID" 2>/dev/null; then
     kill -TERM "$SIM_PID" 2>/dev/null || true
     wait "$SIM_PID" 2>/dev/null || true
   fi
@@ -82,5 +83,5 @@ grep -Fq "[ACT] Entering activity: Home" "$OUTPUT_DIR/acknowledged-upgrade.log" 
   echo "Acknowledged upgrade did not enter Home." >&2
   exit 1
 }
-printf 'PASS legacy state shows What's New, persists acknowledgement, and opens Home on restart\n' \
+printf "PASS legacy state shows What's New, persists acknowledgement, and opens Home on restart\n" \
   > "$OUTPUT_DIR/assertions.txt"
