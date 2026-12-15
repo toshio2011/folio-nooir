@@ -53,6 +53,7 @@ TEST(ReleaseAssetPolicy, SelectsRuntimeC3AndCanonicalS3ProfilesWithoutFallback) 
   EXPECT_EQ(release_asset_policy::targetForRuntimeProfile(true, true, nullptr), Target::X3);
   EXPECT_EQ(release_asset_policy::targetForRuntimeProfile(true, false, nullptr), Target::OriginalX4);
   EXPECT_EQ(release_asset_policy::targetForRuntimeProfile(false, false, "xteink_x4_pro"), Target::X4Pro);
+  EXPECT_EQ(release_asset_policy::targetForRuntimeProfile(false, false, "xteink_x4_classic"), Target::X4Classic);
   EXPECT_EQ(release_asset_policy::targetForRuntimeProfile(false, false, "picco"), Target::Picco);
   EXPECT_EQ(release_asset_policy::targetForRuntimeProfile(false, false, "future_board"), Target::Unknown);
 }
@@ -66,12 +67,24 @@ TEST(ReleaseAssetPolicy, UnsupportedProfilesAreRejectedBeforeNetworkCallback) {
     return true;
   };
 
-  EXPECT_EQ(release_asset_policy::fetchReleaseIfSupported(Target::X4Pro, fetch), NetworkCheckResult::UnsupportedTarget);
-  EXPECT_EQ(release_asset_policy::fetchReleaseIfSupported(Target::X4Classic, fetch),
-            NetworkCheckResult::UnsupportedTarget);
-  EXPECT_EQ(release_asset_policy::fetchReleaseIfSupported(Target::Picco, fetch), NetworkCheckResult::UnsupportedTarget);
-  EXPECT_EQ(release_asset_policy::fetchReleaseIfSupported(Target::Unknown, fetch),
-            NetworkCheckResult::UnsupportedTarget);
+  struct S3Profile {
+    const char* profileName;
+    Target target;
+  };
+  const S3Profile s3Profiles[] = {
+      {"xteink_x4_pro", Target::X4Pro},
+      {"xteink_x4_classic", Target::X4Classic},
+      {"picco", Target::Picco},
+  };
+  for (const auto& profile : s3Profiles) {
+    const Target target = release_asset_policy::targetForRuntimeProfile(false, false, profile.profileName);
+    EXPECT_EQ(target, profile.target);
+    EXPECT_EQ(release_asset_policy::fetchReleaseIfSupported(target, fetch),
+              NetworkCheckResult::UnsupportedTarget);
+  }
+  const Target unknown = release_asset_policy::targetForRuntimeProfile(false, false, "future_board");
+  EXPECT_EQ(unknown, Target::Unknown);
+  EXPECT_EQ(release_asset_policy::fetchReleaseIfSupported(unknown, fetch), NetworkCheckResult::UnsupportedTarget);
   EXPECT_EQ(networkRequests, 0);
 
   EXPECT_EQ(release_asset_policy::fetchReleaseIfSupported(Target::OriginalX4, fetch),
@@ -84,6 +97,10 @@ TEST(ReleaseAssetPolicy, InstallationRejectsChangedOrUnsupportedDeviceIdentity) 
   EXPECT_TRUE(release_asset_policy::canInstallForCurrentTarget(Target::X3, Target::X3));
   EXPECT_FALSE(release_asset_policy::canInstallForCurrentTarget(Target::X3, Target::OriginalX4));
   EXPECT_FALSE(release_asset_policy::canInstallForCurrentTarget(Target::OriginalX4, Target::Unknown));
+  EXPECT_FALSE(release_asset_policy::canInstallForCurrentTarget(Target::X4Pro, Target::X4Pro));
+  EXPECT_FALSE(release_asset_policy::canInstallForCurrentTarget(Target::X4Classic, Target::X4Classic));
+  EXPECT_FALSE(release_asset_policy::canInstallForCurrentTarget(Target::X4Pro, Target::X4Classic));
+  EXPECT_FALSE(release_asset_policy::canInstallForCurrentTarget(Target::X4Classic, Target::X4Pro));
   EXPECT_FALSE(release_asset_policy::canInstallForCurrentTarget(Target::Picco, Target::Picco));
 }
 
