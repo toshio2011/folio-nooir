@@ -12,6 +12,7 @@
 #include <array>
 #include <cstring>
 
+#include "FontFamilyTransactionStorage.h"
 #include "MappedInputManager.h"
 #include "SdCardFontSystem.h"
 #include "SilentRestart.h"
@@ -19,7 +20,6 @@
 #include "activities/util/ConfirmationActivity.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
-#include "FontFamilyTransactionStorage.h"
 #include "network/HttpDownloader.h"
 
 #if NOOIR_KOSYNC_FONT_DIAGNOSTICS
@@ -474,8 +474,8 @@ void FontDownloadActivity::downloadFamily(ManifestFamily& family, const uint8_t 
   char familyDirectory[160];
   const char* familyRoot = SdCardFontRegistry::findFamilyRoot(family.name.c_str());
   if (!familyRoot) familyRoot = SdCardFontRegistry::defaultWriteRoot();
-  const int directoryLength = snprintf(familyDirectory, sizeof(familyDirectory), "%s/%s", familyRoot,
-                                       family.name.c_str());
+  const int directoryLength =
+      snprintf(familyDirectory, sizeof(familyDirectory), "%s/%s", familyRoot, family.name.c_str());
   if (directoryLength <= 0 || static_cast<size_t>(directoryLength) >= sizeof(familyDirectory)) {
     RenderLock lock(*this);
     state_ = ERROR;

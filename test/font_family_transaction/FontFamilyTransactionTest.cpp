@@ -227,5 +227,4 @@ TEST(FontFamilyTransaction, CancellationDuringStagingNeverPublishesPartialFaces)
   EXPECT_FALSE(ops.hasPending("/.fonts/Lexend"));
 }
 
-
 }  // namespace

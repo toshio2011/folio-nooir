@@ -3,11 +3,11 @@
 #include <HalStorage.h>
 #include <Logging.h>
 
-#include "FontFamilyTransactionStorage.h"
-
 #include <algorithm>
 #include <cctype>
 #include <cstring>
+
+#include "FontFamilyTransactionStorage.h"
 
 #if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
 namespace {
