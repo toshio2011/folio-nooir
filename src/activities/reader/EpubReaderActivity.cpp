@@ -2972,7 +2972,8 @@ void EpubReaderActivity::loop() {
   // through to the regular handlers below; page turns are absorbed by the end-of-book
   // block. A Confirm release after a long-press function (bookmark/sync) fired is left
   // to the regular Confirm handler below, which consumes it via ignoreNextConfirmRelease.
-  if (atEndOfBook && endOfBookOptions.menuActive() &&
+  const bool endOfBookMenuOwnsInput = atEndOfBook && endOfBookOptions.menuActive();
+  if (endOfBookMenuOwnsInput &&
       !(ignoreNextConfirmRelease && mappedInput.wasReleased(MappedInputManager::Button::Confirm))) {
     std::string openPath;
     switch (endOfBookOptions.handleMenuInput(mappedInput, &openPath)) {
@@ -2996,7 +2997,7 @@ void EpubReaderActivity::loop() {
     }
   }
 
-  const auto touchGesture = mappedInput.takeReaderTouchGesture();
+  const auto touchGesture = mappedInput.takeReaderTouchGesture(true, endOfBookMenuOwnsInput);
   if (touchGesture == ReaderTouchGesturePolicy::Action::FrontlightPanel) {
     openFrontlightPanel();
     return;
@@ -3009,7 +3010,8 @@ void EpubReaderActivity::loop() {
   // Enter reader menu activity on short-press Confirm or a downward swipe from the top edge. A long-press
   // that fired a bound function (bookmark or KOReader sync) sets ignoreNextConfirmRelease so the release
   // following the hold does not also open the menu.
-  if (mappedInput.wasReleased(MappedInputManager::Button::Confirm) || ReaderUtils::isTouchMenuGesture(mappedInput)) {
+  if (mappedInput.wasReleased(MappedInputManager::Button::Confirm) ||
+      (!endOfBookMenuOwnsInput && ReaderUtils::isTouchMenuGesture(mappedInput))) {
     if (ignoreNextConfirmRelease) {
       ignoreNextConfirmRelease = false;
     } else {

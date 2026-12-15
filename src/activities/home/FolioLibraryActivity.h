@@ -1,19 +1,21 @@
 #pragma once
 
+#include <HalStorage.h>
+
 #include <array>
 #include <atomic>
 #include <cstdint>
-#include <HalStorage.h>
 #include <memory>
 #include <string>
-#include <vector>
 #include <utility>
+#include <vector>
 
 #include "activities/Activity.h"
 #include "components/OptionPopup.h"
 #include "components/themes/folio_nooir/FolioNooirTheme.h"
 #include "util/ButtonNavigator.h"
 #include "util/LibraryBookPreparationPolicy.h"
+#include "util/ReleaseEdgeGuard.h"
 
 class FolioLibraryActivity final : public Activity {
  private:
@@ -154,10 +156,10 @@ class FolioLibraryActivity final : public Activity {
   volatile bool retrievingAllBooksPopupRendered = false;
   bool retrieveAllComplete = false;
   unsigned long retrieveAllCompleteUntilMs = 0;
-  bool swallowMenuBackRelease = false;
+  mappedinput::ReleaseEdgeGuard swallowMenuBackRelease;
   bool longPressActionShown = false;
   bool swallowConfirmRelease = false;
-  bool swallowBackRelease = false;
+  mappedinput::ReleaseEdgeGuard swallowBackRelease;
 
   void loadFiles();
   void processLibraryScan();

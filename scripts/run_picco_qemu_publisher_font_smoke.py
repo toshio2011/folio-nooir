@@ -353,11 +353,9 @@ def main() -> int:
             parser.error(f"missing {style_name} font input: {style_font}")
     if len({sha256(path) for path in fonts.values()}) != len(fonts):
         parser.error("each CSS style must use a distinct font file")
-    # Mixed-face activation causes bounded one-face residency to reopen each
-    # selected CSS face as styles alternate. Keep enough content to force page
-    # turning, while avoiding forty redundant paragraphs making a QEMU smoke
-    # exercise full-chapter reflow rather than face selection and rendering.
-    make_epub(fixture, fonts, args.family, repeated_paragraphs=12 if len(fonts) > 1 else 40)
+    # Exercise the full repeated-style workload now that complete four-face
+    # families share one bounded native residency across a page pass.
+    make_epub(fixture, fonts, args.family, repeated_paragraphs=40)
     selected_id = family_id(args.family)
     style_identity = {
         "regular": (400, 1, "fixture"),

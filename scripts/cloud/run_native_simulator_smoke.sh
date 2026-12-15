@@ -337,25 +337,23 @@ wait_for_cbz_page_ready() {
 }
 
 reader_render_count() {
-  grep -F -c 'reader_quiescent reason=render_complete' "$OUTPUT_DIR/simulator.log" || true
+  grep -F -c 'Rendered page in ' "$OUTPUT_DIR/simulator.log" || true
 }
 
 wait_for_reader_render() {
   local previous_count="$1" label="$2" count attempt
-  # Font-size changes invalidate the section cache and can require a complete
-  # chapter rebuild before the Reader reports quiescence. The 5 s smoke deadline
-  # raced the exact-source X4/X3/Picco runs: logs showed a successful presented
-  # render immediately after timeout. Keep the completion assertion, with a
-  # bounded 15 s allowance for that rebuild.
+  # The exact-source 49479860125 trace presented the requested page about 46 ms
+  # after the 10 s deadline during EPUB font-size reflow. Keep the render-event
+  # assertion and allow a bounded 15 s for section reconstruction under load.
   for attempt in $(seq 1 300); do
     count="$(reader_render_count)"
     if (( count > previous_count )); then
-      printf 'PASS Reader render completed after %s (render=%s)\n' "$label" "$count" >> "$ASSERTIONS"
+      printf 'PASS Reader page render completed after %s (render=%s)\n' "$label" "$count" >> "$ASSERTIONS"
       return 0
     fi
     sleep 0.05
   done
-  echo "Timed out waiting for Reader render after $label." >&2
+  echo "Timed out waiting for a completed Reader page render after $label." >&2
   tail -n 50 "$OUTPUT_DIR/simulator.log" >&2
   exit 1
 }
