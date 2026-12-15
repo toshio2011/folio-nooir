@@ -1,0 +1,4 @@
+add_executable(font_family_transaction_test FontFamilyTransactionTest.cpp)
+target_include_directories(font_family_transaction_test PRIVATE ${REPO_ROOT}/lib/EpdFont)
+target_link_libraries(font_family_transaction_test PRIVATE GTest::gtest_main crosspoint_test_common)
+gtest_discover_tests(font_family_transaction_test)

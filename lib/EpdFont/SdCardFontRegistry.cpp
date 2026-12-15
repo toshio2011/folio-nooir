@@ -7,6 +7,8 @@
 #include <cctype>
 #include <cstring>
 
+#include "FontFamilyTransactionStorage.h"
+
 #if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
 namespace {
 bool hasNativeFontExtension(const char* filename) {
@@ -210,9 +212,23 @@ bool SdCardFontRegistry::parseFilename(const char* filename, uint8_t& size, uint
   return true;
 }
 
-void SdCardFontRegistry::scanDirectory(const char* dirPath, SdCardFontFamilyInfo& family) {
+bool SdCardFontRegistry::scanDirectory(const char* dirPath, SdCardFontFamilyInfo& family) {
+  font_family_transaction::StorageOps transactionStorage;
+  const auto recovery = font_family_transaction::recover(dirPath, transactionStorage);
+  if (recovery == font_family_transaction::Result::Failed ||
+      recovery == font_family_transaction::Result::RecoveryRequired) {
+    LOG_ERR("SDREG", "Font family recovery required; hiding %s", dirPath);
+    return false;
+  }
+  if (recovery != font_family_transaction::Result::CommittedCleanupPending &&
+      recovery != font_family_transaction::Result::RolledBackCleanupPending &&
+      !transactionStorage.cleanupOrphanBackups(dirPath)) {
+    LOG_ERR("SDREG", "Could not recover font backup; hiding %s", dirPath);
+    return false;
+  }
+
   HalFile dir = Storage.open(dirPath);
-  if (!dir || !dir.isDirectory()) return;
+  if (!dir || !dir.isDirectory()) return true;
 
   char nameBuffer[128];
   while (true) {
@@ -272,6 +288,7 @@ void SdCardFontRegistry::scanDirectory(const char* dirPath, SdCardFontFamilyInfo
 #if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
   if (family.hasNativeStyleSet()) family.nativeFontPath = family.nativeStylePaths[0];
 #endif
+  return true;
 }
 
 // Scan a single root (e.g. "/.fonts") and append its families to `out`.
@@ -312,7 +329,7 @@ void SdCardFontRegistry::scanRoot(const char* rootPath, std::vector<SdCardFontFa
       SdCardFontFamilyInfo family;
       family.name = nameBuffer;
       std::string subDirPath = std::string(rootPath) + "/" + nameBuffer;
-      SdCardFontRegistry::scanDirectory(subDirPath.c_str(), family);
+      if (!SdCardFontRegistry::scanDirectory(subDirPath.c_str(), family)) continue;
 
       if (!family.files.empty()
 #if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
