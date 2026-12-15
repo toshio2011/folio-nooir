@@ -28,7 +28,6 @@
 #include "BookStateStore.h"
 #include "BookMetadataOverridesStore.h"
 #include "activities/util/ConfirmationActivity.h"
-#include "activities/util/WhatsNewActivity.h"
 #include "activities/home/SynopsisActivity.h"
 #include "activities/home/ReadingStatsActivity.h"
 #include "activities/home/ClockWeatherActivity.h"
@@ -36,6 +35,7 @@
 #include "activities/reader/EpubReaderBookmarksActivity.h"
 #include "activities/reader/EpubReaderClippingListActivity.h"
 #include "activities/RenderLock.h"
+#include "activities/util/WhatsNewActivity.h"
 #include "util/BookCacheUtils.h"
 #include "util/BookProgressReset.h"
 #include "util/BookFormat.h"
@@ -3974,8 +3974,9 @@ void RecentBooksActivity::onEnter() {
   litePopupFrameRetainsShelf = false;
   initialRenderPending = true;
   if (APP_STATE.whatsNewVersion < WhatsNewActivity::RELEASE_VERSION) {
-    startActivityForResult(std::make_unique<WhatsNewActivity>(renderer, mappedInput),
-                           [this](const ActivityResult&) { requestUpdate(); });
+    startActivityForResult(
+        std::make_unique<WhatsNewActivity>(renderer, mappedInput),
+        [this](const ActivityResult&) { requestUpdate(); });
     return;
   }
   requestUpdate();

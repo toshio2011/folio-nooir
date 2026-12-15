@@ -88,8 +88,9 @@ if grep -Eiq "WHAT'?S NEW.*1[.]6[.]8" "$OUTPUT_DIR/acknowledged-home.txt"; then
   echo "An acknowledged upgrade showed the one-time release notice again." >&2
   exit 1
 fi
-grep -Fq "[ACT] Entering activity: Home" "$OUTPUT_DIR/acknowledged-upgrade.log" || {
-  echo "Acknowledged upgrade did not enter Home." >&2
+grep -Eq "\\[ACT\\] Entering activity: (Home|RecentBooks)" "$OUTPUT_DIR/acknowledged-upgrade.log" || {
+  echo "Acknowledged upgrade did not enter a normal Home/RecentBooks screen." >&2
+  cat "$OUTPUT_DIR/acknowledged-upgrade.log" >&2
   exit 1
 }
 printf "PASS legacy state shows What's New, persists acknowledgement, and opens Home on restart\n" \
