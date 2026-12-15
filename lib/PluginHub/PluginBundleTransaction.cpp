@@ -115,13 +115,20 @@ BundleResult BundleTransaction::recover(const char* id, BundleVerifier verifier,
   if (j == BundleEntry::Missing) {
     if (m == BundleEntry::Other) {
       uint8_t committedRecord[kRecordSize], expected[kRecordSize];
-      if (!storage_.readJournal(committed, committedRecord, sizeof(committedRecord)) ||
-          committedRecord[4] != 2) {
+      if (!storage_.readJournal(committed, committedRecord, sizeof(committedRecord))) {
+        return BundleResult::RecoveryRequired;
+      }
+      if (committedRecord[4] != 2) {
         return BundleResult::RecoveryRequired;
       }
       recordFor(id, true, expected, true);
-      if (memcmp(committedRecord, expected, sizeof(expected)) != 0 ||
-          storage_.inspect(live) != BundleEntry::Missing || storage_.inspect(stage) != BundleEntry::Missing) {
+      if (memcmp(committedRecord, expected, sizeof(expected)) != 0) {
+        return BundleResult::RecoveryRequired;
+      }
+      if (storage_.inspect(live) != BundleEntry::Missing) {
+        return BundleResult::RecoveryRequired;
+      }
+      if (storage_.inspect(stage) != BundleEntry::Missing) {
         return BundleResult::RecoveryRequired;
       }
       const auto backupEntry = storage_.inspect(backup);
