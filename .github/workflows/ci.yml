@@ -20,53 +20,18 @@ jobs:
         with:
           python-version: '3.14'
 
-      - name: Install clang-format-21
+      - name: Install pinned clang-format 21.1.8
         run: |
-          wget https://apt.llvm.org/llvm.sh
-          chmod +x llvm.sh
-          sudo ./llvm.sh 21
-          sudo apt-get update
-          sudo apt-get install -y clang-format-21
+          python3 -m pip install --disable-pip-version-check clang-format==21.1.8
+          FORMATTER_DIR="$(python3 -c 'import pathlib, clang_format; print(pathlib.Path(clang_format.__file__).parent / "data" / "bin")')"
+          echo "$FORMATTER_DIR" >> "$GITHUB_PATH"
 
-      - name: Run clang-format
+      - name: Check changed C++ formatting
         env:
           BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
-          HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
         run: |
           set -euo pipefail
-          PATH="/usr/lib/llvm-21/bin:$PATH" python3 - <<'PY'
-          import os
-          import re
-          import subprocess
-
-          base = os.environ["BASE_SHA"]
-          head = os.environ["HEAD_SHA"]
-          diff = subprocess.run(
-              ["git", "diff", "--no-color", "--unified=0", "--diff-filter=ACMRT",
-               f"{base}...{head}", "--", "*.c", "*.cpp", "*.h", "*.hpp"],
-              check=True, capture_output=True, text=True,
-          ).stdout
-          ranges = {}
-          path = None
-          for line in diff.splitlines():
-              if line.startswith("+++ b/"):
-                  path = line[6:]
-              elif line.startswith("@@") and path:
-                  match = re.search(r"\+(\d+)(?:,(\d+))?", line)
-                  if match:
-                      first = int(match.group(1))
-                      count = int(match.group(2) or "1")
-                      if count:
-                          ranges.setdefault(path, []).append((first, first + count - 1))
-          for path, changed in ranges.items():
-              if path.startswith(("lib/EpdFont/builtinFonts/", "lib/Epub/Epub/hyphenation/generated/",
-                                  "lib/uzlib/", "lib/miniz/third_party/")):
-                  continue
-              args = ["clang-format-21", "-style=file", "--dry-run", "--Werror"]
-              for first, last in changed:
-                  args.extend([f"--lines={first}:{last}"])
-              subprocess.run(args + [path], check=True)
-          PY
+          python3 scripts/check_cpp_format.py --base "$BASE_SHA"
 
   cppcheck:
     runs-on: ubuntu-latest
