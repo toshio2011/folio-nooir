@@ -116,12 +116,14 @@ BundleResult BundleTransaction::recover(const char* id, BundleVerifier verifier,
     if (m == BundleEntry::Other) {
       uint8_t committedRecord[kRecordSize], expected[kRecordSize];
       if (!storage_.readJournal(committed, committedRecord, sizeof(committedRecord)) ||
-          committedRecord[4] != 2)
+          committedRecord[4] != 2) {
         return BundleResult::RecoveryRequired;
+      }
       recordFor(id, true, expected, true);
       if (memcmp(committedRecord, expected, sizeof(expected)) != 0 ||
-          storage_.inspect(live) != BundleEntry::Missing || storage_.inspect(stage) != BundleEntry::Missing)
+          storage_.inspect(live) != BundleEntry::Missing || storage_.inspect(stage) != BundleEntry::Missing) {
         return BundleResult::RecoveryRequired;
+      }
       const auto backupEntry = storage_.inspect(backup);
       if (backupEntry != BundleEntry::Missing && backupEntry != BundleEntry::Directory)
         return BundleResult::RecoveryRequired;
@@ -137,8 +139,9 @@ BundleResult BundleTransaction::recover(const char* id, BundleVerifier verifier,
     return BundleResult::RecoveryRequired;
 
   uint8_t record[kRecordSize], expected[kRecordSize];
-  if (!storage_.readJournal(journal, record, sizeof(record)) || record[4] > 2)
+  if (!storage_.readJournal(journal, record, sizeof(record)) || record[4] > 2) {
     return BundleResult::RecoveryRequired;
+  }
   const bool removing = record[4] == 2;
   const bool hadLive = removing || record[4] == 1;
   recordFor(id, hadLive, expected, removing);
@@ -161,16 +164,18 @@ BundleResult BundleTransaction::recover(const char* id, BundleVerifier verifier,
       if (hasBackup && !storage_.removeDirectory(backup)) return BundleResult::RecoveryRequired;
       // Leave the commit marker until the pending journal is removed so boot
       // recovery remains possible if marker cleanup is interrupted.
-      if (!storage_.removeJournal(journal) || !storage_.removeJournal(committed))
+      if (!storage_.removeJournal(journal) || !storage_.removeJournal(committed)) {
         return BundleResult::RecoveryRequired;
+      }
       return BundleResult::Removed;
     }
     // A durable commit decision precedes backup cleanup. A partially removed
     // backup can never be restored, even if the new live tree later fails.
     if (!hasLive || hasStage || !verifier || !verifier(context, live)) return BundleResult::RecoveryRequired;
     if (hasBackup && !storage_.removeDirectory(backup)) return BundleResult::RecoveryRequired;
-    if (!storage_.removeJournal(committed) || !storage_.removeJournal(journal))
+    if (!storage_.removeJournal(committed) || !storage_.removeJournal(journal)) {
       return BundleResult::RecoveryRequired;
+    }
     return BundleResult::Ok;
   }
 
@@ -208,8 +213,9 @@ BundleResult BundleTransaction::recover(const char* id, BundleVerifier verifier,
   // version. No further rollback after the marker has been created.
   if (!storage_.createJournal(committed, expected, sizeof(expected))) return BundleResult::RecoveryRequired;
   if (hasBackup && !storage_.removeDirectory(backup)) return BundleResult::RecoveryRequired;
-  if (!storage_.removeJournal(committed) || !storage_.removeJournal(journal))
+  if (!storage_.removeJournal(committed) || !storage_.removeJournal(journal)) {
     return BundleResult::RecoveryRequired;
+  }
   return BundleResult::Ok;
 }
 
