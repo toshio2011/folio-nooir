@@ -238,11 +238,11 @@ TEST_F(PackageVerifierTest, EphemeralSignedCatalogGatesRealPackagePublication) {
   fixture.signature[0] ^= 0x01;
   EXPECT_EQ(transaction.publish("example", verifyDevelopmentFixture, &fixture), BundleResult::VerificationFailed);
   EXPECT_FALSE(storage.exists(live));
-  EXPECT_TRUE(storage.exists(stage + std::string("/manifest.json")));
+  EXPECT_TRUE(storage.exists((std::string(stage) + "/manifest.json").c_str()));
 
   fixture.signature = trustedSignature;
   EXPECT_EQ(transaction.publish("example", verifyDevelopmentFixture, &fixture), BundleResult::Ok);
-  EXPECT_TRUE(storage.exists(live + std::string("/manifest.json")));
+  EXPECT_TRUE(storage.exists((std::string(live) + "/manifest.json").c_str()));
   EXPECT_FALSE(storage.exists(stage));
   EXPECT_FALSE(RuntimePolicy::packageMutationEnabled());
   EXPECT_FALSE(RuntimePolicy::executionEnabled());
