@@ -42,8 +42,8 @@ inline bool validFilename(const char* name) {
     return false;
   for (size_t i = 0; i < length; ++i) {
     const char ch = name[i];
-    if (!((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') || ch == '_' ||
-          ch == '-' || (i >= length - (sizeof(suffix) - 1) && ch == '.')))
+    if (!((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') ||
+          ch == '_' || ch == '-' || (i >= length - (sizeof(suffix) - 1) && ch == '.')))
       return false;
   }
   return true;
@@ -70,8 +70,7 @@ inline uint32_t checksum(const char* bytes, const size_t length) {
   uint32_t value = 0xFFFFFFFFu;
   for (size_t i = 0; i < length; ++i) {
     value ^= static_cast<uint8_t>(bytes[i]);
-    for (uint8_t bit = 0; bit < 8; ++bit)
-      value = (value >> 1) ^ ((value & 1u) != 0 ? 0xEDB88320u : 0u);
+    for (uint8_t bit = 0; bit < 8; ++bit) value = (value >> 1) ^ ((value & 1u) != 0 ? 0xEDB88320u : 0u);
   }
   return value ^ 0xFFFFFFFFu;
 }
@@ -128,10 +127,13 @@ inline bool parse(const char* input, const size_t length, Journal& output) {
   uint32_t storedChecksum = 0;
   for (size_t i = cursor + 1; i < cursor + 9; ++i) {
     const char digit = input[i];
-    const uint8_t value = digit >= '0' && digit <= '9' ? digit - '0'
-                         : digit >= 'A' && digit <= 'F' ? digit - 'A' + 10
-                         : digit >= 'a' && digit <= 'f' ? digit - 'a' + 10
-                                                        : 0xFF;
+    const uint8_t value = digit >= '0' && digit <= '9'
+                              ? digit - '0'
+                          : digit >= 'A' && digit <= 'F'
+                                ? digit - 'A' + 10
+                            : digit >= 'a' && digit <= 'f'
+                                  ? digit - 'a' + 10
+                              : 0xFF;
     if (value == 0xFF) return false;
     storedChecksum = (storedChecksum << 4) | value;
   }
@@ -222,8 +224,9 @@ Result publish(const char* directory, const Journal& journal, Ops& ops) {
     if (!path(destination, sizeof(destination), directory, filename) ||
         !path(backup, sizeof(backup), directory, filename, ".bak") || !ops.rename(destination, backup)) {
       const Result recovered = recover(directory, ops);
-      return recovered == Result::RolledBack || recovered == Result::RolledBackCleanupPending ? Result::Failed
-                                                                                              : Result::RecoveryRequired;
+      return recovered == Result::RolledBack || recovered == Result::RolledBackCleanupPending
+                 ? Result::Failed
+                 : Result::RecoveryRequired;
     }
   }
   for (size_t i = 0; i < journal.count; ++i) {
@@ -243,7 +246,8 @@ Result publish(const char* directory, const Journal& journal, Ops& ops) {
                                                                                             : Result::RecoveryRequired;
   }
   const Result finalized = recover(directory, ops);
-  return finalized == Result::CommittedCleanupPending ? finalized
-       : finalized == Result::Committed ? finalized : Result::RecoveryRequired;
+  return finalized == Result::CommittedCleanupPending
+             ? finalized
+             : finalized == Result::Committed ? finalized : Result::RecoveryRequired;
 }
 }  // namespace font_family_transaction
