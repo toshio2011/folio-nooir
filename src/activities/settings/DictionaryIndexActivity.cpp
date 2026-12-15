@@ -287,7 +287,7 @@ void DictionaryIndexActivity::render(RenderLock&&) {
   const int centerY = (pageHeight - lineHeight) / 2;
   if (state == State::Indexing || state == State::Installing) {
     const char* prefix = state == State::Installing
-                             ? "Installing dictionary..."
+                             ? tr(STR_HYPHENATION_INSTALL_FROM_SD)
                              : resuming ? tr(STR_DICT_INDEX_RESUMING) : tr(STR_DICT_INDEXING);
     std::string text = std::string(prefix) + " " + statusName + " (" + std::to_string(progressPercent) + "%)";
     const std::string displayText = renderer.truncatedText(UI_10_FONT_ID, text.c_str(), pageWidth - 40);
@@ -333,7 +333,7 @@ void DictionaryIndexActivity::render(RenderLock&&) {
                                                                    : std::string("SD package");
                  }, nullptr,
                  [this](int index) {
-                   if (index >= static_cast<int>(entries.size())) return std::string("Install from SD");
+                   if (index >= static_cast<int>(entries.size())) return std::string(tr(STR_HYPHENATION_INSTALL_FROM_SD));
                    if (indexed[index]) return std::string(tr(STR_DICT_INDEX_READY));
                    if (resumable[index]) return std::string(tr(STR_DICT_INDEX_PAUSED));
                    return std::string(tr(STR_DICT_INDEX_NEEDED));
