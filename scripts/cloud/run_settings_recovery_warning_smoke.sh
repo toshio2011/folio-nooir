@@ -27,8 +27,7 @@ mkdir -p "$SD_ROOT"
 mkdir -p "$SD_ROOT/books/.crosspoint"
 # A malformed settings record plus the existing recovery marker reproduces a
 # guarded recovery state without altering production or user data.
-printf '{"fontFamily":0,"fontSize":1,"orientation":%s,"uiTheme":4}\n' "$ORIENTATION" \
-  > "$SD_ROOT/books/.crosspoint/settings.json"
+printf '{"truncated": ' > "$SD_ROOT/books/.crosspoint/settings.json"
 printf '{ "interrupted": true }\n' > "$SD_ROOT/books/.crosspoint/settings.recovery-in-progress"
 printf '{"profile":"%s","orientation":"%s"}\n' "$PROFILE" "$ORIENTATION" > "$OUTPUT_DIR/case.json"
 
