@@ -24,7 +24,9 @@ mkdir -p "$SD_ROOT/books/.crosspoint"
 # Model a valid pre-1.6.8 state file: unrelated state is retained, and the
 # release marker is absent exactly as it is for an upgraded installation.
 printf '{"showBootScreen":true}\n' > "$SD_ROOT/books/.crosspoint/state.json"
-printf '{"fontFamily":0,"fontSize":1,"sleepScreen":0,"orientation":0,"uiTheme":4}\n' \
+# Keep the long-lived 1.6.7 reader, sleep/power and display identity fields
+# so this is a valid legacy settings document, not a recovery/corruption case.
+printf '{"fontFamily":0,"fontSize":1,"sleepScreen":0,"sleepTimeout":1,"orientation":0,"fadingFix":1,"uiTheme":4}\n' \
   > "$SD_ROOT/books/.crosspoint/settings.json"
 
 start_simulator() {
@@ -60,6 +62,15 @@ trap 'stop_simulator' EXIT INT TERM
 
 start_simulator upgrade
 capture_ocr fresh-upgrade
+grep -Fq 'settings_candidate=main exists=1 read=1 parse=1 validation=1' "$OUTPUT_DIR/upgrade.log" || {
+  echo "The legacy 1.6.7 settings fixture was not accepted by semantic validation." >&2
+  tail -n 100 "$OUTPUT_DIR/upgrade.log" >&2
+  exit 1
+}
+if grep -Fq 'Settings could not be loaded; using built-in defaults' "$OUTPUT_DIR/upgrade.log"; then
+  echo "The valid legacy settings fixture unexpectedly triggered recovery." >&2
+  exit 1
+fi
 grep -Fq "[ACT] Entering activity: WhatsNew" "$OUTPUT_DIR/upgrade.log" || {
   echo "A legacy state without a release marker did not enter the What's New activity." >&2
   cat "$OUTPUT_DIR/upgrade.log" >&2
@@ -70,6 +81,17 @@ grep -Fq "[ACT] Entering activity: WhatsNew" "$OUTPUT_DIR/upgrade.log" || {
 normalized_title="$(tr '\n' ' ' < "$OUTPUT_DIR/fresh-upgrade.txt")"
 grep -Eiq "WHAT'?S NEW.*1[.]6[.]8" <<<"$normalized_title" || {
   echo "A legacy state without a release marker did not show 1.6.8 What's New." >&2
+  cat "$OUTPUT_DIR/fresh-upgrade.txt" >&2
+  exit 1
+}
+normalized_notes="$(tr '\n' ' ' < "$OUTPUT_DIR/fresh-upgrade.txt")"
+grep -Eiq "Touch navigation on more supported screens" <<<"$normalized_notes" || {
+  echo "A What's New row is clipped instead of wrapped." >&2
+  cat "$OUTPUT_DIR/fresh-upgrade.txt" >&2
+  exit 1
+}
+if grep -Eiq "Settings not repaired" "$OUTPUT_DIR/fresh-upgrade.txt"; then
+  echo "A recovery warning obscured the valid legacy upgrade screen." >&2
   cat "$OUTPUT_DIR/fresh-upgrade.txt" >&2
   exit 1
 }
