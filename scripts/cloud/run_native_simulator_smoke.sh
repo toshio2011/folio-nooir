@@ -5,8 +5,8 @@ ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 PROFILE="${1:-}"
 OUTPUT_DIR="${2:-}"
 case "$PROFILE" in
-  simulator_x4|simulator_x3) ;;
-  *) echo "usage: run_native_simulator_smoke.sh simulator_x4|simulator_x3 OUTPUT_DIR" >&2; exit 2 ;;
+  simulator_x4|simulator_x3|simulator_picco_touch) ;;
+  *) echo "usage: run_native_simulator_smoke.sh simulator_x4|simulator_x3|simulator_picco_touch OUTPUT_DIR" >&2; exit 2 ;;
 esac
 if [[ -z "$OUTPUT_DIR" ]]; then
   echo "An isolated output directory is required." >&2
@@ -23,6 +23,9 @@ PROGRAM="${NOOIR_SIMULATOR_PROGRAM:-$ROOT/.pio/build/$PROFILE/program}"
 WINDOW_TITLE="Simulator - XTEINK X4"
 if [[ "$PROFILE" == simulator_x3 ]]; then
   WINDOW_TITLE="Simulator - XTEINK X3"
+fi
+if [[ "$PROFILE" == simulator_picco_touch ]]; then
+  WINDOW_TITLE="Simulator - BOOX Picco"
 fi
 if [[ ! -x "$PROGRAM" ]]; then
   echo "Simulator binary not found: $PROGRAM" >&2
@@ -68,7 +71,7 @@ for attempt in $(seq 1 100); do
   fi
   WINDOW_LIST="$(xdotool search --onlyvisible --pid "$SIM_PID" 2>/dev/null || true)"
   if [[ -z "$WINDOW_LIST" ]]; then
-    WINDOW_LIST="$(xdotool search --onlyvisible --name "^${WINDOW_TITLE}$" 2>/dev/null || true)"
+    WINDOW_LIST="$(xdotool search --onlyvisible --name '^Simulator - ' 2>/dev/null || true)"
   fi
   if [[ -n "$WINDOW_LIST" ]]; then
     WINDOW="${WINDOW_LIST%%$'\n'*}"
@@ -116,6 +119,73 @@ press() {
   printf '%s,%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$label" >> "$OUTPUT_DIR/input-events.csv"
   sleep 0.35
   sample_rss
+}
+touch_profile() { [[ "$PROFILE" == simulator_picco_touch ]]; }
+touch_tap() {
+  local x="$1" y="$2" label="$3"
+  xdotool mousemove --sync --window "$WINDOW" "$x" "$y"
+  xdotool mousedown 1
+  sleep 0.12
+  xdotool mouseup 1
+  printf '%s,%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$label" >> "$OUTPUT_DIR/input-events.csv"
+  sleep 0.4
+  sample_rss
+}
+open_library() {
+  if touch_profile; then
+    local width height
+    read -r width height <<<"$(identify -format '%w %h' "$OUTPUT_DIR/$PROFILE-home.png")"
+    # Match the touch-profile Library tab coordinate used by the overlay smoke.
+    touch_tap "$((width / 6))" "$((height / 25))" home_open_library_touch
+  else
+    press Left home_open_library
+  fi
+}
+open_selected_book() {
+  local format="$1" row="$2"
+  if touch_profile; then
+    local width height y_milli
+    local -a row_center_milli=(0 406 455 505 555 605)
+    read -r width height <<<"$(identify -format '%w %h' "$OUTPUT_DIR/$PROFILE-library.png")"
+    y_milli="${row_center_milli[$row]}"
+    touch_tap "$((width / 2))" "$((height * y_milli / 1000))" "open_${format}_touch"
+  else
+    press Return "open_$format"
+  fi
+}
+touch_page_turn() {
+  local direction="$1" format="$2" image="$OUTPUT_DIR/$PROFILE-reader_${format}_page1.png"
+  local width height x
+  read -r width height <<<"$(identify -format '%w %h' "$image")"
+  if [[ "$direction" == next ]]; then
+    x="$((width * 2 / 3))"
+  else
+    x="$((width / 6))"
+  fi
+  touch_tap "$x" "$((height / 2))" "reader_${format}_${direction}_page_touch"
+}
+return_home() {
+  if touch_profile; then
+    local width height x start_y end_y step y
+    read -r width height <<<"$(identify -format '%w %h' "$OUTPUT_DIR/$PROFILE-reader_${format}_page_back.png")"
+    x="$((width / 2))"
+    start_y="$((height * 99 / 100))"
+    end_y="$((height * 3 / 4))"
+    xdotool mousemove --sync --window "$WINDOW" "$x" "$start_y"
+    xdotool mousedown 1
+    sleep 0.08
+    for step in 1 2 3 4; do
+      y="$((start_y + (end_y - start_y) * step / 4))"
+      xdotool mousemove --sync --window "$WINDOW" "$x" "$y"
+      sleep 0.06
+    done
+    xdotool mouseup 1
+    printf '%s,%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "reader_${format}_home_edge_swipe" >> "$OUTPUT_DIR/input-events.csv"
+    sleep 0.45
+    sample_rss
+  else
+    press Escape "reader_${format}_return_home"
+  fi
 }
 press_hold() {
   local key="$1" label="$2"
@@ -312,9 +382,9 @@ exercise_epub_reader_controls() {
 }
 
 capture home
-# The Nooir bookshelf's left front button opens the Library directly, including
-# the empty-first-boot case.
-press Left home_open_library
+# The X3/X4 left front button and Picco's touch Library tab both open the
+# filesystem browser directly, including the empty-first-boot case.
+open_library
 sleep 0.7
 capture library
 press Down library_move_next
@@ -328,15 +398,15 @@ formats=(EPUB TXT CBZ XTC XTCH)
 for index in "${!formats[@]}"; do
   format="${formats[$index]}"
   if (( index > 0 )); then
-    # Reader Back returns to the Nooir bookshelf; its left front button opens
-    # the Library regardless of the recent-book selection.
-    press Left "home_open_library_for_$format"
+    # Reader Back returns to the bookshelf; use that profile's normal input to
+    # reopen Library regardless of the recent-book selection.
+    open_library
     sleep 0.7
     capture "library_before_$format"
     assert_changed "home_after_${formats[$((index - 1))]}" "library_before_$format"
   fi
   select_library_fixture "$format" "$((index + 1))"
-  press Return "open_$format"
+  open_selected_book "$format" "$((index + 1))"
   sleep 1.4
   capture "reader_${format}_page1"
   assert_reader_text "reader_${format}_page1" "$format"
@@ -357,10 +427,10 @@ for index in "${!formats[@]}"; do
   fi
   if [[ "$format" == "CBZ" ]]; then
     previous_page_ready_count="$(grep -F -c 'CBZUI] page_ready page=2 ' "$OUTPUT_DIR/simulator.log" || true)"
-    press Down "reader_${format}_next_page"
+    if touch_profile; then touch_page_turn next "$format"; else press Down "reader_${format}_next_page"; fi
     wait_for_cbz_page_ready 2 "$previous_page_ready_count"
   else
-    press Down "reader_${format}_next_page"
+    if touch_profile; then touch_page_turn next "$format"; else press Down "reader_${format}_next_page"; fi
   fi
   capture "reader_${format}_page2"
   assert_changed "reader_${format}_page1" "reader_${format}_page2"
@@ -369,16 +439,16 @@ for index in "${!formats[@]}"; do
     # CBZ page rendering is asynchronous. Wait for its completion before
     # testing Back so the input is evaluated by the idle reader state.
     previous_page_ready_count="$(grep -F -c 'CBZUI] page_ready page=1 ' "$OUTPUT_DIR/simulator.log" || true)"
-    press Up "reader_${format}_previous_page"
+    if touch_profile; then touch_page_turn previous "$format"; else press Up "reader_${format}_previous_page"; fi
     wait_for_cbz_page_ready 1 "$previous_page_ready_count"
   else
-    press Up "reader_${format}_previous_page"
+    if touch_profile; then touch_page_turn previous "$format"; else press Up "reader_${format}_previous_page"; fi
   fi
   capture "reader_${format}_page_back"
   assert_changed "reader_${format}_page2" "reader_${format}_page_back"
   assert_reader_page_marker "$format" "reader_${format}_page_back" back
   assert_reader_page_restored "$format"
-  press Escape "reader_${format}_return_home"
+  return_home
   sleep 0.45
   capture "home_after_${format}"
   assert_changed "reader_${format}_page_back" "home_after_${format}"
