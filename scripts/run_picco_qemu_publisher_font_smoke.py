@@ -223,7 +223,7 @@ def require_cold_cached_page_activation(log: str, family_id: int, face_id: int, 
         raise RuntimeError("native publisher face activated after, not during, cached first-page rendering")
 
 
-def make_epub(path: Path, fonts: dict[str, Path], family: str) -> None:
+def make_epub(path: Path, fonts: dict[str, Path], family: str, repeated_paragraphs: int) -> None:
     specs = {
         "regular": (400, "normal", 1, "fixture"),
         "bold": (700, "normal", 1, "fixture-bold"),
@@ -272,7 +272,7 @@ def make_epub(path: Path, fonts: dict[str, Path], family: str) -> None:
     repeated = "".join(
         "<p>Embedded face bytes are read from the EPUB, staged to SD, reopened by FreeInk, then released. "
         "0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz.</p>\\n"
-        for _ in range(40)
+        for _ in range(repeated_paragraphs)
     )
     chapter = f"""<?xml version="1.0" encoding="UTF-8"?>
 <html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en">
@@ -353,7 +353,11 @@ def main() -> int:
             parser.error(f"missing {style_name} font input: {style_font}")
     if len({sha256(path) for path in fonts.values()}) != len(fonts):
         parser.error("each CSS style must use a distinct font file")
-    make_epub(fixture, fonts, args.family)
+    # Mixed-face activation causes bounded one-face residency to reopen each
+    # selected CSS face as styles alternate. Keep enough content to force page
+    # turning, while avoiding forty redundant paragraphs making a QEMU smoke
+    # exercise full-chapter reflow rather than face selection and rendering.
+    make_epub(fixture, fonts, args.family, repeated_paragraphs=12 if len(fonts) > 1 else 40)
     selected_id = family_id(args.family)
     style_identity = {
         "regular": (400, 1, "fixture"),

@@ -342,7 +342,12 @@ reader_render_count() {
 
 wait_for_reader_render() {
   local previous_count="$1" label="$2" count attempt
-  for attempt in $(seq 1 100); do
+  # Font-size changes invalidate the section cache and can require a complete
+  # chapter rebuild before the Reader reports quiescence. The 5 s smoke deadline
+  # raced the exact-source X4/X3/Picco runs: logs showed a successful presented
+  # render immediately after timeout. Keep the completion assertion, with a
+  # bounded 15 s allowance for that rebuild.
+  for attempt in $(seq 1 300); do
     count="$(reader_render_count)"
     if (( count > previous_count )); then
       printf 'PASS Reader render completed after %s (render=%s)\n' "$label" "$count" >> "$ASSERTIONS"
