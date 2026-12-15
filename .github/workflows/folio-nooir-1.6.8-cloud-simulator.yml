@@ -125,6 +125,25 @@ jobs:
             fi
           done
           exit "$status"
+      - name: Assert wrapped settings recovery warning across device sizes
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/nooir-simulator/settings-recovery"
+          mkdir -p "$output"
+          status=0
+          for profile in simulator_x4 simulator_x3 simulator_x4pro_touch simulator_picco_touch; do
+            for orientation in 0 1; do
+              label="${profile}-portrait"
+              [[ "$orientation" == "0" ]] || label="${profile}-landscape"
+              if ! xvfb-run -a -s '-screen 0 1600x1600x24' \
+                bash scripts/cloud/run_settings_recovery_warning_smoke.sh \
+                  "$profile" "$orientation" "$output/$label"; then
+                echo "Settings recovery warning visual check failed: $label" | tee -a "$output/failures.txt"
+                status=1
+              fi
+            done
+          done
+          exit "$status"
       - name: Run approved 72-case bookshelf visual matrix
         if: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_matrix == true) || steps.spine_changes.outputs.run_matrix == 'true' }}
         run: |
