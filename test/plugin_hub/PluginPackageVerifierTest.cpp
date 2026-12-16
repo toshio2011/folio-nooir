@@ -136,6 +136,9 @@ TEST_F(PackageVerifierTest, RejectsCaseAliasesAndUnsafeInventory) {
     specs[1].name = name;
     EXPECT_FALSE(PluginPackageVerifier(storage, "example", "1.2.3", specs, 2).valid()) << name;
   }
+  VerifiedFileSpec manifestAlias[] = {kFiles[0], kFiles[1]};
+  manifestAlias[0].name = "MANIFEST.JSON";
+  EXPECT_FALSE(PluginPackageVerifier(storage, "example", "1.2.3", manifestAlias, 2).valid());
   EXPECT_FALSE(PluginPackageVerifier(storage, "../example", "1.2.3", kFiles, 2).valid());
   EXPECT_FALSE(PluginPackageVerifier(storage, "example", "1.2.3", nullptr, 2).valid());
   EXPECT_FALSE(PluginPackageVerifier(storage, "example", "1.2.3", kFiles, 1).valid());
