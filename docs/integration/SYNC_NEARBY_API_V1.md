@@ -24,3 +24,52 @@ The C++ contract caps each batch at 16 operations and uses fixed arrays. Payload
 ## Acceptance gates
 
 Website must implement the same envelope, route version, durable idempotency, cursor and conflict semantics. Device adapters must persist outbox-before-send, apply-before-cursor, recover torn writes, and preserve conflicts. The v1 model is not authorization to enable unauthenticated HTTP/WebSocket or remote file access. Pairing/session algorithm, key custody and rotation, trust revocation, server retention, and transport profile require owner approval. 1.6.8 manual handoff remains in force meanwhile.
+
+
+## JSON wire representation (v1)
+
+All request/response bodies are UTF-8 JSON with media type `application/vnd.nooir.sync.v1+json`. Version is explicit in `schema`; unknown schema versions fail closed. Cursor and revision values are unsigned decimal strings (not JSON numbers) to avoid JavaScript precision loss. IDs and SHA-256 values are lowercase hex. Payload object hashes use RFC 8785 canonical JSON (UTF-8, no duplicate object keys, finite integers only in v1); the outer request replay digest is SHA-256 of the exact UTF-8 HTTP body bytes. A retry MUST resend those exact bytes.
+
+`POST /api/v1/sync/changes` request:
+
+```json
+{
+  "schema": "nooir.sync.changes.v1",
+  "requestId": "0123456789abcdef0123456789abcdef",
+  "deviceId": "opaque-paired-device-id",
+  "sinceCursor": "1842",
+  "changes": [
+    {
+      "operationId": "fedcba9876543210fedcba9876543210",
+      "entity": "annotation",
+      "mutation": "upsert",
+      "entityId": "book-id/annotation-id",
+      "baseRevision": "7",
+      "payloadSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "payload": { "bookId": "book-id", "text": "bounded annotation fields are entity-versioned" }
+    }
+  ]
+}
+```
+
+The example digest is illustrative and must be computed over the canonical `payload` object. Required keys are exact; malformed, duplicate, missing, or unknown top-level/operation keys are rejected for v1. The server derives the authenticated identity from the paired session and verifies that it matches `deviceId`; the field alone never authenticates a caller. Each request has 1–16 operations and a bounded encoded body no larger than 64 KiB. Each payload is bounded to 8 KiB; large files use the separate authenticated file-transfer contract.
+
+Response:
+
+```json
+{
+  "schema": "nooir.sync.ack.v1",
+  "requestId": "0123456789abcdef0123456789abcdef",
+  "requestSha256": "1111111111111111111111111111111111111111111111111111111111111111",
+  "cursor": "1845",
+  "results": [
+    { "operationId": "fedcba9876543210fedcba9876543210", "status": "conflict", "currentRevision": "8" }
+  ]
+}
+```
+
+There is exactly one result per submitted operation in request order. `status` is `applied`, `duplicate`, `conflict`, or `rejected`; conflict/rejected responses include a stable `code` and may include the bounded current revision. The response cursor cannot be lower than `sinceCursor`. The client persists each result before deleting or parking an outbox operation.
+
+`GET /api/v1/sync/snapshot?cursor=<decimal>&limit=1..16` returns `{ "schema":"nooir.sync.snapshot.v1", "fromCursor":"1842", "cursor":"1845", "hasMore":false, "changes":[...] }`. Each change has a monotonically increasing decimal `sequence`, stable `entity`, `mutation`, `entityId`, `revision`, and payload plus its SHA-256. The client applies the whole bounded page durably before advancing its local cursor. Re-reading the same cursor is safe. A server must retain tombstones and deduplication records through the negotiated offline-retention window; if that window expires, it requires a fresh snapshot rather than silently dropping conflicts.
+
+Nearby and HTTP Sync use the same JSON schemas and entity semantics; the authenticated channel/session wrapper is transport-specific. Device persistence remains outbox-before-send and apply-before-cursor, with CRC/versioned crash-safe local records. No live route is enabled by this contract alone.
