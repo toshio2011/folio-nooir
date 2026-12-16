@@ -12,6 +12,9 @@ constexpr size_t MAX_ID_BYTES = 80;
 constexpr size_t MAX_VERSION_BYTES = 40;
 constexpr uint32_t MAX_LANGUAGE_BYTES = 64 * 1024;
 constexpr uint32_t MAX_HYPHENATION_BYTES = 256 * 1024;
+constexpr uint32_t MAX_BITMAP_FONT_BYTES = 4 * 1024 * 1024;
+constexpr uint32_t MAX_NATIVE_FONT_BYTES = 8 * 1024 * 1024;
+constexpr uint32_t MAX_DICTIONARY_BYTES = 128 * 1024 * 1024;
 
 struct WebsiteEntryView {
   const char* category = nullptr;
@@ -31,7 +34,7 @@ struct Target {
   const char* firmware = nullptr;
 };
 
-enum class Kind : uint8_t { Language, Hyphenation };
+enum class Kind : uint8_t { Language = 0, Hyphenation = 1, BitmapFont, NativeFont, Dictionary };
 enum class Result : uint8_t {
   OK,
   INVALID_METADATA,

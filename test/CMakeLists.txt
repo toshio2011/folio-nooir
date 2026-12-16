@@ -194,6 +194,7 @@ add_subdirectory(nearby_transfer)
 add_subdirectory(nearby_sync)
 
 # CrossInk v2.0.0 portable resource-pack core (MIT; see licenses/CrossInk-MIT.txt).
+add_subdirectory(resource_package_bridge)
 add_subdirectory(asset_catalog)
 add_subdirectory(resource_download_pipeline)
 add_subdirectory(asset_companion_index)

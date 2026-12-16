@@ -114,6 +114,15 @@ Result makePlan(const WebsiteEntryView& entry, const Target& target, Plan& outpu
   } else if (std::strcmp(entry.category, "hyphenation") == 0) {
     kind = Kind::Hyphenation;
     maxBytes = MAX_HYPHENATION_BYTES;
+  } else if (std::strcmp(entry.category, "bitmap-font") == 0) {
+    kind = Kind::BitmapFont;
+    maxBytes = MAX_BITMAP_FONT_BYTES;
+  } else if (std::strcmp(entry.category, "native-font") == 0) {
+    kind = Kind::NativeFont;
+    maxBytes = MAX_NATIVE_FONT_BYTES;
+  } else if (std::strcmp(entry.category, "dictionary") == 0) {
+    kind = Kind::Dictionary;
+    maxBytes = MAX_DICTIONARY_BYTES;
   } else {
     return Result::UNSUPPORTED_CATEGORY;
   }

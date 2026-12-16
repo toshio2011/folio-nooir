@@ -1,0 +1,7 @@
+add_executable(ResourcePackageBridgeTest
+  ResourcePackageBridgeTest.cpp
+  ${REPO_ROOT}/lib/ResourcePackageBridge/ResourcePackageBridge.cpp
+)
+target_include_directories(ResourcePackageBridgeTest PRIVATE ${REPO_ROOT}/lib/ResourcePackageBridge)
+target_link_libraries(ResourcePackageBridgeTest PRIVATE crosspoint_test_common)
+add_test(NAME ResourcePackageBridgeTest COMMAND ResourcePackageBridgeTest)
