@@ -91,6 +91,23 @@ TEST_F(PackageVerifierTest, AcceptsCrossPointSurfaceCombinationsWithoutManifest)
   EXPECT_TRUE(combined.verify(stage));
 }
 
+TEST_F(PackageVerifierTest, InstallsAndRemovesDeviceOnlyBundleWithJournalTransaction) {
+  ASSERT_TRUE(storage.remove((std::string(stage) + "/manifest.json").c_str()));
+  ASSERT_TRUE(storage.remove((std::string(stage) + "/plugin.js").c_str()));
+  constexpr char device[] = R"({"title":"Device-only plugin","events":{"subscribe":["reader.progress"]}})";
+  storage.addFile(std::string(stage) + "/device.json", device);
+  const auto deviceSpec = fileSpec("device.json", device);
+  PluginPackageVerifier deviceVerifier(storage, "example", "1.2.3", &deviceSpec, 1);
+  ASSERT_TRUE(deviceVerifier.valid());
+
+  PluginBundleHalStorage adapter(storage, "example");
+  BundleTransaction transaction(adapter);
+  EXPECT_EQ(transaction.publish("example", PluginPackageVerifier::callback, &deviceVerifier), BundleResult::Ok);
+  EXPECT_TRUE(deviceVerifier.verify(live));
+  EXPECT_EQ(transaction.remove("example"), BundleResult::Removed);
+  EXPECT_FALSE(storage.exists(live));
+}
+
 TEST_F(PackageVerifierTest, RejectsManifestOnlyInventory) {
   ASSERT_TRUE(storage.remove((std::string(stage) + "/plugin.js").c_str()));
   const auto manifestOnly = PluginPackageVerifier(storage, "example", "1.2.3", kFiles, 1);
