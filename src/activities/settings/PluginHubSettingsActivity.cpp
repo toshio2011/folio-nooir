@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <cstring>
 #include <string>
 #include <vector>
 
@@ -14,6 +15,35 @@
 #include "PluginHubLocalInstall.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
+
+namespace {
+class DenyUncatalogued final : public PluginHubOffline::InventoryAuthorizer {
+ public:
+  bool authorize(const char*, const char*, const PluginHubOffline::VerifiedFileSpec*, size_t) override { return false; }
+};
+
+bool pluginIdFromJournalName(const char* name, char id[PluginHubOffline::kIdCapacity]) {
+  if (!name || name[0] != '.') return false;
+  constexpr char suffix[] = ".plugin-journal";
+  constexpr char committed[] = ".plugin-journal.done";
+  const size_t nameLength = std::strlen(name);
+  const size_t suffixLength = std::strcmp(name + nameLength - (sizeof(committed) - 1), committed) == 0
+                                  ? sizeof(committed) - 1
+                                  : sizeof(suffix) - 1;
+  if (nameLength <= suffixLength + 1 ||
+      std::strcmp(name + nameLength - suffixLength, suffixLength == sizeof(committed) - 1 ? committed : suffix) != 0)
+    return false;
+  const size_t idLength = nameLength - suffixLength - 1;
+  if (idLength == 0 || idLength >= PluginHubOffline::kIdCapacity) return false;
+  std::memcpy(id, name + 1, idLength);
+  id[idLength] = '\0';
+  for (size_t i = 0; i < idLength; ++i) {
+    const char c = id[i];
+    if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-')) return false;
+  }
+  return true;
+}
+}  // namespace
 
 PluginHubSettingsActivity::PluginHubSettingsActivity(GfxRenderer& renderer, MappedInputManager& input)
     : Activity("PluginHubSettings", renderer, input) {}
@@ -28,6 +58,7 @@ void PluginHubSettingsActivity::onEnter() {
     finish();
     return;
   }
+  recoveryRequired_ = !recoverPendingTransactions();
   scanReport_ = PluginHubOffline::scanLocalManifests(Storage, *manifestReader_, *catalog_);
   selected_ = 0;
   requestUpdate();
@@ -41,6 +72,37 @@ void PluginHubSettingsActivity::onExit() {
 }
 
 int PluginHubSettingsActivity::rowCount() const { return 3 + (catalog_ ? static_cast<int>(catalog_->size()) : 0); }
+
+bool PluginHubSettingsActivity::recoverPendingTransactions() {
+  if (!Storage.ready()) return true;
+  auto root = Storage.open("/.crosspoint/plugins");
+  if (!root || !root.isDirectory()) return true;
+
+  DenyUncatalogued denied;
+  PluginHubOffline::LocalInstallService installer(Storage, denied);
+  bool ok = true;
+  while (true) {
+    auto entry = root.openNextFile();
+    if (!entry) break;
+    char name[48] = {};
+    const size_t length = entry.getName(name, sizeof(name));
+    const bool closed = entry.close();
+    if (!closed) {
+      ok = false;
+      continue;
+    }
+    if (length == 0 || length >= sizeof(name)) continue;
+
+    char id[PluginHubOffline::kIdCapacity] = {};
+    if (!pluginIdFromJournalName(name, id)) continue;
+    const auto result = installer.recoverInterrupted(id);
+    if (result != PluginHubOffline::LocalInstallResult::Recovered &&
+        result != PluginHubOffline::LocalInstallResult::Removed) {
+      ok = false;
+    }
+  }
+  return root.close() && ok;
+}
 
 void PluginHubSettingsActivity::showSelectedDetails() {
   if (!catalog_ || selected_ < 3) return;
@@ -63,12 +125,7 @@ void PluginHubSettingsActivity::showSelectedDetails() {
     const std::string id(descriptor->id);
     detailsPopup_.show(StrId::STR_PLUGIN_HUB, options, 2, 1, [this, id](int choice) {
       if (choice != 0) return;
-      class DenyUncatalogued final : public PluginHubOffline::InventoryAuthorizer {
-       public:
-        bool authorize(const char*, const char*, const PluginHubOffline::VerifiedFileSpec*, size_t) override {
-          return false;
-        }
-      } denied;
+      DenyUncatalogued denied;
       PluginHubOffline::LocalInstallService installer(Storage, denied);
       const auto result = installer.removeManaged(id.c_str());
       if (result == PluginHubOffline::LocalInstallResult::Removed ||
@@ -167,6 +224,7 @@ void PluginHubSettingsActivity::render(RenderLock&&) {
         if (row == 0) return std::string(tr(STR_PLUGIN_HUB_NOTICE));
         if (row == 1) return std::string(tr(STR_PLUGIN_HUB_INSTALL_DISABLED));
         if (row == 2) {
+          if (recoveryRequired_) return std::string(tr(STR_PLUGIN_HUB_UNVERIFIED));
           if (scanReport_.storageUnavailable) return std::string(tr(STR_PLUGIN_HUB_UNAVAILABLE));
           if (scanReport_.truncated) return std::string(tr(STR_PLUGIN_HUB_LIMIT));
           if (!catalog_ || catalog_->size() == 0) return std::string(tr(STR_PLUGIN_HUB_EMPTY));

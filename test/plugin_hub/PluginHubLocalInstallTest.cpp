@@ -63,6 +63,45 @@ TEST(PluginHubLocalInstall, InstallsUpdatesAndRemovesVerifiedSdDirectory) {
   EXPECT_EQ(storage.node("/plugins/import/demo/plugin.js")->contents, second);
 }
 
+TEST(PluginHubLocalInstall, RecoversOnlyJournalStatesSafeWithoutAnInventory) {
+  {
+    HalStorage storage;
+    storage.addDirectory("/plugins/import/demo");
+    const std::string script = "const version = 1;";
+    storage.addFile("/plugins/import/demo/plugin.js", script);
+    auto spec = specFor("plugin.js", script);
+    FixtureInventory inventory;
+    LocalInstallService manager(storage, inventory);
+
+    storage.failRename = true;
+    EXPECT_EQ(manager.installFromSd("/plugins/import/demo", "demo", "1.0.0", &spec, 1),
+              LocalInstallResult::RecoveryRequired);
+    storage.failRename = false;
+
+    EXPECT_EQ(manager.recoverInterrupted("demo"), LocalInstallResult::Recovered);
+    EXPECT_EQ(storage.node("/.crosspoint/plugins/demo"), nullptr);
+    EXPECT_EQ(storage.node("/.crosspoint/plugins/.demo.plugin-part"), nullptr);
+    EXPECT_EQ(storage.node("/plugins/import/demo/plugin.js")->contents, script);
+  }
+  {
+    HalStorage storage;
+    storage.addDirectory("/plugins/import/demo");
+    const std::string script = "const version = 1;";
+    storage.addFile("/plugins/import/demo/plugin.js", script);
+    auto spec = specFor("plugin.js", script);
+    FixtureInventory inventory;
+    LocalInstallService manager(storage, inventory);
+    ASSERT_EQ(manager.installFromSd("/plugins/import/demo", "demo", "1.0.0", &spec, 1),
+              LocalInstallResult::InstalledOrUpdated);
+
+    storage.failRemove = true;
+    EXPECT_EQ(manager.removeManaged("demo"), LocalInstallResult::RecoveryRequired);
+    storage.failRemove = false;
+    EXPECT_EQ(manager.recoverInterrupted("demo"), LocalInstallResult::Removed);
+    EXPECT_EQ(storage.node("/.crosspoint/plugins/demo"), nullptr);
+  }
+}
+
 TEST(PluginHubLocalInstall, RejectsUnauthorizedInventoryBeforeFilesystemMutation) {
   HalStorage storage;
   storage.addDirectory("/plugins/import/demo");

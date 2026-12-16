@@ -41,6 +41,9 @@ class LocalInstallService {
   LocalInstallResult installFromSd(const char* sourceDirectory, const char* id, const char* version,
                                    const VerifiedFileSpec* files, size_t count, bool* cancel = nullptr);
   LocalInstallResult removeManaged(const char* id);
+  // Roll back only journal states that are safe without accepting a new package.
+  // A committed install/update remains fail-closed until its inventory is available.
+  LocalInstallResult recoverInterrupted(const char* id);
   LocalInstallResult recover(const char* id, const char* version, const VerifiedFileSpec* files, size_t count);
 
  private:

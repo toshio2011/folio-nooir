@@ -248,6 +248,24 @@ LocalInstallResult LocalInstallService::removeManaged(const char* id) {
   return result == BundleResult::NothingToRecover ? LocalInstallResult::NotFound : mapTransaction(result);
 }
 
+LocalInstallResult LocalInstallService::recoverInterrupted(const char* id) {
+  if (!safeId(id)) return LocalInstallResult::InvalidInput;
+  if (!storage_.ensureDirectoryExists("/.crosspoint/plugins")) return LocalInstallResult::StorageError;
+
+  PluginBundleHalStorage bundleStorage(storage_, id);
+  if (!bundleStorage.valid()) return LocalInstallResult::InvalidInput;
+  BundleTransaction transaction(bundleStorage);
+  char live[BundleTransaction::kPathCapacity], stage[BundleTransaction::kPathCapacity];
+  char backup[BundleTransaction::kPathCapacity], journal[BundleTransaction::kPathCapacity];
+  if (!BundleTransaction::pathsFor(id, live, stage, backup, journal)) return LocalInstallResult::InvalidInput;
+
+  const BundleResult result = transaction.recover(id, nullptr, nullptr);
+  if (result == BundleResult::RolledBack || result == BundleResult::NothingToRecover) {
+    return cleanupStage(bundleStorage, stage) ? LocalInstallResult::Recovered : LocalInstallResult::StorageError;
+  }
+  return mapTransaction(result);
+}
+
 LocalInstallResult LocalInstallService::recover(const char* id, const char* version, const VerifiedFileSpec* files,
                                                 const size_t count) {
   if (!safeId(id) || !version || !files || count == 0 || count > PluginPackageVerifier::kMaxFiles)
