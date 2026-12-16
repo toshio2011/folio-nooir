@@ -72,7 +72,7 @@ TEST_F(PackageVerifierTest, HashesRealBytesAndPublishesThroughHalTransaction) {
 TEST_F(PackageVerifierTest, AcceptsCrossPointSurfaceCombinationsWithoutManifest) {
   ASSERT_TRUE(storage.remove((std::string(stage) + "/manifest.json").c_str()));
 
-  const auto pluginOnly = PluginPackageVerifier(storage, "example", "1.2.3", &kFiles[1], 1);
+  auto pluginOnly = PluginPackageVerifier(storage, "example", "1.2.3", &kFiles[1], 1);
   EXPECT_TRUE(pluginOnly.valid());
   EXPECT_TRUE(pluginOnly.verify(stage));
 
@@ -80,13 +80,13 @@ TEST_F(PackageVerifierTest, AcceptsCrossPointSurfaceCombinationsWithoutManifest)
   constexpr char device[] = R"({"title":"Example device plugin","events":{"subscribe":["reader.progress"]}})";
   storage.addFile(std::string(stage) + "/device.json", device);
   const auto deviceSpec = fileSpec("device.json", device);
-  const auto deviceOnly = PluginPackageVerifier(storage, "example", "1.2.3", &deviceSpec, 1);
+  auto deviceOnly = PluginPackageVerifier(storage, "example", "1.2.3", &deviceSpec, 1);
   EXPECT_TRUE(deviceOnly.valid());
   EXPECT_TRUE(deviceOnly.verify(stage));
 
   storage.addFile(std::string(stage) + "/plugin.js", "hello");
   const VerifiedFileSpec both[] = {kFiles[1], deviceSpec};
-  const auto combined = PluginPackageVerifier(storage, "example", "1.2.3", both, 2);
+  auto combined = PluginPackageVerifier(storage, "example", "1.2.3", both, 2);
   EXPECT_TRUE(combined.valid());
   EXPECT_TRUE(combined.verify(stage));
 }
@@ -110,7 +110,7 @@ TEST_F(PackageVerifierTest, InstallsAndRemovesDeviceOnlyBundleWithJournalTransac
 
 TEST_F(PackageVerifierTest, RejectsManifestOnlyInventory) {
   ASSERT_TRUE(storage.remove((std::string(stage) + "/plugin.js").c_str()));
-  const auto manifestOnly = PluginPackageVerifier(storage, "example", "1.2.3", kFiles, 1);
+  auto manifestOnly = PluginPackageVerifier(storage, "example", "1.2.3", kFiles, 1);
   EXPECT_FALSE(manifestOnly.valid());
   EXPECT_FALSE(manifestOnly.verify(stage));
 }
