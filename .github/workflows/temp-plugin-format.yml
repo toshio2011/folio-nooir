@@ -1,0 +1,23 @@
+name: Temporary plugin formatter export
+on:
+  push:
+    branches:
+      - codex/tmp-plugin-format-20261216
+permissions:
+  contents: read
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.x"
+      - run: python3 -m pip install --disable-pip-version-check clang-format==21.1.8
+      - name: Format and export local scanner
+        run: |
+          clang-format -i lib/PluginHub/PluginHubLocalScanner.cpp
+          echo FORMAT_SOURCE_BEGIN
+          base64 -w 0 lib/PluginHub/PluginHubLocalScanner.cpp
+          echo
+          echo FORMAT_SOURCE_END
