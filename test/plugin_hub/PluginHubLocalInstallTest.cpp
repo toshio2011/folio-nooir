@@ -1,0 +1,108 @@
+#include "PluginHubLocalInstall.h"
+
+#include <gtest/gtest.h>
+#include <openssl/evp.h>
+
+#include <array>
+#include <cstring>
+#include <string>
+
+#include "HalStorage.h"
+
+namespace {
+using namespace PluginHubOffline;
+
+class FixtureInventory final : public InventoryAuthorizer {
+ public:
+  bool allowed = true;
+  bool authorize(const char*, const char*, const VerifiedFileSpec*, size_t) override { return allowed; }
+};
+
+std::array<uint8_t, 32> sha256(const std::string& bytes) {
+  std::array<uint8_t, 32> digest{};
+  unsigned length = 0;
+  EXPECT_EQ(EVP_Digest(bytes.data(), bytes.size(), digest.data(), &length, EVP_sha256(), nullptr), 1);
+  EXPECT_EQ(length, digest.size());
+  return digest;
+}
+
+VerifiedFileSpec specFor(const char* name, const std::string& bytes) {
+  VerifiedFileSpec spec{};
+  spec.name = name;
+  spec.bytes = static_cast<uint32_t>(bytes.size());
+  const auto digest = sha256(bytes);
+  std::memcpy(spec.sha256, digest.data(), digest.size());
+  return spec;
+}
+
+TEST(PluginHubLocalInstall, InstallsUpdatesAndRemovesVerifiedSdDirectory) {
+  HalStorage storage;
+  storage.addDirectory("/plugins/import/demo");
+  const std::string first = "const version = 1;";
+  storage.addFile("/plugins/import/demo/plugin.js", first);
+  FixtureInventory inventory;
+  LocalInstallService manager(storage, inventory);
+  auto firstSpec = specFor("plugin.js", first);
+
+  EXPECT_EQ(manager.installFromSd("/plugins/import/demo", "demo", "1.0.0", &firstSpec, 1),
+            LocalInstallResult::InstalledOrUpdated);
+  const auto* installed = storage.node("/.crosspoint/plugins/demo/plugin.js");
+  ASSERT_NE(installed, nullptr);
+  EXPECT_EQ(installed->contents, first);
+
+  const std::string second = "const version = 2;";
+  storage.addFile("/plugins/import/demo/plugin.js", second);
+  auto secondSpec = specFor("plugin.js", second);
+  EXPECT_EQ(manager.installFromSd("/plugins/import/demo", "demo", "2.0.0", &secondSpec, 1),
+            LocalInstallResult::InstalledOrUpdated);
+  installed = storage.node("/.crosspoint/plugins/demo/plugin.js");
+  ASSERT_NE(installed, nullptr);
+  EXPECT_EQ(installed->contents, second);
+
+  EXPECT_EQ(manager.removeManaged("demo"), LocalInstallResult::Removed);
+  EXPECT_EQ(storage.node("/.crosspoint/plugins/demo"), nullptr);
+  EXPECT_EQ(storage.node("/plugins/import/demo/plugin.js")->contents, second);
+}
+
+TEST(PluginHubLocalInstall, RejectsUnauthorizedInventoryBeforeFilesystemMutation) {
+  HalStorage storage;
+  storage.addDirectory("/plugins/import/demo");
+  const std::string script = "const version = 1;";
+  storage.addFile("/plugins/import/demo/plugin.js", script);
+  auto spec = specFor("plugin.js", script);
+  FixtureInventory inventory;
+  inventory.allowed = false;
+  LocalInstallService manager(storage, inventory);
+
+  EXPECT_EQ(manager.installFromSd("/plugins/import/demo", "demo", "1.0.0", &spec, 1),
+            LocalInstallResult::Unauthorized);
+  EXPECT_EQ(storage.node("/.crosspoint/plugins/demo"), nullptr);
+}
+
+TEST(PluginHubLocalInstall, RejectsExtraFilesAndCleansPrivateStage) {
+  HalStorage storage;
+  storage.addDirectory("/plugins/import/demo");
+  const std::string script = "const version = 1;";
+  storage.addFile("/plugins/import/demo/plugin.js", script);
+  storage.addFile("/plugins/import/demo/unlisted.txt", "extra");
+  auto spec = specFor("plugin.js", script);
+  FixtureInventory inventory;
+  LocalInstallService manager(storage, inventory);
+
+  EXPECT_EQ(manager.installFromSd("/plugins/import/demo", "demo", "1.0.0", &spec, 1),
+            LocalInstallResult::SourceError);
+  EXPECT_EQ(storage.node("/.crosspoint/plugins/.demo.plugin-part"), nullptr);
+  EXPECT_EQ(storage.node("/.crosspoint/plugins/demo"), nullptr);
+}
+
+TEST(PluginHubLocalInstall, RejectsPathsOutsideSupportedSdPluginRoots) {
+  HalStorage storage;
+  auto spec = specFor("plugin.js", "script");
+  FixtureInventory inventory;
+  LocalInstallService manager(storage, inventory);
+  EXPECT_EQ(manager.installFromSd("/books/demo", "demo", "1.0.0", &spec, 1),
+            LocalInstallResult::InvalidInput);
+  EXPECT_EQ(manager.installFromSd("/plugins/import/../demo", "demo", "1.0.0", &spec, 1),
+            LocalInstallResult::InvalidInput);
+}
+}  // namespace
