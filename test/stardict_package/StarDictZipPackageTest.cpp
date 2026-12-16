@@ -148,6 +148,8 @@ class FakeInstallStore final : public InstallStore {
   bool rejectBegin = false;
   bool rejectValidation = false;
   bool rejectPublish = false;
+  bool rejectRollback = false;
+  bool rejectOpenMember = false;
   bool began = false;
   bool published = false;
   bool rolledBack = false;
@@ -161,6 +163,7 @@ class FakeInstallStore final : public InstallStore {
     return !rejectBegin;
   }
   bool openMember(const Member& member) override {
+    if (rejectOpenMember) return false;
     currentName = member.name;
     currentFile.clear();
     return true;
@@ -179,9 +182,10 @@ class FakeInstallStore final : public InstallStore {
     published = !rejectPublish;
     return published;
   }
-  void rollback(const Plan&) override {
+  bool rollback(const Plan&) override {
     rolledBack = true;
     staged.clear();
+    return !rejectRollback;
   }
 };
 
@@ -302,6 +306,33 @@ TEST(StarDictZipPackage, ValidationAndPublicationFailuresRollbackPrivateStage) {
   EXPECT_EQ(StarDictZipPackage::install(archive, publishFailure, "english-basic"), Result::StorageError);
   EXPECT_TRUE(publishFailure.rolledBack);
   EXPECT_FALSE(publishFailure.published);
+}
+
+TEST(StarDictZipPackage, FailedStageCreationStillRequestsCleanup) {
+  MemoryArchive archive(makeZip(validFiles()));
+  FakeInstallStore store;
+  store.rejectBegin = true;
+  EXPECT_EQ(StarDictZipPackage::install(archive, store, "english-basic"), Result::StorageError);
+  EXPECT_TRUE(store.began);
+  EXPECT_TRUE(store.rolledBack);
+}
+
+TEST(StarDictZipPackage, CleanupFailureIsReportedAsStorageError) {
+  MemoryArchive archive(makeZip(validFiles()));
+  FakeInstallStore canceled;
+  canceled.rejectRollback = true;
+  unsigned callbackCount = 0;
+  EXPECT_EQ(StarDictZipPackage::install(archive, canceled, "english-basic", cancelAfterFirstChunk, &callbackCount),
+            Result::StorageError);
+  EXPECT_TRUE(canceled.rolledBack);
+  EXPECT_FALSE(canceled.published);
+
+  FakeInstallStore failedOpen;
+  failedOpen.rejectOpenMember = true;
+  failedOpen.rejectRollback = true;
+  EXPECT_EQ(StarDictZipPackage::install(archive, failedOpen, "english-basic"), Result::StorageError);
+  EXPECT_TRUE(failedOpen.rolledBack);
+  EXPECT_FALSE(failedOpen.published);
 }
 
 TEST(StarDictZipPackage, OfflineSdInstallValidatesAndAtomicallyPublishesRealFiles) {
