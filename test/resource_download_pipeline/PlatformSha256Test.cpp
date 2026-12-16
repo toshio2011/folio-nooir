@@ -1,10 +1,10 @@
-#include "ResourceDownloadAdapters.h"
-
 #include <HttpDownloader.h>
 
 #include <cstdio>
 #include <cstring>
 #include <string>
+
+#include "ResourceDownloadAdapters.h"
 
 bool HalFile::sync() { return false; }
 bool HalFile::close() { return false; }
