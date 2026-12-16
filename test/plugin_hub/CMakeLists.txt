@@ -22,7 +22,9 @@ find_package(OpenSSL QUIET)
 if(OpenSSL_FOUND)
   target_sources(PluginHubOfflineTest PRIVATE
     PluginPackageVerifierTest.cpp
-    ${REPO_ROOT}/lib/PluginHub/PluginPackageVerifier.cpp)
+    PluginHubLocalInstallTest.cpp
+    ${REPO_ROOT}/lib/PluginHub/PluginPackageVerifier.cpp
+    ${REPO_ROOT}/lib/PluginHub/PluginHubLocalInstall.cpp)
   target_link_libraries(PluginHubOfflineTest PRIVATE OpenSSL::Crypto)
 else()
   message(WARNING "OpenSSL not available: PluginPackageVerifierTest requires the focused plugin workflow")
