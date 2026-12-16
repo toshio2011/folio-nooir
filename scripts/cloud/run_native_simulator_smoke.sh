@@ -340,6 +340,10 @@ reader_render_count() {
   grep -F -c 'Rendered page in ' "$OUTPUT_DIR/simulator.log" || true
 }
 
+reader_settings_invalidation_count() {
+  grep -F -c 'settings_relayout_invalidated' "$OUTPUT_DIR/simulator.log" || true
+}
+
 wait_for_reader_render() {
   local previous_count="$1" label="$2" count attempt
   for attempt in $(seq 1 200); do
@@ -386,25 +390,62 @@ exercise_epub_reader_controls() {
   press_hold Return epub_open_reader_drawer
   capture reader_EPUB_drawer_open
   assert_changed reader_EPUB_page1 reader_EPUB_drawer_open
-  press Down epub_drawer_select_font_size
-  previous_render_count="$(reader_render_count)"
-  press Right epub_drawer_increase_font_size
-  capture reader_EPUB_font_size_pending
-  if ! grep -Eiq '16[[:space:]]*pt' "$OUTPUT_DIR/$PROFILE-reader_EPUB_font_size_pending.txt"; then
-    echo "Reader font-size control did not display the expected 16 pt value after input." >&2
-    cat "$OUTPUT_DIR/$PROFILE-reader_EPUB_font_size_pending.txt" >&2
-    tail -n 50 "$OUTPUT_DIR/simulator.log" >&2
-    exit 1
+  if touch_profile; then
+    assert_ocr_text reader_EPUB_drawer_open 14PT
+    # The Picco drawer uses touch semantics: tapping the row selects it, and
+    # tapping the right-hand value changes it. Picco's side keys are Up/Down;
+    # keyboard Right is not a valid substitute for this touch interaction.
+    touch_ocr_text "$OUTPUT_DIR/$PROFILE-reader_EPUB_drawer_open.png" Size epub_drawer_select_font_size_touch
+    capture reader_EPUB_font_size_row_selected
+    assert_changed reader_EPUB_drawer_open reader_EPUB_font_size_row_selected
+    previous_render_count="$(reader_render_count)"
+    previous_invalidation_count="$(reader_settings_invalidation_count)"
+    touch_ocr_text "$OUTPUT_DIR/$PROFILE-reader_EPUB_drawer_open.png" 14 \
+      epub_drawer_increase_font_size_touch
+    if ! grep -Fq 'settings_relayout_scheduled row=1 font_index=2 font_pt=16' "$OUTPUT_DIR/simulator.log" ||
+       ! grep -Fq 'settings_relayout_begin font_index=2 font_pt=16' "$OUTPUT_DIR/simulator.log" ||
+       (( $(reader_settings_invalidation_count) <= previous_invalidation_count )); then
+      echo "Picco touch value tap did not apply the expected 14 pt to 16 pt Reader setting." >&2
+      tail -n 80 "$OUTPUT_DIR/simulator.log" >&2
+      exit 1
+    fi
+  else
+    press Down epub_drawer_select_font_size
+    previous_render_count="$(reader_render_count)"
+    press Right epub_drawer_increase_font_size
   fi
-  printf 'PASS Reader font-size control displayed 16 pt after input; render wait remains active\n' >> "$ASSERTIONS"
   wait_for_reader_render "$previous_render_count" epub_drawer_increase_font_size
+  if touch_profile; then
+    # Re-focus the family row so OCR can read the unhighlighted 16 pt value.
+    touch_ocr_text "$OUTPUT_DIR/$PROFILE-reader_EPUB_font_size_row_selected.png" Family \
+      epub_select_family_after_font_size
+  fi
   capture reader_EPUB_font_size_changed
   assert_changed reader_EPUB_drawer_open reader_EPUB_font_size_changed
+  if touch_profile; then assert_ocr_text reader_EPUB_font_size_changed 16PT; fi
   previous_render_count="$(reader_render_count)"
-  press Left epub_drawer_restore_font_size
+  if touch_profile; then
+    previous_invalidation_count="$(reader_settings_invalidation_count)"
+    touch_ocr_text "$OUTPUT_DIR/$PROFILE-reader_EPUB_font_size_changed.png" 16 \
+      epub_drawer_restore_font_size_touch
+    if ! grep -Fq 'settings_relayout_scheduled row=1 font_index=1 font_pt=14' "$OUTPUT_DIR/simulator.log" ||
+       ! grep -Fq 'settings_relayout_begin font_index=1 font_pt=14' "$OUTPUT_DIR/simulator.log" ||
+       (( $(reader_settings_invalidation_count) <= previous_invalidation_count )); then
+      echo "Picco touch value tap did not restore the Reader font size to 14 pt." >&2
+      tail -n 80 "$OUTPUT_DIR/simulator.log" >&2
+      exit 1
+    fi
+  else
+    press Left epub_drawer_restore_font_size
+  fi
   wait_for_reader_render "$previous_render_count" epub_drawer_restore_font_size
+  if touch_profile; then
+    touch_ocr_text "$OUTPUT_DIR/$PROFILE-reader_EPUB_font_size_row_selected.png" Family \
+      epub_select_family_after_restore
+  fi
   capture reader_EPUB_font_size_restored
   assert_changed reader_EPUB_font_size_changed reader_EPUB_font_size_restored
+  if touch_profile; then assert_ocr_text reader_EPUB_font_size_restored 14PT; fi
 
   for _ in 1 2 3 4 5 6 7; do press Down epub_drawer_select_next_control; done
   press Right epub_drawer_enable_dark_mode
