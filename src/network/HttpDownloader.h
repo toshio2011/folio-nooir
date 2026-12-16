@@ -46,6 +46,13 @@ class HttpDownloader {
                        const std::string& password = "", bool* cancelFlag = nullptr);
 
   /**
+   * Stream an HTTPS response through the ESP CA bundle, requiring every URL
+   * and redirect to use an exact allowlisted hostname on port 443.
+   */
+  static bool fetchVerifiedHttps(const std::string& url, const DataCallback& onData, const char* const* allowedHosts,
+                                 size_t allowedHostCount, bool* cancelFlag = nullptr);
+
+  /**
    * Download a file to the SD card with optional credentials.
    *
    * downgradeRedirectsToHttp is reserved for the SD-font asset path. It

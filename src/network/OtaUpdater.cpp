@@ -22,6 +22,8 @@ namespace {
 // Folio Nooir publishes its own compatible releases. Keep this separate from
 // upstream CrossPoint so users never get offered an unrelated upstream image.
 constexpr char latestReleaseUrl[] = "https://api.github.com/repos/toshio2011/folio-nooir/releases/latest";
+constexpr const char* kOtaHttpsHosts[] = {"api.github.com", "github.com", "release-assets.githubusercontent.com",
+                                          "objects.githubusercontent.com"};
 
 release_asset_policy::Target currentOtaTarget() {
 #if defined(FREEINK_MCU_C3) && FREEINK_MCU_C3
@@ -69,13 +71,17 @@ OtaUpdater::OtaUpdaterError OtaUpdater::checkForUpdate() {
   // Stream the ~32KB release JSON straight into the parser as it arrives.
   // Buffering the whole body in a std::string would add a growing allocation
   // on top of the TLS session's heap during the fetch; with -fno-exceptions an
-  // OOM there aborts. fetchUrl handles verified HTTPS, redirects and User-Agent.
+  // OOM there aborts. OTA uses the CA-bundle-verified path and exact GitHub
+  // host allowlist even when legacy TLS 1.3 support is enabled elsewhere.
   ReleaseJsonParser releaseParser(checkedTarget);
   const auto fetchResult = release_asset_policy::fetchReleaseIfSupported(checkedTarget, [&releaseParser]() {
-    return HttpDownloader::fetchUrl(latestReleaseUrl, [&releaseParser](const uint8_t* data, size_t len) {
-      releaseParser.feed(reinterpret_cast<const char*>(data), len);
-      return true;
-    });
+    return HttpDownloader::fetchVerifiedHttps(
+        latestReleaseUrl,
+        [&releaseParser](const uint8_t* data, size_t len) {
+          releaseParser.feed(reinterpret_cast<const char*>(data), len);
+          return true;
+        },
+        kOtaHttpsHosts, sizeof(kOtaHttpsHosts) / sizeof(kOtaHttpsHosts[0]));
   });
   if (fetchResult == release_asset_policy::NetworkCheckResult::UnsupportedTarget) {
     LOG_ERR("OTA", "Refusing OTA until this target's signed-manifest and partition contract is accepted");
@@ -153,11 +159,9 @@ OtaUpdater::OtaUpdaterError OtaUpdater::installUpdate(ProgressCallback onProgres
     return UPDATE_OLDER_ERROR;
   }
 
-  // esp_https_ota is hardwired to esp-tls/mbedTLS, whose precompiled build on this
-  // package can't negotiate TLS 1.3 (see SecureClient.h). Drive the OTA partition
-  // ourselves and stream the firmware through HttpDownloader, which runs over
-  // wolfSSL when FREEINK_NET_WOLFSSL is set, reusing its redirect handling for the
-  // GitHub -> CDN hop.
+  // Drive the OTA partition directly. GitHub's API and release assets support
+  // TLS 1.2; use the ESP CA bundle and an exact origin allowlist rather than the
+  // separate WolfSSL path used for TLS 1.3-only services.
   const esp_partition_t* updatePartition = esp_ota_get_next_update_partition(nullptr);
   if (!updatePartition) {
     LOG_ERR("OTA", "No OTA partition available");
@@ -188,32 +192,35 @@ OtaUpdater::OtaUpdaterError OtaUpdater::installUpdate(ProgressCallback onProgres
     }
   }
   if (onPhase) onPhase(ctx, InstallPhase::DOWNLOADING);
-  const bool fetchOk = HttpDownloader::fetchUrl(otaUrl, [&](const uint8_t* data, size_t len) {
-    if (processedSize > totalSize || len > totalSize - processedSize) {
-      lengthOk = false;
-      return false;
-    }
-    if (esp_ota_write(otaHandle, data, len) != ESP_OK) {
-      flashOk = false;
-      return false;  // abort the transfer
-    }
-    if (verifyFirmwareSha256 && mbedtls_sha256_update(&shaCtx, data, len) != 0) {
-      flashOk = false;
-      return false;
-    }
-    processedSize += len;
-    // Fire the callback only on whole-percent change. Per-chunk updates wake the
-    // render task, whose framebuffer work contends with TLS on the internal arena,
-    // and e-ink can't repaint faster than a percent tick anyway.
-    if (onProgress && totalSize > 0) {
-      const int pct = static_cast<int>(static_cast<uint64_t>(processedSize) * 100 / totalSize);
-      if (pct != lastReportedPct) {
-        lastReportedPct = pct;
-        onProgress(ctx);
-      }
-    }
-    return true;
-  });
+  const bool fetchOk = HttpDownloader::fetchVerifiedHttps(
+      otaUrl,
+      [&](const uint8_t* data, size_t len) {
+        if (processedSize > totalSize || len > totalSize - processedSize) {
+          lengthOk = false;
+          return false;
+        }
+        if (esp_ota_write(otaHandle, data, len) != ESP_OK) {
+          flashOk = false;
+          return false;  // abort the transfer
+        }
+        if (verifyFirmwareSha256 && mbedtls_sha256_update(&shaCtx, data, len) != 0) {
+          flashOk = false;
+          return false;
+        }
+        processedSize += len;
+        // Fire the callback only on whole-percent change. Per-chunk updates wake the
+        // render task, whose framebuffer work contends with TLS on the internal arena,
+        // and e-ink can't repaint faster than a percent tick anyway.
+        if (onProgress && totalSize > 0) {
+          const int pct = static_cast<int>(static_cast<uint64_t>(processedSize) * 100 / totalSize);
+          if (pct != lastReportedPct) {
+            lastReportedPct = pct;
+            onProgress(ctx);
+          }
+        }
+        return true;
+      },
+      kOtaHttpsHosts, sizeof(kOtaHttpsHosts) / sizeof(kOtaHttpsHosts[0]));
 
   /* Return back to default power saving for WiFi in case of failing */
   esp_wifi_set_ps(WIFI_PS_MIN_MODEM);

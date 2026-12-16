@@ -47,4 +47,16 @@ TEST(OpdsUrl, DetectsHttpsDowngrades) {
   EXPECT_FALSE(UrlUtils::isHttpsDowngrade("http://catalog.example/feed", "https://catalog.example/feed"));
   EXPECT_FALSE(UrlUtils::isHttpsDowngrade("https://catalog.example/feed", "https://cdn.example/feed"));
 }
+
+TEST(OpdsUrl, VerifiedTransportRequiresExactHttpsHostAndDefaultPort) {
+  const char* allowed[] = {"api.github.com", "github.com", "release-assets.githubusercontent.com"};
+  EXPECT_TRUE(UrlUtils::isHttpsHostAllowed("https://api.github.com/repos/folio/releases", allowed, 3));
+  EXPECT_TRUE(UrlUtils::isHttpsHostAllowed("https://GITHUB.com/releases/download/file", allowed, 3));
+  EXPECT_FALSE(UrlUtils::isHttpsHostAllowed("http://github.com/releases/download/file", allowed, 3));
+  EXPECT_FALSE(UrlUtils::isHttpsHostAllowed("https://github.com:444/releases/download/file", allowed, 3));
+  EXPECT_FALSE(UrlUtils::isHttpsHostAllowed("https://evil.github.com/file", allowed, 3));
+  EXPECT_FALSE(UrlUtils::isHttpsHostAllowed("https://github.com.evil.test/file", allowed, 3));
+  EXPECT_FALSE(UrlUtils::isHttpsHostAllowed("https://user@github.com/file", allowed, 3));
+  EXPECT_FALSE(UrlUtils::isHttpsHostAllowed("https://github.com/file", nullptr, 0));
+}
 }  // namespace

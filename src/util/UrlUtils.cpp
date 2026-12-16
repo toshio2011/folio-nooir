@@ -226,6 +226,25 @@ bool sameOrigin(const std::string& firstUrl, const std::string& secondUrl) {
          firstHost == secondHost && firstPort == secondPort;
 }
 
+bool isHttpsHostAllowed(const std::string& url, const char* const* allowedHosts, const size_t allowedHostCount) {
+  if (!allowedHosts || !allowedHostCount) return false;
+  UrlParts parts;
+  if (!splitAbsoluteUrl(url, parts) || parts.authority.find('@') != std::string::npos) return false;
+  std::string scheme;
+  std::string host;
+  unsigned port = 0;
+  if (!parseOrigin(url, scheme, host, port) || scheme != "https" || port != 443 || host.front() == '[') return false;
+  for (size_t i = 0; i < allowedHostCount; ++i) {
+    if (!allowedHosts[i] || !*allowedHosts[i]) continue;
+    const std::string allowed = lowerAscii(allowedHosts[i]);
+    if (allowed.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789.-") != std::string::npos ||
+        allowed.front() == '.' || allowed.back() == '.' || allowed.find("..") != std::string::npos)
+      continue;
+    if (host == allowed) return true;
+  }
+  return false;
+}
+
 bool isHttpsDowngrade(const std::string& firstUrl, const std::string& secondUrl) {
   UrlParts first;
   UrlParts second;

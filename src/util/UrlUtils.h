@@ -1,4 +1,5 @@
 #pragma once
+#include <cstddef>
 #include <string>
 
 namespace UrlUtils {
@@ -20,6 +21,9 @@ std::string encodeUnsafeUrlChars(const std::string& url);
 
 /** Return whether two HTTP(S) URLs share the same scheme, host, and port. */
 bool sameOrigin(const std::string& firstUrl, const std::string& secondUrl);
+
+/** Require HTTPS on port 443 and an exact host match; wildcards/userinfo are rejected. */
+bool isHttpsHostAllowed(const std::string& url, const char* const* allowedHosts, size_t allowedHostCount);
 
 /** Return true when a redirect changes an HTTPS URL to plain HTTP. */
 bool isHttpsDowngrade(const std::string& firstUrl, const std::string& secondUrl);
