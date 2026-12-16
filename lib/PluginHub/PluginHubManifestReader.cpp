@@ -96,9 +96,11 @@ Result ManifestReader::finish(Catalog& catalog, const SourceKind source, const u
     return Result::InvalidDescriptor;
   }
 
-  const char* displayName = (fieldsSeen_ & kTitleSeen) != 0 ? title_ :
-                            (fieldsSeen_ & kNameSeen) != 0  ? manifestName_ : packageId_;
-  const char* version = (fieldsSeen_ & kVersionSeen) != 0 ? version_ : "0.0.0";
+  const char* displayName = packageId_;
+  if ((fieldsSeen_ & kNameSeen) != 0) displayName = manifestName_;
+  if ((fieldsSeen_ & kTitleSeen) != 0) displayName = title_;
+  const char* version = "0.0.0";
+  if ((fieldsSeen_ & kVersionSeen) != 0) version = version_;
   // Catalog::add performs the pinned three-component version validation and
   // bounded ownership copy. The manifest's file list and code remain unread.
   finished_ = true;
