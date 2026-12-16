@@ -1,6 +1,7 @@
 add_executable(AssetCatalogTest
   AssetCatalogTest.cpp
   ${REPO_ROOT}/lib/AssetCatalog/AssetCatalog.cpp
+  ${REPO_ROOT}/lib/AssetCatalog/ResourcePackageAdapter.cpp
   ${REPO_ROOT}/lib/ResourcePackageBridge/ResourcePackageBridge.cpp
 )
 target_include_directories(AssetCatalogTest PRIVATE

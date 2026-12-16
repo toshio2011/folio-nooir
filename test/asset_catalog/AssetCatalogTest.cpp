@@ -8,6 +8,7 @@
 #include <string>
 
 #include "AssetCatalog.h"
+#include "ResourcePackageAdapter.h"
 #include "ResourcePackageBridge.h"
 
 namespace {
@@ -35,6 +36,19 @@ std::string catalog(const std::string& entries = entry(), bool translation = fal
          (translation ? ",\"source\":\"" + hash + "\",\"keyset\":\"" + oldHash + "\"" : "") + ",\"entries\":[" +
          entries + "]}";
 }
+std::string extendedEntry(const std::string& code, const std::string& format, uint32_t bytes,
+                          const std::string& extra = "") {
+  return "{\"code\":\"" + code + "\",\"name\":\"" + code + " package\",\"version\":\"1.2.3\",\"assetFormat\":\"" +
+         format + "\",\"license\":\"OFL-1.1\",\"devices\":1" + extra + ",\"bytes\":" + std::to_string(bytes) +
+         ",\"sha256\":\"" + hash + "\"}";
+}
+std::string extendedCatalog(const char* kind, const std::string& entries, bool translation = false) {
+  return "{\"schema\":2,\"kind\":\"" + std::string(kind) + "\",\"channel\":\"stable\",\"revision\":\"" + revision +
+         "\",\"format\":1,\"requires\":0,\"notices\":\"notices.json\",\"sources\":\"sources.json\","
+         "\"firmware\":\"1.6.8-dev\"" +
+         (translation ? ",\"source\":\"" + hash + "\",\"keyset\":\"" + oldHash + "\"" : "") + ",\"entries\":[" +
+         entries + "]}";
+}
 std::string replace(std::string input, const std::string& from, const std::string& to) {
   const auto found = input.find(from);
   EXPECT_NE(found, std::string::npos);
@@ -49,25 +63,12 @@ bool parse(const std::string& input, const Options& options = {}, size_t chunk =
   }
   return parser.finish();
 }
-std::string extendedEntry(const std::string& code, const std::string& format, uint32_t bytes,
-                          const std::string& extra = "") {
-  return "{\"code\":\"" + code + "\",\"name\":\"" + code + " package\",\"version\":\"1.2.3\",\"assetFormat\":\"" +
-         format + "\",\"license\":\"OFL-1.1\",\"devices\":1" + extra + ",\"bytes\":" + std::to_string(bytes) +
-         ",\"sha256\":\"" + hash + "\"}";
-}
-std::string extendedCatalog(const char* kind, const std::string& entries, bool translation = false) {
-  return "{\"schema\":2,\"kind\":\"" + std::string(kind) + "\",\"channel\":\"stable\",\"revision\":\"" + revision +
-         "\",\"format\":1,\"requires\":0,\"notices\":\"notices.json\",\"sources\":\"sources.json\","
-         "\"firmware\":\"1.6.8-dev\"" +
-         (translation ? ",\"source\":\"" + hash + "\",\"keyset\":\"" + oldHash + "\"" : "") + ",\"entries\":[" +
-         entries + "]}";
-}
 std::string fixture(const char* name) {
   std::ifstream file(std::string(ASSET_FIXTURE_DIR) + "/" + name);
   return std::string(std::istreambuf_iterator<char>(file), {});
 }
 
-TEST(AssetCatalog, SignedSchemaV2CoversAllFiveResourceCategoriesAndDeviceSelection) {
+TEST(AssetCatalog, SignedSchemaV2CoversEveryBridgeTypeAndBuildsCompatiblePlans) {
   const struct {
     Kind kind;
     const char* wireKind;
@@ -76,9 +77,9 @@ TEST(AssetCatalog, SignedSchemaV2CoversAllFiveResourceCategoriesAndDeviceSelecti
     const char* fontFields;
     const char* extension;
   } cases[] = {
-      {Kind::Hyphenation, "hyphenation", "cphyph", 1200, "", "cphyph"},
-      {Kind::Translation, "language", "yaml", 64000, "", "yaml"},
-      {Kind::BitmapFont, "bitmap-font", "cpfont", 2 * 1024 * 1024, ",\"pointSize\":16,\"styleMask\":15", "cpfont"},
+      {Kind::Hyphenation, "hyphenation", "cphyph-v1", 1200, "", "cphyph"},
+      {Kind::Translation, "language", "yaml-v1", 64000, "", "yaml"},
+      {Kind::BitmapFont, "bitmap-font", "cpfont-v4", 2 * 1024 * 1024, ",\"pointSize\":16,\"styleMask\":15", "cpfont"},
       {Kind::NativeFont, "native-font", "ttf", 7 * 1024 * 1024,
        ",\"minPointSize\":8,\"maxPointSize\":22,\"styleMask\":15", "ttf"},
       {Kind::Dictionary, "dictionary", "stardict-zip-v1", MAX_ASSET_BYTES, "", "zip"},
@@ -95,46 +96,47 @@ TEST(AssetCatalog, SignedSchemaV2CoversAllFiveResourceCategoriesAndDeviceSelecti
       options.supportedTranslation = supported;
     }
     const char* code = item.kind == Kind::Hyphenation ? "fr" : "sample";
-    const auto json = extendedCatalog(item.wireKind, extendedEntry(code, item.format, item.bytes, item.fontFields),
-                                      item.kind == Kind::Translation);
+    const std::string json = extendedCatalog(
+        item.wireKind, extendedEntry(code, item.format, item.bytes, item.fontFields), item.kind == Kind::Translation);
     auto output = std::make_unique<Catalog>();
     Parser parser(*output, options);
-    for (size_t offset = 0; offset < json.size(); offset += 7) {
+    for (size_t offset = 0; offset < json.size(); offset += 7)
       ASSERT_TRUE(parser.feed(json.data() + offset, std::min<size_t>(7, json.size() - offset))) << item.wireKind;
-    }
     ASSERT_TRUE(parser.finish()) << item.wireKind << ": " << (parser.error() ? parser.error() : "");
     ASSERT_EQ(output->count, 1u);
     EXPECT_EQ(output->schema, 2);
     EXPECT_TRUE(compatible(*output, output->entries[0], "1.6.8-dev", DEVICE_X3));
     EXPECT_FALSE(compatible(*output, output->entries[0], "1.6.8-dev", DEVICE_PICCO));
-    char path[MAX_CATALOG_PATH];
+
+    char path[ResourcePackageBridge::MAX_PATH_BYTES + 1]{};
     ASSERT_TRUE(immutableAssetPath(*output, output->entries[0], path, sizeof(path)));
-    EXPECT_EQ(std::string(path), "snapshots/" + revision + "/" + item.wireKind + "/" + hash + "." + item.extension);
+    EXPECT_EQ(std::string(path), std::string(item.wireKind) + "/" + code + "/1.2.3/" + hash + "." + item.extension);
+    ResourcePackageBridge::Plan plan{};
+    EXPECT_EQ(makeResourcePackagePlan(*output, output->entries[0], "x3", "1.6.8-dev", plan),
+              ResourcePackageBridge::Result::OK);
+    EXPECT_STREQ(plan.assetPath, path);
+    EXPECT_STREQ(plan.format, item.format);
+    EXPECT_STREQ(plan.license, "OFL-1.1");
+    EXPECT_STREQ(plan.releaseTag, (std::string("resources-stable-") + revision).c_str());
+    char assetUrl[256]{};
+    ASSERT_TRUE(ResourcePackageBridge::buildReleaseAssetUrl(plan, assetUrl, sizeof(assetUrl)));
+    EXPECT_STREQ(assetUrl,
+                 (std::string("https://github.com/toshio2011/folio-nooir/releases/download/resources-stable-") +
+                  revision + "/" + hash + "." + item.extension)
+                     .c_str());
+    EXPECT_EQ(makeResourcePackagePlan(*output, output->entries[0], "picco", "1.6.8-dev", plan),
+              ResourcePackageBridge::Result::INCOMPATIBLE_TARGET);
   }
 }
 
-TEST(AssetCatalog, SchemaV2RequiresExactFirmwareAndRejectsInvalidFontMetadata) {
+TEST(AssetCatalog, SchemaV2RejectsWrongFormatAndFirmware) {
   Options options;
-  options.expectedKind = Kind::NativeFont;
+  options.expectedKind = Kind::Hyphenation;
   options.schema = 2;
   options.expectedFirmware = "1.6.8-dev";
-  options.deviceMask = DEVICE_X4_PRO;
-  const auto validEntry =
-      extendedEntry("lexend-deca", "otf", 1024, ",\"minPointSize\":8,\"maxPointSize\":22,\"styleMask\":15");
-  EXPECT_TRUE(parse(extendedCatalog("native-font", validEntry), options));
-  EXPECT_FALSE(parse(extendedCatalog("native-font", validEntry), [&] {
-    auto o = options;
-    o.expectedFirmware = "1.6.8";
-    return o;
-  }()));
-  EXPECT_FALSE(
-      parse(extendedCatalog("native-font", extendedEntry("lexend-deca", "otf", 1024,
-                                                         ",\"minPointSize\":22,\"maxPointSize\":8,\"styleMask\":15")),
-            options));
-  EXPECT_FALSE(
-      parse(extendedCatalog("native-font", extendedEntry("lexend-deca", "otf", 1024,
-                                                         ",\"minPointSize\":8,\"maxPointSize\":22,\"styleMask\":0")),
-            options));
+  EXPECT_FALSE(parse(extendedCatalog("hyphenation", extendedEntry("fr", "cphyph", 1200)), options));
+  options.expectedFirmware = "1.6.8";
+  EXPECT_FALSE(parse(extendedCatalog("hyphenation", extendedEntry("fr", "cphyph-v1", 1200)), options));
 }
 
 TEST(AssetCatalog, SelectedAssetKeepsContractsAfterCatalogRelease) {
@@ -170,6 +172,7 @@ TEST(ResourcePackageBridge, ProducesBoundedPlanOnlyForExactCompatiblePackages) {
   entry.version = "1.0.0";
   entry.assetPath = "hyphenation/fi/1.0.0/fi.cphyph";
   entry.sha256 = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+  entry.format = "cphyph-v1";
   entry.bytes = 1200;
   entry.compatibleDeviceIds = devices;
   entry.compatibleDeviceCount = 2;
@@ -189,11 +192,67 @@ TEST(ResourcePackageBridge, ProducesBoundedPlanOnlyForExactCompatiblePackages) {
   entry.category = "language";
   entry.id = "fi";
   entry.assetPath = "language/fi/1.0.0/fi.yaml";
+  entry.format = "yaml-v1";
   entry.compatibleDeviceIds = languageDevices;
   entry.compatibleDeviceCount = 1;
   entry.bytes = 65000;
   ASSERT_EQ(makePlan(entry, Target{"x4", "1.6.8-dev"}, plan), Result::OK);
   EXPECT_EQ(plan.kind, ResourcePackageBridge::Kind::Language);
+}
+
+TEST(ResourcePackageBridge, PlansEveryCanonicalResourceTypeWithFormatAndSizeBounds) {
+  using namespace ResourcePackageBridge;
+  const char* devices[] = {"x3", "x4", "x4-pro", "x4-classic", "picco"};
+  const char* firmware[] = {"1.6.8-dev"};
+  WebsiteEntryView entry{};
+  entry.id = "lexend-deca";
+  entry.version = "1.0.0";
+  entry.sha256 = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+  entry.bytes = 1024;
+  entry.compatibleDeviceIds = devices;
+  entry.compatibleDeviceCount = 5;
+  entry.compatibleFirmware = firmware;
+  entry.compatibleFirmwareCount = 1;
+  Plan plan{};
+
+  entry.category = "bitmap-font";
+  entry.format = "cpfont-v4";
+  entry.assetPath = "bitmap-font/lexend-deca/1.0.0/LexendDeca_14.cpfont";
+  entry.pointSize = 14;
+  entry.styleMask = 0x0f;
+  ASSERT_EQ(makePlan(entry, Target{"x3", "1.6.8-dev"}, plan), Result::OK);
+  EXPECT_EQ(plan.kind, ResourcePackageBridge::Kind::BitmapFont);
+  EXPECT_STREQ(plan.format, "cpfont-v4");
+  EXPECT_EQ(plan.pointSize, 14);
+  EXPECT_EQ(plan.styleMask, 0x0f);
+
+  entry.category = "native-font";
+  entry.format = "ttf";
+  entry.assetPath = "native-font/lexend-deca/1.0.0/LexendDeca-Regular.ttf";
+  entry.pointSize = 0;
+  entry.minPointSize = 8;
+  entry.maxPointSize = 22;
+  ASSERT_EQ(makePlan(entry, Target{"picco", "1.6.8-dev"}, plan), Result::OK);
+  EXPECT_EQ(plan.kind, ResourcePackageBridge::Kind::NativeFont);
+  EXPECT_EQ(plan.minPointSize, 8);
+  EXPECT_EQ(plan.maxPointSize, 22);
+
+  entry.maxPointSize = 23;
+  EXPECT_EQ(makePlan(entry, Target{"picco", "1.6.8-dev"}, plan), Result::INVALID_METADATA);
+  entry.maxPointSize = 22;
+
+  entry.category = "dictionary";
+  entry.id = "en-basic";
+  entry.format = "stardict-zip-v1";
+  entry.assetPath = "dictionary/en-basic/1.0.0/en-basic.zip";
+  entry.minPointSize = entry.maxPointSize = entry.styleMask = 0;
+  entry.bytes = MAX_DICTIONARY_BYTES;
+  ASSERT_EQ(makePlan(entry, Target{"x4-classic", "1.6.8-dev"}, plan), Result::OK);
+  EXPECT_EQ(plan.kind, ResourcePackageBridge::Kind::Dictionary);
+  EXPECT_EQ(plan.bytes, MAX_DICTIONARY_BYTES);
+
+  entry.bytes = MAX_DICTIONARY_BYTES + 1u;
+  EXPECT_EQ(makePlan(entry, Target{"x4-classic", "1.6.8-dev"}, plan), Result::INVALID_SIZE);
 }
 
 TEST(ResourcePackageBridge, RejectsUnsafeOrUnsupportedEntriesWithoutChangingOutput) {
@@ -202,6 +261,7 @@ TEST(ResourcePackageBridge, RejectsUnsafeOrUnsupportedEntriesWithoutChangingOutp
   const char* firmware[] = {"1.6.8-dev"};
   WebsiteEntryView entry{};
   entry.category = "language";
+  entry.format = "yaml-v1";
   entry.id = "fr";
   entry.version = "1.0.0";
   entry.assetPath = "language/fr/1.0.0/fr.yaml";
@@ -225,6 +285,7 @@ TEST(ResourcePackageBridge, RejectsUnsafeOrUnsupportedEntriesWithoutChangingOutp
   entry.category = "offline-bundle";
   EXPECT_EQ(makePlan(entry, x4, plan), Result::UNSUPPORTED_CATEGORY);
   entry.category = "language";
+  entry.format = "yaml-v1";
   entry.bytes = MAX_LANGUAGE_BYTES + 1;
   EXPECT_EQ(makePlan(entry, x4, plan), Result::INVALID_SIZE);
   entry.bytes = 1024;

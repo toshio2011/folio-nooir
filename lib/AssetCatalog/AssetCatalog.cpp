@@ -90,18 +90,18 @@ uint32_t maxBytesFor(const Kind kind) {
   }
   return 0;
 }
-bool validAssetFormat(const Kind kind, const char* value) {
+bool validAssetFormat(const Kind kind, const char* value, const bool extended) {
   switch (kind) {
     case Kind::Hyphenation:
-      return std::strcmp(value, "cphyph") == 0;
+      return std::strcmp(value, extended ? "cphyph-v1" : "cphyph") == 0;
     case Kind::Translation:
-      return std::strcmp(value, "yaml") == 0;
+      return std::strcmp(value, extended ? "yaml-v1" : "yaml") == 0;
     case Kind::BitmapFont:
-      return std::strcmp(value, "cpfont") == 0;
+      return std::strcmp(value, extended ? "cpfont-v4" : "cpfont") == 0;
     case Kind::NativeFont:
       return std::strcmp(value, "ttf") == 0 || std::strcmp(value, "otf") == 0;
     case Kind::Dictionary:
-      return std::strcmp(value, "stardict-zip-v1") == 0;
+      return extended && std::strcmp(value, "stardict-zip-v1") == 0;
   }
   return false;
 }
@@ -476,7 +476,8 @@ bool Parser::stringComplete() {
       destination = catalog_.entries[catalog_.count].version;
       break;
     case AssetFormat:
-      if (!validAssetFormat(options_.expectedKind, token_)) return fail("Unsupported resource format");
+      if (!validAssetFormat(options_.expectedKind, token_, isExtendedSchema(options_)))
+        return fail("Unsupported resource format");
       destination = catalog_.entries[catalog_.count].assetFormat;
       break;
     case License:
@@ -628,8 +629,11 @@ bool immutableAssetPath(const Metadata& catalog, const Entry& entry, char* outpu
       break;
   }
   if (!*ext || !entry.sha256[0]) return false;
-  const int size = std::snprintf(output, capacity, "snapshots/%s/%s/%s.%s", catalog.revision,
-                                 kindName(catalog.kind, catalog.schema), entry.sha256, ext);
+  const int size = catalog.schema == 2
+                       ? std::snprintf(output, capacity, "%s/%s/%s/%s.%s", kindName(catalog.kind, catalog.schema),
+                                       entry.code, entry.version, entry.sha256, ext)
+                       : std::snprintf(output, capacity, "snapshots/%s/%s/%s.%s", catalog.revision,
+                                       kindName(catalog.kind, catalog.schema), entry.sha256, ext);
   if (size < 0 || static_cast<size_t>(size) >= capacity) {
     output[0] = '\0';
     return false;

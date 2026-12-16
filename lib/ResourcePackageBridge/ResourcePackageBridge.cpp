@@ -1,5 +1,6 @@
 #include "ResourcePackageBridge.h"
 
+#include <cstdio>
 #include <cstring>
 
 namespace ResourcePackageBridge {
@@ -16,6 +17,8 @@ bool boundedText(const char* value, size_t maxBytes, bool (*validByte)(unsigned 
 bool slugByte(const unsigned char ch) { return (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '-'; }
 
 bool categoryByte(const unsigned char ch) { return (ch >= 'a' && ch <= 'z') || ch == '-'; }
+
+bool formatByte(const unsigned char ch) { return slugByte(ch) || ch == '.'; }
 
 constexpr bool asciiLetter(const unsigned char ch) { return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z'); }
 
@@ -87,6 +90,25 @@ bool expectedPath(const char* path, const char* category, const char* id, const 
          std::strcmp(slash + 1, "..") != 0 && slash[1] != '.' && slash[filenameLength] != '.';
 }
 
+bool endsWith(const char* value, const char* suffix) {
+  const size_t valueLength = std::strlen(value);
+  const size_t suffixLength = std::strlen(suffix);
+  return valueLength > suffixLength && std::strcmp(value + valueLength - suffixLength, suffix) == 0;
+}
+
+bool validLicense(const char* value) {
+  if (!value || !*value || std::strlen(value) >= 24) return false;
+  for (const unsigned char* p = reinterpret_cast<const unsigned char*>(value); *p; ++p) {
+    const bool alpha = (*p >= 'a' && *p <= 'z') || (*p >= 'A' && *p <= 'Z');
+    if (!alpha && !asciiDigit(*p) && *p != '.' && *p != '-' && *p != '+') return false;
+  }
+  return true;
+}
+
+bool safeReleaseTag(const char* value) {
+  return boundedText(value, 63, slugByte) && std::strstr(value, "..") == nullptr;
+}
+
 bool copy(char* output, const size_t capacity, const char* value) {
   const size_t length = std::strlen(value);
   if (length >= capacity) return false;
@@ -105,17 +127,70 @@ Result makePlan(const WebsiteEntryView& entry, const Target& target, Plan& outpu
   if (!requiredPointers || !validTarget || !validCategory || !validId || !validVersionText || !validPath)
     return Result::INVALID_METADATA;
   if (!validVersion(entry.version)) return Result::INVALID_METADATA;
+  if (!boundedText(entry.format, 23, formatByte)) return Result::INVALID_METADATA;
 
   Kind kind;
   uint32_t maxBytes;
+  const char* requiredFormat = nullptr;
+  const char* requiredSuffix = nullptr;
+  const bool hasFontMetrics = entry.styleMask != 0;
   if (std::strcmp(entry.category, "language") == 0) {
     kind = Kind::Language;
     maxBytes = MAX_LANGUAGE_BYTES;
+    requiredFormat = "yaml-v1";
+    requiredSuffix = ".yaml";
   } else if (std::strcmp(entry.category, "hyphenation") == 0) {
     kind = Kind::Hyphenation;
     maxBytes = MAX_HYPHENATION_BYTES;
+    requiredFormat = "cphyph-v1";
+    requiredSuffix = ".cphyph";
+  } else if (std::strcmp(entry.category, "bitmap-font") == 0) {
+    kind = Kind::BitmapFont;
+    maxBytes = MAX_BITMAP_FONT_BYTES;
+    requiredFormat = "cpfont-v4";
+    requiredSuffix = ".cpfont";
+    if (!hasFontMetrics || (entry.styleMask & ~0x0fu) || entry.pointSize < 8 || entry.pointSize > 22 ||
+        entry.minPointSize || entry.maxPointSize)
+      return Result::INVALID_METADATA;
+  } else if (std::strcmp(entry.category, "native-font") == 0) {
+    kind = Kind::NativeFont;
+    maxBytes = MAX_NATIVE_FONT_BYTES;
+    if (std::strcmp(entry.format, "ttf") == 0)
+      requiredSuffix = ".ttf";
+    else if (std::strcmp(entry.format, "otf") == 0)
+      requiredSuffix = ".otf";
+    else
+      return Result::INVALID_METADATA;
+    if (!hasFontMetrics || (entry.styleMask & ~0x0fu) || entry.pointSize || entry.minPointSize < 8 ||
+        entry.maxPointSize > 22 || entry.minPointSize > entry.maxPointSize)
+      return Result::INVALID_METADATA;
+  } else if (std::strcmp(entry.category, "dictionary") == 0) {
+    kind = Kind::Dictionary;
+    maxBytes = MAX_DICTIONARY_BYTES;
+    requiredFormat = "stardict-zip-v1";
+    requiredSuffix = ".zip";
   } else {
     return Result::UNSUPPORTED_CATEGORY;
+  }
+  if (kind != Kind::BitmapFont && kind != Kind::NativeFont &&
+      (entry.pointSize || entry.minPointSize || entry.maxPointSize || entry.styleMask))
+    return Result::INVALID_METADATA;
+  if ((requiredFormat && std::strcmp(entry.format, requiredFormat) != 0) || !endsWith(entry.assetPath, requiredSuffix))
+    return Result::INVALID_METADATA;
+  if (entry.license && !validLicense(entry.license)) return Result::INVALID_METADATA;
+  const bool hasReleaseTag = entry.releaseTag && *entry.releaseTag;
+  const bool hasReleaseAsset = entry.releaseAssetName && *entry.releaseAssetName;
+  if (hasReleaseTag != hasReleaseAsset) return Result::INVALID_METADATA;
+  if (hasReleaseTag) {
+    if (!safeReleaseTag(entry.releaseTag) || !boundedText(entry.releaseAssetName, 79, formatByte))
+      return Result::INVALID_METADATA;
+    char expectedAsset[80];
+    const int expectedLength =
+        std::snprintf(expectedAsset, sizeof(expectedAsset), "%s%s", entry.sha256, requiredSuffix);
+    if (expectedLength <= 0 || static_cast<size_t>(expectedLength) >= sizeof(expectedAsset))
+      return Result::INVALID_METADATA;
+    for (size_t i = 0; i < 64; ++i) expectedAsset[i] = lower(expectedAsset[i]);
+    if (std::strcmp(entry.releaseAssetName, expectedAsset) != 0) return Result::INVALID_METADATA;
   }
 
   if (!contains(entry.compatibleDeviceIds, entry.compatibleDeviceCount, target.deviceId) ||
@@ -128,13 +203,33 @@ Result makePlan(const WebsiteEntryView& entry, const Target& target, Plan& outpu
   Plan candidate;
   candidate.kind = kind;
   candidate.bytes = static_cast<uint32_t>(entry.bytes);
+  candidate.pointSize = entry.pointSize;
+  candidate.minPointSize = entry.minPointSize;
+  candidate.maxPointSize = entry.maxPointSize;
+  candidate.styleMask = entry.styleMask;
   if (!copy(candidate.id, sizeof(candidate.id), entry.id) ||
       !copy(candidate.version, sizeof(candidate.version), entry.version) ||
-      !copy(candidate.assetPath, sizeof(candidate.assetPath), entry.assetPath))
+      !copy(candidate.assetPath, sizeof(candidate.assetPath), entry.assetPath) ||
+      !copy(candidate.format, sizeof(candidate.format), entry.format) ||
+      (entry.license && !copy(candidate.license, sizeof(candidate.license), entry.license)) ||
+      (hasReleaseTag &&
+       (!copy(candidate.releaseTag, sizeof(candidate.releaseTag), entry.releaseTag) ||
+        !copy(candidate.releaseAssetName, sizeof(candidate.releaseAssetName), entry.releaseAssetName))))
     return Result::INVALID_METADATA;
   for (size_t i = 0; i < 64; ++i) candidate.sha256[i] = lower(entry.sha256[i]);
   candidate.sha256[64] = '\0';
   output = candidate;
   return Result::OK;
+}
+
+bool buildReleaseAssetUrl(const Plan& plan, char* output, const size_t capacity) {
+  if (!output || !capacity || !safeReleaseTag(plan.releaseTag) || !plan.releaseAssetName[0]) return false;
+  const int size = std::snprintf(output, capacity, "https://github.com/toshio2011/folio-nooir/releases/download/%s/%s",
+                                 plan.releaseTag, plan.releaseAssetName);
+  if (size < 0 || static_cast<size_t>(size) >= capacity) {
+    output[0] = '\0';
+    return false;
+  }
+  return true;
 }
 }  // namespace ResourcePackageBridge
