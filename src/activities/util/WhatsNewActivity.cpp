@@ -1,3 +1,5 @@
+#include "WhatsNewActivity.h"
+
 #include <GfxRenderer.h>
 #include <I18n.h>
 
@@ -6,7 +8,6 @@
 #include <string>
 
 #include "CrossPointState.h"
-#include "WhatsNewActivity.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 
