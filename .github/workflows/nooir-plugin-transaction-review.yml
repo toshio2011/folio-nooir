@@ -1,0 +1,35 @@
+name: Nooir plugin transaction review
+on:
+  push:
+    branches: [codex/nooir-plugin-bundle-transaction-20261214]
+    paths:
+      - 'lib/PluginHub/**'
+      - 'test/plugin_hub/**'
+      - '.github/workflows/nooir-plugin-transaction-review.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  plugin-host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install host test dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libgtest-dev libssl-dev
+      - name: Compile and run existing plus new plugin host tests
+        run: |
+          set -euo pipefail
+          g++ -std=c++20 -Wall -Wextra -Werror -pedantic -pthread \
+            -Itest/plugin_hub/stubs -Ilib/PluginHub -Ilib/JsonParser \
+            test/plugin_hub/PluginHubOfflineTest.cpp test/plugin_hub/PluginBundleTransactionTest.cpp \
+            test/plugin_hub/PluginBundleHalStorageTest.cpp lib/PluginHub/PluginBundleHalStorage.cpp \
+            test/plugin_hub/PluginPackageVerifierTest.cpp lib/PluginHub/PluginPackageVerifier.cpp \
+            lib/PluginHub/PluginHubOffline.cpp lib/PluginHub/PluginHubManifestReader.cpp \
+            lib/PluginHub/PluginHubLocalScanner.cpp lib/PluginHub/PluginBundleTransaction.cpp \
+            lib/JsonParser/StreamingJsonParser.cpp -lgtest_main -lgtest -lcrypto -o /tmp/nooir-plugin-tests
+          /tmp/nooir-plugin-tests

@@ -33,6 +33,7 @@ void CrossPointState::toJson(JsonDocument& doc) const {
   doc["lastSleepFromReader"] = lastSleepFromReader;
   doc["selectFirstHomeBookAfterWake"] = selectFirstHomeBookAfterWake;
   doc["showBootScreen"] = showBootScreen;
+  doc["whatsNewVersion"] = whatsNewVersion;
   doc["randomSleepShuffleRemainingMask"] = randomSleepShuffleRemainingMask;
   doc["randomSleepShufflePoolMask"] = randomSleepShufflePoolMask;
   doc["randomSleepSequenceState"] = randomSleepSequenceState;
@@ -62,6 +63,7 @@ bool CrossPointState::fromJson(JsonVariantConst doc) {
   lastSleepFromReader = doc["lastSleepFromReader"] | false;
   selectFirstHomeBookAfterWake = doc["selectFirstHomeBookAfterWake"] | false;
   showBootScreen = doc["showBootScreen"] | true;
+  whatsNewVersion = doc["whatsNewVersion"] | static_cast<uint16_t>(0);
   randomSleepShuffleRemainingMask = doc["randomSleepShuffleRemainingMask"] | static_cast<uint16_t>(0);
   randomSleepShufflePoolMask = doc["randomSleepShufflePoolMask"] | static_cast<uint16_t>(0);
   randomSleepSequenceState = doc["randomSleepSequenceState"] | static_cast<uint32_t>(0);

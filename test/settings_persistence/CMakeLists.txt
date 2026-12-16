@@ -2,12 +2,14 @@
 
 add_executable(SettingsPersistenceTest
   SettingsPersistenceTest.cpp
+  ${REPO_ROOT}/src/CrossPointState.cpp
   ${REPO_ROOT}/lib/Serialization/PersistableStore.cpp
 )
 target_include_directories(SettingsPersistenceTest BEFORE PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/stubs
   ${ARDUINOJSON_INCLUDE_DIR}
   ${REPO_ROOT}/lib/Epub
+  ${REPO_ROOT}/src
   ${REPO_ROOT}/lib/Serialization
 )
 target_compile_definitions(SettingsPersistenceTest PRIVATE
