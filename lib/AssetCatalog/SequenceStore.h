@@ -1,9 +1,9 @@
 #pragma once
 
-#include "AssetCatalog.h"
-
 #include <cstddef>
 #include <cstdint>
+
+#include "AssetCatalog.h"
 
 namespace AssetCatalog {
 

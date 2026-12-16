@@ -52,8 +52,7 @@ bool SequenceStore::decode(const Channel channel, const uint8_t slot, const uint
 }
 
 void SequenceStore::encode(const Channel channel, const uint64_t sequence, const uint32_t generation,
-                           const uint8_t signedDigest[SEQUENCE_DIGEST_BYTES],
-                           uint8_t bytes[SEQUENCE_RECORD_BYTES]) {
+                           const uint8_t signedDigest[SEQUENCE_DIGEST_BYTES], uint8_t bytes[SEQUENCE_RECORD_BYTES]) {
   std::memset(bytes, 0, SEQUENCE_RECORD_BYTES);
   std::memcpy(bytes, kMagic, sizeof(kMagic));
   write64(bytes + 4, sequence);
@@ -86,8 +85,9 @@ SequenceStatus SequenceStore::load(const Channel channel, SequenceSnapshot& snap
     std::memcpy(snapshot.signedDigest, records[0].signedDigest, SEQUENCE_DIGEST_BYTES);
     return SequenceStatus::Ok;
   }
-  const Record& current = !found[0] ? records[1] : !found[1] ? records[0]
-                                                              : records[records[0].generation > records[1].generation ? 0 : 1];
+  const Record& current = !found[0]   ? records[1]
+                          : !found[1] ? records[0]
+                                      : records[records[0].generation > records[1].generation ? 0 : 1];
   snapshot.sequence = current.sequence;
   std::memcpy(snapshot.signedDigest, current.signedDigest, SEQUENCE_DIGEST_BYTES);
   return SequenceStatus::Ok;
@@ -132,8 +132,7 @@ SequenceStatus SequenceStore::commit(const Channel channel, const uint64_t seque
         (records[0].sequence != records[1].sequence ||
          std::memcmp(records[0].signedDigest, records[1].signedDigest, SEQUENCE_DIGEST_BYTES) != 0))
       return SequenceStatus::Corrupt;
-    const uint8_t active = !found[0] ? 1 : !found[1] ? 0 :
-                            records[0].generation > records[1].generation ? 0 : 1;
+    const uint8_t active = !found[0] ? 1 : !found[1] ? 0 : records[0].generation > records[1].generation ? 0 : 1;
     currentGeneration = records[active].generation;
     currentSlot = active;
   }

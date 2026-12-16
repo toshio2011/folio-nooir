@@ -39,15 +39,22 @@ bool hyphenationCode(const char* code) {
 }
 const char* kindName(const Kind kind, const uint8_t schema = 1) {
   switch (kind) {
-    case Kind::Hyphenation: return "hyphenation";
-    case Kind::Translation: return schema == 2 ? "language" : "translation";
-    case Kind::BitmapFont: return "bitmap-font";
-    case Kind::NativeFont: return "native-font";
-    case Kind::Dictionary: return "dictionary";
+    case Kind::Hyphenation:
+      return "hyphenation";
+    case Kind::Translation:
+      return schema == 2 ? "language" : "translation";
+    case Kind::BitmapFont:
+      return "bitmap-font";
+    case Kind::NativeFont:
+      return "native-font";
+    case Kind::Dictionary:
+      return "dictionary";
   }
   return "";
 }
-bool isResourceKind(const Kind kind) { return kind == Kind::BitmapFont || kind == Kind::NativeFont || kind == Kind::Dictionary; }
+bool isResourceKind(const Kind kind) {
+  return kind == Kind::BitmapFont || kind == Kind::NativeFont || kind == Kind::Dictionary;
+}
 bool isExtendedSchema(const Options& options) { return options.schema == 2; }
 bool validVersion(const char* value) {
   if (!value || !*value) return false;
@@ -63,28 +70,38 @@ bool validVersion(const char* value) {
   if (!*p) return false;
   for (; *p; ++p) {
     const char ch = *p;
-    if (!((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') || ch == '.' ||
-          ch == '-')) return false;
+    if (!((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') || ch == '.' || ch == '-'))
+      return false;
   }
   return true;
 }
 uint32_t maxBytesFor(const Kind kind) {
   switch (kind) {
-    case Kind::Hyphenation: return MAX_HYPHENATION_BYTES;
-    case Kind::Translation: return MAX_TRANSLATION_BYTES;
-    case Kind::BitmapFont: return MAX_BITMAP_FONT_BYTES;
-    case Kind::NativeFont: return MAX_NATIVE_FONT_BYTES;
-    case Kind::Dictionary: return MAX_ASSET_BYTES;
+    case Kind::Hyphenation:
+      return MAX_HYPHENATION_BYTES;
+    case Kind::Translation:
+      return MAX_TRANSLATION_BYTES;
+    case Kind::BitmapFont:
+      return MAX_BITMAP_FONT_BYTES;
+    case Kind::NativeFont:
+      return MAX_NATIVE_FONT_BYTES;
+    case Kind::Dictionary:
+      return MAX_ASSET_BYTES;
   }
   return 0;
 }
 bool validAssetFormat(const Kind kind, const char* value) {
   switch (kind) {
-    case Kind::Hyphenation: return std::strcmp(value, "cphyph") == 0;
-    case Kind::Translation: return std::strcmp(value, "yaml") == 0;
-    case Kind::BitmapFont: return std::strcmp(value, "cpfont") == 0;
-    case Kind::NativeFont: return std::strcmp(value, "ttf") == 0 || std::strcmp(value, "otf") == 0;
-    case Kind::Dictionary: return std::strcmp(value, "stardict-zip-v1") == 0;
+    case Kind::Hyphenation:
+      return std::strcmp(value, "cphyph") == 0;
+    case Kind::Translation:
+      return std::strcmp(value, "yaml") == 0;
+    case Kind::BitmapFont:
+      return std::strcmp(value, "cpfont") == 0;
+    case Kind::NativeFont:
+      return std::strcmp(value, "ttf") == 0 || std::strcmp(value, "otf") == 0;
+    case Kind::Dictionary:
+      return std::strcmp(value, "stardict-zip-v1") == 0;
   }
   return false;
 }
@@ -93,8 +110,9 @@ bool validLicense(const char* value) {
   if (!length || length >= 24) return false;
   for (size_t i = 0; i < length; ++i) {
     const char ch = value[i];
-    if (!((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') || ch == '.' ||
-          ch == '-' || ch == '+')) return false;
+    if (!((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') || ch == '.' || ch == '-' ||
+          ch == '+'))
+      return false;
   }
   return true;
 }
@@ -111,16 +129,14 @@ bool catalogPath(const Options& options, char* output, size_t capacity) {
        !isHex(options.expectedKeyset, 64)))
     return false;
   const char* channel = options.expectedChannel == Channel::Rc ? "rc" : "stable";
-  const int size =
-      translation && !extended
-          ? std::snprintf(output, capacity, "catalogs/%s/translation/%s/%s.json", channel, options.expectedSource,
-                          options.expectedKeyset)
-          : resource ? std::snprintf(output, capacity, "catalogs/%s/%s.json", channel,
-                                     kindName(options.expectedKind, options.schema))
-                     : std::snprintf(output, capacity,
-                                     options.finnishSupplement ? "catalogs/%s/hyphenation/fi.json"
-                                                               : "catalogs/%s/hyphenation.json",
-                                     channel);
+  const int size = translation && !extended ? std::snprintf(output, capacity, "catalogs/%s/translation/%s/%s.json",
+                                                            channel, options.expectedSource, options.expectedKeyset)
+                   : resource               ? std::snprintf(output, capacity, "catalogs/%s/%s.json", channel,
+                                                            kindName(options.expectedKind, options.schema))
+                                            : std::snprintf(output, capacity,
+                                              options.finnishSupplement ? "catalogs/%s/hyphenation/fi.json"
+                                                                                      : "catalogs/%s/hyphenation.json",
+                                                            channel);
   if (size < 0 || static_cast<size_t>(size) >= capacity) {
     output[0] = '\0';
     return false;
@@ -372,10 +388,11 @@ bool Parser::punctuation(uint8_t ch) {
 }
 bool Parser::keyComplete(bool entry) {
   if (tokenSize_ > 31) return fail("Field name exceeds byte limit");
-  static constexpr const char* fields[] = {"schema", "kind", "channel", "revision", "format", "requires",
-                                           "notices", "sources", "firmware", "entries", "source", "keyset", "code",
-                                           "bytes", "sha256", "previous", "name", "version", "assetFormat", "license",
-                                           "devices", "pointSize", "minPointSize", "maxPointSize", "styleMask"};
+  static constexpr const char* fields[] = {"schema",   "kind",      "channel",      "revision",     "format",
+                                           "requires", "notices",   "sources",      "firmware",     "entries",
+                                           "source",   "keyset",    "code",         "bytes",        "sha256",
+                                           "previous", "name",      "version",      "assetFormat",  "license",
+                                           "devices",  "pointSize", "minPointSize", "maxPointSize", "styleMask"};
   field_ = Invalid;
   for (uint8_t i = entry ? Code : Schema; i < (entry ? Invalid : Code); ++i) {
     if (std::strcmp(token_, fields[i]) == 0) {
@@ -406,8 +423,7 @@ bool Parser::stringComplete() {
   char* destination = nullptr;
   switch (field_) {
     case KindField:
-      if (std::strcmp(token_, kindName(options_.expectedKind, options_.schema)) != 0)
-        return fail("Wrong catalog kind");
+      if (std::strcmp(token_, kindName(options_.expectedKind, options_.schema)) != 0) return fail("Wrong catalog kind");
       break;
     case ChannelField:
       if (std::strcmp(token_, options_.expectedChannel == Channel::Stable ? "stable" : "rc") != 0)
@@ -477,8 +493,7 @@ bool Parser::stringComplete() {
 bool Parser::numberComplete() {
   switch (field_) {
     case Schema:
-      if (number_ != options_.schema)
-        return fail("Unsupported schema version");
+      if (number_ != options_.schema) return fail("Unsupported schema version");
       catalog_.schema = static_cast<uint8_t>(number_);
       break;
     case Format:
@@ -551,10 +566,11 @@ bool Parser::endEntry() {
   const auto& entry = catalog_.entries[catalog_.count];
   if (entry.previous[0] && std::strcmp(entry.sha256, entry.previous) == 0) return fail("Previous equals current hash");
   if (isExtendedSchema(options_) && !entry.devices) return fail("Missing compatible devices");
-  if (options_.schema == 2 && options_.expectedKind == Kind::BitmapFont &&
-      (entry.minPointSize || entry.maxPointSize)) return fail("Bitmap font has scalable size range");
+  if (options_.schema == 2 && options_.expectedKind == Kind::BitmapFont && (entry.minPointSize || entry.maxPointSize))
+    return fail("Bitmap font has scalable size range");
   if (options_.schema == 2 && options_.expectedKind == Kind::NativeFont &&
-      (entry.pointSize || entry.maxPointSize < entry.minPointSize)) return fail("Invalid scalable font size range");
+      (entry.pointSize || entry.maxPointSize < entry.minPointSize))
+    return fail("Invalid scalable font size range");
   if (options_.schema == 2 && options_.expectedKind != Kind::BitmapFont && options_.expectedKind != Kind::NativeFont &&
       (entry.pointSize || entry.minPointSize || entry.maxPointSize || entry.styleMask))
     return fail("Font metadata on non-font resource");
@@ -595,11 +611,21 @@ bool immutableAssetPath(const Metadata& catalog, const Entry& entry, char* outpu
   if (!output || !capacity) return false;
   const char* ext = "";
   switch (catalog.kind) {
-    case Kind::Hyphenation: ext = "cphyph"; break;
-    case Kind::Translation: ext = "yaml"; break;
-    case Kind::BitmapFont: ext = "cpfont"; break;
-    case Kind::NativeFont: ext = entry.assetFormat; break;
-    case Kind::Dictionary: ext = "zip"; break;
+    case Kind::Hyphenation:
+      ext = "cphyph";
+      break;
+    case Kind::Translation:
+      ext = "yaml";
+      break;
+    case Kind::BitmapFont:
+      ext = "cpfont";
+      break;
+    case Kind::NativeFont:
+      ext = entry.assetFormat;
+      break;
+    case Kind::Dictionary:
+      ext = "zip";
+      break;
   }
   if (!*ext || !entry.sha256[0]) return false;
   const int size = std::snprintf(output, capacity, "snapshots/%s/%s/%s.%s", catalog.revision,
@@ -611,8 +637,7 @@ bool immutableAssetPath(const Metadata& catalog, const Entry& entry, char* outpu
   return true;
 }
 bool compatible(const Metadata& catalog, const Entry& entry, const char* firmware, uint8_t deviceMask) {
-  if (catalog.schema != 2 || !firmware || !*firmware || !deviceMask || (deviceMask & (deviceMask - 1)))
-    return false;
+  if (catalog.schema != 2 || !firmware || !*firmware || !deviceMask || (deviceMask & (deviceMask - 1))) return false;
   return std::strcmp(catalog.firmware, firmware) == 0 && (entry.devices & deviceMask) == deviceMask;
 }
 SourceStatus classifySource(const Entry& entry, const char* actualSha256) {

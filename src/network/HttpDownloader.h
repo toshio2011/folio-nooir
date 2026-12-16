@@ -56,9 +56,9 @@ class HttpDownloader {
   // file is retained only after exact byte-count and SHA-256 validation; the
   // caller must then run the category validator and transactional publisher.
   static DownloadError downloadVerifiedHttpsToFile(const std::string& url, const std::string& stagingPath,
-                                                    uint32_t expectedBytes, const char* expectedSha256,
-                                                    const char* const* allowedHosts, size_t allowedHostCount,
-                                                    ProgressCallback progress = nullptr, bool* cancelFlag = nullptr);
+                                                   uint32_t expectedBytes, const char* expectedSha256,
+                                                   const char* const* allowedHosts, size_t allowedHostCount,
+                                                   ProgressCallback progress = nullptr, bool* cancelFlag = nullptr);
 
   /**
    * Download a file to the SD card with optional credentials.

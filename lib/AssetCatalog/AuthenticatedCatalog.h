@@ -54,9 +54,7 @@ class AuthenticatedParser {
   bool feed(const char* bytes, size_t size);
   AuthenticationResult finish();
   const Catalog* catalog() const { return result_ == AuthenticationResult::OK ? &catalog_ : nullptr; }
-  const uint8_t* signedMessageDigest() const {
-    return result_ == AuthenticationResult::OK ? signedDigest_ : nullptr;
-  }
+  const uint8_t* signedMessageDigest() const { return result_ == AuthenticationResult::OK ? signedDigest_ : nullptr; }
   const char* error() const { return parser_.error(); }
   size_t receivedBytes() const { return parser_.receivedBytes(); }
 

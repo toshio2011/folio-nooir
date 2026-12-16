@@ -52,16 +52,15 @@ bool parse(const std::string& input, const Options& options = {}, size_t chunk =
 std::string extendedEntry(const std::string& code, const std::string& format, uint32_t bytes,
                           const std::string& extra = "") {
   return "{\"code\":\"" + code + "\",\"name\":\"" + code + " package\",\"version\":\"1.2.3\",\"assetFormat\":\"" +
-         format + "\",\"license\":\"OFL-1.1\",\"devices\":1" + extra + ",\"bytes\":" +
-         std::to_string(bytes) + ",\"sha256\":\"" + hash + "\"}";
+         format + "\",\"license\":\"OFL-1.1\",\"devices\":1" + extra + ",\"bytes\":" + std::to_string(bytes) +
+         ",\"sha256\":\"" + hash + "\"}";
 }
 std::string extendedCatalog(const char* kind, const std::string& entries, bool translation = false) {
-  return "{\"schema\":2,\"kind\":\"" + std::string(kind) +
-         "\",\"channel\":\"stable\",\"revision\":\"" + revision +
+  return "{\"schema\":2,\"kind\":\"" + std::string(kind) + "\",\"channel\":\"stable\",\"revision\":\"" + revision +
          "\",\"format\":1,\"requires\":0,\"notices\":\"notices.json\",\"sources\":\"sources.json\","
          "\"firmware\":\"1.6.8-dev\"" +
-         (translation ? ",\"source\":\"" + hash + "\",\"keyset\":\"" + oldHash + "\"" : "") +
-         ",\"entries\":[" + entries + "]}";
+         (translation ? ",\"source\":\"" + hash + "\",\"keyset\":\"" + oldHash + "\"" : "") + ",\"entries\":[" +
+         entries + "]}";
 }
 std::string fixture(const char* name) {
   std::ifstream file(std::string(ASSET_FIXTURE_DIR) + "/" + name);
@@ -79,8 +78,7 @@ TEST(AssetCatalog, SignedSchemaV2CoversAllFiveResourceCategoriesAndDeviceSelecti
   } cases[] = {
       {Kind::Hyphenation, "hyphenation", "cphyph", 1200, "", "cphyph"},
       {Kind::Translation, "language", "yaml", 64000, "", "yaml"},
-      {Kind::BitmapFont, "bitmap-font", "cpfont", 2 * 1024 * 1024,
-       ",\"pointSize\":16,\"styleMask\":15", "cpfont"},
+      {Kind::BitmapFont, "bitmap-font", "cpfont", 2 * 1024 * 1024, ",\"pointSize\":16,\"styleMask\":15", "cpfont"},
       {Kind::NativeFont, "native-font", "ttf", 7 * 1024 * 1024,
        ",\"minPointSize\":8,\"maxPointSize\":22,\"styleMask\":15", "ttf"},
       {Kind::Dictionary, "dictionary", "stardict-zip-v1", MAX_ASSET_BYTES, "", "zip"},
@@ -97,8 +95,7 @@ TEST(AssetCatalog, SignedSchemaV2CoversAllFiveResourceCategoriesAndDeviceSelecti
       options.supportedTranslation = supported;
     }
     const char* code = item.kind == Kind::Hyphenation ? "fr" : "sample";
-    const auto json = extendedCatalog(item.wireKind,
-                                      extendedEntry(code, item.format, item.bytes, item.fontFields),
+    const auto json = extendedCatalog(item.wireKind, extendedEntry(code, item.format, item.bytes, item.fontFields),
                                       item.kind == Kind::Translation);
     auto output = std::make_unique<Catalog>();
     Parser parser(*output, options);
@@ -122,16 +119,22 @@ TEST(AssetCatalog, SchemaV2RequiresExactFirmwareAndRejectsInvalidFontMetadata) {
   options.schema = 2;
   options.expectedFirmware = "1.6.8-dev";
   options.deviceMask = DEVICE_X4_PRO;
-  const auto validEntry = extendedEntry("lexend-deca", "otf", 1024,
-                                        ",\"minPointSize\":8,\"maxPointSize\":22,\"styleMask\":15");
+  const auto validEntry =
+      extendedEntry("lexend-deca", "otf", 1024, ",\"minPointSize\":8,\"maxPointSize\":22,\"styleMask\":15");
   EXPECT_TRUE(parse(extendedCatalog("native-font", validEntry), options));
-  EXPECT_FALSE(parse(extendedCatalog("native-font", validEntry), [&] { auto o = options; o.expectedFirmware = "1.6.8"; return o; }()));
-  EXPECT_FALSE(parse(extendedCatalog("native-font", extendedEntry("lexend-deca", "otf", 1024,
-                                                                    ",\"minPointSize\":22,\"maxPointSize\":8,\"styleMask\":15")),
-                     options));
-  EXPECT_FALSE(parse(extendedCatalog("native-font", extendedEntry("lexend-deca", "otf", 1024,
-                                                                    ",\"minPointSize\":8,\"maxPointSize\":22,\"styleMask\":0")),
-                     options));
+  EXPECT_FALSE(parse(extendedCatalog("native-font", validEntry), [&] {
+    auto o = options;
+    o.expectedFirmware = "1.6.8";
+    return o;
+  }()));
+  EXPECT_FALSE(
+      parse(extendedCatalog("native-font", extendedEntry("lexend-deca", "otf", 1024,
+                                                         ",\"minPointSize\":22,\"maxPointSize\":8,\"styleMask\":15")),
+            options));
+  EXPECT_FALSE(
+      parse(extendedCatalog("native-font", extendedEntry("lexend-deca", "otf", 1024,
+                                                         ",\"minPointSize\":8,\"maxPointSize\":22,\"styleMask\":0")),
+            options));
 }
 
 TEST(AssetCatalog, SelectedAssetKeepsContractsAfterCatalogRelease) {

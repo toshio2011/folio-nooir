@@ -107,9 +107,10 @@ AuthenticationResult AuthenticatedParser::begin(const TrustAnchor& trustAnchor, 
   return begin(trustAnchor, sequence, highestAcceptedSequence, nullptr, signatureDer, signatureBytes);
 }
 
-AuthenticationResult AuthenticatedParser::begin(
-    const TrustAnchor& trustAnchor, const uint64_t sequence, const uint64_t highestAcceptedSequence,
-    const uint8_t equalSequenceDigest[SEQUENCE_DIGEST_BYTES], const uint8_t* signatureDer, const size_t signatureBytes) {
+AuthenticationResult AuthenticatedParser::begin(const TrustAnchor& trustAnchor, const uint64_t sequence,
+                                                const uint64_t highestAcceptedSequence,
+                                                const uint8_t equalSequenceDigest[SEQUENCE_DIGEST_BYTES],
+                                                const uint8_t* signatureDer, const size_t signatureBytes) {
   if (begun_ || !trustAnchor.subjectPublicKeyInfoDer || !trustAnchor.subjectPublicKeyInfoDerBytes ||
       trustAnchor.subjectPublicKeyInfoDerBytes > SIGNING_MAX_SPKI_DER_BYTES || !lowerHexKeyId(trustAnchor.keyId) ||
       !signatureDer || !signatureBytes || signatureBytes > SIGNING_MAX_ECDSA_DER_BYTES)
@@ -238,11 +239,10 @@ VerifiedInstallSession::VerifiedInstallSession(const Options& options, SequenceS
     : parser_(options), sequences_(sequences), channel_(channel) {}
 
 AuthenticationResult VerifiedInstallSession::begin(const TrustAnchor& trustAnchor, const uint64_t sequence,
-                                                    const uint8_t* signatureDer, const size_t signatureBytes) {
+                                                   const uint8_t* signatureDer, const size_t signatureBytes) {
   SequenceSnapshot snapshot{};
   const SequenceStatus state = sequences_.load(channel_, snapshot);
-  if (state != SequenceStatus::Empty && state != SequenceStatus::Ok)
-    return AuthenticationResult::SEQUENCE_STATE_ERROR;
+  if (state != SequenceStatus::Empty && state != SequenceStatus::Ok) return AuthenticationResult::SEQUENCE_STATE_ERROR;
   const AuthenticationResult result =
       parser_.begin(trustAnchor, sequence, snapshot.sequence,
                     state == SequenceStatus::Ok && sequence == snapshot.sequence ? snapshot.signedDigest : nullptr,

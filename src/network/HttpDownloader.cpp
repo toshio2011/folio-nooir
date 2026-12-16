@@ -1,18 +1,17 @@
 #include "HttpDownloader.h"
 
-#include "util/UrlUtils.h"
-#include "HttpTransferPolicy.h"
-
 #include <Arduino.h>
 #include <Logging.h>
 #include <Memory.h>
+#include <TaskWatchdog.h>
 #include <base64.h>
 
-#include <functional>
 #include <cstring>
+#include <functional>
 #include <string>
 
-#include <TaskWatchdog.h>
+#include "HttpTransferPolicy.h"
+#include "util/UrlUtils.h"
 
 #ifndef NOOIR_KOSYNC_FONT_DIAGNOSTICS
 #define NOOIR_KOSYNC_FONT_DIAGNOSTICS 0
@@ -63,9 +62,8 @@ void fontNetworkDiagnostic(const char* stage, const int status = 0, const size_t
     if (freeHeap < fontNetworkMinFree) fontNetworkMinFree = freeHeap;
     if (maxAllocHeap < fontNetworkMinMaxAlloc) fontNetworkMinMaxAlloc = maxAllocHeap;
   }
-  LOG_INF("FNDIAG", "stage=%s free=%u min=%u max=%u omin=%u omax=%u n=%u r=%d", stage, freeHeap,
-          ESP.getMinFreeHeap(), maxAllocHeap, fontNetworkMinFree, fontNetworkMinMaxAlloc,
-          static_cast<unsigned>(bytes), status);
+  LOG_INF("FNDIAG", "stage=%s free=%u min=%u max=%u omin=%u omax=%u n=%u r=%d", stage, freeHeap, ESP.getMinFreeHeap(),
+          maxAllocHeap, fontNetworkMinFree, fontNetworkMinMaxAlloc, static_cast<unsigned>(bytes), status);
 }
 #endif
 
@@ -81,8 +79,7 @@ struct Sink {
 
 #if defined(FREEINK_NET_WOLFSSL)
 HttpDownloader::DownloadError runGetWolf(const std::string& startUrl, const std::string& username,
-                                         const std::string& password, Sink& sink,
-                                         const bool downgradeRedirectsToHttp) {
+                                         const std::string& password, Sink& sink, const bool downgradeRedirectsToHttp) {
   std::string url = startUrl;
   std::string authUsername = username;
   std::string authPassword = password;
@@ -164,8 +161,7 @@ HttpDownloader::DownloadError runGetWolf(const std::string& startUrl, const std:
       // Only the explicitly opted-in font-asset path may skip the second TLS
       // session. Keep ordinary HTTPS redirects (KOSync, OPDS, OTA, etc.)
       // secure, and do not downgrade an HTTP -> HTTPS redirect.
-      if (downgradeRedirectsToHttp && url.rfind("https://", 0) == 0 &&
-          redirectedUrl.rfind("https://", 0) == 0) {
+      if (downgradeRedirectsToHttp && url.rfind("https://", 0) == 0 && redirectedUrl.rfind("https://", 0) == 0) {
         redirectedUrl.replace(0, 8, "http://");
       }
       if (!UrlUtils::sameOrigin(url, redirectedUrl)) {
