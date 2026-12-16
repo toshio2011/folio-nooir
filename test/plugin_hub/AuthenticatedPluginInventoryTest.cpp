@@ -60,6 +60,8 @@ TEST(AuthenticatedPluginInventory, RejectsUntrustedSourcesAndUnsafeUrlsOrFiles) 
   EXPECT_FALSE(validAuthenticatedInventory(fixture.view));
   fixture.view.packageUrl = "https://user@github.com/package.zip";
   EXPECT_FALSE(validAuthenticatedInventory(fixture.view));
+  fixture.view.packageUrl = "https:///package.zip";
+  EXPECT_FALSE(validAuthenticatedInventory(fixture.view));
   fixture.view.packageUrl = "https://github.com/package.zip#fragment";
   EXPECT_FALSE(validAuthenticatedInventory(fixture.view));
   fixture.view.packageUrl = "https://github.com/package.zip";
@@ -73,6 +75,9 @@ TEST(AuthenticatedPluginInventory, RejectsUntrustedSourcesAndUnsafeUrlsOrFiles) 
 TEST(AuthenticatedPluginInventory, RejectsDuplicateFilesAndIncompleteProvenance) {
   Fixture fixture;
   fixture.files[1].name = "plugin.js";
+  EXPECT_FALSE(validAuthenticatedInventory(fixture.view));
+  fixture.files[1].name = "manifest.json";
+  fixture.files[1].name = "PLUGIN.JS";
   EXPECT_FALSE(validAuthenticatedInventory(fixture.view));
   fixture.files[1].name = "manifest.json";
   fixture.view.catalogSequence = 0;

@@ -44,8 +44,17 @@ class AuthenticatedPluginInventoryProvider {
 };
 
 inline bool validInventoryUrl(const char* url) {
-  return url && std::strncmp(url, "https://", 8) == 0 && url[8] != '\0' && std::strchr(url, '@') == nullptr &&
-         std::strchr(url, '#') == nullptr;
+  if (!url || std::strncmp(url, "https://", 8) != 0) return false;
+  const char* authority = url + 8;
+  const char* end = authority;
+  for (; *end && *end != '/' && *end != '?' && *end != '#'; ++end) {
+    const unsigned char c = static_cast<unsigned char>(*end);
+    if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '.' || c == '-' ||
+          c == ':' || c == '[' || c == ']'))
+      return false;
+  }
+  if (end == authority || authority[0] == '.' || end[-1] == '.' || std::strchr(url, '#')) return false;
+  return true;
 }
 
 inline bool validInventoryFileName(const char* name) {
@@ -60,6 +69,17 @@ inline bool validInventoryFileName(const char* name) {
   return name[length - 1] != '.';
 }
 
+inline bool sameInventoryNameCaseInsensitive(const char* left, const char* right) {
+  if (!left || !right) return false;
+  while (*left && *right) {
+    char a = *left++, b = *right++;
+    if (a >= 'A' && a <= 'Z') a = static_cast<char>(a + ('a' - 'A'));
+    if (b >= 'A' && b <= 'Z') b = static_cast<char>(b + ('a' - 'A'));
+    if (a != b) return false;
+  }
+  return *left == '\0' && *right == '\0';
+}
+
 inline bool validAuthenticatedInventory(const AuthenticatedPluginInventoryView& view) {
   if (!view.id || !*view.id || std::strlen(view.id) >= kInventoryIdCapacity || !view.version || !*view.version ||
       std::strlen(view.version) >= kInventoryVersionCapacity ||
@@ -71,7 +91,7 @@ inline bool validAuthenticatedInventory(const AuthenticatedPluginInventoryView& 
     const InventoryFileView& file = view.files[i];
     if (!validInventoryFileName(file.name) || !file.bytes || !file.sha256) return false;
     for (size_t j = 0; j < i; ++j)
-      if (std::strcmp(file.name, view.files[j].name) == 0) return false;
+      if (sameInventoryNameCaseInsensitive(file.name, view.files[j].name)) return false;
   }
   return true;
 }
