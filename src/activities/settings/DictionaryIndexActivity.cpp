@@ -82,8 +82,7 @@ void DictionaryIndexActivity::refreshEntries() {
   if (entries.empty() && importArchives.empty()) {
     selectedIndex = 0;
   } else {
-    selectedIndex =
-        std::min(selectedIndex, static_cast<int>(entries.size() + importArchives.size()) - 1);
+    selectedIndex = std::min(selectedIndex, static_cast<int>(entries.size() + importArchives.size()) - 1);
   }
 }
 
@@ -107,7 +106,7 @@ void DictionaryIndexActivity::beginIndex() {
 
   const bool alreadyReady = opened && !dictionary.needsIndex();
   const bool ok = alreadyReady || (opened && dictionary.buildIndex(&DictionaryIndexActivity::indexYield, this,
-                                                                    &DictionaryIndexActivity::indexProgress));
+                                                                   &DictionaryIndexActivity::indexProgress));
   if (ok) {
     progressPercent = 100;
     state = State::Complete;
@@ -131,9 +130,9 @@ void DictionaryIndexActivity::beginImport() {
   suppressBackRelease = false;
   state = State::Installing;
   requestUpdateAndWait();
-  const auto result = StarDictZipPackage::installFromSd(
-      HalStorage::getInstance(), package.path.c_str(), package.id.c_str(), &DictionaryIndexActivity::importProgress,
-      this);
+  const auto result =
+      StarDictZipPackage::installFromSd(HalStorage::getInstance(), package.path.c_str(), package.id.c_str(),
+                                        &DictionaryIndexActivity::importProgress, this);
   if (result == StarDictZipPackage::Result::Installed) {
     progressPercent = 100;
     state = State::Complete;
@@ -155,10 +154,10 @@ bool DictionaryIndexActivity::indexProgress(void* ctx, const uint32_t processedB
 
   if (self->mappedInput.isPressed(MappedInputManager::Button::Back)) return false;
 
-  const uint8_t percent = totalBytes == 0
-                              ? 100
-                              : static_cast<uint8_t>(std::min<uint64_t>(
-                                    100, (static_cast<uint64_t>(processedBytes) * 100) / totalBytes));
+  const uint8_t percent =
+      totalBytes == 0
+          ? 100
+          : static_cast<uint8_t>(std::min<uint64_t>(100, (static_cast<uint64_t>(processedBytes) * 100) / totalBytes));
   self->progressPercent = percent;
   const unsigned long now = millis();
   if (now - self->lastProgressRenderMs >= 500 || percent >= 100) {
@@ -172,7 +171,8 @@ bool DictionaryIndexActivity::importProgress(void* ctx, const uint64_t processed
   auto* self = static_cast<DictionaryIndexActivity*>(ctx);
   if (!self) return true;
   if (self->mappedInput.isPressed(MappedInputManager::Button::Back)) return false;
-  const uint8_t percent = totalBytes == 0 ? 100 : static_cast<uint8_t>(std::min<uint64_t>(100, processedBytes * 100 / totalBytes));
+  const uint8_t percent =
+      totalBytes == 0 ? 100 : static_cast<uint8_t>(std::min<uint64_t>(100, processedBytes * 100 / totalBytes));
   self->progressPercent = percent;
   const unsigned long now = millis();
   if (now - self->lastProgressRenderMs >= 500 || percent >= 100) {
@@ -276,8 +276,7 @@ void DictionaryIndexActivity::render(RenderLock&&) {
   const int pageHeight = renderer.getScreenHeight();
   renderer.clearScreen();
 
-  GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight},
-                 tr(STR_DICTIONARY_INDEXES));
+  GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight}, tr(STR_DICTIONARY_INDEXES));
 
   const int lineHeight = renderer.getLineHeight(UI_10_FONT_ID);
   const int centerY = (pageHeight - lineHeight) / 2;
@@ -302,11 +301,10 @@ void DictionaryIndexActivity::render(RenderLock&&) {
     renderer.displayBuffer();
     return;
   } else if (state == State::Complete || state == State::Cancelled || state == State::Failed) {
-    const char* result = state == State::Complete
-                             ? tr(STR_DICT_INDEX_READY)
-                             : state == State::Cancelled ? tr(STR_DICT_INDEX_CANCELLED) : tr(STR_DICT_ERROR);
-    renderer.drawCenteredText(UI_10_FONT_ID, centerY - lineHeight, statusName.c_str(), true,
-                              EpdFontFamily::BOLD);
+    const char* result = state == State::Complete    ? tr(STR_DICT_INDEX_READY)
+                         : state == State::Cancelled ? tr(STR_DICT_INDEX_CANCELLED)
+                                                     : tr(STR_DICT_ERROR);
+    renderer.drawCenteredText(UI_10_FONT_ID, centerY - lineHeight, statusName.c_str(), true, EpdFontFamily::BOLD);
     renderer.drawCenteredText(UI_10_FONT_ID, centerY + lineHeight, result);
     const auto labels = mappedInput.mapLabels(tr(STR_BACK), tr(STR_SELECT), "", "");
     GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
@@ -318,27 +316,25 @@ void DictionaryIndexActivity::render(RenderLock&&) {
     renderer.drawCenteredText(UI_10_FONT_ID, centerY + lineHeight, hint.c_str());
   } else {
     const int contentTop = metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing;
-    const int contentHeight =
-        pageHeight - contentTop - metrics.buttonHintsHeight - metrics.verticalSpacing;
+    const int contentHeight = pageHeight - contentTop - metrics.buttonHintsHeight - metrics.verticalSpacing;
     const int listCount = static_cast<int>(entries.size() + importArchives.size());
-    GUI.drawList(renderer, Rect{0, contentTop, pageWidth, contentHeight}, listCount, selectedIndex,
-                 [this](int index) {
-                   return index < static_cast<int>(entries.size())
-                              ? entries[index].name
-                              : importArchives[index - static_cast<int>(entries.size())].id;
-                 },
-                 [this](int index) {
-                   return index < static_cast<int>(entries.size()) ? entries[index].stem : std::string("SD package");
-                 },
-                 nullptr,
-                 [this](int index) {
-                   if (index >= static_cast<int>(entries.size()))
-                     return std::string(tr(STR_HYPHENATION_INSTALL_FROM_SD));
-                   if (indexed[index]) return std::string(tr(STR_DICT_INDEX_READY));
-                   if (resumable[index]) return std::string(tr(STR_DICT_INDEX_PAUSED));
-                   return std::string(tr(STR_DICT_INDEX_NEEDED));
-                 },
-                 true);
+    GUI.drawList(
+        renderer, Rect{0, contentTop, pageWidth, contentHeight}, listCount, selectedIndex,
+        [this](int index) {
+          return index < static_cast<int>(entries.size()) ? entries[index].name
+                                                          : importArchives[index - static_cast<int>(entries.size())].id;
+        },
+        [this](int index) {
+          return index < static_cast<int>(entries.size()) ? entries[index].stem : std::string("SD package");
+        },
+        nullptr,
+        [this](int index) {
+          if (index >= static_cast<int>(entries.size())) return std::string(tr(STR_HYPHENATION_INSTALL_FROM_SD));
+          if (indexed[index]) return std::string(tr(STR_DICT_INDEX_READY));
+          if (resumable[index]) return std::string(tr(STR_DICT_INDEX_PAUSED));
+          return std::string(tr(STR_DICT_INDEX_NEEDED));
+        },
+        true);
   }
 
   const auto labels = mappedInput.mapLabels(tr(STR_BACK), tr(STR_SELECT), tr(STR_DIR_UP), tr(STR_DIR_DOWN));
