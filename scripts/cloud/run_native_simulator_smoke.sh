@@ -184,6 +184,35 @@ else:
   x="$((width * 19 / 20))"
   touch_tap "$x" "$y" "$label"
 }
+assert_reader_font_size_value() {
+  local reference_image="$1" image="$2" expected="$3" label="$4" width height x y crop normalized
+  read -r width height y <<<"$(identify -format '%w %h ' "$image")$(tesseract "$reference_image" stdout --psm 6 tsv 2>/dev/null | "${PYTHON:-python}" -c '
+import csv, sys
+lines = {}
+for row in csv.DictReader(sys.stdin, delimiter="\t"):
+    if row["level"] == "5" and row["text"].strip():
+        key = (row["block_num"], row["par_num"], row["line_num"])
+        lines.setdefault(key, []).append(row)
+for words in lines.values():
+    if "reader font size" in " ".join(word["text"] for word in words).casefold():
+        top = min(int(word["top"]) for word in words)
+        bottom = max(int(word["top"]) + int(word["height"]) for word in words)
+        print((top + bottom) // 2)
+        break
+else:
+    raise SystemExit("Reader Font Size row not found")
+')"
+  x="$((width * 68 / 100))"
+  crop="$OUTPUT_DIR/font-size-value-normalized.png"
+  convert "$image" -crop "$((width - x - 2))x44+$x+$((y - 22))" +repage -negate -resize 300% "$crop"
+  normalized="$(tesseract "$crop" stdout --psm 7 -c tessedit_char_whitelist=0123456789 2>/dev/null | tr -cd '[:digit:]')"
+  if [[ "$normalized" != "$expected" ]]; then
+    echo "Expected Reader Font Size $expected pt in $label; normalized OCR read '$normalized'." >&2
+    exit 1
+  fi
+  printf 'PASS %s Reader Font Size value is %s pt (contrast-normalized selected-row OCR)\n' \
+    "$label" "$expected" >> "$ASSERTIONS"
+}
 open_library() {
   if touch_profile; then
     local width height
@@ -436,7 +465,8 @@ exercise_epub_reader_controls() {
     touch_reader_font_size_value "$OUTPUT_DIR/$PROFILE-reader_EPUB_drawer_open.png" \
       epub_drawer_increase_font_size_touch_value
     capture reader_EPUB_font_size_after_input
-    assert_ocr_text reader_EPUB_font_size_after_input 16PT
+    assert_reader_font_size_value "$OUTPUT_DIR/$PROFILE-reader_EPUB_drawer_open.png" \
+      "$OUTPUT_DIR/$PROFILE-reader_EPUB_font_size_after_input.png" 16 reader_EPUB_font_size_after_input
   else
     press Down epub_drawer_select_font_size
     previous_render_count="$(reader_render_count)"
@@ -445,7 +475,8 @@ exercise_epub_reader_controls() {
   wait_for_reader_render "$previous_render_count" epub_drawer_increase_font_size
   capture reader_EPUB_font_size_changed
   if touch_profile; then
-    assert_ocr_text reader_EPUB_font_size_changed 16PT
+    assert_reader_font_size_value "$OUTPUT_DIR/$PROFILE-reader_EPUB_drawer_open.png" \
+      "$OUTPUT_DIR/$PROFILE-reader_EPUB_font_size_changed.png" 16 reader_EPUB_font_size_changed
     current_count="$(reader_section_parameter_mismatch_count)"
     if (( current_count <= previous_parameter_mismatches )); then
       echo "Font-size change did not invalidate the cached EPUB section render parameters." >&2
