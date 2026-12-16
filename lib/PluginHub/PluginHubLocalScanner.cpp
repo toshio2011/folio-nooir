@@ -84,9 +84,7 @@ LocalScanReport scanLocalManifests(HalStorage& storage, ManifestReader& reader, 
       if (!hasDeviceManifest && !hasWebScript && !hasDisplayManifest) continue;
       const char* metadataFile = hasDeviceManifest ? "device.json" : "manifest.json";
       const ManifestReader::SourceKind source =
-          hasDeviceManifest
-              ? ManifestReader::SourceKind::DeviceManifest
-              : ManifestReader::SourceKind::DisplayManifest;
+          hasDeviceManifest ? ManifestReader::SourceKind::DeviceManifest : ManifestReader::SourceKind::DisplayManifest;
       const uint8_t surfaces =
           static_cast<uint8_t>((hasWebScript ? BrowserPlugin : 0) | (hasDeviceManifest ? DeviceManifest : 0) |
                                (hasDisplayManifest ? DisplayManifest : 0));
