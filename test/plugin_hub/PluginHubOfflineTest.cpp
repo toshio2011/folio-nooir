@@ -75,7 +75,6 @@ TEST(PluginHubOffline, AllExecutionAndMutationRemainDisabled) {
   EXPECT_EQ(policy.dispatchReaderEvent("sample.plugin", 1, 1), Result::DisabledByPolicy);
 }
 
-
 TEST(PluginHubOffline, CompanionPermissionsRequireExplicitDeclaredGrant) {
   PermissionGrantV1 denied{};
   PermissionGrantV1 metadata{ReaderMetadataRead};

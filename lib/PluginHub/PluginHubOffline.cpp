@@ -1,6 +1,6 @@
-#include "PluginHubOffline.h"
-
 #include <string.h>
+
+#include "PluginHubOffline.h"
 
 namespace PluginHubOffline {
 namespace {
@@ -76,21 +76,17 @@ const Descriptor* Catalog::find(const char* id) const {
   return nullptr;
 }
 
-
 bool validPermissionGrant(const uint32_t declaredCapabilities, const PermissionGrantV1& grant) {
-  return (declaredCapabilities & ~kKnownCapabilities) == 0 &&
-         (grant.grantedCapabilities & ~kKnownCapabilities) == 0 &&
+  return (declaredCapabilities & ~kKnownCapabilities) == 0 && (grant.grantedCapabilities & ~kKnownCapabilities) == 0 &&
          (grant.grantedCapabilities & ~declaredCapabilities) == 0;
 }
 
 bool authorizeReaderMetadata(const uint32_t declaredCapabilities, const PermissionGrantV1& grant) {
-  return validPermissionGrant(declaredCapabilities, grant) &&
-         (grant.grantedCapabilities & ReaderMetadataRead) != 0;
+  return validPermissionGrant(declaredCapabilities, grant) && (grant.grantedCapabilities & ReaderMetadataRead) != 0;
 }
 
 bool authorizeReaderProgressEvents(const uint32_t declaredCapabilities, const PermissionGrantV1& grant) {
-  return validPermissionGrant(declaredCapabilities, grant) &&
-         (grant.grantedCapabilities & ReaderProgressEventsV1) != 0;
+  return validPermissionGrant(declaredCapabilities, grant) && (grant.grantedCapabilities & ReaderProgressEventsV1) != 0;
 }
 
 bool validReaderEvent(const ReaderEventV1& event) {

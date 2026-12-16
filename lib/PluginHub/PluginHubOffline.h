@@ -20,7 +20,9 @@ constexpr uint32_t kKnownCapabilities = ReaderMetadataRead | ReaderProgressEvent
 
 // Capability declarations are requests only. The companion host must receive
 // an explicit per-plugin grant; firmware does not embed a JavaScript engine.
-struct PermissionGrantV1 { uint32_t grantedCapabilities = 0; };
+struct PermissionGrantV1 {
+  uint32_t grantedCapabilities = 0;
+};
 
 enum class ReaderEventTypeV1 : uint8_t { Progress = 1 };
 struct ReaderEventV1 {
