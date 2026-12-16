@@ -10,8 +10,11 @@ bool validToken(const char* value, size_t maximum, bool version) {
   for (; value[length]; ++length) {
     if (length >= maximum) return false;
     const char c = value[length];
-    const bool allowed = (c >= 'a' && c <= 'z') || (version && c >= 'A' && c <= 'Z') ||
-                         (c >= '0' && c <= '9') || c == '-' || (version && (c == '_' || c == '.' || c == '+'));
+    const bool lower = c >= 'a' && c <= 'z';
+    const bool upper = version && c >= 'A' && c <= 'Z';
+    const bool digit = c >= '0' && c <= '9';
+    const bool punctuation = c == '-' || (version && (c == '_' || c == '.' || c == '+'));
+    const bool allowed = lower || upper || digit || punctuation;
     if (!allowed) return false;
   }
   return true;
@@ -131,11 +134,14 @@ Result Pipeline::install(const Request& request, bool* cancel) {
   TransferState state{this, &request, cancel};
   const bool fetched = transport_.fetch(request, &Pipeline::onChunk, &state, cancel);
   if (!fetched) {
-    const Result failure = state.canceled || (cancel && *cancel) ? Result::Canceled
-                          : state.tooLarge                 ? Result::SizeMismatch
-                          : state.storageError             ? Result::StorageError
-                          : state.digestError              ? Result::StorageError
-                                                           : Result::NetworkError;
+    Result failure = Result::NetworkError;
+    if (state.digestError || state.storageError) {
+      failure = Result::StorageError;
+    } else if (state.tooLarge) {
+      failure = Result::SizeMismatch;
+    } else if (state.canceled || (cancel && *cancel)) {
+      failure = Result::Canceled;
+    }
     return removeStage(stagePath, failure);
   }
   if (cancel && *cancel) return removeStage(stagePath, Result::Canceled);
