@@ -8,7 +8,7 @@ The proposed shared route names are the existing Website device contract: `/.wel
 
 ## Bounded change contract
 
-Version 1 batches contain a stable 128-bit `requestId`, opaque stable `deviceId`, `sinceCursor`, and 1–16 changes. Each change has a stable 128-bit `operationId`, entity kind, mutation, stable entity ID, base entity revision and SHA-256 digest of its canonical payload. The firmware persists the exact batch before send; retries reuse identical request and operation IDs and bytes. The server durably binds a request ID to the canonical request digest: identical replay returns the original result, while reuse with different content is rejected. Operation IDs are independently idempotent with the same-content rule.
+Version 1 batches contain a stable 128-bit `requestId`, opaque stable `deviceId`, `sinceCursor`, and 1–16 changes. Each change has a stable 128-bit `operationId`, entity kind (`progress`, `annotation`, `folder`, `reading_session`), mutation (`upsert`, `tombstone`, `append`), stable entity ID, base entity revision and SHA-256 digest of its canonical payload. The firmware persists the exact batch before send; retries reuse identical request and operation IDs and bytes. The server durably binds a request ID to the canonical request digest: identical replay returns the original result, while reuse with different content is rejected. Operation IDs are independently idempotent with the same-content rule.
 
 Acknowledgments contain one result for every submitted operation, no unknown or duplicate IDs, and a cursor no lower than `sinceCursor`. A client persists each applied/rejected/conflict result before dropping that outbox operation; it advances its incoming cursor only after the corresponding incoming changes are durably applied. Partial batch success is explicit and does not discard pending operations.
 
@@ -52,7 +52,7 @@ All request/response bodies are UTF-8 JSON with media type `application/vnd.nooi
 }
 ```
 
-The example digest is illustrative and must be computed over the canonical `payload` object. Required keys are exact; malformed, duplicate, missing, or unknown top-level/operation keys are rejected for v1. The server derives the authenticated identity from the paired session and verifies that it matches `deviceId`; the field alone never authenticates a caller. Each request has 1–16 operations and a bounded encoded body no larger than 64 KiB. Each payload is bounded to 8 KiB; large files use the separate authenticated file-transfer contract.
+The example digest is illustrative and must be computed over the canonical `payload` object. `entityId` is at most 64 UTF-8 bytes; `deviceId` is at most 32 UTF-8 bytes. The whole request body is at most 64 KiB, with each payload at most 16 KiB, parsed incrementally without retaining the complete batch body. Required keys are exact; malformed, duplicate, missing, or unknown top-level/operation keys are rejected for v1. The server derives the authenticated identity from the paired session and verifies that it matches `deviceId`; the field alone never authenticates a caller. Each request has 1–16 operations and a bounded encoded body no larger than 64 KiB. Each payload is bounded to 8 KiB; large files use the separate authenticated file-transfer contract.
 
 Response:
 
@@ -63,13 +63,13 @@ Response:
   "requestSha256": "1111111111111111111111111111111111111111111111111111111111111111",
   "cursor": "1845",
   "results": [
-    { "operationId": "fedcba9876543210fedcba9876543210", "status": "conflict", "currentRevision": "8" }
+    { "operationId": "fedcba9876543210fedcba9876543210", "status": "conflict", "entityRevision": "8" }
   ]
 }
 ```
 
-There is exactly one result per submitted operation in request order. `status` is `applied`, `duplicate`, `conflict`, or `rejected`; conflict/rejected responses include a stable `code` and may include the bounded current revision. The response cursor cannot be lower than `sinceCursor`. The client persists each result before deleting or parking an outbox operation.
+There is exactly one result per submitted operation in request order. `status` is `applied`, `replayed`, `conflict`, or `rejected`; conflict/rejected responses include a stable `code` and may include the bounded current revision. The response cursor cannot be lower than `sinceCursor`. The client persists each result before deleting or parking an outbox operation.
 
-`GET /api/v1/sync/snapshot?cursor=<decimal>&limit=1..16` returns `{ "schema":"nooir.sync.snapshot.v1", "fromCursor":"1842", "cursor":"1845", "hasMore":false, "changes":[...] }`. Each change has a monotonically increasing decimal `sequence`, stable `entity`, `mutation`, `entityId`, `revision`, and payload plus its SHA-256. The client applies the whole bounded page durably before advancing its local cursor. Re-reading the same cursor is safe. A server must retain tombstones and deduplication records through the negotiated offline-retention window; if that window expires, it requires a fresh snapshot rather than silently dropping conflicts.
+`GET /api/v1/sync/snapshot?cursor=<decimal>&limit=1..16` returns `{ "schema":"nooir.sync.snapshot.v1", "fromCursor":"1842", "cursor":"1845", "hasMore":false, "changes":[...] }`. Each change has a monotonically increasing decimal `sequence`, stable `entity`, `mutation`, `entityId`, `entityRevision`, and payload plus its SHA-256. The client applies the whole bounded page durably before advancing its local cursor. Re-reading the same cursor is safe. A server must retain tombstones and deduplication records through the negotiated offline-retention window; if that window expires, it requires a fresh snapshot rather than silently dropping conflicts.
 
 Nearby and HTTP Sync use the same JSON schemas and entity semantics; the authenticated channel/session wrapper is transport-specific. Device persistence remains outbox-before-send and apply-before-cursor, with CRC/versioned crash-safe local records. No live route is enabled by this contract alone.
