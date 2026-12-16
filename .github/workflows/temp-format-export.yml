@@ -18,6 +18,6 @@ jobs:
         run: |
           clang-format -i src/activities/settings/DictionaryIndexActivity.cpp
           echo FORMAT_SOURCE_BEGIN
-          base64 -w 0 src/activities/settings/DictionaryIndexActivity.cpp
+          base64 -w 0 src/activities/settings/DictionaryIndexActivity.cpp | fold -w 1000 | while IFS= read -r chunk; do echo "FORMAT_CHUNK:$chunk"; done
           echo
           echo FORMAT_SOURCE_END
