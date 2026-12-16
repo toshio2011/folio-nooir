@@ -25,6 +25,9 @@ SD_ROOT="$OUTPUT_DIR/virtual-sd"
 mkdir -p "$SD_ROOT"
 "${PYTHON:-python}" "$ROOT/scripts/cloud/create_simulator_fixtures.py" "$SD_ROOT" >"$OUTPUT_DIR/fixture.log" 2>&1
 mkdir -p "$SD_ROOT/books/.crosspoint"
+# Mark the one-time release notice as acknowledged so this smoke tests the
+# recovery warning rather than being intercepted by the What's New activity.
+printf '{"whatsNewVersion":168}\n' > "$SD_ROOT/books/.crosspoint/state.json"
 # A malformed settings record plus the existing recovery marker reproduces a
 # guarded recovery state without altering production or user data.
 printf '{"truncated": ' > "$SD_ROOT/books/.crosspoint/settings.json"
@@ -50,6 +53,10 @@ done
 [[ -n "$WINDOW" ]] || { echo "Timed out waiting for simulator window." >&2; cat "$OUTPUT_DIR/simulator.log" >&2; exit 1; }
 xdotool windowfocus --sync "$WINDOW"
 sleep 1
+if grep -Fq '[ACT] Entering activity: WhatsNew' "$OUTPUT_DIR/simulator.log"; then
+  echo "Recovery smoke was intercepted by the one-time What's New activity." >&2
+  exit 1
+fi
 
 press() {
   xdotool key --clearmodifiers --delay 8 "$1"
