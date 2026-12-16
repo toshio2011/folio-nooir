@@ -140,4 +140,45 @@ TEST(PluginHubLocalInstall, RejectsPathsOutsideSupportedSdPluginRoots) {
   EXPECT_EQ(manager.installFromSd("/plugins/import/../demo", "demo", "1.0.0", &spec, 1),
             LocalInstallResult::InvalidInput);
 }
+
+TEST(PluginHubLocalInstall, FailedUpdatePreservesPreviouslyInstalledPackage) {
+  HalStorage storage;
+  storage.addDirectory("/plugins/import/demo");
+  const std::string first = "const version = 1;";
+  storage.addFile("/plugins/import/demo/plugin.js", first);
+  FixtureInventory inventory;
+  LocalInstallService manager(storage, inventory);
+  auto firstSpec = specFor("plugin.js", first);
+  ASSERT_EQ(manager.installFromSd("/plugins/import/demo", "demo", "1.0.0", &firstSpec, 1),
+            LocalInstallResult::InstalledOrUpdated);
+
+  const std::string second = "const version = 2;";
+  storage.addFile("/plugins/import/demo/plugin.js", second);
+  auto invalidUpdate = specFor("plugin.js", second);
+  invalidUpdate.sha256[0] ^= 0xff;
+  EXPECT_EQ(manager.installFromSd("/plugins/import/demo", "demo", "2.0.0", &invalidUpdate, 1),
+            LocalInstallResult::VerificationFailed);
+
+  const auto* installed = storage.node("/.crosspoint/plugins/demo/plugin.js");
+  ASSERT_NE(installed, nullptr);
+  EXPECT_EQ(installed->contents, first);
+  EXPECT_EQ(storage.node("/.crosspoint/plugins/.demo.plugin-part"), nullptr);
+}
+
+TEST(PluginHubLocalInstall, CancellationBeforeCopyDoesNotCreateManagedState) {
+  HalStorage storage;
+  storage.addDirectory("/plugins/import/demo");
+  const std::string script = "const version = 1;";
+  storage.addFile("/plugins/import/demo/plugin.js", script);
+  auto spec = specFor("plugin.js", script);
+  FixtureInventory inventory;
+  LocalInstallService manager(storage, inventory);
+  bool cancel = true;
+
+  EXPECT_EQ(manager.installFromSd("/plugins/import/demo", "demo", "1.0.0", &spec, 1, &cancel),
+            LocalInstallResult::Canceled);
+  EXPECT_EQ(storage.node("/.crosspoint/plugins/demo"), nullptr);
+  EXPECT_EQ(storage.node("/.crosspoint/plugins/.demo.plugin-part"), nullptr);
+}
+
 }  // namespace
