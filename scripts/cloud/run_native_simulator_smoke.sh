@@ -152,6 +152,23 @@ touch_ocr_text() {
   read -r x y <<<"$coords"
   touch_tap "$x" "$y" "$label"
 }
+touch_ocr_value() {
+  local image="$1" query="$2" label="$3" direction="$4" coords x y width
+  coords="$(tesseract "$image" stdout --psm 6 tsv 2>/dev/null | "${PYTHON:-python}" -c \
+    'import csv,sys; rows=csv.DictReader(sys.stdin,delimiter=chr(9)); q=sys.argv[1].casefold(); hit=next((r for r in rows if q in r["text"].casefold()),None); print("{} {}".format(int(hit["left"])+int(hit["width"])//2, int(hit["top"])+int(hit["height"])//2) if hit else "")' "$query")"
+  if [[ -z "$coords" ]]; then
+    echo "Could not find value $query in $image for $label." >&2
+    exit 1
+  fi
+  read -r _ y <<<"$coords"
+  width="$(identify -format '%w' "$image")"
+  case "$direction" in
+    decrease) x="$((width * 3 / 4))" ;;
+    increase) x="$((width * 11 / 12))" ;;
+    *) echo "Unknown touch value direction: $direction" >&2; exit 1 ;;
+  esac
+  touch_tap "$x" "$y" "$label"
+}
 open_library() {
   if touch_profile; then
     local width height
@@ -426,8 +443,8 @@ exercise_epub_reader_controls() {
   previous_render_count="$(reader_render_count)"
   if touch_profile; then
     previous_invalidation_count="$(reader_settings_invalidation_count)"
-    touch_ocr_text "$OUTPUT_DIR/$PROFILE-reader_EPUB_font_size_changed.png" 16 \
-      epub_drawer_restore_font_size_touch
+    touch_ocr_value "$OUTPUT_DIR/$PROFILE-reader_EPUB_font_size_changed.png" 16 \
+      epub_drawer_restore_font_size_touch decrease
     if ! grep -Fq 'settings_relayout_scheduled row=1 font_index=1 font_pt=14' "$OUTPUT_DIR/simulator.log" ||
        ! grep -Fq 'settings_relayout_begin font_index=1 font_pt=14' "$OUTPUT_DIR/simulator.log" ||
        (( $(reader_settings_invalidation_count) <= previous_invalidation_count )); then
