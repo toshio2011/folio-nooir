@@ -16,8 +16,12 @@ jobs:
       - run: python3 -m pip install --disable-pip-version-check clang-format==21.1.8
       - name: Format and export local scanner
         run: |
-          clang-format -i lib/PluginHub/PluginHubLocalScanner.cpp
+          clang-format -i lib/PluginHub/PluginHubLocalScanner.cpp test/plugin_hub/PluginHubOfflineTest.cpp
           echo FORMAT_SOURCE_BEGIN
           base64 -w 0 lib/PluginHub/PluginHubLocalScanner.cpp
           echo
           echo FORMAT_SOURCE_END
+          echo TEST_SOURCE_BEGIN
+          base64 -w 0 test/plugin_hub/PluginHubOfflineTest.cpp
+          echo
+          echo TEST_SOURCE_END
