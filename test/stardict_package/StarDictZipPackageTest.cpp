@@ -347,4 +347,3 @@ TEST(StarDictZipPackage, InvalidIndexDoesNotPublishAndCleansPrivateStage) {
 }
 
 }  // namespace
-
