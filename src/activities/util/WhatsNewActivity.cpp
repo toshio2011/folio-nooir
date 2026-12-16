@@ -22,6 +22,11 @@ constexpr std::array<StrId, 4> kReleaseNotes = {
 WhatsNewActivity::WhatsNewActivity(GfxRenderer& renderer, MappedInputManager& input)
     : Activity("WhatsNew", renderer, input) {}
 
+void WhatsNewActivity::onEnter() {
+  Activity::onEnter();
+  requestUpdate();
+}
+
 void WhatsNewActivity::onExit() {
   const uint16_t previous = APP_STATE.whatsNewVersion;
   if (previous < RELEASE_VERSION) {
