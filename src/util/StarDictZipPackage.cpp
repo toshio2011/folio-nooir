@@ -272,4 +272,3 @@ Result install(ArchiveReader& archive, InstallStore& store, const char* id, cons
 }
 
 }  // namespace StarDictZipPackage
-
