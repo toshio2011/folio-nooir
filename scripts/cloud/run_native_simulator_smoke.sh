@@ -136,6 +136,56 @@ touch_tap() {
   sleep 0.4
   sample_rss
 }
+touch_swipe() {
+  local x="$1" start_y="$2" end_y="$3" label="$4"
+  xdotool mousemove --sync --window "$WINDOW" "$x" "$start_y"
+  xdotool mousedown 1
+  xdotool mousemove --sync --window "$WINDOW" "$x" "$end_y"
+  xdotool mouseup 1
+  printf '%s,%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$label" >> "$OUTPUT_DIR/input-events.csv"
+  sleep 0.4
+  sample_rss
+}
+touch_ocr_text() {
+  local image="$1" query="$2" label="$3" coords x y
+  coords="$(tesseract "$image" stdout --psm 6 tsv 2>/dev/null | "${PYTHON:-python}" -c \
+    'import csv,sys; rows=csv.DictReader(sys.stdin,delimiter=chr(9)); q=sys.argv[1].casefold(); hit=next((r for r in rows if q in r["text"].casefold()),None); print("{} {}".format(int(hit["left"])+int(hit["width"])//2, int(hit["top"])+int(hit["height"])//2) if hit else "")' "$query")"
+  if [[ -z "$coords" ]]; then
+    echo "Could not find $query in $image for $label." >&2
+    exit 1
+  fi
+  read -r x y <<<"$coords"
+  touch_tap "$x" "$y" "$label"
+}
+touch_reader_font_size_value() {
+  local image="$1" label="$2" width x y
+  width="$(identify -format '%w' "$image")"
+  y="$(tesseract "$image" stdout --psm 6 tsv 2>/dev/null | "${PYTHON:-python}" -c '
+import csv, sys
+lines = {}
+for row in csv.DictReader(sys.stdin, delimiter="\t"):
+    if row["level"] == "5" and row["text"].strip():
+        key = (row["block_num"], row["par_num"], row["line_num"])
+        lines.setdefault(key, []).append(row)
+for words in lines.values():
+    text = " ".join(word["text"] for word in words).casefold()
+    if "reader font size" in text:
+        top = min(int(word["top"]) for word in words)
+        bottom = max(int(word["top"]) + int(word["height"]) for word in words)
+        print((top + bottom) // 2)
+        break
+else:
+    raise SystemExit("Reader Font Size row not found in drawer screenshot")
+')"
+  if [[ ! "$y" =~ ^[0-9]+$ ]]; then
+    echo "Could not locate the Reader Font Size row in $image." >&2
+    exit 1
+  fi
+  # The drawer increments/decrements from the right value zone. Tapping there
+  # exercises the touchscreen contract and selects the row in the same event.
+  x="$((width * 19 / 20))"
+  touch_tap "$x" "$y" "$label"
+}
 open_library() {
   if touch_profile; then
     local width height
@@ -320,6 +370,34 @@ wait_for_cbz_page_ready() {
   exit 1
 }
 
+reader_render_count() {
+  grep -F -c 'Rendered page in ' "$OUTPUT_DIR/simulator.log" || true
+}
+reader_section_build_count() {
+  grep -F -c '[SCT] section_build_begin' "$OUTPUT_DIR/simulator.log" || true
+}
+reader_section_parameter_mismatch_count() {
+  grep -F -c 'Deserialization failed: Parameters do not match' "$OUTPUT_DIR/simulator.log" || true
+}
+
+wait_for_reader_render() {
+  local previous_count="$1" label="$2" count attempt
+  for attempt in $(seq 1 200); do
+    count="$(reader_render_count)"
+    if (( count > previous_count )); then
+      printf 'PASS Reader page render completed after %s (render=%s)\n' "$label" "$count" >> "$ASSERTIONS"
+      return 0
+    fi
+    sleep 0.05
+  done
+  if touch_profile; then
+    echo "Reader render diagnostic: label=$label count_before=$previous_count count_at_timeout=$count" >&2
+    capture "${label}_timeout"
+  fi
+  echo "Timed out waiting for a completed Reader page render after $label." >&2
+  tail -n 50 "$OUTPUT_DIR/simulator.log" >&2
+  exit 1
+}
 select_library_fixture() {
   local format="$1" expected_row="$2" attempt stage screenshot selected
   # The Library preserves its selected row across Reader returns, while detail
@@ -345,24 +423,47 @@ select_library_fixture() {
 }
 
 exercise_epub_reader_controls() {
+  local previous_render_count previous_section_builds previous_parameter_mismatches current_count
   # The virtual settings profile maps a held Confirm to the real shared Reader
   # drawer, then checks font size, polarity, and each status edge independently.
   press_hold Return epub_open_reader_drawer
   capture reader_EPUB_drawer_open
   assert_changed reader_EPUB_page1 reader_EPUB_drawer_open
   if touch_profile; then
-    press Down epub_drawer_select_font_size reader_EPUB_font_size_row_selected
+    assert_ocr_text reader_EPUB_drawer_open 14PT
+    previous_render_count="$(reader_render_count)"
+    previous_section_builds="$(reader_section_build_count)"
+    previous_parameter_mismatches="$(reader_section_parameter_mismatch_count)"
+    touch_reader_font_size_value "$OUTPUT_DIR/$PROFILE-reader_EPUB_drawer_open.png" \
+      epub_drawer_increase_font_size_touch_value
+    capture reader_EPUB_font_size_after_input
+    assert_ocr_text reader_EPUB_font_size_after_input 16PT
   else
     press Down epub_drawer_select_font_size
-  fi
-  previous_render_count="$(reader_render_count)"
-  if touch_profile; then
-    press Right epub_drawer_increase_font_size reader_EPUB_font_size_after_input
-  else
+    previous_render_count="$(reader_render_count)"
     press Right epub_drawer_increase_font_size
   fi
   wait_for_reader_render "$previous_render_count" epub_drawer_increase_font_size
   capture reader_EPUB_font_size_changed
+  if touch_profile; then
+    assert_ocr_text reader_EPUB_font_size_changed 16PT
+    current_count="$(reader_section_parameter_mismatch_count)"
+    if (( current_count <= previous_parameter_mismatches )); then
+      echo "Font-size change did not invalidate the cached EPUB section render parameters." >&2
+      tail -n 80 "$OUTPUT_DIR/simulator.log" >&2
+      exit 1
+    fi
+    printf 'PASS font-size change invalidated section cache (%s -> %s parameter mismatches)\n' \
+      "$previous_parameter_mismatches" "$current_count" >> "$ASSERTIONS"
+    current_count="$(reader_section_build_count)"
+    if (( current_count <= previous_section_builds )); then
+      echo "Font-size change did not rebuild the EPUB section after cache invalidation." >&2
+      tail -n 80 "$OUTPUT_DIR/simulator.log" >&2
+      exit 1
+    fi
+    printf 'PASS font-size reflow rebuilt the EPUB section (%s -> %s builds)\n' \
+      "$previous_section_builds" "$current_count" >> "$ASSERTIONS"
+  fi
   assert_changed reader_EPUB_drawer_open reader_EPUB_font_size_changed
   press Left epub_drawer_restore_font_size
   capture reader_EPUB_font_size_restored
