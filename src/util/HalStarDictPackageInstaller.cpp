@@ -140,7 +140,8 @@ bool validateIndex(HalFile& index, const uint64_t dataBytes, uint32_t& count) {
       if (metadataLength == sizeof(metadata)) {
         const uint32_t offset = readBe32(metadata);
         const uint32_t length = readBe32(metadata + 4);
-        if (offset > dataBytes || length > dataBytes - offset || (count && StringUtils::asciiCaseCmp(previous, word) >= 0))
+        if (offset > dataBytes || length > dataBytes - offset ||
+            (count && StringUtils::asciiCaseCmp(previous, word) >= 0))
           return false;
         std::memcpy(previous, word, wordLength + 1);
         wordLength = 0;
@@ -314,9 +315,7 @@ class HalStore final : public InstallStore {
     return true;
   }
 
-  bool publish(const Plan&) override {
-    return !storage_.exists(livePath_) && storage_.rename(stagePath_, livePath_);
-  }
+  bool publish(const Plan&) override { return !storage_.exists(livePath_) && storage_.rename(stagePath_, livePath_); }
 
   void rollback(const Plan&) override {
     if (active_) {
