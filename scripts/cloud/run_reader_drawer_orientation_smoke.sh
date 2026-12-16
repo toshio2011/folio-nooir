@@ -36,7 +36,6 @@ mkdir -p "$SD_ROOT/books/.crosspoint"
 printf '{"fontFamily":0,"fontSize":%s,"uiScalePercent":%s,"sleepScreen":0,"sleepTimeoutMinutes":10,"orientation":%s,"fadingFix":0,"sideButtonLayout":0,"longPressMenuFunction":5,"uiTheme":4,"uiDarkMode":%s,"recentBookLayout":4,"finishedBookLayout":4,"spineDecorationStyle":3,"readerDarkMode":%s,"readerStatusBarTop":0,"readerStatusBarBottom":1}\n' \
   "$FONT_SIZE" "$UI_SCALE" "$ORIENTATION" "$READER_DARK" "$READER_DARK" \
   > "$SD_ROOT/books/.crosspoint/settings.json"
-printf '{"whatsNewVersion":168}\n' > "$SD_ROOT/books/.crosspoint/state.json"
 
 CROSSPOINT_SIM_SD="$SD_ROOT/books" "$PROGRAM" >"$OUTPUT_DIR/simulator.log" 2>&1 &
 SIM_PID=$!
@@ -192,6 +191,9 @@ if touch_profile && [[ "$ORIENTATION" == "0" ]]; then
     # Touch profiles may not map Escape. Dismiss the centered actions sheet by
     # tapping in the Library gutter, then verify the selected row is restored
     # before sending the short tap being tested.
+    # OCR and image capture run between touch actions. Reassert focus so Xvfb
+    # cannot route the dismissal tap to a different window.
+    xdotool windowfocus --sync "$WINDOW"
     xdotool mousemove --sync --window "$WINDOW" "$((screen_width / 20))" "$((screen_height / 2))"
     xdotool click --clearmodifiers 1
     sleep 0.35
@@ -214,6 +216,9 @@ if touch_profile && [[ "$ORIENTATION" == "0" ]]; then
     "$OUTPUT_DIR/simulator.log" || true)"
   consumed_row_taps_before="$(grep -Ec '\[TOUCHDIAG\] list_tap point=[0-9]+,[0-9]+ hit=1 row=0 count=[1-9]' \
     "$OUTPUT_DIR/simulator.log" || true)"
+  # Reassert focus after the OCR/capture step immediately before the
+  # short tap whose delivery and Reader transition are being checked.
+  xdotool windowfocus --sync "$WINDOW"
   xdotool mousemove --sync --window "$WINDOW" "$touch_x" "$touch_y"
   xdotool mousedown 1
   sleep 0.12
