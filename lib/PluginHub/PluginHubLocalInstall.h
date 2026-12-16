@@ -1,7 +1,7 @@
 #pragma once
 
-#include "PluginBundleTransaction.h"
 #include "PluginBundleHalStorage.h"
+#include "PluginBundleTransaction.h"
 #include "PluginPackageVerifier.h"
 
 class HalStorage;
