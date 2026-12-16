@@ -44,15 +44,15 @@ int PluginHubSettingsActivity::rowCount() const { return 3 + (catalog_ ? static_
 
 void PluginHubSettingsActivity::showSelectedDetails() {
   if (!catalog_ || selected_ < 3) return;
+  using BundleTxn = PluginHubOffline::BundleTransaction;
   const auto* descriptor = catalog_->at(static_cast<size_t>(selected_ - 3));
   if (!descriptor) return;
 
-  char livePath[PluginHubOffline::BundleTransaction::kPathCapacity];
-  char stagePath[PluginHubOffline::BundleTransaction::kPathCapacity];
-  char backupPath[PluginHubOffline::BundleTransaction::kPathCapacity];
-  char journalPath[PluginHubOffline::BundleTransaction::kPathCapacity];
-  const bool managedPath = PluginHubOffline::BundleTransaction::pathsFor(
-      descriptor->id, livePath, stagePath, backupPath, journalPath);
+  char livePath[BundleTxn::kPathCapacity];
+  char stagePath[BundleTxn::kPathCapacity];
+  char backupPath[BundleTxn::kPathCapacity];
+  char journalPath[BundleTxn::kPathCapacity];
+  const bool managedPath = BundleTxn::pathsFor(descriptor->id, livePath, stagePath, backupPath, journalPath);
   bool isManagedPackage = false;
   if (managedPath) {
     auto managedPackage = Storage.open(livePath);

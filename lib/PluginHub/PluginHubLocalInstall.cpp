@@ -206,10 +206,10 @@ LocalInstallResult LocalInstallService::installFromSd(const char* sourceDirector
   char backup[BundleTransaction::kPathCapacity], journal[BundleTransaction::kPathCapacity];
   if (!BundleTransaction::pathsFor(id, live, stage, backup, journal)) return LocalInstallResult::InvalidInput;
 
+  if (!storage_.ensureDirectoryExists("/.crosspoint/plugins")) return LocalInstallResult::StorageError;
   const BundleResult recovery = transaction.recover(id, &PluginPackageVerifier::callback, &verifier);
   if (recovery != BundleResult::NothingToRecover && recovery != BundleResult::Ok) return mapTransaction(recovery);
   if (!cleanupStage(bundleStorage, stage)) return LocalInstallResult::StorageError;
-  if (!storage_.ensureDirectoryExists("/.crosspoint/plugins")) return LocalInstallResult::StorageError;
   if (!storage_.mkdir(stage, false)) return LocalInstallResult::StorageError;
 
   const CopyResult copied = copyInventory(sourceDirectory, stage, files, count, cancel);
