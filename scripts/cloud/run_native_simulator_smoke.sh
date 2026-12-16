@@ -463,6 +463,12 @@ exercise_epub_reader_controls() {
   capture reader_EPUB_font_size_restored
   assert_changed reader_EPUB_font_size_changed reader_EPUB_font_size_restored
   if touch_profile; then assert_ocr_text reader_EPUB_font_size_restored 14PT; fi
+  if touch_profile; then
+    # Keep the subsequent seven Down presses aligned with the original
+    # Font Size starting row used by the physical-button path.
+    touch_ocr_text "$OUTPUT_DIR/$PROFILE-reader_EPUB_font_size_restored.png" Size \
+      epub_reselect_font_size_after_restore
+  fi
 
   for _ in 1 2 3 4 5 6 7; do press Down epub_drawer_select_next_control; done
   press Right epub_drawer_enable_dark_mode
