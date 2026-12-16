@@ -36,7 +36,7 @@ HttpDownloader::DownloadError NooirResourceDownloader::stage(const ResourcePacka
   if (ESP.getFreeHeap() < HttpDownloader::MIN_TLS_FREE_HEAP ||
       ESP.getMaxAllocHeap() < HttpDownloader::MIN_TLS_MAX_ALLOC)
     return HttpDownloader::HTTP_ERROR;
-  if (Storage.exists(path)) Storage.remove(path);
+  if (Storage.exists(path) && !Storage.remove(path)) return HttpDownloader::FILE_ERROR;
   HalFile file;
   if (!Storage.openFileForWrite("RESOURCE", path, file)) return HttpDownloader::FILE_ERROR;
 
