@@ -1,0 +1,7 @@
+add_executable(ResourceDownloadPipelineTest
+  ResourceDownloadPipelineTest.cpp
+  ${REPO_ROOT}/lib/ResourceTransfer/ResourceDownloadPipeline.cpp
+)
+target_include_directories(ResourceDownloadPipelineTest PRIVATE ${REPO_ROOT}/lib/ResourceTransfer)
+target_link_libraries(ResourceDownloadPipelineTest PRIVATE crosspoint_test_common)
+add_test(NAME ResourceDownloadPipelineTest COMMAND ResourceDownloadPipelineTest)
