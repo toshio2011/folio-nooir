@@ -164,7 +164,8 @@ TEST(PluginHubOffline, DeviceManifestAllowsEventsWithoutVersionOrBrowseUrl) {
   ASSERT_EQ(reader.feed(manifest, sizeof(manifest) - 1), ManifestReader::Status::Ready);
   Catalog catalog;
   ASSERT_EQ(reader.finish(catalog, ManifestReader::SourceKind::DeviceManifest,
-                          static_cast<uint8_t>(DeviceManifest | BrowserPlugin)), Result::Ok);
+                          static_cast<uint8_t>(DeviceManifest | BrowserPlugin)),
+            Result::Ok);
   ASSERT_EQ(catalog.size(), 1u);
   EXPECT_STREQ(catalog.at(0)->name, "Reader Helper");
   EXPECT_STREQ(catalog.at(0)->version, "0.0.0");
