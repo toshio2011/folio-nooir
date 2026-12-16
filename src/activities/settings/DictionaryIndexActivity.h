@@ -24,15 +24,23 @@ class DictionaryIndexActivity final : public Activity {
   void render(RenderLock&&) override;
 
  private:
-  enum class State : uint8_t { List, Indexing, Complete, Cancelled, Failed };
+  enum class State : uint8_t { List, Indexing, Installing, Complete, Cancelled, Failed };
 
   void refreshEntries();
   void beginIndex();
+  void beginImport();
   void finishFromResult();
   static void indexYield(void* ctx);
   static bool indexProgress(void* ctx, uint32_t processedBytes, uint32_t totalBytes);
+  static bool importProgress(void* ctx, uint64_t processedBytes, uint64_t totalBytes);
+
+  struct ImportArchive {
+    std::string path;
+    std::string id;
+  };
 
   std::vector<DictionaryEntry> entries;
+  std::vector<ImportArchive> importArchives;
   std::vector<bool> indexed;
   std::vector<bool> resumable;
   ButtonNavigator buttonNavigator;
