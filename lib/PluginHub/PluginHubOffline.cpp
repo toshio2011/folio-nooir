@@ -1,6 +1,6 @@
-#include <string.h>
-
 #include "PluginHubOffline.h"
+
+#include <string.h>
 
 namespace PluginHubOffline {
 namespace {
@@ -96,7 +96,8 @@ bool validReaderEvent(const ReaderEventV1& event) {
     const char c = event.bookId[length];
     if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || c == '-')) return false;
   }
-  return length < sizeof(event.bookId) && event.totalPages != 0 && event.currentPage <= event.totalPages;
+  if (length == sizeof(event.bookId) || event.totalPages == 0 || event.currentPage > event.totalPages) return false;
+  return true;
 }
 
 Result RuntimePolicy::setEnabled(const Catalog& catalog, const char* id, const bool enabled) const {
