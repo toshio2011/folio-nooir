@@ -56,9 +56,9 @@ bool LocalInstallService::validSourcePath(const char* path, const char* id) {
 }
 
 LocalInstallService::CopyResult LocalInstallService::copyInventory(const char* sourceDirectory,
-                                                                    const char* stageDirectory,
-                                                                    const VerifiedFileSpec* files, const size_t count,
-                                                                    bool* cancel) {
+                                                                   const char* stageDirectory,
+                                                                   const VerifiedFileSpec* files, const size_t count,
+                                                                   bool* cancel) {
   if (!files || count == 0 || count > PluginPackageVerifier::kMaxFiles) return CopyResult::InvalidInput;
   if (cancel && *cancel) return CopyResult::Canceled;
   auto source = storage_.open(sourceDirectory);
@@ -116,8 +116,8 @@ LocalInstallService::CopyResult LocalInstallService::copyInventory(const char* s
 
     char sourcePath[256], destinationPath[256];
     const int sourceLength = std::snprintf(sourcePath, sizeof(sourcePath), "%s/%s", sourceDirectory, spec.name);
-    const int destinationLength = std::snprintf(destinationPath, sizeof(destinationPath), "%s/%s", stageDirectory,
-                                                spec.name);
+    const int destinationLength =
+        std::snprintf(destinationPath, sizeof(destinationPath), "%s/%s", stageDirectory, spec.name);
     if (sourceLength <= 0 || static_cast<size_t>(sourceLength) >= sizeof(sourcePath) || destinationLength <= 0 ||
         static_cast<size_t>(destinationLength) >= sizeof(destinationPath))
       return CopyResult::InvalidInput;
@@ -141,17 +141,23 @@ LocalInstallService::CopyResult LocalInstallService::copyInventory(const char* s
       }
       const size_t wanted = remaining < sizeof(buffer) ? static_cast<size_t>(remaining) : sizeof(buffer);
       const int read = input.read(buffer, wanted);
-      if (read <= 0 || static_cast<size_t>(read) > wanted || output.write(buffer, static_cast<size_t>(read)) !=
-                                                                  static_cast<size_t>(read)) {
+      if (read <= 0 || static_cast<size_t>(read) > wanted) {
         ok = false;
         break;
       }
-      remaining -= static_cast<size_t>(read);
+      const size_t readBytes = static_cast<size_t>(read);
+      if (output.write(buffer, readBytes) != readBytes) {
+        ok = false;
+        break;
+      }
+      remaining -= readBytes;
     }
     if (input.hasError() || input.fileSize64() != spec.bytes || !output.sync()) ok = false;
     const bool inputClosed = input.close();
     const bool outputClosed = output.close();
-    if (!ok || !inputClosed || !outputClosed) return cancel && *cancel ? CopyResult::Canceled : CopyResult::StorageError;
+    if (!ok || !inputClosed || !outputClosed) {
+      return cancel && *cancel ? CopyResult::Canceled : CopyResult::StorageError;
+    }
   }
   return CopyResult::OK;
 }
@@ -184,8 +190,7 @@ LocalInstallResult LocalInstallService::mapTransaction(const BundleResult result
 }
 
 LocalInstallResult LocalInstallService::installFromSd(const char* sourceDirectory, const char* id, const char* version,
-                                                       const VerifiedFileSpec* files, const size_t count,
-                                                       bool* cancel) {
+                                                      const VerifiedFileSpec* files, const size_t count, bool* cancel) {
   if (cancel && *cancel) return LocalInstallResult::Canceled;
   if (!validSourcePath(sourceDirectory, id) || !version || !files || count == 0 ||
       count > PluginPackageVerifier::kMaxFiles)
@@ -202,8 +207,7 @@ LocalInstallResult LocalInstallService::installFromSd(const char* sourceDirector
   if (!BundleTransaction::pathsFor(id, live, stage, backup, journal)) return LocalInstallResult::InvalidInput;
 
   const BundleResult recovery = transaction.recover(id, &PluginPackageVerifier::callback, &verifier);
-  if (recovery != BundleResult::NothingToRecover && recovery != BundleResult::Ok)
-    return mapTransaction(recovery);
+  if (recovery != BundleResult::NothingToRecover && recovery != BundleResult::Ok) return mapTransaction(recovery);
   if (!cleanupStage(bundleStorage, stage)) return LocalInstallResult::StorageError;
   if (!storage_.ensureDirectoryExists("/.crosspoint/plugins")) return LocalInstallResult::StorageError;
   if (!storage_.mkdir(stage, false)) return LocalInstallResult::StorageError;
