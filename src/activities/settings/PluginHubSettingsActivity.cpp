@@ -27,12 +27,17 @@ bool pluginIdFromJournalName(const char* name, char id[PluginHubOffline::kIdCapa
   constexpr char suffix[] = ".plugin-journal";
   constexpr char committed[] = ".plugin-journal.done";
   const size_t nameLength = std::strlen(name);
-  const size_t suffixLength = std::strcmp(name + nameLength - (sizeof(committed) - 1), committed) == 0
-                                  ? sizeof(committed) - 1
-                                  : sizeof(suffix) - 1;
-  if (nameLength <= suffixLength + 1 ||
-      std::strcmp(name + nameLength - suffixLength, suffixLength == sizeof(committed) - 1 ? committed : suffix) != 0)
+  size_t suffixLength = 0;
+  if (nameLength > sizeof(committed) - 1 &&
+      std::strcmp(name + nameLength - (sizeof(committed) - 1), committed) == 0) {
+    suffixLength = sizeof(committed) - 1;
+  } else if (nameLength > sizeof(suffix) - 1 &&
+             std::strcmp(name + nameLength - (sizeof(suffix) - 1), suffix) == 0) {
+    suffixLength = sizeof(suffix) - 1;
+  } else {
     return false;
+  }
+  if (nameLength <= suffixLength + 1) return false;
   const size_t idLength = nameLength - suffixLength - 1;
   if (idLength == 0 || idLength >= PluginHubOffline::kIdCapacity) return false;
   std::memcpy(id, name + 1, idLength);
@@ -81,9 +86,15 @@ bool PluginHubSettingsActivity::recoverPendingTransactions() {
   DenyUncatalogued denied;
   PluginHubOffline::LocalInstallService installer(Storage, denied);
   bool ok = true;
+  size_t visited = 0;
   while (true) {
     auto entry = root.openNextFile();
     if (!entry) break;
+    if (++visited > PluginHubOffline::kMaxLocalDirectoryEntries) {
+      entry.close();
+      ok = false;
+      break;
+    }
     char name[48] = {};
     const size_t length = entry.getName(name, sizeof(name));
     const bool closed = entry.close();
