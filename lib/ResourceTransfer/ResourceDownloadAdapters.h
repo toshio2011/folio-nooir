@@ -1,7 +1,5 @@
 #pragma once
 
-#include "ResourceDownloadPipeline.h"
-
 #include <HalStorage.h>
 
 #if defined(ARDUINO_ARCH_ESP32) && !defined(SIMULATOR)
@@ -9,6 +7,8 @@
 #else
 #include <openssl/evp.h>
 #endif
+
+#include "ResourceDownloadPipeline.h"
 
 namespace ResourceDownload {
 
