@@ -464,17 +464,25 @@ exercise_epub_reader_controls() {
   assert_changed reader_EPUB_font_size_changed reader_EPUB_font_size_restored
   if touch_profile; then assert_ocr_text reader_EPUB_font_size_restored 14PT; fi
   if touch_profile; then
-    # Keep the subsequent seven Down presses aligned with the original
-    # Font Size starting row used by the physical-button path.
-    touch_ocr_text "$OUTPUT_DIR/$PROFILE-reader_EPUB_font_size_restored.png" Size \
-      epub_reselect_font_size_after_restore
+    # Picco touch drawers expose Display rows in a separate category; use its
+    # tab and value area instead of the button-only all-rows traversal.
+    touch_ocr_text "$OUTPUT_DIR/$PROFILE-reader_EPUB_font_size_restored.png" Display \
+      epub_open_display_settings_touch
+    capture reader_EPUB_display_settings
+    touch_ocr_value "$OUTPUT_DIR/$PROFILE-reader_EPUB_display_settings.png" Dark \
+      epub_drawer_enable_dark_mode_touch increase
+  else
+    for _ in 1 2 3 4 5 6 7; do press Down epub_drawer_select_next_control; done
+    press Right epub_drawer_enable_dark_mode
   fi
-
-  for _ in 1 2 3 4 5 6 7; do press Down epub_drawer_select_next_control; done
-  press Right epub_drawer_enable_dark_mode
   capture reader_EPUB_dark_mode_on
   assert_changed reader_EPUB_font_size_restored reader_EPUB_dark_mode_on
-  press Right epub_drawer_restore_light_mode
+  if touch_profile; then
+    touch_ocr_value "$OUTPUT_DIR/$PROFILE-reader_EPUB_dark_mode_on.png" Dark \
+      epub_drawer_restore_light_mode_touch decrease
+  else
+    press Right epub_drawer_restore_light_mode
+  fi
   capture reader_EPUB_dark_mode_off
   assert_changed reader_EPUB_dark_mode_on reader_EPUB_dark_mode_off
 
