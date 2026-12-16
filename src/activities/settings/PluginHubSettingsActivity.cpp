@@ -28,11 +28,9 @@ bool pluginIdFromJournalName(const char* name, char id[PluginHubOffline::kIdCapa
   constexpr char committed[] = ".plugin-journal.done";
   const size_t nameLength = std::strlen(name);
   size_t suffixLength = 0;
-  if (nameLength > sizeof(committed) - 1 &&
-      std::strcmp(name + nameLength - (sizeof(committed) - 1), committed) == 0) {
+  if (nameLength > sizeof(committed) - 1 && std::strcmp(name + nameLength - (sizeof(committed) - 1), committed) == 0) {
     suffixLength = sizeof(committed) - 1;
-  } else if (nameLength > sizeof(suffix) - 1 &&
-             std::strcmp(name + nameLength - (sizeof(suffix) - 1), suffix) == 0) {
+  } else if (nameLength > sizeof(suffix) - 1 && std::strcmp(name + nameLength - (sizeof(suffix) - 1), suffix) == 0) {
     suffixLength = sizeof(suffix) - 1;
   } else {
     return false;
