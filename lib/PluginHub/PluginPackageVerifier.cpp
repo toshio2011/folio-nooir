@@ -107,35 +107,42 @@ PluginPackageVerifier::PluginPackageVerifier(HalStorage& storage, const char* id
 }
 
 bool PluginPackageVerifier::validateInventory() const {
-  if (!files_ || count_ < 2 || count_ > kMaxFiles) return false;
+  if (!files_ || count_ == 0 || count_ > kMaxFiles) return false;
   uint32_t total = 0;
-  bool manifest = false, runtime = false;
+  bool runtime = false;
+  static const char* const controlNames[] = {"manifest.json", "device.json", "plugin.js"};
   for (size_t i = 0; i < count_; ++i) {
     const auto& spec = files_[i];
     if (!safeName(spec.name) || spec.bytes > kMaxPackageBytes - total) return false;
+    for (const char* controlName : controlNames) {
+      if (sameFatName(spec.name, controlName) && strcmp(spec.name, controlName) != 0) return false;
+    }
     total += spec.bytes;
     for (size_t j = 0; j < i; ++j) {
       if (sameFatName(spec.name, files_[j].name)) return false;
     }
     if (strcmp(spec.name, "manifest.json") == 0) {
       if (!spec.bytes || spec.bytes > ManifestReader::kMaxManifestBytes) return false;
-      manifest = true;
     }
     if (strcmp(spec.name, "device.json") == 0 || strcmp(spec.name, "plugin.js") == 0) {
       if (!spec.bytes) return false;
       runtime = true;
     }
   }
-  return manifest && runtime;
+  return runtime;
 }
 
 bool PluginPackageVerifier::verify(const char* directory) {
   if (!valid_ || !validateInventory() || !directory ||
       (strcmp(directory, live_) != 0 && strcmp(directory, stage_) != 0) || !storage_.ready())
     return false;
-  auto manifest = std::unique_ptr<ManifestReader>(new (std::nothrow) ManifestReader(id_));
-  auto catalog = std::unique_ptr<Catalog>(new (std::nothrow) Catalog());
-  if (!manifest || !catalog) return false;
+  bool hasManifest = false;
+  for (size_t i = 0; i < count_; ++i) {
+    if (strcmp(files_[i].name, "manifest.json") == 0) hasManifest = true;
+  }
+  auto manifest = hasManifest ? std::unique_ptr<ManifestReader>(new (std::nothrow) ManifestReader(id_)) : nullptr;
+  auto catalog = hasManifest ? std::unique_ptr<Catalog>(new (std::nothrow) Catalog()) : nullptr;
+  if (hasManifest && (!manifest || !catalog)) return false;
   auto dir = storage_.open(directory);
   if (!dir || !dir.isDirectory()) return false;
 
@@ -169,6 +176,7 @@ bool PluginPackageVerifier::verify(const char* directory) {
   const bool cleanIteration = !dir.hasError();
   const bool closed = dir.close();
   if (!ok || !cleanIteration || !closed || matched != count_) return false;
+  if (!manifest) return true;
   if (manifest->finish(*catalog) != Result::Ok) return false;
   const auto* descriptor = catalog->at(0);
   return descriptor && strcmp(descriptor->version, version_) == 0;

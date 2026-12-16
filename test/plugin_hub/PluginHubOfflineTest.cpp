@@ -158,6 +158,20 @@ TEST(PluginHubOffline, ReaderResetsForNextPackageWithoutAllocatingAnotherParser)
   EXPECT_EQ(reader.feed("{}", 2), ManifestReader::Status::InvalidManifest);
 }
 
+TEST(PluginHubOffline, DeviceManifestAllowsEventsWithoutVersionOrBrowseUrl) {
+  static constexpr char manifest[] = R"json({"title":"Reader Helper","events":{"subscribe":["reader.progress"]}})json";
+  ManifestReader reader("reader-helper");
+  ASSERT_EQ(reader.feed(manifest, sizeof(manifest) - 1), ManifestReader::Status::Ready);
+  Catalog catalog;
+  ASSERT_EQ(reader.finish(catalog, ManifestReader::SourceKind::DeviceManifest,
+                          static_cast<uint8_t>(DeviceManifest | BrowserPlugin)),
+            Result::Ok);
+  ASSERT_EQ(catalog.size(), 1u);
+  EXPECT_STREQ(catalog.at(0)->name, "Reader Helper");
+  EXPECT_STREQ(catalog.at(0)->version, "0.0.0");
+  EXPECT_EQ(catalog.at(0)->surfaces, static_cast<uint8_t>(DeviceManifest | BrowserPlugin));
+}
+
 TEST(PluginHubOffline, LocalScannerReadsBoundedManifestsInRootPrecedenceOrder) {
   HalStorage storage;
   storage.addDirectory("/.crosspoint");
@@ -202,6 +216,34 @@ TEST(PluginHubOffline, LocalScannerReadsBoundedManifestsInRootPrecedenceOrder) {
   EXPECT_STREQ(catalog.at(0)->version, "1.2.3");
   EXPECT_STREQ(catalog.at(1)->id, "manifest-only-plugin");
   EXPECT_STREQ(catalog.at(1)->name, "manifest-only-plugin");
+}
+
+TEST(PluginHubOffline, LocalScannerAcceptsCrossPointOptionalFileCombinations) {
+  HalStorage storage;
+  storage.addDirectory("/.crosspoint");
+  storage.addDirectory("/.crosspoint/plugins");
+  storage.addDirectory("/.crosspoint/plugins/device-only");
+  storage.addFile("/.crosspoint/plugins/device-only/device.json",
+                  R"({"title":"Device Only","events":{"subscribe":["reader.progress"]}})");
+  storage.addDirectory("/.crosspoint/plugins/web-only");
+  storage.addFile("/.crosspoint/plugins/web-only/plugin.js", "CrossPoint.registerPlugin(() => {});");
+  storage.addDirectory("/.crosspoint/plugins/combined");
+  storage.addFile("/.crosspoint/plugins/combined/device.json", R"({"title":"Combined"})");
+  storage.addFile("/.crosspoint/plugins/combined/plugin.js", "CrossPoint.registerPlugin(() => {});");
+  storage.addDirectory("/.crosspoint/plugins/metadata-only");
+  storage.addFile("/.crosspoint/plugins/metadata-only/manifest.json",
+                  R"({"name":"metadata-only","title":"Metadata Only","version":"1.2.3"})");
+
+  Catalog catalog;
+  ManifestReader reader("settings-catalog");
+  const LocalScanReport report = scanLocalManifests(storage, reader, catalog);
+  EXPECT_EQ(report.entriesAdded, 4u);
+  ASSERT_EQ(catalog.size(), 4u);
+  EXPECT_EQ(catalog.find("device-only")->surfaces, static_cast<uint8_t>(DeviceManifest));
+  EXPECT_EQ(catalog.find("web-only")->surfaces, static_cast<uint8_t>(BrowserPlugin));
+  EXPECT_EQ(catalog.find("combined")->surfaces, static_cast<uint8_t>(DeviceManifest | BrowserPlugin));
+  EXPECT_EQ(catalog.find("metadata-only")->surfaces, static_cast<uint8_t>(DisplayManifest));
+  EXPECT_STREQ(catalog.find("web-only")->name, "web-only");
 }
 
 TEST(PluginHubOffline, LocalScannerHasFixedDirectoryAndFolderBudgets) {

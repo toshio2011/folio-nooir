@@ -18,6 +18,7 @@ class ManifestReader {
   static constexpr size_t kMaxManifestBytes = 4096;
 
   enum class Status : uint8_t { Ready, InvalidManifest, ManifestTooLarge };
+  enum class SourceKind : uint8_t { DisplayManifest, DeviceManifest };
 
   explicit ManifestReader(const char* packageId);
 
@@ -30,7 +31,7 @@ class ManifestReader {
 
   // Adds an unverified display descriptor to the bounded in-memory catalog.
   // The catalog's normal validation remains authoritative for IDs and versions.
-  Result finish(Catalog& catalog);
+  Result finish(Catalog& catalog, SourceKind source = SourceKind::DisplayManifest, uint8_t surfaces = DisplayManifest);
 
  private:
   enum class Field : uint8_t { None, Name, Title, Version };

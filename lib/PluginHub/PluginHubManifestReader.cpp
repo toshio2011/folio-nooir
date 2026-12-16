@@ -8,7 +8,7 @@ namespace {
 constexpr uint8_t kNameSeen = 1u << 0;
 constexpr uint8_t kTitleSeen = 1u << 1;
 constexpr uint8_t kVersionSeen = 1u << 2;
-constexpr uint8_t kRequiredFields = kNameSeen | kVersionSeen;
+constexpr uint8_t kDisplayRequiredFields = kNameSeen | kVersionSeen;
 
 bool isSpace(const char c) { return c == ' ' || c == '\t' || c == '\r' || c == '\n'; }
 
@@ -85,18 +85,26 @@ ManifestReader::Status ManifestReader::feed(const char* data, const size_t lengt
   return Status::Ready;
 }
 
-Result ManifestReader::finish(Catalog& catalog) {
+Result ManifestReader::finish(Catalog& catalog, const SourceKind source, const uint8_t surfaces) {
+  const bool displayManifest = source == SourceKind::DisplayManifest;
+  const bool requiredFieldsMissing =
+      displayManifest && (fieldsSeen_ & kDisplayRequiredFields) != kDisplayRequiredFields;
+  const bool mismatchedPackageName = (fieldsSeen_ & kNameSeen) != 0 && strcmp(packageId_, manifestName_) != 0;
   if (finished_ || invalid_ || parser_.hasError() || !rootSeen_ || !rootClosed_ || depth_ != 0 || bytesRead_ == 0 ||
-      (fieldsSeen_ & kRequiredFields) != kRequiredFields || strcmp(packageId_, manifestName_) != 0) {
+      requiredFieldsMissing || mismatchedPackageName) {
     finished_ = true;
     return Result::InvalidDescriptor;
   }
 
-  const char* displayName = (fieldsSeen_ & kTitleSeen) != 0 ? title_ : manifestName_;
+  const char* displayName = packageId_;
+  if ((fieldsSeen_ & kNameSeen) != 0) displayName = manifestName_;
+  if ((fieldsSeen_ & kTitleSeen) != 0) displayName = title_;
+  const char* version = "0.0.0";
+  if ((fieldsSeen_ & kVersionSeen) != 0) version = version_;
   // Catalog::add performs the pinned three-component version validation and
   // bounded ownership copy. The manifest's file list and code remain unread.
   finished_ = true;
-  return catalog.add({packageId_, displayName, version_, 0});
+  return catalog.add({packageId_, displayName, version, 0, surfaces});
 }
 
 ManifestReader* ManifestReader::self(void* context) { return static_cast<ManifestReader*>(context); }

@@ -18,6 +18,12 @@ enum Capability : uint32_t {
 };
 constexpr uint32_t kKnownCapabilities = ReaderMetadataRead | ReaderProgressEventsV1;
 
+enum Surface : uint8_t {
+  BrowserPlugin = 1u << 0,
+  DeviceManifest = 1u << 1,
+  DisplayManifest = 1u << 2,
+};
+
 enum class Result : uint8_t {
   Ok,
   InvalidDescriptor,
@@ -33,6 +39,7 @@ struct DescriptorView {
   const char* name;
   const char* version;
   uint32_t declaredCapabilities;
+  uint8_t surfaces = 0;
 };
 
 // Fixed-size owned display metadata. Keep a catalog in static or activity-owned
@@ -42,6 +49,7 @@ struct Descriptor {
   char name[kNameCapacity];
   char version[kVersionCapacity];
   uint32_t declaredCapabilities;
+  uint8_t surfaces;
 };
 
 class Catalog {

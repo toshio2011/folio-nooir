@@ -82,40 +82,48 @@ LocalScanReport scanLocalManifests(HalStorage& storage, ManifestReader& reader, 
           formatPath(scratch.path, sizeof(scratch.path), rootPath, folderName, "manifest.json") &&
           storage.exists(scratch.path);
       if (!hasDeviceManifest && !hasWebScript && !hasDisplayManifest) continue;
-      if (!hasDisplayManifest ||
-          !formatPath(scratch.path, sizeof(scratch.path), rootPath, folderName, "manifest.json")) {
-        ++report.invalidManifests;
-        continue;
-      }
-
-      HalFile manifest = storage.open(scratch.path);
-      if (!manifest || manifest.isDirectory()) continue;
-      const uint64_t fileSize = manifest.fileSize64();
-      if (fileSize == 0 || fileSize > ManifestReader::kMaxManifestBytes || !reader.reset(folderName)) {
-        ++report.invalidManifests;
-        continue;
-      }
-
-      uint64_t remaining = fileSize;
-      bool readFailed = false;
-      while (remaining > 0) {
-        const size_t request =
-            remaining < sizeof(scratch.chunk) ? static_cast<size_t>(remaining) : sizeof(scratch.chunk);
-        const int bytesRead = manifest.read(scratch.chunk, request);
-        if (bytesRead <= 0 || static_cast<size_t>(bytesRead) > request ||
-            reader.feed(scratch.chunk, static_cast<size_t>(bytesRead)) != ManifestReader::Status::Ready) {
-          readFailed = true;
-          break;
+      const char* metadataFile = hasDeviceManifest ? "device.json" : "manifest.json";
+      const ManifestReader::SourceKind source =
+          hasDeviceManifest ? ManifestReader::SourceKind::DeviceManifest : ManifestReader::SourceKind::DisplayManifest;
+      const uint8_t surfaces =
+          static_cast<uint8_t>((hasWebScript ? BrowserPlugin : 0) | (hasDeviceManifest ? DeviceManifest : 0) |
+                               (hasDisplayManifest ? DisplayManifest : 0));
+      if (!hasDeviceManifest && !hasDisplayManifest) {
+        if (catalog.add({folderName, folderName, "0.0.0", 0, surfaces}) == Result::Ok) {
+          ++report.entriesAdded;
+        } else {
+          ++report.invalidManifests;
         }
-        remaining -= static_cast<size_t>(bytesRead);
-      }
-
-      if (readFailed || remaining != 0) {
-        ++report.invalidManifests;
         continue;
       }
+      const auto parseFile = [&](const char* fileName, const ManifestReader::SourceKind fileKind) {
+        if (!formatPath(scratch.path, sizeof(scratch.path), rootPath, folderName, fileName))
+          return Result::InvalidDescriptor;
+        HalFile manifest = storage.open(scratch.path);
+        if (!manifest || manifest.isDirectory()) return Result::InvalidDescriptor;
+        const uint64_t fileSize = manifest.fileSize64();
+        if (fileSize == 0 || fileSize > ManifestReader::kMaxManifestBytes || !reader.reset(folderName))
+          return Result::InvalidDescriptor;
 
-      const Result result = reader.finish(catalog);
+        uint64_t remaining = fileSize;
+        while (remaining > 0) {
+          const size_t request =
+              remaining < sizeof(scratch.chunk) ? static_cast<size_t>(remaining) : sizeof(scratch.chunk);
+          const int bytesRead = manifest.read(scratch.chunk, request);
+          if (bytesRead <= 0 || static_cast<size_t>(bytesRead) > request ||
+              reader.feed(scratch.chunk, static_cast<size_t>(bytesRead)) != ManifestReader::Status::Ready)
+            return Result::InvalidDescriptor;
+          remaining -= static_cast<size_t>(bytesRead);
+        }
+        return reader.finish(catalog, fileKind, surfaces);
+      };
+
+      Result result = parseFile(metadataFile, source);
+      if (result == Result::InvalidDescriptor && hasDeviceManifest && hasDisplayManifest)
+        result = parseFile("manifest.json", ManifestReader::SourceKind::DisplayManifest);
+      if (result == Result::InvalidDescriptor && hasWebScript && !hasDisplayManifest) {
+        result = catalog.add({folderName, folderName, "0.0.0", 0, surfaces});
+      }
       if (result == Result::Ok) {
         ++report.entriesAdded;
       } else if (result == Result::CatalogFull) {
