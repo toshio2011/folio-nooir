@@ -209,6 +209,10 @@ bool parseArchive(ArchiveReader& archive, Plan& plan) {
   return true;
 }
 
+Result rollback(InstallStore& store, const Plan& plan, const Result originalResult) {
+  return store.rollback(plan) ? originalResult : Result::StorageError;
+}
+
 }  // namespace
 
 Result install(ArchiveReader& archive, InstallStore& store, const char* id, const ProgressFn progress,
@@ -218,20 +222,18 @@ Result install(ArchiveReader& archive, InstallStore& store, const char* id, cons
   std::memcpy(plan.id, id, std::strlen(id) + 1);
   if (!parseArchive(archive, plan)) return Result::InvalidArchive;
   if (store.targetExists(id)) return Result::TargetExists;
-  if (!store.begin(plan)) return Result::StorageError;
+  if (!store.begin(plan)) return rollback(store, plan, Result::StorageError);
   uint8_t buffer[kIoChunkBytes];
   uint64_t completedBytes = 0;
   uint64_t totalBytes = 0;
   for (size_t i = 0; i < plan.memberCount; ++i) totalBytes += plan.members[i].size;
   if (progress && !progress(progressContext, 0, totalBytes)) {
-    store.rollback(plan);
-    return Result::Canceled;
+    return rollback(store, plan, Result::Canceled);
   }
   for (size_t i = 0; i < plan.memberCount; ++i) {
     const Member& member = plan.members[i];
     if (!store.openMember(member)) {
-      store.rollback(plan);
-      return Result::StorageError;
+      return rollback(store, plan, Result::StorageError);
     }
     uint32_t crc = 0xffffffffu;
     uint32_t remaining = member.size;
@@ -239,34 +241,28 @@ Result install(ArchiveReader& archive, InstallStore& store, const char* id, cons
     while (remaining) {
       const size_t length = std::min<size_t>(sizeof(buffer), remaining);
       if (!archive.readAt(offset, buffer, length) || !store.write(buffer, length)) {
-        store.rollback(plan);
-        return Result::StorageError;
+        return rollback(store, plan, Result::StorageError);
       }
       crc = crcStep(crc, buffer, length);
       remaining -= static_cast<uint32_t>(length);
       offset += length;
       completedBytes += length;
       if (progress && !progress(progressContext, completedBytes, totalBytes)) {
-        store.rollback(plan);
-        return Result::Canceled;
+        return rollback(store, plan, Result::Canceled);
       }
     }
     if (~crc != member.crc32 || !store.finishMember(member)) {
-      store.rollback(plan);
-      return Result::InvalidArchive;
+      return rollback(store, plan, Result::InvalidArchive);
     }
   }
   if (!store.validate(plan)) {
-    store.rollback(plan);
-    return Result::InvalidDictionary;
+    return rollback(store, plan, Result::InvalidDictionary);
   }
   if (!archive.finish()) {
-    store.rollback(plan);
-    return Result::StorageError;
+    return rollback(store, plan, Result::StorageError);
   }
   if (!store.publish(plan)) {
-    store.rollback(plan);
-    return Result::StorageError;
+    return rollback(store, plan, Result::StorageError);
   }
   return Result::Installed;
 }
