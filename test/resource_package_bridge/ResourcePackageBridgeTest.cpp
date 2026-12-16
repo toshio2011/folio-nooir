@@ -1,4 +1,5 @@
 #include <ResourcePackageBridge.h>
+#include <cstdio>
 
 #include <cassert>
 #include <cstdint>
