@@ -45,7 +45,7 @@ bool HttpDownloaderTransport::fetch(const Request& request, const ChunkCallback 
     return forwardChunk(bytes, length, &bridge);
   };
   return HttpDownloader::fetchVerifiedHttps(request.url, callback, request.allowedHosts, request.allowedHostCount,
-                                             cancel);
+                                            cancel);
 }
 
 bool HalStorageStageStore::begin(const char* id, const char* sha256, char* path, const size_t pathCapacity) {
