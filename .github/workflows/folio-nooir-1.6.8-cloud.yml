@@ -576,6 +576,32 @@ jobs:
           reader_cpp.write_text(reader_text, encoding="utf-8")
           reader_guard_hash = hashlib.sha256(reader_new.encode("utf-8")).hexdigest()
 
+          # The official 1.6.7 WebServer API returns NetworkClient by value,
+          # while the shared chunk writer requires a client lvalue. Keep the
+          # historical app source exact and apply the simulator-only lifetime
+          # adaptation to this disposable baseline checkout only.
+          web_cpp = baseline / "src/network/CrossPointWebServer.cpp"
+          web_text = web_cpp.read_text(encoding="utf-8")
+          web_old = (
+              "  auto* webServer = static_cast<WebServer*>(context);" + nl +
+              "  return webServer && writeBoundedWebChunk(webServer->client(), bytes, length);"
+          )
+          web_new = (
+              "  auto* webServer = static_cast<WebServer*>(context);" + nl +
+              "#if defined(SIMULATOR)" + nl +
+              "  if (!webServer) return false;" + nl +
+              "  NetworkClient activeClient = webServer->client();" + nl +
+              "  return writeBoundedWebChunk(activeClient, bytes, length);" + nl +
+              "#else" + nl +
+              "  return webServer && writeBoundedWebChunk(webServer->client(), bytes, length);" + nl +
+              "#endif"
+          )
+          if web_text.count(web_old) != 1:
+              raise SystemExit("expected exactly one baseline NetworkClient rvalue call")
+          web_text = web_text.replace(web_old, web_new)
+          web_cpp.write_text(web_text, encoding="utf-8")
+          network_client_guard_hash = hashlib.sha256(web_new.encode("utf-8")).hexdigest()
+
           sdk = baseline / "freeink-sdk"
           sdk_pin = subprocess.check_output(
               ["git", "-C", str(sdk), "rev-parse", "HEAD"], text=True
@@ -603,6 +629,7 @@ jobs:
               "validation_only_cxx_standard=gnu++20",
               "validation_only_compatibility_defines=UBaseType_t=uint32_t",
               "validation_only_baseline_reader_ble_guard_sha256=" + reader_guard_hash,
+              "validation_only_baseline_networkclient_lvalue_sha256=" + network_client_guard_hash,
               "validation_only_compiler_script=" + helper_rel + ":" + hashlib.sha256(helper_path.read_bytes()).hexdigest(),
           ]
           (temp / "baseline-simulator-overlay.txt").write_text("\n".join(report) + "\n", encoding="utf-8")
@@ -615,6 +642,12 @@ jobs:
           with (temp / "baseline-simulator-config.diff").open("w", encoding="utf-8") as out:
               subprocess.run(
                   ["git", "-C", str(baseline), "diff", "--", cfg],
+                  stdout=out,
+                  check=True,
+              )
+          with (temp / "baseline-simulator-network.diff").open("w", encoding="utf-8") as out:
+              subprocess.run(
+                  ["git", "-C", str(baseline), "diff", "--", "src/network/CrossPointWebServer.cpp"],
                   stdout=out,
                   check=True,
               )
@@ -747,6 +780,7 @@ jobs:
             ${{ runner.temp }}/baseline-simulator-overlay.txt
             ${{ runner.temp }}/baseline-simulator-config.diff
             ${{ runner.temp }}/baseline-simulator-source.diff
+            ${{ runner.temp }}/baseline-simulator-network.diff
             ${{ runner.temp }}/original-simulator-pins.txt
             ${{ runner.temp }}/nooir-1.6.7-simulator-build.log
             ${{ runner.temp }}/nooir-1.6.8-simulator-build.log
