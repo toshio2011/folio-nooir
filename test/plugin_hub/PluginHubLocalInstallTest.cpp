@@ -1,5 +1,3 @@
-#include "PluginHubLocalInstall.h"
-
 #include <gtest/gtest.h>
 #include <openssl/evp.h>
 
@@ -8,6 +6,7 @@
 #include <string>
 
 #include "HalStorage.h"
+#include "PluginHubLocalInstall.h"
 
 namespace {
 using namespace PluginHubOffline;
@@ -74,8 +73,7 @@ TEST(PluginHubLocalInstall, RejectsUnauthorizedInventoryBeforeFilesystemMutation
   inventory.allowed = false;
   LocalInstallService manager(storage, inventory);
 
-  EXPECT_EQ(manager.installFromSd("/plugins/import/demo", "demo", "1.0.0", &spec, 1),
-            LocalInstallResult::Unauthorized);
+  EXPECT_EQ(manager.installFromSd("/plugins/import/demo", "demo", "1.0.0", &spec, 1), LocalInstallResult::Unauthorized);
   EXPECT_EQ(storage.node("/.crosspoint/plugins/demo"), nullptr);
 }
 
@@ -89,8 +87,7 @@ TEST(PluginHubLocalInstall, RejectsExtraFilesAndCleansPrivateStage) {
   FixtureInventory inventory;
   LocalInstallService manager(storage, inventory);
 
-  EXPECT_EQ(manager.installFromSd("/plugins/import/demo", "demo", "1.0.0", &spec, 1),
-            LocalInstallResult::SourceError);
+  EXPECT_EQ(manager.installFromSd("/plugins/import/demo", "demo", "1.0.0", &spec, 1), LocalInstallResult::SourceError);
   EXPECT_EQ(storage.node("/.crosspoint/plugins/.demo.plugin-part"), nullptr);
   EXPECT_EQ(storage.node("/.crosspoint/plugins/demo"), nullptr);
 }
@@ -100,8 +97,7 @@ TEST(PluginHubLocalInstall, RejectsPathsOutsideSupportedSdPluginRoots) {
   auto spec = specFor("plugin.js", "script");
   FixtureInventory inventory;
   LocalInstallService manager(storage, inventory);
-  EXPECT_EQ(manager.installFromSd("/books/demo", "demo", "1.0.0", &spec, 1),
-            LocalInstallResult::InvalidInput);
+  EXPECT_EQ(manager.installFromSd("/books/demo", "demo", "1.0.0", &spec, 1), LocalInstallResult::InvalidInput);
   EXPECT_EQ(manager.installFromSd("/plugins/import/../demo", "demo", "1.0.0", &spec, 1),
             LocalInstallResult::InvalidInput);
 }
