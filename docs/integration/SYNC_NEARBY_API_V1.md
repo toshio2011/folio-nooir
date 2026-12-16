@@ -28,7 +28,7 @@ Website must implement the same envelope, route version, durable idempotency, cu
 
 ## JSON wire representation (v1)
 
-All request/response bodies are UTF-8 JSON with media type `application/vnd.nooir.sync.v1+json`. Version is explicit in `schema`; unknown schema versions fail closed. Cursor and revision values are unsigned decimal strings (not JSON numbers) to avoid JavaScript precision loss. IDs and SHA-256 values are lowercase hex. Payload object hashes use RFC 8785 canonical JSON (UTF-8, no duplicate object keys, finite integers only in v1); the outer request replay digest is SHA-256 of the exact UTF-8 HTTP body bytes. A retry MUST resend those exact bytes.
+All request/response bodies are UTF-8 JSON with media type `application/vnd.nooir.sync.v1+json`. Version is explicit in `schema`; unknown schema versions fail closed. Cursor and revision values are unsigned decimal strings (not JSON numbers) to avoid JavaScript precision loss. `requestId` and `operationId` are exactly 32 lowercase hexadecimal characters (128-bit IDs); SHA-256 values are exactly 64 lowercase hexadecimal characters. Payload object hashes use RFC 8785 canonical JSON (UTF-8, no duplicate object keys, finite integers only in v1); the outer request replay digest is SHA-256 of the exact UTF-8 HTTP body bytes. A retry MUST resend those exact bytes.
 
 `POST /api/v1/sync/changes` request:
 
@@ -43,7 +43,7 @@ All request/response bodies are UTF-8 JSON with media type `application/vnd.nooi
       "operationId": "fedcba9876543210fedcba9876543210",
       "entity": "annotation",
       "mutation": "upsert",
-      "entityId": "book-id/annotation-id",
+      "entityId": "book-id:annotation-id",
       "baseRevision": "7",
       "payloadSha256": "0000000000000000000000000000000000000000000000000000000000000000",
       "payload": { "bookId": "book-id", "text": "bounded annotation fields are entity-versioned" }
@@ -52,7 +52,7 @@ All request/response bodies are UTF-8 JSON with media type `application/vnd.nooi
 }
 ```
 
-The example digest is illustrative and must be computed over the canonical `payload` object. `entityId` is at most 64 UTF-8 bytes; `deviceId` is at most 32 UTF-8 bytes. The whole request body is at most 64 KiB, with each payload at most 8 KiB, parsed incrementally without retaining the complete batch body. Required keys are exact; malformed, duplicate, missing, or unknown top-level/operation keys are rejected for v1. The server derives the authenticated identity from the paired session and verifies that it matches `deviceId`; the field alone never authenticates a caller. Each request has 1–16 operations and a bounded encoded body no larger than 64 KiB. Each payload is bounded to 8 KiB; large files use the separate authenticated file-transfer contract.
+The example digest is illustrative and must be computed over the canonical `payload` object. `entityId` is at most 64 ASCII bytes and `deviceId` at most 32 ASCII bytes; both use only `[A-Za-z0-9._:-]`. `baseRevision` is a required unsigned decimal string (`"0"` means the entity does not yet exist). The whole request body is at most 64 KiB, with each payload at most 8 KiB, parsed incrementally without retaining the complete batch body. Required keys are exact; malformed, duplicate, missing, or unknown top-level/operation keys are rejected for v1. The server derives the authenticated identity from the paired session and verifies that it matches `deviceId`; the field alone never authenticates a caller. Each request has 1–16 operations and a bounded encoded body no larger than 64 KiB. Each payload is bounded to 8 KiB; large files use the separate authenticated file-transfer contract.
 
 Response:
 
