@@ -70,7 +70,8 @@ bool InstallerTable::install(const Kind kind, const char* id, const char* versio
 bool Pipeline::validRequest(const Request& request) {
   if (!validToken(request.id, 79, false) || !validToken(request.version, 40, true) || !validSha256(request.sha256) ||
       !request.url || !*request.url || std::strlen(request.url) > 240 || request.bytes == 0 ||
-      request.bytes > maxBytes(request.kind) || !request.allowedHosts || request.allowedHostCount == 0)
+      request.bytes > maxBytes(request.kind) || !request.allowedHosts || request.allowedHostCount == 0 ||
+      request.allowedHostCount > 8)
     return false;
 
   // URL parsing and exact host/redirect checks are enforced by the verified
@@ -145,6 +146,7 @@ Result Pipeline::install(const Request& request, bool* cancel) {
   if (!digest_.finish(actualSha256)) return removeStage(stagePath, Result::StorageError);
   if (!validSha256(actualSha256) || !equalAscii(actualSha256, request.sha256))
     return removeStage(stagePath, Result::DigestMismatch);
+  if (cancel && *cancel) return removeStage(stagePath, Result::Canceled);
 
   const Result result = dispatcher_.install(request.kind, request.id, request.version, stagePath)
                             ? Result::Installed
