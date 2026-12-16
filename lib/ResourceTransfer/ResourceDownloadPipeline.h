@@ -3,9 +3,11 @@
 #include <cstddef>
 #include <cstdint>
 
+#include <ResourcePackageBridge.h>
+
 namespace ResourceDownload {
 
-enum class Kind : uint8_t { BitmapFont, NativeFont, Language, Hyphenation, Dictionary };
+using Kind = ResourcePackageBridge::Kind;
 
 enum class Result : uint8_t {
   Installed,
