@@ -34,6 +34,14 @@ const VerifiedFileSpec kFiles[] = {
                       0x1b, 0x16, 0x1e, 0x5c, 0x1f, 0xa7, 0x42, 0x5e, 0x73, 0x04, 0x33, 0x62, 0x93, 0x8b, 0x98, 0x24}},
 };
 
+VerifiedFileSpec fileSpec(const char* name, const char* bytes) {
+  VerifiedFileSpec spec{name, static_cast<uint32_t>(strlen(bytes)), {}};
+  unsigned length = 0;
+  if (EVP_Digest(bytes, spec.bytes, spec.sha256, &length, EVP_sha256(), nullptr) != 1 || length != 32)
+    ADD_FAILURE() << "Could not construct SHA-256 fixture";
+  return spec;
+}
+
 class PackageVerifierTest : public testing::Test {
  protected:
   HalStorage storage;
@@ -59,6 +67,35 @@ TEST_F(PackageVerifierTest, HashesRealBytesAndPublishesThroughHalTransaction) {
   EXPECT_TRUE(verifier.verify(live));
   EXPECT_FALSE(verifier.verify(stage));
   EXPECT_FALSE(storage.exists(journal));
+}
+
+TEST_F(PackageVerifierTest, AcceptsCrossPointSurfaceCombinationsWithoutManifest) {
+  ASSERT_TRUE(storage.remove((std::string(stage) + "/manifest.json").c_str()));
+
+  const auto pluginOnly = PluginPackageVerifier(storage, "example", "1.2.3", &kFiles[1], 1);
+  EXPECT_TRUE(pluginOnly.valid());
+  EXPECT_TRUE(pluginOnly.verify(stage));
+
+  ASSERT_TRUE(storage.remove((std::string(stage) + "/plugin.js").c_str()));
+  constexpr char device[] = R"({"title":"Example device plugin","events":{"subscribe":["reader.progress"]}})";
+  storage.addFile(std::string(stage) + "/device.json", device);
+  const auto deviceSpec = fileSpec("device.json", device);
+  const auto deviceOnly = PluginPackageVerifier(storage, "example", "1.2.3", &deviceSpec, 1);
+  EXPECT_TRUE(deviceOnly.valid());
+  EXPECT_TRUE(deviceOnly.verify(stage));
+
+  storage.addFile(std::string(stage) + "/plugin.js", "hello");
+  const VerifiedFileSpec both[] = {kFiles[1], deviceSpec};
+  const auto combined = PluginPackageVerifier(storage, "example", "1.2.3", both, 2);
+  EXPECT_TRUE(combined.valid());
+  EXPECT_TRUE(combined.verify(stage));
+}
+
+TEST_F(PackageVerifierTest, RejectsManifestOnlyInventory) {
+  ASSERT_TRUE(storage.remove((std::string(stage) + "/plugin.js").c_str()));
+  const auto manifestOnly = PluginPackageVerifier(storage, "example", "1.2.3", kFiles, 1);
+  EXPECT_FALSE(manifestOnly.valid());
+  EXPECT_FALSE(manifestOnly.verify(stage));
 }
 
 TEST_F(PackageVerifierTest, SameSizeTamperingIsRejectedBeforeAnyMutation) {
