@@ -1,17 +1,17 @@
 #include "HttpDownloader.h"
 
+#include "util/UrlUtils.h"
+#include "HttpTransferPolicy.h"
+
 #include <Arduino.h>
 #include <Logging.h>
 #include <Memory.h>
-#include <TaskWatchdog.h>
 #include <base64.h>
 
-#include <cstring>
 #include <functional>
 #include <string>
 
-#include "HttpTransferPolicy.h"
-#include "util/UrlUtils.h"
+#include <TaskWatchdog.h>
 
 #ifndef NOOIR_KOSYNC_FONT_DIAGNOSTICS
 #define NOOIR_KOSYNC_FONT_DIAGNOSTICS 0
@@ -25,11 +25,6 @@ extern "C" void wolfSSL_Arduino_Serial_Print(const char* const msg) { LOG_DBG("W
 #if defined(ARDUINO_ARCH_ESP32)
 #include <esp_crt_bundle.h>
 #include <esp_http_client.h>
-#endif
-#if defined(ARDUINO_ARCH_ESP32) && !defined(SIMULATOR)
-#include <mbedtls/sha256.h>
-#else
-#include <openssl/evp.h>
 #endif
 
 namespace {
@@ -62,8 +57,9 @@ void fontNetworkDiagnostic(const char* stage, const int status = 0, const size_t
     if (freeHeap < fontNetworkMinFree) fontNetworkMinFree = freeHeap;
     if (maxAllocHeap < fontNetworkMinMaxAlloc) fontNetworkMinMaxAlloc = maxAllocHeap;
   }
-  LOG_INF("FNDIAG", "stage=%s free=%u min=%u max=%u omin=%u omax=%u n=%u r=%d", stage, freeHeap, ESP.getMinFreeHeap(),
-          maxAllocHeap, fontNetworkMinFree, fontNetworkMinMaxAlloc, static_cast<unsigned>(bytes), status);
+  LOG_INF("FNDIAG", "stage=%s free=%u min=%u max=%u omin=%u omax=%u n=%u r=%d", stage, freeHeap,
+          ESP.getMinFreeHeap(), maxAllocHeap, fontNetworkMinFree, fontNetworkMinMaxAlloc,
+          static_cast<unsigned>(bytes), status);
 }
 #endif
 
@@ -79,7 +75,8 @@ struct Sink {
 
 #if defined(FREEINK_NET_WOLFSSL)
 HttpDownloader::DownloadError runGetWolf(const std::string& startUrl, const std::string& username,
-                                         const std::string& password, Sink& sink, const bool downgradeRedirectsToHttp) {
+                                         const std::string& password, Sink& sink,
+                                         const bool downgradeRedirectsToHttp) {
   std::string url = startUrl;
   std::string authUsername = username;
   std::string authPassword = password;
@@ -161,7 +158,8 @@ HttpDownloader::DownloadError runGetWolf(const std::string& startUrl, const std:
       // Only the explicitly opted-in font-asset path may skip the second TLS
       // session. Keep ordinary HTTPS redirects (KOSync, OPDS, OTA, etc.)
       // secure, and do not downgrade an HTTP -> HTTPS redirect.
-      if (downgradeRedirectsToHttp && url.rfind("https://", 0) == 0 && redirectedUrl.rfind("https://", 0) == 0) {
+      if (downgradeRedirectsToHttp && url.rfind("https://", 0) == 0 &&
+          redirectedUrl.rfind("https://", 0) == 0) {
         redirectedUrl.replace(0, 8, "http://");
       }
       if (!UrlUtils::sameOrigin(url, redirectedUrl)) {
@@ -486,87 +484,4 @@ HttpDownloader::DownloadError HttpDownloader::downloadToFile(const std::string& 
   }
   LOG_DBG("HTTP", "Downloaded %zu bytes", sink.downloaded);
   return OK;
-}
-
-HttpDownloader::DownloadError HttpDownloader::downloadVerifiedHttpsToFile(
-    const std::string& url, const std::string& stagingPath, const uint32_t expectedBytes, const char* expectedSha256,
-    const char* const* allowedHosts, const size_t allowedHostCount, ProgressCallback progress, bool* cancelFlag) {
-  if (url.empty() || stagingPath.empty() || stagingPath[0] != '/' || stagingPath.find("..") != std::string::npos ||
-      !expectedBytes || expectedBytes > 128u * 1024u * 1024u || !expectedSha256 || std::strlen(expectedSha256) != 64 ||
-      !allowedHosts || !allowedHostCount)
-    return HTTP_ERROR;
-  for (size_t i = 0; i < 64; ++i)
-    if (!((expectedSha256[i] >= '0' && expectedSha256[i] <= '9') ||
-          (expectedSha256[i] >= 'a' && expectedSha256[i] <= 'f')))
-      return HTTP_ERROR;
-
-#if !defined(ARDUINO_ARCH_ESP32)
-  (void)progress;
-  (void)cancelFlag;
-  return HTTP_ERROR;
-#else
-  if (ESP.getFreeHeap() < MIN_TLS_FREE_HEAP || ESP.getMaxAllocHeap() < MIN_TLS_MAX_ALLOC) {
-    LOG_ERR("HTTP", "Insufficient heap for verified resource download");
-    return HTTP_ERROR;
-  }
-  if (Storage.exists(stagingPath.c_str())) Storage.remove(stagingPath.c_str());
-  HalFile file;
-  if (!Storage.openFileForWrite("RESOURCE", stagingPath.c_str(), file)) return FILE_ERROR;
-
-  size_t downloaded = 0;
-  bool digestReady = false;
-  bool digestOk = false;
-  uint8_t digest[32]{};
-#if defined(SIMULATOR)
-  EVP_MD_CTX* sha = EVP_MD_CTX_new();
-  digestReady = sha && EVP_DigestInit_ex(sha, EVP_sha256(), nullptr) == 1;
-#else
-  mbedtls_sha256_context sha;
-  mbedtls_sha256_init(&sha);
-  digestReady = mbedtls_sha256_starts(&sha, 0) == 0;
-#endif
-  if (!digestReady) {
-#if defined(SIMULATOR)
-    EVP_MD_CTX_free(sha);
-#else
-    mbedtls_sha256_free(&sha);
-#endif
-    file.close();
-    Storage.remove(stagingPath.c_str());
-    return HTTP_ERROR;
-  }
-
-  const auto onData = [&](const uint8_t* data, const size_t size) {
-    if ((!data && size) || size > expectedBytes - downloaded || file.write(data, size) != size) return false;
-#if defined(SIMULATOR)
-    if (EVP_DigestUpdate(sha, data, size) != 1) return false;
-#else
-    if (mbedtls_sha256_update(&sha, data, size) != 0) return false;
-#endif
-    downloaded += size;
-    if (progress) progress(downloaded, expectedBytes);
-    return true;
-  };
-
-  const bool received = fetchVerifiedHttps(url, onData, allowedHosts, allowedHostCount, cancelFlag);
-#if defined(SIMULATOR)
-  unsigned int digestSize = 0;
-  digestOk = EVP_DigestFinal_ex(sha, digest, &digestSize) == 1 && digestSize == sizeof(digest);
-  EVP_MD_CTX_free(sha);
-#else
-  digestOk = mbedtls_sha256_finish(&sha, digest) == 0;
-  mbedtls_sha256_free(&sha);
-#endif
-  const bool closed = file.close();
-  static constexpr char hex[] = "0123456789abcdef";
-  bool hashMatches = digestOk;
-  for (size_t i = 0; i < 32 && hashMatches; ++i) {
-    hashMatches = expectedSha256[i * 2] == hex[digest[i] >> 4] && expectedSha256[i * 2 + 1] == hex[digest[i] & 0x0f];
-  }
-  if (!received || !closed || downloaded != expectedBytes || !hashMatches) {
-    Storage.remove(stagingPath.c_str());
-    return received ? FILE_ERROR : HTTP_ERROR;
-  }
-  return OK;
-#endif
 }
