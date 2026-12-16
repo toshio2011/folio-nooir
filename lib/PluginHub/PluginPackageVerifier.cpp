@@ -110,9 +110,13 @@ bool PluginPackageVerifier::validateInventory() const {
   if (!files_ || count_ == 0 || count_ > kMaxFiles) return false;
   uint32_t total = 0;
   bool runtime = false;
+  static const char* const controlNames[] = {"manifest.json", "device.json", "plugin.js"};
   for (size_t i = 0; i < count_; ++i) {
     const auto& spec = files_[i];
     if (!safeName(spec.name) || spec.bytes > kMaxPackageBytes - total) return false;
+    for (const char* controlName : controlNames) {
+      if (sameFatName(spec.name, controlName) && strcmp(spec.name, controlName) != 0) return false;
+    }
     total += spec.bytes;
     for (size_t j = 0; j < i; ++j) {
       if (sameFatName(spec.name, files_[j].name)) return false;
