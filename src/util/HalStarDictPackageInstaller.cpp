@@ -317,12 +317,14 @@ class HalStore final : public InstallStore {
 
   bool publish(const Plan&) override { return !storage_.exists(livePath_) && storage_.rename(stagePath_, livePath_); }
 
-  void rollback(const Plan&) override {
+  bool rollback(const Plan&) override {
+    bool ok = true;
     if (active_) {
-      file_.close();
+      ok = file_.close();
       active_ = false;
     }
-    if (storage_.exists(stagePath_)) removeStage(storage_, stagePath_);
+    if (storage_.exists(stagePath_)) ok = removeStage(storage_, stagePath_) && ok;
+    return ok;
   }
 
  private:
