@@ -56,6 +56,7 @@ Result Catalog::add(const DescriptorView& descriptor) {
   if (find(candidate.id)) return Result::DuplicateId;
   if (size_ >= kMaxEntries) return Result::CatalogFull;
   candidate.declaredCapabilities = descriptor.declaredCapabilities;
+  candidate.surfaces = descriptor.surfaces;
   entries_[size_++] = candidate;
   return Result::Ok;
 }
