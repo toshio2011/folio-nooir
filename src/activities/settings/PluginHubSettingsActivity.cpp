@@ -51,8 +51,8 @@ void PluginHubSettingsActivity::showSelectedDetails() {
   char stagePath[PluginHubOffline::BundleTransaction::kPathCapacity];
   char backupPath[PluginHubOffline::BundleTransaction::kPathCapacity];
   char journalPath[PluginHubOffline::BundleTransaction::kPathCapacity];
-  const bool managedPath = PluginHubOffline::BundleTransaction::pathsFor(descriptor->id, livePath, stagePath,
-                                                                         backupPath, journalPath);
+  const bool managedPath = PluginHubOffline::BundleTransaction::pathsFor(
+      descriptor->id, livePath, stagePath, backupPath, journalPath);
   bool isManagedPackage = false;
   if (managedPath) {
     auto managedPackage = Storage.open(livePath);
