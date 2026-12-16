@@ -1,6 +1,6 @@
 #pragma once
 
-#include <ResourcePackageBridge.h>
+#include <ResourcePackageBridge/ResourcePackageBridge.h>
 
 #include <cstddef>
 #include <cstdint>
