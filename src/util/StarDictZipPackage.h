@@ -69,7 +69,11 @@ class InstallStore {
   virtual bool finishMember(const Member& member) = 0;
   virtual bool validate(const Plan& plan) = 0;
   virtual bool publish(const Plan& plan) = 0;
-  virtual void rollback(const Plan& plan) = 0;
+  // Returns false when the private stage could not be removed completely.
+  // A cleanup failure is reported as StorageError and can be retried safely
+  // by the next install attempt; it must never be reported as a cancellation
+  // or validation failure that implies cleanup completed.
+  virtual bool rollback(const Plan& plan) = 0;
 };
 
 using ProgressFn = bool (*)(void* context, uint64_t completedBytes, uint64_t totalBytes);
