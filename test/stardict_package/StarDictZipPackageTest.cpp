@@ -8,8 +8,8 @@
 #include <string>
 #include <vector>
 
-#include "HalStorage.h"
 #include "HalStarDictPackageInstaller.h"
+#include "HalStorage.h"
 #include "StarDictZipPackage.h"
 
 namespace {
@@ -62,7 +62,9 @@ std::vector<File> validFiles() {
   synonyms.push_back('\0');
   putBe32(synonyms, 0);
   return {{"sample.ifo", "StarDict's dict ifo file\nversion=2.4.2\nwordcount=2\nidxfilesize=29\n"},
-          {"sample.idx", index}, {"sample.dict", "abcde"}, {"sample.syn", synonyms}};
+          {"sample.idx", index},
+          {"sample.dict", "abcde"},
+          {"sample.syn", synonyms}};
 }
 
 std::vector<uint8_t> makeZip(const std::vector<File>& files, const uint16_t method = 0) {
@@ -278,7 +280,8 @@ TEST(StarDictZipPackage, ExistingTargetAndInvalidIdsPreserveExistingData) {
   const auto archiveBytes = makeZip(validFiles());
   {
     std::ofstream package(root / "packages" / "sample.zip", std::ios::binary);
-    package.write(reinterpret_cast<const char*>(archiveBytes.data()), static_cast<std::streamsize>(archiveBytes.size()));
+    package.write(reinterpret_cast<const char*>(archiveBytes.data()),
+                  static_cast<std::streamsize>(archiveBytes.size()));
   }
   HalStorage storage;
   EXPECT_EQ(StarDictZipPackage::installFromSd(storage, "/packages/sample.zip", "english-basic"), Result::TargetExists);
@@ -309,7 +312,8 @@ TEST(StarDictZipPackage, OfflineSdInstallValidatesAndAtomicallyPublishesRealFile
   const auto archiveBytes = makeZip(validFiles());
   {
     std::ofstream archive(root / "packages" / "sample.zip", std::ios::binary);
-    archive.write(reinterpret_cast<const char*>(archiveBytes.data()), static_cast<std::streamsize>(archiveBytes.size()));
+    archive.write(reinterpret_cast<const char*>(archiveBytes.data()),
+                  static_cast<std::streamsize>(archiveBytes.size()));
   }
 
   HalStorage storage;
@@ -331,15 +335,16 @@ TEST(StarDictZipPackage, InvalidIndexDoesNotPublishAndCleansPrivateStage) {
   const auto archiveBytes = makeZip(files);
   {
     std::ofstream archive(root / "packages" / "bad.zip", std::ios::binary);
-    archive.write(reinterpret_cast<const char*>(archiveBytes.data()), static_cast<std::streamsize>(archiveBytes.size()));
+    archive.write(reinterpret_cast<const char*>(archiveBytes.data()),
+                  static_cast<std::streamsize>(archiveBytes.size()));
   }
 
   HalStorage storage;
-  EXPECT_EQ(StarDictZipPackage::installFromSd(storage, "/packages/bad.zip", "bad-dict"),
-            Result::InvalidDictionary);
+  EXPECT_EQ(StarDictZipPackage::installFromSd(storage, "/packages/bad.zip", "bad-dict"), Result::InvalidDictionary);
   EXPECT_FALSE(std::filesystem::exists(root / ".dictionaries" / "bad-dict"));
   EXPECT_FALSE(std::filesystem::exists(root / ".dictionaries" / ".bad-dict.installing"));
   std::filesystem::remove_all(root);
 }
 
 }  // namespace
+
