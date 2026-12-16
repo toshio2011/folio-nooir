@@ -1,8 +1,8 @@
 #pragma once
 
+#include <cstring>
 #include <filesystem>
 #include <fstream>
-#include <cstring>
 #include <string>
 #include <utility>
 #include <vector>
@@ -16,7 +16,7 @@ class HalFile {
       for (const auto& item : std::filesystem::directory_iterator(path_)) children_.push_back(item.path());
     } else {
       stream_.open(path_, write ? (std::ios::binary | std::ios::in | std::ios::out | std::ios::trunc)
-                               : (std::ios::binary | std::ios::in));
+                                : (std::ios::binary | std::ios::in));
     }
   }
   HalFile(HalFile&&) noexcept = default;
