@@ -15,8 +15,8 @@ constexpr size_t kZipTailMax = 22 + 65535;
 
 uint16_t u16(const uint8_t* p) { return static_cast<uint16_t>(p[0] | (static_cast<uint16_t>(p[1]) << 8)); }
 uint32_t u32(const uint8_t* p) {
-  return static_cast<uint32_t>(p[0]) | (static_cast<uint32_t>(p[1]) << 8) |
-         (static_cast<uint32_t>(p[2]) << 16) | (static_cast<uint32_t>(p[3]) << 24);
+  return static_cast<uint32_t>(p[0]) | (static_cast<uint32_t>(p[1]) << 8) | (static_cast<uint32_t>(p[2]) << 16) |
+         (static_cast<uint32_t>(p[3]) << 24);
 }
 
 bool safeId(const char* value) {
@@ -134,8 +134,8 @@ bool parseArchive(ArchiveReader& archive, Plan& plan) {
   const uint16_t count = u16(eocd + 10);
   const uint32_t centralSize = u32(eocd + 12);
   const uint32_t centralOffset = u32(eocd + 16);
-  if (count < 3 || count > kMaxFiles || count == 0xffff || centralSize == 0xffffffffu ||
-      centralOffset == 0xffffffffu || static_cast<uint64_t>(centralOffset) + centralSize != eocdOffset)
+  if (count < 3 || count > kMaxFiles || count == 0xffff || centralSize == 0xffffffffu || centralOffset == 0xffffffffu ||
+      static_cast<uint64_t>(centralOffset) + centralSize != eocdOffset)
     return false;
 
   plan.memberCount = static_cast<uint8_t>(count);
@@ -143,7 +143,8 @@ bool parseArchive(ArchiveReader& archive, Plan& plan) {
   uint64_t totalUncompressed = 0;
   for (size_t i = 0; i < count; ++i) {
     uint8_t header[46];
-    if (cursor + sizeof(header) > eocdOffset || !archive.readAt(cursor, header, sizeof(header)) || u32(header) != kCentral)
+    if (cursor + sizeof(header) > eocdOffset || !archive.readAt(cursor, header, sizeof(header)) ||
+        u32(header) != kCentral)
       return false;
     const uint16_t flags = u16(header + 8);
     const uint16_t method = u16(header + 10);
@@ -156,9 +157,8 @@ bool parseArchive(ArchiveReader& archive, Plan& plan) {
     const uint16_t disk = u16(header + 34);
     const uint32_t external = u32(header + 38);
     const uint32_t localOffset = u32(header + 42);
-    if (flags != 0 || method != 0 || compressed != uncompressed || disk != 0 || !nameLength ||
-        u16(header + 6) > 20 || nameLength > kMaxNameBytes || extraLength != 0 || commentLength != 0 ||
-        compressed == 0xffffffffu ||
+    if (flags != 0 || method != 0 || compressed != uncompressed || disk != 0 || !nameLength || u16(header + 6) > 20 ||
+        nameLength > kMaxNameBytes || extraLength != 0 || commentLength != 0 || compressed == 0xffffffffu ||
         uncompressed == 0xffffffffu || localOffset == 0xffffffffu || localOffset >= centralOffset)
       return false;
     const uint32_t fileType = (external >> 16) & 0170000u;
@@ -183,9 +183,9 @@ bool parseArchive(ArchiveReader& archive, Plan& plan) {
 
     uint8_t local[30];
     if (!archive.readAt(localOffset, local, sizeof(local)) || u32(local) != kLocal || u16(local + 4) > 20 ||
-        u16(local + 6) != flags ||
-        u16(local + 8) != method || u32(local + 14) != crc || u32(local + 18) != compressed ||
-        u32(local + 22) != uncompressed || u16(local + 26) != nameLength || u16(local + 28) != 0)
+        u16(local + 6) != flags || u16(local + 8) != method || u32(local + 14) != crc ||
+        u32(local + 18) != compressed || u32(local + 22) != uncompressed || u16(local + 26) != nameLength ||
+        u16(local + 28) != 0)
       return false;
     char localName[kMaxNameBytes + 1];
     if (!archive.readAt(static_cast<uint64_t>(localOffset) + sizeof(local), localName, nameLength)) return false;
@@ -195,7 +195,8 @@ bool parseArchive(ArchiveReader& archive, Plan& plan) {
     if (dataOffset + member.size > centralOffset || dataOffset + member.size > UINT32_MAX) return false;
     member.dataOffset = static_cast<uint32_t>(dataOffset);
   }
-  if (cursor != eocdOffset || plan.indexMember == 0xff || plan.dataMember == 0xff || plan.infoMember == 0xff) return false;
+  if (cursor != eocdOffset || plan.indexMember == 0xff || plan.dataMember == 0xff || plan.infoMember == 0xff)
+    return false;
   // Prevent overlapping local entries or entries aliased into headers.
   for (size_t i = 0; i < count; ++i) {
     const uint64_t end = static_cast<uint64_t>(plan.members[i].dataOffset) + plan.members[i].size;
@@ -271,3 +272,4 @@ Result install(ArchiveReader& archive, InstallStore& store, const char* id, cons
 }
 
 }  // namespace StarDictZipPackage
+
