@@ -1,9 +1,9 @@
 #pragma once
 
+#include <ResourcePackageBridge.h>
+
 #include <cstddef>
 #include <cstdint>
-
-#include <ResourcePackageBridge.h>
 
 namespace ResourceDownload {
 
