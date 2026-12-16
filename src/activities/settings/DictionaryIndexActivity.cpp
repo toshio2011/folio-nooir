@@ -2,11 +2,11 @@
 
 #include <Arduino.h>
 #include <GfxRenderer.h>
+#include <HalStorage.h>
 #include <I18n.h>
 #include <Memory.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
-#include <HalStorage.h>
 
 #include <algorithm>
 #include <cstring>
@@ -60,18 +60,16 @@ void DictionaryIndexActivity::refreshEntries() {
       if (storage.exists((std::string("/.dictionaries/") + candidate.id).c_str()) ||
           storage.exists((std::string("/dictionaries/") + candidate.id).c_str()))
         continue;
-      if (std::any_of(importArchives.begin(), importArchives.end(), [&candidate](const ImportArchive& entry) {
-            return entry.id == candidate.id;
-          }))
+      if (std::any_of(importArchives.begin(), importArchives.end(),
+                      [&candidate](const ImportArchive& entry) { return entry.id == candidate.id; }))
         continue;
       candidate.path = std::string(root) + "/" + name;
       importArchives.push_back(std::move(candidate));
     }
     directory.close();
   }
-  std::sort(importArchives.begin(), importArchives.end(), [](const ImportArchive& left, const ImportArchive& right) {
-    return left.id < right.id;
-  });
+  std::sort(importArchives.begin(), importArchives.end(),
+            [](const ImportArchive& left, const ImportArchive& right) { return left.id < right.id; });
   indexed.assign(entries.size(), false);
   resumable.assign(entries.size(), false);
   for (size_t i = 0; i < entries.size(); ++i) {
@@ -84,7 +82,8 @@ void DictionaryIndexActivity::refreshEntries() {
   if (entries.empty() && importArchives.empty()) {
     selectedIndex = 0;
   } else {
-    selectedIndex = std::min(selectedIndex, static_cast<int>(entries.size() + importArchives.size()) - 1);
+    selectedIndex =
+        std::min(selectedIndex, static_cast<int>(entries.size() + importArchives.size()) - 1);
   }
 }
 
@@ -132,9 +131,9 @@ void DictionaryIndexActivity::beginImport() {
   suppressBackRelease = false;
   state = State::Installing;
   requestUpdateAndWait();
-  const auto result = StarDictZipPackage::installFromSd(HalStorage::getInstance(), package.path.c_str(),
-                                                         package.id.c_str(),
-                                                         &DictionaryIndexActivity::importProgress, this);
+  const auto result = StarDictZipPackage::installFromSd(
+      HalStorage::getInstance(), package.path.c_str(), package.id.c_str(), &DictionaryIndexActivity::importProgress,
+      this);
   if (result == StarDictZipPackage::Result::Installed) {
     progressPercent = 100;
     state = State::Complete;
@@ -173,10 +172,7 @@ bool DictionaryIndexActivity::importProgress(void* ctx, const uint64_t processed
   auto* self = static_cast<DictionaryIndexActivity*>(ctx);
   if (!self) return true;
   if (self->mappedInput.isPressed(MappedInputManager::Button::Back)) return false;
-  const uint8_t percent = totalBytes == 0
-                              ? 100
-                              : static_cast<uint8_t>(std::min<uint64_t>(
-                                    100, (processedBytes * 100) / totalBytes));
+  const uint8_t percent = totalBytes == 0 ? 100 : static_cast<uint8_t>(std::min<uint64_t>(100, processedBytes * 100 / totalBytes));
   self->progressPercent = percent;
   const unsigned long now = millis();
   if (now - self->lastProgressRenderMs >= 500 || percent >= 100) {
@@ -286,9 +282,12 @@ void DictionaryIndexActivity::render(RenderLock&&) {
   const int lineHeight = renderer.getLineHeight(UI_10_FONT_ID);
   const int centerY = (pageHeight - lineHeight) / 2;
   if (state == State::Indexing || state == State::Installing) {
-    const char* prefix = state == State::Installing
-                             ? tr(STR_HYPHENATION_INSTALL_FROM_SD)
-                             : resuming ? tr(STR_DICT_INDEX_RESUMING) : tr(STR_DICT_INDEXING);
+    const char* prefix = tr(STR_DICT_INDEXING);
+    if (state == State::Installing) {
+      prefix = tr(STR_HYPHENATION_INSTALL_FROM_SD);
+    } else if (resuming) {
+      prefix = tr(STR_DICT_INDEX_RESUMING);
+    }
     std::string text = std::string(prefix) + " " + statusName + " (" + std::to_string(progressPercent) + "%)";
     const std::string displayText = renderer.truncatedText(UI_10_FONT_ID, text.c_str(), pageWidth - 40);
     renderer.drawCenteredText(UI_10_FONT_ID, centerY - lineHeight, displayText.c_str());
@@ -322,18 +321,19 @@ void DictionaryIndexActivity::render(RenderLock&&) {
     const int contentHeight =
         pageHeight - contentTop - metrics.buttonHintsHeight - metrics.verticalSpacing;
     const int listCount = static_cast<int>(entries.size() + importArchives.size());
-    GUI.drawList(renderer, Rect{0, contentTop, pageWidth, contentHeight}, listCount,
-                 selectedIndex,
+    GUI.drawList(renderer, Rect{0, contentTop, pageWidth, contentHeight}, listCount, selectedIndex,
                  [this](int index) {
-                   return index < static_cast<int>(entries.size()) ? entries[index].name
-                                                                   : importArchives[index - entries.size()].id;
+                   return index < static_cast<int>(entries.size())
+                              ? entries[index].name
+                              : importArchives[index - static_cast<int>(entries.size())].id;
                  },
                  [this](int index) {
-                   return index < static_cast<int>(entries.size()) ? entries[index].stem
-                                                                   : std::string("SD package");
-                 }, nullptr,
+                   return index < static_cast<int>(entries.size()) ? entries[index].stem : std::string("SD package");
+                 },
+                 nullptr,
                  [this](int index) {
-                   if (index >= static_cast<int>(entries.size())) return std::string(tr(STR_HYPHENATION_INSTALL_FROM_SD));
+                   if (index >= static_cast<int>(entries.size()))
+                     return std::string(tr(STR_HYPHENATION_INSTALL_FROM_SD));
                    if (indexed[index]) return std::string(tr(STR_DICT_INDEX_READY));
                    if (resumable[index]) return std::string(tr(STR_DICT_INDEX_PAUSED));
                    return std::string(tr(STR_DICT_INDEX_NEEDED));
