@@ -135,12 +135,12 @@ Result Pipeline::install(const Request& request, bool* cancel) {
   const bool fetched = transport_.fetch(request, &Pipeline::onChunk, &state, cancel);
   if (!fetched) {
     Result failure = Result::NetworkError;
-    if (state.digestError || state.storageError) {
-      failure = Result::StorageError;
+    if (state.canceled || (cancel && *cancel)) {
+      failure = Result::Canceled;
     } else if (state.tooLarge) {
       failure = Result::SizeMismatch;
-    } else if (state.canceled || (cancel && *cancel)) {
-      failure = Result::Canceled;
+    } else if (state.storageError || state.digestError) {
+      failure = Result::StorageError;
     }
     return removeStage(stagePath, failure);
   }
