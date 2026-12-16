@@ -9,15 +9,33 @@ constexpr size_t MAX_CATALOG_BYTES = 8192;
 constexpr size_t MAX_CATALOG_PATH = 192;
 constexpr size_t MAX_ENTRIES = 48;
 constexpr size_t MAX_HYPHENATION_ENTRIES = 9;
-constexpr uint32_t MAX_ASSET_BYTES = 262144;
-enum class Kind : uint8_t { Hyphenation, Translation };
+constexpr uint32_t MAX_ASSET_BYTES = 128u * 1024u * 1024u;
+constexpr uint32_t MAX_TRANSLATION_BYTES = 64u * 1024u;
+constexpr uint32_t MAX_HYPHENATION_BYTES = 256u * 1024u;
+constexpr uint32_t MAX_BITMAP_FONT_BYTES = 4u * 1024u * 1024u;
+constexpr uint32_t MAX_NATIVE_FONT_BYTES = 8u * 1024u * 1024u;
+constexpr uint8_t DEVICE_X3 = 1u << 0;
+constexpr uint8_t DEVICE_ORIGINAL_X4 = 1u << 1;
+constexpr uint8_t DEVICE_X4_PRO = 1u << 2;
+constexpr uint8_t DEVICE_X4_CLASSIC = 1u << 3;
+constexpr uint8_t DEVICE_PICCO = 1u << 4;
+constexpr uint8_t ALL_DEVICE_BITS = DEVICE_X3 | DEVICE_ORIGINAL_X4 | DEVICE_X4_PRO | DEVICE_X4_CLASSIC | DEVICE_PICCO;
+enum class Kind : uint8_t { Hyphenation, Translation, BitmapFont, NativeFont, Dictionary };
 enum class Channel : uint8_t { Stable, Rc };
 struct Entry {
   char code[32] = {};
   char name[96] = {};
   char sha256[65] = {};
   char previous[65] = {};
+  char version[16] = {};
+  char assetFormat[16] = {};
+  char license[24] = {};
   uint32_t bytes = 0;
+  uint8_t devices = 0;
+  uint8_t pointSize = 0;
+  uint8_t minPointSize = 0;
+  uint8_t maxPointSize = 0;
+  uint8_t styleMask = 0;
 };
 // Shared catalog contract retained after selecting one asset.
 struct Metadata {
@@ -26,20 +44,25 @@ struct Metadata {
   char revision[41] = {};
   char source[65] = {};
   char keyset[65] = {};
+  char firmware[24] = {};
+  uint8_t schema = 1;
 };
 struct Selection : Metadata {
   Entry entry;
 };
-static_assert(sizeof(Selection) <= 512, "Selected asset exceeds C3 metadata budget");
+static_assert(sizeof(Selection) <= 544, "Selected asset exceeds C3 metadata budget");
 struct Catalog : Metadata {
   Entry entries[MAX_ENTRIES] = {};
   size_t count = 0;
 };
 struct Options {
   Kind expectedKind = Kind::Hyphenation;
+  uint8_t schema = 1;
   Channel expectedChannel = Channel::Stable;
   const char* expectedSource = nullptr;
   const char* expectedKeyset = nullptr;
+  const char* expectedFirmware = nullptr;
+  uint8_t deviceMask = 0;
   bool (*supportedTranslation)(const char* code, void* context) = nullptr;
   void* context = nullptr;
   // Legacy one-entry Finnish endpoint. Current Nooir CPHY v1 catalogs include
@@ -89,6 +112,7 @@ class Parser {
     Requires,
     Notices,
     Sources,
+    Firmware,
     Entries,
     Source,
     Keyset,
@@ -97,6 +121,14 @@ class Parser {
     Sha256,
     Previous,
     Name,
+    Version,
+    AssetFormat,
+    License,
+    Devices,
+    PointSize,
+    MinPointSize,
+    MaxPointSize,
+    StyleMask,
     Invalid
   };
   Catalog& catalog_;
@@ -136,6 +168,7 @@ static_assert(sizeof(Catalog) + sizeof(Parser) < 16384, "Catalog plus parser exc
 
 // Use only with successfully parsed catalogs. Returns false on short output.
 bool immutableAssetPath(const Metadata& catalog, const Entry& entry, char* output, size_t capacity);
+bool compatible(const Metadata& catalog, const Entry& entry, const char* firmware, uint8_t deviceMask);
 enum class SourceStatus : uint8_t { Current, Previous, Different };
 SourceStatus classifySource(const Entry& entry, const char* actualSha256);
 }  // namespace AssetCatalog

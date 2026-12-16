@@ -104,11 +104,20 @@ AuthenticatedParser::~AuthenticatedParser() {
 AuthenticationResult AuthenticatedParser::begin(const TrustAnchor& trustAnchor, const uint64_t sequence,
                                                 const uint64_t highestAcceptedSequence, const uint8_t* signatureDer,
                                                 const size_t signatureBytes) {
+  return begin(trustAnchor, sequence, highestAcceptedSequence, nullptr, signatureDer, signatureBytes);
+}
+
+AuthenticationResult AuthenticatedParser::begin(
+    const TrustAnchor& trustAnchor, const uint64_t sequence, const uint64_t highestAcceptedSequence,
+    const uint8_t equalSequenceDigest[SEQUENCE_DIGEST_BYTES], const uint8_t* signatureDer, const size_t signatureBytes) {
   if (begun_ || !trustAnchor.subjectPublicKeyInfoDer || !trustAnchor.subjectPublicKeyInfoDerBytes ||
       trustAnchor.subjectPublicKeyInfoDerBytes > SIGNING_MAX_SPKI_DER_BYTES || !lowerHexKeyId(trustAnchor.keyId) ||
       !signatureDer || !signatureBytes || signatureBytes > SIGNING_MAX_ECDSA_DER_BYTES)
     return result_ = AuthenticationResult::INVALID_INPUT;
-  if (sequence <= highestAcceptedSequence) return result_ = AuthenticationResult::SEQUENCE_ROLLBACK;
+  if (sequence < highestAcceptedSequence ||
+      (sequence == highestAcceptedSequence && (!sequence || !equalSequenceDigest)) ||
+      (sequence > highestAcceptedSequence && equalSequenceDigest))
+    return result_ = AuthenticationResult::SEQUENCE_ROLLBACK;
 
   char actualKeyId[65];
   if (!fingerprint(trustAnchor.subjectPublicKeyInfoDer, trustAnchor.subjectPublicKeyInfoDerBytes, actualKeyId))
@@ -120,6 +129,9 @@ AuthenticationResult AuthenticatedParser::begin(const TrustAnchor& trustAnchor, 
   anchor_ = &trustAnchor;
   signature_ = signatureDer;
   signatureBytes_ = signatureBytes;
+  sequence_ = sequence;
+  expectEqualDigest_ = sequence == highestAcceptedSequence;
+  if (expectEqualDigest_) std::memcpy(expectedEqualDigest_, equalSequenceDigest, SEQUENCE_DIGEST_BYTES);
 
   // Signed bytes: domain including NUL, format version, uint64 sequence in
   // big-endian, 64-byte lowercase key ID, then exact catalog wire bytes.
@@ -214,6 +226,37 @@ AuthenticationResult AuthenticatedParser::finish() {
     return result_ = AuthenticationResult::INVALID_SIGNATURE;
   }
 #endif
+  if (expectEqualDigest_ && std::memcmp(digest, expectedEqualDigest_, SEQUENCE_DIGEST_BYTES) != 0) {
+    catalog_.count = 0;
+    return result_ = AuthenticationResult::SEQUENCE_ROLLBACK;
+  }
+  std::memcpy(signedDigest_, digest, SEQUENCE_DIGEST_BYTES);
   return result_ = AuthenticationResult::OK;
+}
+
+VerifiedInstallSession::VerifiedInstallSession(const Options& options, SequenceStore& sequences, const Channel channel)
+    : parser_(options), sequences_(sequences), channel_(channel) {}
+
+AuthenticationResult VerifiedInstallSession::begin(const TrustAnchor& trustAnchor, const uint64_t sequence,
+                                                    const uint8_t* signatureDer, const size_t signatureBytes) {
+  SequenceSnapshot snapshot{};
+  const SequenceStatus state = sequences_.load(channel_, snapshot);
+  if (state != SequenceStatus::Empty && state != SequenceStatus::Ok)
+    return AuthenticationResult::SEQUENCE_STATE_ERROR;
+  const AuthenticationResult result =
+      parser_.begin(trustAnchor, sequence, snapshot.sequence,
+                    state == SequenceStatus::Ok && sequence == snapshot.sequence ? snapshot.signedDigest : nullptr,
+                    signatureDer, signatureBytes);
+  if (result == AuthenticationResult::READY) sequence_ = sequence;
+  return result;
+}
+
+SequenceStatus VerifiedInstallSession::publishAndCommit(const PublishCallback publish, void* const context) {
+  const Catalog* verified = parser_.catalog();
+  if (!verified || !publish || published_) return SequenceStatus::IoError;
+  published_ = true;
+  if (!publish(*verified, context)) return SequenceStatus::InstallFailed;
+  const uint8_t* digest = parser_.signedMessageDigest();
+  return digest ? sequences_.commit(channel_, sequence_, digest) : SequenceStatus::IoError;
 }
 }  // namespace AssetCatalog

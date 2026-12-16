@@ -49,9 +49,89 @@ bool parse(const std::string& input, const Options& options = {}, size_t chunk =
   }
   return parser.finish();
 }
+std::string extendedEntry(const std::string& code, const std::string& format, uint32_t bytes,
+                          const std::string& extra = "") {
+  return "{\"code\":\"" + code + "\",\"name\":\"" + code + " package\",\"version\":\"1.2.3\",\"assetFormat\":\"" +
+         format + "\",\"license\":\"OFL-1.1\",\"devices\":1" + extra + ",\"bytes\":" +
+         std::to_string(bytes) + ",\"sha256\":\"" + hash + "\"}";
+}
+std::string extendedCatalog(const char* kind, const std::string& entries, bool translation = false) {
+  return "{\"schema\":2,\"kind\":\"" + std::string(kind) +
+         "\",\"channel\":\"stable\",\"revision\":\"" + revision +
+         "\",\"format\":1,\"requires\":0,\"notices\":\"notices.json\",\"sources\":\"sources.json\","
+         "\"firmware\":\"1.6.8-dev\"" +
+         (translation ? ",\"source\":\"" + hash + "\",\"keyset\":\"" + oldHash + "\"" : "") +
+         ",\"entries\":[" + entries + "]}";
+}
 std::string fixture(const char* name) {
   std::ifstream file(std::string(ASSET_FIXTURE_DIR) + "/" + name);
   return std::string(std::istreambuf_iterator<char>(file), {});
+}
+
+TEST(AssetCatalog, SignedSchemaV2CoversAllFiveResourceCategoriesAndDeviceSelection) {
+  const struct {
+    Kind kind;
+    const char* wireKind;
+    const char* format;
+    uint32_t bytes;
+    const char* fontFields;
+    const char* extension;
+  } cases[] = {
+      {Kind::Hyphenation, "hyphenation", "cphyph", 1200, "", "cphyph"},
+      {Kind::Translation, "language", "yaml", 64000, "", "yaml"},
+      {Kind::BitmapFont, "bitmap-font", "cpfont", 2 * 1024 * 1024,
+       ",\"pointSize\":16,\"styleMask\":15", "cpfont"},
+      {Kind::NativeFont, "native-font", "ttf", 7 * 1024 * 1024,
+       ",\"minPointSize\":8,\"maxPointSize\":22,\"styleMask\":15", "ttf"},
+      {Kind::Dictionary, "dictionary", "stardict-zip-v1", MAX_ASSET_BYTES, "", "zip"},
+  };
+  for (const auto& item : cases) {
+    Options options;
+    options.expectedKind = item.kind;
+    options.schema = 2;
+    options.expectedFirmware = "1.6.8-dev";
+    options.deviceMask = DEVICE_X3;
+    if (item.kind == Kind::Translation) {
+      options.expectedSource = hash.c_str();
+      options.expectedKeyset = oldHash.c_str();
+      options.supportedTranslation = supported;
+    }
+    const char* code = item.kind == Kind::Hyphenation ? "fr" : "sample";
+    const auto json = extendedCatalog(item.wireKind,
+                                      extendedEntry(code, item.format, item.bytes, item.fontFields),
+                                      item.kind == Kind::Translation);
+    auto output = std::make_unique<Catalog>();
+    Parser parser(*output, options);
+    for (size_t offset = 0; offset < json.size(); offset += 7) {
+      ASSERT_TRUE(parser.feed(json.data() + offset, std::min<size_t>(7, json.size() - offset))) << item.wireKind;
+    }
+    ASSERT_TRUE(parser.finish()) << item.wireKind << ": " << (parser.error() ? parser.error() : "");
+    ASSERT_EQ(output->count, 1u);
+    EXPECT_EQ(output->schema, 2);
+    EXPECT_TRUE(compatible(*output, output->entries[0], "1.6.8-dev", DEVICE_X3));
+    EXPECT_FALSE(compatible(*output, output->entries[0], "1.6.8-dev", DEVICE_PICCO));
+    char path[MAX_CATALOG_PATH];
+    ASSERT_TRUE(immutableAssetPath(*output, output->entries[0], path, sizeof(path)));
+    EXPECT_EQ(std::string(path), "snapshots/" + revision + "/" + item.wireKind + "/" + hash + "." + item.extension);
+  }
+}
+
+TEST(AssetCatalog, SchemaV2RequiresExactFirmwareAndRejectsInvalidFontMetadata) {
+  Options options;
+  options.expectedKind = Kind::NativeFont;
+  options.schema = 2;
+  options.expectedFirmware = "1.6.8-dev";
+  options.deviceMask = DEVICE_X4_PRO;
+  const auto validEntry = extendedEntry("lexend-deca", "otf", 1024,
+                                        ",\"minPointSize\":8,\"maxPointSize\":22,\"styleMask\":15");
+  EXPECT_TRUE(parse(extendedCatalog("native-font", validEntry), options));
+  EXPECT_FALSE(parse(extendedCatalog("native-font", validEntry), [&] { auto o = options; o.expectedFirmware = "1.6.8"; return o; }()));
+  EXPECT_FALSE(parse(extendedCatalog("native-font", extendedEntry("lexend-deca", "otf", 1024,
+                                                                    ",\"minPointSize\":22,\"maxPointSize\":8,\"styleMask\":15")),
+                     options));
+  EXPECT_FALSE(parse(extendedCatalog("native-font", extendedEntry("lexend-deca", "otf", 1024,
+                                                                    ",\"minPointSize\":8,\"maxPointSize\":22,\"styleMask\":0")),
+                     options));
 }
 
 TEST(AssetCatalog, SelectedAssetKeepsContractsAfterCatalogRelease) {
