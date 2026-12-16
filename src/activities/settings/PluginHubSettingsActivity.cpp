@@ -47,14 +47,18 @@ void PluginHubSettingsActivity::showSelectedDetails() {
   const auto* descriptor = catalog_->at(static_cast<size_t>(selected_ - 3));
   if (!descriptor) return;
 
-  char livePath[BundleTransaction::kPathCapacity];
-  char stagePath[BundleTransaction::kPathCapacity];
-  char backupPath[BundleTransaction::kPathCapacity];
-  char journalPath[BundleTransaction::kPathCapacity];
-  const bool managedPath =
-      BundleTransaction::pathsFor(descriptor->id, livePath, stagePath, backupPath, journalPath);
-  auto managedPackage = managedPath ? Storage.open(livePath) : HalFile{};
-  if (managedPackage && managedPackage.isDirectory()) {
+  char livePath[PluginHubOffline::BundleTransaction::kPathCapacity];
+  char stagePath[PluginHubOffline::BundleTransaction::kPathCapacity];
+  char backupPath[PluginHubOffline::BundleTransaction::kPathCapacity];
+  char journalPath[PluginHubOffline::BundleTransaction::kPathCapacity];
+  const bool managedPath = PluginHubOffline::BundleTransaction::pathsFor(descriptor->id, livePath, stagePath,
+                                                                         backupPath, journalPath);
+  bool isManagedPackage = false;
+  if (managedPath) {
+    auto managedPackage = Storage.open(livePath);
+    isManagedPackage = managedPackage && managedPackage.isDirectory();
+  }
+  if (isManagedPackage) {
     static constexpr StrId options[] = {StrId::STR_DELETE, StrId::STR_CANCEL};
     const std::string id(descriptor->id);
     detailsPopup_.show(StrId::STR_PLUGIN_HUB, options, 2, 1, [this, id](int choice) {
@@ -69,7 +73,9 @@ void PluginHubSettingsActivity::showSelectedDetails() {
       const auto result = installer.removeManaged(id.c_str());
       if (result == PluginHubOffline::LocalInstallResult::Removed ||
           result == PluginHubOffline::LocalInstallResult::NotFound) {
-        if (catalog_ && manifestReader_) scanReport_ = PluginHubOffline::scanLocalManifests(Storage, *manifestReader_, *catalog_);
+        if (catalog_ && manifestReader_) {
+          scanReport_ = PluginHubOffline::scanLocalManifests(Storage, *manifestReader_, *catalog_);
+        }
       }
       requestUpdate();
     });
