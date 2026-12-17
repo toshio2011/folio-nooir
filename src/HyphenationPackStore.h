@@ -1,7 +1,7 @@
 #pragma once
 
-#include <Epub/hyphenation/LanguageRegistry.h>
-#include <HyphenationPack.h>
+#include "../lib/Epub/Epub/hyphenation/LanguageRegistry.h"
+#include "../lib/HyphenationPack/HyphenationPack.h"
 
 namespace HyphenationPackStore {
 constexpr char DIRECTORY[] = "/.crossink/hyphenation";
