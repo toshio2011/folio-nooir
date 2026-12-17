@@ -39,7 +39,7 @@ struct Context;
 class FontDownloadActivity : public Activity {
  public:
   explicit FontDownloadActivity(GfxRenderer& renderer, MappedInputManager& mappedInput,
-                                VerifiedResourceInstall::Context* installContext = nullptr);
+                               VerifiedResourceInstall::Context* installContext = nullptr);
 
   void onEnter() override;
   void onExit() override;

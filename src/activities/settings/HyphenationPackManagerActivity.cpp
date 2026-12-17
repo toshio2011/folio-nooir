@@ -19,8 +19,8 @@
 #include "components/UITheme.h"
 #include "fontIds.h"
 
-HyphenationPackManagerActivity::HyphenationPackManagerActivity(
-    GfxRenderer& renderer, MappedInputManager& input, VerifiedResourceInstall::Context* installContext)
+HyphenationPackManagerActivity::HyphenationPackManagerActivity(GfxRenderer& renderer, MappedInputManager& input,
+                                                               VerifiedResourceInstall::Context* installContext)
     : Activity("HyphenationPackManager", renderer, input), installContext_(installContext) {}
 
 void HyphenationPackManagerActivity::onEnter() {
@@ -73,15 +73,14 @@ void HyphenationPackManagerActivity::rebuildCatalog() {
       append(entry.primaryTag, tr(STR_HYPHENATION_BUILT_IN), true, true, false);
       continue;
     }
-    const auto found = std::find_if(local, local + count,
-                                    [&entry](const HyphenationPackStore::LocalPack& pack) {
-                                      return !std::strcmp(pack.code, entry.primaryTag);
-                                    });
+    const auto found = std::find_if(local, local + count, [&entry](const HyphenationPackStore::LocalPack& pack) {
+      return !std::strcmp(pack.code, entry.primaryTag);
+    });
     const bool installed = found != local + count && found->installed;
     const bool hasSource = found != local + count && found->hasSource;
-    const char* status = installed ? tr(STR_INSTALLED)
-                          : hasSource ? tr(STR_HYPHENATION_INSTALL_FROM_SD)
-                                      : tr(STR_HYPHENATION_RESOURCE_NOT_INSTALLED);
+    const char* status = installed   ? tr(STR_INSTALLED)
+                         : hasSource ? tr(STR_HYPHENATION_INSTALL_FROM_SD)
+                                     : tr(STR_HYPHENATION_RESOURCE_NOT_INSTALLED);
     append(entry.primaryTag, status, false, installed, hasSource);
   }
 
@@ -97,16 +96,14 @@ void HyphenationPackManagerActivity::rebuildCatalog() {
     append(local[i].code, local[i].installed ? tr(STR_INSTALLED) : tr(STR_HYPHENATION_INSTALL_FROM_SD), false,
            local[i].installed, local[i].hasSource);
   }
-  const AssetCatalog::Catalog* online = installContext_ && installContext_->session
-                                            ? installContext_->session->catalog()
-                                            : nullptr;
+  const AssetCatalog::Catalog* online =
+      installContext_ && installContext_->session ? installContext_->session->catalog() : nullptr;
   if (online && online->kind == AssetCatalog::Kind::Hyphenation) {
     for (size_t rowIndex = 0; rowIndex < catalog_->count; ++rowIndex) {
       Row& row = catalog_->rows[rowIndex];
-      row.onlineAvailable = std::any_of(online->entries, online->entries + online->count,
-                                        [&row](const AssetCatalog::Entry& entry) {
-                                          return std::strcmp(entry.code, row.code) == 0;
-                                        });
+      row.onlineAvailable =
+          std::any_of(online->entries, online->entries + online->count,
+                      [&row](const AssetCatalog::Entry& entry) { return std::strcmp(entry.code, row.code) == 0; });
     }
   }
   if (selected_ < 0 || size_t(selected_) >= catalog_->count) selected_ = 0;
@@ -121,9 +118,12 @@ void HyphenationPackManagerActivity::selectRow() {
   const Row* row = selectedRow();
   if (!row || row->builtIn) return;
   if (!row->installed) {
-    if (row->hasSource) apply(false);
-    else if (row->onlineAvailable && installContext_) apply(false, true);
-    else showMissingPack();
+    if (row->hasSource)
+      apply(false);
+    else if (row->onlineAvailable && installContext_)
+      apply(false, true);
+    else
+      showMissingPack();
     return;
   }
 
@@ -131,7 +131,7 @@ void HyphenationPackManagerActivity::selectRow() {
     if (row->hasSource) {
       const StrId options[] = {StrId::STR_DOWNLOAD, StrId::STR_UPDATE, StrId::STR_DELETE, StrId::STR_CANCEL};
       popup_.show(StrId::STR_HYPHENATION_PACKS, options, 4, 3, [this](int index) {
-        pending_ = index == 0 ? Pending::InstallOnline
+        pending_ = index == 0   ? Pending::InstallOnline
                    : index == 1 ? Pending::Install
                    : index == 2 ? Pending::Remove
                                 : Pending::None;
@@ -230,8 +230,7 @@ void HyphenationPackManagerActivity::showError() {
 
 void HyphenationPackManagerActivity::showMissingPack() {
   const StrId options[] = {StrId::STR_CONFIRM};
-  popup_.show(StrId::STR_HYPHENATION_PACK_REQUIRED, options, 1, 0,
-              [this](int) { pending_ = Pending::List; });
+  popup_.show(StrId::STR_HYPHENATION_PACK_REQUIRED, options, 1, 0, [this](int) { pending_ = Pending::List; });
   requestUpdate();
 }
 
@@ -272,8 +271,10 @@ void HyphenationPackManagerActivity::loop() {
   }
   const auto& metrics = UITheme::getInstance().getMetrics();
   const int contentTop = metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing;
-  const int contentHeight = renderer.getScreenHeight() - contentTop - metrics.buttonHintsHeight - metrics.verticalSpacing;
-  switch (handleListTouch(selected_, catalog_ ? static_cast<int>(catalog_->count) : 0, contentTop, contentHeight, false)) {
+  const int contentHeight =
+      renderer.getScreenHeight() - contentTop - metrics.buttonHintsHeight - metrics.verticalSpacing;
+  switch (
+      handleListTouch(selected_, catalog_ ? static_cast<int>(catalog_->count) : 0, contentTop, contentHeight, false)) {
     case ListTouchResult::Activated:
       selectRow();
       return;
@@ -341,8 +342,7 @@ void HyphenationPackManagerActivity::render(RenderLock&&) {
     const int barY = centerY + lineHeight;
     renderer.drawRect((width - barWidth) / 2, barY, barWidth, 12, 1, true);
     if (onlineTotal_)
-      renderer.fillRect((width - barWidth) / 2 + 2, barY + 2,
-                        (barWidth - 4) * onlineReceived_ / onlineTotal_, 8);
+      renderer.fillRect((width - barWidth) / 2 + 2, barY + 2, (barWidth - 4) * onlineReceived_ / onlineTotal_, 8);
     const auto labels = mappedInput.mapLabels(tr(STR_CANCEL), "", "", "");
     GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
     renderer.displayBuffer();
@@ -361,8 +361,9 @@ void HyphenationPackManagerActivity::render(RenderLock&&) {
   const int contentTop = metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing;
   const int contentHeight = height - contentTop - metrics.buttonHintsHeight - metrics.verticalSpacing;
   const size_t count = catalog_ ? catalog_->count : 0;
-  GUI.drawList(renderer, Rect{0, contentTop, width, contentHeight}, static_cast<int>(count), selected_,
-               [this](int index) { return catalog_->rows[index].label; }, nullptr, nullptr, nullptr, true);
+  GUI.drawList(
+      renderer, Rect{0, contentTop, width, contentHeight}, static_cast<int>(count), selected_,
+      [this](int index) { return catalog_->rows[index].label; }, nullptr, nullptr, nullptr, true);
   const auto labels = mappedInput.mapLabels(tr(STR_BACK), tr(STR_SELECT), tr(STR_DIR_UP), tr(STR_DIR_DOWN));
   GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
   renderer.displayBuffer();
