@@ -17,9 +17,7 @@ bool boundedText(const char* value, size_t maxBytes, bool (*validByte)(unsigned 
 bool slugByte(const unsigned char ch) { return (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '-'; }
 
 bool validFamilyId(const char* value) {
-  if (!value || !*value ||
-      !((*value >= 'a' && *value <= 'z') || (*value >= 'A' && *value <= 'Z')))
-    return false;
+  if (!value || !*value || !((*value >= 'a' && *value <= 'z') || (*value >= 'A' && *value <= 'Z'))) return false;
   for (size_t i = 0; value[i]; ++i) {
     const unsigned char ch = static_cast<unsigned char>(value[i]);
     const bool letter = (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z');
