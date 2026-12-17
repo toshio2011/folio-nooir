@@ -43,7 +43,8 @@ struct Batch {
   char deviceId[kMaxDeviceIdBytes + 1]{};
   uint8_t deviceIdLength = 0;
   uint64_t sinceCursor = 0;
-  // SHA-256 of the exact UTF-8 request body bytes, supplied by the bounded serializer.
+  // Set only after the bounded serializer hashes the exact UTF-8 request body.
+  bool hasRequestBodyDigest = false;
   std::array<uint8_t, kDigestBytes> requestBodySha256{};
   uint8_t changeCount = 0;
   std::array<Change, kMaxChangesPerBatch> changes{};
