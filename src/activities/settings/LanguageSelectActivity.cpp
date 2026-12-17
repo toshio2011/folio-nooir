@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <string>
 
 #include "AuthenticatedResourceInstall.h"
 #include "CrossPointSettings.h"

@@ -250,7 +250,8 @@ class SettingsActivity final : public Activity {
 #endif
 
  public:
-  explicit SettingsActivity(GfxRenderer& renderer, MappedInputManager& mappedInput);
+  explicit SettingsActivity(GfxRenderer& renderer, MappedInputManager& mappedInput,
+                           VerifiedResourceInstall::Context* installContext = nullptr);
   void setVerifiedResourceInstallContext(VerifiedResourceInstall::Context* context) {
     verifiedResourceInstallContext_ = context;
   }

@@ -214,8 +214,9 @@ void SettingsActivity::toggleAccordion() {
   requestUpdate();
 }
 
-SettingsActivity::SettingsActivity(GfxRenderer& renderer, MappedInputManager& mappedInput)
-    : Activity("Settings", renderer, mappedInput) {
+SettingsActivity::SettingsActivity(GfxRenderer& renderer, MappedInputManager& mappedInput,
+                                   VerifiedResourceInstall::Context* installContext)
+    : Activity("Settings", renderer, mappedInput), verifiedResourceInstallContext_(installContext) {
   settingsUiThemeAtEntry = SETTINGS.uiTheme;
   tabItems.reserve(categoryCount);
   for (int index = 0; index < categoryCount; ++index)
