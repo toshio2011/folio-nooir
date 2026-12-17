@@ -170,7 +170,6 @@ struct Fixture {
   const char* package;
   const char* selectedId;
   AssetCatalog::Kind kind;
-  ResourceDownload::Kind downloadKind;
   uint8_t pointSize;
 };
 
@@ -256,13 +255,12 @@ void verifyFixture(const Fixture& fixture) {
 void testFourAuthenticatedCategoryWorkflows() {
   static constexpr Fixture fixtures[] = {
       {"bitmap-font.catalog.json", "bitmap-font.signature.der", "lexenddeca-8.cpfont", "LexendDeca",
-       AssetCatalog::Kind::BitmapFont, ResourceDownload::Kind::BitmapFont, 8},
-      {"language.catalog.json", "language.signature.der", "fr.yaml", "fr", AssetCatalog::Kind::Translation,
-       ResourceDownload::Kind::Language, 0},
+       AssetCatalog::Kind::BitmapFont, 8},
+      {"language.catalog.json", "language.signature.der", "fr.yaml", "fr", AssetCatalog::Kind::Translation, 0},
       {"hyphenation.catalog.json", "hyphenation.signature.der", "hyph-fr.cphyph", "fr",
-       AssetCatalog::Kind::Hyphenation, ResourceDownload::Kind::Hyphenation, 0},
+       AssetCatalog::Kind::Hyphenation, 0},
       {"dictionary.catalog.json", "dictionary.signature.der", "english-basic.zip", "english-basic",
-       AssetCatalog::Kind::Dictionary, ResourceDownload::Kind::Dictionary, 0},
+       AssetCatalog::Kind::Dictionary, 0},
   };
   for (const auto& fixture : fixtures) verifyFixture(fixture);
 }
