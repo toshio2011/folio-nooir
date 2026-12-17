@@ -1,6 +1,6 @@
-#include "ResourceDownloadAdapters.h"
-
 #include "../../src/network/HttpDownloader.h"
+
+#include "ResourceDownloadAdapters.h"
 
 #include <cstdio>
 #include <cstring>
