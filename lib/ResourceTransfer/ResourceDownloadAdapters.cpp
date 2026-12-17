@@ -1,9 +1,9 @@
-#include "../../src/network/HttpDownloader.h"
-
 #include "ResourceDownloadAdapters.h"
 
 #include <cstdio>
 #include <cstring>
+
+#include "../../src/network/HttpDownloader.h"
 
 namespace ResourceDownload {
 namespace {
