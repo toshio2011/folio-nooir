@@ -1,8 +1,8 @@
 #include "AuthenticatedResourceInstall.h"
 
 #include <HalStorage.h>
-#include <I18n.h>
 #include <HyphenationPackStore.h>
+#include <I18n.h>
 #include <LanguageCache.h>
 #include <util/HalStarDictPackageInstaller.h>
 
