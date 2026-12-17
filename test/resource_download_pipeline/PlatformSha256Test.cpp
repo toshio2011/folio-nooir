@@ -6,21 +6,6 @@
 
 #include "ResourceDownloadAdapters.h"
 
-bool HalFile::sync() { return false; }
-bool HalFile::close() { return false; }
-size_t HalFile::write(const uint8_t*, size_t) { return 0; }
-size_t HalFile::getName(char*, size_t) { return 0; }
-bool HalFile::isDirectory() const { return false; }
-HalFile HalFile::openNextFile() { return {}; }
-HalFile::operator bool() const { return false; }
-
-bool HalStorage::ready() const { return false; }
-bool HalStorage::ensureDirectoryExists(const char*) { return false; }
-bool HalStorage::exists(const char*) { return false; }
-bool HalStorage::openFileForWrite(const char*, const char*, HalFile&) { return false; }
-bool HalStorage::remove(const char*) { return false; }
-HalFile HalStorage::open(const char*) { return {}; }
-
 bool HttpDownloader::fetchVerifiedHttps(const std::string&, const DataCallback&, const char* const*, size_t, bool*) {
   return false;
 }
