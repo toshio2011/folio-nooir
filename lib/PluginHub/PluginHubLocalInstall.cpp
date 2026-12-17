@@ -1,11 +1,10 @@
 #include "PluginHubLocalInstall.h"
 
 #include <HalStorage.h>
-
-#include "PluginHubManifestReader.h"
-
 #include <cstdio>
 #include <cstring>
+
+#include "PluginHubManifestReader.h"
 
 namespace PluginHubOffline {
 
@@ -54,7 +53,7 @@ bool safeId(const char* id) {
 }  // namespace
 
 LocalSourceResult LocalInstallService::resolveSourceDirectory(const char* id, char* output,
-                                                                      const size_t outputCapacity) const {
+                                                              const size_t outputCapacity) const {
   if (!output || outputCapacity == 0) return LocalSourceResult::PathTooLong;
   output[0] = '\0';
   if (!safeId(id)) return LocalSourceResult::InvalidId;
