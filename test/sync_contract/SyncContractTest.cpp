@@ -7,6 +7,7 @@ static Batch validBatch() {
   Batch b{};
   b.requestId[0] = 1;
   b.sinceCursor = 4;
+  b.requestBodySha256[0] = 0xA5;
   std::strcpy(b.deviceId, "x4:00:11:22:33:44");
   b.deviceIdLength = std::strlen(b.deviceId);
   b.changeCount = 2;
@@ -31,6 +32,8 @@ int main() {
   b.changes[1].mutation = Mutation::Tombstone;
   assert(validateBatch(b));
   BatchAck a{};
+  a.requestId = b.requestId;
+  a.requestBodySha256 = b.requestBodySha256;
   a.cursor = 9;
   a.ackCount = 2;
   a.acknowledgements[0].operationId = b.changes[1].operationId;
@@ -38,6 +41,13 @@ int main() {
   assert(validateAcknowledgement(b, a) == Validation::Ok);
   a.ackCount = 1;
   assert(validateAcknowledgement(b, a) == Validation::AckCountMismatch);
+  a.ackCount = 2;
+  a.requestId[0] ^= 1;
+  assert(validateAcknowledgement(b, a) == Validation::RequestIdMismatch);
+  a.requestId = b.requestId;
+  a.requestBodySha256[0] ^= 1;
+  assert(validateAcknowledgement(b, a) == Validation::RequestBodyMismatch);
+  a.requestBodySha256 = b.requestBodySha256;
   a.ackCount = 2;
   a.cursor = 0;
   assert(validateAcknowledgement(b, a) == Validation::CursorRollback);
