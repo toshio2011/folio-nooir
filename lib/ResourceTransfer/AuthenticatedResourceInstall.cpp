@@ -155,7 +155,7 @@ bool installBitmapFamily(Context& context, const AssetCatalog::Catalog& catalog,
 
     char transferPath[192]{};
     if (context.pipeline->stageAuthorized(request, authorizer, transferPath, sizeof(transferPath), context.cancel,
-                                           context.progress, context.progressContext) !=
+                                          context.progress, context.progressContext) !=
         ResourceDownload::Result::Staged) {
       ok = false;
       break;
@@ -219,8 +219,7 @@ bool installBitmapFamily(Context& context, const AssetCatalog::Catalog& catalog,
 
 }  // namespace
 
-AssetCatalog::SequenceStatus publishVerifiedSelection(AssetCatalog::VerifiedInstallSession& session,
-                                                      Context& context) {
+AssetCatalog::SequenceStatus publishVerifiedSelection(AssetCatalog::VerifiedInstallSession& session, Context& context) {
   context.lastResult = ResourceDownload::Result::InvalidMetadata;
   // Session authentication and the durable sequence commit bracket the exact existing installer callback.
   return session.publishAndCommit(&publishSelectedEntry, &context);
