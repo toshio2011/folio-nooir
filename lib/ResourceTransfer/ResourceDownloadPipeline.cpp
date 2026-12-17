@@ -138,18 +138,17 @@ Result Pipeline::removeStage(const char* path, const Result result) {
   return store_.remove(path) ? result : Result::CleanupError;
 }
 
-Result Pipeline::install(const Request& request, bool* cancel, const ProgressCallback progress,
-                         void* progressContext) {
+Result Pipeline::install(const Request& request, bool* cancel, const ProgressCallback progress, void* progressContext) {
   return installImpl(request, nullptr, cancel, progress, progressContext);
 }
 
-Result Pipeline::installAuthorized(const Request& request, Authorizer& perCallAuthorizer, bool* cancel,
-                                    const ProgressCallback progress, void* progressContext) {
+Result Pipeline::installAuthorized(const Request& request, Authorizer& perCallAuthorizer,
+                                   bool* cancel, const ProgressCallback progress, void* progressContext) {
   return installImpl(request, &perCallAuthorizer, cancel, progress, progressContext);
 }
 
-Result Pipeline::installImpl(const Request& request, Authorizer* perCallAuthorizer, bool* cancel,
-                             const ProgressCallback progress, void* progressContext) {
+Result Pipeline::installImpl(const Request& request, Authorizer* perCallAuthorizer,
+                             bool* cancel, const ProgressCallback progress, void* progressContext) {
   char stagePath[192]{};
   const Result staged = stageImpl(request, perCallAuthorizer, stagePath, sizeof(stagePath), cancel, progress,
                                   progressContext);
@@ -162,14 +161,14 @@ Result Pipeline::installImpl(const Request& request, Authorizer* perCallAuthoriz
 }
 
 Result Pipeline::stageAuthorized(const Request& request, Authorizer& perCallAuthorizer, char* outputPath,
-                                 const size_t outputPathCapacity, bool* cancel,
-                                 const ProgressCallback progress, void* progressContext) {
+                                 const size_t outputPathCapacity, bool* cancel, const ProgressCallback progress,
+                                 void* progressContext) {
   return stageImpl(request, &perCallAuthorizer, outputPath, outputPathCapacity, cancel, progress, progressContext);
 }
 
 Result Pipeline::stageImpl(const Request& request, Authorizer* perCallAuthorizer, char* stagePath,
-                           const size_t pathCapacity, bool* cancel,
-                           const ProgressCallback progress, void* progressContext) {
+                           const size_t pathCapacity, bool* cancel, const ProgressCallback progress,
+                           void* progressContext) {
   if (!stagePath || pathCapacity == 0) return Result::InvalidMetadata;
   stagePath[0] = '\0';
   const uint32_t categoryLimit = maxBytes(request.kind);
