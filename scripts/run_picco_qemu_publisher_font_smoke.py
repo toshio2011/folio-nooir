@@ -333,11 +333,22 @@ def main() -> int:
     run([str(qemu), "sd", "mkdir", str(card), "/.crosspoint"], out, "settings-directory")
     run([str(qemu), "sd", "put", str(card), str(settings), "--to", "/.crosspoint"],
         out, "settings-stage")
+    state = {"whatsNewVersion": 168}
+    state_path = out / "state.json"
+    state_path.write_text(json.dumps(state) + "\n", encoding="utf-8")
+
     settings_roundtrip = out / "settings-roundtrip.json"
     run([str(qemu), "sd", "get", str(card), "/.crosspoint/settings.json", str(settings_roundtrip)],
         out, "settings-roundtrip")
     if settings_roundtrip.read_bytes() != settings.read_bytes():
         raise RuntimeError("publisher font settings did not round-trip from the SD card")
+    run([str(qemu), "sd", "put", str(card), str(state_path), "--to", "/.crosspoint"],
+        out, "state-stage")
+    state_roundtrip = out / "state-roundtrip.json"
+    run([str(qemu), "sd", "get", str(card), "/.crosspoint/state.json", str(state_roundtrip)],
+        out, "state-roundtrip")
+    if json.loads(state_roundtrip.read_text(encoding="utf-8")) != state:
+        raise RuntimeError("Whats New acknowledgement fixture did not round-trip from the SD card")
     run([str(qemu), "sd", "put", str(card), str(fixture)], out, "book-stage")
     save_fat_mirror_report(card, out, "fat-mirrors-before-guest")
 
@@ -350,6 +361,7 @@ def main() -> int:
         "expect-no-log:Settings could not be loaded",
         "timeout:60",
         "wait-log:Entering activity: (Home|RecentBooks)",
+        "expect-no-log:Entering activity: WhatsNew",
         "touch:80,32:500",
         "wait:3",
         "touch:120,330:500",
