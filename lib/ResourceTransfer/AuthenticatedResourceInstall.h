@@ -14,6 +14,8 @@ class BoundInstallerDispatcher;
 struct Context {
   ResourceDownload::Pipeline* pipeline = nullptr;
   const char* selectedId = nullptr;
+  const uint8_t* selectedPointSizes = nullptr;
+  size_t selectedPointSizeCount = 0;
   const char* deviceId = nullptr;
   const char* firmware = nullptr;
   bool* cancel = nullptr;
@@ -51,5 +53,6 @@ class ExistingCategoryInstallerRoutes final : public BoundInstallerDispatcher {
 };
 
 bool publishSelectedEntry(const AssetCatalog::Catalog& catalog, void* context);
+bool publishSelectedBitmapFamily(const AssetCatalog::Catalog& catalog, void* context);
 
 }  // namespace VerifiedResourceInstall
