@@ -19,7 +19,7 @@ bool isSafeId(const char* id) {
   if (!id || !*id) return false;
   for (size_t i = 0; id[i]; ++i) {
     const char c = id[i];
-    if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '_')) return false;
+    if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_'))\n      return false;
     if (i >= 79) return false;
   }
   return true;
@@ -104,7 +104,7 @@ bool HalStorageStageStore::validGeneratedName(const char* name) {
   const char* suffix = std::strstr(name, ".part");
   if (!dash || dash == name || !suffix || std::strcmp(suffix, ".part") != 0 || suffix - dash != 65) return false;
   for (const char* p = name; p < dash; ++p)
-    if (!((*p >= 'a' && *p <= 'z') || (*p >= '0' && *p <= '9') || *p == '-' || *p == '_')) return false;
+    if (!((*p >= 'a' && *p <= 'z') || (*p >= 'A' && *p <= 'Z') || (*p >= '0' && *p <= '9') || *p == '-' || *p == '_'))\n      return false;
   return isLowerHex(dash + 1, 64);
 }
 
