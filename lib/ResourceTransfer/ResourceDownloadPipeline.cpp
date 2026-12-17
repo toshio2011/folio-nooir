@@ -142,16 +142,16 @@ Result Pipeline::install(const Request& request, bool* cancel, const ProgressCal
   return installImpl(request, nullptr, cancel, progress, progressContext);
 }
 
-Result Pipeline::installAuthorized(const Request& request, Authorizer& perCallAuthorizer,
-                                   bool* cancel, const ProgressCallback progress, void* progressContext) {
+Result Pipeline::installAuthorized(const Request& request, Authorizer& perCallAuthorizer, bool* cancel,
+                                   const ProgressCallback progress, void* progressContext) {
   return installImpl(request, &perCallAuthorizer, cancel, progress, progressContext);
 }
 
-Result Pipeline::installImpl(const Request& request, Authorizer* perCallAuthorizer,
-                             bool* cancel, const ProgressCallback progress, void* progressContext) {
+Result Pipeline::installImpl(const Request& request, Authorizer* perCallAuthorizer, bool* cancel,
+                             const ProgressCallback progress, void* progressContext) {
   char stagePath[192]{};
-  const Result staged = stageImpl(request, perCallAuthorizer, stagePath, sizeof(stagePath), cancel, progress,
-                                  progressContext);
+  const Result staged = stageImpl(request, perCallAuthorizer, stagePath, sizeof(stagePath), cancel,
+                                  progress, progressContext);
   if (staged != Result::Staged) return staged;
 
   const Result result = dispatcher_.install(request.kind, request.id, request.version, stagePath)

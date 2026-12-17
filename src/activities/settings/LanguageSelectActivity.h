@@ -43,6 +43,7 @@ class LanguageSelectActivity final : public Activity {
   bool applyRequested_ = false;
   int selectedIndex = 0;
   int totalItems = 0;
+  int localItemCount = 0;
   bool restartRequired = false;
   VerifiedResourceInstall::Context* installContext_ = nullptr;
   bool onlineInstalling_ = false;
