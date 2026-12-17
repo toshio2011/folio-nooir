@@ -12,7 +12,7 @@ namespace {
 constexpr uint8_t VERSION = 1;
 constexpr size_t MAX_PATH_LENGTH = 1024;
 constexpr const char* SNAPSHOT_PATH = "/.crosspoint/sync_pending.run";
-constexpr uint8_t ALL_BITS = PROGRESS_BIT | STATS_BIT | CLIPPINGS_BIT;
+constexpr uint8_t ALL_BITS = PROGRESS_BIT | STATS_BIT | CLIPPINGS_BIT | FOLDER_BIT;
 
 // Which bits are worth recording right now.
 uint8_t allowedBits(const uint8_t bits) {
@@ -178,6 +178,14 @@ bool renamePath(const std::string& from, const std::string& to) {
   Edit edit;
   edit.path = &from;
   edit.renameTo = &to;
+  return rewrite(edit);
+}
+
+bool markFolderMembership(const std::string& bookPath) {
+  Edit edit;
+  edit.path = &bookPath;
+  edit.setBits = FOLDER_BIT;
+  edit.appendIfMissing = true;
   return rewrite(edit);
 }
 

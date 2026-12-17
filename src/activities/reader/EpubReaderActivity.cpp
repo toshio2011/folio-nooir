@@ -433,6 +433,9 @@ void moveFinishedBookToReadFolder(const std::string& srcPath, const std::string&
   RECENT_BOOKS.updatePath(srcPath, dstPath, oldCachePath, newCachePath);
   BOOK_STATES.updatePath(srcPath, dstPath);
   SyncPending::renamePath(srcPath, dstPath);
+  if (KOREADER_STORE.hasCredentials() && !SyncPending::markFolderMembership(dstPath)) {
+    LOG_ERR("SYNC", "Could not queue updated folder membership");
+  }
   SyncIds::renamePath(srcPath, dstPath);
   if (APP_STATE.openEpubPath == srcPath) {
     APP_STATE.openEpubPath = dstPath;

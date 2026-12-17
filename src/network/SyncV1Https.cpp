@@ -1,5 +1,7 @@
 #include "SyncV1Https.h"
 
+#include <ctime>
+
 #include "util/UrlUtils.h"
 
 #if defined(ARDUINO_ARCH_ESP32) && !defined(SIMULATOR)
@@ -18,6 +20,8 @@ namespace {
 [[maybe_unused]] constexpr char kMediaType[] = "application/vnd.nooir.sync.v1+json";
 
 bool validSession(const Session& session) {
+  const auto now = time(nullptr);
+  if (now <= 0 || session.expiresAtMs / 1000 <= static_cast<uint64_t>(now)) return false;
   const char* hosts[] = {session.allowedHost.c_str()};
   if (session.allowedHost.empty() || session.baseUrl != "https://" + session.allowedHost ||
       !UrlUtils::isHttpsHostAllowed(session.baseUrl, hosts, 1) || session.bearer.size() < 32 ||
@@ -33,27 +37,37 @@ bool validSession(const Session& session) {
 
 #if defined(ARDUINO_ARCH_ESP32) && !defined(SIMULATOR)
 struct ResponseHeaders {
+  const char* mediaType;
+  std::string* authorization = nullptr;
+  bool authorizationSeen = false;
   bool validContentType = false;
   bool seen = false;
   static esp_err_t handle(esp_http_client_event_t* event) {
-    if (event->event_id == HTTP_EVENT_ON_HEADER && strcasecmp(event->header_key, "Content-Type") == 0) {
-      auto& headers = *static_cast<ResponseHeaders*>(event->user_data);
-      headers.validContentType = !headers.seen && std::strcmp(event->header_value, kMediaType) == 0;
+    if (event->event_id != HTTP_EVENT_ON_HEADER || !event->header_key || !event->header_value) return ESP_OK;
+    auto& headers = *static_cast<ResponseHeaders*>(event->user_data);
+    if (strcasecmp(event->header_key, "Content-Type") == 0) {
+      headers.validContentType = !headers.seen && std::strcmp(event->header_value, headers.mediaType) == 0;
       headers.seen = true;
+    }
+    if (headers.authorization && strcasecmp(event->header_key, "Authorization") == 0) {
+      if (headers.authorizationSeen || std::strlen(event->header_value) > 135) return ESP_FAIL;
+      headers.authorizationSeen = true;
+      *headers.authorization = event->header_value;
     }
     return ESP_OK;
   }
 };
 
-bool post(const Session& session, size_t bodyBytes, const SyncV1Outbox::ReadBody& readBody,
-          const SyncV1Outbox::WriteResponse& receive, const bool* cancel) {
+bool request(esp_http_client_method_t method, const std::string& origin, std::string_view route, const char* mediaType,
+             const std::string& bearer, unsigned status, size_t limit, size_t bodyBytes,
+             const SyncV1Outbox::ReadBody& readBody, const SyncV1Outbox::WriteResponse& receive, const bool* cancel,
+             std::string* authorization = nullptr) {
   if (cancel && *cancel) return false;
-  const std::string url = session.baseUrl + FolioNooirSyncV1::Route::kSyncChanges;
-  const auto bearer = "Bearer " + session.bearer;
-  ResponseHeaders headers;
+  const std::string url = origin + std::string(route);
+  ResponseHeaders headers{mediaType, authorization};
   esp_http_client_config_t config{};
   config.url = url.c_str();
-  config.method = HTTP_METHOD_POST;
+  config.method = method;
   config.crt_bundle_attach = esp_crt_bundle_attach;
   config.disable_auto_redirect = true;
   config.timeout_ms = 15000;
@@ -62,9 +76,10 @@ bool post(const Session& session, size_t bodyBytes, const SyncV1Outbox::ReadBody
   const auto client = esp_http_client_init(&config);
   if (!client) return false;
   const auto stream = [&] {
-    if (esp_http_client_set_header(client, "Authorization", bearer.c_str()) != ESP_OK ||
-        esp_http_client_set_header(client, "Content-Type", kMediaType) != ESP_OK ||
-        esp_http_client_set_header(client, "Accept", kMediaType) != ESP_OK ||
+    if (esp_http_client_set_header(client, "Origin", origin.c_str()) != ESP_OK ||
+        (!bearer.empty() && esp_http_client_set_header(client, "Authorization", bearer.c_str()) != ESP_OK) ||
+        (method == HTTP_METHOD_POST && esp_http_client_set_header(client, "Content-Type", mediaType) != ESP_OK) ||
+        esp_http_client_set_header(client, "Accept", mediaType) != ESP_OK ||
         esp_http_client_open(client, static_cast<int>(bodyBytes)) != ESP_OK)
       return false;
     constexpr size_t kChunkBytes = 1024;
@@ -84,14 +99,16 @@ bool post(const Session& session, size_t bodyBytes, const SyncV1Outbox::ReadBody
       bodyBytes -= count;
     }
     const auto length = esp_http_client_fetch_headers(client);
-    if (length < 0 || length > static_cast<int64_t>(SyncV1Outbox::kMaxResponseBytes) ||
-        esp_http_client_get_status_code(client) != 200 || !headers.validContentType)
+    if (length < 0 || length > static_cast<int64_t>(limit) ||
+        esp_http_client_get_status_code(client) != static_cast<int>(status) || !headers.validContentType)
       return false;
+    size_t received = 0;
     while (!(cancel && *cancel)) {
       const int count = esp_http_client_read(client, reinterpret_cast<char*>(chunk.get()), kChunkBytes);
       if (count < 0) return false;
       if (!count) return esp_http_client_is_complete_data_received(client);
-      if (!receive(chunk.get(), count)) return false;
+      if (static_cast<size_t>(count) > limit - received || !receive(chunk.get(), count)) return false;
+      received += count;
     }
     return false;
   };
@@ -102,12 +119,59 @@ bool post(const Session& session, size_t bodyBytes, const SyncV1Outbox::ReadBody
 #endif
 }  // namespace
 
+bool postPairing(std::string_view origin, const char* allowedHost, std::string_view path, std::string_view body,
+                 unsigned expectedStatus, std::string& response, std::string& authorization) {
+  response.clear();
+  authorization.clear();
+  if (!allowedHost || origin != "https://" + std::string(allowedHost) || body.empty() || body.size() > 4096 ||
+      !((path == FolioNooirSyncV1::Route::kPairChallenges && expectedStatus == 200) ||
+        (path == FolioNooirSyncV1::Route::kPairSessions && expectedStatus == 201)))
+    return false;
+  const char* hosts[] = {allowedHost};
+  if (!UrlUtils::isHttpsHostAllowed(std::string(origin), hosts, 1)) return false;
+#if defined(ARDUINO_ARCH_ESP32) && !defined(SIMULATOR)
+  const auto bytes = body.size();
+  return request(
+      HTTP_METHOD_POST, std::string(origin), path, "application/json", "", expectedStatus, 4096, bytes,
+      [&](uint8_t* dst, size_t count) {
+        if (count > body.size()) return false;
+        std::memcpy(dst, body.data(), count);
+        body.remove_prefix(count);
+        return true;
+      },
+      [&](const uint8_t* data, size_t count) {
+        response.append(reinterpret_cast<const char*>(data), count);
+        return true;
+      },
+      nullptr, &authorization);
+#else
+  return false;
+#endif
+}
+
+bool fetchFile(const Session& session, std::string_view fileId, const SyncV1Outbox::WriteResponse& receive,
+               const bool* cancel) {
+  if (!validSession(session) || !session.mayReadFiles || !receive || fileId.empty() || fileId.size() > 64 ||
+      fileId.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-") !=
+          std::string_view::npos)
+    return false;
+#if defined(ARDUINO_ARCH_ESP32) && !defined(SIMULATOR)
+  const auto route = std::string(FolioNooirSyncV1::Route::kFiles) + "?id=" + std::string(fileId);
+  return request(HTTP_METHOD_GET, session.baseUrl, route, "application/octet-stream", "Bearer " + session.bearer, 200,
+                 UINT32_MAX, 0, {}, receive, cancel);
+#else
+  (void)cancel;
+  return false;
+#endif
+}
+
 SyncV1Outbox::Result sendChanges(const Session& session, const SyncV1Outbox::Journal& journal, const bool* cancel) {
-  if (!validSession(session)) return SyncV1Outbox::Result::Invalid;
+  if (!validSession(session) || !session.mayPush) return SyncV1Outbox::Result::Invalid;
 #if defined(ARDUINO_ARCH_ESP32) && !defined(SIMULATOR)
   const auto audience = session.baseUrl + "/" + session.accountId;
   return journal.exchange({session.deviceId, audience}, [&](size_t bytes, const auto& read, const auto& receive) {
-    return post(session, bytes, read, receive, cancel);
+    return request(HTTP_METHOD_POST, session.baseUrl, FolioNooirSyncV1::Route::kSyncChanges, kMediaType,
+                   "Bearer " + session.bearer, 200, SyncV1Outbox::kMaxResponseBytes, bytes, read, receive, cancel);
   });
 #else
   (void)journal;

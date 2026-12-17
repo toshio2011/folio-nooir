@@ -244,6 +244,7 @@ target_compile_definitions(LanguagePackValidationTest PRIVATE
 add_test(NAME LanguagePackValidationTest COMMAND LanguagePackValidationTest)
 
 add_subdirectory(sync_contract)
+add_subdirectory(sync_v1)
 
 add_subdirectory(stardict_package)
 
