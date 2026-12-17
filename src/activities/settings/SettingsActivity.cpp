@@ -1409,4 +1409,3 @@ void SettingsActivity::render(RenderLock&&) {
   renderer.displayBuffer();
   markBluetoothQuiescent();
 }
-
