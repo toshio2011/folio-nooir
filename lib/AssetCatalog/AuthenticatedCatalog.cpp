@@ -149,7 +149,6 @@ AuthenticationResult AuthenticatedParser::begin(const TrustAnchor& trustAnchor, 
   return result_ = AuthenticationResult::READY;
 }
 
-
 AuthenticationResult AuthenticatedParser::beginSignedPayload(const TrustAnchor& trustAnchor, const uint64_t sequence,
                                                              const uint64_t highestAcceptedSequence,
                                                              const uint8_t* signatureDer,
@@ -157,10 +156,10 @@ AuthenticationResult AuthenticatedParser::beginSignedPayload(const TrustAnchor& 
   return beginSignedPayload(trustAnchor, sequence, highestAcceptedSequence, nullptr, signatureDer, signatureBytes);
 }
 
-AuthenticationResult AuthenticatedParser::beginSignedPayload(
-    const TrustAnchor& trustAnchor, const uint64_t sequence, const uint64_t highestAcceptedSequence,
-    const uint8_t equalSequenceDigest[SEQUENCE_DIGEST_BYTES], const uint8_t* signatureDer,
-    const size_t signatureBytes) {
+AuthenticationResult AuthenticatedParser::beginSignedPayload(const TrustAnchor& trustAnchor, const uint64_t sequence,
+                                                             const uint64_t highestAcceptedSequence,
+                                                             const uint8_t equalSequenceDigest[SEQUENCE_DIGEST_BYTES],
+                                                             const uint8_t* signatureDer, const size_t signatureBytes) {
   const AuthenticationResult result =
       begin(trustAnchor, sequence, highestAcceptedSequence, equalSequenceDigest, signatureDer, signatureBytes);
   if (result == AuthenticationResult::READY) signedPayloadMode_ = true;
