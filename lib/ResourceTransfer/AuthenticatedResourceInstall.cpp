@@ -11,20 +11,24 @@ constexpr const char* kAllowedHost = "github.com";
 
 class SelectedEntryAuthorizer final : public ResourceDownload::Authorizer {
  public:
-  SelectedEntryAuthorizer(const ResourcePackageBridge::Plan& plan, const char* url)
-      : plan_(plan), url_(url) {}
+  SelectedEntryAuthorizer() = default;
+
+  void bind(const ResourcePackageBridge::Plan& plan, const char* url) {
+    plan_ = &plan;
+    url_ = url;
+  }
 
   bool authorize(const ResourceDownload::Request& request) override {
-    return url_ && request.kind == plan_.kind && request.id && std::strcmp(request.id, plan_.id) == 0 &&
-           request.version && std::strcmp(request.version, plan_.version) == 0 && request.url &&
-           std::strcmp(request.url, url_) == 0 && request.sha256 && std::strcmp(request.sha256, plan_.sha256) == 0 &&
-           request.bytes == plan_.bytes && request.allowedHosts && request.allowedHostCount == 1 &&
+    return plan_ && url_ && request.kind == plan_->kind && request.id && std::strcmp(request.id, plan_->id) == 0 &&
+           request.version && std::strcmp(request.version, plan_->version) == 0 && request.url &&
+           std::strcmp(request.url, url_) == 0 && request.sha256 && std::strcmp(request.sha256, plan_->sha256) == 0 &&
+           request.bytes == plan_->bytes && request.allowedHosts && request.allowedHostCount == 1 &&
            std::strcmp(request.allowedHosts[0], kAllowedHost) == 0;
   }
 
  private:
-  const ResourcePackageBridge::Plan& plan_;
-  const char* url_;
+  const ResourcePackageBridge::Plan* plan_ = nullptr;
+  const char* url_ = nullptr;
 };
 }  // namespace
 
@@ -53,7 +57,8 @@ bool publishSelectedEntry(const AssetCatalog::Catalog& catalog, void* opaque) {
 
   char url[256]{};
   if (!ResourcePackageBridge::buildReleaseAssetUrl(plan, url, sizeof(url))) return false;
-  SelectedEntryAuthorizer authorizer(plan, url);
+  SelectedEntryAuthorizer authorizer;
+  authorizer.bind(plan, url);
   ResourceDownload::Request request{};
   request.kind = plan.kind;
   request.id = plan.id;
