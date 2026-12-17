@@ -103,6 +103,23 @@ bool installBitmapFamily(Context& context, const AssetCatalog::Catalog& catalog,
       !transactionStorage.cleanupOrphanBackups(familyDirectory))
     return false;
 
+  // A completed download may have been interrupted before the transaction marker
+  // was written. Once recovery confirms no journal is pending, clear only the
+  // exact generated stage names selected for this install.
+  for (size_t i = 0; i < context.selectedPointSizeCount; ++i) {
+    char filename[64]{};
+    char destination[256]{};
+    char stagePath[272]{};
+    const int filenameLength = std::snprintf(filename, sizeof(filename), "%s_%u.cpfont", context.selectedId,
+                                             static_cast<unsigned>(context.selectedPointSizes[i]));
+    if (filenameLength <= 0 || static_cast<size_t>(filenameLength) >= sizeof(filename)) return false;
+    FontInstaller::buildFontPath(context.selectedId, filename, destination, sizeof(destination));
+    const int stageLength = std::snprintf(stagePath, sizeof(stagePath), "%s.part", destination);
+    if (stageLength <= 0 || static_cast<size_t>(stageLength) >= sizeof(stagePath) ||
+        (Storage.exists(stagePath) && !Storage.remove(stagePath)))
+      return false;
+  }
+
   font_family_transaction::Journal journal{};
   char stagedFontPaths[font_family_transaction::kMaxFiles][272]{};
   size_t stagedFontCount = 0;
