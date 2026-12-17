@@ -161,7 +161,8 @@ int testHappyPathAndAllCategoryDispatch() {
     CHECK(auth.calls == 1 && transport.calls == 1);
     CHECK(store.finished && store.removed);
     CHECK(dispatcher.calls == 1 && dispatcher.kind == kind);
-    CHECK(dispatcher.id == "english-basic" && dispatcher.version == "1.2.3");
+    CHECK(dispatcher.id == (kind == Kind::BitmapFont ? "LexendDeca" : "english-basic") &&
+          dispatcher.version == "1.2.3");
     CHECK(dispatcher.path == store.path);
     CHECK(store.bytes.empty());
   }
