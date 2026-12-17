@@ -16,6 +16,7 @@
 #include "MappedInputManager.h"
 #include "components/themes/BaseTheme.h"
 #include "util/EpubPublisherFontDeviceAdapter.h"
+#include "ResourceTransfer/AuthenticatedResourceInstall.h"
 #include "util/ScreenshotInfo.h"
 
 class Activity;    // forward declaration
@@ -46,6 +47,7 @@ class ActivityManager {
   // Profile adapter registered before begin(). C3 leaves the default empty so
   // ordinary Reader routes remain capability-disabled and bitmap-only.
   epub_publisher_font_catalog::DeviceAdapterCallbacks defaultReaderFontDeviceAdapter{};
+  VerifiedResourceInstall::ActivityContextProvider* resourceInstallContextProvider_ = nullptr;
   std::vector<std::unique_ptr<Activity>> stackActivities;
   std::unique_ptr<Activity> currentActivity;
 
@@ -145,6 +147,12 @@ class ActivityManager {
   void goToBrowser();
   // Register the profile's existing Reader font adapter once before begin().
   // The adapter and any CSS run context it references must outlive its Reader session.
+  // Register the authenticated resource-session provider before the first
+  // Settings activity is opened. A null provider leaves online installs disabled.
+  void setVerifiedResourceInstallContextProvider(
+      VerifiedResourceInstall::ActivityContextProvider* provider) {
+    resourceInstallContextProvider_ = provider;
+  }
   void setDefaultReaderFontDeviceAdapter(
       epub_publisher_font_catalog::DeviceAdapterCallbacks publisherFontDeviceAdapter) {
     defaultReaderFontDeviceAdapter = publisherFontDeviceAdapter;

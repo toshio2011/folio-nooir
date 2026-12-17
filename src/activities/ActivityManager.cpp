@@ -643,7 +643,7 @@ void ActivityManager::loop() {
         LOG_INF("SETDIAG", "stage=before_settings_construction free=%u largest=%u",
                 ESP.getFreeHeap(), ESP.getMaxAllocHeap());
         pendingSettingsConstruction = false;
-        pendingActivity = std::make_unique<SettingsActivity>(renderer, mappedInput);
+        pendingActivity = std::make_unique<SettingsActivity>(renderer, mappedInput, nullptr, resourceInstallContextProvider_);
         LOG_INF("SETDIAG", "stage=after_settings_construction free=%u largest=%u",
                 ESP.getFreeHeap(), ESP.getMaxAllocHeap());
       }

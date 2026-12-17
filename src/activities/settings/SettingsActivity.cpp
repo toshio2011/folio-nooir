@@ -215,8 +215,11 @@ void SettingsActivity::toggleAccordion() {
 }
 
 SettingsActivity::SettingsActivity(GfxRenderer& renderer, MappedInputManager& mappedInput,
-                                   VerifiedResourceInstall::Context* installContext)
-    : Activity("Settings", renderer, mappedInput), verifiedResourceInstallContext_(installContext) {
+                                   VerifiedResourceInstall::Context* installContext,
+                                   VerifiedResourceInstall::ActivityContextProvider* contextProvider)
+    : Activity("Settings", renderer, mappedInput),
+      verifiedResourceInstallContext_(installContext),
+      resourceInstallContextProvider_(contextProvider) {
   settingsUiThemeAtEntry = SETTINGS.uiTheme;
   tabItems.reserve(categoryCount);
   for (int index = 0; index < categoryCount; ++index)
@@ -224,7 +227,17 @@ SettingsActivity::SettingsActivity(GfxRenderer& renderer, MappedInputManager& ma
   logSettingsDiagnostic("entry");
 }
 
-SettingsActivity::~SettingsActivity() { logSettingsDiagnostic("destructor"); }
+SettingsActivity::~SettingsActivity() {
+  releaseActiveResourceInstallContext();
+  logSettingsDiagnostic("destructor");
+}
+
+void SettingsActivity::releaseActiveResourceInstallContext() {
+  if (activeResourceInstallContext_ && resourceInstallContextProvider_) {
+    resourceInstallContextProvider_->release(activeResourceInstallContext_);
+  }
+  activeResourceInstallContext_ = nullptr;
+}
 
 void SettingsActivity::armBluetoothReturn(const char* reason) {
   const uint32_t epoch = bluetoothLifecycleEpoch.fetch_add(1, std::memory_order_acq_rel) + 1;
@@ -631,6 +644,7 @@ void SettingsActivity::onEnter() {
 
 void SettingsActivity::onExit() {
   logSettingsDiagnostic("onExit_begin");
+  releaseActiveResourceInstallContext();
   mappedInput.setReaderMappingMode(false);
   Activity::onExit();
   logSettingsExitHeapCheckpoint("onExit_after_activity", currentGroupSettings.size(),
@@ -918,6 +932,22 @@ void SettingsActivity::toggleCurrentSetting() {
       logSettingsDiagnostic("return_from_child");
       SETTINGS.saveToFile();
     };
+    auto acquireResourceContext = [this](const ResourceDownload::Kind kind) {
+      releaseActiveResourceInstallContext();
+      if (resourceInstallContextProvider_) {
+        activeResourceInstallContext_ = resourceInstallContextProvider_->acquire(kind);
+        return activeResourceInstallContext_;
+      }
+      return verifiedResourceInstallContext_;
+    };
+    auto makeResourceResultHandler = [this, resultHandler](VerifiedResourceInstall::Context* context) {
+      return [this, resultHandler, context](const ActivityResult& result) {
+        resultHandler(result);
+        if (resourceInstallContextProvider_ && context == activeResourceInstallContext_) {
+          releaseActiveResourceInstallContext();
+        }
+      };
+    };
 
     switch (setting.action) {
       case SettingAction::RemapFrontButtons:
@@ -1036,15 +1066,17 @@ void SettingsActivity::toggleCurrentSetting() {
       case SettingAction::SdFirmwareUpdate:
         startActivityForResult(std::make_unique<SdFirmwareUpdateActivity>(renderer, mappedInput), resultHandler);
         break;
-      case SettingAction::DownloadFonts:
-        startActivityForResult(
-            std::make_unique<FontDownloadActivity>(renderer, mappedInput, verifiedResourceInstallContext_),
-            [this](const ActivityResult&) {
-              logSettingsDiagnostic("return_from_child");
-              SETTINGS.saveToFile();
-              rebuildSettingsLists();
-            });
+      case SettingAction::DownloadFonts: {
+        auto* context = acquireResourceContext(ResourceDownload::Kind::BitmapFont);
+        startActivityForResult(std::make_unique<FontDownloadActivity>(renderer, mappedInput, context),
+                               [this, makeResourceResultHandler, context](const ActivityResult& result) {
+                                 makeResourceResultHandler(context)(result);
+                                 logSettingsDiagnostic("return_from_child");
+                                 SETTINGS.saveToFile();
+                                 rebuildSettingsLists();
+                               });
         break;
+      }
       case SettingAction::TextSettings:
         startActivityForResult(std::make_unique<TextSettingsActivity>(renderer, mappedInput, &sdFontSystem.registry(),
                                                                       TextSettingsActivity::Tab::Family),
@@ -1063,21 +1095,27 @@ void SettingsActivity::toggleCurrentSetting() {
                                  rebuildSettingsLists();
                                });
         break;
-      case SettingAction::DictionaryIndexes:
+      case SettingAction::DictionaryIndexes: {
+        auto* context = acquireResourceContext(ResourceDownload::Kind::Dictionary);
         startActivityForResult(
-            std::make_unique<DictionaryIndexActivity>(renderer, mappedInput, verifiedResourceInstallContext_),
-            resultHandler);
+            std::make_unique<DictionaryIndexActivity>(renderer, mappedInput, context),
+            makeResourceResultHandler(context));
         break;
-      case SettingAction::Language:
+      }
+      case SettingAction::Language: {
+        auto* context = acquireResourceContext(ResourceDownload::Kind::Language);
         startActivityForResult(
-            std::make_unique<LanguageSelectActivity>(renderer, mappedInput, verifiedResourceInstallContext_),
-            resultHandler);
+            std::make_unique<LanguageSelectActivity>(renderer, mappedInput, context),
+            makeResourceResultHandler(context));
         break;
-      case SettingAction::HyphenationPacks:
+      }
+      case SettingAction::HyphenationPacks: {
+        auto* context = acquireResourceContext(ResourceDownload::Kind::Hyphenation);
         startActivityForResult(
-            std::make_unique<HyphenationPackManagerActivity>(renderer, mappedInput, verifiedResourceInstallContext_),
-            resultHandler);
+            std::make_unique<HyphenationPackManagerActivity>(renderer, mappedInput, context),
+            makeResourceResultHandler(context));
         break;
+      }
       case SettingAction::QuickActions:
         openQuickActionsPicker();
         break;
