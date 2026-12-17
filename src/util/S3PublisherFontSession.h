@@ -2,6 +2,7 @@
 
 #if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
 
+#include <array>
 #include <cstdint>
 #include <memory>
 
@@ -67,7 +68,9 @@ class S3PublisherFontSession final : public epub_publisher_font_catalog::PageCss
 
  private:
   bool activateCssFace(epub_publisher_font_catalog::FaceId faceId, uint8_t pointSize);
-  bool hasWholeGlyphCoverage(std::string_view text) const;
+  bool prepareCssStyleSet(epub_publisher_font_catalog::FaceId faceId, uint8_t pointSize);
+  void deactivateCssStyleFamily(bool removeStagedResources);
+  bool hasWholeGlyphCoverage(std::string_view text, EpdFontFamily::Style style = EpdFontFamily::REGULAR) const;
   static bool loadNativeRequest(void* context, const epub_publisher_font_catalog::NativeFaceRequest& request);
   static void releaseNativeRequest(void* context, epub_publisher_font_catalog::FaceId faceId);
   std::unique_ptr<S3NativeFontFamily> family_;
@@ -91,11 +94,21 @@ class S3PublisherFontSession final : public epub_publisher_font_catalog::PageCss
   uint64_t cssPublicationGeneration_ = 0;
   uint64_t cssCatalogGeneration_ = 0;
   uint64_t cssProviderGeneration_ = 0;
-  epub_publisher_font_catalog::FaceId cssPassFaceId_ = 0;
-  uint8_t cssPassPointSize_ = 0;
+  static constexpr uint64_t kMaximumCssStyleSetStageBytes = 4u * 1024u * 1024u;
+  std::array<std::unique_ptr<S3PublisherFontStagedResource>, 4> cssStyleResources_{};
+  std::unique_ptr<S3NativeFontFamily> cssStyleFamily_;
+  GfxRenderer* cssStyleRenderer_ = nullptr;
+  int cssStyleFontId_ = 0;
+  epub_publisher_font_catalog::FamilyId cssStyleFamilyId_ = 0;
+  uint64_t cssStylePublicationContentIdentity_ = 0;
+  uint64_t cssStylePublicationGeneration_ = 0;
+  uint64_t cssStyleCatalogGeneration_ = 0;
+  uint64_t cssStyleProviderGeneration_ = 0;
+  uint8_t cssStylePointSize_ = 0;
+  bool cssStyleSetAttempted_ = false;
+  bool cssStyleSetComplete_ = false;
   epub_publisher_font_catalog::FaceId cssFailedFaceId_ = 0;
   uint8_t cssFailedPointSize_ = 0;
-  bool cssPassRequestSet_ = false;
   bool cssPassFailureSet_ = false;
   bool cssPassDiagnosticLogged_ = false;
   epub_publisher_font_catalog::NativeFaceSession nativeFaces_{this, &S3PublisherFontSession::loadNativeRequest,

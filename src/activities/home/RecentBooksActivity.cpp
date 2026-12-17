@@ -4344,6 +4344,14 @@ void RecentBooksActivity::loop() {
     return;
   }
 
+  // ActivityManager reserves this shared Home-edge gesture for leaving
+  // non-home screens. On the bookshelf, route it to the existing action menu
+  // so touch-only devices can reach Settings without a second menu model.
+  if (mappedInput.wasHomeGesture()) {
+    showMenu();
+    return;
+  }
+
   if (mappedInput.wasReleased(MappedInputManager::Button::Confirm)) {
     longPressActionShown = false;
     if (swallowBookConfirmRelease) {
