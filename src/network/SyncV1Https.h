@@ -16,6 +16,8 @@ struct Session {
   uint64_t expiresAtMs = 0;
   bool mayPush = false;
   bool mayReadFiles = false;
+  bool mayWriteFiles = false;
+  bool mayPull = false;
 };
 
 // Bounded pairing exchange for the existing challenge/session routes.
@@ -24,6 +26,11 @@ bool postPairing(std::string_view origin, const char* allowedHost, std::string_v
 
 bool fetchFile(const Session& session, std::string_view fileId, const SyncV1Outbox::WriteResponse& receive,
                const bool* cancel = nullptr);
+
+bool fetchSnapshot(const Session& session, uint64_t cursor, const SyncV1Outbox::WriteResponse& receive,
+                   const bool* cancel = nullptr);
+bool putFile(const Session& session, std::string_view fileId, size_t bytes, std::string_view sha256,
+             const SyncV1Outbox::ReadBody& read, const bool* cancel = nullptr);
 
 SyncV1Outbox::Result sendChanges(const Session& session, const SyncV1Outbox::Journal& journal,
                                  const bool* cancel = nullptr);

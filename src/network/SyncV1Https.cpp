@@ -1,10 +1,12 @@
 #include "SyncV1Https.h"
 
 #include <ctime>
+#include <limits>
 
 #include "util/UrlUtils.h"
 
 #if defined(ARDUINO_ARCH_ESP32) && !defined(SIMULATOR)
+#include <ArduinoJson.h>
 #include <esp_crt_bundle.h>
 #include <esp_http_client.h>
 #include <strings.h>
@@ -35,6 +37,12 @@ bool validSession(const Session& session) {
   return true;
 }
 
+bool validFileId(std::string_view id) {
+  return !id.empty() && id.size() <= 64 &&
+         id.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-") ==
+             std::string_view::npos;
+}
+
 #if defined(ARDUINO_ARCH_ESP32) && !defined(SIMULATOR)
 struct ResponseHeaders {
   const char* mediaType;
@@ -61,7 +69,7 @@ struct ResponseHeaders {
 bool request(esp_http_client_method_t method, const std::string& origin, std::string_view route, const char* mediaType,
              const std::string& bearer, unsigned status, size_t limit, size_t bodyBytes,
              const SyncV1Outbox::ReadBody& readBody, const SyncV1Outbox::WriteResponse& receive, const bool* cancel,
-             std::string* authorization = nullptr) {
+             std::string* authorization = nullptr, const char* sendType = nullptr, const char* sha256 = nullptr) {
   if (cancel && *cancel) return false;
   const std::string url = origin + std::string(route);
   ResponseHeaders headers{mediaType, authorization};
@@ -78,7 +86,9 @@ bool request(esp_http_client_method_t method, const std::string& origin, std::st
   const auto stream = [&] {
     if (esp_http_client_set_header(client, "Origin", origin.c_str()) != ESP_OK ||
         (!bearer.empty() && esp_http_client_set_header(client, "Authorization", bearer.c_str()) != ESP_OK) ||
-        (method == HTTP_METHOD_POST && esp_http_client_set_header(client, "Content-Type", mediaType) != ESP_OK) ||
+        ((method == HTTP_METHOD_POST || method == HTTP_METHOD_PUT) &&
+         esp_http_client_set_header(client, "Content-Type", sendType ? sendType : mediaType) != ESP_OK) ||
+        (sha256 && esp_http_client_set_header(client, "X-Nooir-Sha256", sha256) != ESP_OK) ||
         esp_http_client_set_header(client, "Accept", mediaType) != ESP_OK ||
         esp_http_client_open(client, static_cast<int>(bodyBytes)) != ESP_OK)
       return false;
@@ -151,14 +161,54 @@ bool postPairing(std::string_view origin, const char* allowedHost, std::string_v
 
 bool fetchFile(const Session& session, std::string_view fileId, const SyncV1Outbox::WriteResponse& receive,
                const bool* cancel) {
-  if (!validSession(session) || !session.mayReadFiles || !receive || fileId.empty() || fileId.size() > 64 ||
-      fileId.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-") !=
-          std::string_view::npos)
-    return false;
+  if (!validSession(session) || !session.mayReadFiles || !receive || !validFileId(fileId)) return false;
 #if defined(ARDUINO_ARCH_ESP32) && !defined(SIMULATOR)
   const auto route = std::string(FolioNooirSyncV1::Route::kFiles) + "?id=" + std::string(fileId);
   return request(HTTP_METHOD_GET, session.baseUrl, route, "application/octet-stream", "Bearer " + session.bearer, 200,
                  UINT32_MAX, 0, {}, receive, cancel);
+#else
+  (void)cancel;
+  return false;
+#endif
+}
+
+bool fetchSnapshot(const Session& session, uint64_t cursor, const SyncV1Outbox::WriteResponse& receive,
+                   const bool* cancel) {
+  if (!validSession(session) || !session.mayPull || !receive) return false;
+#if defined(ARDUINO_ARCH_ESP32) && !defined(SIMULATOR)
+  const auto route =
+      std::string(FolioNooirSyncV1::Route::kSyncSnapshot) + "?cursor=" + std::to_string(cursor) + "&limit=1";
+  return request(HTTP_METHOD_GET, session.baseUrl, route, kMediaType, "Bearer " + session.bearer, 200, 10 * 1024, 0, {},
+                 receive, cancel);
+#else
+  (void)cursor;
+  (void)cancel;
+  return false;
+#endif
+}
+
+bool putFile(const Session& session, std::string_view fileId, size_t bytes, std::string_view sha256,
+             const SyncV1Outbox::ReadBody& read, const bool* cancel) {
+  if (!validSession(session) || !session.mayWriteFiles || !validFileId(fileId) || !read || !bytes ||
+      bytes > static_cast<size_t>(std::numeric_limits<int>::max()) || sha256.size() != 64 ||
+      sha256.find_first_not_of("0123456789abcdef") != std::string_view::npos)
+    return false;
+#if defined(ARDUINO_ARCH_ESP32) && !defined(SIMULATOR)
+  const auto route = std::string(FolioNooirSyncV1::Route::kFiles) + "?id=" + std::string(fileId);
+  const std::string digest(sha256);
+  std::string response;
+  if (!request(
+          HTTP_METHOD_PUT, session.baseUrl, route, kMediaType, "Bearer " + session.bearer, 200, 1024, bytes, read,
+          [&](const uint8_t* data, size_t len) {
+            response.append(reinterpret_cast<const char*>(data), len);
+            return true;
+          },
+          cancel, nullptr, "application/octet-stream", digest.c_str()))
+    return false;
+  JsonDocument ack;
+  return !deserializeJson(ack, response, DeserializationOption::NestingLimit(3)) && ack.size() == 4 &&
+         ack["schema"] == "nooir.files.ack.v1" && ack["id"] == std::string(fileId) &&
+         ack["bytes"] == std::to_string(bytes) && ack["sha256"] == digest;
 #else
   (void)cancel;
   return false;

@@ -30,6 +30,8 @@ struct Identity {
   std::string_view audience;
 };
 
+bool matchesSha256(std::string_view bytes, std::string_view expectedHex);
+
 class Journal {
  public:
   explicit Journal(const char* path) : path_(path) {}

@@ -1,0 +1,45 @@
+#include "SyncV1Enrollment.h"
+
+#include <ctime>
+
+// An enrollment build can supply a header declaring
+// 'const SyncV1Enrollment::Profile* nooirSyncV1ProvisionedProfile()'.
+#ifdef NOOIR_SYNC_V1_PROFILE_HEADER
+#include NOOIR_SYNC_V1_PROFILE_HEADER
+#endif
+
+namespace SyncV1Enrollment {
+namespace {
+SyncV1Https::Session active;
+
+uint64_t nowMs() {
+  const auto now = time(nullptr);
+  // Reject an unset device clock before provisioning a session.
+  return now >= 1577836800 ? static_cast<uint64_t>(now) * 1000 : 0;
+}
+}  // namespace
+
+const Profile* profile() {
+#ifdef NOOIR_SYNC_V1_PROFILE_HEADER
+  return nooirSyncV1ProvisionedProfile();
+#else
+  return nullptr;
+#endif
+}
+
+bool connect() {
+  disconnect();
+  const auto* approved = profile();
+  return approved && approved->sign && nowMs() &&
+         SyncV1Pairing::pairHttps(approved->device, approved->origin, approved->host, approved->accountId,
+                                  approved->keyId, nowMs, approved->sign, active);
+}
+
+void disconnect() { active = {}; }
+
+const SyncV1Https::Session* session() {
+  const auto now = nowMs();
+  if (!now || active.expiresAtMs <= now) disconnect();
+  return active.bearer.empty() ? nullptr : &active;
+}
+}  // namespace SyncV1Enrollment

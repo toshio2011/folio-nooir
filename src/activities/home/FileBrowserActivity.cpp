@@ -10,10 +10,11 @@
 
 #include "CrossPointSettings.h"
 #include "MappedInputManager.h"
-#include "activities/util/ConfirmationActivity.h"
 #include "activities/util/BmpViewerActivity.h"
+#include "activities/util/ConfirmationActivity.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
+#include "sync/SyncV1Pending.h"
 #include "util/BookCacheUtils.h"
 #include "util/CbzDiagnostics.h"
 
@@ -60,10 +61,9 @@ void FileBrowserActivity::loadFiles() {
           files.emplace_back(filename);
         }
       } else if (FsHelpers::hasEpubExtension(filename) || FsHelpers::hasXtcExtension(filename) ||
-                 FsHelpers::hasCbzExtension(filename) ||
-                 FsHelpers::hasTxtExtension(filename) || FsHelpers::hasMarkdownExtension(filename) ||
-                 FsHelpers::hasBmpExtension(filename) || FsHelpers::hasPngExtension(filename) ||
-                 FsHelpers::hasJpgExtension(filename)) {
+                 FsHelpers::hasCbzExtension(filename) || FsHelpers::hasTxtExtension(filename) ||
+                 FsHelpers::hasMarkdownExtension(filename) || FsHelpers::hasBmpExtension(filename) ||
+                 FsHelpers::hasPngExtension(filename) || FsHelpers::hasJpgExtension(filename)) {
         files.emplace_back(filename);
       }
     }
@@ -126,7 +126,12 @@ bool FileBrowserActivity::removeDirFile(const std::string& fullPath) {
   if (!file.isDirectory()) {
     file.close();
     clearBookCache(fullPath);
-    return Storage.remove(fullPath.c_str());
+    const auto removedId = SyncV1Pending::bookRemovalIdentity(fullPath);
+    const bool removed = Storage.remove(fullPath.c_str());
+    if (removed && !SyncV1Pending::recordBookRemoval(removedId)) {
+      LOG_ERR("SYNC", "Could not queue folder removal");
+    }
+    return removed;
   }
   file.close();
 
@@ -184,10 +189,12 @@ bool FileBrowserActivity::removeDirFile(const std::string& fullPath) {
         stack.push_back({std::move(entryPath), false});
       } else {
         clearBookCache(entryPath);
+        const auto removedId = SyncV1Pending::bookRemovalIdentity(entryPath);
         if (!Storage.remove(entryPath.c_str())) {
           LOG_ERR("FileBrowser", "Failed to remove file: %s", entryPath.c_str());
           return false;
         }
+        if (!SyncV1Pending::recordBookRemoval(removedId)) LOG_ERR("SYNC", "Could not queue folder removal");
       }
     }
   }

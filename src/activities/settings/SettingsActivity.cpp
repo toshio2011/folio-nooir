@@ -38,6 +38,7 @@
 #include "SettingsList.h"
 #include "SettingsProfilesActivity.h"
 #include "StatusBarSettingsActivity.h"
+#include "SyncV1EnrollmentActivity.h"
 #include "TextSettingsActivity.h"
 #include "VisualPreviewActivity.h"
 #include "activities/boot_sleep/SleepActivity.h"
@@ -486,6 +487,7 @@ void SettingsActivity::rebuildSettingsLists() {
       currentGroupSettings.push_back(SettingInfo::Action(StrId::STR_BLUETOOTH, SettingAction::Bluetooth));
 #endif
       currentGroupSettings.push_back(SettingInfo::Action(StrId::STR_KOREADER_SYNC, SettingAction::KOReaderSync));
+      currentGroupSettings.push_back(SettingInfo::Action(StrId::STR_SYNC_V1_RELAY, SettingAction::SyncV1Relay));
       currentGroupSettings.push_back(SettingInfo::Action(StrId::STR_OPDS_SERVERS, SettingAction::OPDSBrowser));
       break;
     case SettingsGroupId::Library:
@@ -993,6 +995,10 @@ void SettingsActivity::toggleCurrentSetting() {
         break;
       case SettingAction::SettingsProfiles:
         startActivityForResult(std::make_unique<SettingsProfilesActivity>(renderer, mappedInput), resultHandler);
+        break;
+      case SettingAction::SyncV1Relay:
+        if (auto activity = makeUniqueNoThrow<SyncV1EnrollmentActivity>(renderer, mappedInput))
+          startActivityForResult(std::move(activity), resultHandler);
         break;
       case SettingAction::PluginHub:
         startActivityForResult(std::make_unique<PluginHubSettingsActivity>(renderer, mappedInput), resultHandler);

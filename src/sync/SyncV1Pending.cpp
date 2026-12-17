@@ -93,19 +93,26 @@ std::string documentId(const std::string& path) {
              : KOReaderDocumentId::calculate(path);
 }
 
-uint8_t bitFor(EntityKind kind) {
+uint8_t bitFor(EntityKind kind, Mutation mutation = Mutation::Upsert) {
   switch (kind) {
     case EntityKind::Progress:
       return SyncPending::PROGRESS_BIT;
     case EntityKind::Annotation:
       return SyncPending::CLIPPINGS_BIT;
     case EntityKind::Folder:
-      return SyncPending::FOLDER_BIT;
+      return mutation == Mutation::Tombstone ? SyncPending::FOLDER_REMOVED_BIT : SyncPending::FOLDER_BIT;
     default:
       return 0;
   }
 }
 }  // namespace
+
+std::string bookRemovalIdentity(const std::string& path) {
+  if (!KOREADER_STORE.hasCredentials() || !NearbyTransferPolicy::supportedBookName(path)) return {};
+  return documentId(path);
+}
+
+bool recordBookRemoval(const std::string& id) { return id.empty() || SyncPending::markFolderRemoval(id); }
 
 Result stage(const Journal& journal, const Identity& identity, std::array<uint8_t, kIdBytes> requestId,
              uint64_t sinceCursor, const Revision& revision, const OperationId& operationId) {
@@ -127,7 +134,8 @@ Result stage(const Journal& journal, const Identity& identity, std::array<uint8_
     const auto step = cursor.next(path, mask);
     if (step == SyncPending::Cursor::Step::Error) return Result::StorageError;
     if (step == SyncPending::Cursor::Step::Done) break;
-    const auto id = documentId(path);
+    const bool removed = mask & SyncPending::FOLDER_REMOVED_BIT;
+    const auto id = removed ? SyncPending::folderRemovalId(path) : documentId(path);
     if (id.size() != 32) continue;
     const auto add = [&](EntityKind kind) {
       if (batch->changeCount == kStageLimit) return;
@@ -135,11 +143,12 @@ Result stage(const Journal& journal, const Identity& identity, std::array<uint8_
       if (!revision(kind, id, change.baseRevision)) return;
       auto& payload = payloads[batch->changeCount];
       payload.clear();
-      if (!capture(kind, path, payload) || payload.size() > kMaxCollectedBytes - total ||
+      if (removed) payload = "{}";
+      if ((!removed && !capture(kind, path, payload)) || payload.size() > kMaxCollectedBytes - total ||
           !operationId(change.operationId))
         return;
       change.entity = kind;
-      change.mutation = Mutation::Upsert;
+      change.mutation = removed ? Mutation::Tombstone : Mutation::Upsert;
       change.entityIdLength = id.size();
       std::memcpy(change.entityId, id.c_str(), id.size() + 1);
       total += payload.size();
@@ -147,7 +156,7 @@ Result stage(const Journal& journal, const Identity& identity, std::array<uint8_
     };
     if (mask & SyncPending::PROGRESS_BIT) add(EntityKind::Progress);
     if (mask & SyncPending::CLIPPINGS_BIT) add(EntityKind::Annotation);
-    if (mask & SyncPending::FOLDER_BIT) add(EntityKind::Folder);
+    if (mask & (SyncPending::FOLDER_BIT | SyncPending::FOLDER_REMOVED_BIT)) add(EntityKind::Folder);
   }
   cursor.end();
   if (!batch->changeCount) return Result::Empty;
@@ -197,10 +206,10 @@ Result consume(const Journal& journal, const Identity& identity, const PersistRe
     const auto step = cursor.next(path, mask);
     if (step == SyncPending::Cursor::Step::Error) return Result::StorageError;
     if (step == SyncPending::Cursor::Step::Done) break;
-    const auto id = documentId(path);
+    const auto id = (mask & SyncPending::FOLDER_REMOVED_BIT) ? SyncPending::folderRemovalId(path) : documentId(path);
     for (size_t i = 0; i < batch->changeCount; ++i) {
       const auto& change = batch->changes[i];
-      if (id != change.entityId || !(mask & bitFor(change.entity))) continue;
+      if (id != change.entityId || !(mask & bitFor(change.entity, change.mutation))) continue;
       if (!paths[i].empty()) ambiguous[i] = true;
       paths[i] = path;
     }
@@ -217,10 +226,13 @@ Result consume(const Journal& journal, const Identity& identity, const PersistRe
     const auto& change = batch->changes[i];
     if (ambiguous[i] || paths[i].empty()) continue;
     std::string current, previous;
-    if (!capture(change.entity, paths[i], current)) continue;
+    if (change.mutation == Mutation::Tombstone)
+      current = "{}";
+    else if (!capture(change.entity, paths[i], current))
+      continue;
     serializeJson(operations[i]["payload"], previous);
     if (current != previous) continue;
-    if (!SyncPending::clearExisting(paths[i], bitFor(change.entity))) return Result::StorageError;
+    if (!SyncPending::clearExisting(paths[i], bitFor(change.entity, change.mutation))) return Result::StorageError;
   }
   return retained ? Result::Recorded : journal.retire(identity, *ack);
 }

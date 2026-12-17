@@ -44,6 +44,7 @@ enum class SettingAction {
   DeviceInfo,
   HyphenationPacks,
   PluginHub,
+  SyncV1Relay,
   WhatsNew,
 };
 

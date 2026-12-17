@@ -92,8 +92,7 @@ class RecentBooksStore : public PersistableStore<RecentBooksStore> {
     RecentBooksReadView() noexcept : books_(&emptyBooks()) {}
     RecentBooksReadView(const RecentBooksReadView&) = delete;
     RecentBooksReadView& operator=(const RecentBooksReadView&) = delete;
-    RecentBooksReadView(RecentBooksReadView&& other) noexcept
-        : lock_(std::move(other.lock_)), books_(other.books_) {
+    RecentBooksReadView(RecentBooksReadView&& other) noexcept : lock_(std::move(other.lock_)), books_(other.books_) {
       other.books_ = &emptyBooks();
     }
     RecentBooksReadView& operator=(RecentBooksReadView&& other) noexcept {
@@ -124,8 +123,7 @@ class RecentBooksStore : public PersistableStore<RecentBooksStore> {
 
    private:
     friend class RecentBooksStore;
-    explicit RecentBooksReadView(const RecentBooksStore& store)
-        : lock_(store.storeMutex), books_(&store.recentBooks) {}
+    explicit RecentBooksReadView(const RecentBooksStore& store) : lock_(store.storeMutex), books_(&store.recentBooks) {}
 
     static const std::vector<RecentBook>& emptyBooks() noexcept {
       static const std::vector<RecentBook> empty;
@@ -176,6 +174,8 @@ class RecentBooksStore : public PersistableStore<RecentBooksStore> {
   // book, keeping SD writes away from the page-turn path.
   void recordReading(const std::string& path, uint8_t progressPercent, uint32_t elapsedSeconds,
                      uint32_t pagesTurned = 0);
+
+  bool applySyncedPercent(const std::string& path, uint8_t percent);
 
   // Remove the entry whose path matches (used when a book is removed from recents or finished/read).
   // Returns true if an entry was found and removed (no-op + false otherwise).

@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
-const {execFileSync} = require('node:child_process');
+const {execFileSync, spawn} = require('node:child_process');
+const {createInterface} = require('node:readline');
 const {generateKeyPairSync, sign} = require('node:crypto');
 const fs = require('node:fs');
 const https = require('node:https');
@@ -13,7 +14,7 @@ async function main() {
   try {
     const keyFile = path.join(scratch, 'key.pem'), certFile = path.join(scratch, 'cert.pem');
     execFileSync('openssl', ['req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:P-256',
-      '-nodes', '-days', '1', '-subj', '/CN=127.0.0.1', '-addext', 'subjectAltName=IP:127.0.0.1',
+      '-nodes', '-days', '1', '-subj', '/CN=127.0.0.1', '-addext', 'subjectAltName=IP:127.0.0.1,DNS:localhost',
       '-keyout', keyFile, '-out', certFile], {stdio: 'ignore'});
     const ca = fs.readFileSync(certFile);
     const {privateKey, publicKey} = generateKeyPairSync('ec', {namedCurve: 'prime256v1'});
@@ -25,11 +26,12 @@ async function main() {
     let now = Date.now();
     const file = Buffer.from('fixture-book');
     const files = new Map([['book-test', file]]);
-    server.on('request', relayFixture({origin, device, publicKey, files, now: () => now}));
-    const send = (route, body, authorization, contentType = 'application/json') => new Promise((resolve, reject) => {
+    server.on('request', relayFixture({origin, device, publicKey, files, uploadIds: new Set(["upload-one"]), now: () => now}));
+    const send = (route, body, authorization, contentType = 'application/json', method, digest) => new Promise((resolve, reject) => {
       const headers = body === undefined ? {} : {'Content-Type': contentType, 'Content-Length': Buffer.byteLength(body)};
       if (authorization) headers.authorization = authorization;
-      const req = https.request(origin + route, {ca, headers, method: body === undefined ? 'GET' : 'POST'}, res => {
+      if (digest) headers["X-Nooir-Sha256"] = digest;
+      const req = https.request(origin + route, {ca, headers, method: method ?? (body === undefined ? 'GET' : 'POST')}, res => {
         const chunks = [];
         res.on('data', chunk => chunks.push(chunk));
         res.on('end', () => {
@@ -84,8 +86,57 @@ async function main() {
     const download = await send('/api/v1/files?id=book-test', undefined, auth);
     assert.equal(download.status, 200);
     assert.equal(hash(download.data), hash(file));
+    const uploaded = Buffer.from('upload-book');
+    const receipt = await send('/api/v1/files?id=upload-one', uploaded, auth, 'application/octet-stream', 'PUT', hash(uploaded));
+    assert.equal(receipt.status, 200);
+    assert.equal(receipt.data.sha256, hash(uploaded));
+    const readback = await send('/api/v1/files?id=upload-one', undefined, auth);
+    assert.deepEqual(readback.data, uploaded);
+    const changed = Buffer.from('other');
+    assert.equal((await send('/api/v1/files?id=upload-one', changed, auth, 'application/octet-stream',
+      'PUT', hash(changed))).status, 409);
     now = session.data.authorization.expiresAt;
     assert.equal((await send(changeRoute, bytes, auth, media)).status, 401);
+    if (process.argv[2]) {
+      // Reset the fixture state. Route to the ephemeral socket with a stable
+      // localhost Host header, and let TLS verify the DNS SAN for that name.
+      const bridgeOrigin = 'https://localhost';
+      server.removeAllListeners('request');
+      server.on('request', relayFixture({origin: bridgeOrigin, device, publicKey, now: () => now}));
+      const child = spawn(process.argv[2], [keyId, String(now)], {stdio: ['pipe', 'pipe', 'inherit']});
+      const finished = new Promise((resolve, reject) => child.once('exit', resolve).once('error', reject));
+      const lines = createInterface({input: child.stdout});
+      const relay = command => new Promise((resolve, reject) => {
+        const headers = {Host: 'localhost'};
+        if (command.body !== undefined) {
+          headers['Content-Type'] = command.contentType ?? 'application/json';
+          headers['Content-Length'] = Buffer.byteLength(command.body);
+        }
+        if (command.authorization) headers.Authorization = command.authorization;
+        const req = https.request({hostname: '127.0.0.1', port: server.address().port, servername: 'localhost',
+          path: command.path, ca, headers, method: command.body === undefined ? 'GET' : 'POST'}, res => {
+          const chunks = [];
+          res.on('data', data => chunks.push(data));
+          res.on('end', () => resolve({status: res.statusCode, authorization: res.headers.authorization ?? '',
+            body: Buffer.concat(chunks).toString('utf8')}));
+        });
+        req.on('error', reject);
+        req.end(command.body);
+      });
+      try {
+        for await (const line of lines) {
+          const command = JSON.parse(line);
+          const answer = command.type === 'sign'
+            ? {signature: sign('sha256', Buffer.from(command.proof), privateKey).toString('base64url')}
+            : await relay(command);
+          child.stdin.write(JSON.stringify(answer) + '\n');
+        }
+        assert.equal(await finished, 0, 'C++ device client must pair, publish and apply through the relay');
+      } finally {
+        child.stdin.end();
+        if (child.exitCode === null) child.kill();
+      }
+    }
     console.log('Verified HTTPS pairing, replay, conflicts, scopes and snapshot paging');
   } finally {
     if (server?.listening) await new Promise(resolve => server.close(resolve));

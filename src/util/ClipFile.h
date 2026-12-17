@@ -46,6 +46,10 @@ bool replace(const std::string& bookPath, const std::vector<ClippingEntry>& clip
 bool replace(const std::string& bookPath, const std::vector<ClippingEntry>& clippings,
              const std::vector<std::string>& notes);
 
+// A validated remote replacement does not enqueue an outbound edit.
+bool applySynced(const std::string& bookPath, const std::vector<ClippingEntry>& clippings,
+                 const std::vector<std::string>& notes);
+
 // Saves the clipping in the per-book JSON file and appends it to
 // /My Clippings.txt. Duplicate text at the same page is ignored.
 bool append(const std::string& bookPath, const std::string& bookTitle, ClippingEntry clipping);

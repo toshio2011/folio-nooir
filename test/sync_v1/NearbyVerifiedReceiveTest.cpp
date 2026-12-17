@@ -35,3 +35,23 @@ TEST(NearbyVerifiedReceiveTest, ConfinesAndChecksBeforePublishing) {
   EXPECT_EQ(receive("/books", artifact, download), Result::Exists);
 }
 }  // namespace
+
+TEST(NearbyVerifiedReceiveTest, UploadSuppliesExactFileSizeAndDigest) {
+  using namespace NearbyVerifiedReceive;
+  Storage.reset();
+  HalFile book;
+  ASSERT_TRUE(Storage.openFileForWrite("TEST", "/books/Example.epub", book));
+  ASSERT_EQ(book.write("abc", 3), 3u);
+  ASSERT_TRUE(book.close());
+  const auto upload = [](size_t size, std::string_view hash, const SyncV1Outbox::ReadBody& read) {
+    EXPECT_EQ(size, 3u);
+    EXPECT_EQ(hash, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+    uint8_t bytes[3]{};
+    EXPECT_TRUE(read(bytes, sizeof(bytes)));
+    EXPECT_EQ(std::string(reinterpret_cast<const char*>(bytes), sizeof(bytes)), "abc");
+    return true;
+  };
+  EXPECT_EQ(send("/books", "Example.epub", upload), Result::Ok);
+  EXPECT_EQ(send("/books", "../Example.epub", upload), Result::Invalid);
+  EXPECT_EQ(sendToRelay({}, "known-offer", "/books", "Example.epub"), Result::Invalid);
+}

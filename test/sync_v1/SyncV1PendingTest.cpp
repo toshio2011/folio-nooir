@@ -110,3 +110,37 @@ TEST(SyncV1PendingTest, StagesExistingDirtyBookAndLeavesBitsUntilResultsAreAppli
   EXPECT_EQ(mask, SyncPending::PROGRESS_BIT);
   RECENT_BOOKS.percent = 37;
 }
+
+TEST(SyncV1PendingTest, DeletedBookStagesTombstoneWithOriginalId) {
+  using namespace SyncV1Outbox;
+  Storage.reset();
+  const auto id = SyncV1Pending::bookRemovalIdentity("/Library/deleted.epub");
+  ASSERT_EQ(id.size(), 32u);
+  ASSERT_TRUE(SyncV1Pending::recordBookRemoval(id));
+  const Journal journal("/.crosspoint/tombstone-test");
+  const Identity identity{"reader", "https://relay.example/enrolled"};
+  const auto revision = [](EntityKind kind, std::string_view, uint64_t& base) {
+    EXPECT_EQ(kind, EntityKind::Folder);
+    base = 7;
+    return true;
+  };
+  ASSERT_EQ(SyncV1Pending::stage(journal, identity, {1}, 0, revision,
+                                 [](auto& operation) {
+                                   operation[0] = 2;
+                                   return true;
+                                 }),
+            Result::Ready);
+  std::string sent;
+  ASSERT_EQ(journal.readRequest(identity,
+                                [&](const uint8_t* data, size_t count) {
+                                  sent.append(reinterpret_cast<const char*>(data), count);
+                                  return true;
+                                }),
+            Result::Ready);
+  JsonDocument json;
+  ASSERT_FALSE(deserializeJson(json, sent));
+  EXPECT_EQ(json["changes"].size(), 1u);
+  EXPECT_EQ(json["changes"][0]["entityId"].as<std::string>(), id);
+  EXPECT_STREQ(json["changes"][0]["mutation"], "tombstone");
+  EXPECT_EQ(json["changes"][0]["payload"].size(), 0u);
+}

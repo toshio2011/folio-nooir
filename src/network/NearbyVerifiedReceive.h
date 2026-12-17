@@ -23,4 +23,8 @@ Result receive(std::string_view destinationFolder, const Artifact& artifact, con
                const bool* cancel = nullptr);
 Result receiveFromRelay(const SyncV1Https::Session& session, std::string_view fileId, std::string_view folder,
                         const Artifact& artifact, const bool* cancel = nullptr);
+using Upload = std::function<bool(size_t bytes, std::string_view sha256, const SyncV1Outbox::ReadBody&)>;
+Result send(std::string_view folder, std::string_view name, const Upload& upload, const bool* cancel = nullptr);
+Result sendToRelay(const SyncV1Https::Session& session, std::string_view fileId, std::string_view folder,
+                   std::string_view name, const bool* cancel = nullptr);
 }  // namespace NearbyVerifiedReceive

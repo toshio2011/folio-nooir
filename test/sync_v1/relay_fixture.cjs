@@ -42,7 +42,7 @@ function strictJson(bytes) {
   return result;
 }
 
-function relayFixture({origin, device, publicKey, files = new Map(), now = Date.now}) {
+function relayFixture({origin, device, publicKey, files = new Map(), uploadIds = new Set(), now = Date.now}) {
   const url = new URL(origin);
   if (url.protocol !== 'https:' || !['localhost', '127.0.0.1'].includes(url.hostname)) {
     throw Error('The development fixture requires loopback HTTPS');
@@ -51,7 +51,7 @@ function relayFixture({origin, device, publicKey, files = new Map(), now = Date.
   const challenges = new Map(), grants = new Map(), receipts = new Map(), operations = new Map();
   const records = new Map(), events = [];
   let cursor = 0n;
-  const capability = [{name: 'sync.push', version: 1}, {name: 'sync.pull', version: 1}, {name: 'files.read', version: 1}];
+  const capability = [{name: 'sync.push', version: 1}, {name: 'sync.pull', version: 1}, {name: 'files.read', version: 1}, {name: 'files.write', version: 1}];
   const opaque = size => randomBytes(size).toString('base64url');
 
   return async (req, res) => {
@@ -107,6 +107,27 @@ function relayFixture({origin, device, publicKey, files = new Map(), now = Date.
       }
       const bearer = /^Bearer ([A-Za-z0-9_-]{32,128})$/.exec(req.headers.authorization ?? '')?.[1];
       if (!(grants.get(bearer) > now())) return send(401, {error: 'session-required'});
+      if (req.method === 'PUT' && route.pathname === '/api/v1/files') {
+        const fileId = route.searchParams.get('id');
+        if (!uploadIds.has(fileId)) return send(403, {error: 'offer-required'});
+        const expected = req.headers['x-nooir-sha256'];
+        const length = Number(req.headers['content-length']);
+        if (req.headers['content-type'] !== 'application/octet-stream' || !token(expected, /^[0-9a-f]{64}$/) ||
+            !Number.isInteger(length) || length < 1 || length > 128 * 1024)
+          return send(400, {error: 'file-envelope'});
+        const chunks = [];
+        let size = 0;
+        for await (const chunk of req) {
+          size += chunk.length;
+          if (size > length) return send(413, {error: 'file-limit'});
+          chunks.push(chunk);
+        }
+        const file = Buffer.concat(chunks);
+        if (size !== length || hash(file) !== expected) return send(400, {error: 'file-digest'});
+        if (files.has(fileId) && hash(files.get(fileId)) !== expected) return send(409, {error: 'file-id-reused'});
+        files.set(fileId, file);
+        return send(200, {schema: 'nooir.files.ack.v1', id: fileId, bytes: String(length), sha256: expected}, media);
+      }
       if (req.method === 'GET' && route.pathname === '/api/v1/files') {
         const fileId = route.searchParams.get('id');
         const file = token(fileId, /^[A-Za-z0-9_-]{1,64}$/) ? files.get(fileId) : null;

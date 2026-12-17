@@ -251,6 +251,13 @@ bool scanBody(SyncFiles::Reader& reader, Batch& batch, size_t& bodyBytes, std::s
 
 }  // namespace
 
+bool matchesSha256(std::string_view bytes, std::string_view expectedHex) {
+  std::array<uint8_t, kDigestBytes> digest{};
+  Digest sha;
+  return expectedHex.size() == kDigestBytes * 2 && sha.add(bytes.data(), bytes.size()) && sha.finish(digest.data()) &&
+         hex(digest) == expectedHex;
+}
+
 Result Journal::prepare(const Identity& identity, const Batch& batch, const Payload& payloads) const {
   auto existing = std::unique_ptr<Batch>(new (std::nothrow) Batch);
   if (!existing || !payloads || identity.audience.empty() || identity.audience.size() > kMaxAudienceBytes)

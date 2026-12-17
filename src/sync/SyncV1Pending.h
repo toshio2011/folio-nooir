@@ -4,6 +4,10 @@
 #include "network/SyncV1Https.h"
 
 namespace SyncV1Pending {
+// Resolve before unlinking a book, then queue the ID only if unlink succeeds.
+std::string bookRemovalIdentity(const std::string& path);
+bool recordBookRemoval(const std::string& documentId);
+
 // The revision source must be the last locally applied snapshot for this
 // audience. Returning false leaves the dirty source pending.
 using Revision = std::function<bool(SyncV1Outbox::EntityKind, std::string_view entityId, uint64_t&)>;

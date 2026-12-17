@@ -3,6 +3,9 @@
 #include <HalStorage.h>
 
 #include <cstring>
+#include <limits>
+#include <memory>
+#include <new>
 
 #include "NearbyTransferPolicy.h"
 
@@ -96,6 +99,65 @@ Result receiveFromRelay(const SyncV1Https::Session& session, std::string_view fi
       folder, artifact,
       [&](const SyncV1Outbox::WriteResponse& onData) {
         return SyncV1Https::fetchFile(session, fileId, onData, cancel);
+      },
+      cancel);
+}
+Result send(std::string_view folder, std::string_view name, const Upload& upload, const bool* cancel) {
+  if (cancel && *cancel) return Result::Canceled;
+  std::string path;
+  if (!upload || !NearbyTransferPolicy::buildDestinationPath(folder, name, path)) return Result::Invalid;
+  auto buffer = std::unique_ptr<uint8_t[]>(new (std::nothrow) uint8_t[1024]);
+  if (!buffer) return Result::StorageError;
+  size_t size = 0;
+  Digest digest;
+  {
+    HalFile file;
+    if (!Storage.openFileForRead("NBY", path, file)) return Result::StorageError;
+    while (!(cancel && *cancel)) {
+      const int read = file.read(buffer.get(), 1024);
+      if (read < 0 || read > 1024 || static_cast<size_t>(read) > std::numeric_limits<int>::max() - size)
+        return Result::StorageError;
+      if (!read) break;
+      if (!digest.add(buffer.get(), read)) return Result::StorageError;
+      size += read;
+    }
+    if (!file.close()) return Result::StorageError;
+  }
+  if (cancel && *cancel) return Result::Canceled;
+  if (!size) return Result::Invalid;
+  uint8_t raw[32];
+  if (!digest.finish(raw)) return Result::StorageError;
+  constexpr char alphabet[] = "0123456789abcdef";
+  char hex[64];
+  for (size_t i = 0; i < sizeof(raw); ++i) {
+    hex[i * 2] = alphabet[raw[i] >> 4];
+    hex[i * 2 + 1] = alphabet[raw[i] & 15];
+  }
+  HalFile source;
+  if (!Storage.openFileForRead("NBY", path, source)) return Result::StorageError;
+  size_t remaining = size;
+  const bool sent = upload(size, {hex, sizeof(hex)}, [&](uint8_t* dst, size_t requested) {
+    if ((cancel && *cancel) || requested > remaining ||
+        requested > static_cast<size_t>(std::numeric_limits<int>::max()) ||
+        source.read(dst, requested) != static_cast<int>(requested))
+      return false;
+    remaining -= requested;
+    return true;
+  });
+  uint8_t extra;
+  const bool exact = !remaining && source.read(&extra, 1) == 0;
+  if (!source.close()) return Result::StorageError;
+  if (cancel && *cancel) return Result::Canceled;
+  return sent && exact ? Result::Ok : Result::TransferFailed;
+}
+
+Result sendToRelay(const SyncV1Https::Session& session, std::string_view fileId, std::string_view folder,
+                   std::string_view name, const bool* cancel) {
+  if (!session.mayWriteFiles) return Result::Invalid;
+  return send(
+      folder, name,
+      [&](size_t bytes, std::string_view sha256, const SyncV1Outbox::ReadBody& read) {
+        return SyncV1Https::putFile(session, fileId, bytes, sha256, read, cancel);
       },
       cancel);
 }
