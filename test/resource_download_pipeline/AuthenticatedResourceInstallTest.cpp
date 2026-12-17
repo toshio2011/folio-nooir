@@ -92,6 +92,12 @@ class CaptureInstaller final : public VerifiedResourceInstall::BoundInstallerDis
   std::string installedPath;
 };
 
+void reportProgress(void* context, const uint32_t received, const uint32_t total) {
+  auto* calls = static_cast<unsigned*>(context);
+  assert(calls && received == 3 && total == 3);
+  ++*calls;
+}
+
 void testAuthenticatedSelectionUsesTheSharedPipeline() {
   AllowAuthorizer authorizer;
   PayloadTransport transport;
@@ -119,7 +125,12 @@ void testAuthenticatedSelectionUsesTheSharedPipeline() {
   entry.devices = AssetCatalog::DEVICE_X3;
 
   VerifiedResourceInstall::Context context{&pipeline, "en", "x3", "1.6.8-dev", nullptr, &installer};
+  unsigned progressCalls = 0;
+  context.progress = reportProgress;
+  context.progressContext = &progressCalls;
   assert(VerifiedResourceInstall::publishSelectedEntry(catalog, &context));
+  assert(progressCalls == 1);
+  assert(context.lastResult == Result::Installed);
   assert(installer.installed);
   assert(installer.installedKind == Kind::Language);
   assert(installer.installedId == "en");
