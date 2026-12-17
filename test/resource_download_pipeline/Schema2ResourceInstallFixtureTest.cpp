@@ -234,6 +234,11 @@ void verifyFixture(const Fixture& fixture) {
     context.selectedPointSizeCount = 1;
   }
   const AssetCatalog::SequenceStatus result = VerifiedResourceInstall::publishVerifiedSelection(session, context);
+  if (result != AssetCatalog::SequenceStatus::Ok) {
+    std::fprintf(stderr, "fixture %s kind=%u sequence=%u installer=%u progress=%u/%u\\n", fixture.selectedId,
+                 static_cast<unsigned>(fixture.kind), static_cast<unsigned>(result),
+                 static_cast<unsigned>(context.lastResult), progress.received, progress.total);
+  }
   assert(result == AssetCatalog::SequenceStatus::Ok);
   assert(context.lastResult == ResourceDownload::Result::Installed);
   if (fixture.kind == AssetCatalog::Kind::BitmapFont) {
