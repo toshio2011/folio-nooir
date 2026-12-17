@@ -14,12 +14,12 @@ class BoundInstallerDispatcher;
 struct Context {
   ResourceDownload::Pipeline* pipeline = nullptr;
   const char* selectedId = nullptr;
-  const uint8_t* selectedPointSizes = nullptr;
-  size_t selectedPointSizeCount = 0;
   const char* deviceId = nullptr;
   const char* firmware = nullptr;
   bool* cancel = nullptr;
   BoundInstallerDispatcher* categoryInstallers = nullptr;
+  const uint8_t* selectedPointSizes = nullptr;
+  size_t selectedPointSizeCount = 0;
 };
 
 // Bind the exact authenticated selection to the dispatcher used by Pipeline for
