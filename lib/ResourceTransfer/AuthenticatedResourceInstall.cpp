@@ -243,6 +243,13 @@ AssetCatalog::SequenceStatus publishVerifiedSelection(AssetCatalog::VerifiedInst
   return status;
 }
 
+AssetCatalog::SequenceStatus publishVerifiedSelection(Context& context, const char* selectedId,
+                                                    const uint8_t* selectedPointSizes,
+                                                    const size_t selectedPointSizeCount) {
+  if (!context.session) return AssetCatalog::SequenceStatus::InstallFailed;
+  return publishVerifiedSelection(*context.session, context, selectedId, selectedPointSizes, selectedPointSizeCount);
+}
+
 bool publishSelectedEntry(const AssetCatalog::Catalog& catalog, void* opaque) {
   auto* context = static_cast<Context*>(opaque);
   if (!context || !context->pipeline || !context->categoryInstallers || !context->selectedId || !context->deviceId ||
