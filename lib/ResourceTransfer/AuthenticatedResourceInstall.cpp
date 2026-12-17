@@ -154,9 +154,10 @@ bool installBitmapFamily(Context& context, const AssetCatalog::Catalog& catalog,
     request.allowedHostCount = 1;
 
     char transferPath[192]{};
-    if (context.pipeline->stageAuthorized(request, authorizer, transferPath, sizeof(transferPath), context.cancel,
-                                          context.progress, context.progressContext) !=
-        ResourceDownload::Result::Staged) {
+    const ResourceDownload::Result stageResult =
+        context.pipeline->stageAuthorized(request, authorizer, transferPath, sizeof(transferPath), context.cancel,
+                                          context.progress, context.progressContext);
+    if (stageResult != ResourceDownload::Result::Staged) {
       ok = false;
       break;
     }
