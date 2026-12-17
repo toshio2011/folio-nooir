@@ -951,8 +951,7 @@ void ActivityManager::goToSettings() {
 #if FREEINK_CAP_BLE_HID_HOST
   if (BleHid.isRunning()) bleinput::stop();
 #endif
-  replaceActivity(std::make_unique<SettingsActivity>(
-      renderer, mappedInput, nullptr, resourceInstallContextProvider_));
+  replaceActivity(std::make_unique<SettingsActivity>(renderer, mappedInput, nullptr, resourceInstallContextProvider_));
 }
 
 void ActivityManager::goToFileBrowser(std::string path) {
