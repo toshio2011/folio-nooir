@@ -1,7 +1,5 @@
 #include "SettingsActivity.h"
 
-#include "ResourceTransfer/AuthenticatedResourceInstall.h"
-
 #include <BoardConfig.h>
 #include <FontCacheManager.h>
 #include <GfxRenderer.h>
@@ -34,6 +32,7 @@
 #include "OpdsServerListActivity.h"
 #include "OtaUpdateActivity.h"
 #include "PluginHubSettingsActivity.h"
+#include "ResourceTransfer/AuthenticatedResourceInstall.h"
 #include "SdCardFontSystem.h"
 #include "SdFirmwareUpdateActivity.h"
 #include "SettingsGroupDevice.h"
@@ -1099,23 +1098,20 @@ void SettingsActivity::toggleCurrentSetting() {
         break;
       case SettingAction::DictionaryIndexes: {
         auto* context = acquireResourceContext(ResourceDownload::Kind::Dictionary);
-        startActivityForResult(
-            std::make_unique<DictionaryIndexActivity>(renderer, mappedInput, context),
-            makeResourceResultHandler(context));
+        startActivityForResult(std::make_unique<DictionaryIndexActivity>(renderer, mappedInput, context),
+                               makeResourceResultHandler(context));
         break;
       }
       case SettingAction::Language: {
         auto* context = acquireResourceContext(ResourceDownload::Kind::Language);
-        startActivityForResult(
-            std::make_unique<LanguageSelectActivity>(renderer, mappedInput, context),
-            makeResourceResultHandler(context));
+        startActivityForResult(std::make_unique<LanguageSelectActivity>(renderer, mappedInput, context),
+                               makeResourceResultHandler(context));
         break;
       }
       case SettingAction::HyphenationPacks: {
         auto* context = acquireResourceContext(ResourceDownload::Kind::Hyphenation);
-        startActivityForResult(
-            std::make_unique<HyphenationPackManagerActivity>(renderer, mappedInput, context),
-            makeResourceResultHandler(context));
+        startActivityForResult(std::make_unique<HyphenationPackManagerActivity>(renderer, mappedInput, context),
+                               makeResourceResultHandler(context));
         break;
       }
       case SettingAction::QuickActions:
