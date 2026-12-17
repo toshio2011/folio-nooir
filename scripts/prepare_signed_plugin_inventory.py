@@ -13,7 +13,6 @@ import json
 import os
 from pathlib import Path
 import re
-import shutil
 import subprocess
 import tempfile
 
@@ -103,7 +102,8 @@ def prepare(catalog: Path, key: Path, sequence: int, output: Path) -> str:
     if output.exists():
         raise ValueError("output path must not already exist")
     key = key.resolve()
-    with tempfile.TemporaryDirectory(prefix="nooir-plugin-sign-") as temporary:
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".nooir-plugin-sign-", dir=output.parent) as temporary:
         temp = Path(temporary)
         public_pem = temp / "public.pem"
         message = temp / "signed-message.bin"
@@ -136,7 +136,6 @@ def prepare(catalog: Path, key: Path, sequence: int, output: Path) -> str:
         (stage / "inventory.envelope.json").write_text(
             json.dumps(envelope, sort_keys=True, separators=(",", ":")) + "\n", encoding="utf-8"
         )
-        output.parent.mkdir(parents=True, exist_ok=True)
         os.replace(stage, output)
         return key_id
 
