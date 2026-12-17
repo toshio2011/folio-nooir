@@ -154,7 +154,8 @@ bool installBitmapFamily(Context& context, const AssetCatalog::Catalog& catalog,
     request.allowedHostCount = 1;
 
     char transferPath[192]{};
-    if (context.pipeline->stageAuthorized(request, authorizer, transferPath, sizeof(transferPath), context.cancel) !=
+    if (context.pipeline->stageAuthorized(request, authorizer, transferPath, sizeof(transferPath), context.cancel,
+                                            context.progress, context.progressContext) !=
         ResourceDownload::Result::Staged) {
       ok = false;
       break;
@@ -218,6 +219,12 @@ bool installBitmapFamily(Context& context, const AssetCatalog::Catalog& catalog,
 
 }  // namespace
 
+AssetCatalog::SequenceStatus publishVerifiedSelection(AssetCatalog::VerifiedInstallSession& session,
+                                                        Context& context) {
+  // Session authentication and the durable sequence commit bracket the exact existing installer callback.
+  return session.publishAndCommit(&publishSelectedEntry, &context);
+}
+
 bool publishSelectedEntry(const AssetCatalog::Catalog& catalog, void* opaque) {
   auto* context = static_cast<Context*>(opaque);
   if (!context || !context->pipeline || !context->categoryInstallers || !context->selectedId || !context->deviceId ||
@@ -260,7 +267,8 @@ bool publishSelectedEntry(const AssetCatalog::Catalog& catalog, void* opaque) {
   request.allowedHosts = &kAllowedHost;
   request.allowedHostCount = 1;
   context->categoryInstallers->bind(catalog, *selected, context->cancel);
-  const auto result = context->pipeline->installAuthorized(request, authorizer, context->cancel);
+  const auto result = context->pipeline->installAuthorized(request, authorizer, context->cancel, context->progress,
+                                                             context->progressContext);
   context->categoryInstallers->clearBinding();
   return result == ResourceDownload::Result::Installed;
 }
