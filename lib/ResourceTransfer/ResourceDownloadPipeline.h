@@ -104,6 +104,7 @@ class Pipeline {
       : authorizer_(authorizer), transport_(transport), store_(store), digest_(digest), dispatcher_(dispatcher) {}
 
   Result install(const Request& request, bool* cancel = nullptr);
+  Result installAuthorized(const Request& request, Authorizer& perCallAuthorizer, bool* cancel = nullptr);
   bool usesInstallerDispatcher(const InstallerDispatcher& dispatcher) const { return &dispatcher_ == &dispatcher; }
   bool recoverInterruptedTransfers() { return store_.recoverIncomplete(); }
 
@@ -123,6 +124,7 @@ class Pipeline {
   };
 
   static bool onChunk(void* context, const uint8_t* bytes, size_t length);
+  Result installImpl(const Request& request, Authorizer* perCallAuthorizer, bool* cancel);
   Result removeStage(const char* path, Result result);
 
   Authorizer& authorizer_;
