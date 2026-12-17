@@ -27,6 +27,23 @@ class BoundInstallerDispatcher : public ResourceDownload::InstallerDispatcher {
   virtual void clearBinding() = 0;
 };
 
+class ExistingCategoryInstallerRoutes final : public BoundInstallerDispatcher {
+ public:
+  void bind(const AssetCatalog::Catalog& catalog, const AssetCatalog::Entry& entry) override {
+    catalog_ = &catalog;
+    entry_ = &entry;
+  }
+  void clearBinding() override {
+    catalog_ = nullptr;
+    entry_ = nullptr;
+  }
+  bool install(ResourceDownload::Kind kind, const char* id, const char* version, const char* stagedPath) override;
+
+ private:
+  const AssetCatalog::Catalog* catalog_ = nullptr;
+  const AssetCatalog::Entry* entry_ = nullptr;
+};
+
 bool publishSelectedEntry(const AssetCatalog::Catalog& catalog, void* context);
 
 }  // namespace VerifiedResourceInstall
