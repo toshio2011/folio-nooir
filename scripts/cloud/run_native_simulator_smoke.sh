@@ -446,7 +446,9 @@ sleep 0.6
 capture settings_plugin_hub_read_only
 assert_ocr_text settings_plugin_hub_read_only PLUGINHUB
 assert_ocr_text settings_plugin_hub_read_only UNVERIFIED
-assert_ocr_text settings_plugin_hub_read_only DISABLED
+# The stock build explains the install gate here. Match the prefix visible
+# on the smaller screen, where the last word may be truncated.
+assert_ocr_text settings_plugin_hub_read_only INSTALLANDUPDATEREQUIREATRUSTED
 
 sample_rss
 cat > "$OUTPUT_DIR/report.txt" <<EOF
