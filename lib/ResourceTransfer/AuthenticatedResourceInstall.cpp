@@ -226,9 +226,9 @@ AssetCatalog::SequenceStatus publishVerifiedSelection(AssetCatalog::VerifiedInst
   return session.publishAndCommit(&publishSelectedEntry, &context);
 }
 
-AssetCatalog::SequenceStatus publishVerifiedSelection(AssetCatalog::VerifiedInstallSession& session, Context& context,
-                                                       const char* selectedId, const uint8_t* selectedPointSizes,
-                                                       const size_t selectedPointSizeCount) {
+AssetCatalog::SequenceStatus publishVerifiedSelection(
+    AssetCatalog::VerifiedInstallSession& session, Context& context, const char* selectedId,
+    const uint8_t* selectedPointSizes, const size_t selectedPointSizeCount) {
   if (!selectedId || !*selectedId) return AssetCatalog::SequenceStatus::InstallFailed;
   const char* const previousId = context.selectedId;
   const uint8_t* const previousSizes = context.selectedPointSizes;
@@ -243,9 +243,9 @@ AssetCatalog::SequenceStatus publishVerifiedSelection(AssetCatalog::VerifiedInst
   return status;
 }
 
-AssetCatalog::SequenceStatus publishVerifiedSelection(Context& context, const char* selectedId,
-                                                       const uint8_t* selectedPointSizes,
-                                                       const size_t selectedPointSizeCount) {
+AssetCatalog::SequenceStatus publishVerifiedSelection(
+    Context& context, const char* selectedId, const uint8_t* selectedPointSizes,
+    const size_t selectedPointSizeCount) {
   if (!context.session) return AssetCatalog::SequenceStatus::InstallFailed;
   return publishVerifiedSelection(*context.session, context, selectedId, selectedPointSizes, selectedPointSizeCount);
 }
