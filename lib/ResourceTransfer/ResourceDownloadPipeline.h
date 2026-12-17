@@ -31,9 +31,9 @@ struct Request {
   const char* url = nullptr;
   const char* sha256 = nullptr;
   uint32_t bytes = 0;
-  uint8_t pointSize = 0;
   const char* const* allowedHosts = nullptr;
   size_t allowedHostCount = 0;
+  uint8_t pointSize = 0;
 };
 
 using ChunkCallback = bool (*)(void* context, const uint8_t* bytes, size_t length);
