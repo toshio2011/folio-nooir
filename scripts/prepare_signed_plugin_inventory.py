@@ -31,7 +31,7 @@ def unique_object(pairs):
     return result
 
 
-def validate_inventory(raw: bytes) -> None:
+def validate_inventory(raw: bytes, assets_root: Path | None = None) -> None:
     if not raw or len(raw) > MAX_BYTES:
         raise ValueError("inventory must be 1..65536 bytes")
     document = json.loads(raw.decode("utf-8"), object_pairs_hook=unique_object)
@@ -84,6 +84,14 @@ def validate_inventory(raw: bytes) -> None:
                 raise ValueError(f"invalid file size for {ident}")
             if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
                 raise ValueError(f"invalid SHA-256 for {ident}")
+            if assets_root is not None:
+                root = assets_root.resolve(strict=True)
+                asset = (root / path).resolve(strict=True)
+                if not asset.is_file() or not asset.is_relative_to(root):
+                    raise ValueError(f"inventory path is not a repository asset for {ident}")
+                content = asset.read_bytes()
+                if len(content) != size or hashlib.sha256(content).hexdigest() != digest:
+                    raise ValueError(f"asset bytes/hash do not match inventory for {ident}")
 
 
 def run(args: list[str], *, input_bytes: bytes | None = None) -> bytes:
@@ -93,9 +101,9 @@ def run(args: list[str], *, input_bytes: bytes | None = None) -> bytes:
     return result.stdout
 
 
-def prepare(catalog: Path, key: Path, sequence: int, output: Path) -> str:
+def prepare(catalog: Path, assets_root: Path, key: Path, sequence: int, output: Path) -> str:
     raw = catalog.read_bytes()
-    validate_inventory(raw)
+    validate_inventory(raw, assets_root)
     if not 1 <= sequence <= (1 << 64) - 1:
         raise ValueError("sequence must be an unsigned nonzero 64-bit integer")
     output = output.resolve()
@@ -143,12 +151,13 @@ def prepare(catalog: Path, key: Path, sequence: int, output: Path) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--catalog", type=Path, required=True, help="exact UTF-8 inventory bytes; never normalized")
+    parser.add_argument("--assets-root", type=Path, required=True, help="root of immutable package assets referenced by the inventory")
     parser.add_argument("--signing-key", type=Path, required=True, help="offline P-256 PEM key; not copied")
     parser.add_argument("--sequence", type=int, required=True)
     parser.add_argument("--output", type=Path, required=True, help="new output directory; must not exist")
     args = parser.parse_args()
     try:
-        key_id = prepare(args.catalog, args.signing_key, args.sequence, args.output)
+        key_id = prepare(args.catalog, args.assets_root, args.signing_key, args.sequence, args.output)
     except (OSError, ValueError, RuntimeError, UnicodeError, json.JSONDecodeError) as error:
         parser.error(str(error))
     print(f"Prepared candidate only; production activation remains disabled. keyId={key_id}")
