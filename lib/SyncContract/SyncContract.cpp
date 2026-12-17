@@ -56,6 +56,8 @@ bool validateBatch(const Batch& batch) {
 
 Validation validateAcknowledgement(const Batch& batch, const BatchAck& ack) {
   if (!validateBatch(batch)) return Validation::InvalidAcknowledgement;
+  if (!sameId(batch.requestId, ack.requestId)) return Validation::RequestIdMismatch;
+  if (batch.requestBodySha256 != ack.requestBodySha256) return Validation::RequestBodyMismatch;
   if (ack.cursor < batch.sinceCursor) return Validation::CursorRollback;
   if (ack.ackCount != batch.changeCount || ack.ackCount > kMaxChangesPerBatch) return Validation::AckCountMismatch;
   std::array<bool, kMaxChangesPerBatch> matched{};
