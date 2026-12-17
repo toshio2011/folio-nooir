@@ -135,9 +135,8 @@ TEST(AssetCatalog, BitmapFamiliesSelectExactCompatiblePointSizes) {
   options.schema = 2;
   options.expectedFirmware = "1.6.8-dev";
   options.deviceMask = DEVICE_X3;
-  const std::string family =
-      extendedEntry("LexendDeca", "cpfont-v4", 2048, ",\"pointSize\":14,\"styleMask\":15") + "," +
-      extendedEntry("LexendDeca", "cpfont-v4", 3072, ",\"pointSize\":18,\"styleMask\":15");
+  const std::string family = extendedEntry("LexendDeca", "cpfont-v4", 2048, ",\"pointSize\":14,\"styleMask\":15") +
+                             "," + extendedEntry("LexendDeca", "cpfont-v4", 3072, ",\"pointSize\":18,\"styleMask\":15");
   auto output = std::make_unique<Catalog>();
   Parser parser(*output, options);
   const std::string json = extendedCatalog("bitmap-font", family);
@@ -148,8 +147,8 @@ TEST(AssetCatalog, BitmapFamiliesSelectExactCompatiblePointSizes) {
   const uint8_t requested[] = {18, 14};
   const Entry* selected[2]{};
   size_t selectedCount = 99;
-  EXPECT_EQ(selectBitmapFamilyEntries(*output, "LexendDeca", "1.2.3", requested, 2, "x3", "1.6.8-dev",
-                                      selected, 2, selectedCount),
+  EXPECT_EQ(selectBitmapFamilyEntries(*output, "LexendDeca", "1.2.3", requested, 2, "x3", "1.6.8-dev", selected, 2,
+                                      selectedCount),
             ResourcePackageBridge::Result::OK);
   ASSERT_EQ(selectedCount, 2u);
   ASSERT_NE(selected[0], nullptr);
@@ -159,14 +158,14 @@ TEST(AssetCatalog, BitmapFamiliesSelectExactCompatiblePointSizes) {
 
   const uint8_t missing[] = {12};
   selectedCount = 99;
-  EXPECT_EQ(selectBitmapFamilyEntries(*output, "LexendDeca", "1.2.3", missing, 1, "x3", "1.6.8-dev",
-                                      selected, 2, selectedCount),
+  EXPECT_EQ(selectBitmapFamilyEntries(*output, "LexendDeca", "1.2.3", missing, 1, "x3", "1.6.8-dev", selected, 2,
+                                      selectedCount),
             ResourcePackageBridge::Result::INVALID_METADATA);
   EXPECT_EQ(selectedCount, 0u);
 
   const uint8_t duplicate[] = {14, 14};
-  EXPECT_EQ(selectBitmapFamilyEntries(*output, "LexendDeca", "1.2.3", duplicate, 2, "x3", "1.6.8-dev",
-                                      selected, 2, selectedCount),
+  EXPECT_EQ(selectBitmapFamilyEntries(*output, "LexendDeca", "1.2.3", duplicate, 2, "x3", "1.6.8-dev", selected, 2,
+                                      selectedCount),
             ResourcePackageBridge::Result::INVALID_METADATA);
   EXPECT_EQ(selectedCount, 0u);
 }
@@ -182,8 +181,8 @@ TEST(AssetCatalog, BitmapFamilyRejectsDuplicateSizesAndMismatchedSiblings) {
   const auto size18 = extendedEntry("LexendDeca", "cpfont-v4", 3072, ",\"pointSize\":18,\"styleMask\":7");
   EXPECT_FALSE(parse(extendedCatalog("bitmap-font", size14 + "," + size18), options));
   EXPECT_FALSE(parse(extendedCatalog("bitmap-font", size14 + "," +
-                                     extendedEntry("lexenddeca", "cpfont-v4", 3072,
-                                                   ",\"pointSize\":18,\"styleMask\":15")),
+                                                        extendedEntry("lexenddeca", "cpfont-v4", 3072,
+                                                                      ",\"pointSize\":18,\"styleMask\":15")),
                      options));
 }
 
