@@ -5,6 +5,8 @@
 #include <cstdio>
 #include <cstring>
 
+#include "PluginHubManifestReader.h"
+
 namespace PluginHubOffline {
 
 bool AuthenticatedInventoryAuthorizer::authorize(const char* id, const char* version, const VerifiedFileSpec* files,
@@ -50,6 +52,59 @@ bool safeId(const char* id) {
   return BundleTransaction::pathsFor(id, live, stage, backup, journal);
 }
 }  // namespace
+
+LocalSourceResult LocalInstallService::resolveSourceDirectory(const char* id, char* output,
+                                                              const size_t outputCapacity) const {
+  if (!output || outputCapacity == 0) return LocalSourceResult::PathTooLong;
+  output[0] = '\0';
+  if (!safeId(id)) return LocalSourceResult::InvalidId;
+  if (!storage_.ready()) return LocalSourceResult::StorageUnavailable;
+  const size_t minimumPathBytes = sizeof("/plugins/") - 1 + std::strlen(id) + 1;
+  if (outputCapacity < minimumPathBytes) return LocalSourceResult::PathTooLong;
+
+  // Keep explicit import folders ahead of legacy visible roots. Never recurse:
+  // package IDs are bounded direct-child names and cannot introduce separators.
+  static constexpr const char* roots[] = {"/plugins/import", "/.plugins/import", "/plugins", "/.plugins",
+                                          "/.crosspoint/plugins"};
+  char path[192];
+  char marker[224];
+  char manifestPath[224];
+  bool sawIncompleteSource = false;
+  for (const char* root : roots) {
+    const int pathLength = std::snprintf(path, sizeof(path), "%s/%s", root, id);
+    if (pathLength <= 0 || static_cast<size_t>(pathLength) >= sizeof(path)) return LocalSourceResult::PathTooLong;
+    if (!storage_.exists(path)) continue;
+
+    HalFile directory = storage_.open(path);
+    if (!directory) return LocalSourceResult::SourceError;
+    if (!directory.isDirectory()) {
+      if (!directory.close()) return LocalSourceResult::SourceError;
+      continue;
+    }
+    if (!directory.close()) return LocalSourceResult::SourceError;
+
+    int length = std::snprintf(marker, sizeof(marker), "%s/.installing", path);
+    if (length <= 0 || static_cast<size_t>(length) >= sizeof(marker)) return LocalSourceResult::PathTooLong;
+    if (storage_.exists(marker)) return LocalSourceResult::Busy;
+
+    length = std::snprintf(manifestPath, sizeof(manifestPath), "%s/manifest.json", path);
+    if (length <= 0 || static_cast<size_t>(length) >= sizeof(manifestPath)) return LocalSourceResult::PathTooLong;
+    HalFile manifest = storage_.open(manifestPath);
+    if (!manifest || manifest.isDirectory() || manifest.fileSize64() == 0 ||
+        manifest.fileSize64() > ManifestReader::kMaxManifestBytes) {
+      if (manifest && !manifest.close()) return LocalSourceResult::SourceError;
+      sawIncompleteSource = true;
+      continue;
+    }
+    if (!manifest.close()) return LocalSourceResult::SourceError;
+
+    const size_t required = static_cast<size_t>(pathLength) + 1;
+    if (required > outputCapacity) return LocalSourceResult::PathTooLong;
+    std::memcpy(output, path, required);
+    return LocalSourceResult::Found;
+  }
+  return sawIncompleteSource ? LocalSourceResult::SourceError : LocalSourceResult::NotFound;
+}
 
 bool LocalInstallService::validSourcePath(const char* path, const char* id) {
   if (!path || !id || !safeId(id) || std::strlen(path) >= 192) return false;
