@@ -1,5 +1,7 @@
 #include "SettingsActivity.h"
 
+#include "ResourceTransfer/AuthenticatedResourceInstall.h"
+
 #include <BoardConfig.h>
 #include <FontCacheManager.h>
 #include <GfxRenderer.h>
