@@ -1,5 +1,3 @@
-#include "AuthenticatedResourceInstall.h"
-
 #include <HalStorage.h>
 #include <HyphenationPackStore.h>
 #include <I18n.h>
@@ -7,6 +5,8 @@
 #include <util/HalStarDictPackageInstaller.h>
 
 #include <cstring>
+
+#include "AuthenticatedResourceInstall.h"
 
 namespace VerifiedResourceInstall {
 namespace {
@@ -32,8 +32,8 @@ bool catalogKindMatches(const AssetCatalog::Kind catalogKind, const ResourceDown
 }
 }  // namespace
 
-bool ExistingCategoryInstallerRoutes::install(const ResourceDownload::Kind kind, const char* id,
-                                               const char* version, const char* stagedPath) {
+bool ExistingCategoryInstallerRoutes::install(const ResourceDownload::Kind kind, const char* id, const char* version,
+                                              const char* stagedPath) {
   if (!catalog_ || !entry_ || !id || !version || !stagedPath || !*stagedPath ||
       !catalogKindMatches(catalog_->kind, kind) || std::strcmp(entry_->code, id) ||
       std::strcmp(entry_->version, version))
@@ -49,8 +49,7 @@ bool ExistingCategoryInstallerRoutes::install(const ResourceDownload::Kind kind,
       return result == language_cache::Result::Ok || result == language_cache::Result::Unchanged;
     }
     case ResourceDownload::Kind::Hyphenation: {
-      if (HyphenationPackStore::validateSource(stagedPath, id, this, continueInstall) !=
-          hyphenation_pack::Result::Ok)
+      if (HyphenationPackStore::validateSource(stagedPath, id, this, continueInstall) != hyphenation_pack::Result::Ok)
         return false;
       const auto result = HyphenationPackStore::installSource(stagedPath, id);
       return result == hyphenation_pack::Result::Ok || result == hyphenation_pack::Result::Unchanged;
