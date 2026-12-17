@@ -57,6 +57,9 @@ class ExistingCategoryInstallerRoutes final : public BoundInstallerDispatcher {
 };
 
 AssetCatalog::SequenceStatus publishVerifiedSelection(AssetCatalog::VerifiedInstallSession& session, Context& context);
+AssetCatalog::SequenceStatus publishVerifiedSelection(AssetCatalog::VerifiedInstallSession& session, Context& context,
+                                                    const char* selectedId, const uint8_t* selectedPointSizes,
+                                                    size_t selectedPointSizeCount);
 bool publishSelectedEntry(const AssetCatalog::Catalog& catalog, void* context);
 bool publishSelectedBitmapFamily(const AssetCatalog::Catalog& catalog, void* context);
 
