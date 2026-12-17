@@ -29,6 +29,7 @@ class BoundInstallerDispatcher : public ResourceDownload::InstallerDispatcher {
  public:
   virtual void bind(const AssetCatalog::Catalog& catalog, const AssetCatalog::Entry& entry, bool* cancel) = 0;
   virtual void clearBinding() = 0;
+  virtual bool shouldContinue() const = 0;
 };
 
 class ExistingCategoryInstallerRoutes final : public BoundInstallerDispatcher {
@@ -44,7 +45,7 @@ class ExistingCategoryInstallerRoutes final : public BoundInstallerDispatcher {
     cancel_ = nullptr;
   }
   bool install(ResourceDownload::Kind kind, const char* id, const char* version, const char* stagedPath) override;
-  bool shouldContinue() const { return !cancel_ || !*cancel_; }
+  bool shouldContinue() const override { return !cancel_ || !*cancel_; }
 
  private:
   const AssetCatalog::Catalog* catalog_ = nullptr;
