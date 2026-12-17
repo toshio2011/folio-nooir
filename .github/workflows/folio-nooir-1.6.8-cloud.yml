@@ -602,6 +602,22 @@ jobs:
           web_cpp.write_text(web_text, encoding="utf-8")
           network_client_guard_hash = hashlib.sha256(web_new.encode("utf-8")).hexdigest()
 
+          # The SDL2 baseline simulator is built from the exact official 1.6.7
+          # app checkout, but its simulator_ota.cpp stub already follows the
+          # shared 1.6.8 OTA API. Overlay only the current headers into this
+          # disposable baseline checkout; never alter the pinned 1.6.7 source
+          # or its firmware SDK.
+          ota_header = candidate / "src/network/OtaUpdater.h"
+          policy_header = candidate / "lib/JsonParser/ReleaseAssetPolicy.h"
+          if not ota_header.is_file() or not policy_header.is_file():
+              raise SystemExit("current OTA compatibility headers are missing")
+          baseline_ota_header = baseline / "src/network/OtaUpdater.h"
+          baseline_policy_header = baseline / "src/network/ReleaseAssetPolicy.h"
+          shutil.copyfile(ota_header, baseline_ota_header)
+          shutil.copyfile(policy_header, baseline_policy_header)
+          ota_header_hash = hashlib.sha256(ota_header.read_bytes()).hexdigest()
+          policy_header_hash = hashlib.sha256(policy_header.read_bytes()).hexdigest()
+
           sdk = baseline / "freeink-sdk"
           sdk_pin = subprocess.check_output(
               ["git", "-C", str(sdk), "rev-parse", "HEAD"], text=True
@@ -630,6 +646,8 @@ jobs:
               "validation_only_compatibility_defines=UBaseType_t=uint32_t",
               "validation_only_baseline_reader_ble_guard_sha256=" + reader_guard_hash,
               "validation_only_baseline_networkclient_lvalue_sha256=" + network_client_guard_hash,
+              "validation_only_baseline_ota_header_sha256=" + ota_header_hash,
+              "validation_only_baseline_release_policy_header_sha256=" + policy_header_hash,
               "validation_only_compiler_script=" + helper_rel + ":" + hashlib.sha256(helper_path.read_bytes()).hexdigest(),
           ]
           (temp / "baseline-simulator-overlay.txt").write_text("\n".join(report) + "\n", encoding="utf-8")
@@ -651,6 +669,10 @@ jobs:
                   stdout=out,
                   check=True,
               )
+          with (temp / "baseline-simulator-ota.diff").open("w", encoding="utf-8") as out:
+              out.write("OTA API overlay (validation-only; exact 1.6.7 app source and SDK pins remain unchanged)\n")
+              out.write(f"src/network/OtaUpdater.h sha256={ota_header_hash}\n")
+              out.write(f"src/network/ReleaseAssetPolicy.h sha256={policy_header_hash}\n")
           print("\n".join(report))
           PY
       - name: Override only simulator revision in temporary checkouts
@@ -781,6 +803,7 @@ jobs:
             ${{ runner.temp }}/baseline-simulator-config.diff
             ${{ runner.temp }}/baseline-simulator-source.diff
             ${{ runner.temp }}/baseline-simulator-network.diff
+            ${{ runner.temp }}/baseline-simulator-ota.diff
             ${{ runner.temp }}/original-simulator-pins.txt
             ${{ runner.temp }}/nooir-1.6.7-simulator-build.log
             ${{ runner.temp }}/nooir-1.6.8-simulator-build.log
