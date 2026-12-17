@@ -74,7 +74,11 @@ LocalSourceResult LocalInstallService::resolveSourceDirectory(const char* id, ch
     if (!storage_.exists(path)) continue;
 
     HalFile directory = storage_.open(path);
-    if (!directory || !directory.isDirectory()) return LocalSourceResult::SourceError;
+    if (!directory) return LocalSourceResult::SourceError;
+    if (!directory.isDirectory()) {
+      if (!directory.close()) return LocalSourceResult::SourceError;
+      continue;
+    }
     if (!directory.close()) return LocalSourceResult::SourceError;
 
     int length = std::snprintf(marker, sizeof(marker), "%s/.installing", path);
