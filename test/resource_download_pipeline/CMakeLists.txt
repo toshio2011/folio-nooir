@@ -44,3 +44,26 @@ target_include_directories(ResourceDownloadPipelineAdapterTest PRIVATE
 )
 target_link_libraries(ResourceDownloadPipelineAdapterTest PRIVATE crosspoint_test_common OpenSSL::Crypto)
 add_test(NAME ResourceDownloadPipelineAdapterTest COMMAND ResourceDownloadPipelineAdapterTest)
+
+add_executable(Schema2ResourceInstallFixtureTest
+  Schema2ResourceInstallFixtureTest.cpp
+  ${REPO_ROOT}/lib/ResourceTransfer/AuthenticatedResourceInstall.cpp
+  ${REPO_ROOT}/lib/ResourceTransfer/ExistingCategoryInstallerRoutes.cpp
+  ${REPO_ROOT}/lib/ResourceTransfer/ResourceDownloadPipeline.cpp
+  ${REPO_ROOT}/lib/AssetCatalog/AssetCatalog.cpp
+  ${REPO_ROOT}/lib/AssetCatalog/AuthenticatedCatalog.cpp
+  ${REPO_ROOT}/lib/AssetCatalog/SequenceStore.cpp
+  ${REPO_ROOT}/lib/AssetCatalog/ResourcePackageAdapter.cpp
+  ${REPO_ROOT}/lib/ResourcePackageBridge/ResourcePackageBridge.cpp
+)
+target_include_directories(Schema2ResourceInstallFixtureTest BEFORE PRIVATE schema2-stubs)
+target_include_directories(Schema2ResourceInstallFixtureTest PRIVATE
+  ${REPO_ROOT}/lib/ResourceTransfer
+  ${REPO_ROOT}/lib/ResourcePackageBridge
+  ${REPO_ROOT}/lib/AssetCatalog
+)
+target_compile_definitions(Schema2ResourceInstallFixtureTest PRIVATE
+  NOOIR_SCHEMA2_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/schema2-test-only"
+)
+target_link_libraries(Schema2ResourceInstallFixtureTest PRIVATE crosspoint_test_common OpenSSL::Crypto)
+add_test(NAME Schema2ResourceInstallFixtureTest COMMAND Schema2ResourceInstallFixtureTest)
