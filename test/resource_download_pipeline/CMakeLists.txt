@@ -6,6 +6,7 @@ add_executable(ResourceDownloadPipelineTest
   ${REPO_ROOT}/lib/ResourcePackageBridge/ResourcePackageBridge.cpp
   ${REPO_ROOT}/lib/ResourceTransfer/ResourceDownloadPipeline.cpp
 )
+target_include_directories(ResourceDownloadPipelineTest BEFORE PRIVATE stubs)
 target_include_directories(ResourceDownloadPipelineTest PRIVATE
   ${REPO_ROOT}/lib/ResourceTransfer
   ${REPO_ROOT}/lib/ResourcePackageBridge
@@ -22,6 +23,7 @@ add_executable(AuthenticatedResourceInstallTest
   ${REPO_ROOT}/lib/AssetCatalog/ResourcePackageAdapter.cpp
   ${REPO_ROOT}/lib/ResourcePackageBridge/ResourcePackageBridge.cpp
 )
+target_include_directories(AuthenticatedResourceInstallTest BEFORE PRIVATE stubs)
 target_include_directories(AuthenticatedResourceInstallTest PRIVATE
   ${REPO_ROOT}/lib/ResourceTransfer
   ${REPO_ROOT}/lib/AssetCatalog
