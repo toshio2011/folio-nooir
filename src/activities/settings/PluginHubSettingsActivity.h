@@ -10,6 +10,7 @@
 class PluginHubSettingsActivity final : public Activity {
  public:
   PluginHubSettingsActivity(GfxRenderer& renderer, MappedInputManager& input);
+  ~PluginHubSettingsActivity() override;
   void onEnter() override;
   void onExit() override;
   void loop() override;
@@ -19,6 +20,12 @@ class PluginHubSettingsActivity final : public Activity {
   int rowCount() const;
   void showSelectedDetails();
   bool recoverPendingTransactions();
+  void refreshCatalog();
+  struct InstalledPlugins;
+  std::unique_ptr<InstalledPlugins> plugins_;
+  StrId status_ = StrId::STR_PLUGIN_HUB_NOTICE;
+  bool inventoryLoaded_ = false;
+  bool showStatus_ = false;
 
   // Parser and fixed-capacity catalog stay in activity-owned storage.
   std::unique_ptr<PluginHubOffline::Catalog> catalog_;

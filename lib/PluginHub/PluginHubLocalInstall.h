@@ -21,6 +21,8 @@ enum class LocalSourceResult : uint8_t {
 
 enum class LocalInstallResult : uint8_t {
   InstalledOrUpdated,
+  Enabled,
+  Disabled,
   Removed,
   Recovered,
   NotFound,
@@ -68,7 +70,8 @@ class LocalInstallService {
   // Resolve a package ID to a direct-child SD source folder using explicit
   // import roots before CrossPoint-compatible roots. The path is only a
   // location; installFromSd still requires an authenticated external inventory.
-  LocalSourceResult resolveSourceDirectory(const char* id, char* output, size_t outputCapacity) const;
+  LocalSourceResult resolveSourceDirectory(const char* id, char* output, size_t outputCapacity,
+                                           bool includeManaged = true) const;
   LocalInstallResult installFromSd(const char* sourceDirectory, const char* id, const char* version,
                                    const VerifiedFileSpec* files, size_t count, bool* cancel = nullptr);
   LocalInstallResult removeManaged(const char* id);

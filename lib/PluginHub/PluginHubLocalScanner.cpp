@@ -6,7 +6,8 @@
 namespace PluginHubOffline {
 namespace {
 
-constexpr const char* kPluginRoots[] = {"/.crosspoint/plugins", "/plugins", "/.plugins"};
+constexpr const char* kPluginRoots[] = {"/.crosspoint/plugins", "/plugins/import", "/.plugins/import", "/plugins",
+                                        "/.plugins"};
 
 bool isSafeFolderName(const char* value) {
   if (!value || value[0] == '\0') return false;

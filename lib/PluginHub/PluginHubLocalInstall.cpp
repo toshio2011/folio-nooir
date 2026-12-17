@@ -53,8 +53,8 @@ bool safeId(const char* id) {
 }
 }  // namespace
 
-LocalSourceResult LocalInstallService::resolveSourceDirectory(const char* id, char* output,
-                                                              const size_t outputCapacity) const {
+LocalSourceResult LocalInstallService::resolveSourceDirectory(const char* id, char* output, const size_t outputCapacity,
+                                                              bool includeManaged) const {
   if (!output || outputCapacity == 0) return LocalSourceResult::PathTooLong;
   output[0] = '\0';
   if (!safeId(id)) return LocalSourceResult::InvalidId;
@@ -71,6 +71,7 @@ LocalSourceResult LocalInstallService::resolveSourceDirectory(const char* id, ch
   char manifestPath[224];
   bool sawIncompleteSource = false;
   for (const char* root : roots) {
+    if (!includeManaged && std::strcmp(root, "/.crosspoint/plugins") == 0) continue;
     const int pathLength = std::snprintf(path, sizeof(path), "%s/%s", root, id);
     if (pathLength <= 0 || static_cast<size_t>(pathLength) >= sizeof(path)) return LocalSourceResult::PathTooLong;
     if (!storage_.exists(path)) continue;
@@ -87,16 +88,20 @@ LocalSourceResult LocalInstallService::resolveSourceDirectory(const char* id, ch
     if (length <= 0 || static_cast<size_t>(length) >= sizeof(marker)) return LocalSourceResult::PathTooLong;
     if (storage_.exists(marker)) return LocalSourceResult::Busy;
 
-    length = std::snprintf(manifestPath, sizeof(manifestPath), "%s/manifest.json", path);
-    if (length <= 0 || static_cast<size_t>(length) >= sizeof(manifestPath)) return LocalSourceResult::PathTooLong;
-    HalFile manifest = storage_.open(manifestPath);
-    if (!manifest || manifest.isDirectory() || manifest.fileSize64() == 0 ||
-        manifest.fileSize64() > ManifestReader::kMaxManifestBytes) {
-      if (manifest && !manifest.close()) return LocalSourceResult::SourceError;
-      sawIncompleteSource = true;
-      continue;
+    if (includeManaged) {
+      length = std::snprintf(manifestPath, sizeof(manifestPath), "%s/manifest.json", path);
+      if (length <= 0 || static_cast<size_t>(length) >= sizeof(manifestPath)) return LocalSourceResult::PathTooLong;
+      HalFile manifest = storage_.open(manifestPath);
+      if (!manifest || manifest.isDirectory() || manifest.fileSize64() == 0 ||
+          manifest.fileSize64() > ManifestReader::kMaxManifestBytes) {
+        if (manifest && !manifest.close()) return LocalSourceResult::SourceError;
+        sawIncompleteSource = true;
+        continue;
+      }
+      if (!manifest.close()) return LocalSourceResult::SourceError;
     }
-    if (!manifest.close()) return LocalSourceResult::SourceError;
+    // Import-only callers rely on the authenticated verifier to check the
+    // runtime surface, which can be a script without a manifest.
 
     const size_t required = static_cast<size_t>(pathLength) + 1;
     if (required > outputCapacity) return LocalSourceResult::PathTooLong;

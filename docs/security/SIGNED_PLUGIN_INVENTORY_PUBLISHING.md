@@ -1,6 +1,6 @@
 # Signed Plugin Inventory — Candidate Publishing Procedure
 
-Status: development tooling only. Production plugin discovery, authorization, installation, release upload, and runtime execution stay disabled until the approved trust inputs and a firmware consumer for this schema are integrated.
+Status: development tooling only. The firmware Plugin Hub imports signed inventories from SD after production trust enrollment. The current production build has no enrolled plugin catalog key.
 
 ## Reuse boundary
 
@@ -30,6 +30,10 @@ python3 scripts/prepare_signed_plugin_inventory.py \
 Use a new output path each time. The command validates every referenced package's exact size and digest, signs the original catalog bytes without reserialization, immediately verifies the signature against the derived public key, and writes the exact catalog as `inventory.json`, detached `inventory.sig`, metadata as `inventory.envelope.json`, and the public key as `public-key.spki.der`; it never copies a private key into the bundle. The tool creates a local candidate bundle only; it does not publish an official GitHub Release, mutate trust state, or activate firmware installation. Keep this as an offline owner-operated workflow while the default branch lacks an approved candidate-dispatch route. Do not add production signing to GitHub Actions. Official asset publication remains an owner-gated follow-up after trust enrollment. The signature is randomized ECDSA, so reproducibility applies to the catalog and package inventory, not signature bytes.
 
 Review the catalog diff, compatibility, licenses/provenance, exact asset hashes, monotonic sequence and signature verification. A development key may be generated temporarily for isolated tests, but its private material must be deleted after testing. Never commit a private key, place one in an issue/chat/log/artifact, or use a test key as a production pin.
+
+## SD workflow
+
+With firmware configured for the approved release, place the signed catalog and envelope at `/plugins/inventory.json` and `/plugins/inventory.envelope.json`. Put the matching flat package under `/plugins/import/<id>/`, then select its row in Plugin Hub. An update uses the matching package from the import folder and revokes prior enablement. Disable and Remove revoke enablement independently of catalog availability. Removing a managed package leaves the import folder in place. Enabling stores consent in device preferences for the verified catalog and package ID and grants zero reader permissions.
 
 ## Production key enrollment — owner action required
 

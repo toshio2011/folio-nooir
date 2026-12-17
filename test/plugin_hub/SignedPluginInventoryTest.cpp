@@ -5,7 +5,8 @@
 #include <string>
 #include <vector>
 
-#include "SignedPluginInventory.h"
+#include "HalStorage.h"
+#include "PluginHubActions.h"
 
 namespace {
 using namespace PluginHubOffline;
@@ -173,5 +174,74 @@ TEST_F(SignedPluginInventoryTest, RejectsTamperingForeignOriginAndRollback) {
   ASSERT_EQ(provider.resolve("demo", "x3", "1.6.8", view), InventoryLookup::Verified);
   ASSERT_EQ(provider.commitPublishedSequence(), SequenceStatus::Ok);
   EXPECT_EQ(load(provider, body, 1), InventoryLookup::Untrusted);
+}
+class FixtureEnableStore final : public PluginEnableStore {
+ public:
+  bool enabled(const char*, const uint8_t* digest) override {
+    return active && std::memcmp(accepted, digest, sizeof(accepted)) == 0;
+  }
+  bool set(const char*, const uint8_t* digest) override {
+    active = digest != nullptr;
+    if (active) std::memcpy(accepted, digest, sizeof(accepted));
+    return true;
+  }
+
+ private:
+  bool active = false;
+  uint8_t accepted[32]{};
+};
+
+std::string signedAsset(std::string_view script, const char* version) {
+  uint8_t digest[32]{};
+  EXPECT_EQ(EVP_Digest(script.data(), script.size(), digest, nullptr, EVP_sha256(), nullptr), 1);
+  auto record = file("plugin.js", "demo/plugin.js", std::to_string(script.size()));
+  std::string hex;
+  for (uint8_t byte : digest) {
+    hex += "0123456789abcdef"[byte >> 4];
+    hex += "0123456789abcdef"[byte & 15];
+  }
+  record.replace(record.find(kHash), 64, hex);
+  auto entry = plugin(record);
+  entry.replace(entry.find("1.2"), 3, version);
+  return catalog(entry);
+}
+
+TEST_F(SignedPluginInventoryTest, SignedSdWorkflowInstallsUpdatesRevokesAndRemoves) {
+  HalStorage storage;
+  storage.addDirectory("/plugins/import/demo");
+  storage.addFile("/plugins/import/demo/plugin.js", "first");
+  SignedPluginInventory provider(anchor(), Channel::Rc, sequences, kCatalog, kBase);
+  FixtureEnableStore grants;
+  PluginHubActions hub(storage, provider, grants, "x3", "1.6.8");
+  EXPECT_EQ(hub.install("demo"), LocalInstallResult::Unauthorized);
+
+  ASSERT_EQ(load(provider, signedAsset("first", "1.2.0")), InventoryLookup::Verified);
+  ASSERT_TRUE(hub.canInstall("demo"));
+  ASSERT_EQ(hub.install("demo"), LocalInstallResult::InstalledOrUpdated);
+  EXPECT_TRUE(hub.isManaged("demo"));
+  EXPECT_FALSE(hub.isEnabled("demo"));
+  EXPECT_EQ(hub.setEnabled("demo", true, {ReaderMetadataRead}), LocalInstallResult::Unauthorized);
+  ASSERT_EQ(hub.setEnabled("demo", true), LocalInstallResult::Enabled);
+  EXPECT_TRUE(hub.isEnabled("demo"));
+  ASSERT_EQ(hub.setEnabled("demo", false), LocalInstallResult::Disabled);
+  EXPECT_FALSE(hub.isEnabled("demo"));
+  ASSERT_EQ(hub.setEnabled("demo", true), LocalInstallResult::Enabled);
+
+  ASSERT_EQ(load(provider, signedAsset("second", "1.3.0"), 2), InventoryLookup::Verified);
+  EXPECT_FALSE(hub.isEnabled("demo"));
+  EXPECT_EQ(hub.setEnabled("demo", true), LocalInstallResult::VerificationFailed);
+  storage.addFile("/plugins/import/demo/plugin.js", "stale!");
+  EXPECT_EQ(hub.install("demo"), LocalInstallResult::VerificationFailed);
+  storage.addFile("/plugins/import/demo/plugin.js", "second");
+  ASSERT_EQ(hub.install("demo"), LocalInstallResult::InstalledOrUpdated);
+  EXPECT_FALSE(hub.isEnabled("demo"));
+  ASSERT_EQ(hub.setEnabled("demo", true), LocalInstallResult::Enabled);
+
+  // Tampering invalidates the effective grant, and removal is still available.
+  storage.addFile("/.crosspoint/plugins/demo/plugin.js", "TAMPER");
+  EXPECT_FALSE(hub.isEnabled("demo"));
+  EXPECT_EQ(hub.remove("demo"), LocalInstallResult::Removed);
+  EXPECT_FALSE(hub.isManaged("demo"));
+  EXPECT_TRUE(storage.exists("/plugins/import/demo/plugin.js"));
 }
 }  // namespace
