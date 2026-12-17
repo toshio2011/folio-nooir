@@ -34,7 +34,9 @@ def unique_object(pairs):
 def validate_inventory(raw: bytes, assets_root: Path | None = None) -> None:
     if not raw or len(raw) > MAX_BYTES:
         raise ValueError("inventory must be 1..65536 bytes")
-    document = json.loads(raw.decode("utf-8"), object_pairs_hook=unique_object)
+    if b"\\" in raw:
+        raise ValueError("inventory uses unescaped ASCII tokens")
+    document = json.loads(raw.decode("ascii"), object_pairs_hook=unique_object)
     if not isinstance(document, dict) or set(document) != {"schema", "channel", "plugins"}:
         raise ValueError("inventory requires exactly schema, channel, plugins")
     if document["schema"] != "nooir.plugin.inventory.v1":
@@ -70,18 +72,22 @@ def validate_inventory(raw: bytes, assets_root: Path | None = None) -> None:
         if not isinstance(files, list) or not 1 <= len(files) <= MAX_FILES:
             raise ValueError(f"invalid files for {ident}")
         names = set()
+        total_bytes = 0
         for item in files:
             if not isinstance(item, dict) or set(item) != {"name", "path", "bytes", "sha256"}:
                 raise ValueError(f"invalid file record for {ident}")
             name, path, size, digest = item["name"], item["path"], item["bytes"], item["sha256"]
-            if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9._-]{1,127}", name) or name in names:
+            if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9._-]{1,127}", name) or name.startswith(".") or name.endswith(".") or name.lower() in names:
                 raise ValueError(f"unsafe or duplicate file name for {ident}")
-            names.add(name)
-            if (not isinstance(path, str) or path.startswith("/") or "\\" in path or
+            names.add(name.lower())
+            if (not isinstance(path, str) or len(path) >= 192 or not re.fullmatch(r"[A-Za-z0-9._~/\-]+", path) or
                     any(part in ("", ".", "..") for part in path.split("/"))):
                 raise ValueError(f"unsafe immutable repository path for {ident}")
-            if type(size) is not int or not 0 < size <= 128 * 1024 * 1024:
+            if type(size) is not int or not 0 < size <= 4 * 1024 * 1024:
                 raise ValueError(f"invalid file size for {ident}")
+            total_bytes += size
+            if total_bytes > 4 * 1024 * 1024:
+                raise ValueError(f"package exceeds the firmware byte limit for {ident}")
             if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
                 raise ValueError(f"invalid SHA-256 for {ident}")
             if assets_root is not None:

@@ -248,18 +248,18 @@ bool verifyDevelopmentFixture(void* context, const char* directory) {
 
 std::string developmentCatalogPayload() {
   static constexpr char hex[] = "0123456789abcdef";
-  std::string payload = "NOOIR_PLUGIN_CATALOG_DEV_V1\\nsequence=1\\nkey_id=ephemeral-test-only\\n";
-  payload += "id=example\\nversion=1.2.3\\n";
+  std::string payload = "NOOIR_PLUGIN_CATALOG_DEV_V1\nsequence=1\nkey_id=ephemeral-test-only\n";
+  payload += "id=example\nversion=1.2.3\n";
   for (const auto& file : kFiles) {
     payload += file.name;
-    payload += '\\t';
+    payload += '\t';
     payload += std::to_string(file.bytes);
-    payload += '\\t';
+    payload += '\t';
     for (const uint8_t byte : file.sha256) {
       payload += hex[byte >> 4];
       payload += hex[byte & 0x0f];
     }
-    payload += '\\n';
+    payload += '\n';
   }
   return payload;
 }

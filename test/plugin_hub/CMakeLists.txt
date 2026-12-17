@@ -21,3 +21,17 @@ target_include_directories(PluginHubOfflineTest PRIVATE
 find_package(OpenSSL REQUIRED COMPONENTS Crypto)
 target_link_libraries(PluginHubOfflineTest PRIVATE crosspoint_test_common GTest::gtest_main OpenSSL::Crypto)
 gtest_discover_tests(PluginHubOfflineTest)
+
+add_executable(SignedPluginInventoryTest
+  SignedPluginInventoryTest.cpp
+  ${REPO_ROOT}/lib/PluginHub/SignedPluginInventory.cpp
+  ${REPO_ROOT}/lib/AssetCatalog/AssetCatalog.cpp
+  ${REPO_ROOT}/lib/AssetCatalog/AuthenticatedCatalog.cpp
+  ${REPO_ROOT}/lib/AssetCatalog/SequenceStore.cpp
+)
+target_include_directories(SignedPluginInventoryTest PRIVATE
+  ${REPO_ROOT}/lib/PluginHub
+  ${REPO_ROOT}/lib/AssetCatalog
+)
+target_link_libraries(SignedPluginInventoryTest PRIVATE crosspoint_test_common GTest::gtest_main OpenSSL::Crypto)
+gtest_discover_tests(SignedPluginInventoryTest)
