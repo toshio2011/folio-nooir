@@ -139,7 +139,10 @@ int assertions = 0;
 Request request(Kind kind = Kind::Dictionary) {
   static const char* hosts[] = {"resources.folionoir.example"};
   static const char sha[] = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
-  return {kind, "english-basic", "1.2.3", "https://resources.folionoir.example/pkg.zip", sha, 4, hosts, 1};
+  Request result{kind, kind == Kind::BitmapFont ? "LexendDeca" : "english-basic", "1.2.3",
+                  "https://resources.folionoir.example/pkg.zip", sha, 4, hosts, 1};
+  result.pointSize = kind == Kind::BitmapFont ? 14 : 0;
+  return result;
 }
 
 int testHappyPathAndAllCategoryDispatch() {
@@ -242,6 +245,30 @@ int testRecoverAndStorageFailures() {
   return 0;
 }
 
+
+int testAuthorizedStageRetainsVerifiedFileUntilCallerDiscardsIt() {
+  FakeAuthorizer auth;
+  FakeTransport transport;
+  FakeStore store;
+  FakeDigest digest;
+  FakeDispatcher dispatcher;
+  Pipeline pipeline(auth, transport, store, digest, dispatcher);
+  Request r = request(Kind::BitmapFont);
+  CHECK(Pipeline::validRequest(r));
+  char path[192]{};
+  CHECK(pipeline.stageAuthorized(r, auth, path, sizeof(path)) == Result::Staged);
+  CHECK(std::strcmp(path, store.path.c_str()) == 0);
+  CHECK(store.finished && !store.removed && dispatcher.calls == 0);
+  CHECK(pipeline.discardStaged(path));
+  CHECK(store.removed);
+  r.pointSize = 0;
+  CHECK(!Pipeline::validRequest(r));
+  r.pointSize = 14;
+  r.id = "lexend/unsafe";
+  CHECK(!Pipeline::validRequest(r));
+  return 0;
+}
+
 int testInstallerTableRoutesAndFailsClosed() {
   InstallerTable table;
   RouteCapture language;
@@ -261,7 +288,8 @@ int testInstallerTableRoutesAndFailsClosed() {
 int main() {
   for (const auto test : {testHappyPathAndAllCategoryDispatch, testAuthorizationAndMetadataGateBeforeNetworkOrStorage,
                           testSizeHashCancellationNetworkAndInstallerFailuresCleanStage,
-                          testRecoverAndStorageFailures, testInstallerTableRoutesAndFailsClosed}) {
+                          testRecoverAndStorageFailures, testAuthorizedStageRetainsVerifiedFileUntilCallerDiscardsIt,
+                          testInstallerTableRoutesAndFailsClosed}) {
     const int line = test();
     if (line) {
       std::fprintf(stderr, "FAILED at line %d (%d assertions before failure)\n", line, assertions);
