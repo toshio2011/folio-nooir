@@ -129,6 +129,64 @@ TEST(AssetCatalog, SignedSchemaV2CoversEveryBridgeTypeAndBuildsCompatiblePlans) 
   }
 }
 
+TEST(AssetCatalog, BitmapFamiliesSelectExactCompatiblePointSizes) {
+  Options options;
+  options.expectedKind = Kind::BitmapFont;
+  options.schema = 2;
+  options.expectedFirmware = "1.6.8-dev";
+  options.deviceMask = DEVICE_X3;
+  const std::string family =
+      extendedEntry("LexendDeca", "cpfont-v4", 2048, ",\"pointSize\":14,\"styleMask\":15") + "," +
+      extendedEntry("LexendDeca", "cpfont-v4", 3072, ",\"pointSize\":18,\"styleMask\":15");
+  auto output = std::make_unique<Catalog>();
+  Parser parser(*output, options);
+  const std::string json = extendedCatalog("bitmap-font", family);
+  ASSERT_TRUE(parser.feed(json.data(), json.size()));
+  ASSERT_TRUE(parser.finish()) << (parser.error() ? parser.error() : "");
+  ASSERT_EQ(output->count, 2u);
+
+  const uint8_t requested[] = {18, 14};
+  const Entry* selected[2]{};
+  size_t selectedCount = 99;
+  EXPECT_EQ(selectBitmapFamilyEntries(*output, "LexendDeca", "1.2.3", requested, 2, "x3", "1.6.8-dev",
+                                      selected, 2, selectedCount),
+            ResourcePackageBridge::Result::OK);
+  ASSERT_EQ(selectedCount, 2u);
+  ASSERT_NE(selected[0], nullptr);
+  ASSERT_NE(selected[1], nullptr);
+  EXPECT_EQ(selected[0]->pointSize, 18);
+  EXPECT_EQ(selected[1]->pointSize, 14);
+
+  const uint8_t missing[] = {12};
+  selectedCount = 99;
+  EXPECT_EQ(selectBitmapFamilyEntries(*output, "LexendDeca", "1.2.3", missing, 1, "x3", "1.6.8-dev",
+                                      selected, 2, selectedCount),
+            ResourcePackageBridge::Result::INVALID_METADATA);
+  EXPECT_EQ(selectedCount, 0u);
+
+  const uint8_t duplicate[] = {14, 14};
+  EXPECT_EQ(selectBitmapFamilyEntries(*output, "LexendDeca", "1.2.3", duplicate, 2, "x3", "1.6.8-dev",
+                                      selected, 2, selectedCount),
+            ResourcePackageBridge::Result::INVALID_METADATA);
+  EXPECT_EQ(selectedCount, 0u);
+}
+
+TEST(AssetCatalog, BitmapFamilyRejectsDuplicateSizesAndMismatchedSiblings) {
+  Options options;
+  options.expectedKind = Kind::BitmapFont;
+  options.schema = 2;
+  options.expectedFirmware = "1.6.8-dev";
+  options.deviceMask = DEVICE_X3;
+  const auto size14 = extendedEntry("LexendDeca", "cpfont-v4", 2048, ",\"pointSize\":14,\"styleMask\":15");
+  EXPECT_FALSE(parse(extendedCatalog("bitmap-font", size14 + "," + size14), options));
+  const auto size18 = extendedEntry("LexendDeca", "cpfont-v4", 3072, ",\"pointSize\":18,\"styleMask\":7");
+  EXPECT_FALSE(parse(extendedCatalog("bitmap-font", size14 + "," + size18), options));
+  EXPECT_FALSE(parse(extendedCatalog("bitmap-font", size14 + "," +
+                                     extendedEntry("lexenddeca", "cpfont-v4", 3072,
+                                                   ",\"pointSize\":18,\"styleMask\":15")),
+                     options));
+}
+
 TEST(AssetCatalog, SchemaV2RejectsWrongFormatAndFirmware) {
   Options options;
   options.expectedKind = Kind::Hyphenation;
