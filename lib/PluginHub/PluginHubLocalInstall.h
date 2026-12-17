@@ -9,6 +9,8 @@ class HalStorage;
 
 namespace PluginHubOffline {
 
+enum class LocalSourceResult : uint8_t { Found, NotFound, InvalidId, StorageUnavailable, PathTooLong, Busy, SourceError };
+
 enum class LocalInstallResult : uint8_t {
   InstalledOrUpdated,
   Removed,
@@ -55,6 +57,10 @@ class LocalInstallService {
   LocalInstallService(HalStorage& storage, InventoryAuthorizer& authorizer)
       : storage_(storage), authorizer_(authorizer) {}
 
+  // Resolve a package ID to a direct-child SD source folder using explicit
+  // import roots before CrossPoint-compatible roots. The path is only a
+  // location; installFromSd still requires an authenticated external inventory.
+  LocalSourceResult resolveSourceDirectory(const char* id, char* output, size_t outputCapacity) const;
   LocalInstallResult installFromSd(const char* sourceDirectory, const char* id, const char* version,
                                    const VerifiedFileSpec* files, size_t count, bool* cancel = nullptr);
   LocalInstallResult removeManaged(const char* id);
