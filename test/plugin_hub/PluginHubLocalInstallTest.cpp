@@ -61,6 +61,19 @@ TEST(PluginHubLocalInstall, SkipsIncompleteSourceAndFindsNextValidRoot) {
   EXPECT_STREQ(path, "/.plugins/demo");
 }
 
+TEST(PluginHubLocalInstall, SkipsFileNameCollisionInHigherPriorityRoot) {
+  HalStorage storage;
+  storage.addFile("/plugins/import/demo", "not a directory");
+  storage.addDirectory("/.plugins/demo");
+  storage.addFile("/.plugins/demo/manifest.json", "{}");
+  FixtureInventory inventory;
+  LocalInstallService manager(storage, inventory);
+  char path[192] = {};
+
+  EXPECT_EQ(manager.resolveSourceDirectory("demo", path, sizeof(path)), LocalSourceResult::Found);
+  EXPECT_STREQ(path, "/.plugins/demo");
+}
+
 TEST(PluginHubLocalInstall, ResolverRejectsUnsafeIdsAndKeepsOutputEmpty) {
   HalStorage storage;
   FixtureInventory inventory;
