@@ -1,8 +1,8 @@
 #pragma once
 
+#include "AuthenticatedPluginInventory.h"
 #include "PluginBundleHalStorage.h"
 #include "PluginBundleTransaction.h"
-#include "AuthenticatedPluginInventory.h"
 #include "PluginPackageVerifier.h"
 
 class HalStorage;
