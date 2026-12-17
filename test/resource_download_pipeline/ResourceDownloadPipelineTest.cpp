@@ -363,8 +363,8 @@ int main() {
   for (const auto test :
        {testHappyPathAndAllCategoryDispatch, testAuthorizationAndMetadataGateBeforeNetworkOrStorage,
         testSizeHashCancellationNetworkAndInstallerFailuresCleanStage, testProgressCallbackAndUiCancellation,
-        testRecoverAndStorageFailures,
-        testAuthorizedStageRetainsVerifiedFileUntilCallerDiscardsIt, testInstallerTableRoutesAndFailsClosed}) {
+        testRecoverAndStorageFailures, testAuthorizedStageRetainsVerifiedFileUntilCallerDiscardsIt,
+        testInstallerTableRoutesAndFailsClosed}) {
     const int line = test();
     if (line) {
       std::fprintf(stderr, "FAILED at line %d (%d assertions before failure)\n", line, assertions);
