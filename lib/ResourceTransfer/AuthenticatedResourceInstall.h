@@ -22,6 +22,7 @@ struct Context {
   size_t selectedPointSizeCount = 0;
   ResourceDownload::ProgressCallback progress = nullptr;
   void* progressContext = nullptr;
+  ResourceDownload::Result lastResult = ResourceDownload::Result::InvalidMetadata;
 };
 
 // Bind the exact authenticated selection to the dispatcher used by Pipeline for
