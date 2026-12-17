@@ -23,25 +23,28 @@ struct Context {
 // references when clearBinding() is called.
 class BoundInstallerDispatcher : public ResourceDownload::InstallerDispatcher {
  public:
-  virtual void bind(const AssetCatalog::Catalog& catalog, const AssetCatalog::Entry& entry) = 0;
+  virtual void bind(const AssetCatalog::Catalog& catalog, const AssetCatalog::Entry& entry, bool* cancel) = 0;
   virtual void clearBinding() = 0;
 };
 
 class ExistingCategoryInstallerRoutes final : public BoundInstallerDispatcher {
  public:
-  void bind(const AssetCatalog::Catalog& catalog, const AssetCatalog::Entry& entry) override {
+  void bind(const AssetCatalog::Catalog& catalog, const AssetCatalog::Entry& entry, bool* cancel) override {
     catalog_ = &catalog;
     entry_ = &entry;
+    cancel_ = cancel;
   }
   void clearBinding() override {
     catalog_ = nullptr;
     entry_ = nullptr;
+    cancel_ = nullptr;
   }
   bool install(ResourceDownload::Kind kind, const char* id, const char* version, const char* stagedPath) override;
 
  private:
   const AssetCatalog::Catalog* catalog_ = nullptr;
   const AssetCatalog::Entry* entry_ = nullptr;
+  bool* cancel_ = nullptr;
 };
 
 bool publishSelectedEntry(const AssetCatalog::Catalog& catalog, void* context);
