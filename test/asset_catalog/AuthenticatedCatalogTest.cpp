@@ -1,6 +1,8 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <array>
+#include <cstring>
 #include <fstream>
 #include <iterator>
 #include <memory>
@@ -21,6 +23,31 @@ std::vector<uint8_t> fixtureBytes(const char* name) {
   const auto content = fixtureText(name);
   return {content.begin(), content.end()};
 }
+
+class MemorySequenceBackend final : public SequenceBackend {
+ public:
+  SequenceRead read(Channel channel, uint8_t slot, uint8_t output[SEQUENCE_RECORD_BYTES]) override {
+    auto& record = records[channel == Channel::Stable ? 0 : 1][slot];
+    if (!record.present) return SequenceRead::Missing;
+    std::copy(record.bytes.begin(), record.bytes.end(), output);
+    return SequenceRead::Found;
+  }
+  bool write(Channel channel, uint8_t slot, const uint8_t input[SEQUENCE_RECORD_BYTES]) override {
+    auto& record = records[channel == Channel::Stable ? 0 : 1][slot];
+    std::copy(input, input + SEQUENCE_RECORD_BYTES, record.bytes.begin());
+    record.present = true;
+    return true;
+  }
+
+ private:
+  struct Cell {
+    std::array<uint8_t, SEQUENCE_RECORD_BYTES> bytes{};
+    bool present = false;
+  };
+  std::array<std::array<Cell, 2>, 2> records{};
+};
+
+bool publishResult(const Catalog&, void* context) { return *static_cast<bool*>(context); }
 
 TEST(AuthenticatedAssetCatalog, VerifiesExactBytesAndHidesUntrustedParseState) {
   auto payload = fixtureText("catalog.json");
@@ -83,5 +110,40 @@ TEST(AuthenticatedAssetCatalog, FingerprintMatchesCanonicalSpkiDer) {
   EXPECT_EQ(std::string(actual), fixtureText("key-id.txt").substr(0, 64));
   EXPECT_FALSE(fingerprint(nullptr, key.size(), actual));
   EXPECT_FALSE(fingerprint(key.data(), 0, actual));
+}
+
+TEST(AuthenticatedAssetCatalog, DurableSequenceAdvancesOnlyAfterResourcePublish) {
+  const auto payload = fixtureText("catalog.json");
+  const auto key = fixtureBytes("public-key.der");
+  const auto signature = fixtureBytes("signature.der");
+  const auto keyId = fixtureText("key-id.txt");
+  TrustAnchor anchor{keyId.c_str(), key.data(), key.size()};
+  MemorySequenceBackend backend;
+  SequenceStore sequences(backend);
+  bool installed = false;
+
+  VerifiedInstallSession failedInstall({}, sequences, Channel::Stable);
+  ASSERT_EQ(failedInstall.begin(anchor, 1, signature.data(), signature.size()), AuthenticationResult::READY);
+  ASSERT_TRUE(failedInstall.feed(payload.data(), payload.size()));
+  ASSERT_EQ(failedInstall.finish(), AuthenticationResult::OK);
+  EXPECT_EQ(failedInstall.publishAndCommit(publishResult, &installed), SequenceStatus::InstallFailed);
+  uint64_t highest = 99;
+  EXPECT_EQ(sequences.load(Channel::Stable, highest), SequenceStatus::Empty);
+  EXPECT_EQ(highest, 0u);
+
+  installed = true;
+  VerifiedInstallSession successfulInstall({}, sequences, Channel::Stable);
+  ASSERT_EQ(successfulInstall.begin(anchor, 1, signature.data(), signature.size()), AuthenticationResult::READY);
+  ASSERT_TRUE(successfulInstall.feed(payload.data(), payload.size()));
+  ASSERT_EQ(successfulInstall.finish(), AuthenticationResult::OK);
+  EXPECT_EQ(successfulInstall.publishAndCommit(publishResult, &installed), SequenceStatus::Ok);
+  EXPECT_EQ(sequences.load(Channel::Stable, highest), SequenceStatus::Ok);
+  EXPECT_EQ(highest, 1u);
+
+  VerifiedInstallSession replay({}, sequences, Channel::Stable);
+  ASSERT_EQ(replay.begin(anchor, 1, signature.data(), signature.size()), AuthenticationResult::READY);
+  ASSERT_TRUE(replay.feed(payload.data(), payload.size()));
+  ASSERT_EQ(replay.finish(), AuthenticationResult::OK);
+  EXPECT_EQ(replay.publishAndCommit(publishResult, &installed), SequenceStatus::Ok);
 }
 }  // namespace

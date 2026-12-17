@@ -1,5 +1,6 @@
 #include "ResourcePackageBridge.h"
 
+#include <cstdio>
 #include <cstring>
 
 namespace ResourcePackageBridge {
@@ -95,6 +96,19 @@ bool endsWith(const char* value, const char* suffix) {
   return valueLength > suffixLength && std::strcmp(value + valueLength - suffixLength, suffix) == 0;
 }
 
+bool validLicense(const char* value) {
+  if (!value || !*value || std::strlen(value) >= 24) return false;
+  for (const unsigned char* p = reinterpret_cast<const unsigned char*>(value); *p; ++p) {
+    const bool alpha = (*p >= 'a' && *p <= 'z') || (*p >= 'A' && *p <= 'Z');
+    if (!alpha && !asciiDigit(*p) && *p != '.' && *p != '-' && *p != '+') return false;
+  }
+  return true;
+}
+
+bool safeReleaseTag(const char* value) {
+  return boundedText(value, 63, slugByte) && std::strstr(value, "..") == nullptr;
+}
+
 bool copy(char* output, const size_t capacity, const char* value) {
   const size_t length = std::strlen(value);
   if (length >= capacity) return false;
@@ -163,6 +177,21 @@ Result makePlan(const WebsiteEntryView& entry, const Target& target, Plan& outpu
     return Result::INVALID_METADATA;
   if ((requiredFormat && std::strcmp(entry.format, requiredFormat) != 0) || !endsWith(entry.assetPath, requiredSuffix))
     return Result::INVALID_METADATA;
+  if (entry.license && !validLicense(entry.license)) return Result::INVALID_METADATA;
+  const bool hasReleaseTag = entry.releaseTag && *entry.releaseTag;
+  const bool hasReleaseAsset = entry.releaseAssetName && *entry.releaseAssetName;
+  if (hasReleaseTag != hasReleaseAsset) return Result::INVALID_METADATA;
+  if (hasReleaseTag) {
+    if (!safeReleaseTag(entry.releaseTag) || !boundedText(entry.releaseAssetName, 79, formatByte))
+      return Result::INVALID_METADATA;
+    char expectedAsset[80];
+    const int expectedLength =
+        std::snprintf(expectedAsset, sizeof(expectedAsset), "%s%s", entry.sha256, requiredSuffix);
+    if (expectedLength <= 0 || static_cast<size_t>(expectedLength) >= sizeof(expectedAsset))
+      return Result::INVALID_METADATA;
+    for (size_t i = 0; i < 64; ++i) expectedAsset[i] = lower(expectedAsset[i]);
+    if (std::strcmp(entry.releaseAssetName, expectedAsset) != 0) return Result::INVALID_METADATA;
+  }
 
   if (!contains(entry.compatibleDeviceIds, entry.compatibleDeviceCount, target.deviceId) ||
       !contains(entry.compatibleFirmware, entry.compatibleFirmwareCount, target.firmware))
@@ -181,11 +210,26 @@ Result makePlan(const WebsiteEntryView& entry, const Target& target, Plan& outpu
   if (!copy(candidate.id, sizeof(candidate.id), entry.id) ||
       !copy(candidate.version, sizeof(candidate.version), entry.version) ||
       !copy(candidate.assetPath, sizeof(candidate.assetPath), entry.assetPath) ||
-      !copy(candidate.format, sizeof(candidate.format), entry.format))
+      !copy(candidate.format, sizeof(candidate.format), entry.format) ||
+      (entry.license && !copy(candidate.license, sizeof(candidate.license), entry.license)) ||
+      (hasReleaseTag &&
+       (!copy(candidate.releaseTag, sizeof(candidate.releaseTag), entry.releaseTag) ||
+        !copy(candidate.releaseAssetName, sizeof(candidate.releaseAssetName), entry.releaseAssetName))))
     return Result::INVALID_METADATA;
   for (size_t i = 0; i < 64; ++i) candidate.sha256[i] = lower(entry.sha256[i]);
   candidate.sha256[64] = '\0';
   output = candidate;
   return Result::OK;
+}
+
+bool buildReleaseAssetUrl(const Plan& plan, char* output, const size_t capacity) {
+  if (!output || !capacity || !safeReleaseTag(plan.releaseTag) || !plan.releaseAssetName[0]) return false;
+  const int size = std::snprintf(output, capacity, "https://github.com/toshio2011/folio-nooir/releases/download/%s/%s",
+                                 plan.releaseTag, plan.releaseAssetName);
+  if (size < 0 || static_cast<size_t>(size) >= capacity) {
+    output[0] = '\0';
+    return false;
+  }
+  return true;
 }
 }  // namespace ResourcePackageBridge

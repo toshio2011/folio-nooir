@@ -1,6 +1,7 @@
 add_executable(AssetCatalogTest
   AssetCatalogTest.cpp
   ${REPO_ROOT}/lib/AssetCatalog/AssetCatalog.cpp
+  ${REPO_ROOT}/lib/AssetCatalog/ResourcePackageAdapter.cpp
   ${REPO_ROOT}/lib/ResourcePackageBridge/ResourcePackageBridge.cpp
 )
 target_include_directories(AssetCatalogTest PRIVATE
@@ -16,6 +17,7 @@ add_executable(AuthenticatedAssetCatalogTest
   AuthenticatedCatalogTest.cpp
   ${REPO_ROOT}/lib/AssetCatalog/AssetCatalog.cpp
   ${REPO_ROOT}/lib/AssetCatalog/AuthenticatedCatalog.cpp
+  ${REPO_ROOT}/lib/AssetCatalog/SequenceStore.cpp
 )
 target_include_directories(AuthenticatedAssetCatalogTest PRIVATE
   ${REPO_ROOT}/lib/AssetCatalog
@@ -25,3 +27,11 @@ target_compile_definitions(AuthenticatedAssetCatalogTest PRIVATE
 )
 target_link_libraries(AuthenticatedAssetCatalogTest PRIVATE crosspoint_test_common GTest::gtest_main OpenSSL::Crypto)
 gtest_discover_tests(AuthenticatedAssetCatalogTest)
+
+add_executable(AssetCatalogSequenceStoreTest
+  SequenceStoreTest.cpp
+  ${REPO_ROOT}/lib/AssetCatalog/SequenceStore.cpp)
+target_include_directories(AssetCatalogSequenceStoreTest PRIVATE
+  ${REPO_ROOT}/lib/AssetCatalog)
+target_link_libraries(AssetCatalogSequenceStoreTest PRIVATE crosspoint_test_common GTest::gtest_main)
+gtest_discover_tests(AssetCatalogSequenceStoreTest)

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "AssetCatalog.h"
+#include "SequenceStore.h"
 
 #if defined(ARDUINO_ARCH_ESP32) && !defined(SIMULATOR)
 #include <mbedtls/sha256.h>
@@ -31,6 +32,7 @@ enum class AuthenticationResult : uint8_t {
   INVALID_SIGNATURE,
   CRYPTO_ERROR,
   INVALID_CATALOG,
+  SEQUENCE_STATE_ERROR,
 };
 
 // Authenticates the exact catalog byte stream in a versioned, domain-separated
@@ -46,9 +48,13 @@ class AuthenticatedParser {
 
   AuthenticationResult begin(const TrustAnchor& trustAnchor, uint64_t sequence, uint64_t highestAcceptedSequence,
                              const uint8_t* signatureDer, size_t signatureBytes);
+  AuthenticationResult begin(const TrustAnchor& trustAnchor, uint64_t sequence, uint64_t highestAcceptedSequence,
+                             const uint8_t equalSequenceDigest[SEQUENCE_DIGEST_BYTES], const uint8_t* signatureDer,
+                             size_t signatureBytes);
   bool feed(const char* bytes, size_t size);
   AuthenticationResult finish();
   const Catalog* catalog() const { return result_ == AuthenticationResult::OK ? &catalog_ : nullptr; }
+  const uint8_t* signedMessageDigest() const { return result_ == AuthenticationResult::OK ? signedDigest_ : nullptr; }
   const char* error() const { return parser_.error(); }
   size_t receivedBytes() const { return parser_.receivedBytes(); }
 
@@ -63,6 +69,10 @@ class AuthenticatedParser {
   const TrustAnchor* anchor_ = nullptr;
   const uint8_t* signature_ = nullptr;
   size_t signatureBytes_ = 0;
+  uint64_t sequence_ = 0;
+  uint8_t expectedEqualDigest_[SEQUENCE_DIGEST_BYTES]{};
+  uint8_t signedDigest_[SEQUENCE_DIGEST_BYTES]{};
+  bool expectEqualDigest_ = false;
   AuthenticationResult result_ = AuthenticationResult::INVALID_INPUT;
   bool begun_ = false;
 };
@@ -71,4 +81,29 @@ class AuthenticatedParser {
 bool fingerprint(const uint8_t* subjectPublicKeyInfoDer, size_t derBytes, char output[65]);
 
 static_assert(sizeof(AuthenticatedParser) < 16384, "Authenticated catalog parser exceeds the C3 memory budget");
+
+// Couples signature verification to durable per-channel anti-rollback state.
+// The publish callback must use the resource category's existing validator and
+// crash-safe installer, and return true only after its commit is durable.
+class VerifiedInstallSession {
+ public:
+  using PublishCallback = bool (*)(const Catalog& catalog, void* context);
+
+  VerifiedInstallSession(const Options& options, SequenceStore& sequences, Channel channel);
+  AuthenticationResult begin(const TrustAnchor& trustAnchor, uint64_t sequence, const uint8_t* signatureDer,
+                             size_t signatureBytes);
+  bool feed(const char* bytes, size_t size) { return parser_.feed(bytes, size); }
+  AuthenticationResult finish() { return parser_.finish(); }
+  const Catalog* catalog() const { return parser_.catalog(); }
+  SequenceStatus publishAndCommit(PublishCallback publish, void* context);
+
+ private:
+  AuthenticatedParser parser_;
+  SequenceStore& sequences_;
+  Channel channel_;
+  uint64_t sequence_ = 0;
+  bool published_ = false;
+};
+
+static_assert(sizeof(VerifiedInstallSession) < 16384, "Verified resource session exceeds the C3 memory budget");
 }  // namespace AssetCatalog

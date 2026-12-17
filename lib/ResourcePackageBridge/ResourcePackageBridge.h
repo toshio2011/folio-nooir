@@ -24,6 +24,9 @@ struct WebsiteEntryView {
   const char* assetPath = nullptr;
   const char* sha256 = nullptr;
   const char* format = nullptr;
+  const char* license = nullptr;
+  const char* releaseTag = nullptr;
+  const char* releaseAssetName = nullptr;
   uint64_t bytes = 0;
   // Bitmap faces are selected by exact point size. Native faces are scalable
   // and declare their supported range. Style bits are Regular/Bold/Italic/BoldItalic.
@@ -60,16 +63,20 @@ struct Plan {
   char assetPath[MAX_PATH_BYTES + 1]{};
   char sha256[65]{};
   char format[24]{};
+  char license[24]{};
+  char releaseTag[64]{};
+  char releaseAssetName[80]{};
   uint32_t bytes = 0;
   uint8_t pointSize = 0;
   uint8_t minPointSize = 0;
   uint8_t maxPointSize = 0;
   uint8_t styleMask = 0;
 };
-static_assert(sizeof(Plan) <= 480, "Resource transfer plan exceeds the bounded stack budget");
+static_assert(sizeof(Plan) <= 640, "Resource transfer plan exceeds the bounded stack budget");
 
 // Call only after the catalog's independent authenticity check succeeds.
 // The result is a bounded transfer plan, never an install decision. Pack bytes
 // still require exact size/hash checks and the existing format validator.
 Result makePlan(const WebsiteEntryView& entry, const Target& target, Plan& output);
+bool buildReleaseAssetUrl(const Plan& plan, char* output, size_t capacity);
 }  // namespace ResourcePackageBridge
