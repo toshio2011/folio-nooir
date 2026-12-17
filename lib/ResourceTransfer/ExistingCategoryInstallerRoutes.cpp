@@ -49,7 +49,9 @@ bool ExistingCategoryInstallerRoutes::install(const ResourceDownload::Kind kind,
       return result == language_cache::Result::Ok || result == language_cache::Result::Unchanged;
     }
     case ResourceDownload::Kind::Hyphenation: {
-      if (HyphenationPackStore::validateSource(stagedPath, id, this, continueInstall) != hyphenation_pack::Result::Ok) return false;
+      if (HyphenationPackStore::validateSource(stagedPath, id, this, continueInstall) !=
+          hyphenation_pack::Result::Ok)
+        return false;
       const auto result = HyphenationPackStore::installSource(stagedPath, id);
       return result == hyphenation_pack::Result::Ok || result == hyphenation_pack::Result::Unchanged;
     }
