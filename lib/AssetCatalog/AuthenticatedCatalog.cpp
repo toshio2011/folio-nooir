@@ -149,19 +149,40 @@ AuthenticationResult AuthenticatedParser::begin(const TrustAnchor& trustAnchor, 
   return result_ = AuthenticationResult::READY;
 }
 
+
+AuthenticationResult AuthenticatedParser::beginSignedPayload(const TrustAnchor& trustAnchor, const uint64_t sequence,
+                                                             const uint64_t highestAcceptedSequence,
+                                                             const uint8_t* signatureDer,
+                                                             const size_t signatureBytes) {
+  return beginSignedPayload(trustAnchor, sequence, highestAcceptedSequence, nullptr, signatureDer, signatureBytes);
+}
+
+AuthenticationResult AuthenticatedParser::beginSignedPayload(
+    const TrustAnchor& trustAnchor, const uint64_t sequence, const uint64_t highestAcceptedSequence,
+    const uint8_t equalSequenceDigest[SEQUENCE_DIGEST_BYTES], const uint8_t* signatureDer,
+    const size_t signatureBytes) {
+  const AuthenticationResult result =
+      begin(trustAnchor, sequence, highestAcceptedSequence, equalSequenceDigest, signatureDer, signatureBytes);
+  if (result == AuthenticationResult::READY) signedPayloadMode_ = true;
+  return result;
+}
+
 bool AuthenticatedParser::feed(const char* bytes, const size_t size) {
-  if (!begun_ || result_ != AuthenticationResult::READY || !parser_.feed(bytes, size) ||
+  if (!begun_ || result_ != AuthenticationResult::READY ||
+      (signedPayloadMode_ && size > MAX_SIGNED_PAYLOAD_BYTES - payloadBytes_) ||
+      (!signedPayloadMode_ && !parser_.feed(bytes, size)) ||
       !updateDigest(sha_, reinterpret_cast<const uint8_t*>(bytes), size)) {
     result_ = AuthenticationResult::INVALID_CATALOG;
     catalog_.count = 0;
     return false;
   }
+  payloadBytes_ += size;
   return true;
 }
 
 AuthenticationResult AuthenticatedParser::finish() {
   if (!begun_ || result_ != AuthenticationResult::READY) return result_;
-  if (!parser_.finish()) {
+  if ((!signedPayloadMode_ && !parser_.finish()) || (signedPayloadMode_ && payloadBytes_ == 0)) {
     catalog_.count = 0;
     return result_ = AuthenticationResult::INVALID_CATALOG;
   }
