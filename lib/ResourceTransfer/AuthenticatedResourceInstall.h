@@ -7,6 +7,16 @@ namespace VerifiedResourceInstall {
 
 class BoundInstallerDispatcher;
 
+// Application-owned provider binds the currently authenticated, category-specific
+// install session to the existing Settings screens. acquire() returns null when
+// no authenticated session is ready; callers then retain their offline workflow.
+class ActivityContextProvider {
+ public:
+  virtual ~ActivityContextProvider() = default;
+  virtual Context* acquire(ResourceDownload::Kind kind) = 0;
+  virtual void release(Context* context) = 0;
+};
+
 // Pass as AssetCatalog::VerifiedInstallSession::PublishCallback only after its
 // catalog authentication succeeds. The callback binds a single selected id to
 // its authenticated entry and returns true only after the existing installer
