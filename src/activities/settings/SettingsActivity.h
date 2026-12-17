@@ -13,7 +13,7 @@
 namespace VerifiedResourceInstall {
 struct Context;
 class ActivityContextProvider;
-}
+}  // namespace VerifiedResourceInstall
 #include "components/OptionPopup.h"
 #include "components/themes/BaseTheme.h"
 #include "util/ButtonNavigator.h"
