@@ -9,6 +9,21 @@
 using namespace ResourceDownload;
 
 namespace {
+struct ProgressCapture {
+  bool* cancel = nullptr;
+  unsigned calls = 0;
+  uint32_t received = 0;
+  uint32_t total = 0;
+};
+void captureProgress(void* context, uint32_t received, uint32_t total) {
+  auto* capture = static_cast<ProgressCapture*>(context);
+  if (!capture) return;
+  ++capture->calls;
+  capture->received = received;
+  capture->total = total;
+  if (capture->cancel) *capture->cancel = true;
+}
+
 struct FakeAuthorizer final : Authorizer {
   bool allowed = true;
   int calls = 0;
@@ -261,6 +276,34 @@ int testSizeHashCancellationNetworkAndInstallerFailuresCleanStage() {
   return 0;
 }
 
+int testProgressCallbackAndUiCancellation() {
+  {
+    FakeAuthorizer auth;
+    FakeTransport transport;
+    FakeStore store;
+    FakeDigest digest;
+    FakeDispatcher dispatcher;
+    Pipeline pipeline(auth, transport, store, digest, dispatcher);
+    ProgressCapture progress;
+    CHECK(pipeline.install(request(), nullptr, captureProgress, &progress) == Result::Installed);
+    CHECK(progress.calls == 2 && progress.received == 4 && progress.total == 4);
+  }
+  {
+    FakeAuthorizer auth;
+    FakeTransport transport;
+    FakeStore store;
+    FakeDigest digest;
+    FakeDispatcher dispatcher;
+    Pipeline pipeline(auth, transport, store, digest, dispatcher);
+    bool cancel = false;
+    ProgressCapture progress{&cancel};
+    CHECK(pipeline.install(request(), &cancel, captureProgress, &progress) == Result::Canceled);
+    CHECK(progress.calls == 1 && progress.received == 2 && cancel);
+    CHECK(store.removed && dispatcher.calls == 0);
+  }
+  return 0;
+}
+
 int testRecoverAndStorageFailures() {
   FakeAuthorizer auth;
   FakeTransport t;
@@ -319,7 +362,8 @@ int testInstallerTableRoutesAndFailsClosed() {
 int main() {
   for (const auto test :
        {testHappyPathAndAllCategoryDispatch, testAuthorizationAndMetadataGateBeforeNetworkOrStorage,
-        testSizeHashCancellationNetworkAndInstallerFailuresCleanStage, testRecoverAndStorageFailures,
+        testSizeHashCancellationNetworkAndInstallerFailuresCleanStage, testProgressCallbackAndUiCancellation,
+        testRecoverAndStorageFailures,
         testAuthorizedStageRetainsVerifiedFileUntilCallerDiscardsIt, testInstallerTableRoutesAndFailsClosed}) {
     const int line = test();
     if (line) {
