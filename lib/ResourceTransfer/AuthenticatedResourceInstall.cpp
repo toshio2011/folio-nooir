@@ -34,7 +34,8 @@ class SelectedEntryAuthorizer final : public ResourceDownload::Authorizer {
 
 bool publishSelectedEntry(const AssetCatalog::Catalog& catalog, void* opaque) {
   auto* context = static_cast<Context*>(opaque);
-  if (!context || !context->pipeline || !context->selectedId || !context->deviceId || !context->firmware ||
+  if (!context || !context->pipeline || !context->categoryInstallers || !context->selectedId || !context->deviceId ||
+      !context->firmware || !context->pipeline->usesInstallerDispatcher(*context->categoryInstallers) ||
       catalog.schema != 2 || catalog.count == 0 || catalog.count > AssetCatalog::MAX_ENTRIES)
     return false;
 
@@ -71,9 +72,9 @@ bool publishSelectedEntry(const AssetCatalog::Catalog& catalog, void* opaque) {
   request.bytes = plan.bytes;
   request.allowedHosts = &kAllowedHost;
   request.allowedHostCount = 1;
-  if (context->categoryInstallers) context->categoryInstallers->bind(catalog, *selected);
+  context->categoryInstallers->bind(catalog, *selected, context->cancel);
   const auto result = context->pipeline->install(request, context->cancel);
-  if (context->categoryInstallers) context->categoryInstallers->clearBinding();
+  context->categoryInstallers->clearBinding();
   return result == ResourceDownload::Result::Installed;
 }
 
