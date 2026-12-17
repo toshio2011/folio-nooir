@@ -1,6 +1,6 @@
 #pragma once
 
-#include "AssetCatalog.h"
+#include "AuthenticatedCatalog.h"
 #include "ResourceDownloadPipeline.h"
 
 namespace VerifiedResourceInstall {
@@ -20,6 +20,8 @@ struct Context {
   BoundInstallerDispatcher* categoryInstallers = nullptr;
   const uint8_t* selectedPointSizes = nullptr;
   size_t selectedPointSizeCount = 0;
+  ResourceDownload::ProgressCallback progress = nullptr;
+  void* progressContext = nullptr;
 };
 
 // Bind the exact authenticated selection to the dispatcher used by Pipeline for
@@ -53,6 +55,7 @@ class ExistingCategoryInstallerRoutes final : public BoundInstallerDispatcher {
   bool* cancel_ = nullptr;
 };
 
+AssetCatalog::SequenceStatus publishVerifiedSelection(AssetCatalog::VerifiedInstallSession& session, Context& context);
 bool publishSelectedEntry(const AssetCatalog::Catalog& catalog, void* context);
 bool publishSelectedBitmapFamily(const AssetCatalog::Catalog& catalog, void* context);
 
