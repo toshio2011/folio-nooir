@@ -71,6 +71,7 @@ class CaptureInstaller final : public VerifiedResourceInstall::BoundInstallerDis
     boundCancel = nullptr;
     ++clearCalls;
   }
+  bool shouldContinue() const override { return true; }
   bool install(Kind kind, const char* id, const char* version, const char* path) override {
     installed = true;
     installedKind = kind;
