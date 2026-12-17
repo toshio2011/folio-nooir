@@ -55,8 +55,7 @@ bool publishSelectedEntry(const AssetCatalog::Catalog& catalog, void* opaque) {
   // C3 remains bitmap-only. The signed native-font catalog can be inspected,
   // but this capability-disabled target cannot install or activate native faces.
   // Bitmap packages also fail closed until Master supplies the shared family map.
-  if (plan.kind == ResourcePackageBridge::Kind::NativeFont ||
-      plan.kind == ResourcePackageBridge::Kind::BitmapFont)
+  if (plan.kind == ResourcePackageBridge::Kind::NativeFont || plan.kind == ResourcePackageBridge::Kind::BitmapFont)
     return false;
 
   char url[256]{};
