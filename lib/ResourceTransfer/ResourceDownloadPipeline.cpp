@@ -168,7 +168,8 @@ Result Pipeline::stageAuthorized(const Request& request, Authorizer& perCallAuth
 }
 
 Result Pipeline::stageImpl(const Request& request, Authorizer* perCallAuthorizer, char* stagePath,
-                           const size_t pathCapacity, bool* cancel) {
+                           const size_t pathCapacity, bool* cancel,
+                           const ProgressCallback progress, void* progressContext) {
   if (!stagePath || pathCapacity == 0) return Result::InvalidMetadata;
   stagePath[0] = '\0';
   const uint32_t categoryLimit = maxBytes(request.kind);
