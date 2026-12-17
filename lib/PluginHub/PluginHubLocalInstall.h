@@ -1,5 +1,7 @@
 #pragma once
 
+#include <functional>
+
 #include "AuthenticatedPluginInventory.h"
 #include "PluginBundleHalStorage.h"
 #include "PluginBundleTransaction.h"
@@ -74,6 +76,11 @@ class LocalInstallService {
                                            bool includeManaged = true) const;
   LocalInstallResult installFromSd(const char* sourceDirectory, const char* id, const char* version,
                                    const VerifiedFileSpec* files, size_t count, bool* cancel = nullptr);
+  // The writer receives the private stage after authorization and recovery.
+  // Publication uses the same exact package verification as SD installation.
+  using StageWriter = std::function<LocalInstallResult(const char* stage)>;
+  LocalInstallResult installVerified(const char* id, const char* version, const VerifiedFileSpec* files, size_t count,
+                                     const StageWriter& write, bool* cancel = nullptr);
   LocalInstallResult removeManaged(const char* id);
   // Roll back only journal states that are safe without accepting a new package.
   // A committed install/update remains fail-closed until its inventory is available.

@@ -322,6 +322,7 @@ void copyToken(char* output, Text token) {
 
 struct SignedPluginInventory::Snapshot {
   std::unique_ptr<const char[]> payload;
+  size_t payloadSize = 0;
   Envelope envelope;
   uint8_t signedDigest[32]{};
   std::array<Text, kMaxPlugins> ids{};
@@ -407,6 +408,7 @@ InventoryLookup SignedPluginInventory::load(std::unique_ptr<const char[]> payloa
     return status_;
 
   snapshot->payload = std::move(payload);
+  snapshot->payloadSize = bytes;
   snapshot->envelope = metadata;
   std::memcpy(snapshot->signedDigest, signedDigest, sizeof(signedDigest));
   snapshot_ = std::move(snapshot);
@@ -453,6 +455,14 @@ InventoryLookup SignedPluginInventory::resolve(const char* id, const char* devic
 SequenceStatus SignedPluginInventory::commitPublishedSequence() {
   if (!snapshot_ || !snapshot_->view.fileCount) return SequenceStatus::InstallFailed;
   return sequences_.commit(channel_, snapshot_->envelope.sequence, snapshot_->signedDigest);
+}
+
+Text SignedPluginInventory::signedPayload() const {
+  return snapshot_ ? Text(snapshot_->payload.get(), snapshot_->payloadSize) : Text{};
+}
+
+Text SignedPluginInventory::candidateId(size_t index) const {
+  return snapshot_ && index < snapshot_->ids.size() ? snapshot_->ids[index] : Text{};
 }
 
 Text SignedPluginInventory::relativeFilePath(size_t index) const {

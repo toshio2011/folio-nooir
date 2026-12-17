@@ -1,4 +1,5 @@
 #include "CrossPointWebServer.h"
+#include "PluginCompanionRoutes.h"
 
 #include <ArduinoJson.h>
 #include <Cbz.h>
@@ -619,6 +620,7 @@ void CrossPointWebServer::begin() {
   server->on("/api/todo", HTTP_GET, [this] { handleGetToDo(); });
   server->on("/api/todo", HTTP_POST, [this] { handlePostToDo(); });
   WebClippingsHandler::registerRoutes(server.get());
+  registerPluginCompanionRoutes(*server);
 
   // Font management endpoints
   server->on("/fonts", HTTP_GET, [this] { handleFontsPage(); });

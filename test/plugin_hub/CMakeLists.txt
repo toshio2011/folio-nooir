@@ -45,3 +45,8 @@ target_include_directories(SignedPluginInventoryTest BEFORE PRIVATE
 )
 target_link_libraries(SignedPluginInventoryTest PRIVATE crosspoint_test_common GTest::gtest_main OpenSSL::Crypto)
 gtest_discover_tests(SignedPluginInventoryTest)
+
+find_program(PLUGIN_HUB_NODE NAMES node nodejs)
+if(PLUGIN_HUB_NODE)
+  add_test(NAME PluginCompanionHost COMMAND ${PLUGIN_HUB_NODE} ${CMAKE_CURRENT_SOURCE_DIR}/companion_host_test.cjs)
+endif()

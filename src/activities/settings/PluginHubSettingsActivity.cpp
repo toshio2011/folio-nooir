@@ -4,6 +4,7 @@
 #include <HalStorage.h>
 #include <I18n.h>
 #include <Memory.h>
+#include <WiFi.h>
 
 #include <algorithm>
 #include <cstdio>
@@ -12,96 +13,13 @@
 #include <vector>
 
 #include "MappedInputManager.h"
-#include "PluginHubActions.h"
-
-#if defined(ARDUINO_ARCH_ESP32) && !defined(SIMULATOR)
-#include <Preferences.h>
-#endif
+#include "activities/network/WifiSelectionActivity.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
+#include "network/PluginHubSession.h"
 
 namespace {
 using namespace PluginHubOffline;
-
-// Production enrollment supplies this tuple together. SD content never supplies trust roots.
-constexpr AssetCatalog::TrustAnchor kPluginTrust{};
-constexpr const char* kCatalogUrl = nullptr;
-constexpr const char* kPackageBaseUrl = nullptr;
-constexpr const char* kDeviceId = nullptr;
-constexpr const char* kFirmwareId = nullptr;
-
-class EnableStore final : public PluginEnableStore {
- public:
-  bool enabled(const char* id, const uint8_t* digest) override {
-#if defined(ARDUINO_ARCH_ESP32) && !defined(SIMULATOR)
-    Preferences preferences;
-    if (!preferences.begin("nooir_pluggrant", true)) return false;
-    char key[15];
-    recordKey(id, key);
-    Record record{};
-    return preferences.getBytes(key, &record, sizeof(record)) == sizeof(record) &&
-           std::strncmp(record.id, id, sizeof(record.id)) == 0 &&
-           std::memcmp(record.digest, digest, sizeof(record.digest)) == 0 && record.enabled == 1;
-#else
-    (void)id;
-    (void)digest;
-    return false;
-#endif
-  }
-
-  bool set(const char* id, const uint8_t* digest) override {
-#if defined(ARDUINO_ARCH_ESP32) && !defined(SIMULATOR)
-    Preferences preferences;
-    if (!preferences.begin("nooir_pluggrant", false)) return false;
-    char key[15];
-    recordKey(id, key);
-    Record record{};
-    std::strcpy(record.id, id);
-    if (digest) {
-      std::memcpy(record.digest, digest, sizeof(record.digest));
-      record.enabled = 1;
-    }
-    return preferences.putBytes(key, &record, sizeof(record)) == sizeof(record);
-#else
-    (void)id;
-    return digest == nullptr;
-#endif
-  }
-
- private:
-  struct Record {
-    char id[kIdCapacity];
-    uint8_t digest[32];
-    uint8_t enabled;
-  };
-
-  static void recordKey(const char* id, char (&key)[15]) {
-    // Preferences keys are limited to 15 characters. The full ID in the
-    // record ensures a collision cannot transfer consent to another package.
-    uint64_t hash = UINT64_C(14695981039346656037);
-    for (; *id; ++id) hash = (hash ^ static_cast<unsigned char>(*id)) * UINT64_C(1099511628211);
-    std::snprintf(key, sizeof(key), "%014llx", static_cast<unsigned long long>(hash & UINT64_C(0xffffffffffffff)));
-  }
-};
-
-std::unique_ptr<const char[]> readInventoryFile(const char* path, size_t maximum, size_t& size) {
-  size = 0;
-  auto file = Storage.open(path);
-  if (!file || file.isDirectory()) return nullptr;
-  const auto length = file.fileSize64();
-  if (!length || length > maximum) return nullptr;
-  std::unique_ptr<char[]> buffer(new (std::nothrow) char[length]);
-  if (!buffer) return nullptr;
-  size_t received = 0;
-  while (received < length) {
-    const int chunk = file.read(buffer.get() + received, std::min<size_t>(1024, length - received));
-    if (chunk <= 0) return nullptr;
-    received += chunk;
-  }
-  if (file.hasError() || !file.close()) return nullptr;
-  size = received;
-  return buffer;
-}
 
 bool pluginIdFromJournalName(const char* name, char id[PluginHubOffline::kIdCapacity]) {
   if (!name || name[0] != '.') return false;
@@ -129,24 +47,6 @@ bool pluginIdFromJournalName(const char* name, char id[PluginHubOffline::kIdCapa
 }
 }  // namespace
 
-struct PluginHubSettingsActivity::InstalledPlugins {
-  AssetCatalog::PreferencesSequenceBackend backend{AssetCatalog::PreferencesSequenceBackend::Scope::Plugins};
-  AssetCatalog::SequenceStore sequences{backend};
-  SignedPluginInventory inventory{kPluginTrust, AssetCatalog::Channel::Rc, sequences, kCatalogUrl, kPackageBaseUrl};
-  EnableStore enabled;
-  PluginHubActions actions{Storage, inventory, enabled, kDeviceId, kFirmwareId};
-
-  bool loadInventory() {
-    if (!kPluginTrust.keyId || !kCatalogUrl || !kPackageBaseUrl || !kDeviceId || !kFirmwareId) return false;
-    size_t size, envelopeSize;
-    auto payload = readInventoryFile("/plugins/inventory.json", AssetCatalog::MAX_SIGNED_PAYLOAD_BYTES, size);
-    const auto envelope = readInventoryFile("/plugins/inventory.envelope.json", 1024, envelopeSize);
-    return payload && envelope &&
-           inventory.load(std::move(payload), size, {envelope.get(), envelopeSize}, kCatalogUrl) ==
-               InventoryLookup::Verified;
-  }
-};
-
 PluginHubSettingsActivity::PluginHubSettingsActivity(GfxRenderer& renderer, MappedInputManager& input)
     : Activity("PluginHubSettings", renderer, input) {}
 
@@ -162,10 +62,11 @@ void PluginHubSettingsActivity::onEnter() {
     finish();
     return;
   }
-  plugins_ = makeUniqueNoThrow<InstalledPlugins>();
+  plugins_ = makeUniqueNoThrow<PluginHubSession>();
   inventoryLoaded_ = plugins_ && plugins_->loadInventory();
   recoveryRequired_ = !recoverPendingTransactions();
   refreshCatalog();
+  refreshOnlineRows();
   selected_ = 0;
   requestUpdate();
 }
@@ -178,7 +79,23 @@ void PluginHubSettingsActivity::onExit() {
   Activity::onExit();
 }
 
-int PluginHubSettingsActivity::rowCount() const { return 3 + (catalog_ ? static_cast<int>(catalog_->size()) : 0); }
+int PluginHubSettingsActivity::rowCount() const {
+  return 3 + (catalog_ ? static_cast<int>(catalog_->size() + onlineRows_.size()) : 0);
+}
+
+void PluginHubSettingsActivity::refreshOnlineRows() {
+  onlineRows_.clear();
+  if (inventoryLoaded_) {
+    onlineRows_.reserve(128);
+    for (size_t i = 0; i < 128; ++i) {
+      char id[kInventoryIdCapacity];
+      const auto* entry = plugins_->actions.onlineCandidate(i, id);
+      if (!id[0]) break;
+      if (entry && !catalog_->find(id)) onlineRows_.emplace_back(id);
+    }
+  }
+  selected_ = std::min(selected_, rowCount() - 1);
+}
 
 bool PluginHubSettingsActivity::recoverPendingTransactions() {
   if (!Storage.ready()) return true;
@@ -222,25 +139,53 @@ void PluginHubSettingsActivity::refreshCatalog() {
 }
 
 void PluginHubSettingsActivity::showSelectedDetails() {
-  if (!catalog_ || !plugins_ || selected_ < 3) return;
-  const auto* descriptor = catalog_->at(static_cast<size_t>(selected_ - 3));
-  if (!descriptor) return;
-  enum class Action { Install, Remove, Enable, Disable, None };
-  const std::string id(descriptor->id);
+  if (!catalog_ || !plugins_) return;
+  if (selected_ == 1 && plugins_->configured()) {
+    const auto refresh = [this] {
+      status_ = StrId::STR_PLUGIN_HUB_DISCOVER;
+      requestUpdateAndWait();
+      inventoryLoaded_ = plugins_->discover() == InventoryLookup::Verified;
+      refreshOnlineRows();
+      status_ = inventoryLoaded_ ? StrId::STR_PLUGIN_HUB_SIGNED : StrId::STR_ERROR_GENERAL_FAILURE;
+      requestUpdate();
+    };
+    if (WiFi.status() == WL_CONNECTED) {
+      refresh();
+    } else {
+      auto wifi = makeUniqueNoThrow<WifiSelectionActivity>(renderer, mappedInput, true, false);
+      if (wifi)
+        startActivityForResult(std::move(wifi), [refresh](const ActivityResult& result) {
+          if (!result.isCancelled) refresh();
+        });
+    }
+    return;
+  }
+  if (selected_ < 3) return;
+  const auto row = static_cast<size_t>(selected_ - 3);
+  const auto* descriptor = catalog_->at(row);
+  const auto online = row >= catalog_->size() ? row - catalog_->size() : onlineRows_.size();
+  if (!descriptor && online >= onlineRows_.size()) return;
+  const char* pluginId = descriptor ? descriptor->id : onlineRows_[online].c_str();
+  const auto* signedEntry = plugins_->lookup(pluginId);
+  const bool hasSignedEntry = signedEntry != nullptr;
+  const std::string version(signedEntry ? signedEntry->version : descriptor ? descriptor->version : "");
+  enum class Action { Install, Download, Remove, Enable, Disable, None };
+  const std::string id(pluginId);
   auto& hub = plugins_->actions;
   const bool managed = hub.isManaged(id.c_str());
   const bool enabled = managed && hub.isEnabled(id.c_str());
-  const bool canEnable = managed && !enabled && inventoryLoaded_;
+  const bool canEnable = managed && !enabled && hasSignedEntry;
   std::vector<std::string> options;
   std::vector<Action> actions;
-  options.reserve(7);
-  actions.reserve(7);
+  options.reserve(8);
+  actions.reserve(8);
   const auto add = [&](std::string label, Action action = Action::None) {
     options.push_back(std::move(label));
     actions.push_back(action);
   };
   add(std::string(tr(STR_PLUGIN_HUB_ID)) + ": " + id);
-  add(std::string(tr(STR_PLUGIN_HUB_VERSION)) + ": " + descriptor->version);
+  add(std::string(tr(STR_PLUGIN_HUB_VERSION)) + ": " + version);
+  if (hasSignedEntry && WiFi.status() == WL_CONNECTED) add(tr(STR_PLUGIN_HUB_DOWNLOAD), Action::Download);
   if (hub.canInstall(id.c_str())) add(managed ? tr(STR_UPDATE) : tr(STR_HYPHENATION_INSTALL_FROM_SD), Action::Install);
   if (managed) {
     add(tr(STR_PLUGIN_HUB_DISABLE), Action::Disable);
@@ -255,6 +200,11 @@ void PluginHubSettingsActivity::showSelectedDetails() {
                        switch (actions[choice]) {
                          case Action::Install:
                            result = hub.install(id.c_str());
+                           break;
+                         case Action::Download:
+                           status_ = StrId::STR_PLUGIN_HUB_DOWNLOAD;
+                           requestUpdateAndWait();
+                           result = plugins_->installOnline(id.c_str());
                            break;
                          case Action::Remove:
                            result = hub.remove(id.c_str());
@@ -293,6 +243,7 @@ void PluginHubSettingsActivity::showSelectedDetails() {
                            break;
                        }
                        refreshCatalog();
+                       refreshOnlineRows();
                        showStatus_ = true;
                        requestUpdate();
                      });
@@ -377,16 +328,20 @@ void PluginHubSettingsActivity::render(RenderLock&&) {
       [this](const int row) {
         if (row == 0) return std::string(I18N.get(status_));
         if (row == 1)
-          return std::string(inventoryLoaded_ ? tr(STR_PLUGIN_HUB_SIGNED) : tr(STR_PLUGIN_HUB_INSTALL_DISABLED));
+          return std::string(plugins_ && plugins_->configured() ? tr(STR_PLUGIN_HUB_DISCOVER)
+                                                                : tr(STR_PLUGIN_HUB_INSTALL_DISABLED));
         if (row == 2) {
           if (recoveryRequired_) return std::string(tr(STR_PLUGIN_HUB_UNVERIFIED));
           if (scanReport_.storageUnavailable) return std::string(tr(STR_PLUGIN_HUB_UNAVAILABLE));
           if (scanReport_.truncated) return std::string(tr(STR_PLUGIN_HUB_LIMIT));
-          if (!catalog_ || catalog_->size() == 0) return std::string(tr(STR_PLUGIN_HUB_EMPTY));
+          if (rowCount() == 3) return std::string(tr(STR_PLUGIN_HUB_EMPTY));
           return std::string(tr(STR_PLUGIN_HUB_CATALOG_LOADED));
         }
         const auto* descriptor = catalog_->at(static_cast<size_t>(row - 3));
-        if (!descriptor) return std::string();
+        if (!descriptor) {
+          const auto index = static_cast<size_t>(row - 3) - catalog_->size();
+          return index < onlineRows_.size() ? onlineRows_[index] : std::string();
+        }
         std::string label(descriptor->name);
         label += "  ";
         label += descriptor->version;

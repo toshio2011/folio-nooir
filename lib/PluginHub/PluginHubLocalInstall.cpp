@@ -261,8 +261,32 @@ LocalInstallResult LocalInstallService::mapTransaction(const BundleResult result
 LocalInstallResult LocalInstallService::installFromSd(const char* sourceDirectory, const char* id, const char* version,
                                                       const VerifiedFileSpec* files, const size_t count, bool* cancel) {
   if (cancel && *cancel) return LocalInstallResult::Canceled;
-  if (!validSourcePath(sourceDirectory, id) || !version || !files || count == 0 ||
-      count > PluginPackageVerifier::kMaxFiles)
+  if (!validSourcePath(sourceDirectory, id)) return LocalInstallResult::InvalidInput;
+  return installVerified(
+      id, version, files, count,
+      [&](const char* stage) {
+        switch (copyInventory(sourceDirectory, stage, files, count, cancel)) {
+          case CopyResult::OK:
+            return LocalInstallResult::InstalledOrUpdated;
+          case CopyResult::Canceled:
+            return LocalInstallResult::Canceled;
+          case CopyResult::InvalidInput:
+            return LocalInstallResult::InvalidInput;
+          case CopyResult::SourceError:
+            return LocalInstallResult::SourceError;
+          case CopyResult::StorageError:
+            return LocalInstallResult::StorageError;
+        }
+        return LocalInstallResult::StorageError;
+      },
+      cancel);
+}
+
+LocalInstallResult LocalInstallService::installVerified(const char* id, const char* version,
+                                                        const VerifiedFileSpec* files, size_t count,
+                                                        const StageWriter& write, bool* cancel) {
+  if (cancel && *cancel) return LocalInstallResult::Canceled;
+  if (!safeId(id) || !version || !files || !count || count > PluginPackageVerifier::kMaxFiles || !write)
     return LocalInstallResult::InvalidInput;
   PluginPackageVerifier verifier(storage_, id, version, files, count);
   if (!verifier.valid()) return LocalInstallResult::VerificationFailed;
@@ -281,22 +305,9 @@ LocalInstallResult LocalInstallService::installFromSd(const char* sourceDirector
   if (!cleanupStage(bundleStorage, stage)) return LocalInstallResult::StorageError;
   if (!storage_.mkdir(stage, false)) return LocalInstallResult::StorageError;
 
-  const CopyResult copied = copyInventory(sourceDirectory, stage, files, count, cancel);
-  if (copied != CopyResult::OK) {
-    if (!cleanupStage(bundleStorage, stage)) return LocalInstallResult::StorageError;
-    switch (copied) {
-      case CopyResult::Canceled:
-        return LocalInstallResult::Canceled;
-      case CopyResult::InvalidInput:
-        return LocalInstallResult::InvalidInput;
-      case CopyResult::SourceError:
-        return LocalInstallResult::SourceError;
-      case CopyResult::StorageError:
-        return LocalInstallResult::StorageError;
-      case CopyResult::OK:
-        break;
-    }
-  }
+  const auto staged = write(stage);
+  if (staged != LocalInstallResult::InstalledOrUpdated)
+    return cleanupStage(bundleStorage, stage) ? staged : LocalInstallResult::StorageError;
 
   if (cancel && *cancel) {
     return cleanupStage(bundleStorage, stage) ? LocalInstallResult::Canceled : LocalInstallResult::StorageError;

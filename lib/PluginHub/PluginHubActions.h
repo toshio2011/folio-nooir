@@ -1,5 +1,7 @@
 #pragma once
 
+#include <string>
+
 #include "PluginHubLocalInstall.h"
 #include "SignedPluginInventory.h"
 
@@ -18,9 +20,18 @@ class PluginHubActions {
  public:
   PluginHubActions(HalStorage& storage, SignedPluginInventory& inventory, PluginEnableStore& enabled,
                    const char* deviceId, const char* firmwareId);
+  using Chunk = std::function<bool(const uint8_t*, size_t)>;
+  using Fetch = std::function<bool(const std::string&, const Chunk&, bool*)>;
+  InventoryLookup discover(const char* catalogUrl, const char* envelopeUrl, const Fetch& fetch, bool* cancel = nullptr);
+  static constexpr const char* kCacheCatalog = "/.crosspoint/plugins/.online-inventory.json";
+  static constexpr const char* kCacheEnvelope = "/.crosspoint/plugins/.online-inventory.envelope.json";
+  const AuthenticatedPluginInventoryView* onlineCandidate(size_t index, char (&id)[kInventoryIdCapacity]);
+  LocalInstallResult installOnline(const char* id, const Fetch& fetch, bool* cancel = nullptr);
   bool isManaged(const char* id) const;
   bool canInstall(const char* id);
   bool isEnabled(const char* id);
+  bool hasCompanionScript(const char* id);
+  std::unique_ptr<uint8_t[]> readCompanionScript(const char* id, size_t& size);
   LocalInstallResult install(const char* id);
   LocalInstallResult remove(const char* id);
   LocalInstallResult recover(const char* id);

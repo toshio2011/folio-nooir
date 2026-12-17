@@ -27,6 +27,10 @@ class SignedPluginInventory final : public AuthenticatedPluginInventoryProvider 
 
   // Call only after the existing package transaction durably succeeds.
   AssetCatalog::SequenceStatus commitPublishedSequence();
+  // Bounded enumeration of authenticated entries. resolve() still performs
+  // compatibility and sequence checks before an entry can be used.
+  std::string_view signedPayload() const;
+  std::string_view candidateId(size_t index) const;
   std::string_view relativeFilePath(size_t index) const;
 
  private:

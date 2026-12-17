@@ -244,4 +244,56 @@ TEST_F(SignedPluginInventoryTest, SignedSdWorkflowInstallsUpdatesRevokesAndRemov
   EXPECT_FALSE(hub.isManaged("demo"));
   EXPECT_TRUE(storage.exists("/plugins/import/demo/plugin.js"));
 }
+TEST_F(SignedPluginInventoryTest, OnlineDiscoveryDownloadsVerifiedPackageAndServesEnabledCompanion) {
+  HalStorage storage;
+  SignedPluginInventory provider(anchor(), Channel::Rc, sequences, kCatalog, kBase);
+  FixtureEnableStore grants;
+  PluginHubActions hub(storage, provider, grants, "x3", "1.6.8");
+  const std::string script = R"(CrossPoint.registerPlugin(host => { host.textContent = "</script>"; });)";
+  const auto body = signedAsset(script, "1.2.0");
+  const auto envelope = sign(body, 1);
+  const std::string envelopeUrl = std::string(kBase) + "inventory.envelope.json";
+  std::string asset = script;
+  auto fetch = [&](const std::string& url, const PluginHubActions::Chunk& receive, bool*) {
+    const std::string* response = nullptr;
+    if (url == kCatalog) response = &body;
+    if (url == envelopeUrl) response = &envelope;
+    if (url == std::string(kBase) + "demo/plugin.js") response = &asset;
+    if (!response) return false;
+    for (size_t offset = 0; offset < response->size(); offset += 7) {
+      const auto* bytes = reinterpret_cast<const uint8_t*>(response->data() + offset);
+      if (!receive(bytes, std::min<size_t>(7, response->size() - offset))) return false;
+    }
+    return true;
+  };
+
+  ASSERT_EQ(hub.discover(kCatalog, envelopeUrl.c_str(), fetch), InventoryLookup::Verified);
+  char id[kInventoryIdCapacity];
+  ASSERT_NE(hub.onlineCandidate(0, id), nullptr);
+  EXPECT_STREQ(id, "demo");
+  EXPECT_TRUE(storage.exists(PluginHubActions::kCacheCatalog));
+  EXPECT_TRUE(storage.exists(PluginHubActions::kCacheEnvelope));
+  asset.push_back('!');
+  EXPECT_EQ(hub.installOnline(id, fetch), LocalInstallResult::SourceError);
+  EXPECT_FALSE(hub.isManaged(id));
+  asset = script;
+  asset[0] = '!';
+  EXPECT_EQ(hub.installOnline(id, fetch), LocalInstallResult::VerificationFailed);
+  EXPECT_FALSE(hub.isManaged(id));
+  asset = script;
+  bool canceled = true;
+  EXPECT_EQ(hub.installOnline(id, fetch, &canceled), LocalInstallResult::Canceled);
+  ASSERT_EQ(hub.installOnline(id, fetch), LocalInstallResult::InstalledOrUpdated);
+
+  size_t bytes;
+  EXPECT_FALSE(hub.readCompanionScript(id, bytes));
+  ASSERT_EQ(hub.setEnabled(id, true), LocalInstallResult::Enabled);
+  const auto code = hub.readCompanionScript(id, bytes);
+  ASSERT_TRUE(code);
+  EXPECT_EQ(std::string(reinterpret_cast<const char*>(code.get()), bytes), script);
+  storage.addFile("/.crosspoint/plugins/demo/plugin.js", std::string(script.size(), 'x'));
+  EXPECT_FALSE(hub.readCompanionScript(id, bytes));
+  ASSERT_EQ(hub.setEnabled(id, false), LocalInstallResult::Disabled);
+  EXPECT_FALSE(hub.hasCompanionScript(id));
+}
 }  // namespace

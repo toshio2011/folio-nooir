@@ -1,17 +1,16 @@
 #include "HttpDownloader.h"
 
-#include "util/UrlUtils.h"
-#include "HttpTransferPolicy.h"
-
 #include <Arduino.h>
 #include <Logging.h>
 #include <Memory.h>
+#include <TaskWatchdog.h>
 #include <base64.h>
 
 #include <functional>
 #include <string>
 
-#include <TaskWatchdog.h>
+#include "HttpTransferPolicy.h"
+#include "util/UrlUtils.h"
 
 #ifndef NOOIR_KOSYNC_FONT_DIAGNOSTICS
 #define NOOIR_KOSYNC_FONT_DIAGNOSTICS 0
@@ -57,9 +56,8 @@ void fontNetworkDiagnostic(const char* stage, const int status = 0, const size_t
     if (freeHeap < fontNetworkMinFree) fontNetworkMinFree = freeHeap;
     if (maxAllocHeap < fontNetworkMinMaxAlloc) fontNetworkMinMaxAlloc = maxAllocHeap;
   }
-  LOG_INF("FNDIAG", "stage=%s free=%u min=%u max=%u omin=%u omax=%u n=%u r=%d", stage, freeHeap,
-          ESP.getMinFreeHeap(), maxAllocHeap, fontNetworkMinFree, fontNetworkMinMaxAlloc,
-          static_cast<unsigned>(bytes), status);
+  LOG_INF("FNDIAG", "stage=%s free=%u min=%u max=%u omin=%u omax=%u n=%u r=%d", stage, freeHeap, ESP.getMinFreeHeap(),
+          maxAllocHeap, fontNetworkMinFree, fontNetworkMinMaxAlloc, static_cast<unsigned>(bytes), status);
 }
 #endif
 
@@ -71,12 +69,12 @@ struct Sink {
   size_t downloaded = 0;
   const char* const* allowedHttpsHosts = nullptr;
   size_t allowedHttpsHostCount = 0;
+  bool followRedirects = true;
 };
 
 #if defined(FREEINK_NET_WOLFSSL)
 HttpDownloader::DownloadError runGetWolf(const std::string& startUrl, const std::string& username,
-                                         const std::string& password, Sink& sink,
-                                         const bool downgradeRedirectsToHttp) {
+                                         const std::string& password, Sink& sink, const bool downgradeRedirectsToHttp) {
   std::string url = startUrl;
   std::string authUsername = username;
   std::string authPassword = password;
@@ -158,8 +156,7 @@ HttpDownloader::DownloadError runGetWolf(const std::string& startUrl, const std:
       // Only the explicitly opted-in font-asset path may skip the second TLS
       // session. Keep ordinary HTTPS redirects (KOSync, OPDS, OTA, etc.)
       // secure, and do not downgrade an HTTP -> HTTPS redirect.
-      if (downgradeRedirectsToHttp && url.rfind("https://", 0) == 0 &&
-          redirectedUrl.rfind("https://", 0) == 0) {
+      if (downgradeRedirectsToHttp && url.rfind("https://", 0) == 0 && redirectedUrl.rfind("https://", 0) == 0) {
         redirectedUrl.replace(0, 8, "http://");
       }
       if (!UrlUtils::sameOrigin(url, redirectedUrl)) {
@@ -248,7 +245,7 @@ HttpDownloader::DownloadError runGet(const std::string& url, const std::string& 
   fontNetworkDiagnostic("http_headers", status, contentLength > 0 ? static_cast<size_t>(contentLength) : 0);
 #endif
   int redirectsFollowed = 0;
-  while (HttpTransferPolicy::mayFollowRedirect(status, redirectsFollowed)) {
+  while (sink.followRedirects && HttpTransferPolicy::mayFollowRedirect(status, redirectsFollowed)) {
     if (esp_http_client_set_redirection(client) != ESP_OK) break;
     char redirectedUrlBuffer[1024] = {};
     if (esp_http_client_get_url(client, redirectedUrlBuffer, sizeof(redirectedUrlBuffer)) != ESP_OK) {
@@ -418,13 +415,14 @@ bool HttpDownloader::fetchUrl(const std::string& url, const DataCallback& onData
 
 bool HttpDownloader::fetchVerifiedHttps(const std::string& url, const DataCallback& onData,
                                         const char* const* allowedHosts, const size_t allowedHostCount,
-                                        bool* cancelFlag) {
+                                        bool* cancelFlag, bool followRedirects) {
 #if defined(ARDUINO_ARCH_ESP32)
   if (!onData) return false;
   LOG_DBG("HTTP", "Fetching verified HTTPS: %s", url.c_str());
   Sink sink;
   sink.write = onData;
   sink.cancelFlag = cancelFlag;
+  sink.followRedirects = followRedirects;
   return runGetVerifiedHttps(url, allowedHosts, allowedHostCount, sink) == OK;
 #else
   (void)url;
@@ -432,6 +430,7 @@ bool HttpDownloader::fetchVerifiedHttps(const std::string& url, const DataCallba
   (void)allowedHosts;
   (void)allowedHostCount;
   (void)cancelFlag;
+  (void)followRedirects;
   return false;
 #endif
 }

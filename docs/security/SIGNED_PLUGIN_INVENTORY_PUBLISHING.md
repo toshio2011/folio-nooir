@@ -35,6 +35,14 @@ Review the catalog diff, compatibility, licenses/provenance, exact asset hashes,
 
 With firmware configured for the approved release, place the signed catalog and envelope at `/plugins/inventory.json` and `/plugins/inventory.envelope.json`. Put the matching flat package under `/plugins/import/<id>/`, then select its row in Plugin Hub. An update uses the matching package from the import folder and revokes prior enablement. Disable and Remove revoke enablement independently of catalog availability. Removing a managed package leaves the import folder in place. Enabling stores consent in device preferences for the verified catalog and package ID and grants zero reader permissions.
 
+## Online workflow and companion
+
+The Browse online plugins row uses the existing CA verified HTTP client. Enroll the immutable catalog URL, envelope URL, package base and exact HTTPS host in `PluginHubSession.cpp` with the public key and compatibility IDs. The release host must serve direct HTTPS 200 responses. Redirects are disabled. The signed file list drives bounded downloads into the private transaction stage. The verified bundle replaces the live package only through the existing transaction. A cached catalog is authenticated again whenever it is read.
+
+The device Web UI exposes Plugins at `/plugins`. Enabled packages with a verified `plugin.js` of up to 32 KiB can register a render callback through CrossPoint's `registerPlugin` API. Each plugin runs in a sandboxed frame. The companion provides no reader data, device writes, HTTP relay, jobs, or firmware execution. Disable, remove, or update a plugin to revoke access for subsequent loads. Close existing browser tabs to stop code they already loaded.
+
+The original CrossPoint per-file installer and browser registration/render flow are pinned to `665c2ec29fa3a8d5c0d47a34342d317446b8542b`. See `licenses/CrossPoint-Plugin-Host-MIT.txt`.
+
 ## Production key enrollment — owner action required
 
 No production key has been generated, enrolled, or activated by this work.

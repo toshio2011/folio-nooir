@@ -7,6 +7,8 @@
 #include "components/OptionPopup.h"
 #include "util/ButtonNavigator.h"
 
+class PluginHubSession;
+
 class PluginHubSettingsActivity final : public Activity {
  public:
   PluginHubSettingsActivity(GfxRenderer& renderer, MappedInputManager& input);
@@ -21,8 +23,9 @@ class PluginHubSettingsActivity final : public Activity {
   void showSelectedDetails();
   bool recoverPendingTransactions();
   void refreshCatalog();
-  struct InstalledPlugins;
-  std::unique_ptr<InstalledPlugins> plugins_;
+  void refreshOnlineRows();
+  std::unique_ptr<PluginHubSession> plugins_;
+  std::vector<std::string> onlineRows_;
   StrId status_ = StrId::STR_PLUGIN_HUB_NOTICE;
   bool inventoryLoaded_ = false;
   bool showStatus_ = false;
