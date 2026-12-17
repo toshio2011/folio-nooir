@@ -101,17 +101,17 @@ ResourcePackageBridge::Result makeResourcePackagePlan(const Metadata& catalog, c
   return ResourcePackageBridge::makePlan(view, {deviceId, firmware}, output);
 }
 
-
-ResourcePackageBridge::Result selectBitmapFamilyEntries(
-    const Catalog& catalog, const char* familyId, const char* version, const uint8_t* selectedPointSizes,
-    const size_t selectedCount, const char* deviceId, const char* firmware, const Entry** outputEntries,
-    const size_t outputCapacity, size_t& outputCount) {
+ResourcePackageBridge::Result selectBitmapFamilyEntries(const Catalog& catalog, const char* familyId,
+                                                        const char* version, const uint8_t* selectedPointSizes,
+                                                        const size_t selectedCount, const char* deviceId,
+                                                        const char* firmware, const Entry** outputEntries,
+                                                        const size_t outputCapacity, size_t& outputCount) {
   outputCount = 0;
   if (outputEntries && outputCapacity)
     for (size_t i = 0; i < outputCapacity; ++i) outputEntries[i] = nullptr;
-  if (!familyId || !*familyId || !version || !*version || !selectedPointSizes || !selectedCount ||
-      selectedCount > 16 || !outputEntries || outputCapacity < selectedCount || !deviceId || !firmware ||
-      catalog.schema != 2 || catalog.kind != Kind::BitmapFont || !catalog.count || catalog.count > MAX_ENTRIES)
+  if (!familyId || !*familyId || !version || !*version || !selectedPointSizes || !selectedCount || selectedCount > 16 ||
+      !outputEntries || outputCapacity < selectedCount || !deviceId || !firmware || catalog.schema != 2 ||
+      catalog.kind != Kind::BitmapFont || !catalog.count || catalog.count > MAX_ENTRIES)
     return ResourcePackageBridge::Result::INVALID_METADATA;
 
   for (size_t selected = 0; selected < selectedCount; ++selected) {
@@ -125,7 +125,8 @@ ResourcePackageBridge::Result selectBitmapFamilyEntries(
       const Entry& entry = catalog.entries[i];
       if (std::strcmp(entry.code, familyId) != 0) continue;
       if (std::strcmp(entry.version, version) != 0) return ResourcePackageBridge::Result::INVALID_METADATA;
-      if (!match) match = &entry;
+      if (!match)
+        match = &entry;
       else if (std::strcmp(match->assetFormat, entry.assetFormat) != 0 ||
                std::strcmp(match->license, entry.license) != 0 || match->devices != entry.devices ||
                match->styleMask != entry.styleMask)
