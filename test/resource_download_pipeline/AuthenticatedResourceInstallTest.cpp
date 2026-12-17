@@ -1,10 +1,10 @@
-#include "AuthenticatedResourceInstall.h"
-
 #include <array>
 #include <cassert>
 #include <cstdio>
 #include <cstring>
 #include <string>
+
+#include "AuthenticatedResourceInstall.h"
 
 using namespace ResourceDownload;
 
@@ -57,8 +57,18 @@ class KnownSha256 final : public Digest {
   }
 };
 
-class CaptureInstaller final : public InstallerDispatcher {
+class CaptureInstaller final : public VerifiedResourceInstall::BoundInstallerDispatcher {
  public:
+  void bind(const AssetCatalog::Catalog& catalog, const AssetCatalog::Entry& entry) override {
+    boundCatalog = &catalog;
+    boundEntry = &entry;
+    ++bindCalls;
+  }
+  void clearBinding() override {
+    boundCatalog = nullptr;
+    boundEntry = nullptr;
+    ++clearCalls;
+  }
   bool install(Kind kind, const char* id, const char* version, const char* path) override {
     installed = true;
     installedKind = kind;
@@ -67,6 +77,10 @@ class CaptureInstaller final : public InstallerDispatcher {
     installedPath = path;
     return true;
   }
+  const AssetCatalog::Catalog* boundCatalog = nullptr;
+  const AssetCatalog::Entry* boundEntry = nullptr;
+  unsigned bindCalls = 0;
+  unsigned clearCalls = 0;
   bool installed = false;
   Kind installedKind = Kind::Language;
   std::string installedId;
@@ -100,13 +114,15 @@ void testAuthenticatedSelectionUsesTheSharedPipeline() {
   entry.bytes = 3;
   entry.devices = AssetCatalog::DEVICE_X3;
 
-  VerifiedResourceInstall::Context context{&pipeline, "en", "x3", "1.6.8-dev", nullptr};
+  VerifiedResourceInstall::Context context{&pipeline, "en", "x3", "1.6.8-dev", nullptr, &installer};
   assert(VerifiedResourceInstall::publishSelectedEntry(catalog, &context));
   assert(installer.installed);
   assert(installer.installedKind == Kind::Language);
   assert(installer.installedId == "en");
   assert(installer.installedVersion == "1.2.3");
   assert(installer.installedPath == "/stage");
+  assert(installer.bindCalls == 1 && installer.clearCalls == 1);
+  assert(installer.boundCatalog == nullptr && installer.boundEntry == nullptr);
   assert(!stage.active && stage.data.empty());
 }
 }  // namespace
