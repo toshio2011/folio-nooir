@@ -151,8 +151,7 @@ AuthenticationResult AuthenticatedParser::begin(const TrustAnchor& trustAnchor, 
 
 AuthenticationResult AuthenticatedParser::beginSignedPayload(const TrustAnchor& trustAnchor, const uint64_t sequence,
                                                              const uint64_t highestAcceptedSequence,
-                                                             const uint8_t* signatureDer,
-                                                             const size_t signatureBytes) {
+                                                             const uint8_t* signatureDer, const size_t signatureBytes) {
   return beginSignedPayload(trustAnchor, sequence, highestAcceptedSequence, nullptr, signatureDer, signatureBytes);
 }
 
