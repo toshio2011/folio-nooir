@@ -1,0 +1,43 @@
+# Signed Plugin Inventory — Candidate Publishing Procedure
+
+Status: development tooling only. Production plugin discovery, authorization, installation, release upload, and runtime execution stay disabled until the approved trust inputs and a firmware consumer for this schema are integrated.
+
+## Reuse boundary
+
+This publisher uses the existing detached P-256/SHA-256 signing message and key-ID convention from `lib/AssetCatalog/AuthenticatedCatalog`: domain including NUL, format byte `01`, uint64 sequence in big-endian, SHA-256(SPKI DER) as 64 lowercase hex, and the exact UTF-8 JSON bytes. It does not create another crypto format or copy package payloads.
+
+The current C++ `AuthenticatedParser` still accepts only resource catalog kinds. It cannot yet parse `nooir.plugin.inventory.v1`. Therefore this candidate signature is not an authorization to return `Verified` from `AuthenticatedPluginInventoryProvider`. That provider must remain fail-closed until a bounded plugin-inventory parser is wired to the same trust and sequence services and its exact firmware acceptance passes. CrossPoint Hub's upstream unsigned catalog remains untrusted; a Nooir-signed index may attest to package metadata only after Nooir has validated and accepted the package.
+
+## Inventory input
+
+Create exact JSON bytes with schema `nooir.plugin.inventory.v1`, channel `stable` or `rc`, and a bounded `plugins` array (maximum 128). Each record carries stable ID, version, source (`nooir` or `crosspoint`), exact compatible device and firmware lists, and a list of package files. Each file has a flat filename, immutable repository-relative path, byte length and lowercase SHA-256. The tool rejects duplicate JSON members, duplicate IDs/names, traversal paths, unsupported fields, oversized inputs and mismatched on-disk package bytes. Keep package paths immutable and versioned; inventory revision changes get a strictly increasing sequence per channel.
+
+## Candidate generation
+
+Use an isolated, trusted workstation with OpenSSL 3.x and Python 3.10+. The signing key path is read by OpenSSL and is never copied into the output bundle. Keep the key offline and do not invoke this command from GitHub Actions with a production key.
+
+```sh
+python3 scripts/prepare_signed_plugin_inventory.py \
+  --catalog resources/plugin-catalogs/rc/inventory.json \
+  --assets-root resources \
+  --signing-key /secure/offline/nooir-plugin-release.pem \
+  --sequence 1 \
+  --output /tmp/nooir-plugin-inventory-candidate
+```
+
+Use a new output path each time. The command validates every referenced package's exact size and digest, signs the original catalog bytes without reserialization, immediately verifies the signature against the derived public key, and writes only `inventory.json`, detached `inventory.sig`, and `inventory.envelope.json`. The bundle is a candidate for review; the tool does not publish a release, mutate trust state, or activate firmware installation. The signature is randomized ECDSA, so reproducibility applies to the catalog and package inventory, not signature bytes.
+
+Review the catalog diff, compatibility, licenses/provenance, exact asset hashes, monotonic sequence and signature verification. A development key may be generated temporarily for isolated tests, but its private material must be deleted after testing. Never commit a private key, place one in an issue/chat/log/artifact, or use a test key as a production pin.
+
+## Production key enrollment — owner action required
+
+No production key has been generated, enrolled, or activated by this work.
+
+1. The owner selects two key custodians and an offline signing device or HSM. On a trusted, patched offline workstation, generate an ECDSA P-256 signing key using the custodian-approved procedure. If software key generation is approved, the OpenSSL form is `umask 077; openssl ecparam -name prime256v1 -genkey -noout -out nooir-plugin-release.pem`. Store it encrypted/offline where supported; do not move it into this repository or ordinary CI secrets. Keep two protected recovery copies under separate custody.
+2. Derive only the public SubjectPublicKeyInfo DER: `openssl pkey -in nooir-plugin-release.pem -pubout -outform DER -out nooir-plugin-release.spki.der`. Calculate `openssl dgst -sha256 nooir-plugin-release.spki.der`. The enrollment fingerprint is the digest bytes in lowercase hex prefixed by `SHA256:`. Independently recompute and compare the 64 hex digits on two trusted systems.
+3. Through the approved owner review, submit the public DER, exact fingerprint, intended channel/scope, custodians, creation date, backup/revocation contact, and recovery procedure. Public key material may be reviewed; the private key never leaves owner custody.
+4. Owner approval is required before adding the public key and exact fingerprint to the firmware trust-anchor configuration. The current implementation has direct pins, not a production root/keyset rotation protocol. A pin change or revocation therefore requires a reviewed firmware update and validated rollback/recovery; do not claim online key rotation.
+5. Before activation, test valid signatures, wrong key/fingerprint, modified bytes, duplicate JSON fields, wrong schema, incompatible devices/firmware, expired/revoked policy when implemented, replayed/equal sequence, power loss and install failure. The durable sequence must commit only after the existing transactional installer succeeds.
+6. Only after separate owner approval may a protected publishing environment upload the reviewed catalog and immutable assets to the official Folio Nooir repository release. CI must never expose the signing key. Publish stable/RC independently of firmware releases and retain the prior approved snapshot for rollback. This repository currently has no approved production signing secret, production pin or authorized publisher workflow; uploading is consequently gated.
+
+The owner must explicitly approve both the trust anchor and the publication mechanism. Until then, only local development fixtures and offline candidate bundles are permitted.
