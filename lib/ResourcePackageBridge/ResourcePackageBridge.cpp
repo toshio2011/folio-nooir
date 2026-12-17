@@ -132,7 +132,7 @@ Result makePlan(const WebsiteEntryView& entry, const Target& target, Plan& outpu
   const bool validTarget = boundedText(target.deviceId, 16, slugByte) && boundedText(target.firmware, 80, versionByte);
   const bool validCategory = boundedText(entry.category, 24, categoryByte);
   const bool validId = std::strcmp(entry.category, "bitmap-font") == 0 ? validFamilyId(entry.id)
-                                                                            : boundedText(entry.id, MAX_ID_BYTES, slugByte);
+                                                                       : boundedText(entry.id, MAX_ID_BYTES, slugByte);
   const bool validVersionText = boundedText(entry.version, MAX_VERSION_BYTES, versionByte);
   const bool validPath = boundedText(entry.assetPath, MAX_PATH_BYTES, pathByte);
   if (!requiredPointers || !validTarget || !validCategory || !validId || !validVersionText || !validPath)
