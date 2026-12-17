@@ -20,6 +20,18 @@ bool validToken(const char* value, size_t maximum, bool version) {
   return true;
 }
 
+bool validFamilyId(const char* value) {
+  if (!value || !*value || !((*value >= 'A' && *value <= 'Z') || (*value >= 'a' && *value <= 'z'))) return false;
+  for (size_t i = 0; value[i]; ++i) {
+    const char c = value[i];
+    const bool alpha = (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z');
+    const bool digit = c >= '0' && c <= '9';
+    if (!alpha && !digit && c != '_' && c != '-') return false;
+    if (i >= 79) return false;
+  }
+  return true;
+}
+
 bool validSha256(const char* value) {
   if (!value || std::strlen(value) != 64) return false;
   for (size_t i = 0; i < 64; ++i) {
@@ -71,7 +83,10 @@ bool InstallerTable::install(const Kind kind, const char* id, const char* versio
 }
 
 bool Pipeline::validRequest(const Request& request) {
-  if (!validToken(request.id, 79, false) || !validToken(request.version, 40, true) || !validSha256(request.sha256) ||
+  const bool familyId = request.kind == Kind::BitmapFont;
+  const bool validId = familyId ? validFamilyId(request.id) : validToken(request.id, 79, false);
+  const bool validSize = familyId ? request.pointSize >= 8 && request.pointSize <= 22 : request.pointSize == 0;
+  if (!validId || !validSize || !validToken(request.version, 40, true) || !validSha256(request.sha256) ||
       !request.url || !*request.url || std::strlen(request.url) > 240 || request.bytes == 0 ||
       request.bytes > maxBytes(request.kind) || !request.allowedHosts || request.allowedHostCount == 0 ||
       request.allowedHostCount > 8)
@@ -124,6 +139,25 @@ Result Pipeline::installAuthorized(const Request& request, Authorizer& perCallAu
 }
 
 Result Pipeline::installImpl(const Request& request, Authorizer* perCallAuthorizer, bool* cancel) {
+  char stagePath[192]{};
+  const Result staged = stageImpl(request, perCallAuthorizer, stagePath, sizeof(stagePath), cancel);
+  if (staged != Result::Staged) return staged;
+
+  const Result result = dispatcher_.install(request.kind, request.id, request.version, stagePath)
+                            ? Result::Installed
+                            : Result::InstallerRejected;
+  return removeStage(stagePath, result);
+}
+
+Result Pipeline::stageAuthorized(const Request& request, Authorizer& perCallAuthorizer, char* outputPath,
+                                 const size_t outputPathCapacity, bool* cancel) {
+  return stageImpl(request, &perCallAuthorizer, outputPath, outputPathCapacity, cancel);
+}
+
+Result Pipeline::stageImpl(const Request& request, Authorizer* perCallAuthorizer, char* stagePath,
+                           const size_t pathCapacity, bool* cancel) {
+  if (!stagePath || pathCapacity == 0) return Result::InvalidMetadata;
+  stagePath[0] = '\0';
   const uint32_t categoryLimit = maxBytes(request.kind);
   if (categoryLimit == 0) return Result::InvalidMetadata;
   if (request.bytes > categoryLimit) return Result::UnsupportedSize;
@@ -133,10 +167,10 @@ Result Pipeline::installImpl(const Request& request, Authorizer* perCallAuthoriz
   if (!store_.recoverIncomplete()) return Result::StorageError;
   if (cancel && *cancel) return Result::Canceled;
   if (!digest_.begin()) return Result::StorageError;
-
-  char stagePath[192]{};
-  if (!store_.begin(request.id, request.sha256, stagePath, sizeof(stagePath)) || !stagePath[0])
+  if (!store_.begin(request.id, request.sha256, stagePath, pathCapacity) || !stagePath[0]) {
+    stagePath[0] = '\0';
     return Result::StorageError;
+  }
 
   TransferState state{this, &request, cancel};
   const bool fetched = transport_.fetch(request, &Pipeline::onChunk, &state, cancel);
@@ -149,22 +183,43 @@ Result Pipeline::installImpl(const Request& request, Authorizer* perCallAuthoriz
     } else if (state.storageError || state.digestError) {
       failure = Result::StorageError;
     }
-    return removeStage(stagePath, failure);
+    const Result removed = removeStage(stagePath, failure);
+    stagePath[0] = '\0';
+    return removed;
   }
-  if (cancel && *cancel) return removeStage(stagePath, Result::Canceled);
-  if (state.received != request.bytes) return removeStage(stagePath, Result::SizeMismatch);
-  if (!store_.finish()) return removeStage(stagePath, Result::StorageError);
+  if (cancel && *cancel) {
+    const Result removed = removeStage(stagePath, Result::Canceled);
+    stagePath[0] = '\0';
+    return removed;
+  }
+  if (state.received != request.bytes) {
+    const Result removed = removeStage(stagePath, Result::SizeMismatch);
+    stagePath[0] = '\0';
+    return removed;
+  }
+  if (!store_.finish()) {
+    const Result removed = removeStage(stagePath, Result::StorageError);
+    stagePath[0] = '\0';
+    return removed;
+  }
 
   char actualSha256[65]{};
-  if (!digest_.finish(actualSha256)) return removeStage(stagePath, Result::StorageError);
-  if (!validSha256(actualSha256) || !equalAscii(actualSha256, request.sha256))
-    return removeStage(stagePath, Result::DigestMismatch);
-  if (cancel && *cancel) return removeStage(stagePath, Result::Canceled);
-
-  const Result result = dispatcher_.install(request.kind, request.id, request.version, stagePath)
-                            ? Result::Installed
-                            : Result::InstallerRejected;
-  return removeStage(stagePath, result);
+  if (!digest_.finish(actualSha256)) {
+    const Result removed = removeStage(stagePath, Result::StorageError);
+    stagePath[0] = '\0';
+    return removed;
+  }
+  if (!validSha256(actualSha256) || !equalAscii(actualSha256, request.sha256)) {
+    const Result removed = removeStage(stagePath, Result::DigestMismatch);
+    stagePath[0] = '\0';
+    return removed;
+  }
+  if (cancel && *cancel) {
+    const Result removed = removeStage(stagePath, Result::Canceled);
+    stagePath[0] = '\0';
+    return removed;
+  }
+  return Result::Staged;
 }
 
 }  // namespace ResourceDownload
