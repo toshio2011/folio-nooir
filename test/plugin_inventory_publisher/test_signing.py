@@ -1,7 +1,6 @@
 import base64
 import hashlib
 import json
-import os
 from pathlib import Path
 import subprocess
 import sys
@@ -50,7 +49,11 @@ class SignedPluginInventoryTest(unittest.TestCase):
                            check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             raw = json.dumps(CATALOG, separators=(",", ":")).encode()
             catalog.write_bytes(raw)
-            subprocess.run([sys.executable, str(SCRIPT), "--catalog", str(catalog), "--signing-key", str(key),
+            assets = root / "assets"
+            asset = assets / "plugins/sample/1.0.0/plugin.js"
+            asset.parent.mkdir(parents=True)
+            asset.write_bytes(b"code")
+            subprocess.run([sys.executable, str(SCRIPT), "--catalog", str(catalog), "--assets-root", str(assets), "--signing-key", str(key),
                             "--sequence", "5", "--output", str(out)], check=True, capture_output=True, text=True)
             envelope = json.loads((out / "inventory.envelope.json").read_text())
             signature = base64.b64decode(envelope["signatureDerBase64"], validate=True)
@@ -73,7 +76,9 @@ class SignedPluginInventoryTest(unittest.TestCase):
                 ["openssl", "dgst", "-sha256", "-verify", str(public), "-signature", str(sig), str(msg)],
                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             self.assertNotEqual(0, invalid.returncode)
-            self.assertEqual(b"code", b"code")  # package bytes remain outside this metadata-only signing test
+            asset.write_bytes(b"evil")
+            mismatch = subprocess.run([sys.executable, str(SCRIPT), "--catalog", str(catalog), "--assets-root", str(assets), "--signing-key", str(key), "--sequence", "6", "--output", str(root / "bad")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            self.assertNotEqual(0, mismatch.returncode)
 
 
 if __name__ == "__main__":
