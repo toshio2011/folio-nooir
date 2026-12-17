@@ -149,9 +149,15 @@ class Sha256 final : public Digest {
   EVP_MD_CTX* context_ = nullptr;
 };
 
-class RejectUnboundAuthorizer final : public Authorizer {
+// Test adapter permits only canonical GitHub downloads. The production per-call authorizer
+// still binds every request to the exact entry from the verified signed fixture catalog.
+class FixtureHostAuthorizer final : public Authorizer {
  public:
-  bool authorize(const Request&) override { return false; }
+  bool authorize(const Request& request) override {
+    return request.url && std::strncmp(request.url, "https://github.com/", 19) == 0 && request.sha256 &&
+           request.bytes > 0 && request.allowedHosts && request.allowedHostCount == 1 &&
+           std::strcmp(request.allowedHosts[0], "github.com") == 0;
+  }
 };
 
 class FixtureProgress final {
@@ -213,9 +219,9 @@ void verifyFixture(const Fixture& fixture) {
   FixtureTransport transport(root + "/packages/" + fixture.package);
   FixtureStageStore stage;
   Sha256 digest;
-  RejectUnboundAuthorizer unusedAuthorizer;
+  FixtureHostAuthorizer fixtureAuthorizer;
   VerifiedResourceInstall::ExistingCategoryInstallerRoutes routes;
-  Pipeline pipeline(unusedAuthorizer, transport, stage, digest, routes);
+  Pipeline pipeline(fixtureAuthorizer, transport, stage, digest, routes);
   bool cancel = false;
   FixtureProgress progress;
   VerifiedResourceInstall::Context context{};
