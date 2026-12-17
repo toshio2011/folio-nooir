@@ -185,7 +185,10 @@ void HyphenationPackManagerActivity::apply(const bool remove, const bool online)
     installContext_->cancel = &onlineCancel_;
     installContext_->progress = &HyphenationPackManagerActivity::onlineProgress;
     installContext_->progressContext = this;
-    const auto status = VerifiedResourceInstall::publishVerifiedSelection(*installContext_, code);
+    const char* const previousSelectedId = installContext_->selectedId;
+    installContext_->selectedId = code;
+    const auto status = VerifiedResourceInstall::publishVerifiedSelection(*installContext_->session, *installContext_);
+    installContext_->selectedId = previousSelectedId;
     installContext_->cancel = previousCancel;
     installContext_->progress = previousProgress;
     installContext_->progressContext = previousProgressContext;

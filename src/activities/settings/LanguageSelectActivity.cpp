@@ -143,8 +143,10 @@ void LanguageSelectActivity::handleSelection() {
     installContext_->cancel = &onlineCancel_;
     installContext_->progress = &LanguageSelectActivity::onlineProgress;
     installContext_->progressContext = this;
-    const auto status = VerifiedResourceInstall::publishVerifiedSelection(*installContext_,
-                                                                           online->entries[onlineIndex].code);
+    const char* const previousSelectedId = installContext_->selectedId;
+    installContext_->selectedId = online->entries[onlineIndex].code;
+    const auto status = VerifiedResourceInstall::publishVerifiedSelection(*installContext_->session, *installContext_);
+    installContext_->selectedId = previousSelectedId;
     installContext_->cancel = previousCancel;
     installContext_->progress = previousProgress;
     installContext_->progressContext = previousProgressContext;

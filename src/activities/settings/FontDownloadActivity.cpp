@@ -514,8 +514,16 @@ void FontDownloadActivity::downloadFamily(ManifestFamily& family, const uint8_t 
     installContext_->cancel = &cancelRequested_;
     installContext_->progress = &FontDownloadActivity::verifiedDownloadProgress;
     installContext_->progressContext = this;
-    const auto result = VerifiedResourceInstall::publishVerifiedSelection(
-        *installContext_, family.name.c_str(), selectedVerifiedPointSizes_, selectedCount);
+    const char* const previousSelectedId = installContext_->selectedId;
+    const uint8_t* const previousSelectedPointSizes = installContext_->selectedPointSizes;
+    const size_t previousSelectedPointSizeCount = installContext_->selectedPointSizeCount;
+    installContext_->selectedId = family.name.c_str();
+    installContext_->selectedPointSizes = selectedVerifiedPointSizes_;
+    installContext_->selectedPointSizeCount = selectedCount;
+    const auto result = VerifiedResourceInstall::publishVerifiedSelection(*installContext_->session, *installContext_);
+    installContext_->selectedId = previousSelectedId;
+    installContext_->selectedPointSizes = previousSelectedPointSizes;
+    installContext_->selectedPointSizeCount = previousSelectedPointSizeCount;
     installContext_->cancel = previousCancel;
     installContext_->progress = previousProgress;
     installContext_->progressContext = previousProgressContext;

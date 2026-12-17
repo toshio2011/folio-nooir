@@ -159,7 +159,10 @@ void DictionaryIndexActivity::beginOnlineInstall() {
   installContext_->cancel = &onlineCancel;
   installContext_->progress = &DictionaryIndexActivity::onlineProgress;
   installContext_->progressContext = this;
-  const auto result = VerifiedResourceInstall::publishVerifiedSelection(*installContext_, entry->code);
+  const char* const previousSelectedId = installContext_->selectedId;
+  installContext_->selectedId = entry->code;
+  const auto result = VerifiedResourceInstall::publishVerifiedSelection(*installContext_->session, *installContext_);
+  installContext_->selectedId = previousSelectedId;
   installContext_->cancel = previousCancel;
   installContext_->progress = previousProgress;
   installContext_->progressContext = previousProgressContext;
