@@ -11,6 +11,7 @@ using Kind = ResourcePackageBridge::Kind;
 
 enum class Result : uint8_t {
   Installed,
+  Staged,
   Unauthorized,
   InvalidMetadata,
   UnsupportedSize,
@@ -30,6 +31,7 @@ struct Request {
   const char* url = nullptr;
   const char* sha256 = nullptr;
   uint32_t bytes = 0;
+  uint8_t pointSize = 0;
   const char* const* allowedHosts = nullptr;
   size_t allowedHostCount = 0;
 };
@@ -105,6 +107,9 @@ class Pipeline {
 
   Result install(const Request& request, bool* cancel = nullptr);
   Result installAuthorized(const Request& request, Authorizer& perCallAuthorizer, bool* cancel = nullptr);
+  Result stageAuthorized(const Request& request, Authorizer& perCallAuthorizer, char* outputPath,
+                         size_t outputPathCapacity, bool* cancel = nullptr);
+  bool discardStaged(const char* path) { return path && *path && store_.remove(path); }
   bool usesInstallerDispatcher(const InstallerDispatcher& dispatcher) const { return &dispatcher_ == &dispatcher; }
   bool recoverInterruptedTransfers() { return store_.recoverIncomplete(); }
 
@@ -125,6 +130,8 @@ class Pipeline {
 
   static bool onChunk(void* context, const uint8_t* bytes, size_t length);
   Result installImpl(const Request& request, Authorizer* perCallAuthorizer, bool* cancel);
+  Result stageImpl(const Request& request, Authorizer* perCallAuthorizer, char* stagePath, size_t pathCapacity,
+                   bool* cancel);
   Result removeStage(const char* path, Result result);
 
   Authorizer& authorizer_;
