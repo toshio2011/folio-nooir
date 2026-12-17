@@ -140,6 +140,7 @@ def prepare(catalog: Path, assets_root: Path, key: Path, sequence: int, output: 
         stage = temp / "bundle"
         stage.mkdir()
         (stage / "inventory.json").write_bytes(raw)
+        (stage / "public-key.spki.der").write_bytes(spki)
         (stage / "inventory.sig").write_bytes(signed)
         (stage / "inventory.envelope.json").write_text(
             json.dumps(envelope, sort_keys=True, separators=(",", ":")) + "\n", encoding="utf-8"
