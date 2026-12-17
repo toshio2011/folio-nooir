@@ -78,8 +78,8 @@ TEST(AuthenticatedAssetCatalog, VerifiesBoundedAlternateSchemaWithSameTrustAndSe
   TrustAnchor anchor{keyId.c_str(), key.data(), key.size()};
 
   AuthenticatedParser parser({});
-  ASSERT_EQ(parser.beginSignedPayload(anchor, 1, 0, signature.data(), signature.size()),
-            AuthenticationResult::READY);
+  const AuthenticationResult beginResult = parser.beginSignedPayload(anchor, 1, 0, signature.data(), signature.size());
+  ASSERT_EQ(beginResult, AuthenticationResult::READY);
   for (size_t offset = 0; offset < payload.size(); offset += 13) {
     const size_t count = std::min<size_t>(13, payload.size() - offset);
     ASSERT_TRUE(parser.feed(payload.data() + offset, count));
