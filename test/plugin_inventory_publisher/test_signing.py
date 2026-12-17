@@ -60,6 +60,7 @@ class SignedPluginInventoryTest(unittest.TestCase):
             self.assertEqual(hashlib.sha256(raw).hexdigest(), envelope["catalogSha256"])
             self.assertEqual(64, len(envelope["keyId"]))
             self.assertEqual("disabled-until-owner-approved", envelope["activation"])
+            self.assertTrue((out / "public-key.spki.der").is_file())
             public = root / "public.pem"
             subprocess.run(["openssl", "pkey", "-in", str(key), "-pubout", "-out", str(public)],
                            check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
