@@ -1,5 +1,5 @@
-#include "AuthenticatedResourceInstall.h"
 #include "AssetCatalog.h"
+#include "AuthenticatedResourceInstall.h"
 #include "ResourceDownloadPipeline.h"
 
 #include <cassert>
