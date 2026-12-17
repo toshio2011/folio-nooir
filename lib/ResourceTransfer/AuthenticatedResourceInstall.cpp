@@ -2,6 +2,12 @@
 
 #include <ResourcePackageAdapter.h>
 #include <ResourcePackageBridge.h>
+#include <FontFamilyTransactionStorage.h>
+#include <FontInstaller.h>
+#include <SdCardFontSystem.h>
+
+#include <HalStorage.h>
+#include <cstdio>
 
 #include <cstring>
 
@@ -22,7 +28,7 @@ class SelectedEntryAuthorizer final : public ResourceDownload::Authorizer {
     return plan_ && url_ && request.kind == plan_->kind && request.id && std::strcmp(request.id, plan_->id) == 0 &&
            request.version && std::strcmp(request.version, plan_->version) == 0 && request.url &&
            std::strcmp(request.url, url_) == 0 && request.sha256 && std::strcmp(request.sha256, plan_->sha256) == 0 &&
-           request.bytes == plan_->bytes && request.allowedHosts && request.allowedHostCount == 1 &&
+           request.bytes == plan_->bytes && request.pointSize == plan_->pointSize && request.allowedHosts && request.allowedHostCount == 1 &&
            std::strcmp(request.allowedHosts[0], kAllowedHost) == 0;
   }
 
@@ -30,6 +36,182 @@ class SelectedEntryAuthorizer final : public ResourceDownload::Authorizer {
   const ResourcePackageBridge::Plan* plan_ = nullptr;
   const char* url_ = nullptr;
 };
+
+bool copyStagedFile(const char* sourcePath, const char* destinationPath, const uint32_t expectedBytes, bool* cancel) {
+  if (!sourcePath || !destinationPath || !expectedBytes || Storage.exists(destinationPath)) return false;
+  HalFile source, destination;
+  if (!Storage.openFileForRead("RSC", sourcePath, source)) {
+    source.close();
+    return false;
+  }
+  if (source.fileSize64() != expectedBytes || !Storage.openFileForWrite("FONT", destinationPath, destination)) {
+    source.close();
+    destination.close();
+    return false;
+  }
+  uint8_t buffer[256];
+  uint64_t copied = 0;
+  bool ok = true;
+  while (copied < expectedBytes) {
+    if (cancel && *cancel) {
+      ok = false;
+      break;
+    }
+    const size_t chunk = expectedBytes - copied < sizeof(buffer) ? static_cast<size_t>(expectedBytes - copied)
+                                                                 : sizeof(buffer);
+    const int received = source.read(buffer, chunk);
+    if (received != static_cast<int>(chunk) || destination.write(buffer, chunk) != chunk) {
+      ok = false;
+      break;
+    }
+    copied += chunk;
+  }
+  source.close();
+  ok = ok && copied == expectedBytes && destination.sync();
+  const bool closed = destination.close();
+  if (!ok || !closed) {
+    Storage.remove(destinationPath);
+    return false;
+  }
+  return true;
+}
+
+void cleanupFontStages(char paths[][272], size_t count) {
+  for (size_t i = 0; i < count; ++i)
+    if (paths[i][0]) Storage.remove(paths[i]);
+}
+
+bool installBitmapFamily(Context& context, const AssetCatalog::Catalog& catalog) {
+  if (!context.selectedPointSizes || !context.selectedPointSizeCount ||
+      context.selectedPointSizeCount > font_family_transaction::kMaxFiles)
+    return false;
+
+  const AssetCatalog::Entry* entries[font_family_transaction::kMaxFiles]{};
+  size_t entryCount = 0;
+  if (AssetCatalog::selectBitmapFamilyEntries(catalog, context.selectedId, nullptr,
+                                              context.selectedPointSizes, context.selectedPointSizeCount,
+                                              context.deviceId, context.firmware, entries,
+                                              font_family_transaction::kMaxFiles, entryCount) !=
+          ResourcePackageBridge::Result::OK ||
+      entryCount != context.selectedPointSizeCount)
+    return false;
+  // Family version is selected from the first exact-size entry; siblings must
+  // share it, and the selector revalidates this for every requested size.
+  const char* version = entries[0]->version;
+  for (size_t i = 0; i < entryCount; ++i)
+    if (!entries[i] || std::strcmp(entries[i]->version, version) != 0) return false;
+
+  FontInstaller installer(sdFontSystem.registry());
+  if (!installer.ensureFamilyDir(context.selectedId)) return false;
+  char familyDirectory[160]{};
+  const char* familyRoot = SdCardFontRegistry::findFamilyRoot(context.selectedId);
+  if (!familyRoot) familyRoot = SdCardFontRegistry::defaultWriteRoot();
+  const int directoryLength = std::snprintf(familyDirectory, sizeof(familyDirectory), "%s/%s",
+                                            familyRoot, context.selectedId);
+  if (directoryLength <= 0 || static_cast<size_t>(directoryLength) >= sizeof(familyDirectory)) return false;
+
+  font_family_transaction::StorageOps transactionStorage;
+  const auto recovery = font_family_transaction::recover(familyDirectory, transactionStorage);
+  if (recovery == font_family_transaction::Result::Failed ||
+      recovery == font_family_transaction::Result::RecoveryRequired ||
+      !transactionStorage.cleanupOrphanBackups(familyDirectory))
+    return false;
+
+  font_family_transaction::Journal journal{};
+  char stagedFontPaths[font_family_transaction::kMaxFiles][272]{};
+  size_t stagedFontCount = 0;
+  bool ok = true;
+  for (size_t i = 0; i < entryCount; ++i) {
+    if ((context.cancel && *context.cancel) || !context.categoryInstallers->shouldContinue()) {
+      ok = false;
+      break;
+    }
+    ResourcePackageBridge::Plan plan{};
+    if (AssetCatalog::makeResourcePackagePlan(catalog, *entries[i], context.deviceId, context.firmware, plan) !=
+        ResourcePackageBridge::Result::OK) {
+      ok = false;
+      break;
+    }
+    char url[256]{};
+    if (!ResourcePackageBridge::buildReleaseAssetUrl(plan, url, sizeof(url))) {
+      ok = false;
+      break;
+    }
+    SelectedEntryAuthorizer authorizer;
+    authorizer.bind(plan, url);
+    ResourceDownload::Request request{};
+    request.kind = plan.kind;
+    request.id = plan.id;
+    request.version = plan.version;
+    request.url = url;
+    request.sha256 = plan.sha256;
+    request.bytes = plan.bytes;
+    request.pointSize = plan.pointSize;
+    request.allowedHosts = &kAllowedHost;
+    request.allowedHostCount = 1;
+
+    char transferPath[192]{};
+    if (context.pipeline->stageAuthorized(request, authorizer, transferPath, sizeof(transferPath), context.cancel) !=
+        ResourceDownload::Result::Staged) {
+      ok = false;
+      break;
+    }
+    char filename[64]{};
+    const int filenameLength = std::snprintf(filename, sizeof(filename), "%s_%u.cpfont", context.selectedId,
+                                             static_cast<unsigned>(plan.pointSize));
+    char destination[256]{};
+    if (filenameLength <= 0 || static_cast<size_t>(filenameLength) >= sizeof(filename) ||
+        !font_family_transaction::validFilename(filename)) {
+      context.pipeline->discardStaged(transferPath);
+      ok = false;
+      break;
+    }
+    FontInstaller::buildFontPath(context.selectedId, filename, destination, sizeof(destination));
+    const int stageLength = std::snprintf(stagedFontPaths[stagedFontCount], sizeof(stagedFontPaths[stagedFontCount]),
+                                          "%s.part", destination);
+    if (stageLength <= 0 || static_cast<size_t>(stageLength) >= sizeof(stagedFontPaths[stagedFontCount]) ||
+        Storage.exists(stagedFontPaths[stagedFontCount])) {
+      context.pipeline->discardStaged(transferPath);
+      ok = false;
+      break;
+    }
+    if (!copyStagedFile(transferPath, stagedFontPaths[stagedFontCount], plan.bytes, context.cancel) ||
+        !context.pipeline->discardStaged(transferPath) ||
+        !installer.validateCpfontFile(stagedFontPaths[stagedFontCount])) {
+      Storage.remove(stagedFontPaths[stagedFontCount]);
+      ok = false;
+      break;
+    }
+
+    auto& journalEntry = journal.entries[journal.count++];
+    std::memcpy(journalEntry.filename, filename, static_cast<size_t>(filenameLength) + 1);
+    journalEntry.hadOriginal = Storage.exists(destination);
+    ++stagedFontCount;
+  }
+  if (context.cancel && *context.cancel) ok = false;
+  if (!ok || journal.count != entryCount) {
+    cleanupFontStages(stagedFontPaths, stagedFontCount);
+    return false;
+  }
+
+  // Keep transaction publication atomic across every selected size. The
+  // existing transaction preserves unselected sizes and recovers after power loss.
+  sdFontSystem.releaseReaderCaches();
+  sdFontSystem.releaseInterfaceFontCaches();
+  sdFontSystem.releaseInterfaceFontGlyphCaches();
+  const auto published = font_family_transaction::publish(familyDirectory, journal, transactionStorage);
+  if (published != font_family_transaction::Result::Committed &&
+      published != font_family_transaction::Result::CommittedCleanupPending) {
+    if (published != font_family_transaction::Result::RecoveryRequired) cleanupFontStages(stagedFontPaths, stagedFontCount);
+    installer.refreshRegistry();
+    sdFontSystem.markRegistryDirty();
+    return false;
+  }
+  installer.refreshRegistry();
+  sdFontSystem.markRegistryDirty();
+  return true;
+}
+
 }  // namespace
 
 bool publishSelectedEntry(const AssetCatalog::Catalog& catalog, void* opaque) {
