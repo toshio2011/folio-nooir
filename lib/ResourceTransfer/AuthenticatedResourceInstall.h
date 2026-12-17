@@ -5,6 +5,8 @@
 
 namespace VerifiedResourceInstall {
 
+class BoundInstallerDispatcher;
+
 // Pass as AssetCatalog::VerifiedInstallSession::PublishCallback only after its
 // catalog authentication succeeds. The callback binds a single selected id to
 // its authenticated entry and returns true only after the existing installer
