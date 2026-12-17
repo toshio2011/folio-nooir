@@ -73,7 +73,7 @@ bool publishSelectedEntry(const AssetCatalog::Catalog& catalog, void* opaque) {
   request.allowedHosts = &kAllowedHost;
   request.allowedHostCount = 1;
   context->categoryInstallers->bind(catalog, *selected, context->cancel);
-  const auto result = context->pipeline->install(request, context->cancel);
+  const auto result = context->pipeline->installAuthorized(request, authorizer, context->cancel);
   context->categoryInstallers->clearBinding();
   return result == ResourceDownload::Result::Installed;
 }
