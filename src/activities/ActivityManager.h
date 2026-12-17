@@ -14,9 +14,9 @@
 #include "ActivityResult.h"
 #include "GfxRenderer.h"
 #include "MappedInputManager.h"
+#include "ResourceTransfer/AuthenticatedResourceInstall.h"
 #include "components/themes/BaseTheme.h"
 #include "util/EpubPublisherFontDeviceAdapter.h"
-#include "ResourceTransfer/AuthenticatedResourceInstall.h"
 #include "util/ScreenshotInfo.h"
 
 class Activity;    // forward declaration
@@ -149,8 +149,7 @@ class ActivityManager {
   // The adapter and any CSS run context it references must outlive its Reader session.
   // Register the authenticated resource-session provider before the first
   // Settings activity is opened. A null provider leaves online installs disabled.
-  void setVerifiedResourceInstallContextProvider(
-      VerifiedResourceInstall::ActivityContextProvider* provider) {
+  void setVerifiedResourceInstallContextProvider(VerifiedResourceInstall::ActivityContextProvider* provider) {
     resourceInstallContextProvider_ = provider;
   }
   void setDefaultReaderFontDeviceAdapter(
