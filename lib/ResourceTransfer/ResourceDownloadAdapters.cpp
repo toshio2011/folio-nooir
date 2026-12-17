@@ -1,9 +1,13 @@
 #include "ResourceDownloadAdapters.h"
 
+#if defined(ARDUINO_ARCH_ESP32)
+#include "../../src/network/HttpDownloader.h"
+#else
+#include <HttpDownloader.h>
+#endif
+
 #include <cstdio>
 #include <cstring>
-
-#include "../../src/network/HttpDownloader.h"
 
 namespace ResourceDownload {
 namespace {
