@@ -23,6 +23,9 @@ static Batch validBatch() {
 int main() {
   auto b = validBatch();
   assert(validateBatch(b));
+  auto missingBodyDigest = b;
+  missingBodyDigest.requestBodySha256 = {};
+  assert(!validateBatch(missingBodyDigest));
   b.changes[1].operationId = b.changes[0].operationId;
   assert(!validateBatch(b));
   b = validBatch();
