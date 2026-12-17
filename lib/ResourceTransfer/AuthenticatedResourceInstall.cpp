@@ -221,6 +221,7 @@ bool installBitmapFamily(Context& context, const AssetCatalog::Catalog& catalog,
 
 AssetCatalog::SequenceStatus publishVerifiedSelection(AssetCatalog::VerifiedInstallSession& session,
                                                       Context& context) {
+  context.lastResult = ResourceDownload::Result::InvalidMetadata;
   // Session authentication and the durable sequence commit bracket the exact existing installer callback.
   return session.publishAndCommit(&publishSelectedEntry, &context);
 }
@@ -270,6 +271,7 @@ bool publishSelectedEntry(const AssetCatalog::Catalog& catalog, void* opaque) {
   const auto result = context->pipeline->installAuthorized(request, authorizer, context->cancel, context->progress,
                                                            context->progressContext);
   context->categoryInstallers->clearBinding();
+  context->lastResult = result;
   return result == ResourceDownload::Result::Installed;
 }
 
@@ -305,6 +307,7 @@ bool publishSelectedBitmapFamily(const AssetCatalog::Catalog& catalog, void* opa
   context->categoryInstallers->bind(catalog, *entries[0], context->cancel);
   const bool installed = installBitmapFamily(*context, catalog, entries, entryCount);
   context->categoryInstallers->clearBinding();
+  context->lastResult = installed ? ResourceDownload::Result::Installed : ResourceDownload::Result::InstallerRejected;
   return installed;
 }
 
