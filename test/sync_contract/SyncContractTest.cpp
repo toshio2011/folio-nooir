@@ -7,6 +7,7 @@ static Batch validBatch() {
   Batch b{};
   b.requestId[0] = 1;
   b.sinceCursor = 4;
+  b.hasRequestBodyDigest = true;
   b.requestBodySha256[0] = 0xA5;
   std::strcpy(b.deviceId, "x4:00:11:22:33:44");
   b.deviceIdLength = std::strlen(b.deviceId);
@@ -24,6 +25,7 @@ int main() {
   auto b = validBatch();
   assert(validateBatch(b));
   auto missingBodyDigest = b;
+  missingBodyDigest.hasRequestBodyDigest = false;
   missingBodyDigest.requestBodySha256 = {};
   assert(!validateBatch(missingBodyDigest));
   b.changes[1].operationId = b.changes[0].operationId;
