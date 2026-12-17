@@ -364,7 +364,8 @@ void LanguageSelectActivity::render(RenderLock&&) {
           if (std::strcmp(catalog.code(row), SETTINGS.languageCode) == 0) return std::string(tr(STR_SELECTED));
           return *catalog.file(row) ? std::string(tr(STR_INSTALLED)) : std::string{};
         }
-        return online && online->kind == AssetCatalog::Kind::Translation ? std::string(tr(STR_DOWNLOAD)) : std::string{};
+        return online && online->kind == AssetCatalog::Kind::Translation ? std::string(tr(STR_DOWNLOAD))
+                                                                          : std::string{};
       },
       true);
   if (restartRequired) {

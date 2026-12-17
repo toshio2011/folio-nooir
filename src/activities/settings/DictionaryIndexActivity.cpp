@@ -96,7 +96,8 @@ void DictionaryIndexActivity::refreshEntries() {
   if (entries.empty() && importArchives.empty() && onlineEntries.empty()) {
     selectedIndex = 0;
   } else {
-    selectedIndex = std::min(selectedIndex, static_cast<int>(entries.size() + importArchives.size() + onlineEntries.size()) - 1);
+    selectedIndex =
+        std::min(selectedIndex, static_cast<int>(entries.size() + importArchives.size() + onlineEntries.size()) - 1);
   }
 }
 

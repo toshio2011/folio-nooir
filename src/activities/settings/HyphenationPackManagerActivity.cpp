@@ -305,7 +305,7 @@ void HyphenationPackManagerActivity::loop() {
 }
 
 void HyphenationPackManagerActivity::onlineProgress(void* context, const uint32_t receivedBytes,
-                                                        const uint32_t totalBytes) {
+                                                    const uint32_t totalBytes) {
   auto* self = static_cast<HyphenationPackManagerActivity*>(context);
   if (!self) return;
   self->onlineReceived_ = receivedBytes;
