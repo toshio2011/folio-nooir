@@ -1,6 +1,6 @@
 #include "ResourceDownloadAdapters.h"
 
-#if defined(ARDUINO_ARCH_ESP32)
+#if defined(ARDUINO_ARCH_ESP32) || defined(SIMULATOR)
 #include "../../src/network/HttpDownloader.h"
 #else
 #include <HttpDownloader.h>
