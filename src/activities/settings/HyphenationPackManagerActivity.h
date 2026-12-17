@@ -15,7 +15,7 @@ struct Context;
 class HyphenationPackManagerActivity final : public Activity {
  public:
   HyphenationPackManagerActivity(GfxRenderer& renderer, MappedInputManager& input,
-                                VerifiedResourceInstall::Context* installContext = nullptr);
+                                 VerifiedResourceInstall::Context* installContext = nullptr);
   void onEnter() override;
   void onExit() override;
   void loop() override;
@@ -57,3 +57,4 @@ class HyphenationPackManagerActivity final : public Activity {
   unsigned long onlineLastProgressRenderMs_ = 0;
   static void onlineProgress(void* context, uint32_t receivedBytes, uint32_t totalBytes);
 };
+
