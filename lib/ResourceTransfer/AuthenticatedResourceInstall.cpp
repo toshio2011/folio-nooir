@@ -81,22 +81,9 @@ void cleanupFontStages(char paths[][272], size_t count) {
     if (paths[i][0]) Storage.remove(paths[i]);
 }
 
-bool installBitmapFamily(Context& context, const AssetCatalog::Catalog& catalog) {
-  if (!context.selectedPointSizes || !context.selectedPointSizeCount ||
-      context.selectedPointSizeCount > font_family_transaction::kMaxFiles)
-    return false;
-
-  const AssetCatalog::Entry* entries[font_family_transaction::kMaxFiles]{};
-  size_t entryCount = 0;
-  if (AssetCatalog::selectBitmapFamilyEntries(catalog, context.selectedId, nullptr,
-                                              context.selectedPointSizes, context.selectedPointSizeCount,
-                                              context.deviceId, context.firmware, entries,
-                                              font_family_transaction::kMaxFiles, entryCount) !=
-          ResourcePackageBridge::Result::OK ||
-      entryCount != context.selectedPointSizeCount)
-    return false;
-  // Family version is selected from the first exact-size entry; siblings must
-  // share it, and the selector revalidates this for every requested size.
+bool installBitmapFamily(Context& context, const AssetCatalog::Catalog& catalog,
+                         const AssetCatalog::Entry* const* entries, const size_t entryCount) {
+  if (!entries || !entryCount || entryCount > font_family_transaction::kMaxFiles || !entries[0]) return false;
   const char* version = entries[0]->version;
   for (size_t i = 0; i < entryCount; ++i)
     if (!entries[i] || std::strcmp(entries[i]->version, version) != 0) return false;
@@ -221,6 +208,8 @@ bool publishSelectedEntry(const AssetCatalog::Catalog& catalog, void* opaque) {
       catalog.schema != 2 || catalog.count == 0 || catalog.count > AssetCatalog::MAX_ENTRIES)
     return false;
 
+  if (catalog.kind == AssetCatalog::Kind::BitmapFont) return publishSelectedBitmapFamily(catalog, opaque);
+
   const AssetCatalog::Entry* selected = nullptr;
   for (size_t i = 0; i < catalog.count; ++i) {
     if (std::strcmp(catalog.entries[i].code, context->selectedId) != 0) continue;
@@ -236,7 +225,7 @@ bool publishSelectedEntry(const AssetCatalog::Catalog& catalog, void* opaque) {
 
   // C3 remains bitmap-only. The signed native-font catalog can be inspected,
   // but this capability-disabled target cannot install or activate native faces.
-  // Bitmap packages also fail closed until Master supplies the shared family map.
+  // Native-font rendering is capability-disabled on C3.
   if (plan.kind == ResourcePackageBridge::Kind::NativeFont || plan.kind == ResourcePackageBridge::Kind::BitmapFont)
     return false;
 
@@ -257,6 +246,41 @@ bool publishSelectedEntry(const AssetCatalog::Catalog& catalog, void* opaque) {
   const auto result = context->pipeline->installAuthorized(request, authorizer, context->cancel);
   context->categoryInstallers->clearBinding();
   return result == ResourceDownload::Result::Installed;
+}
+
+
+bool publishSelectedBitmapFamily(const AssetCatalog::Catalog& catalog, void* opaque) {
+  auto* context = static_cast<Context*>(opaque);
+  if (!context || !context->pipeline || !context->categoryInstallers || !context->selectedId || !context->deviceId ||
+      !context->firmware || !context->pipeline->usesInstallerDispatcher(*context->categoryInstallers) ||
+      catalog.schema != 2 || catalog.kind != AssetCatalog::Kind::BitmapFont || !catalog.count ||
+      catalog.count > AssetCatalog::MAX_ENTRIES || !context->selectedPointSizes || !context->selectedPointSizeCount ||
+      context->selectedPointSizeCount > font_family_transaction::kMaxFiles)
+    return false;
+
+  const char* version = nullptr;
+  for (size_t i = 0; i < catalog.count; ++i) {
+    const auto& entry = catalog.entries[i];
+    if (std::strcmp(entry.code, context->selectedId) != 0) continue;
+    if (!version) version = entry.version;
+    else if (std::strcmp(version, entry.version) != 0) return false;
+  }
+  if (!version) return false;
+
+  const AssetCatalog::Entry* entries[font_family_transaction::kMaxFiles]{};
+  size_t entryCount = 0;
+  if (AssetCatalog::selectBitmapFamilyEntries(catalog, context->selectedId, version,
+                                              context->selectedPointSizes, context->selectedPointSizeCount,
+                                              context->deviceId, context->firmware, entries,
+                                              font_family_transaction::kMaxFiles, entryCount) !=
+          ResourcePackageBridge::Result::OK ||
+      entryCount != context->selectedPointSizeCount)
+    return false;
+
+  context->categoryInstallers->bind(catalog, *entries[0], context->cancel);
+  const bool installed = installBitmapFamily(*context, catalog, entries, entryCount);
+  context->categoryInstallers->clearBinding();
+  return installed;
 }
 
 }  // namespace VerifiedResourceInstall
