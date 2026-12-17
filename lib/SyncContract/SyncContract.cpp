@@ -8,6 +8,12 @@ bool nonzero(const std::array<uint8_t, kIdBytes>& id) {
   }
   return false;
 }
+bool nonzeroDigest(const std::array<uint8_t, kDigestBytes>& digest) {
+  for (const auto byte : digest) {
+    if (byte != 0) return true;
+  }
+  return false;
+}
 bool validToken(const char* value, const size_t length, const size_t maximum) {
   if (length == 0 || length > maximum || value[length] != '\0') return false;
   for (size_t i = 0; i < length; ++i) {
@@ -40,7 +46,9 @@ bool sameId(const std::array<uint8_t, kIdBytes>& left, const std::array<uint8_t,
 
 bool validateBatch(const Batch& batch) {
   if (batch.version != kVersion || !validToken(batch.deviceId, batch.deviceIdLength, kMaxDeviceIdBytes)) return false;
-  if (!nonzero(batch.requestId) || batch.changeCount == 0 || batch.changeCount > kMaxChangesPerBatch) return false;
+  if (!nonzero(batch.requestId) || !nonzeroDigest(batch.requestBodySha256) || batch.changeCount == 0 ||
+      batch.changeCount > kMaxChangesPerBatch)
+    return false;
   for (size_t i = 0; i < batch.changeCount; ++i) {
     const auto& change = batch.changes[i];
     if (!nonzero(change.operationId) || !validToken(change.entityId, change.entityIdLength, kMaxEntityIdBytes) ||
