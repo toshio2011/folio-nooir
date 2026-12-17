@@ -40,6 +40,7 @@ class ExistingCategoryInstallerRoutes final : public BoundInstallerDispatcher {
     cancel_ = nullptr;
   }
   bool install(ResourceDownload::Kind kind, const char* id, const char* version, const char* stagedPath) override;
+  bool shouldContinue() const { return !cancel_ || !*cancel_; }
 
  private:
   const AssetCatalog::Catalog* catalog_ = nullptr;
