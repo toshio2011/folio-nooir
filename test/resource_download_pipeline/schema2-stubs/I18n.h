@@ -14,7 +14,7 @@ class I18n {
     if (!path || !shouldContinue(context)) return language_cache::Result::InvalidSource;
     std::ifstream input(path, std::ios::binary);
     return input.good() && input.peek() != std::ifstream::traits_type::eof() ? language_cache::Result::Ok
-                                                                           : language_cache::Result::InvalidSource;
+                                                                             : language_cache::Result::InvalidSource;
   }
   language_cache::Result prepare(const char* path, language_cache::Installed& installed) {
     if (!path) return language_cache::Result::InvalidSource;

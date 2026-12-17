@@ -1,8 +1,9 @@
 #pragma once
 
+#include <HalStorage.h>
+
 #include <cstdio>
 
-#include <HalStorage.h>
 #include "FixtureInstallCounters.h"
 
 namespace StarDictZipPackage {
@@ -12,8 +13,8 @@ inline Result installFromSd(HalStorage&, const char* path, const char*, Progress
   if (!path) return Result::InvalidPackage;
   HalFile file;
   uint8_t prefix[2]{};
-  if (!Storage.openFileForRead("DICT", path, file) || file.read(prefix, sizeof(prefix)) != 2 ||
-      prefix[0] != 'P' || prefix[1] != 'K' || !file.close())
+  if (!Storage.openFileForRead("DICT", path, file) || file.read(prefix, sizeof(prefix)) != 2 || prefix[0] != 'P' ||
+      prefix[1] != 'K' || !file.close())
     return Result::InvalidPackage;
   if (progress && !progress(context, 1, 1)) return Result::Canceled;
   ++schema2_fixture::dictionaryInstalls;

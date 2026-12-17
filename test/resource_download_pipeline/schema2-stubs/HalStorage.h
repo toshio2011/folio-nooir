@@ -1,7 +1,7 @@
 #pragma once
 
-#include <cstdio>
 #include <cstdint>
+#include <cstdio>
 #include <filesystem>
 #include <string>
 
@@ -22,9 +22,7 @@ class HalFile {
     file_ = nullptr;
     return ok;
   }
-  size_t write(const uint8_t* bytes, const size_t size) {
-    return file_ ? std::fwrite(bytes, 1, size, file_) : 0;
-  }
+  size_t write(const uint8_t* bytes, const size_t size) { return file_ ? std::fwrite(bytes, 1, size, file_) : 0; }
   int read(uint8_t* bytes, const size_t size) {
     return file_ ? static_cast<int>(std::fread(bytes, 1, size, file_)) : 0;
   }
@@ -60,9 +58,7 @@ class HalStorage {
     if (!path || !ensureDirectoryExists(std::filesystem::path(path).parent_path().c_str())) return false;
     return file.open(path, "wb");
   }
-  bool openFileForRead(const char*, const char* path, HalFile& file) {
-    return path && file.open(path, "rb");
-  }
+  bool openFileForRead(const char*, const char* path, HalFile& file) { return path && file.open(path, "rb"); }
   bool remove(const char* path) { return path && std::remove(path) == 0; }
   HalFile open(const char* path) {
     HalFile file;
