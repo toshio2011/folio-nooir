@@ -15,6 +15,16 @@ struct Context {
   const char* deviceId = nullptr;
   const char* firmware = nullptr;
   bool* cancel = nullptr;
+  BoundInstallerDispatcher* categoryInstallers = nullptr;
+};
+
+// Bind the exact authenticated selection to the dispatcher used by Pipeline for
+// the duration of one synchronous install. Implementations must clear borrowed
+// references when clearBinding() is called.
+class BoundInstallerDispatcher : public ResourceDownload::InstallerDispatcher {
+ public:
+  virtual void bind(const AssetCatalog::Catalog& catalog, const AssetCatalog::Entry& entry) = 0;
+  virtual void clearBinding() = 0;
 };
 
 bool publishSelectedEntry(const AssetCatalog::Catalog& catalog, void* context);
