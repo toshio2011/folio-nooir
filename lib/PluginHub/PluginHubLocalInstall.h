@@ -9,7 +9,15 @@ class HalStorage;
 
 namespace PluginHubOffline {
 
-enum class LocalSourceResult : uint8_t { Found, NotFound, InvalidId, StorageUnavailable, PathTooLong, Busy, SourceError };
+enum class LocalSourceResult : uint8_t {
+  Found,
+  NotFound,
+  InvalidId,
+  StorageUnavailable,
+  PathTooLong,
+  Busy,
+  SourceError
+};
 
 enum class LocalInstallResult : uint8_t {
   InstalledOrUpdated,
