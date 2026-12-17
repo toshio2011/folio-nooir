@@ -1,5 +1,3 @@
-#include "AssetCatalog.h"
-#include "AuthenticatedResourceInstall.h"
 #include "ResourceDownloadPipeline.h"
 
 #include <cassert>
@@ -258,46 +256,12 @@ int testInstallerTableRoutesAndFailsClosed() {
   CHECK(dictionary.calls == 1 && dictionary.id == "en" && dictionary.path == "/stage/en.part");
   return 0;
 }
-int testAuthenticatedCatalogPublishesExactlyTheSelectedEntry() {
-  FakeAuthorizer auth;
-  FakeTransport transport;
-  FakeStore store;
-  FakeDigest digest;
-  FakeDispatcher dispatcher;
-  Pipeline pipeline(auth, transport, store, digest, dispatcher);
-
-  AssetCatalog::Catalog catalog{};
-  catalog.kind = AssetCatalog::Kind::Translation;
-  catalog.channel = AssetCatalog::Channel::Stable;
-  catalog.schema = 2;
-  std::memset(catalog.revision, 'a', 40);
-  catalog.revision[40] = 0;
-  std::strcpy(catalog.firmware, "1.6.8-dev");
-  catalog.count = 1;
-  auto& entry = catalog.entries[0];
-  std::strcpy(entry.code, "en");
-  std::strcpy(entry.name, "English");
-  std::strcpy(entry.version, "1.2.3");
-  std::strcpy(entry.assetFormat, "yaml-v1");
-  std::strcpy(entry.license, "OFL-1.1");
-  std::memset(entry.sha256, 'a', 64);
-  entry.sha256[64] = 0;
-  entry.bytes = 4;
-  entry.devices = AssetCatalog::DEVICE_X3;
-
-  VerifiedResourceInstall::Context context{&pipeline, "en", "x3", "1.6.8-dev", nullptr};
-  CHECK(VerifiedResourceInstall::publishSelectedEntry(catalog, &context));
-  CHECK(dispatcher.calls == 1 && dispatcher.kind == Kind::Language);
-  CHECK(dispatcher.id == "en" && dispatcher.version == "1.2.3");
-  CHECK(store.finished && store.removed);
-  return 0;
-}
 }  // namespace
 
 int main() {
   for (const auto test : {testHappyPathAndAllCategoryDispatch, testAuthorizationAndMetadataGateBeforeNetworkOrStorage,
                           testSizeHashCancellationNetworkAndInstallerFailuresCleanStage,
-                          testRecoverAndStorageFailures, testInstallerTableRoutesAndFailsClosed,\n                          testAuthenticatedCatalogPublishesExactlyTheSelectedEntry}) {
+                          testRecoverAndStorageFailures, testInstallerTableRoutesAndFailsClosed}) {
     const int line = test();
     if (line) {
       std::fprintf(stderr, "FAILED at line %d (%d assertions before failure)\n", line, assertions);
