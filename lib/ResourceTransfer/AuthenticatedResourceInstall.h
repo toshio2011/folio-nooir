@@ -23,6 +23,7 @@ struct Context {
   ResourceDownload::ProgressCallback progress = nullptr;
   void* progressContext = nullptr;
   ResourceDownload::Result lastResult = ResourceDownload::Result::InvalidMetadata;
+  AssetCatalog::VerifiedInstallSession* session = nullptr;
 };
 
 // Bind the exact authenticated selection to the dispatcher used by Pipeline for
@@ -60,6 +61,9 @@ AssetCatalog::SequenceStatus publishVerifiedSelection(AssetCatalog::VerifiedInst
 AssetCatalog::SequenceStatus publishVerifiedSelection(AssetCatalog::VerifiedInstallSession& session, Context& context,
                                                     const char* selectedId, const uint8_t* selectedPointSizes,
                                                     size_t selectedPointSizeCount);
+AssetCatalog::SequenceStatus publishVerifiedSelection(Context& context, const char* selectedId,
+                                                    const uint8_t* selectedPointSizes = nullptr,
+                                                    size_t selectedPointSizeCount = 0);
 bool publishSelectedEntry(const AssetCatalog::Catalog& catalog, void* context);
 bool publishSelectedBitmapFamily(const AssetCatalog::Catalog& catalog, void* context);
 
