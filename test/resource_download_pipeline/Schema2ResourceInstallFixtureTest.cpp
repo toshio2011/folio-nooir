@@ -34,6 +34,8 @@ using namespace ResourceDownload;
 constexpr const char* kFixtureDir = NOOIR_SCHEMA2_FIXTURE_DIR;
 constexpr const char* kFirmware = "1.6.8-dev";
 
+bool supportsFixtureTranslation(const char* code, void*) { return code && std::strcmp(code, "fr") == 0; }
+
 std::vector<uint8_t> readBytes(const std::string& path) {
   std::ifstream input(path, std::ios::binary);
   CHECK(input.good());
@@ -200,6 +202,7 @@ void verifyFixture(const Fixture& fixture) {
   options.expectedChannel = AssetCatalog::Channel::Stable;
   options.expectedFirmware = kFirmware;
   options.deviceMask = AssetCatalog::DEVICE_X3;
+  options.supportedTranslation = fixture.kind == AssetCatalog::Kind::Translation ? supportsFixtureTranslation : nullptr;
   if (fixture.kind == AssetCatalog::Kind::Translation) {
     options.expectedSource = "40086fa5500efa48f43a55ff17cb05fed085996819c9d695e1081138db70fb56";
     options.expectedKeyset = "f5ffa0ba14cab46e70a189c8fc8e0cfd493cc1fba83d947599f336fa4ea50893";
