@@ -127,8 +127,8 @@ bool FontDownloadActivity::loadVerifiedFontCatalog() {
   families_.clear();
   if (!installContext_->session) return false;
   const AssetCatalog::Catalog* catalog = installContext_->session->catalog();
-  if (!catalog || catalog->schema != 2 || catalog->kind != AssetCatalog::Kind::BitmapFont ||
-      !catalog->count || catalog->count > AssetCatalog::MAX_ENTRIES)
+  if (!catalog || catalog->schema != 2 || catalog->kind != AssetCatalog::Kind::BitmapFont || !catalog->count ||
+      catalog->count > AssetCatalog::MAX_ENTRIES)
     return false;
 
   for (size_t i = 0; i < catalog->count; ++i) {
@@ -161,7 +161,7 @@ bool FontDownloadActivity::loadVerifiedFontCatalog() {
 }
 
 void FontDownloadActivity::verifiedDownloadProgress(void* context, const uint32_t receivedBytes,
-                                                   const uint32_t totalBytes) {
+                                                    const uint32_t totalBytes) {
   auto* self = static_cast<FontDownloadActivity*>(context);
   if (!self) return;
   self->fileProgress_ = receivedBytes;
