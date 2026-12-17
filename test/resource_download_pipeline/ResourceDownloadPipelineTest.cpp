@@ -271,7 +271,7 @@ int testAuthenticatedCatalogPublishesExactlyTheSelectedEntry() {
   catalog.channel = AssetCatalog::Channel::Stable;
   catalog.schema = 2;
   std::memset(catalog.revision, 'a', 40);
-  catalog.revision[40] = '\\0';
+  catalog.revision[40] = 0;
   std::strcpy(catalog.firmware, "1.6.8-dev");
   catalog.count = 1;
   auto& entry = catalog.entries[0];
@@ -281,7 +281,7 @@ int testAuthenticatedCatalogPublishesExactlyTheSelectedEntry() {
   std::strcpy(entry.assetFormat, "yaml-v1");
   std::strcpy(entry.license, "OFL-1.1");
   std::memset(entry.sha256, 'a', 64);
-  entry.sha256[64] = '\\0';
+  entry.sha256[64] = 0;
   entry.bytes = 4;
   entry.devices = AssetCatalog::DEVICE_X3;
 
