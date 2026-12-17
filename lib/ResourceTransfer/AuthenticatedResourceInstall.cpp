@@ -1,14 +1,13 @@
 #include "AuthenticatedResourceInstall.h"
 
-#include <ResourcePackageAdapter.h>
-#include <ResourcePackageBridge.h>
 #include <FontFamilyTransactionStorage.h>
 #include <FontInstaller.h>
+#include <HalStorage.h>
+#include <ResourcePackageAdapter.h>
+#include <ResourcePackageBridge.h>
 #include <SdCardFontSystem.h>
 
-#include <HalStorage.h>
 #include <cstdio>
-
 #include <cstring>
 
 namespace VerifiedResourceInstall {
@@ -28,8 +27,8 @@ class SelectedEntryAuthorizer final : public ResourceDownload::Authorizer {
     return plan_ && url_ && request.kind == plan_->kind && request.id && std::strcmp(request.id, plan_->id) == 0 &&
            request.version && std::strcmp(request.version, plan_->version) == 0 && request.url &&
            std::strcmp(request.url, url_) == 0 && request.sha256 && std::strcmp(request.sha256, plan_->sha256) == 0 &&
-           request.bytes == plan_->bytes && request.pointSize == plan_->pointSize && request.allowedHosts && request.allowedHostCount == 1 &&
-           std::strcmp(request.allowedHosts[0], kAllowedHost) == 0;
+           request.bytes == plan_->bytes && request.pointSize == plan_->pointSize && request.allowedHosts &&
+           request.allowedHostCount == 1 && std::strcmp(request.allowedHosts[0], kAllowedHost) == 0;
   }
 
  private:
@@ -57,8 +56,8 @@ bool copyStagedFile(const char* sourcePath, const char* destinationPath, const u
       ok = false;
       break;
     }
-    const size_t chunk = expectedBytes - copied < sizeof(buffer) ? static_cast<size_t>(expectedBytes - copied)
-                                                                 : sizeof(buffer);
+    const size_t chunk =
+        expectedBytes - copied < sizeof(buffer) ? static_cast<size_t>(expectedBytes - copied) : sizeof(buffer);
     const int received = source.read(buffer, chunk);
     if (received != static_cast<int>(chunk) || destination.write(buffer, chunk) != chunk) {
       ok = false;
@@ -93,8 +92,8 @@ bool installBitmapFamily(Context& context, const AssetCatalog::Catalog& catalog,
   char familyDirectory[160]{};
   const char* familyRoot = SdCardFontRegistry::findFamilyRoot(context.selectedId);
   if (!familyRoot) familyRoot = SdCardFontRegistry::defaultWriteRoot();
-  const int directoryLength = std::snprintf(familyDirectory, sizeof(familyDirectory), "%s/%s",
-                                            familyRoot, context.selectedId);
+  const int directoryLength =
+      std::snprintf(familyDirectory, sizeof(familyDirectory), "%s/%s", familyRoot, context.selectedId);
   if (directoryLength <= 0 || static_cast<size_t>(directoryLength) >= sizeof(familyDirectory)) return false;
 
   font_family_transaction::StorageOps transactionStorage;
@@ -189,7 +188,8 @@ bool installBitmapFamily(Context& context, const AssetCatalog::Catalog& catalog,
   const auto published = font_family_transaction::publish(familyDirectory, journal, transactionStorage);
   if (published != font_family_transaction::Result::Committed &&
       published != font_family_transaction::Result::CommittedCleanupPending) {
-    if (published != font_family_transaction::Result::RecoveryRequired) cleanupFontStages(stagedFontPaths, stagedFontCount);
+    if (published != font_family_transaction::Result::RecoveryRequired)
+      cleanupFontStages(stagedFontPaths, stagedFontCount);
     installer.refreshRegistry();
     sdFontSystem.markRegistryDirty();
     return false;
@@ -248,7 +248,6 @@ bool publishSelectedEntry(const AssetCatalog::Catalog& catalog, void* opaque) {
   return result == ResourceDownload::Result::Installed;
 }
 
-
 bool publishSelectedBitmapFamily(const AssetCatalog::Catalog& catalog, void* opaque) {
   auto* context = static_cast<Context*>(opaque);
   if (!context || !context->pipeline || !context->categoryInstallers || !context->selectedId || !context->deviceId ||
@@ -262,18 +261,19 @@ bool publishSelectedBitmapFamily(const AssetCatalog::Catalog& catalog, void* opa
   for (size_t i = 0; i < catalog.count; ++i) {
     const auto& entry = catalog.entries[i];
     if (std::strcmp(entry.code, context->selectedId) != 0) continue;
-    if (!version) version = entry.version;
-    else if (std::strcmp(version, entry.version) != 0) return false;
+    if (!version)
+      version = entry.version;
+    else if (std::strcmp(version, entry.version) != 0)
+      return false;
   }
   if (!version) return false;
 
   const AssetCatalog::Entry* entries[font_family_transaction::kMaxFiles]{};
   size_t entryCount = 0;
-  if (AssetCatalog::selectBitmapFamilyEntries(catalog, context->selectedId, version,
-                                              context->selectedPointSizes, context->selectedPointSizeCount,
-                                              context->deviceId, context->firmware, entries,
-                                              font_family_transaction::kMaxFiles, entryCount) !=
-          ResourcePackageBridge::Result::OK ||
+  if (AssetCatalog::selectBitmapFamilyEntries(catalog, context->selectedId, version, context->selectedPointSizes,
+                                              context->selectedPointSizeCount, context->deviceId, context->firmware,
+                                              entries, font_family_transaction::kMaxFiles,
+                                              entryCount) != ResourcePackageBridge::Result::OK ||
       entryCount != context->selectedPointSizeCount)
     return false;
 
