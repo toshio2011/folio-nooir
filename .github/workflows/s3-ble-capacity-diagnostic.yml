@@ -1,0 +1,90 @@
+name: S3 BLE capacity diagnostic
+
+on:
+  pull_request:
+    branches:
+      - codex/nooir-1.6.8-unified-integration
+    paths:
+      - '.github/workflows/s3-ble-capacity-diagnostic.yml'
+      - 'platformio.ini'
+      - 'src/**'
+      - 'lib/**'
+      - 'freeink-sdk-s3/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: s3-ble-capacity-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  profile-build:
+    name: ${{ matrix.profile }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        profile:
+          - unified_x4pro_s3_ble_diag
+          - unified_x4classic_s3_ble_diag
+    env:
+      PYTHONUTF8: '1'
+      PLATFORMIO_CORE_DIR: ${{ github.workspace }}/.platformio-s3-ble
+    steps:
+      - name: Checkout source and pinned SDK submodules
+        uses: actions/checkout@v6
+        with:
+          submodules: recursive
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12.10'
+
+      - name: Install pinned pioarduino PlatformIO Core
+        run: python -m pip install --disable-pip-version-check https://github.com/pioarduino/platformio-core/archive/refs/tags/v6.1.19.zip
+
+      - name: Record exact source and build toolchain
+        run: |
+          {
+            git rev-parse HEAD
+            git -C freeink-sdk-s3 rev-parse HEAD
+            python --version
+            pio --version
+          } | tee "$RUNNER_TEMP/s3-ble-toolchain.log"
+
+      - name: Build with existing S3 partition limits and firmware-write safeguards
+        env:
+          S3_BLE_PROFILE: ${{ matrix.profile }}
+        run: |
+          set -o pipefail
+          pio run -e "$S3_BLE_PROFILE" -j 2 2>&1 | tee "$RUNNER_TEMP/s3-ble-build.log"
+
+      - name: Record linked memory totals without packaging firmware images
+        if: always()
+        env:
+          S3_BLE_PROFILE: ${{ matrix.profile }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/s3-ble-evidence/$S3_BLE_PROFILE"
+          cp "$RUNNER_TEMP/s3-ble-toolchain.log" "$RUNNER_TEMP/s3-ble-evidence/$S3_BLE_PROFILE/" 2>/dev/null || true
+          cp "$RUNNER_TEMP/s3-ble-build.log" "$RUNNER_TEMP/s3-ble-evidence/$S3_BLE_PROFILE/" 2>/dev/null || true
+          if [[ -f "$RUNNER_TEMP/s3-ble-build.log" ]]; then
+            grep -E '^(RAM:|Flash:)' "$RUNNER_TEMP/s3-ble-build.log" | tail -n 2 \
+              > "$RUNNER_TEMP/s3-ble-evidence/$S3_BLE_PROFILE/memory-summary.txt" || true
+          fi
+          if [[ -d ".pio/build/$S3_BLE_PROFILE" ]]; then
+            find ".pio/build/$S3_BLE_PROFILE" -maxdepth 1 -type f -name '*.map' \
+              -exec cp {} "$RUNNER_TEMP/s3-ble-evidence/$S3_BLE_PROFILE/" \;
+          fi
+
+      - name: Preserve logs and linker maps only
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: s3-ble-capacity-${{ matrix.profile }}-${{ github.sha }}
+          path: ${{ runner.temp }}/s3-ble-evidence/${{ matrix.profile }}/
+          if-no-files-found: warn
+          retention-days: 90
