@@ -34,6 +34,60 @@ VerifiedFileSpec specFor(const char* name, const std::string& bytes) {
   return spec;
 }
 
+TEST(PluginHubLocalInstall, ResolvesExplicitImportsBeforeCompatibleRoots) {
+  HalStorage storage;
+  storage.addDirectory("/plugins/demo");
+  storage.addFile("/plugins/demo/manifest.json", "{}");
+  storage.addDirectory("/plugins/import/demo");
+  storage.addFile("/plugins/import/demo/manifest.json", "{}");
+  FixtureInventory inventory;
+  LocalInstallService manager(storage, inventory);
+  char path[192] = {};
+
+  EXPECT_EQ(manager.resolveSourceDirectory("demo", path, sizeof(path)), LocalSourceResult::Found);
+  EXPECT_STREQ(path, "/plugins/import/demo");
+}
+
+TEST(PluginHubLocalInstall, SkipsIncompleteSourceAndFindsNextValidRoot) {
+  HalStorage storage;
+  storage.addDirectory("/plugins/import/demo");
+  storage.addDirectory("/.plugins/demo");
+  storage.addFile("/.plugins/demo/manifest.json", "{}");
+  FixtureInventory inventory;
+  LocalInstallService manager(storage, inventory);
+  char path[192] = {};
+
+  EXPECT_EQ(manager.resolveSourceDirectory("demo", path, sizeof(path)), LocalSourceResult::Found);
+  EXPECT_STREQ(path, "/.plugins/demo");
+}
+
+TEST(PluginHubLocalInstall, ResolverRejectsUnsafeIdsAndKeepsOutputEmpty) {
+  HalStorage storage;
+  FixtureInventory inventory;
+  LocalInstallService manager(storage, inventory);
+  char path[192] = "stale";
+
+  EXPECT_EQ(manager.resolveSourceDirectory("../demo", path, sizeof(path)), LocalSourceResult::InvalidId);
+  EXPECT_STREQ(path, "");
+  EXPECT_EQ(manager.resolveSourceDirectory("demo", path, 1), LocalSourceResult::PathTooLong);
+  EXPECT_STREQ(path, "");
+}
+
+TEST(PluginHubLocalInstall, ResolverFailsClosedForBusyAndUnavailableStorage) {
+  HalStorage storage;
+  storage.addDirectory("/plugins/import/demo");
+  storage.addFile("/plugins/import/demo/manifest.json", "{}");
+  storage.addFile("/plugins/import/demo/.installing", "");
+  FixtureInventory inventory;
+  LocalInstallService manager(storage, inventory);
+  char path[192] = {};
+
+  EXPECT_EQ(manager.resolveSourceDirectory("demo", path, sizeof(path)), LocalSourceResult::Busy);
+  storage.setReady(false);
+  EXPECT_EQ(manager.resolveSourceDirectory("demo", path, sizeof(path)), LocalSourceResult::StorageUnavailable);
+  EXPECT_STREQ(path, "");
+}
+
 TEST(PluginHubLocalInstall, InstallsUpdatesAndRemovesVerifiedSdDirectory) {
   HalStorage storage;
   storage.addDirectory("/plugins/import/demo");
