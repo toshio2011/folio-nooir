@@ -14,6 +14,7 @@ namespace AssetCatalog {
 constexpr size_t SIGNING_KEY_ID_HEX_BYTES = 64;
 constexpr size_t SIGNING_MAX_SPKI_DER_BYTES = 160;
 constexpr size_t SIGNING_MAX_ECDSA_DER_BYTES = 80;
+constexpr size_t MAX_SIGNED_PAYLOAD_BYTES = 64 * 1024;
 
 struct TrustAnchor {
   // SHA-256(SPKI DER), exactly 64 lowercase hexadecimal characters.
@@ -51,9 +52,20 @@ class AuthenticatedParser {
   AuthenticationResult begin(const TrustAnchor& trustAnchor, uint64_t sequence, uint64_t highestAcceptedSequence,
                              const uint8_t equalSequenceDigest[SEQUENCE_DIGEST_BYTES], const uint8_t* signatureDer,
                              size_t signatureBytes);
+  // Authenticate an alternate bounded JSON schema while its existing strict
+  // parser consumes the same bytes. No AssetCatalog is returned in this mode.
+  AuthenticationResult beginSignedPayload(const TrustAnchor& trustAnchor, uint64_t sequence,
+                                          uint64_t highestAcceptedSequence, const uint8_t* signatureDer,
+                                          size_t signatureBytes);
+  AuthenticationResult beginSignedPayload(const TrustAnchor& trustAnchor, uint64_t sequence,
+                                          uint64_t highestAcceptedSequence,
+                                          const uint8_t equalSequenceDigest[SEQUENCE_DIGEST_BYTES],
+                                          const uint8_t* signatureDer, size_t signatureBytes);
   bool feed(const char* bytes, size_t size);
   AuthenticationResult finish();
-  const Catalog* catalog() const { return result_ == AuthenticationResult::OK ? &catalog_ : nullptr; }
+  const Catalog* catalog() const {
+    return result_ == AuthenticationResult::OK && !signedPayloadMode_ ? &catalog_ : nullptr;
+  }
   const uint8_t* signedMessageDigest() const { return result_ == AuthenticationResult::OK ? signedDigest_ : nullptr; }
   const char* error() const { return parser_.error(); }
   size_t receivedBytes() const { return parser_.receivedBytes(); }
@@ -73,6 +85,8 @@ class AuthenticatedParser {
   uint8_t expectedEqualDigest_[SEQUENCE_DIGEST_BYTES]{};
   uint8_t signedDigest_[SEQUENCE_DIGEST_BYTES]{};
   bool expectEqualDigest_ = false;
+  bool signedPayloadMode_ = false;
+  size_t payloadBytes_ = 0;
   AuthenticationResult result_ = AuthenticationResult::INVALID_INPUT;
   bool begun_ = false;
 };
