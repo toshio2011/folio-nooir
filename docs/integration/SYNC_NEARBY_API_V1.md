@@ -73,3 +73,8 @@ There is exactly one result per submitted operation in request order. `status` i
 `GET /api/v1/sync/snapshot?cursor=<decimal>&limit=1..16` returns `{ "schema":"nooir.sync.snapshot.v1", "fromCursor":"1842", "cursor":"1845", "hasMore":false, "changes":[...] }`. Each change has a monotonically increasing decimal `sequence`, stable `entity`, `mutation`, `entityId`, `entityRevision`, and payload plus its SHA-256. The client applies the whole bounded page durably before advancing its local cursor. Re-reading the same cursor is safe. A server must retain tombstones and deduplication records through the negotiated offline-retention window; if that window expires, it requires a fresh snapshot rather than silently dropping conflicts.
 
 Nearby and HTTP Sync use the same JSON schemas and entity semantics; the authenticated channel/session wrapper is transport-specific. Device persistence remains outbox-before-send and apply-before-cursor, with CRC/versioned crash-safe local records. No live route is enabled by this contract alone.
+
+
+## Firmware correlation check
+
+The fixed-size C++ SyncContract model binds every acknowledgment to the originating request ID and the SHA-256 of the exact serialized request body. The serializer/network adapter must compute and persist that digest before send; a retry must keep the same ID and bytes. A mismatched request ID or digest is rejected before cursor or operation results are consumed. This is correlation/idempotency validation, not transport authentication; paired-session authentication and verified HTTPS remain separate required gates.
