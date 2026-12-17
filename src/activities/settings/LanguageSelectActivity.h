@@ -1,10 +1,9 @@
 #pragma once
 
-#include <cstdint>
-
 #include <GfxRenderer.h>
 #include <I18n.h>
 
+#include <cstdint>
 #include <functional>
 
 #include "activities/Activity.h"
@@ -21,7 +20,7 @@ struct Context;
 class LanguageSelectActivity final : public Activity {
  public:
   explicit LanguageSelectActivity(GfxRenderer& renderer, MappedInputManager& mappedInput,
-                                 VerifiedResourceInstall::Context* installContext = nullptr)
+                                  VerifiedResourceInstall::Context* installContext = nullptr)
       : Activity("LanguageSelect", renderer, mappedInput), installContext_(installContext) {}
 
   void onEnter() override;
