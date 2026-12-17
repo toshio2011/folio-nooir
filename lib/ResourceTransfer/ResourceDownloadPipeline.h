@@ -8,6 +8,7 @@
 namespace ResourceDownload {
 
 using Kind = ResourcePackageBridge::Kind;
+using ProgressCallback = void (*)(void* context, uint32_t receivedBytes, uint32_t totalBytes);
 
 enum class Result : uint8_t {
   Installed,
@@ -105,10 +106,13 @@ class Pipeline {
            InstallerDispatcher& dispatcher)
       : authorizer_(authorizer), transport_(transport), store_(store), digest_(digest), dispatcher_(dispatcher) {}
 
-  Result install(const Request& request, bool* cancel = nullptr);
-  Result installAuthorized(const Request& request, Authorizer& perCallAuthorizer, bool* cancel = nullptr);
+  Result install(const Request& request, bool* cancel = nullptr, ProgressCallback progress = nullptr,
+                 void* progressContext = nullptr);
+  Result installAuthorized(const Request& request, Authorizer& perCallAuthorizer, bool* cancel = nullptr,
+                           ProgressCallback progress = nullptr, void* progressContext = nullptr);
   Result stageAuthorized(const Request& request, Authorizer& perCallAuthorizer, char* outputPath,
-                         size_t outputPathCapacity, bool* cancel = nullptr);
+                         size_t outputPathCapacity, bool* cancel = nullptr, ProgressCallback progress = nullptr,
+                         void* progressContext = nullptr);
   bool discardStaged(const char* path) { return path && *path && store_.remove(path); }
   bool usesInstallerDispatcher(const InstallerDispatcher& dispatcher) const { return &dispatcher_ == &dispatcher; }
   bool recoverInterruptedTransfers() { return store_.recoverIncomplete(); }
@@ -121,6 +125,8 @@ class Pipeline {
     Pipeline* pipeline = nullptr;
     const Request* request = nullptr;
     bool* cancel = nullptr;
+    ProgressCallback progress = nullptr;
+    void* progressContext = nullptr;
     uint64_t received = 0;
     bool canceled = false;
     bool tooLarge = false;
@@ -129,9 +135,10 @@ class Pipeline {
   };
 
   static bool onChunk(void* context, const uint8_t* bytes, size_t length);
-  Result installImpl(const Request& request, Authorizer* perCallAuthorizer, bool* cancel);
+  Result installImpl(const Request& request, Authorizer* perCallAuthorizer, bool* cancel, ProgressCallback progress,
+                     void* progressContext);
   Result stageImpl(const Request& request, Authorizer* perCallAuthorizer, char* stagePath, size_t pathCapacity,
-                   bool* cancel);
+                   bool* cancel, ProgressCallback progress, void* progressContext);
   Result removeStage(const char* path, Result result);
 
   Authorizer& authorizer_;
