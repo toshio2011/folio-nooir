@@ -25,7 +25,7 @@
 namespace {
 void check(const bool condition, const char* expression, const int line) {
   if (condition) return;
-  std::fprintf(stderr, "CHECK failed at line %d: %s\\n", line, expression);
+  std::fprintf(stderr, "CHECK failed at line %d: %s\n", line, expression);
   std::abort();
 }
 #define CHECK(condition) check(static_cast<bool>(condition), #condition, __LINE__)
@@ -247,7 +247,7 @@ void verifyFixture(const Fixture& fixture) {
   }
   const AssetCatalog::SequenceStatus result = VerifiedResourceInstall::publishVerifiedSelection(session, context);
   if (result != AssetCatalog::SequenceStatus::Ok) {
-    std::fprintf(stderr, "fixture %s kind=%u sequence=%u installer=%u progress=%u/%u\\n", fixture.selectedId,
+    std::fprintf(stderr, "fixture %s kind=%u sequence=%u installer=%u progress=%u/%u\n", fixture.selectedId,
                  static_cast<unsigned>(fixture.kind), static_cast<unsigned>(result),
                  static_cast<unsigned>(context.lastResult), progress.received, progress.total);
   }
