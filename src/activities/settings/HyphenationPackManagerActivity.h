@@ -57,4 +57,3 @@ class HyphenationPackManagerActivity final : public Activity {
   unsigned long onlineLastProgressRenderMs_ = 0;
   static void onlineProgress(void* context, uint32_t receivedBytes, uint32_t totalBytes);
 };
-
