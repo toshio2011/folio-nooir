@@ -10,6 +10,11 @@
 
 namespace VerifiedResourceInstall {
 namespace {
+bool continueInstall(void* context) {
+  const auto* routes = static_cast<const ExistingCategoryInstallerRoutes*>(context);
+  return routes && routes->shouldContinue();
+}
+bool dictionaryProgress(void* context, uint64_t, uint64_t) { return continueInstall(context); }
 bool catalogKindMatches(const AssetCatalog::Kind catalogKind, const ResourceDownload::Kind downloadKind) {
   switch (catalogKind) {
     case AssetCatalog::Kind::Translation:
@@ -36,20 +41,21 @@ bool ExistingCategoryInstallerRoutes::install(const ResourceDownload::Kind kind,
 
   switch (kind) {
     case ResourceDownload::Kind::Language: {
-      if (I18N.validateSource(stagedPath, id, catalog_->source, catalog_->keyset) != language_cache::Result::Ok)
+      if (I18N.validateSource(stagedPath, id, catalog_->source, catalog_->keyset, this, continueInstall) !=
+          language_cache::Result::Ok)
         return false;
       language_cache::Installed installed{};
       const auto result = I18N.prepare(stagedPath, installed);
       return result == language_cache::Result::Ok || result == language_cache::Result::Unchanged;
     }
     case ResourceDownload::Kind::Hyphenation: {
-      if (HyphenationPackStore::validateSource(stagedPath, id) != hyphenation_pack::Result::Ok) return false;
+      if (HyphenationPackStore::validateSource(stagedPath, id, this, continueInstall) != hyphenation_pack::Result::Ok) return false;
       const auto result = HyphenationPackStore::installSource(stagedPath, id);
       return result == hyphenation_pack::Result::Ok || result == hyphenation_pack::Result::Unchanged;
     }
     case ResourceDownload::Kind::Dictionary:
       if (std::strcmp(entry_->assetFormat, "stardict-zip-v1")) return false;
-      return StarDictZipPackage::installFromSd(HalStorage::getInstance(), stagedPath, id) ==
+      return StarDictZipPackage::installFromSd(HalStorage::getInstance(), stagedPath, id, dictionaryProgress, this) ==
              StarDictZipPackage::Result::Installed;
     case ResourceDownload::Kind::BitmapFont:
     case ResourceDownload::Kind::NativeFont:
