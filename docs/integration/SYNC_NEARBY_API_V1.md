@@ -1,6 +1,6 @@
-# Folio Nooir Sync and Nearby contract v1 (implementation proposal)
+# Folio Nooir Sync and Nearby contract v1
 
-This contract is a bounded firmware-side API model. It does not enable network access or replace the 1.6.8 manual-handoff policy. HTTP pairing, Sync and file routes remain inactive until owner-approved identity, authenticated transport, CA maintenance and Website acceptance gates pass.
+This contract defines the bounded firmware-side API and the Website relay requirements. Provisioned firmware can use an approved relay over authenticated HTTPS. Stock firmware retains the 1.6.8 manual-handoff policy pending owner approval of identity, CA maintenance and Website acceptance.
 
 ## Routes
 
@@ -83,7 +83,7 @@ The fixed-size C++ SyncContract model binds every acknowledgment to the originat
 
 `SyncV1Outbox::Journal` uses the existing CRC and atomic rotation in `SyncFiles` to hold one serialized in-flight batch. The caller supplies canonical entity payloads from the source queue. The journal keeps the original body, operation identities and validated reply until the source has durably consumed every outcome. The same enrolled audience and device identity must be used to read, send or retire a batch. Export can stream the exact request for conflict review. The adapter never advances the incoming snapshot cursor.
 
-`SyncV1Https::sendChanges` streams the journal over CA-verified HTTPS with an already-enrolled relay origin and bearer session. Redirects are disabled. It checks the v1 response media type and passes the bounded response to the journal for exact request correlation. These components require a compatible live relay and source-queue integration before being exposed as a device workflow. The Website PR #4 loopback fixture at `cca76a2c016eeff032c95500ae45dd486293cb46` still returns an aggregate response and does not yet interoperate with this adapter.
+`SyncV1Https::sendChanges` streams the journal over CA-verified HTTPS with an already-enrolled relay origin and bearer session. Redirects are disabled. It checks the v1 response media type and passes the bounded response to the journal for exact request correlation. The Website PR #4 loopback fixture at `cca76a2c016eeff032c95500ae45dd486293cb46` returns an aggregate response and requires the relay changes below to interoperate.
 
 ## Website relay compatibility
 
@@ -97,9 +97,9 @@ The loopback HTTPS fixture in `test/sync_v1/relay_fixture.cjs` exercises the fol
 | Snapshot | Return a bounded `nooir.sync.snapshot.v1` page with `fromCursor`, `cursor`, `hasMore` and ordered changes. Persist revisions, tombstones and deduplication receipts across restart in the Website relay. The independent test fixture keeps its synthetic records in memory. |
 | File receipt | The development mapping uses `GET /api/v1/files?id=<opaque-id>` with a `files.read` v1 grant and an `application/octet-stream` response. The relay must authorize the file ID for the paired session. The device requires authenticated file metadata with its name, exact length and SHA-256 before download. It applies the existing Nearby destination rules and publishes no partial file. Production metadata discovery and upload negotiation still need the shared release contract. |
 
-The pending-queue adapter stages development payloads from the existing stores. Progress includes the whole-book integer `percent`. The annotation entity contains a bounded per-book `items` snapshot, including notes, ranges and integer `progressBasisPoints`. A folder-membership upsert carries the current parent `folder` for that book. These are development payload mappings. The receipt consumer persists outcomes first and clears only applied or replayed operations whose captured values still match the current source. Conflicts keep the exact request and reply for review. Moves into Read queue current book membership. Snapshot application and automatic folder tombstone capture remain pending.
+The pending-queue adapter stages payloads from the existing stores. Progress includes the whole-book integer `percent`. The annotation entity contains a bounded per-book `items` snapshot, including notes, ranges and integer `progressBasisPoints`. A folder-membership upsert carries the current parent `folder` for that book. The receipt consumer persists outcomes first and clears only applied or replayed operations whose captured values still match the current source. Conflicts keep the exact request and reply for review. Moves into Read queue current book membership.
 
-On firmware the pairing caller supplies a protected P-256 signer and trusted enrollment values. Pairing validates the returned identity, proof binding, expiration and scopes before allowing Sync or file receipt. The stock build does not provision keys, expose a pairing UI or enroll the development relay. The legacy device-to-device Nearby and manual handoff paths remain available.
+On firmware the pairing caller supplies a protected P-256 signer and trusted enrollment values. Pairing validates the returned identity, proof binding, expiration and scopes before allowing Sync and file transfer. The legacy device-to-device Nearby and manual handoff paths remain available in stock builds.
 
 ## Relay handoff for enrollment, incoming changes and uploads
 
