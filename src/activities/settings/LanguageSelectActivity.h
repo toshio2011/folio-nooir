@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+
 #include <GfxRenderer.h>
 #include <I18n.h>
 
@@ -11,12 +13,16 @@
 #include "util/ButtonNavigator.h"
 
 class MappedInputManager;
+namespace VerifiedResourceInstall {
+struct Context;
+}
 
 /** Select an embedded or SD-installed UI language pack. */
 class LanguageSelectActivity final : public Activity {
  public:
-  explicit LanguageSelectActivity(GfxRenderer& renderer, MappedInputManager& mappedInput)
-      : Activity("LanguageSelect", renderer, mappedInput) {}
+  explicit LanguageSelectActivity(GfxRenderer& renderer, MappedInputManager& mappedInput,
+                                 VerifiedResourceInstall::Context* installContext = nullptr)
+      : Activity("LanguageSelect", renderer, mappedInput), installContext_(installContext) {}
 
   void onEnter() override;
   void onExit() override;
@@ -38,4 +44,11 @@ class LanguageSelectActivity final : public Activity {
   int selectedIndex = 0;
   int totalItems = 0;
   bool restartRequired = false;
+  VerifiedResourceInstall::Context* installContext_ = nullptr;
+  bool onlineInstalling_ = false;
+  bool onlineCancel_ = false;
+  uint32_t onlineReceived_ = 0;
+  uint32_t onlineTotal_ = 0;
+  unsigned long onlineLastProgressRenderMs_ = 0;
+  static void onlineProgress(void* context, uint32_t receivedBytes, uint32_t totalBytes);
 };

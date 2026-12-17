@@ -1036,7 +1036,7 @@ void SettingsActivity::toggleCurrentSetting() {
         startActivityForResult(std::make_unique<SdFirmwareUpdateActivity>(renderer, mappedInput), resultHandler);
         break;
       case SettingAction::DownloadFonts:
-        startActivityForResult(std::make_unique<FontDownloadActivity>(renderer, mappedInput),
+        startActivityForResult(std::make_unique<FontDownloadActivity>(renderer, mappedInput, verifiedResourceInstallContext_),
                                [this](const ActivityResult&) {
                                   logSettingsDiagnostic("return_from_child");
                                  SETTINGS.saveToFile();
@@ -1062,13 +1062,13 @@ void SettingsActivity::toggleCurrentSetting() {
                                });
         break;
       case SettingAction::DictionaryIndexes:
-        startActivityForResult(std::make_unique<DictionaryIndexActivity>(renderer, mappedInput), resultHandler);
+        startActivityForResult(std::make_unique<DictionaryIndexActivity>(renderer, mappedInput, verifiedResourceInstallContext_), resultHandler);
         break;
       case SettingAction::Language:
-        startActivityForResult(std::make_unique<LanguageSelectActivity>(renderer, mappedInput), resultHandler);
+        startActivityForResult(std::make_unique<LanguageSelectActivity>(renderer, mappedInput, verifiedResourceInstallContext_), resultHandler);
         break;
       case SettingAction::HyphenationPacks:
-        startActivityForResult(std::make_unique<HyphenationPackManagerActivity>(renderer, mappedInput), resultHandler);
+        startActivityForResult(std::make_unique<HyphenationPackManagerActivity>(renderer, mappedInput, verifiedResourceInstallContext_), resultHandler);
         break;
       case SettingAction::QuickActions:
         openQuickActionsPicker();

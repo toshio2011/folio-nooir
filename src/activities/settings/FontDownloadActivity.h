@@ -10,6 +10,10 @@
 #include "activities/Activity.h"
 #include "util/ButtonNavigator.h"
 
+namespace VerifiedResourceInstall {
+struct Context;
+}
+
 #ifndef NOOIR_KOSYNC_FONT_DIAGNOSTICS
 #define NOOIR_KOSYNC_FONT_DIAGNOSTICS 0
 #endif
@@ -34,7 +38,8 @@
 
 class FontDownloadActivity : public Activity {
  public:
-  explicit FontDownloadActivity(GfxRenderer& renderer, MappedInputManager& mappedInput);
+  explicit FontDownloadActivity(GfxRenderer& renderer, MappedInputManager& mappedInput,
+                               VerifiedResourceInstall::Context* installContext = nullptr);
 
   void onEnter() override;
   void onExit() override;
@@ -80,6 +85,9 @@ class FontDownloadActivity : public Activity {
 
   State state_ = WIFI_SELECTION;
   FontInstaller fontInstaller_;
+  VerifiedResourceInstall::Context* installContext_ = nullptr;
+  uint8_t selectedVerifiedPointSizes_[16]{};
+  unsigned long lastProgressRenderMs_ = 0;
   ButtonNavigator buttonNavigator_;
 
   // Manifest data
@@ -108,6 +116,8 @@ class FontDownloadActivity : public Activity {
 #endif
 
   void onWifiSelectionComplete(bool success);
+  bool loadVerifiedFontCatalog();
+  static void verifiedDownloadProgress(void* context, uint32_t receivedBytes, uint32_t totalBytes);
   bool fetchAndParseManifest();
   void downloadFamily(ManifestFamily& family, uint8_t pointSize = 0);
   void downloadAll();
