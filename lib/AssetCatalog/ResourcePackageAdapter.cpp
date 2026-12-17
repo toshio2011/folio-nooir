@@ -107,8 +107,10 @@ ResourcePackageBridge::Result selectBitmapFamilyEntries(const Catalog& catalog, 
                                                         const char* firmware, const Entry** outputEntries,
                                                         const size_t outputCapacity, size_t& outputCount) {
   outputCount = 0;
-  if (outputEntries && outputCapacity)
-    for (size_t i = 0; i < outputCapacity; ++i) outputEntries[i] = nullptr;
+  if (outputEntries) {
+    const size_t clearCount = outputCapacity < 16 ? outputCapacity : 16;
+    for (size_t i = 0; i < clearCount; ++i) outputEntries[i] = nullptr;
+  }
   if (!familyId || !*familyId || !version || !*version || !selectedPointSizes || !selectedCount || selectedCount > 16 ||
       !outputEntries || outputCapacity < selectedCount || !deviceId || !firmware || catalog.schema != 2 ||
       catalog.kind != Kind::BitmapFont || !catalog.count || catalog.count > MAX_ENTRIES)
