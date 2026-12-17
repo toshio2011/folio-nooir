@@ -1,10 +1,11 @@
 #pragma once
 
+#include <HalStorage.h>
+
 #include <cstdio>
 #include <cstring>
 #include <string>
 
-#include <HalStorage.h>
 #include "SdCardFontSystem.h"
 
 class FontInstaller {
