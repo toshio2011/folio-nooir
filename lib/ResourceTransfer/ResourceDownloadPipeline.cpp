@@ -117,12 +117,19 @@ Result Pipeline::removeStage(const char* path, const Result result) {
   return store_.remove(path) ? result : Result::CleanupError;
 }
 
-Result Pipeline::install(const Request& request, bool* cancel) {
+Result Pipeline::install(const Request& request, bool* cancel) { return installImpl(request, nullptr, cancel); }
+
+Result Pipeline::installAuthorized(const Request& request, Authorizer& perCallAuthorizer, bool* cancel) {
+  return installImpl(request, &perCallAuthorizer, cancel);
+}
+
+Result Pipeline::installImpl(const Request& request, Authorizer* perCallAuthorizer, bool* cancel) {
   const uint32_t categoryLimit = maxBytes(request.kind);
   if (categoryLimit == 0) return Result::InvalidMetadata;
   if (request.bytes > categoryLimit) return Result::UnsupportedSize;
   if (!validRequest(request)) return Result::InvalidMetadata;
-  if (!authorizer_.authorize(request)) return Result::Unauthorized;
+  if (!authorizer_.authorize(request) || (perCallAuthorizer && !perCallAuthorizer->authorize(request)))
+    return Result::Unauthorized;
   if (!store_.recoverIncomplete()) return Result::StorageError;
   if (cancel && *cancel) return Result::Canceled;
   if (!digest_.begin()) return Result::StorageError;
