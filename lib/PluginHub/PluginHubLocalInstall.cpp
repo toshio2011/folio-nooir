@@ -59,6 +59,8 @@ LocalSourceResult LocalInstallService::resolveSourceDirectory(const char* id, ch
   output[0] = '\0';
   if (!safeId(id)) return LocalSourceResult::InvalidId;
   if (!storage_.ready()) return LocalSourceResult::StorageUnavailable;
+  const size_t minimumPathBytes = sizeof("/plugins/") - 1 + std::strlen(id) + 1;
+  if (outputCapacity < minimumPathBytes) return LocalSourceResult::PathTooLong;
 
   // Keep explicit import folders ahead of legacy visible roots. Never recurse:
   // package IDs are bounded direct-child names and cannot introduce separators.
