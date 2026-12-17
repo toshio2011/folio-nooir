@@ -4,11 +4,11 @@
 #include <string>
 #include <vector>
 
+#include "AssetCatalog.h"
 #include "activities/Activity.h"
 #include "util/ButtonNavigator.h"
 #include "util/Dictionary.h"
 #include "util/DictionaryRegistry.h"
-#include "AssetCatalog.h"
 
 // Explicit, one-dictionary-at-a-time StarDict sidecar preparation. Indexing is
 // deliberately kept out of the reader's fallback path so a missing word can
