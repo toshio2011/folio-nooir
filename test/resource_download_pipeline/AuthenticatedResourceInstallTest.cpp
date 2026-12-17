@@ -59,14 +59,16 @@ class KnownSha256 final : public Digest {
 
 class CaptureInstaller final : public VerifiedResourceInstall::BoundInstallerDispatcher {
  public:
-  void bind(const AssetCatalog::Catalog& catalog, const AssetCatalog::Entry& entry) override {
+  void bind(const AssetCatalog::Catalog& catalog, const AssetCatalog::Entry& entry, bool* cancel) override {
     boundCatalog = &catalog;
     boundEntry = &entry;
+    boundCancel = cancel;
     ++bindCalls;
   }
   void clearBinding() override {
     boundCatalog = nullptr;
     boundEntry = nullptr;
+    boundCancel = nullptr;
     ++clearCalls;
   }
   bool install(Kind kind, const char* id, const char* version, const char* path) override {
@@ -81,6 +83,7 @@ class CaptureInstaller final : public VerifiedResourceInstall::BoundInstallerDis
   const AssetCatalog::Entry* boundEntry = nullptr;
   unsigned bindCalls = 0;
   unsigned clearCalls = 0;
+  bool* boundCancel = nullptr;
   bool installed = false;
   Kind installedKind = Kind::Language;
   std::string installedId;
@@ -122,7 +125,7 @@ void testAuthenticatedSelectionUsesTheSharedPipeline() {
   assert(installer.installedVersion == "1.2.3");
   assert(installer.installedPath == "/stage");
   assert(installer.bindCalls == 1 && installer.clearCalls == 1);
-  assert(installer.boundCatalog == nullptr && installer.boundEntry == nullptr);
+  assert(installer.boundCatalog == nullptr && installer.boundEntry == nullptr && installer.boundCancel == nullptr);
   assert(!stage.active && stage.data.empty());
 }
 }  // namespace
