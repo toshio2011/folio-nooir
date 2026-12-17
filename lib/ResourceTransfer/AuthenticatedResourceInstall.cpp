@@ -53,7 +53,10 @@ bool publishSelectedEntry(const AssetCatalog::Catalog& catalog, void* opaque) {
 
   // C3 remains bitmap-only. The signed native-font catalog can be inspected,
   // but this capability-disabled target cannot install or activate native faces.
-  if (plan.kind == ResourcePackageBridge::Kind::NativeFont) return false;
+  // Bitmap packages also fail closed until Master supplies the shared family map.
+  if (plan.kind == ResourcePackageBridge::Kind::NativeFont ||
+      plan.kind == ResourcePackageBridge::Kind::BitmapFont)
+    return false;
 
   char url[256]{};
   if (!ResourcePackageBridge::buildReleaseAssetUrl(plan, url, sizeof(url))) return false;
@@ -68,7 +71,10 @@ bool publishSelectedEntry(const AssetCatalog::Catalog& catalog, void* opaque) {
   request.bytes = plan.bytes;
   request.allowedHosts = &kAllowedHost;
   request.allowedHostCount = 1;
-  return context->pipeline->install(request, context->cancel) == ResourceDownload::Result::Installed;
+  if (context->categoryInstallers) context->categoryInstallers->bind(catalog, *selected);
+  const auto result = context->pipeline->install(request, context->cancel);
+  if (context->categoryInstallers) context->categoryInstallers->clearBinding();
+  return result == ResourceDownload::Result::Installed;
 }
 
 }  // namespace VerifiedResourceInstall
