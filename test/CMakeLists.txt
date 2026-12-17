@@ -246,3 +246,7 @@ add_test(NAME LanguagePackValidationTest COMMAND LanguagePackValidationTest)
 add_subdirectory(sync_contract)
 
 add_subdirectory(stardict_package)
+
+# Candidate signer exercises only ephemeral development keys and local package fixtures.
+add_test(NAME SignedPluginInventoryPublisherTest
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/plugin_inventory_publisher/test_signing.py")

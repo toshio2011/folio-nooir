@@ -70,6 +70,32 @@ TEST(AuthenticatedAssetCatalog, VerifiesExactBytesAndHidesUntrustedParseState) {
   EXPECT_STREQ(parser.catalog()->entries[0].code, "fi");
 }
 
+TEST(AuthenticatedAssetCatalog, VerifiesBoundedAlternateSchemaWithSameTrustAndSequenceServices) {
+  const auto payload = fixtureText("catalog.json");
+  const auto key = fixtureBytes("public-key.der");
+  const auto signature = fixtureBytes("signature.der");
+  const auto keyId = fixtureText("key-id.txt");
+  TrustAnchor anchor{keyId.c_str(), key.data(), key.size()};
+
+  AuthenticatedParser parser({});
+  const AuthenticationResult beginResult = parser.beginSignedPayload(anchor, 1, 0, signature.data(), signature.size());
+  ASSERT_EQ(beginResult, AuthenticationResult::READY);
+  for (size_t offset = 0; offset < payload.size(); offset += 13) {
+    const size_t count = std::min<size_t>(13, payload.size() - offset);
+    ASSERT_TRUE(parser.feed(payload.data() + offset, count));
+    EXPECT_EQ(parser.catalog(), nullptr);
+  }
+  ASSERT_EQ(parser.finish(), AuthenticationResult::OK);
+  EXPECT_EQ(parser.catalog(), nullptr);
+  EXPECT_NE(parser.signedMessageDigest(), nullptr);
+
+  AuthenticatedParser oversized({});
+  ASSERT_EQ(oversized.beginSignedPayload(anchor, 1, 0, signature.data(), signature.size()),
+            AuthenticationResult::READY);
+  std::vector<char> tooLarge(MAX_SIGNED_PAYLOAD_BYTES + 1, 'x');
+  EXPECT_FALSE(oversized.feed(tooLarge.data(), tooLarge.size()));
+}
+
 TEST(AuthenticatedAssetCatalog, RejectsRollbackWrongKeyAndTampering) {
   auto payload = fixtureText("catalog.json");
   auto key = fixtureBytes("public-key.der");

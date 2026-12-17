@@ -40,7 +40,9 @@ bool sameId(const std::array<uint8_t, kIdBytes>& left, const std::array<uint8_t,
 
 bool validateBatch(const Batch& batch) {
   if (batch.version != kVersion || !validToken(batch.deviceId, batch.deviceIdLength, kMaxDeviceIdBytes)) return false;
-  if (!nonzero(batch.requestId) || batch.changeCount == 0 || batch.changeCount > kMaxChangesPerBatch) return false;
+  if (!nonzero(batch.requestId) || !batch.hasRequestBodyDigest || batch.changeCount == 0 ||
+      batch.changeCount > kMaxChangesPerBatch)
+    return false;
   for (size_t i = 0; i < batch.changeCount; ++i) {
     const auto& change = batch.changes[i];
     if (!nonzero(change.operationId) || !validToken(change.entityId, change.entityIdLength, kMaxEntityIdBytes) ||
@@ -56,6 +58,8 @@ bool validateBatch(const Batch& batch) {
 
 Validation validateAcknowledgement(const Batch& batch, const BatchAck& ack) {
   if (!validateBatch(batch)) return Validation::InvalidAcknowledgement;
+  if (!sameId(batch.requestId, ack.requestId)) return Validation::RequestIdMismatch;
+  if (batch.requestBodySha256 != ack.requestBodySha256) return Validation::RequestBodyMismatch;
   if (ack.cursor < batch.sinceCursor) return Validation::CursorRollback;
   if (ack.ackCount != batch.changeCount || ack.ackCount > kMaxChangesPerBatch) return Validation::AckCountMismatch;
   std::array<bool, kMaxChangesPerBatch> matched{};
