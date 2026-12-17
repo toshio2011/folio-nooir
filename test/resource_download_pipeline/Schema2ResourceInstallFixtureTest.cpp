@@ -1,13 +1,9 @@
-#ifdef NDEBUG
-#undef NDEBUG
-#endif
-
 #include <openssl/evp.h>
 
 #include <algorithm>
 #include <array>
-#include <cassert>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -27,13 +23,20 @@
 #endif
 
 namespace {
+void check(const bool condition, const char* expression, const int line) {
+  if (condition) return;
+  std::fprintf(stderr, "CHECK failed at line %d: %s\\n", line, expression);
+  std::abort();
+}
+#define CHECK(condition) check(static_cast<bool>(condition), #condition, __LINE__)
+
 using namespace ResourceDownload;
 constexpr const char* kFixtureDir = NOOIR_SCHEMA2_FIXTURE_DIR;
 constexpr const char* kFirmware = "1.6.8-dev";
 
 std::vector<uint8_t> readBytes(const std::string& path) {
   std::ifstream input(path, std::ios::binary);
-  assert(input.good());
+  CHECK(input.good());
   return {std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>()};
 }
 
@@ -164,7 +167,7 @@ class FixtureProgress final {
  public:
   static void report(void* context, const uint32_t received, const uint32_t total) {
     auto* self = static_cast<FixtureProgress*>(context);
-    assert(self && total > 0 && received <= total);
+    CHECK(self && total > 0 && received <= total);
     ++self->calls;
     self->received = received;
     self->total = total;
@@ -206,15 +209,15 @@ void verifyFixture(const Fixture& fixture) {
   MemorySequenceBackend backend;
   AssetCatalog::SequenceStore sequences(backend);
   AssetCatalog::VerifiedInstallSession session(options, sequences, AssetCatalog::Channel::Stable);
-  assert(session.begin(anchor, 1, signature.data(), signature.size()) == AssetCatalog::AuthenticationResult::READY);
+  CHECK(session.begin(anchor, 1, signature.data(), signature.size()) == AssetCatalog::AuthenticationResult::READY);
   for (size_t offset = 0; offset < catalogBytes.size(); offset += 64) {
     const size_t length = std::min<size_t>(64, catalogBytes.size() - offset);
-    assert(session.feed(catalogBytes.data() + offset, length));
+    CHECK(session.feed(catalogBytes.data() + offset, length));
   }
-  assert(session.finish() == AssetCatalog::AuthenticationResult::OK);
+  CHECK(session.finish() == AssetCatalog::AuthenticationResult::OK);
   const auto* catalog = session.catalog();
-  assert(catalog && catalog->schema == 2 && catalog->kind == fixture.kind && catalog->count == 1);
-  assert(std::strcmp(catalog->entries[0].code, fixture.selectedId) == 0);
+  CHECK(catalog && catalog->schema == 2 && catalog->kind == fixture.kind && catalog->count == 1);
+  CHECK(std::strcmp(catalog->entries[0].code, fixture.selectedId) == 0);
 
   FixtureTransport transport(root + "/packages/" + fixture.package);
   FixtureStageStore stage;
@@ -245,23 +248,23 @@ void verifyFixture(const Fixture& fixture) {
                  static_cast<unsigned>(fixture.kind), static_cast<unsigned>(result),
                  static_cast<unsigned>(context.lastResult), progress.received, progress.total);
   }
-  assert(result == AssetCatalog::SequenceStatus::Ok);
-  assert(context.lastResult == ResourceDownload::Result::Installed);
+  CHECK(result == AssetCatalog::SequenceStatus::Ok);
+  CHECK(context.lastResult == ResourceDownload::Result::Installed);
   if (fixture.kind == AssetCatalog::Kind::BitmapFont) {
-    assert(schema2_fixture::fontFamilyCommits == 1);
+    CHECK(schema2_fixture::fontFamilyCommits == 1);
     const std::string installed = "/tmp/nooir-schema2-fonts/LexendDeca/LexendDeca_8.cpfont";
-    assert(std::filesystem::exists(installed));
+    CHECK(std::filesystem::exists(installed));
   } else if (fixture.kind == AssetCatalog::Kind::Translation) {
-    assert(schema2_fixture::languageInstalls == 1);
+    CHECK(schema2_fixture::languageInstalls == 1);
   } else if (fixture.kind == AssetCatalog::Kind::Hyphenation) {
-    assert(schema2_fixture::hyphenationInstalls == 1);
+    CHECK(schema2_fixture::hyphenationInstalls == 1);
   } else if (fixture.kind == AssetCatalog::Kind::Dictionary) {
-    assert(schema2_fixture::dictionaryInstalls == 1);
+    CHECK(schema2_fixture::dictionaryInstalls == 1);
   }
-  assert(progress.calls > 0 && progress.received == progress.total);
+  CHECK(progress.calls > 0 && progress.received == progress.total);
   AssetCatalog::SequenceSnapshot snapshot{};
-  assert(sequences.load(AssetCatalog::Channel::Stable, snapshot) == AssetCatalog::SequenceStatus::Ok);
-  assert(snapshot.sequence == 1);
+  CHECK(sequences.load(AssetCatalog::Channel::Stable, snapshot) == AssetCatalog::SequenceStatus::Ok);
+  CHECK(snapshot.sequence == 1);
 }
 
 void testFourAuthenticatedCategoryWorkflows() {
