@@ -181,15 +181,19 @@ TEST(PluginHubLocalInstall, CancellationBeforeCopyDoesNotCreateManagedState) {
   EXPECT_EQ(storage.node("/.crosspoint/plugins/.demo.plugin-part"), nullptr);
 }
 
-
 class AuthenticatedFixtureProvider final : public AuthenticatedPluginInventoryProvider {
  public:
   AuthenticatedFixtureProvider(const char* id, const char* version, const VerifiedFileSpec& spec) {
     files_[0] = {spec.name, spec.bytes, spec.sha256};
-    view_ = {id, version, InventorySource::NooirRelease,
-             "https://github.com/toshio2011/folio-nooir/releases",
-             "https://github.com/toshio2011/folio-nooir/releases/download/dev-fixture/package",
-             1, catalogDigest_, files_, 1};
+    view_.id = id;
+    view_.version = version;
+    view_.source = InventorySource::NooirRelease;
+    view_.catalogUrl = "https://github.com/toshio2011/folio-nooir/releases";
+    view_.packageUrl = "https://github.com/toshio2011/folio-nooir/releases/download/dev-fixture/package";
+    view_.catalogSequence = 1;
+    view_.catalogSha256 = catalogDigest_;
+    view_.files = files_;
+    view_.fileCount = 1;
   }
 
   InventoryLookup resolve(const char* id, const char* deviceId, const char* firmwareId,
