@@ -33,5 +33,7 @@ class StorageOps {
 };
 inline Result recover(const char*, StorageOps&) { return Result::NothingToRecover; }
 template <typename Ops>
-inline Result publish(const char*, const Journal&, Ops&) { return Result::Failed; }
+inline Result publish(const char*, const Journal&, Ops&) {
+  return Result::Failed;
+}
 }  // namespace font_family_transaction
