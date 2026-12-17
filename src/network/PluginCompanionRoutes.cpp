@@ -131,7 +131,8 @@ void sendPluginFrame(WebServer& server) {
 }  // namespace
 
 void registerPluginCompanionRoutes(WebServer& server) {
-  server.on("/plugins", HTTP_GET, [&server] { server.send_P(200, "text/html; charset=utf-8", kPage); });
+  server.on("/plugins", HTTP_GET,
+            [&server] { server.send_P(200, "text/html; charset=utf-8", kPage, sizeof(kPage) - 1); });
   server.on("/api/plugins", HTTP_GET, [&server] { sendPluginList(server); });
   server.on("/plugins/frame", HTTP_GET, [&server] { sendPluginFrame(server); });
 }
