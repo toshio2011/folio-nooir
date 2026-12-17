@@ -101,4 +101,50 @@ ResourcePackageBridge::Result makeResourcePackagePlan(const Metadata& catalog, c
   return ResourcePackageBridge::makePlan(view, {deviceId, firmware}, output);
 }
 
+
+ResourcePackageBridge::Result selectBitmapFamilyEntries(
+    const Catalog& catalog, const char* familyId, const char* version, const uint8_t* selectedPointSizes,
+    const size_t selectedCount, const char* deviceId, const char* firmware, const Entry** outputEntries,
+    const size_t outputCapacity, size_t& outputCount) {
+  outputCount = 0;
+  if (outputEntries && outputCapacity)
+    for (size_t i = 0; i < outputCapacity; ++i) outputEntries[i] = nullptr;
+  if (!familyId || !*familyId || !version || !*version || !selectedPointSizes || !selectedCount ||
+      selectedCount > 16 || !outputEntries || outputCapacity < selectedCount || !deviceId || !firmware ||
+      catalog.schema != 2 || catalog.kind != Kind::BitmapFont || !catalog.count || catalog.count > MAX_ENTRIES)
+    return ResourcePackageBridge::Result::INVALID_METADATA;
+
+  for (size_t selected = 0; selected < selectedCount; ++selected) {
+    const uint8_t pointSize = selectedPointSizes[selected];
+    if (pointSize < 8 || pointSize > 22) return ResourcePackageBridge::Result::INVALID_METADATA;
+    for (size_t prior = 0; prior < selected; ++prior)
+      if (selectedPointSizes[prior] == pointSize) return ResourcePackageBridge::Result::INVALID_METADATA;
+
+    const Entry* match = nullptr;
+    for (size_t i = 0; i < catalog.count; ++i) {
+      const Entry& entry = catalog.entries[i];
+      if (std::strcmp(entry.code, familyId) != 0) continue;
+      if (std::strcmp(entry.version, version) != 0) return ResourcePackageBridge::Result::INVALID_METADATA;
+      if (!match) match = &entry;
+      else if (std::strcmp(match->assetFormat, entry.assetFormat) != 0 ||
+               std::strcmp(match->license, entry.license) != 0 || match->devices != entry.devices ||
+               match->styleMask != entry.styleMask)
+        return ResourcePackageBridge::Result::INVALID_METADATA;
+      if (entry.pointSize == pointSize) {
+        if (outputEntries[selected]) return ResourcePackageBridge::Result::INVALID_METADATA;
+        outputEntries[selected] = &entry;
+      }
+    }
+    if (!outputEntries[selected]) return ResourcePackageBridge::Result::INVALID_METADATA;
+    ResourcePackageBridge::Plan plan{};
+    const auto result = makeResourcePackagePlan(catalog, *outputEntries[selected], deviceId, firmware, plan);
+    if (result != ResourcePackageBridge::Result::OK) {
+      for (size_t i = 0; i <= selected; ++i) outputEntries[i] = nullptr;
+      return result;
+    }
+  }
+  outputCount = selectedCount;
+  return ResourcePackageBridge::Result::OK;
+}
+
 }  // namespace AssetCatalog
