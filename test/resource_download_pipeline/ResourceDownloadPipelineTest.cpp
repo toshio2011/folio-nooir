@@ -1,10 +1,10 @@
-#include "ResourceDownloadPipeline.h"
-
 #include <cassert>
 #include <cstdio>
 #include <cstring>
 #include <string>
 #include <vector>
+
+#include "ResourceDownloadPipeline.h"
 
 using namespace ResourceDownload;
 
@@ -105,7 +105,8 @@ struct FakeDispatcher final : InstallerDispatcher {
   std::string id;
   std::string version;
   std::string path;
-  bool install(Kind receivedKind, const char* receivedId, const char* receivedVersion, const char* stagedPath) override {
+  bool install(Kind receivedKind, const char* receivedId, const char* receivedVersion,
+               const char* stagedPath) override {
     ++calls;
     kind = receivedKind;
     id = receivedId;
@@ -130,17 +131,19 @@ bool captureRoute(void* context, const char* id, const char*, const char* path) 
 }
 
 int assertions = 0;
-#define CHECK(expr)                 \
-  do {                              \
-    ++assertions;                   \
-    if (!(expr)) return __LINE__;   \
+#define CHECK(expr)               \
+  do {                            \
+    ++assertions;                 \
+    if (!(expr)) return __LINE__; \
   } while (false)
 
 Request request(Kind kind = Kind::Dictionary) {
   static const char* hosts[] = {"resources.folionoir.example"};
   static const char sha[] = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
-  Request result{kind, kind == Kind::BitmapFont ? "LexendDeca" : "english-basic", "1.2.3",
-                  "https://resources.folionoir.example/pkg.zip", sha, 4, hosts, 1};
+  Request result{kind,    kind == Kind::BitmapFont ? "LexendDeca" : "english-basic",
+                 "1.2.3", "https://resources.folionoir.example/pkg.zip",
+                 sha,     4,
+                 hosts,   1};
   result.pointSize = kind == Kind::BitmapFont ? 14 : 0;
   return result;
 }
@@ -189,21 +192,33 @@ int testAuthorizationAndMetadataGateBeforeNetworkOrStorage() {
 
 int testSizeHashCancellationNetworkAndInstallerFailuresCleanStage() {
   {
-    FakeAuthorizer auth; FakeTransport t; FakeStore s; FakeDigest d; FakeDispatcher i;
+    FakeAuthorizer auth;
+    FakeTransport t;
+    FakeStore s;
+    FakeDigest d;
+    FakeDispatcher i;
     t.payload.push_back('x');
     Pipeline p(auth, t, s, d, i);
     CHECK(p.install(request()) == Result::SizeMismatch);
     CHECK(s.removed && i.calls == 0);
   }
   {
-    FakeAuthorizer auth; FakeTransport t; FakeStore s; FakeDigest d; FakeDispatcher i;
+    FakeAuthorizer auth;
+    FakeTransport t;
+    FakeStore s;
+    FakeDigest d;
+    FakeDispatcher i;
     d.mismatch = true;
     Pipeline p(auth, t, s, d, i);
     CHECK(p.install(request()) == Result::DigestMismatch);
     CHECK(s.finished && s.removed && i.calls == 0);
   }
   {
-    FakeAuthorizer auth; FakeTransport t; FakeStore s; FakeDigest d; FakeDispatcher i;
+    FakeAuthorizer auth;
+    FakeTransport t;
+    FakeStore s;
+    FakeDigest d;
+    FakeDispatcher i;
     t.mode = FakeTransport::Mode::CancelAfterFirstChunk;
     bool cancel = false;
     Pipeline p(auth, t, s, d, i);
@@ -211,21 +226,33 @@ int testSizeHashCancellationNetworkAndInstallerFailuresCleanStage() {
     CHECK(s.removed && i.calls == 0);
   }
   {
-    FakeAuthorizer auth; FakeTransport t; FakeStore s; FakeDigest d; FakeDispatcher i;
+    FakeAuthorizer auth;
+    FakeTransport t;
+    FakeStore s;
+    FakeDigest d;
+    FakeDispatcher i;
     t.mode = FakeTransport::Mode::Fail;
     Pipeline p(auth, t, s, d, i);
     CHECK(p.install(request()) == Result::NetworkError);
     CHECK(s.removed && i.calls == 0);
   }
   {
-    FakeAuthorizer auth; FakeTransport t; FakeStore s; FakeDigest d; FakeDispatcher i;
+    FakeAuthorizer auth;
+    FakeTransport t;
+    FakeStore s;
+    FakeDigest d;
+    FakeDispatcher i;
     i.accept = false;
     Pipeline p(auth, t, s, d, i);
     CHECK(p.install(request()) == Result::InstallerRejected);
     CHECK(s.removed && i.calls == 1);
   }
   {
-    FakeAuthorizer auth; FakeTransport t; FakeStore s; FakeDigest d; FakeDispatcher i;
+    FakeAuthorizer auth;
+    FakeTransport t;
+    FakeStore s;
+    FakeDigest d;
+    FakeDispatcher i;
     s.removeOk = false;
     Pipeline p(auth, t, s, d, i);
     CHECK(p.install(request()) == Result::CleanupError);
@@ -234,7 +261,11 @@ int testSizeHashCancellationNetworkAndInstallerFailuresCleanStage() {
 }
 
 int testRecoverAndStorageFailures() {
-  FakeAuthorizer auth; FakeTransport t; FakeStore s; FakeDigest d; FakeDispatcher i;
+  FakeAuthorizer auth;
+  FakeTransport t;
+  FakeStore s;
+  FakeDigest d;
+  FakeDispatcher i;
   Pipeline p(auth, t, s, d, i);
   CHECK(p.recoverInterruptedTransfers());
   CHECK(s.recoverCalls == 1);
@@ -244,7 +275,6 @@ int testRecoverAndStorageFailures() {
   CHECK(t.calls == 0 && i.calls == 0);
   return 0;
 }
-
 
 int testAuthorizedStageRetainsVerifiedFileUntilCallerDiscardsIt() {
   FakeAuthorizer auth;
@@ -286,10 +316,10 @@ int testInstallerTableRoutesAndFailsClosed() {
 }  // namespace
 
 int main() {
-  for (const auto test : {testHappyPathAndAllCategoryDispatch, testAuthorizationAndMetadataGateBeforeNetworkOrStorage,
-                          testSizeHashCancellationNetworkAndInstallerFailuresCleanStage,
-                          testRecoverAndStorageFailures, testAuthorizedStageRetainsVerifiedFileUntilCallerDiscardsIt,
-                          testInstallerTableRoutesAndFailsClosed}) {
+  for (const auto test :
+       {testHappyPathAndAllCategoryDispatch, testAuthorizationAndMetadataGateBeforeNetworkOrStorage,
+        testSizeHashCancellationNetworkAndInstallerFailuresCleanStage, testRecoverAndStorageFailures,
+        testAuthorizedStageRetainsVerifiedFileUntilCallerDiscardsIt, testInstallerTableRoutesAndFailsClosed}) {
     const int line = test();
     if (line) {
       std::fprintf(stderr, "FAILED at line %d (%d assertions before failure)\n", line, assertions);
