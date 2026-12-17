@@ -171,14 +171,17 @@ hyphenation_pack::Result validateSource(const char* path, const char* code, void
   return result;
 }
 hyphenation_pack::Result install(const char* code) {
-  using hyphenation_pack::Result;
   char path[64];
-  if (!sourcePath(code, path)) return Result::Unsupported;
+  if (!sourcePath(code, path)) return hyphenation_pack::Result::Unsupported;
+  return installSource(path, code);
+}
+hyphenation_pack::Result installSource(const char* path, const char* code) {
+  using hyphenation_pack::Result;
+  if (!path || !*path || !localSupported(code, 2, 2)) return Result::Unsupported;
   if (!initialize(true)) return Result::Unavailable;
   HalFile file;
   if (!Storage.openFileForRead("HYPH", path, file)) return Result::Io;
-  // Require the header identity to match the selected filename. Never import
-  // another language merely because its file was renamed on the SD card.
+  // Require the validated source identity to match the selected catalog id.
   char headerCode[2];
   if (!file.seek(5) || file.read(headerCode, sizeof(headerCode)) != sizeof(headerCode) ||
       std::memcmp(headerCode, code, sizeof(headerCode))) {
