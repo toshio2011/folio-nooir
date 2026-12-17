@@ -104,6 +104,7 @@ class Pipeline {
       : authorizer_(authorizer), transport_(transport), store_(store), digest_(digest), dispatcher_(dispatcher) {}
 
   Result install(const Request& request, bool* cancel = nullptr);
+  bool usesInstallerDispatcher(const InstallerDispatcher& dispatcher) const { return &dispatcher_ == &dispatcher; }
   bool recoverInterruptedTransfers() { return store_.recoverIncomplete(); }
 
   static uint32_t maxBytes(Kind kind);
