@@ -52,6 +52,7 @@ jobs:
           out="$RUNNER_TEMP/nooir-plugin-inventory-candidate"
           openssl ecparam -name prime256v1 -genkey -noout -out "$key"
           chmod 600 "$key"
+          trap 'rm -f "$key"' EXIT
           python3 scripts/prepare_signed_plugin_inventory.py \
             --catalog "$CATALOG_PATH" --assets-root resources --signing-key "$key" \
             --sequence "$SEQUENCE" --output "$out"
