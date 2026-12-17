@@ -75,6 +75,34 @@ TEST(PluginHubOffline, AllExecutionAndMutationRemainDisabled) {
   EXPECT_EQ(policy.dispatchReaderEvent("sample.plugin", 1, 1), Result::DisabledByPolicy);
 }
 
+TEST(PluginHubOffline, CompanionPermissionsRequireExplicitDeclaredGrant) {
+  PermissionGrantV1 denied{};
+  PermissionGrantV1 metadata{ReaderMetadataRead};
+  PermissionGrantV1 undeclared{ReaderProgressEventsV1};
+  EXPECT_TRUE(validPermissionGrant(ReaderMetadataRead | ReaderProgressEventsV1, denied));
+  EXPECT_FALSE(authorizeReaderMetadata(ReaderMetadataRead, denied));
+  EXPECT_TRUE(authorizeReaderMetadata(ReaderMetadataRead, metadata));
+  EXPECT_FALSE(validPermissionGrant(ReaderMetadataRead, undeclared));
+  EXPECT_FALSE(authorizeReaderProgressEvents(ReaderMetadataRead, undeclared));
+  EXPECT_FALSE(validPermissionGrant(0x80000000u, denied));
+}
+
+TEST(PluginHubOffline, CompanionProgressEventV1RejectsMalformedPayloads) {
+  ReaderEventV1 event{};
+  std::strcpy(event.bookId, "0123456789abcdef0123456789abcdef");
+  event.currentPage = 4;
+  event.totalPages = 10;
+  EXPECT_TRUE(validReaderEvent(event));
+  event.currentPage = 11;
+  EXPECT_FALSE(validReaderEvent(event));
+  event.currentPage = 4;
+  event.schema = 2;
+  EXPECT_FALSE(validReaderEvent(event));
+  event.schema = 1;
+  std::strcpy(event.bookId, "../private/book.epub");
+  EXPECT_FALSE(validReaderEvent(event));
+}
+
 TEST(PluginHubOffline, ReadsUpstreamManifestMetadataWithoutTrustingPackageFiles) {
   static constexpr char manifest[] = R"json({
     "name":"sample-plugin",

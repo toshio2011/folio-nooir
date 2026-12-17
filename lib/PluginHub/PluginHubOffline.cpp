@@ -76,6 +76,30 @@ const Descriptor* Catalog::find(const char* id) const {
   return nullptr;
 }
 
+bool validPermissionGrant(const uint32_t declaredCapabilities, const PermissionGrantV1& grant) {
+  return (declaredCapabilities & ~kKnownCapabilities) == 0 && (grant.grantedCapabilities & ~kKnownCapabilities) == 0 &&
+         (grant.grantedCapabilities & ~declaredCapabilities) == 0;
+}
+
+bool authorizeReaderMetadata(const uint32_t declaredCapabilities, const PermissionGrantV1& grant) {
+  return validPermissionGrant(declaredCapabilities, grant) && (grant.grantedCapabilities & ReaderMetadataRead) != 0;
+}
+
+bool authorizeReaderProgressEvents(const uint32_t declaredCapabilities, const PermissionGrantV1& grant) {
+  return validPermissionGrant(declaredCapabilities, grant) && (grant.grantedCapabilities & ReaderProgressEventsV1) != 0;
+}
+
+bool validReaderEvent(const ReaderEventV1& event) {
+  if (event.schema != 1 || event.type != ReaderEventTypeV1::Progress || !event.bookId[0]) return false;
+  size_t length = 0;
+  for (; length < sizeof(event.bookId) && event.bookId[length]; ++length) {
+    const char c = event.bookId[length];
+    if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || c == '-')) return false;
+  }
+  if (length == sizeof(event.bookId) || event.totalPages == 0 || event.currentPage > event.totalPages) return false;
+  return true;
+}
+
 Result RuntimePolicy::setEnabled(const Catalog& catalog, const char* id, const bool enabled) const {
   if (!catalog.find(id)) return Result::NotFound;
   (void)enabled;

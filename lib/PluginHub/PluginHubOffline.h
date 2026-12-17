@@ -18,6 +18,26 @@ enum Capability : uint32_t {
 };
 constexpr uint32_t kKnownCapabilities = ReaderMetadataRead | ReaderProgressEventsV1;
 
+// Capability declarations are requests only. The companion host must receive
+// an explicit per-plugin grant; firmware does not embed a JavaScript engine.
+struct PermissionGrantV1 {
+  uint32_t grantedCapabilities = 0;
+};
+
+enum class ReaderEventTypeV1 : uint8_t { Progress = 1 };
+struct ReaderEventV1 {
+  uint8_t schema = 1;
+  ReaderEventTypeV1 type = ReaderEventTypeV1::Progress;
+  char bookId[65]{};
+  uint32_t currentPage = 0;
+  uint32_t totalPages = 0;
+};
+
+bool validPermissionGrant(uint32_t declaredCapabilities, const PermissionGrantV1& grant);
+bool authorizeReaderMetadata(uint32_t declaredCapabilities, const PermissionGrantV1& grant);
+bool authorizeReaderProgressEvents(uint32_t declaredCapabilities, const PermissionGrantV1& grant);
+bool validReaderEvent(const ReaderEventV1& event);
+
 enum Surface : uint8_t {
   BrowserPlugin = 1u << 0,
   DeviceManifest = 1u << 1,
