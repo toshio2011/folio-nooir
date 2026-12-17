@@ -27,9 +27,8 @@ void LanguageSelectActivity::onEnter() {
     if (std::strcmp(I18N.getCode(), "EN") != 0) catalog.add(I18N.getCode(), I18N.getName(), "", true);
   }
   localItemCount = static_cast<int>(catalog.count);
-  const AssetCatalog::Catalog* online = installContext_ && installContext_->session
-                                            ? installContext_->session->catalog()
-                                            : nullptr;
+  const AssetCatalog::Catalog* online =
+      installContext_ && installContext_->session ? installContext_->session->catalog() : nullptr;
   totalItems = localItemCount +
                (online && online->kind == AssetCatalog::Kind::Translation ? static_cast<int>(online->count) : 0);
   selectedIndex = 0;
@@ -127,9 +126,8 @@ void LanguageSelectActivity::loop() {
 
 void LanguageSelectActivity::handleSelection() {
   if (selectedIndex < 0 || selectedIndex >= totalItems) return;
-  const AssetCatalog::Catalog* online = installContext_ && installContext_->session
-                                            ? installContext_->session->catalog()
-                                            : nullptr;
+  const AssetCatalog::Catalog* online =
+      installContext_ && installContext_->session ? installContext_->session->catalog() : nullptr;
   if (selectedIndex >= localItemCount) {
     const int onlineIndex = selectedIndex - localItemCount;
     if (!online || online->kind != AssetCatalog::Kind::Translation || onlineIndex < 0 ||
@@ -301,7 +299,8 @@ void LanguageSelectActivity::removeSelectedPack() {
   const auto result = I18N.discover(catalog);
   totalItems = static_cast<int>(catalog.count);
   selectedIndex = 0;
-  if (result != language_cache::Result::Ok) LOG_ERR("LANG", "Language list refresh failed: %s", language_cache::resultName(result));
+  if (result != language_cache::Result::Ok)
+    LOG_ERR("LANG", "Language list refresh failed: %s", language_cache::resultName(result));
   requestUpdate();
 }
 
@@ -350,9 +349,8 @@ void LanguageSelectActivity::render(RenderLock&&) {
   GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight}, tr(STR_LANGUAGE));
   const int contentTop = metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing;
   const int contentHeight = pageHeight - contentTop - metrics.buttonHintsHeight - metrics.verticalSpacing;
-  const AssetCatalog::Catalog* online = installContext_ && installContext_->session
-                                            ? installContext_->session->catalog()
-                                            : nullptr;
+  const AssetCatalog::Catalog* online =
+      installContext_ && installContext_->session ? installContext_->session->catalog() : nullptr;
   GUI.drawList(
       renderer, Rect{0, contentTop, pageWidth, contentHeight}, totalItems, selectedIndex,
       [this, online](int index) {
@@ -361,7 +359,8 @@ void LanguageSelectActivity::render(RenderLock&&) {
         return online && onlineIndex >= 0 && onlineIndex < static_cast<int>(online->count)
                    ? std::string(online->entries[onlineIndex].name)
                    : std::string{};
-      }, nullptr, nullptr,
+      },
+      nullptr, nullptr,
       [this, online](int index) {
         if (index < localItemCount) {
           const auto row = static_cast<size_t>(index);
@@ -369,7 +368,7 @@ void LanguageSelectActivity::render(RenderLock&&) {
           return *catalog.file(row) ? std::string(tr(STR_INSTALLED)) : std::string{};
         }
         return online && online->kind == AssetCatalog::Kind::Translation ? std::string(tr(STR_DOWNLOAD))
-                                                                          : std::string{};
+                                                                         : std::string{};
       },
       true);
   if (restartRequired) {
