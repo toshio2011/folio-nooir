@@ -133,7 +133,7 @@ void LanguageSelectActivity::handleSelection() {
   if (selectedIndex >= localItemCount) {
     const int onlineIndex = selectedIndex - localItemCount;
     if (!online || online->kind != AssetCatalog::Kind::Translation || onlineIndex < 0 ||
-        onlineIndex >= static_cast<int>(online->count) || !installContext_)
+        onlineIndex >= static_cast<int>(online->count))
       return;
     onlineInstalling_ = true;
     onlineCancel_ = false;
