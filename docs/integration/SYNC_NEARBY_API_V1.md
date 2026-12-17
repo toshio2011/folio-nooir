@@ -78,3 +78,9 @@ Nearby and HTTP Sync use the same JSON schemas and entity semantics; the authent
 ## Firmware correlation check
 
 The fixed-size C++ SyncContract model binds every acknowledgment to the originating request ID and the SHA-256 of the exact serialized request body. The serializer/network adapter must compute and persist that digest before send; a retry must keep the same ID and bytes. A mismatched request ID or digest is rejected before cursor or operation results are consumed. This is correlation/idempotency validation, not transport authentication; paired-session authentication and verified HTTPS remain separate required gates.
+
+## Device journal and HTTPS adapter
+
+`SyncV1Outbox::Journal` uses the existing CRC and atomic rotation in `SyncFiles` to hold one serialized in-flight batch. The caller supplies canonical entity payloads from the source queue. The journal keeps the original body, operation identities and validated reply until the source has durably consumed every outcome. The same enrolled audience and device identity must be used to read, send or retire a batch. Export can stream the exact request for conflict review. The adapter never advances the incoming snapshot cursor.
+
+`SyncV1Https::sendChanges` streams the journal over CA-verified HTTPS with an already-enrolled relay origin and bearer session. Redirects are disabled. It checks the v1 response media type and passes the bounded response to the journal for exact request correlation. These components require a compatible live relay and source-queue integration before being exposed as a device workflow. The Website PR #4 loopback fixture at `cca76a2c016eeff032c95500ae45dd486293cb46` still returns an aggregate response and does not yet interoperate with this adapter.
