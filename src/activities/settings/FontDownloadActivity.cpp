@@ -534,7 +534,7 @@ void FontDownloadActivity::downloadFamily(ManifestFamily& family, const uint8_t 
       state_ = COMPLETE;
     } else {
       state_ = ERROR;
-      errorMessage_ = tr(STR_UPDATE_FAILED);
+      errorMessage_ = cancelRequested_ ? tr(STR_CANCEL) : tr(STR_UPDATE_FAILED);
     }
     requestUpdate();
     return;

@@ -198,7 +198,13 @@ void HyphenationPackManagerActivity::apply(const bool remove, const bool online)
       return;
     }
     LOG_ERR("HYPH", "Authenticated install failed for %s", code);
-    showError();
+    if (onlineCancel_) {
+      const StrId options[] = {StrId::STR_CONFIRM};
+      popup_.show(StrId::STR_CANCEL, options, 1, 0, [this](int) { pending_ = Pending::List; });
+      requestUpdate();
+    } else {
+      showError();
+    }
     return;
   }
   const auto result = remove ? HyphenationPackStore::remove(code) : HyphenationPackStore::install(code);

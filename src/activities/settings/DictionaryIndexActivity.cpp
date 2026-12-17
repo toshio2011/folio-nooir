@@ -169,9 +169,13 @@ void DictionaryIndexActivity::beginOnlineInstall() {
 
   onlineSessionConsumed = true;
   progressPercent = 100;
-  state = result == AssetCatalog::SequenceStatus::Ok ? State::Complete
-          : onlineCancel                           ? State::Cancelled
-                                                   : State::Failed;
+  if (result == AssetCatalog::SequenceStatus::Ok) {
+    state = State::Complete;
+  } else if (onlineCancel) {
+    state = State::Cancelled;
+  } else {
+    state = State::Failed;
+  }
   refreshEntries();
   requestUpdate();
 }
@@ -226,10 +230,10 @@ bool DictionaryIndexActivity::indexProgress(void* ctx, const uint32_t processedB
 void DictionaryIndexActivity::onlineProgress(void* ctx, const uint32_t processedBytes, const uint32_t totalBytes) {
   auto* self = static_cast<DictionaryIndexActivity*>(ctx);
   if (!self) return;
-  const uint8_t percent = totalBytes == 0
-                              ? 100
-                              : static_cast<uint8_t>(std::min<uint64_t>(
-                                    100, static_cast<uint64_t>(processedBytes) * 100 / totalBytes));
+  const uint8_t percent =
+      totalBytes == 0
+          ? 100
+          : static_cast<uint8_t>(std::min<uint64_t>(100, (static_cast<uint64_t>(processedBytes) * 100) / totalBytes));
   self->progressPercent = percent;
   if (self->mappedInput.isPressed(MappedInputManager::Button::Back)) self->onlineCancel = true;
   const unsigned long now = millis();
@@ -393,23 +397,24 @@ void DictionaryIndexActivity::render(RenderLock&&) {
     GUI.drawList(
         renderer, Rect{0, contentTop, pageWidth, contentHeight}, listCount, selectedIndex,
         [this](int index) {
-          if (index < static_cast<int>(entries.size())) return entries[index].name;
-          const int importIndex = index - static_cast<int>(entries.size());
-          if (importIndex < static_cast<int>(importArchives.size())) return importArchives[importIndex].id;
-          const int onlineIndex = importIndex - static_cast<int>(importArchives.size());
+          const int localCount = static_cast<int>(entries.size());
+          const int importEnd = localCount + static_cast<int>(importArchives.size());
+          if (index < localCount) return entries[index].name;
+          if (index < importEnd) return importArchives[index - localCount].id;
+          const int onlineIndex = index - importEnd;
           return onlineIndex >= 0 && onlineIndex < static_cast<int>(onlineEntries.size())
                      ? std::string(onlineEntries[onlineIndex]->name)
                      : std::string{};
         },
         [this](int index) {
           if (index < static_cast<int>(entries.size())) return entries[index].stem;
-          return index < static_cast<int>(entries.size() + importArchives.size()) ? std::string("SD package")
-                                                                                   : std::string("Online package");
+          if (index < static_cast<int>(entries.size() + importArchives.size())) return std::string("SD package");
+          return std::string("Online package");
         },
         nullptr,
         [this](int index) {
-          if (index >= static_cast<int>(entries.size() + importArchives.size()))
-            return std::string(tr(STR_DOWNLOAD));
+          const int onlineStart = static_cast<int>(entries.size() + importArchives.size());
+          if (index >= onlineStart) return std::string(tr(STR_DOWNLOAD));
           if (index >= static_cast<int>(entries.size())) return std::string(tr(STR_HYPHENATION_INSTALL_FROM_SD));
           if (indexed[index]) return std::string(tr(STR_DICT_INDEX_READY));
           if (resumable[index]) return std::string(tr(STR_DICT_INDEX_PAUSED));

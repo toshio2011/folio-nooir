@@ -166,7 +166,8 @@ void LanguageSelectActivity::handleSelection() {
       }
     } else {
       const StrId options[] = {StrId::STR_CONFIRM};
-      popup_.show(StrId::STR_UPDATE_FAILED, options, 1, 0, [this](int) { requestUpdate(); });
+      popup_.show(onlineCancel_ ? StrId::STR_CANCEL : StrId::STR_UPDATE_FAILED, options, 1, 0,
+                  [this](int) { requestUpdate(); });
     }
     requestUpdate();
     return;
@@ -355,7 +356,7 @@ void LanguageSelectActivity::render(RenderLock&&) {
   GUI.drawList(
       renderer, Rect{0, contentTop, pageWidth, contentHeight}, totalItems, selectedIndex,
       [this, online](int index) {
-        if (index < localItemCount) return catalog.name(static_cast<size_t>(index));
+        if (index < localItemCount) return std::string(catalog.name(static_cast<size_t>(index)));
         const int onlineIndex = index - localItemCount;
         return online && onlineIndex >= 0 && onlineIndex < static_cast<int>(online->count)
                    ? std::string(online->entries[onlineIndex].name)
