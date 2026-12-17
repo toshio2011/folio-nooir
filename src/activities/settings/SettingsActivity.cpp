@@ -1040,10 +1040,10 @@ void SettingsActivity::toggleCurrentSetting() {
         startActivityForResult(
             std::make_unique<FontDownloadActivity>(renderer, mappedInput, verifiedResourceInstallContext_),
             [this](const ActivityResult&) {
-                                  logSettingsDiagnostic("return_from_child");
-                                 SETTINGS.saveToFile();
-                                 rebuildSettingsLists();
-                               });
+              logSettingsDiagnostic("return_from_child");
+              SETTINGS.saveToFile();
+              rebuildSettingsLists();
+            });
         break;
       case SettingAction::TextSettings:
         startActivityForResult(std::make_unique<TextSettingsActivity>(renderer, mappedInput, &sdFontSystem.registry(),
@@ -1065,11 +1065,13 @@ void SettingsActivity::toggleCurrentSetting() {
         break;
       case SettingAction::DictionaryIndexes:
         startActivityForResult(
-            std::make_unique<DictionaryIndexActivity>(renderer, mappedInput, verifiedResourceInstallContext_), resultHandler);
+            std::make_unique<DictionaryIndexActivity>(renderer, mappedInput, verifiedResourceInstallContext_),
+            resultHandler);
         break;
       case SettingAction::Language:
         startActivityForResult(
-            std::make_unique<LanguageSelectActivity>(renderer, mappedInput, verifiedResourceInstallContext_), resultHandler);
+            std::make_unique<LanguageSelectActivity>(renderer, mappedInput, verifiedResourceInstallContext_),
+            resultHandler);
         break;
       case SettingAction::HyphenationPacks:
         startActivityForResult(
@@ -1407,3 +1409,4 @@ void SettingsActivity::render(RenderLock&&) {
   renderer.displayBuffer();
   markBluetoothQuiescent();
 }
+
