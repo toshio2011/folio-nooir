@@ -60,6 +60,10 @@ if [[ "$PROFILE" == simulator_x3 ]]; then
 fi
 printf '{"fontFamily":0,"fontSize":1,"sleepScreen":0,"sleepTimeoutMinutes":10,"orientation":0,"fadingFix":0,"sideButtonLayout":0,"longPressMenuFunction":5,"uiTheme":%s,"recentBookLayout":4,"finishedBookLayout":4,"spineDecorationStyle":3,"readerDarkMode":0,"readerStatusBarTop":0,"readerStatusBarBottom":1%s}\n' \
   "$UI_THEME" "$tilt_setting" > "$SD_ROOT/books/.crosspoint/settings.json"
+# Start the benchmark/navigation workload at its requested screen. A fresh
+# disposable 1.6.8 fixture must acknowledge What's New so the notice cannot
+# intercept simulator input or distort the matched workload.
+printf '{"whatsNewVersion":168}\n' > "$SD_ROOT/books/.crosspoint/state.json"
 
 START_NS="$(date +%s%N)"
 CROSSPOINT_SIM_SD="$SD_ROOT/books" "$PROGRAM" >"$OUTPUT_DIR/simulator.log" 2>&1 &
