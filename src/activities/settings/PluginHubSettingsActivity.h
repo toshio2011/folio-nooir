@@ -18,6 +18,7 @@ class PluginHubSettingsActivity final : public Activity {
  private:
   int rowCount() const;
   void showSelectedDetails();
+  bool recoverPendingTransactions();
 
   // Parser and fixed-capacity catalog stay in activity-owned storage.
   std::unique_ptr<PluginHubOffline::Catalog> catalog_;
@@ -26,4 +27,5 @@ class PluginHubSettingsActivity final : public Activity {
   OptionPopup detailsPopup_;
   ButtonNavigator buttonNavigator_;
   int selected_ = 0;
+  bool recoveryRequired_ = false;
 };
