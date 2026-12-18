@@ -1,0 +1,3 @@
+# Verified checkpoint — 2026-12-18
+
+Supersedes both earlier validation notes: their execution claims were unsupported when written. This turn actually ran a local container compiler against a manually copied mapping with minimal matching enum and bit declarations. Command: `g++ -std=c++17 -Wall -Wextra -Werror -pedantic test.cpp -o test && ./test`. Observed exit 0 and output `PASS: 5 valid identities, 251 invalid identities`. Separately, `git ls-remote https://github.com/toshio2011/folio-nooir.git HEAD` exited 128: Could not resolve host: github.com. Exact-source patch application, GTest, firmware builds and provider wiring remain unverified/pending. No production activation. Next gate: apply v2 to isolated PR91 checkout and execute actual host target.
