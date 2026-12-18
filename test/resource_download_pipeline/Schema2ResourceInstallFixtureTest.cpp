@@ -204,8 +204,8 @@ void verifyFixture(const Fixture& fixture) {
   options.deviceMask = AssetCatalog::DEVICE_X3;
   options.supportedTranslation = fixture.kind == AssetCatalog::Kind::Translation ? supportsFixtureTranslation : nullptr;
   if (fixture.kind == AssetCatalog::Kind::Translation) {
-    options.expectedSource = "40086fa5500efa48f43a55ff17cb05fed085996819c9d695e1081138db70fb56";
-    options.expectedKeyset = "f5ffa0ba14cab46e70a189c8fc8e0cfd493cc1fba83d947599f336fa4ea50893";
+    options.expectedSource = "702c88275f295432d867c6d603f6727ce01101eed7e81a93400b07b8f6e9800b";
+    options.expectedKeyset = "5776f4b6439658bf86e9b2d7d518099075bbfff0a1cf1ae17d1ef6d39f048f49";
   }
 
   const AssetCatalog::TrustAnchor anchor{keyId.c_str(), publicKey.data(), publicKey.size()};

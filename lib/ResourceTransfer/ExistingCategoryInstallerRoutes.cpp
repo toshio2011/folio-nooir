@@ -46,7 +46,9 @@ bool ExistingCategoryInstallerRoutes::install(const ResourceDownload::Kind kind,
         return false;
       language_cache::Installed installed{};
       const auto result = I18N.prepare(stagedPath, installed);
-      return result == language_cache::Result::Ok || result == language_cache::Result::Unchanged;
+      if (result != language_cache::Result::Ok && result != language_cache::Result::Unchanged) return false;
+      languageGeneration_ = installed.generation;
+      return languageGeneration_ != 0;
     }
     case ResourceDownload::Kind::Hyphenation: {
       if (HyphenationPackStore::validateSource(stagedPath, id, this, continueInstall) != hyphenation_pack::Result::Ok)

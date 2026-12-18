@@ -34,6 +34,7 @@ class LanguageSelectActivity final : public Activity {
   void showPackActions();
   void removeSelectedPack();
   void onBack() { finish(); }
+  bool selectPreparedLanguage(const char* code, uint64_t generation);
   ButtonNavigator buttonNavigator;
   I18n::Catalog catalog{};
   I18n::Option selectedPack{};

@@ -150,18 +150,13 @@ void LanguageSelectActivity::handleSelection() {
     installContext_->progress = previousProgress;
     installContext_->progressContext = previousProgressContext;
     onlineInstalling_ = false;
-    if (status == AssetCatalog::SequenceStatus::Ok) {
-      catalog.reset();
-      if (I18N.discover(catalog) == language_cache::Result::Ok) {
-        localItemCount = static_cast<int>(catalog.count);
-        totalItems = localItemCount;
-        selectedIndex = 0;
-        for (int i = 0; i < localItemCount; ++i)
-          if (std::strcmp(catalog.code(static_cast<size_t>(i)), online->entries[onlineIndex].code) == 0) {
-            selectedIndex = i;
-            break;
-          }
-      }
+    const auto locale = I18n::languageFromCode(online->entries[onlineIndex].code);
+    if (status == AssetCatalog::SequenceStatus::Ok && installContext_->installedLanguageGeneration != 0 &&
+        locale != Language::EN &&
+        selectPreparedLanguage(LANGUAGE_CODES[static_cast<size_t>(locale)],
+                               installContext_->installedLanguageGeneration)) {
+      totalItems = localItemCount;
+      selectedIndex = 0;
     } else {
       const StrId options[] = {StrId::STR_CONFIRM};
       popup_.show(onlineCancel_ ? StrId::STR_CANCEL : StrId::STR_UPDATE_FAILED, options, 1, 0,
@@ -208,26 +203,7 @@ void LanguageSelectActivity::handleSelection() {
       return;
     }
     if (status == language_cache::Result::Unchanged) installed.generation = selected.generation;
-    std::strcpy(installed.metadata.code, selected.code);
-    const char* previousCode = SETTINGS.languageCode;
-    char savedCode[sizeof(SETTINGS.languageCode)];
-    std::strcpy(savedCode, previousCode);
-    const uint64_t previousGeneration = SETTINGS.languageCacheGeneration;
-    const uint8_t previousLanguage = SETTINGS.language;
-    std::strncpy(SETTINGS.languageCode, selected.code, sizeof(SETTINGS.languageCode) - 1);
-    SETTINGS.languageCode[sizeof(SETTINGS.languageCode) - 1] = '\0';
-    SETTINGS.language = static_cast<uint8_t>(I18N.languageFromCode(selected.code));
-    SETTINGS.languageCacheGeneration = installed.generation;
-    if (!SETTINGS.saveToFile()) {
-      std::strcpy(SETTINGS.languageCode, savedCode);
-      SETTINGS.languageCacheGeneration = previousGeneration;
-      SETTINGS.language = previousLanguage;
-      LOG_ERR("LANG", "Could not save selected locale %s", selected.code);
-      requestUpdate();
-      return;
-    }
-    restartRequired = true;
-    requestUpdate();
+    if (selectPreparedLanguage(selected.code, installed.generation)) requestUpdate();
     return;
   }
 
@@ -249,6 +225,26 @@ void LanguageSelectActivity::handleSelection() {
   }
   if (std::strcmp(selected.code, "EN") == 0) I18N.setLanguage(Language::EN);
   onBack();
+}
+
+bool LanguageSelectActivity::selectPreparedLanguage(const char* code, uint64_t generation) {
+  char savedCode[sizeof(SETTINGS.languageCode)];
+  std::strcpy(savedCode, SETTINGS.languageCode);
+  const uint64_t savedGeneration = SETTINGS.languageCacheGeneration;
+  const uint8_t savedLanguage = SETTINGS.language;
+  std::strncpy(SETTINGS.languageCode, code, sizeof(SETTINGS.languageCode) - 1);
+  SETTINGS.languageCode[sizeof(SETTINGS.languageCode) - 1] = '\0';
+  SETTINGS.language = static_cast<uint8_t>(I18n::languageFromCode(code));
+  SETTINGS.languageCacheGeneration = generation;
+  if (!SETTINGS.saveToFile()) {
+    std::strcpy(SETTINGS.languageCode, savedCode);
+    SETTINGS.languageCacheGeneration = savedGeneration;
+    SETTINGS.language = savedLanguage;
+    LOG_ERR("LANG", "Could not save selected locale %s", code);
+    return false;
+  }
+  restartRequired = true;
+  return true;
 }
 
 void LanguageSelectActivity::showPackActions() {

@@ -222,6 +222,7 @@ bool installBitmapFamily(Context& context, const AssetCatalog::Catalog& catalog,
 
 AssetCatalog::SequenceStatus publishVerifiedSelection(AssetCatalog::VerifiedInstallSession& session, Context& context) {
   context.lastResult = ResourceDownload::Result::InvalidMetadata;
+  context.installedLanguageGeneration = 0;
   // Session authentication and the durable sequence commit bracket the exact existing installer callback.
   return session.publishAndCommit(&publishSelectedEntry, &context);
 }
@@ -270,6 +271,8 @@ bool publishSelectedEntry(const AssetCatalog::Catalog& catalog, void* opaque) {
   context->categoryInstallers->bind(catalog, *selected, context->cancel);
   const auto result = context->pipeline->installAuthorized(request, authorizer, context->cancel, context->progress,
                                                            context->progressContext);
+  if (result == ResourceDownload::Result::Installed && plan.kind == ResourceDownload::Kind::Language)
+    context->installedLanguageGeneration = context->categoryInstallers->installedLanguageGeneration();
   context->categoryInstallers->clearBinding();
   context->lastResult = result;
   return result == ResourceDownload::Result::Installed;

@@ -33,6 +33,7 @@ struct Context {
   ResourceDownload::ProgressCallback progress = nullptr;
   void* progressContext = nullptr;
   ResourceDownload::Result lastResult = ResourceDownload::Result::InvalidMetadata;
+  uint64_t installedLanguageGeneration = 0;
   AssetCatalog::VerifiedInstallSession* session = nullptr;
 };
 
@@ -44,6 +45,7 @@ class BoundInstallerDispatcher : public ResourceDownload::InstallerDispatcher {
   virtual void bind(const AssetCatalog::Catalog& catalog, const AssetCatalog::Entry& entry, bool* cancel) = 0;
   virtual void clearBinding() = 0;
   virtual bool shouldContinue() const = 0;
+  virtual uint64_t installedLanguageGeneration() const { return 0; }
 };
 
 class ExistingCategoryInstallerRoutes final : public BoundInstallerDispatcher {
@@ -52,6 +54,7 @@ class ExistingCategoryInstallerRoutes final : public BoundInstallerDispatcher {
     catalog_ = &catalog;
     entry_ = &entry;
     cancel_ = cancel;
+    languageGeneration_ = 0;
   }
   void clearBinding() override {
     catalog_ = nullptr;
@@ -60,11 +63,13 @@ class ExistingCategoryInstallerRoutes final : public BoundInstallerDispatcher {
   }
   bool install(ResourceDownload::Kind kind, const char* id, const char* version, const char* stagedPath) override;
   bool shouldContinue() const override { return !cancel_ || !*cancel_; }
+  uint64_t installedLanguageGeneration() const override { return languageGeneration_; }
 
  private:
   const AssetCatalog::Catalog* catalog_ = nullptr;
   const AssetCatalog::Entry* entry_ = nullptr;
   bool* cancel_ = nullptr;
+  uint64_t languageGeneration_ = 0;
 };
 
 AssetCatalog::SequenceStatus publishVerifiedSelection(AssetCatalog::VerifiedInstallSession& session, Context& context);

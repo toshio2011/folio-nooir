@@ -5,6 +5,7 @@
 #include <I18nStrings.h>
 #include <Logging.h>
 #include <Memory.h>
+#include <strings.h>
 
 #include <algorithm>
 #include <cstdio>
@@ -160,7 +161,7 @@ const char* I18n::getLanguageName(Language lang) const {
 Language I18n::languageFromCode(const char* code) {
   if (code)
     for (uint8_t i = 0; i < getLanguageCount(); ++i)
-      if (std::strcmp(code, LANGUAGE_CODES[i]) == 0) return static_cast<Language>(i);
+      if (strcasecmp(code, LANGUAGE_CODES[i]) == 0) return static_cast<Language>(i);
   return Language::EN;
 }
 const char* I18n::getCharacterSet(Language language) {
@@ -345,12 +346,7 @@ Result I18n::discover(Catalog& catalog, void* context, bool (*continueWork)(void
 }
 const char* I18n::sourceContract() { return i18n_strings::SOURCE_SHA256; }
 const char* I18n::keysetContract() { return i18n_strings::KEYSET_SHA256; }
-bool I18n::supportedDownload(const char* code) {
-  if (!code) return false;
-  for (size_t i = 1; i < getLanguageCount(); ++i)
-    if (!std::strcmp(code, LANGUAGE_CODES[i])) return true;
-  return false;
-}
+bool I18n::supportedDownload(const char* code) { return languageFromCode(code) != Language::EN; }
 Result I18n::validateSource(const char* path, const char* code, const char* source, const char* keyset, void* context,
                             bool (*continueWork)(void*)) const {
   if (!supportedDownload(code) || !source || !keyset || std::strcmp(source, sourceContract()) ||
@@ -362,7 +358,7 @@ Result I18n::validateSource(const char* path, const char* code, const char* sour
   if (!Storage.openFileForRead("LANG", path, file)) return Result::Io;
   Metadata metadata;
   ValidationOptions options;
-  options.expectedCode = code;
+  options.expectedCode = LANGUAGE_CODES[static_cast<size_t>(languageFromCode(code))];
   options.sourceSha256 = source;
   options.keysetSha256 = keyset;
   options.context = context;
