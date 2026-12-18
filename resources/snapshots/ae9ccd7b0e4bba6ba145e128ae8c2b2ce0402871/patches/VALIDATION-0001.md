@@ -1,0 +1,3 @@
+# Identity patch validation
+
+Base PR #91 d489b4a9beeadd85c424c9c5d2e518fadb9112bc. Use 0001-resource-device-identity-v2.patch instead of original 0001. Source inspection found test common includes lib but not lib/AssetCatalog; v2 adds target-specific include path. Local C++17 isolated smoke with minimal interface stubs and equivalent mapping passed g++ -Wall -Wextra -Werror -pedantic; five valid IDs and all 251 invalid uint8_t enum values tested. This is not exact-source compilation or GTest execution. Next run git apply --check and apply v2 on isolated checkout, configure existing host test suite, build NooirDeviceProfileTest and run its tests. Provider wiring remains pending. No firmware branches, catalogs, release or CI changed.
