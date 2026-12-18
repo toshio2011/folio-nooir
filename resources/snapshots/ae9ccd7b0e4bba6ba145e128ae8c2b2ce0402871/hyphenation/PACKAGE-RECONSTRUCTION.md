@@ -1,0 +1,3 @@
+# CPHY package reconstruction — 2026-12-18
+
+Independently reconstructed all nine packages from pinned generated headers at ae9ccd7b0e4bba6ba145e128ae8c2b2ce0402871, using the 24-byte little-endian CPHY v1 layout from scripts/package_hyphenation.py. SHA-256 implementation passed the standard abc test vector. Compared complete package SHA-256, payload SHA-256, byte count, CRC32 and root offset against sources.json: all five checks passed for all nine codes (de, es, fi, fr, it, pl, ru, sv, uk). No binary correction required. This verifies provenance manifest equivalence, not live device acceptance or signature verification. No signed files changed.
