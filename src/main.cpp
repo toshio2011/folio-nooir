@@ -56,6 +56,7 @@
 #include "util/ButtonNavigator.h"
 #include "util/EpubDiagnostics.h"
 #include "util/HeapLifetimeDiagnostics.h"
+#include "util/ResourceCatalogEnrollment.h"
 #include "util/ScreenshotUtil.h"
 #include "util/SimulatorResourceFixtures.h"
 #include "util/SleepScreenMode.h"
@@ -466,6 +467,9 @@ void setup() {
 #if defined(SIMULATOR)
   activityManager.setVerifiedResourceInstallContextProvider(
       VerifiedResourceInstall::simulatorFixtureProvider(gpio.deviceIsX3()));
+#elif defined(FREEINK_MCU_C3) && FREEINK_MCU_C3
+  activityManager.setVerifiedResourceInstallContextProvider(
+      VerifiedResourceInstall::provisionedResourceProvider(gpio.deviceIsX3()));
 #endif
 
   HalSystem::checkPanic();

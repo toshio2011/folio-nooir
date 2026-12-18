@@ -273,6 +273,79 @@ def build_distribution(
             install_path=canonical_path,
         )
 
+    # The Website draft and the schema-2 device catalogs describe the same
+    # generator bytes. Stage release assets under the names firmware derives.
+    if len(source_commit) != 40:
+        raise ValueError("firmware resource release tags require a 40-character Git revision")
+    pack_specs = (
+        ("language", language_manifest["languages"], languages, "yaml-v1", ".yaml", "MIT", mit_notice),
+        ("hyphenation", hyphenation_manifest["packs"], hyphenation, "cphyph-v1", ".cphyph",
+         "SEE-NOTICE", hyphenation_notice),
+    )
+    for kind, records, packs, asset_format, extension, license_id, notice in pack_specs:
+        entries = []
+        base = f"firmware-provisioning/{kind}"
+        for record in records:
+            payload = packs[record["path"]]
+            digest = sha256(payload)
+            entries.append({
+                "code": record["code"].lower(), "name": record["code"].upper(),
+                "version": catalog_version, "assetFormat": asset_format, "license": license_id,
+                "devices": 3, "bytes": len(payload), "sha256": digest,
+            })
+            add_file(files, f"{base}/assets/{digest}{extension}", payload)
+        catalog = {
+            "schema": 2, "kind": kind, "channel": "stable", "revision": source_commit,
+            "format": 1, "requires": 0, "notices": "notices.json", "sources": "sources.json",
+            "firmware": firmware_version,
+        }
+        metadata = language_manifest if kind == "language" else hyphenation_manifest
+        if kind == "language":
+            catalog.update(source=metadata["sourceSha256"], keyset=metadata["keysetSha256"])
+        catalog["entries"] = entries
+        wire = json.dumps(catalog, ensure_ascii=False, separators=(",", ":")).encode() + b"\n"
+        if len(wire) > 8192:
+            raise ValueError(f"{kind} catalog exceeds the firmware parser's 8 KiB wire limit")
+        add_file(files, f"{base}/{kind}.json", wire)
+        add_file(files, f"{base}/assets/sources.json", json_bytes(metadata))
+        add_file(files, f"{base}/assets/notices.json", json_bytes({
+            "license": license_id, "path": "LICENSE.txt", "sha256": sha256(notice),
+        }))
+        add_file(files, f"{base}/assets/LICENSE.txt", notice)
+
+    # This exact 8 pt CPFONT passed the authenticated X3 installer in #90.
+    # Keep its upstream and fallback font notices alongside the converted bytes.
+    font_dir = source_root / "resources/fonts/bitmap/LexendDeca"
+    font_name = "LexendDeca_8.cpfont"
+    font = (font_dir / font_name).read_bytes()
+    font_sources = (font_dir / "candidate-manifest.json").read_bytes()
+    font_digest = sha256(font)
+    font_record = json.loads(font_sources)["files"][font_name]
+    if font_record["bytes"] != len(font) or font_record["sha256"] != font_digest:
+        raise ValueError("Lexend Deca package differs from the pinned review manifest")
+    font_base = "firmware-provisioning/bitmap-font"
+    font_catalog = {
+        "schema": 2, "kind": "bitmap-font", "channel": "stable", "revision": source_commit,
+        "format": 1, "requires": 0, "notices": "notices.json", "sources": "sources.json",
+        "firmware": firmware_version, "entries": [{
+            "code": "LexendDeca", "name": "Lexend Deca", "version": catalog_version, "assetFormat": "cpfont-v4",
+            "license": "OFL-1.1", "devices": 3, "bytes": len(font), "sha256": font_digest,
+            "pointSize": 8, "styleMask": 3,
+        }],
+    }
+    add_file(files, f"{font_base}/bitmap-font.json", json_bytes(font_catalog))
+    add_file(files, f"{font_base}/assets/{font_digest}.cpfont", font)
+    add_file(files, f"{font_base}/assets/sources.json", font_sources)
+    font_notices = {}
+    for name, path in {
+        "LexendDeca-OFL.txt": font_dir / "OFL.txt",
+        "NotoSans-OFL.txt": source_root / "lib/EpdFont/builtinFonts/source/NotoSans/OFL.txt",
+    }.items():
+        data = path.read_bytes()
+        add_file(files, f"{font_base}/assets/{name}", data)
+        font_notices[name] = sha256(data)
+    add_file(files, f"{font_base}/assets/notices.json", json_bytes(font_notices))
+
     offline_sha = sha256(offline_zip)
     add_site_resource(
         category="offline-bundle",
