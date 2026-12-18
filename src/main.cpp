@@ -5,8 +5,8 @@
 #include <FontDecompressor.h>
 #include <GfxRenderer.h>
 #include <HalClock.h>
-#include <HalDisplay.h>
 #include <HalFrontlight.h>
+#include <HalDisplay.h>
 #include <HalGPIO.h>
 #include <HalPowerManager.h>
 #include <HalStorage.h>
@@ -27,20 +27,20 @@
 #include <cstring>
 
 #include "BleInput.h"
-#include "BookMetadataOverridesStore.h"
-#include "BookStateStore.h"
 #include "ClockWeatherSyncService.h"
 #include "CrossPointSettings.h"
-#include "CrossPointState.h"
 #include "HyphenationPackStore.h"
+#include "CrossPointState.h"
 #include "KOReaderCredentialStore.h"
 #include "MappedInputManager.h"
 #include "OpdsServerStore.h"
-#include "ReadingStatsStore.h"
 #include "RecentBooksStore.h"
-#include "SdCardFontSystem.h"
-#include "ToDoStore.h"
+#include "BookStateStore.h"
+#include "BookMetadataOverridesStore.h"
+#include "ReadingStatsStore.h"
 #include "WeatherStore.h"
+#include "ToDoStore.h"
+#include "SdCardFontSystem.h"
 #if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
 #include "util/S3PublisherFontStaging.h"
 #endif
@@ -235,9 +235,9 @@ void enterDeepSleep(bool fromTimeout = false) {
       bleinput::clearReaderBleReturnPending();
       bleinput::clearReAdmissionPending();
       bleinput::stop();
-      LOG_INF("SLEEP", "ble_stop_requested running=%u pending=%u free=%u largest=%u", BleHid.isRunning() ? 1U : 0U,
-              bleinput::stopPending() ? 1U : 0U, static_cast<unsigned>(ESP.getFreeHeap()),
-              static_cast<unsigned>(ESP.getMaxAllocHeap()));
+      LOG_INF("SLEEP", "ble_stop_requested running=%u pending=%u free=%u largest=%u",
+              BleHid.isRunning() ? 1U : 0U, bleinput::stopPending() ? 1U : 0U,
+              static_cast<unsigned>(ESP.getFreeHeap()), static_cast<unsigned>(ESP.getMaxAllocHeap()));
     }
     return;
   }
@@ -262,12 +262,13 @@ void enterDeepSleep(bool fromTimeout = false) {
   APP_STATE.selectFirstHomeBookAfterWake = true;
   if (SETTINGS.sleepScreen == CrossPointSettings::SLEEP_SCREEN_MODE::RANDOM) {
     RandomSleepPool::SequenceState sequence{APP_STATE.randomSleepShuffleRemainingMask,
-                                            APP_STATE.randomSleepShufflePoolMask, APP_STATE.randomSleepSequenceState};
+                                            APP_STATE.randomSleepShufflePoolMask,
+                                            APP_STATE.randomSleepSequenceState};
     const auto order = SETTINGS.randomSleepOrder == CrossPointSettings::RANDOM_SLEEP_ORDER_RANDOM
                            ? RandomSleepPool::Order::Random
                            : RandomSleepPool::Order::Shuffle;
-    APP_STATE.activeSleepScreenMode =
-        RandomSleepPool::choose(SETTINGS.randomSleepModeMask, order, sequence, static_cast<uint32_t>(esp_random()));
+    APP_STATE.activeSleepScreenMode = RandomSleepPool::choose(
+        SETTINGS.randomSleepModeMask, order, sequence, static_cast<uint32_t>(esp_random()));
     APP_STATE.randomSleepShuffleRemainingMask = sequence.remainingMask;
     APP_STATE.randomSleepShufflePoolMask = sequence.activePoolMask;
     APP_STATE.randomSleepSequenceState = sequence.randomState;
@@ -295,8 +296,8 @@ void enterDeepSleep(bool fromTimeout = false) {
     bleinput::clearReAdmissionPending();
     LOG_INF("SLEEP", "ble_quiesced runtime=%s pending=%u async_waited=%u free=%u largest=%u",
             BleHid.isRunning() ? "running" : "stopped", bleinput::stopPending() ? 1U : 0U,
-            asynchronousBleStopWaited ? 1U : 0U, static_cast<unsigned>(ESP.getFreeHeap()),
-            static_cast<unsigned>(ESP.getMaxAllocHeap()));
+            asynchronousBleStopWaited ? 1U : 0U,
+            static_cast<unsigned>(ESP.getFreeHeap()), static_cast<unsigned>(ESP.getMaxAllocHeap()));
   }
 
   activityManager.goToSleep(fromTimeout);
@@ -308,14 +309,13 @@ void enterDeepSleep(bool fromTimeout = false) {
   bleConnectedAfterRender = BleHid.isConnected() ? 1 : 0;
   bleConnectingAfterRender = BleHid.isConnecting() ? 1 : 0;
 #endif
-  LOG_INF("SLEEP",
-          "sleep_final_cleanup_done ble=%d ble_connected=%d ble_connecting=%d wifi_on=%d wifi_mode=%d "
-          "outgoing_activity_exit=complete ui_font_assets_resident=%d sleep_boundary_reclaim=complete "
-          "render_temporaries_released=1 free=%u largest=%u",
+  LOG_INF("SLEEP", "sleep_final_cleanup_done ble=%d ble_connected=%d ble_connecting=%d wifi_on=%d wifi_mode=%d "
+                    "outgoing_activity_exit=complete ui_font_assets_resident=%d sleep_boundary_reclaim=complete "
+                    "render_temporaries_released=1 free=%u largest=%u",
           bleRunningAfterRender, bleConnectedAfterRender, bleConnectingAfterRender,
           WiFi.getMode() != WIFI_MODE_NULL ? 1 : 0, static_cast<int>(WiFi.getMode()),
-          sdFontSystem.interfaceFontResident() ? 1 : 0, static_cast<unsigned>(ESP.getFreeHeap()),
-          static_cast<unsigned>(ESP.getMaxAllocHeap()));
+          sdFontSystem.interfaceFontResident() ? 1 : 0,
+          static_cast<unsigned>(ESP.getFreeHeap()), static_cast<unsigned>(ESP.getMaxAllocHeap()));
   LOG_INF("SLEEP", "sleep_screen_ready free=%u largest=%u", static_cast<unsigned>(ESP.getFreeHeap()),
           static_cast<unsigned>(ESP.getMaxAllocHeap()));
   EpubDiagnostics::phaseRecord("sleep_screen_ready");
@@ -487,9 +487,9 @@ void setup() {
   const bool recentBooksLoaded = RECENT_BOOKS.loadFromFile();
   const RecentBooksLoadResult recentLoadResult = RECENT_BOOKS.getLoadResult();
   if (recentBooksLoaded || recentLoadResult == RecentBooksLoadResult::MissingFirstBoot) {
-    LOG_INF("RBS", "boot_load=%s count=%u free=%u largest=%u", recentBooksLoadResultName(recentLoadResult),
-            static_cast<unsigned>(RECENT_BOOKS.getCount()), static_cast<unsigned>(ESP.getFreeHeap()),
-            static_cast<unsigned>(ESP.getMaxAllocHeap()));
+    LOG_INF("RBS", "boot_load=%s count=%u free=%u largest=%u",
+            recentBooksLoadResultName(recentLoadResult), static_cast<unsigned>(RECENT_BOOKS.getCount()),
+            static_cast<unsigned>(ESP.getFreeHeap()), static_cast<unsigned>(ESP.getMaxAllocHeap()));
   } else {
     LOG_ERR("RBS", "boot_load=%s count=%u free=%u largest=%u recovery_candidates_preserved=1",
             recentBooksLoadResultName(recentLoadResult), static_cast<unsigned>(RECENT_BOOKS.getCount()),
@@ -579,9 +579,9 @@ void setup() {
 #else
   constexpr unsigned blePolicyVersion = 0;
 #endif
-  LOG_INF("BUILD", "device=%s sd_spi=%s %luHz pins=%d/%d/%d/%d fat_hint=%u ble_policy=%u", BoardConfig::ACTIVE.name,
-          sdTransferMode, static_cast<unsigned long>(sdSpiHz), sdSclk, sdPins.miso, sdMosi, sdPins.cs, fatHintEnabled,
-          blePolicyVersion);
+  LOG_INF("BUILD", "device=%s sd_spi=%s %luHz pins=%d/%d/%d/%d fat_hint=%u ble_policy=%u",
+          BoardConfig::ACTIVE.name, sdTransferMode, static_cast<unsigned long>(sdSpiHz), sdSclk,
+          sdPins.miso, sdMosi, sdPins.cs, fatHintEnabled, blePolicyVersion);
 #endif
   LOG_DBG("MAIN", "Starting CrossPoint version " CROSSPOINT_VERSION);
 
@@ -637,7 +637,8 @@ void setup() {
     // through to the sleep-wake "resume reader" logic, which fires on stale
     // openEpubPath + lastSleepFromReader from a prior session.
     activityManager.goHome();
-  } else if (APP_STATE.openEpubPath.empty() || !APP_STATE.lastSleepFromReader || !SETTINGS.resumeReaderOnWake ||
+  } else if (APP_STATE.openEpubPath.empty() || !APP_STATE.lastSleepFromReader ||
+             !SETTINGS.resumeReaderOnWake ||
              mappedInputManager.isPressed(MappedInputManager::Button::Back) || APP_STATE.readerActivityLoadCount > 0) {
     // Boot to home screen if no book is open, last sleep was not from reader, back button is held, or reader activity
     // crashed (indicated by readerActivityLoadCount > 0)
@@ -728,8 +729,9 @@ void updateBluetoothLifecycle() {
   const char* activityName = activityManager.currentActivityName();
   const bool homeActivity = strcmp(activityName, "Home") == 0 || strcmp(activityName, "RecentBooks") == 0;
   if (!homeActivity) homeBleReclaimAttempted = false;
-  const bool wanted = !deepSleepInProgress && bleinput::bluetoothEnabled() &&
-                      activityManager.bluetoothShouldBeActive() && WiFi.getMode() == WIFI_MODE_NULL;
+  const bool wanted =
+      !deepSleepInProgress && bleinput::bluetoothEnabled() && activityManager.bluetoothShouldBeActive() &&
+      WiFi.getMode() == WIFI_MODE_NULL;
   const bool readerContext = activityManager.isReaderActivity();
   const bool resourceSensitive = activityManager.bluetoothResourceSensitive();
   // A stable, cached Reader page may still have queued render work. That work
@@ -749,13 +751,14 @@ void updateBluetoothLifecycle() {
     // A Bluetooth control screen can remain open while Wi-Fi is active. Report
     // the admission outcome so its Preparing state cannot wait forever; the
     // screen's explicit Retry action will queue the next attempt.
-    if (strcmp(activityManager.currentActivityName(), "BluetoothSettings") == 0 && bleinput::bluetoothEnabled() &&
-        activityManager.bluetoothShouldBeActive() && WiFi.getMode() != WIFI_MODE_NULL) {
+    if (strcmp(activityManager.currentActivityName(), "BluetoothSettings") == 0 &&
+        bleinput::bluetoothEnabled() && activityManager.bluetoothShouldBeActive() &&
+        WiFi.getMode() != WIFI_MODE_NULL) {
       activityManager.notifyBluetoothActivationResult(false);
       bleinput::clearReAdmissionPending();
       (void)bleinput::takeLifecycleReevaluation();
-      LOG_INF("BLEMEM", "stage=bluetooth_settings_failed reason=wifi_active free=%u largest=%u", ESP.getFreeHeap(),
-              ESP.getMaxAllocHeap());
+      LOG_INF("BLEMEM", "stage=bluetooth_settings_failed reason=wifi_active free=%u largest=%u",
+              ESP.getFreeHeap(), ESP.getMaxAllocHeap());
     }
     resourceDeferReported = false;
     bluetoothSettingsRenderDeferReported = false;
@@ -790,11 +793,11 @@ void updateBluetoothLifecycle() {
       resourceDeferReported = true;
     } else if (!resourceDeferReported) {
       resourceDeferReported = true;
-      LOG_INF("BLEMEM",
-              "stage=admission_deferred reason=resource activity=%.20s sensitive=%d render_work_pending_or_inflight=%d "
-              "reader=%d free=%u largest=%u",
-              activityManager.currentActivityName(), resourceSensitive ? 1 : 0, renderWorkPendingOrInFlight ? 1 : 0,
-              readerContext ? 1 : 0, ESP.getFreeHeap(), ESP.getMaxAllocHeap());
+      LOG_INF("BLEMEM", "stage=admission_deferred reason=resource activity=%.20s sensitive=%d render_work_pending_or_inflight=%d reader=%d free=%u largest=%u",
+              activityManager.currentActivityName(), resourceSensitive ? 1 : 0,
+              renderWorkPendingOrInFlight ? 1 : 0,
+              readerContext ? 1 : 0, ESP.getFreeHeap(),
+              ESP.getMaxAllocHeap());
       bleinput::recordDiagnosticEvent("ble_suspend reason=resource_pressure");
     }
     return;
@@ -805,9 +808,9 @@ void updateBluetoothLifecycle() {
   // the same loop that queues that redraw: transient menu/render buffers must
   // be quiescent first. The render task signals the next lifecycle pass when
   // it completes; no timer or polling loop is needed.
-  const bool bluetoothSettingsRenderPending = !BleHid.isRunning() &&
-                                              strcmp(activityManager.currentActivityName(), "BluetoothSettings") == 0 &&
-                                              activityManager.hasPendingRenderWork();
+  const bool bluetoothSettingsRenderPending =
+      !BleHid.isRunning() && strcmp(activityManager.currentActivityName(), "BluetoothSettings") == 0 &&
+      activityManager.hasPendingRenderWork();
   if (bluetoothSettingsRenderPending) {
     if (!bluetoothSettingsRenderDeferReported) {
       bluetoothSettingsRenderDeferReported = true;
@@ -835,37 +838,37 @@ void updateBluetoothLifecycle() {
   if (!bleinput::takeLifecycleReevaluation()) return;
 
   const bool xtcStreamingAdmission = strcmp(activityManager.currentActivityName(), "XtcReader") == 0;
-  const size_t coldAdmissionMinFree =
-      xtcStreamingAdmission ? bleinput::kXtcBleStartMinFreeHeap : bleinput::kReaderBleStartMinFreeHeap;
-  LOG_INF("BLEMEM",
-          "stage=before_cold_admission activity=%.20s rule=%s runtime=%s enabled=%u free=%u largest=%u floors=%u/%u",
+  const size_t coldAdmissionMinFree = xtcStreamingAdmission ? bleinput::kXtcBleStartMinFreeHeap
+                                                            : bleinput::kReaderBleStartMinFreeHeap;
+  LOG_INF("BLEMEM", "stage=before_cold_admission activity=%.20s rule=%s runtime=%s enabled=%u free=%u largest=%u floors=%u/%u",
           activityManager.currentActivityName(), xtcStreamingAdmission ? "xtc_stream" : "default",
-          bleinput::runtimeStateName(), bleinput::bluetoothEnabled() ? 1U : 0U, ESP.getFreeHeap(),
-          ESP.getMaxAllocHeap(), static_cast<unsigned>(coldAdmissionMinFree),
+          bleinput::runtimeStateName(),
+          bleinput::bluetoothEnabled() ? 1U : 0U, ESP.getFreeHeap(), ESP.getMaxAllocHeap(),
+          static_cast<unsigned>(coldAdmissionMinFree),
           static_cast<unsigned>(bleinput::kReaderBleStartMinLargestBlock));
   bool admitted = bleinput::connectionAdmissionAllowed();
 
   if (!admitted) {
     const bool quiescentReaderHeapDefer = readerContext && activityManager.isCurrentReaderActivity() &&
-                                          bleinput::readerBleReturnPending() && !resourceSensitive &&
-                                          !RenderLock::peek() && !activityManager.hasPendingRenderWork() &&
-                                          WiFi.getMode() == WIFI_MODE_NULL;
+        bleinput::readerBleReturnPending() && !resourceSensitive && !RenderLock::peek() &&
+        !activityManager.hasPendingRenderWork() && WiFi.getMode() == WIFI_MODE_NULL;
     // At this point intent/activity/Wi-Fi/render/resource gates are clear;
     // the rejected result is from the existing memory admission predictor.
     bleinput::setReaderWaitingForMemory(quiescentReaderHeapDefer);
     const bool renderBusy = RenderLock::peek() || activityManager.hasPendingRenderWork();
     const bool reclaimAllowed =
-        homeActivity &&
-        bleinput::homeBleStartReclaimAllowed(bleinput::bluetoothEnabled(), bleinput::webExclusiveActive(),
-                                             WiFi.getMode() != WIFI_MODE_NULL, readerContext, renderBusy,
-                                             static_cast<size_t>(ESP.getFreeHeap()),
-                                             static_cast<size_t>(ESP.getMaxAllocHeap()), homeBleReclaimAttempted);
+        homeActivity && bleinput::homeBleStartReclaimAllowed(
+                            bleinput::bluetoothEnabled(), bleinput::webExclusiveActive(),
+                            WiFi.getMode() != WIFI_MODE_NULL, readerContext, renderBusy,
+                            static_cast<size_t>(ESP.getFreeHeap()),
+                            static_cast<size_t>(ESP.getMaxAllocHeap()), homeBleReclaimAttempted);
     if (reclaimAllowed) {
       homeBleReclaimAttempted = true;
       const auto reclaim = memorypressure::reclaimForHeadroom(
           renderer, bleinput::kReaderBleStartMinFreeHeap, bleinput::kReaderBleStartMinLargestBlock,
           "ble_home_cold_start", memorypressure::ReclaimLevel::Reconstructible);
-      LOG_INF("BLEMEM", "stage=home_admission_reclaim result=%u free=%u->%u largest=%u->%u",
+      LOG_INF("BLEMEM",
+              "stage=home_admission_reclaim result=%u free=%u->%u largest=%u->%u",
               static_cast<unsigned>(reclaim.result), static_cast<unsigned>(reclaim.freeBefore),
               static_cast<unsigned>(reclaim.freeAfter), static_cast<unsigned>(reclaim.largestBefore),
               static_cast<unsigned>(reclaim.largestAfter));
@@ -903,12 +906,13 @@ void updateBluetoothLifecycle() {
   }
 
   LOG_INF("BLEMEM", "stage=cold_admission result=allow activity=%.20s runtime=%s enabled=%u free=%u largest=%u",
-          activityManager.currentActivityName(), bleinput::runtimeStateName(), bleinput::bluetoothEnabled() ? 1U : 0U,
-          ESP.getFreeHeap(), ESP.getMaxAllocHeap());
+          activityManager.currentActivityName(), bleinput::runtimeStateName(),
+          bleinput::bluetoothEnabled() ? 1U : 0U, ESP.getFreeHeap(), ESP.getMaxAllocHeap());
   bleinput::setReaderWaitingForMemory(false);
   if (strcmp(activityManager.currentActivityName(), "Settings") == 0) {
     settingsBleReturnFloorDeferReported = false;
-    LOG_INF("BLEMEM", "stage=settings_ble_return_admit free=%u largest=%u", ESP.getFreeHeap(), ESP.getMaxAllocHeap());
+    LOG_INF("BLEMEM", "stage=settings_ble_return_admit free=%u largest=%u", ESP.getFreeHeap(),
+            ESP.getMaxAllocHeap());
     bleinput::recordDiagnosticEvent("settings_ble_return_admit");
   }
   bleinput::recordDiagnosticEvent("ble_admit result=allow free=%u max=%u", ESP.getFreeHeap(), ESP.getMaxAllocHeap());
@@ -1022,16 +1026,15 @@ void loop() {
         bleinput::disarmEpubIdleBleDiagnostic("serial_command");
         logSerial.printf("EPUB_IDLE_BLE_DISARM:DONE\n");
       } else if (cmd == "EPUB_IDLE_BLE_STATUS") {
-        logSerial.printf(
-            "EPUB_IDLE_BLE_STATUS:armed=%u fault=%u permit=%u starting=%u running=%u pending=%u free=%u largest=%u "
-            "required=%u/%u\n",
-            bleinput::epubIdleBleDiagnosticArmed() ? 1U : 0U, bleinput::epubIdleBleDiagnosticFaulted() ? 1U : 0U,
-            bleinput::epubIdleBleDiagnosticPermitPending() ? 1U : 0U,
-            bleinput::epubIdleBleDiagnosticStarting() ? 1U : 0U, BleHid.isRunning() ? 1U : 0U,
-            bleinput::stopPending() ? 1U : 0U, static_cast<unsigned>(ESP.getFreeHeap()),
-            static_cast<unsigned>(ESP.getMaxAllocHeap()),
-            static_cast<unsigned>(bleinput::kReaderBleEpubIdleOnlyRequiredFree),
-            static_cast<unsigned>(bleinput::kReaderBleEpubIdleOnlyRequiredLargest));
+        logSerial.printf("EPUB_IDLE_BLE_STATUS:armed=%u fault=%u permit=%u starting=%u running=%u pending=%u free=%u largest=%u required=%u/%u\n",
+                         bleinput::epubIdleBleDiagnosticArmed() ? 1U : 0U,
+                         bleinput::epubIdleBleDiagnosticFaulted() ? 1U : 0U,
+                         bleinput::epubIdleBleDiagnosticPermitPending() ? 1U : 0U,
+                         bleinput::epubIdleBleDiagnosticStarting() ? 1U : 0U,
+                         BleHid.isRunning() ? 1U : 0U, bleinput::stopPending() ? 1U : 0U,
+                         static_cast<unsigned>(ESP.getFreeHeap()), static_cast<unsigned>(ESP.getMaxAllocHeap()),
+                         static_cast<unsigned>(bleinput::kReaderBleEpubIdleOnlyRequiredFree),
+                         static_cast<unsigned>(bleinput::kReaderBleEpubIdleOnlyRequiredLargest));
       }
 #endif
 #if NOOIR_HEAP_LIFETIME_TRACE

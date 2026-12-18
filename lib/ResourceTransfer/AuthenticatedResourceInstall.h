@@ -6,6 +6,7 @@
 namespace VerifiedResourceInstall {
 
 class BoundInstallerDispatcher;
+struct Context;
 
 // Application-owned provider binds the currently authenticated, category-specific
 // install session to the existing Settings screens. acquire() returns null when
