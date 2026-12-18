@@ -1,0 +1,58 @@
+diff --git a/src/util/ResourceCatalogDeviceIdentity.h b/src/util/ResourceCatalogDeviceIdentity.h
+new file mode 100644
+--- /dev/null
++++ b/src/util/ResourceCatalogDeviceIdentity.h
+@@ -0,0 +1,23 @@
++#pragma once
++
++#include <AssetCatalog.h>
++#include "NooirDeviceProfile.h"
++
++namespace VerifiedResourceInstall {
++struct CatalogDeviceIdentity {
++  const char* id;
++  uint8_t mask;
++};
++
++constexpr CatalogDeviceIdentity catalogDeviceIdentity(NooirDeviceProfile::Model model) {
++  using Model = NooirDeviceProfile::Model;
++  switch (model) {
++    case Model::X3: return {"x3", AssetCatalog::DEVICE_X3};
++    case Model::OriginalX4: return {"x4", AssetCatalog::DEVICE_ORIGINAL_X4};
++    case Model::X4Pro: return {"x4-pro", AssetCatalog::DEVICE_X4_PRO};
++    case Model::X4Classic: return {"x4-classic", AssetCatalog::DEVICE_X4_CLASSIC};
++    case Model::BooxPicco: return {"picco", AssetCatalog::DEVICE_PICCO};
++  }
++  return {nullptr, 0};
++}
++}  // namespace VerifiedResourceInstall
+diff --git a/test/device_profile/NooirDeviceProfileTest.cpp b/test/device_profile/NooirDeviceProfileTest.cpp
+--- a/test/device_profile/NooirDeviceProfileTest.cpp
++++ b/test/device_profile/NooirDeviceProfileTest.cpp
+@@ -52,3 +52,26 @@
+   EXPECT_TRUE(picco.hasTiltSensor);
+   EXPECT_TRUE(picco.hasFunctionSwitch);
+ }
++
++#include <util/ResourceCatalogDeviceIdentity.h>
++
++#include <gtest/gtest.h>
++
++TEST(ResourceCatalogDeviceIdentity, MapsFiveModelsAndRejectsUnknown) {
++  using NooirDeviceProfile::Model;
++  using VerifiedResourceInstall::catalogDeviceIdentity;
++  const Model models[] = {Model::X3, Model::OriginalX4, Model::X4Pro, Model::X4Classic, Model::BooxPicco};
++  const char* ids[] = {"x3", "x4", "x4-pro", "x4-classic", "picco"};
++  uint8_t seen = 0;
++  for (unsigned i = 0; i < 5; ++i) {
++    const auto identity = catalogDeviceIdentity(models[i]);
++    EXPECT_STREQ(identity.id, ids[i]);
++    EXPECT_EQ(identity.mask, 1u << i);
++    EXPECT_EQ(seen & identity.mask, 0);
++    seen |= identity.mask;
++  }
++  EXPECT_EQ(seen, AssetCatalog::ALL_DEVICE_BITS);
++  const auto invalid = catalogDeviceIdentity(static_cast<Model>(255));
++  EXPECT_EQ(invalid.id, nullptr);
++  EXPECT_EQ(invalid.mask, 0);
++}
