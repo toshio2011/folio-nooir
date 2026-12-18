@@ -494,7 +494,8 @@ if [[ -n "${NOOIR_SIM_RESOURCE_FIXTURES:-}" && "$PROFILE" == simulator_x3 ]]; th
 
   press Up resource_previous_tab
   press Up resource_reader_tab
-  press Return resource_expand_reading
+  capture resource_reader_settings
+  assert_ocr_text resource_reader_settings SETTINGS
   open_resource_row 'Prepare Dictionary Indexes' resource_dictionary
   capture resource_dictionary_available
   press Return resource_dictionary_install
