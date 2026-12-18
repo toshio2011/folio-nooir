@@ -84,10 +84,11 @@ class FixtureProvider final : public ActivityContextProvider,
   }
 
  private:
-  using File = std::unique_ptr<FILE, decltype(&std::fclose)>;
-  File fixtureFile(const std::string& name) const {
-    return File(std::fopen((directory_ + "/" + name).c_str(), "rb"), std::fclose);
-  }
+  struct CloseFile {
+    void operator()(FILE* file) const { std::fclose(file); }
+  };
+  using File = std::unique_ptr<FILE, CloseFile>;
+  File fixtureFile(const std::string& name) const { return File(std::fopen((directory_ + "/" + name).c_str(), "rb")); }
 
   template <size_t N>
   bool readBounded(const std::string& name, uint8_t (&buffer)[N], size_t& length) const {

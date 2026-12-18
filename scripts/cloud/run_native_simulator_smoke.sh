@@ -482,9 +482,9 @@ if [[ -n "${NOOIR_SIM_RESOURCE_FIXTURES:-}" && "$PROFILE" == simulator_x3 ]]; th
 
   press Escape resource_leave_plugin_hub
   open_resource_row 'Language' resource_language
+  press Up resource_language_select_download
   capture resource_language_available
   assert_ocr_text resource_language_available DOWNLOAD
-  press Up resource_language_select_download
   press Return resource_language_install
   wait_resource_commit language
   capture resource_language_installed
