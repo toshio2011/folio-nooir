@@ -66,7 +66,7 @@ def prepare(catalog_file: Path, assets: Path, key: Path, sequence: int, output: 
     destination.mkdir(parents=True)
     (destination / f"{kind}.json").write_bytes(raw)
     (destination / f"{kind}.json.sig").write_bytes(signature)
-    (destination / f"{kind}.json.sequence").write_text(f"{sequence}\n", encoding="ascii")
+    (destination / f"{kind}.json.sequence").write_bytes(f"{sequence}\n".encode("ascii"))
     (output / "public-key.der").write_bytes(spki)
     (output / "key-id.txt").write_text(key_id + "\n", encoding="ascii")
     print(f"resources-{channel}-{catalog['revision']}")

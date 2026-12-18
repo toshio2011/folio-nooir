@@ -14,7 +14,33 @@ python3 scripts/export_resource_distribution.py \
   --output-dir /path/to/new/unsigned-candidate
 ```
 
-The `firmware-provisioning/` subdirectories contain the exact schema-2 JSON, hash-named payloads, generator provenance and notices. The first candidate contains 30 generated UI languages, nine existing CPHY packs, and the Lexend Deca 8 pt CPFONT with its upstream and fallback OFL notices. The bitmap package matches the bytes exercised in PR #90 and advertises the supplied Regular and Bold styles. The synthetic StarDict fixture is test data. Publish a dictionary catalog only when an actual distributable, licensed StarDict package passes the existing installer checks. Other device families and native font provisioning retain their separate acceptance gates.
+The `firmware-provisioning/` subdirectories contain the exact schema-2 JSON, hash-named payloads, generator provenance and notices. The [final unsigned inventory](../../resources/catalogs/review/final-unsigned/unsigned-resource-inventory.json) fixes the exact managed catalog bytes and manual package hashes. It includes 30 generated UI languages, nine managed CPHY packs and all 20 canonical CPFONT sizes for Bitter, Noto Serif and Lexend Deca. The separate manual inventory includes 15 native TTF faces for the existing S3/Picco file paths and 15 additional CPHY packs, including the alternate Finnish school pack. Those cannot enter the current authenticated C3 catalogs. Install only one Finnish variant per device. Use separate SD family directories when choosing native versus bitmap fonts with the same name.
+
+The synthetic StarDict fixture is confined to testing. No distributable dictionary is present in the canonical inventory. Download URLs in the upstream intake index are discovery references. The unsigned candidate carries only payload bytes already checked into the canonical collection or regenerated from its pinned inputs. Keep each package's indexed notices with its download and preserve the linked provenance in the immutable snapshot.
+
+## Windows signing
+
+Use PowerShell on the owner-controlled signing machine with Git, Python 3.11+ (the `py` launcher), and OpenSSL 3 on PATH. Keep the private key outside both the checkout and the generated output. From the checkout containing this guide, reproduce the recorded candidate in a new directory. Use a clean checkout with CRLF conversion disabled so the pinned source and license bytes are preserved.
+
+```powershell
+$Source = 'C:\Nooir\resource-source'
+git -c core.autocrlf=false worktree add --detach $Source ae9ccd7b0e4bba6ba145e128ae8c2b2ce0402871
+py -3 .\scripts\export_resource_distribution.py --source-root $Source `
+  --source-commit ae9ccd7b0e4bba6ba145e128ae8c2b2ce0402871 `
+  --source-tree 731df297334c253ae9deb28efec907082c4912dd `
+  --firmware-version 1.6.8-dev --catalog-version 1.0.0 `
+  --published-at 2026-12-18T00:00:00Z --output-dir C:\Nooir\unsigned
+```
+
+After reviewing the package inventory and notices, run the wrapper on the offline signing machine. Choose the next unused sequence separately for each category. The example uses sequence 1 only for a channel with no prior issuance.
+
+```powershell
+.\scripts\Sign-NooirResources.ps1 -Candidate C:\Nooir\unsigned `
+  -OwnerKey D:\offline\production-p256.pem -Output C:\Nooir\signed `
+  -LanguageSequence 1 -HyphenationSequence 1 -BitmapFontSequence 1
+```
+
+The wrapper checks each JSON against the checked-in review inventory, checks every catalog payload hash and byte count, then signs and verifies every detached signature. For a future batch, pass its independently approved inventory with `-ReviewedInventory`. A partial or failed signing run is not a publication handoff. Publish the three verified sidecar sets only after the approval and publication checks below. The manual inventory is a distribution list and requires no device catalog signatures.
 
 ## Owner approval and signing
 

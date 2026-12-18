@@ -1,0 +1,767 @@
+{
+  "sourceCommit": "ae9ccd7b0e4bba6ba145e128ae8c2b2ce0402871",
+  "sourceTree": "731df297334c253ae9deb28efec907082c4912dd",
+  "firmware": "1.6.8-dev",
+  "productionEnrollmentEnabled": false,
+  "releaseTag": "resources-stable-ae9ccd7b0e4bba6ba145e128ae8c2b2ce0402871",
+  "firmwareCatalogs": {
+    "language": {
+      "path": "firmware-provisioning/language/language.json",
+      "sha256": "df82959ebfef1fd4aaf2f851466b70e60766a66959b04a37f5e69b0827eba6da"
+    },
+    "hyphenation": {
+      "path": "firmware-provisioning/hyphenation/hyphenation.json",
+      "sha256": "ac0b520e7e4f1b9505d3bff178edc92075fa90c5b75eabd47949ec298ce1ff73"
+    },
+    "bitmap-font": {
+      "path": "firmware-provisioning/bitmap-font/bitmap-font.json",
+      "sha256": "8bc6f087875f1943afb2c04fc3622a01e020d7c889835239fc8ebfadf33b9134"
+    }
+  },
+  "manualPackages": [
+    {
+      "path": "fonts/native/Bitter/bitter_bold.ttf",
+      "bytes": 101928,
+      "gitBlob": "b25c9fda7dc5c594c6764651247b21b659e271fd",
+      "kind": "native-font",
+      "family": "Bitter",
+      "format": "TTF",
+      "candidateProfiles": [
+        "x4-pro",
+        "x4-classic",
+        "picco"
+      ],
+      "status": "review-only",
+      "provenance": "candidate-review/crossink-native-bitter-d53849e1/README.md",
+      "sdPath": "/.fonts/Bitter/bitter_bold.ttf",
+      "sha256": "dad61badd395a6085f89c108cfd36351f1b74f32a09e711f2a8623b0f8d9cbda",
+      "style": "bold",
+      "sourceRevision": "d53849e1c620b7d600d9fe02b544fdf1534d4f51",
+      "asset": "manual-provisioning/assets/dad61badd395a6085f89c108cfd36351f1b74f32a09e711f2a8623b0f8d9cbda.ttf",
+      "notices": {
+        "manual-provisioning/resources/fonts/native/Bitter/OFL.txt": "9be0b0c8f58a3e7e48623a3d4b73912406143f92ddad9526de889845999b0e8d"
+      },
+      "delivery": "manual"
+    },
+    {
+      "path": "fonts/native/Bitter/bitter_bolditalic.ttf",
+      "bytes": 100540,
+      "gitBlob": "b97b6ab41a0b537df4b16f85399e5aad54ce2f7a",
+      "kind": "native-font",
+      "family": "Bitter",
+      "format": "TTF",
+      "candidateProfiles": [
+        "x4-pro",
+        "x4-classic",
+        "picco"
+      ],
+      "status": "review-only",
+      "provenance": "candidate-review/crossink-native-bitter-d53849e1/README.md",
+      "sdPath": "/.fonts/Bitter/bitter_bolditalic.ttf",
+      "sha256": "ae3af874b4a2ffe74fd95bab30b39c2ea620757363bde5c49a7af6135c485f08",
+      "style": "bold-italic",
+      "sourceRevision": "d53849e1c620b7d600d9fe02b544fdf1534d4f51",
+      "asset": "manual-provisioning/assets/ae3af874b4a2ffe74fd95bab30b39c2ea620757363bde5c49a7af6135c485f08.ttf",
+      "notices": {
+        "manual-provisioning/resources/fonts/native/Bitter/OFL.txt": "9be0b0c8f58a3e7e48623a3d4b73912406143f92ddad9526de889845999b0e8d"
+      },
+      "delivery": "manual"
+    },
+    {
+      "path": "fonts/native/Bitter/bitter_italic.ttf",
+      "bytes": 100628,
+      "gitBlob": "1f3d777d883fb12ff90f43899bc6c145554ddc8a",
+      "kind": "native-font",
+      "family": "Bitter",
+      "format": "TTF",
+      "candidateProfiles": [
+        "x4-pro",
+        "x4-classic",
+        "picco"
+      ],
+      "status": "review-only",
+      "provenance": "candidate-review/crossink-native-bitter-d53849e1/README.md",
+      "sdPath": "/.fonts/Bitter/bitter_italic.ttf",
+      "sha256": "323293ce90d755ea1b9c0bde18fcd5f9bc89a20f807b09694a5e81d3773cd963",
+      "style": "italic",
+      "sourceRevision": "d53849e1c620b7d600d9fe02b544fdf1534d4f51",
+      "asset": "manual-provisioning/assets/323293ce90d755ea1b9c0bde18fcd5f9bc89a20f807b09694a5e81d3773cd963.ttf",
+      "notices": {
+        "manual-provisioning/resources/fonts/native/Bitter/OFL.txt": "9be0b0c8f58a3e7e48623a3d4b73912406143f92ddad9526de889845999b0e8d"
+      },
+      "delivery": "manual"
+    },
+    {
+      "path": "fonts/native/Bitter/bitter_regular.ttf",
+      "bytes": 118184,
+      "gitBlob": "23adc772f29964a3d29bdc2be22cf4b5599f5176",
+      "kind": "native-font",
+      "family": "Bitter",
+      "format": "TTF",
+      "candidateProfiles": [
+        "x4-pro",
+        "x4-classic",
+        "picco"
+      ],
+      "status": "review-only",
+      "provenance": "candidate-review/crossink-native-bitter-d53849e1/README.md",
+      "sdPath": "/.fonts/Bitter/bitter_regular.ttf",
+      "sha256": "a85aeacfc8eda2372a48eda9c51a1baded333607d4da4907cc355016456ff204",
+      "style": "regular",
+      "sourceRevision": "d53849e1c620b7d600d9fe02b544fdf1534d4f51",
+      "asset": "manual-provisioning/assets/a85aeacfc8eda2372a48eda9c51a1baded333607d4da4907cc355016456ff204.ttf",
+      "notices": {
+        "manual-provisioning/resources/fonts/native/Bitter/OFL.txt": "9be0b0c8f58a3e7e48623a3d4b73912406143f92ddad9526de889845999b0e8d"
+      },
+      "delivery": "manual"
+    },
+    {
+      "path": "fonts/native/LexendDeca/lexenddeca_bold.ttf",
+      "bytes": 53284,
+      "gitBlob": "332402bec976d9c33412de159128aeab9de0be5c",
+      "kind": "native-font",
+      "family": "LexendDeca",
+      "format": "TTF",
+      "candidateProfiles": [
+        "x4-pro",
+        "x4-classic",
+        "picco"
+      ],
+      "status": "review-only",
+      "provenance": "candidate-review/crossink-native-lexend-d53849e1/README.md",
+      "sdPath": "/.fonts/LexendDeca/lexenddeca_bold.ttf",
+      "sha256": "37ef5f022f1edfdfb4bbb33b2703a41a6417c6375e9a7919bd80d4c7ab249f9d",
+      "style": "bold",
+      "sourceRevision": "d53849e1c620b7d600d9fe02b544fdf1534d4f51",
+      "asset": "manual-provisioning/assets/37ef5f022f1edfdfb4bbb33b2703a41a6417c6375e9a7919bd80d4c7ab249f9d.ttf",
+      "notices": {
+        "manual-provisioning/resources/fonts/native/LexendDeca/OFL.txt": "2a130f43ec8e9c251dfd247a57dd9e7227abf6e4e1175422b2e75e36612f6333"
+      },
+      "delivery": "manual"
+    },
+    {
+      "path": "fonts/native/LexendDeca/lexenddeca_bolditalic.ttf",
+      "bytes": 57656,
+      "gitBlob": "213454a6731da7c3ad6fadd10d13fb0076322629",
+      "kind": "native-font",
+      "family": "LexendDeca",
+      "format": "TTF",
+      "candidateProfiles": [
+        "x4-pro",
+        "x4-classic",
+        "picco"
+      ],
+      "status": "review-only",
+      "provenance": "candidate-review/crossink-native-lexend-d53849e1/README.md",
+      "sdPath": "/.fonts/LexendDeca/lexenddeca_bolditalic.ttf",
+      "sha256": "f048461f7e0d2256b55879cc063260a77210662ffd3da3ccc8d791aa727232fd",
+      "style": "bold-italic",
+      "sourceRevision": "d53849e1c620b7d600d9fe02b544fdf1534d4f51",
+      "asset": "manual-provisioning/assets/f048461f7e0d2256b55879cc063260a77210662ffd3da3ccc8d791aa727232fd.ttf",
+      "notices": {
+        "manual-provisioning/resources/fonts/native/LexendDeca/OFL.txt": "2a130f43ec8e9c251dfd247a57dd9e7227abf6e4e1175422b2e75e36612f6333"
+      },
+      "delivery": "manual"
+    },
+    {
+      "path": "fonts/native/LexendDeca/lexenddeca_italic.ttf",
+      "bytes": 57976,
+      "gitBlob": "417220ec5467827e78aa83ccd305990f9761c667",
+      "kind": "native-font",
+      "family": "LexendDeca",
+      "format": "TTF",
+      "candidateProfiles": [
+        "x4-pro",
+        "x4-classic",
+        "picco"
+      ],
+      "status": "review-only",
+      "provenance": "candidate-review/crossink-native-lexend-d53849e1/README.md",
+      "sdPath": "/.fonts/LexendDeca/lexenddeca_italic.ttf",
+      "sha256": "27fee7ca40511306fee017c153e95f294a3af98823b5cbccbf5c01406cac22e6",
+      "style": "italic",
+      "sourceRevision": "d53849e1c620b7d600d9fe02b544fdf1534d4f51",
+      "asset": "manual-provisioning/assets/27fee7ca40511306fee017c153e95f294a3af98823b5cbccbf5c01406cac22e6.ttf",
+      "notices": {
+        "manual-provisioning/resources/fonts/native/LexendDeca/OFL.txt": "2a130f43ec8e9c251dfd247a57dd9e7227abf6e4e1175422b2e75e36612f6333"
+      },
+      "delivery": "manual"
+    },
+    {
+      "path": "fonts/native/LexendDeca/lexenddeca_regular.ttf",
+      "bytes": 69304,
+      "gitBlob": "a5e74f24d42d985e922a6e8b178f1207b3d25574",
+      "kind": "native-font",
+      "family": "LexendDeca",
+      "format": "TTF",
+      "candidateProfiles": [
+        "x4-pro",
+        "x4-classic",
+        "picco"
+      ],
+      "status": "review-only",
+      "provenance": "candidate-review/crossink-native-lexend-d53849e1/README.md",
+      "sdPath": "/.fonts/LexendDeca/lexenddeca_regular.ttf",
+      "sha256": "e826505117fd4f764406df276b43456afaa4772b757a96cb7c8a7825df8f40f4",
+      "style": "regular",
+      "sourceRevision": "d53849e1c620b7d600d9fe02b544fdf1534d4f51",
+      "asset": "manual-provisioning/assets/e826505117fd4f764406df276b43456afaa4772b757a96cb7c8a7825df8f40f4.ttf",
+      "notices": {
+        "manual-provisioning/resources/fonts/native/LexendDeca/OFL.txt": "2a130f43ec8e9c251dfd247a57dd9e7227abf6e4e1175422b2e75e36612f6333"
+      },
+      "delivery": "manual"
+    },
+    {
+      "path": "fonts/native/NotoSans/NotoSans-Regular.ttf",
+      "kind": "native-font",
+      "family": "NotoSans",
+      "format": "TTF",
+      "bytes": 629024,
+      "gitBlob": "4bac02f2f46dcbf78fe25be1992785d749ae3bf5",
+      "sha256": "fe8c022f48d8dd29f17b744d16f9346f4357e16f7d4f7be58b000ae7c291b614",
+      "status": "review-only",
+      "candidateProfiles": [
+        "x4-pro",
+        "x4-classic",
+        "picco"
+      ],
+      "sourceRevision": "d53849e1c620b7d600d9fe02b544fdf1534d4f51",
+      "provenance": "https://github.com/uxjulia/CrossInk/blob/d53849e1c620b7d600d9fe02b544fdf1534d4f51/lib/EpdFont/builtinFonts/source/NotoSans/NotoSans-Regular.ttf",
+      "style": "regular",
+      "sdPath": "/.fonts/NotoSans/NotoSans-Regular.ttf",
+      "variableFont": false,
+      "asset": "manual-provisioning/assets/fe8c022f48d8dd29f17b744d16f9346f4357e16f7d4f7be58b000ae7c291b614.ttf",
+      "notices": {
+        "manual-provisioning/resources/fonts/native/NotoSans/OFL.txt": "be2f3f8727ac2e18b714ad1c4336d4ddb3f3adbeb9a7f70bfab74d21f4d2b3fb"
+      },
+      "delivery": "manual"
+    },
+    {
+      "path": "fonts/native/NotoSansArabic/NotoSansArabic-Bold.ttf",
+      "kind": "native-font",
+      "family": "NotoSansArabic",
+      "format": "TTF",
+      "bytes": 194380,
+      "gitBlob": "5e44da88fcc40f91ba96ab24dbd24493911a6844",
+      "sha256": "a86a704ff8b315082f4859b04c2f8f746f4cefb14553ef10505f143e0d4829d3",
+      "status": "review-only",
+      "candidateProfiles": [
+        "x4-pro",
+        "x4-classic",
+        "picco"
+      ],
+      "sourceRevision": "d53849e1c620b7d600d9fe02b544fdf1534d4f51",
+      "provenance": "https://github.com/uxjulia/CrossInk/blob/d53849e1c620b7d600d9fe02b544fdf1534d4f51/lib/EpdFont/builtinFonts/source/NotoSansArabic/NotoSansArabic-Bold.ttf",
+      "style": "bold",
+      "sdPath": "/.fonts/NotoSansArabic/NotoSansArabic-Bold.ttf",
+      "variableFont": false,
+      "asset": "manual-provisioning/assets/a86a704ff8b315082f4859b04c2f8f746f4cefb14553ef10505f143e0d4829d3.ttf",
+      "notices": {
+        "manual-provisioning/resources/fonts/native/NotoSansArabic/OFL.txt": "a783ea143e23dc0374b472b79d3b76a369e57a28eb599d19535073c0a4b3aa4d"
+      },
+      "delivery": "manual"
+    },
+    {
+      "path": "fonts/native/NotoSansArabic/NotoSansArabic-Regular.ttf",
+      "kind": "native-font",
+      "family": "NotoSansArabic",
+      "format": "TTF",
+      "bytes": 194176,
+      "gitBlob": "3279938e11544aa7400f7333b03b9aed45b0062e",
+      "sha256": "252629ca0e87b6233851249b8cbf7b43445211a8caf199f1b306a19202251508",
+      "status": "review-only",
+      "candidateProfiles": [
+        "x4-pro",
+        "x4-classic",
+        "picco"
+      ],
+      "sourceRevision": "d53849e1c620b7d600d9fe02b544fdf1534d4f51",
+      "provenance": "https://github.com/uxjulia/CrossInk/blob/d53849e1c620b7d600d9fe02b544fdf1534d4f51/lib/EpdFont/builtinFonts/source/NotoSansArabic/NotoSansArabic-Regular.ttf",
+      "style": "regular",
+      "sdPath": "/.fonts/NotoSansArabic/NotoSansArabic-Regular.ttf",
+      "variableFont": false,
+      "asset": "manual-provisioning/assets/252629ca0e87b6233851249b8cbf7b43445211a8caf199f1b306a19202251508.ttf",
+      "notices": {
+        "manual-provisioning/resources/fonts/native/NotoSansArabic/OFL.txt": "a783ea143e23dc0374b472b79d3b76a369e57a28eb599d19535073c0a4b3aa4d"
+      },
+      "delivery": "manual"
+    },
+    {
+      "path": "fonts/native/NotoSerif/NotoSerif-Bold.ttf",
+      "kind": "native-font",
+      "family": "NotoSerif",
+      "format": "TTF",
+      "style": "bold",
+      "sdPath": "/.fonts/NotoSerif/NotoSerif-Bold.ttf",
+      "bytes": 506864,
+      "sha256": "1b941681106aae26ead3a24c6f15b51f994b1b26adce8742a37ce96648f0fe0a",
+      "gitBlob": "519d3135c892f3d46994d44d2168a97c249f1a60",
+      "status": "review-only",
+      "candidateProfiles": [
+        "x4-pro",
+        "x4-classic",
+        "picco"
+      ],
+      "sourceRevision": "c5f82709c00f76ef4fdd1e8995400c7947549c94",
+      "provenance": "candidate-review/native-noto-serif-ttf-c5f82709/package-manifest.json",
+      "asset": "manual-provisioning/assets/1b941681106aae26ead3a24c6f15b51f994b1b26adce8742a37ce96648f0fe0a.ttf",
+      "notices": {
+        "manual-provisioning/resources/fonts/native/NotoSerif/OFL.txt": "be2f3f8727ac2e18b714ad1c4336d4ddb3f3adbeb9a7f70bfab74d21f4d2b3fb"
+      },
+      "delivery": "manual"
+    },
+    {
+      "path": "fonts/native/NotoSerif/NotoSerif-BoldItalic.ttf",
+      "kind": "native-font",
+      "family": "NotoSerif",
+      "format": "TTF",
+      "style": "bold-italic",
+      "sdPath": "/.fonts/NotoSerif/NotoSerif-BoldItalic.ttf",
+      "bytes": 534540,
+      "sha256": "2400339667ad2701320aa671e337d1632731e56b397564afe14e981124b899c6",
+      "gitBlob": "23ea70aa3b4041fc87ad1f5a544ce26579a6a40c",
+      "status": "review-only",
+      "candidateProfiles": [
+        "x4-pro",
+        "x4-classic",
+        "picco"
+      ],
+      "sourceRevision": "c5f82709c00f76ef4fdd1e8995400c7947549c94",
+      "provenance": "candidate-review/native-noto-serif-ttf-c5f82709/package-manifest.json",
+      "asset": "manual-provisioning/assets/2400339667ad2701320aa671e337d1632731e56b397564afe14e981124b899c6.ttf",
+      "notices": {
+        "manual-provisioning/resources/fonts/native/NotoSerif/OFL.txt": "be2f3f8727ac2e18b714ad1c4336d4ddb3f3adbeb9a7f70bfab74d21f4d2b3fb"
+      },
+      "delivery": "manual"
+    },
+    {
+      "path": "fonts/native/NotoSerif/NotoSerif-Italic.ttf",
+      "kind": "native-font",
+      "family": "NotoSerif",
+      "format": "TTF",
+      "style": "italic",
+      "sdPath": "/.fonts/NotoSerif/NotoSerif-Italic.ttf",
+      "bytes": 534156,
+      "sha256": "15d5f8050fc1f142545e7a26a50bd07a0434eca535d4d98aad9d5e8f03741e43",
+      "gitBlob": "c3ccb5fe50ce27bd105acfd98d9d8dbfef2b72d2",
+      "status": "review-only",
+      "candidateProfiles": [
+        "x4-pro",
+        "x4-classic",
+        "picco"
+      ],
+      "sourceRevision": "c5f82709c00f76ef4fdd1e8995400c7947549c94",
+      "provenance": "candidate-review/native-noto-serif-ttf-c5f82709/package-manifest.json",
+      "asset": "manual-provisioning/assets/15d5f8050fc1f142545e7a26a50bd07a0434eca535d4d98aad9d5e8f03741e43.ttf",
+      "notices": {
+        "manual-provisioning/resources/fonts/native/NotoSerif/OFL.txt": "be2f3f8727ac2e18b714ad1c4336d4ddb3f3adbeb9a7f70bfab74d21f4d2b3fb"
+      },
+      "delivery": "manual"
+    },
+    {
+      "path": "fonts/native/NotoSerif/NotoSerif-Regular.ttf",
+      "kind": "native-font",
+      "family": "NotoSerif",
+      "format": "TTF",
+      "style": "regular",
+      "sdPath": "/.fonts/NotoSerif/NotoSerif-Regular.ttf",
+      "bytes": 504932,
+      "sha256": "a7e8ea1ab7e7d368b001c892d6148325fffc849a46e030e55e1bdc597bbe939d",
+      "gitBlob": "1b13cd72f8e1cbd0f9adeff776a0ed869b0f95c5",
+      "status": "review-only",
+      "candidateProfiles": [
+        "x4-pro",
+        "x4-classic",
+        "picco"
+      ],
+      "sourceRevision": "c5f82709c00f76ef4fdd1e8995400c7947549c94",
+      "provenance": "candidate-review/native-noto-serif-ttf-c5f82709/package-manifest.json",
+      "asset": "manual-provisioning/assets/a7e8ea1ab7e7d368b001c892d6148325fffc849a46e030e55e1bdc597bbe939d.ttf",
+      "notices": {
+        "manual-provisioning/resources/fonts/native/NotoSerif/OFL.txt": "be2f3f8727ac2e18b714ad1c4336d4ddb3f3adbeb9a7f70bfab74d21f4d2b3fb"
+      },
+      "delivery": "manual"
+    },
+    {
+      "path": "hyphenation/hyph-bg.cphyph",
+      "bytes": 12348,
+      "gitBlob": "c4497df810cbc9b1b29b2a8147414f5ded4ac175",
+      "kind": "hyphenation",
+      "code": "bg",
+      "format": "CPHY v1",
+      "sha256": "193046a0f8ed133d4f30caa12d1ed4ada4c1c185b4cad167c17dd8d28f2b8d5a",
+      "candidateProfiles": [],
+      "status": "review-only",
+      "sourceRevision": "d53849e1c620b7d600d9fe02b544fdf1534d4f51",
+      "provenance": "candidate-review/crossink-hyphenation-extra-d53849e1/README.md",
+      "sdPath": "/.crossink/hyphenation/hyph-bg.cphyph",
+      "asset": "manual-provisioning/assets/193046a0f8ed133d4f30caa12d1ed4ada4c1c185b4cad167c17dd8d28f2b8d5a.cphyph",
+      "notices": {
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/patterns/hyph-bg.tex": "d37886f8cecea60bf829e4dd9dc1107aea8e8ee3eb92425423534bafac5f59b0",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/README.md": "8dfe0a17b1f0ed10f996f2a6d0b02cdf8bcc1a84ed862706cba1feb016c368e4",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/packs.json": "0a724a8f51adf22a15933396611821847a3d5047c6ed3f0419280a94ab4992b0",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/licenses/LPPL-1.3.txt": "b8e2324741528144b19d9fa474a547d5962c2e7f491db6b1bb50c91a46b1f6e9",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/licenses/LPPL-1.3c.txt": "c1ae6e179a6d28bbd5c483fbacc744acc75e922d598281dc3390aab26126e163",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation/LICENSE-APACHE": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation/LICENSE-MIT": "508a77d2e7b51d98adeed32648ad124b7b30241a8e70b2e72c99f92d8e5874d1"
+      },
+      "delivery": "manual"
+    },
+    {
+      "path": "hyphenation/hyph-ca.cphyph",
+      "bytes": 1747,
+      "gitBlob": "bc6ae34e0a355fbd4f8247a33fc09be576618da5",
+      "kind": "hyphenation",
+      "code": "ca",
+      "format": "CPHY v1",
+      "sha256": "ff384668d5249e5b4b6189d2202e890971617fcbfb27b2587a79693534734607",
+      "candidateProfiles": [],
+      "status": "review-only",
+      "sourceRevision": "d53849e1c620b7d600d9fe02b544fdf1534d4f51",
+      "provenance": "candidate-review/crossink-hyphenation-extra-d53849e1/README.md",
+      "sdPath": "/.crossink/hyphenation/hyph-ca.cphyph",
+      "asset": "manual-provisioning/assets/ff384668d5249e5b4b6189d2202e890971617fcbfb27b2587a79693534734607.cphyph",
+      "notices": {
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/patterns/hyph-ca.tex": "a5611c1761d09e5a85e34851715aba2633eb9d0a195013bac2b69b87e69b3f5e",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/README.md": "8dfe0a17b1f0ed10f996f2a6d0b02cdf8bcc1a84ed862706cba1feb016c368e4",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/packs.json": "0a724a8f51adf22a15933396611821847a3d5047c6ed3f0419280a94ab4992b0",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/licenses/LPPL-1.3.txt": "b8e2324741528144b19d9fa474a547d5962c2e7f491db6b1bb50c91a46b1f6e9",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/licenses/LPPL-1.3c.txt": "c1ae6e179a6d28bbd5c483fbacc744acc75e922d598281dc3390aab26126e163",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation/LICENSE-APACHE": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation/LICENSE-MIT": "508a77d2e7b51d98adeed32648ad124b7b30241a8e70b2e72c99f92d8e5874d1"
+      },
+      "delivery": "manual"
+    },
+    {
+      "path": "hyphenation/hyph-cs.cphyph",
+      "bytes": 40746,
+      "gitBlob": "0f23079465ead557fd258a5a19ea67f29f0bcb81",
+      "kind": "hyphenation",
+      "code": "cs",
+      "format": "CPHY v1",
+      "sha256": "b28ef33986750bb234a37425c38adb7fb7fdbc83c7af84a3d803cbedb5203cb6",
+      "candidateProfiles": [],
+      "status": "review-only",
+      "sourceRevision": "d53849e1c620b7d600d9fe02b544fdf1534d4f51",
+      "provenance": "candidate-review/crossink-hyphenation-extra-d53849e1/README.md",
+      "sdPath": "/.crossink/hyphenation/hyph-cs.cphyph",
+      "asset": "manual-provisioning/assets/b28ef33986750bb234a37425c38adb7fb7fdbc83c7af84a3d803cbedb5203cb6.cphyph",
+      "notices": {
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/patterns/hyph-cs-sojka.tex": "ed9da95124ba7127cc559ffefa432916dd882d392c3fba9633dcac9ba12b3018",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/README.md": "8dfe0a17b1f0ed10f996f2a6d0b02cdf8bcc1a84ed862706cba1feb016c368e4",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/packs.json": "0a724a8f51adf22a15933396611821847a3d5047c6ed3f0419280a94ab4992b0",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/licenses/LPPL-1.3.txt": "b8e2324741528144b19d9fa474a547d5962c2e7f491db6b1bb50c91a46b1f6e9",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/licenses/LPPL-1.3c.txt": "c1ae6e179a6d28bbd5c483fbacc744acc75e922d598281dc3390aab26126e163",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation/LICENSE-APACHE": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation/LICENSE-MIT": "508a77d2e7b51d98adeed32648ad124b7b30241a8e70b2e72c99f92d8e5874d1"
+      },
+      "delivery": "manual"
+    },
+    {
+      "path": "hyphenation/hyph-da.cphyph",
+      "bytes": 5779,
+      "gitBlob": "c7a646444d2a718fa60f12e0d7354078f9ebdc92",
+      "kind": "hyphenation",
+      "code": "da",
+      "format": "CPHY v1",
+      "sha256": "8341dacb3bdd700f711da687a5cee9d190f893e393ca89b1d0b671cd5411b57d",
+      "candidateProfiles": [],
+      "status": "review-only",
+      "sourceRevision": "d53849e1c620b7d600d9fe02b544fdf1534d4f51",
+      "provenance": "candidate-review/crossink-hyphenation-extra-d53849e1/README.md",
+      "sdPath": "/.crossink/hyphenation/hyph-da.cphyph",
+      "asset": "manual-provisioning/assets/8341dacb3bdd700f711da687a5cee9d190f893e393ca89b1d0b671cd5411b57d.cphyph",
+      "notices": {
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/patterns/hyph-da.tex": "23e0a50f0c20d632be06f973e700323463961eac737bb14f6c3787675a4f5575",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/README.md": "8dfe0a17b1f0ed10f996f2a6d0b02cdf8bcc1a84ed862706cba1feb016c368e4",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/packs.json": "0a724a8f51adf22a15933396611821847a3d5047c6ed3f0419280a94ab4992b0",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/licenses/LPPL-1.3.txt": "b8e2324741528144b19d9fa474a547d5962c2e7f491db6b1bb50c91a46b1f6e9",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/licenses/LPPL-1.3c.txt": "c1ae6e179a6d28bbd5c483fbacc744acc75e922d598281dc3390aab26126e163",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation/LICENSE-APACHE": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation/LICENSE-MIT": "508a77d2e7b51d98adeed32648ad124b7b30241a8e70b2e72c99f92d8e5874d1"
+      },
+      "delivery": "manual"
+    },
+    {
+      "path": "hyphenation/hyph-fi.cphyph",
+      "bytes": 656,
+      "gitBlob": "43ce4690eb6519bef3eaf5b22d692f23f7007811",
+      "kind": "hyphenation",
+      "code": "fi",
+      "format": "CPHY v1",
+      "sha256": "6795e11871bdce7ae46333bbcdb9fd73d2a2eaa9752301f9aa02f5edcb8e9246",
+      "candidateProfiles": [],
+      "status": "review-only",
+      "sourceRevision": "d53849e1c620b7d600d9fe02b544fdf1534d4f51",
+      "provenance": "candidate-review/crossink-hyphenation-extra-d53849e1/README.md",
+      "sdPath": "/.crossink/hyphenation/hyph-fi.cphyph",
+      "variant": "school",
+      "selection": "mutually exclusive with Nooir d47 variant",
+      "asset": "manual-provisioning/assets/6795e11871bdce7ae46333bbcdb9fd73d2a2eaa9752301f9aa02f5edcb8e9246.cphyph",
+      "notices": {
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/patterns/hyph-fi-x-school.tex": "264a2ba2ab5237246f0bd902c7b3f111b03662ddd55c4dab03a9897e47e5491c",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/README.md": "8dfe0a17b1f0ed10f996f2a6d0b02cdf8bcc1a84ed862706cba1feb016c368e4",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/packs.json": "0a724a8f51adf22a15933396611821847a3d5047c6ed3f0419280a94ab4992b0",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/licenses/LPPL-1.3.txt": "b8e2324741528144b19d9fa474a547d5962c2e7f491db6b1bb50c91a46b1f6e9",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/licenses/LPPL-1.3c.txt": "c1ae6e179a6d28bbd5c483fbacc744acc75e922d598281dc3390aab26126e163",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation/LICENSE-APACHE": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation/LICENSE-MIT": "508a77d2e7b51d98adeed32648ad124b7b30241a8e70b2e72c99f92d8e5874d1"
+      },
+      "delivery": "manual",
+      "replaces": "fi"
+    },
+    {
+      "path": "hyphenation/hyph-gl.cphyph",
+      "bytes": 7364,
+      "gitBlob": "f47b500df76d3c2fab6a6549ee7aefa17722deef",
+      "kind": "hyphenation",
+      "code": "gl",
+      "format": "CPHY v1",
+      "sha256": "632a8d01bce320f19dbded7c89145111085592d0724606f3c64d61332d128c92",
+      "candidateProfiles": [],
+      "status": "review-only",
+      "sourceRevision": "d53849e1c620b7d600d9fe02b544fdf1534d4f51",
+      "provenance": "candidate-review/crossink-hyphenation-extra-d53849e1/README.md",
+      "sdPath": "/.crossink/hyphenation/hyph-gl.cphyph",
+      "asset": "manual-provisioning/assets/632a8d01bce320f19dbded7c89145111085592d0724606f3c64d61332d128c92.cphyph",
+      "notices": {
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/patterns/hyph-gl.tex": "7ea73336d2b2b7394a954b687222501e2407966b0ad2457c5d3c534380a0b190",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/README.md": "8dfe0a17b1f0ed10f996f2a6d0b02cdf8bcc1a84ed862706cba1feb016c368e4",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/packs.json": "0a724a8f51adf22a15933396611821847a3d5047c6ed3f0419280a94ab4992b0",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/licenses/LPPL-1.3.txt": "b8e2324741528144b19d9fa474a547d5962c2e7f491db6b1bb50c91a46b1f6e9",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/licenses/LPPL-1.3c.txt": "c1ae6e179a6d28bbd5c483fbacc744acc75e922d598281dc3390aab26126e163",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation/LICENSE-APACHE": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation/LICENSE-MIT": "508a77d2e7b51d98adeed32648ad124b7b30241a8e70b2e72c99f92d8e5874d1"
+      },
+      "delivery": "manual"
+    },
+    {
+      "path": "hyphenation/hyph-hr.cphyph",
+      "bytes": 2010,
+      "gitBlob": "b87bbb00c45a6e5330f77c1d365e9d3d51bb4f21",
+      "kind": "hyphenation",
+      "code": "hr",
+      "format": "CPHY v1",
+      "sha256": "20dbb5e329d5d3c88d208447b45cf2232a69e145e06fbf75e746eff96d5e84d0",
+      "candidateProfiles": [],
+      "status": "review-only",
+      "sourceRevision": "d53849e1c620b7d600d9fe02b544fdf1534d4f51",
+      "provenance": "candidate-review/crossink-hyphenation-extra-d53849e1/README.md",
+      "sdPath": "/.crossink/hyphenation/hyph-hr.cphyph",
+      "asset": "manual-provisioning/assets/20dbb5e329d5d3c88d208447b45cf2232a69e145e06fbf75e746eff96d5e84d0.cphyph",
+      "notices": {
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/patterns/hyph-hr.tex": "69d684289c626c2576678112699c960d5821b52e7addbd473c0e8d0ef0c1694e",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/README.md": "8dfe0a17b1f0ed10f996f2a6d0b02cdf8bcc1a84ed862706cba1feb016c368e4",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/packs.json": "0a724a8f51adf22a15933396611821847a3d5047c6ed3f0419280a94ab4992b0",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/licenses/LPPL-1.3.txt": "b8e2324741528144b19d9fa474a547d5962c2e7f491db6b1bb50c91a46b1f6e9",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/licenses/LPPL-1.3c.txt": "c1ae6e179a6d28bbd5c483fbacc744acc75e922d598281dc3390aab26126e163",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation/LICENSE-APACHE": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation/LICENSE-MIT": "508a77d2e7b51d98adeed32648ad124b7b30241a8e70b2e72c99f92d8e5874d1"
+      },
+      "delivery": "manual"
+    },
+    {
+      "path": "hyphenation/hyph-is.cphyph",
+      "bytes": 21094,
+      "gitBlob": "3828c029b777543be6c1d22085326b75bb44ba34",
+      "kind": "hyphenation",
+      "code": "is",
+      "format": "CPHY v1",
+      "sha256": "27197387a9cafe61b52e60fe6ad16abaec89fb83eedd99a4770c6eaf3b508472",
+      "candidateProfiles": [],
+      "status": "review-only",
+      "sourceRevision": "d53849e1c620b7d600d9fe02b544fdf1534d4f51",
+      "provenance": "candidate-review/crossink-hyphenation-extra-d53849e1/README.md",
+      "sdPath": "/.crossink/hyphenation/hyph-is.cphyph",
+      "asset": "manual-provisioning/assets/27197387a9cafe61b52e60fe6ad16abaec89fb83eedd99a4770c6eaf3b508472.cphyph",
+      "notices": {
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/patterns/hyph-is.tex": "2707969ebe34a9ddfd861aaef40619e75ac78453718a56401aed91c5cbdcfcec",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/README.md": "8dfe0a17b1f0ed10f996f2a6d0b02cdf8bcc1a84ed862706cba1feb016c368e4",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/packs.json": "0a724a8f51adf22a15933396611821847a3d5047c6ed3f0419280a94ab4992b0",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/licenses/LPPL-1.3.txt": "b8e2324741528144b19d9fa474a547d5962c2e7f491db6b1bb50c91a46b1f6e9",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/licenses/LPPL-1.3c.txt": "c1ae6e179a6d28bbd5c483fbacc744acc75e922d598281dc3390aab26126e163",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation/LICENSE-APACHE": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation/LICENSE-MIT": "508a77d2e7b51d98adeed32648ad124b7b30241a8e70b2e72c99f92d8e5874d1"
+      },
+      "delivery": "manual"
+    },
+    {
+      "path": "hyphenation/hyph-ku.cphyph",
+      "bytes": 1427,
+      "gitBlob": "91514afad799f2b3653c74514fcd446ec8f2a8bb",
+      "kind": "hyphenation",
+      "code": "ku",
+      "format": "CPHY v1",
+      "sha256": "860285719321feb538bf08e22166359f2abbd8804e542ef987434a154099693a",
+      "candidateProfiles": [],
+      "status": "review-only",
+      "sourceRevision": "d53849e1c620b7d600d9fe02b544fdf1534d4f51",
+      "provenance": "candidate-review/crossink-hyphenation-extra-d53849e1/README.md",
+      "sdPath": "/.crossink/hyphenation/hyph-ku.cphyph",
+      "asset": "manual-provisioning/assets/860285719321feb538bf08e22166359f2abbd8804e542ef987434a154099693a.cphyph",
+      "notices": {
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/patterns/hyph-kmr.tex": "2299d69ff2e093291338275b20fa85a35c62abc156835647d5d91a9dfad476eb",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/README.md": "8dfe0a17b1f0ed10f996f2a6d0b02cdf8bcc1a84ed862706cba1feb016c368e4",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/packs.json": "0a724a8f51adf22a15933396611821847a3d5047c6ed3f0419280a94ab4992b0",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/licenses/LPPL-1.3.txt": "b8e2324741528144b19d9fa474a547d5962c2e7f491db6b1bb50c91a46b1f6e9",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/licenses/LPPL-1.3c.txt": "c1ae6e179a6d28bbd5c483fbacc744acc75e922d598281dc3390aab26126e163",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation/LICENSE-APACHE": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation/LICENSE-MIT": "508a77d2e7b51d98adeed32648ad124b7b30241a8e70b2e72c99f92d8e5874d1"
+      },
+      "delivery": "manual"
+    },
+    {
+      "path": "hyphenation/hyph-la.cphyph",
+      "bytes": 1023,
+      "gitBlob": "37c775236c0170ae3074d2b87a141f59011fb4c0",
+      "kind": "hyphenation",
+      "code": "la",
+      "format": "CPHY v1",
+      "sha256": "a60812a759b87f6cd0f9b865e84fb73be59f93753351be2d691277ac301dee29",
+      "candidateProfiles": [],
+      "status": "review-only",
+      "sourceRevision": "d53849e1c620b7d600d9fe02b544fdf1534d4f51",
+      "provenance": "candidate-review/crossink-hyphenation-extra-d53849e1/README.md",
+      "sdPath": "/.crossink/hyphenation/hyph-la.cphyph",
+      "asset": "manual-provisioning/assets/a60812a759b87f6cd0f9b865e84fb73be59f93753351be2d691277ac301dee29.cphyph",
+      "notices": {
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/patterns/hyph-la.tex": "84e0be1877beaf6d1d7a83d5639fb65a0e0645cd2447b0dbccfa5e63565abdfd",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/README.md": "8dfe0a17b1f0ed10f996f2a6d0b02cdf8bcc1a84ed862706cba1feb016c368e4",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/packs.json": "0a724a8f51adf22a15933396611821847a3d5047c6ed3f0419280a94ab4992b0",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/licenses/LPPL-1.3.txt": "b8e2324741528144b19d9fa474a547d5962c2e7f491db6b1bb50c91a46b1f6e9",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/licenses/LPPL-1.3c.txt": "c1ae6e179a6d28bbd5c483fbacc744acc75e922d598281dc3390aab26126e163",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation/LICENSE-APACHE": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation/LICENSE-MIT": "508a77d2e7b51d98adeed32648ad124b7b30241a8e70b2e72c99f92d8e5874d1"
+      },
+      "delivery": "manual"
+    },
+    {
+      "path": "hyphenation/hyph-lt.cphyph",
+      "bytes": 6585,
+      "gitBlob": "018fa5fbb0a5d8797ae9877f64d53647026e8f3f",
+      "kind": "hyphenation",
+      "code": "lt",
+      "format": "CPHY v1",
+      "sha256": "0b1ba570b12276ec3617af3112431709584761d5affa5a0a7661363e8425f6fb",
+      "candidateProfiles": [],
+      "status": "review-only",
+      "sourceRevision": "d53849e1c620b7d600d9fe02b544fdf1534d4f51",
+      "provenance": "candidate-review/crossink-hyphenation-extra-d53849e1/README.md",
+      "sdPath": "/.crossink/hyphenation/hyph-lt.cphyph",
+      "asset": "manual-provisioning/assets/0b1ba570b12276ec3617af3112431709584761d5affa5a0a7661363e8425f6fb.cphyph",
+      "notices": {
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/patterns/hyph-lt.tex": "6162b566620367abb827ba1457567e7a79680596919886a7138e48b346e983d1",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/README.md": "8dfe0a17b1f0ed10f996f2a6d0b02cdf8bcc1a84ed862706cba1feb016c368e4",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/packs.json": "0a724a8f51adf22a15933396611821847a3d5047c6ed3f0419280a94ab4992b0",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/licenses/LPPL-1.3.txt": "b8e2324741528144b19d9fa474a547d5962c2e7f491db6b1bb50c91a46b1f6e9",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/licenses/LPPL-1.3c.txt": "c1ae6e179a6d28bbd5c483fbacc744acc75e922d598281dc3390aab26126e163",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation/LICENSE-APACHE": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation/LICENSE-MIT": "508a77d2e7b51d98adeed32648ad124b7b30241a8e70b2e72c99f92d8e5874d1"
+      },
+      "delivery": "manual"
+    },
+    {
+      "path": "hyphenation/hyph-nl.cphyph",
+      "bytes": 64313,
+      "gitBlob": "f957d9e526e50fc4d67a4dadbaaea79ff2385609",
+      "kind": "hyphenation",
+      "code": "nl",
+      "format": "CPHY v1",
+      "sha256": "f071525abefd90998ecf65392da91460e7dadb3b92a7b406d090d4ea2486865f",
+      "candidateProfiles": [],
+      "status": "review-only",
+      "sourceRevision": "d53849e1c620b7d600d9fe02b544fdf1534d4f51",
+      "provenance": "candidate-review/crossink-hyphenation-extra-d53849e1/README.md",
+      "sdPath": "/.crossink/hyphenation/hyph-nl.cphyph",
+      "asset": "manual-provisioning/assets/f071525abefd90998ecf65392da91460e7dadb3b92a7b406d090d4ea2486865f.cphyph",
+      "notices": {
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/patterns/hyph-nl.tex": "d21499bfbee53e4d50e867ef92a41fd28b65725d7c91c980e4f8f02889bf6b2a",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/README.md": "8dfe0a17b1f0ed10f996f2a6d0b02cdf8bcc1a84ed862706cba1feb016c368e4",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/packs.json": "0a724a8f51adf22a15933396611821847a3d5047c6ed3f0419280a94ab4992b0",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/licenses/LPPL-1.3.txt": "b8e2324741528144b19d9fa474a547d5962c2e7f491db6b1bb50c91a46b1f6e9",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/licenses/LPPL-1.3c.txt": "c1ae6e179a6d28bbd5c483fbacc744acc75e922d598281dc3390aab26126e163",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation/LICENSE-APACHE": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation/LICENSE-MIT": "508a77d2e7b51d98adeed32648ad124b7b30241a8e70b2e72c99f92d8e5874d1"
+      },
+      "delivery": "manual"
+    },
+    {
+      "path": "hyphenation/hyph-no.cphyph",
+      "bytes": 156395,
+      "gitBlob": "67a365f3abc4d13db47920f8137ec333df8d9990",
+      "kind": "hyphenation",
+      "code": "no",
+      "format": "CPHY v1",
+      "sha256": "7710b09b0de789e59fd1b9d8dd8d3a74f0b8991842c5f3dfc0f99af4d93d99e1",
+      "candidateProfiles": [],
+      "status": "review-only",
+      "sourceRevision": "d53849e1c620b7d600d9fe02b544fdf1534d4f51",
+      "provenance": "candidate-review/crossink-hyphenation-extra-d53849e1/README.md",
+      "sdPath": "/.crossink/hyphenation/hyph-no.cphyph",
+      "asset": "manual-provisioning/assets/7710b09b0de789e59fd1b9d8dd8d3a74f0b8991842c5f3dfc0f99af4d93d99e1.cphyph",
+      "notices": {
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/patterns/hyph-no.tex": "05a2ac5fbf88bdc78c580e5cb8a158e6aa760d13756604f9523aa99feec3ec65",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/README.md": "8dfe0a17b1f0ed10f996f2a6d0b02cdf8bcc1a84ed862706cba1feb016c368e4",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/packs.json": "0a724a8f51adf22a15933396611821847a3d5047c6ed3f0419280a94ab4992b0",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/licenses/LPPL-1.3.txt": "b8e2324741528144b19d9fa474a547d5962c2e7f491db6b1bb50c91a46b1f6e9",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/licenses/LPPL-1.3c.txt": "c1ae6e179a6d28bbd5c483fbacc744acc75e922d598281dc3390aab26126e163",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation/LICENSE-APACHE": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation/LICENSE-MIT": "508a77d2e7b51d98adeed32648ad124b7b30241a8e70b2e72c99f92d8e5874d1"
+      },
+      "delivery": "manual"
+    },
+    {
+      "path": "hyphenation/hyph-sl.cphyph",
+      "bytes": 5618,
+      "gitBlob": "fcc1d932bd3824eb57f99c2326831d147513eead",
+      "kind": "hyphenation",
+      "code": "sl",
+      "format": "CPHY v1",
+      "sha256": "e1addae04fd17c145d1674df8d5ddefc3c4a92a87ab412ccb1246b6f917b0bb6",
+      "candidateProfiles": [],
+      "status": "review-only",
+      "sourceRevision": "d53849e1c620b7d600d9fe02b544fdf1534d4f51",
+      "provenance": "candidate-review/crossink-hyphenation-extra-d53849e1/README.md",
+      "sdPath": "/.crossink/hyphenation/hyph-sl.cphyph",
+      "asset": "manual-provisioning/assets/e1addae04fd17c145d1674df8d5ddefc3c4a92a87ab412ccb1246b6f917b0bb6.cphyph",
+      "notices": {
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/patterns/hyph-sl.tex": "27da982d03b881fe84f1c4fb42ba0948f33e01a3a44eaa5ebd07e01d20c72691",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/README.md": "8dfe0a17b1f0ed10f996f2a6d0b02cdf8bcc1a84ed862706cba1feb016c368e4",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/packs.json": "0a724a8f51adf22a15933396611821847a3d5047c6ed3f0419280a94ab4992b0",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/licenses/LPPL-1.3.txt": "b8e2324741528144b19d9fa474a547d5962c2e7f491db6b1bb50c91a46b1f6e9",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/licenses/LPPL-1.3c.txt": "c1ae6e179a6d28bbd5c483fbacc744acc75e922d598281dc3390aab26126e163",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation/LICENSE-APACHE": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation/LICENSE-MIT": "508a77d2e7b51d98adeed32648ad124b7b30241a8e70b2e72c99f92d8e5874d1"
+      },
+      "delivery": "manual"
+    },
+    {
+      "path": "hyphenation/hyph-sq.cphyph",
+      "bytes": 1427,
+      "gitBlob": "24f1d4d9951b77efef53d8a1bbef3a75789b9c7c",
+      "kind": "hyphenation",
+      "code": "sq",
+      "format": "CPHY v1",
+      "sha256": "771ba891577dac29ff7f91b47af03ff0feb6eea96d6a5459210eefeabb200888",
+      "candidateProfiles": [],
+      "status": "review-only",
+      "sourceRevision": "d53849e1c620b7d600d9fe02b544fdf1534d4f51",
+      "provenance": "candidate-review/crossink-hyphenation-extra-d53849e1/README.md",
+      "sdPath": "/.crossink/hyphenation/hyph-sq.cphyph",
+      "asset": "manual-provisioning/assets/771ba891577dac29ff7f91b47af03ff0feb6eea96d6a5459210eefeabb200888.cphyph",
+      "notices": {
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/patterns/hyph-sq.tex": "632e3c5c02d0f2260b4195e7b6e9f6e348c2deb57c61d2a0dc832209a332ee9f",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/README.md": "8dfe0a17b1f0ed10f996f2a6d0b02cdf8bcc1a84ed862706cba1feb016c368e4",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/packs.json": "0a724a8f51adf22a15933396611821847a3d5047c6ed3f0419280a94ab4992b0",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/licenses/LPPL-1.3.txt": "b8e2324741528144b19d9fa474a547d5962c2e7f491db6b1bb50c91a46b1f6e9",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation-extra/licenses/LPPL-1.3c.txt": "c1ae6e179a6d28bbd5c483fbacc744acc75e922d598281dc3390aab26126e163",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation/LICENSE-APACHE": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+        "manual-provisioning/resources/candidate-review/crossink-hyphenation-extra-d53849e1/upstream/assets/hyphenation/LICENSE-MIT": "508a77d2e7b51d98adeed32648ad124b7b30241a8e70b2e72c99f92d8e5874d1"
+      },
+      "delivery": "manual"
+    }
+  ],
+  "blocked": {
+    "dictionary": "No distributable StarDict package in the canonical inventory"
+  }
+}
