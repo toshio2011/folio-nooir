@@ -160,8 +160,9 @@ class FixtureHostAuthorizer final : public Authorizer {
  public:
   bool authorize(const Request& request) override {
     return request.url && std::strncmp(request.url, "https://github.com/", 19) == 0 && request.sha256 &&
-           request.bytes > 0 && request.allowedHosts && request.allowedHostCount == 1 &&
-           std::strcmp(request.allowedHosts[0], "github.com") == 0;
+           request.bytes > 0 && request.allowedHosts && request.allowedHostCount == 2 &&
+           std::strcmp(request.allowedHosts[0], "github.com") == 0 &&
+           std::strcmp(request.allowedHosts[1], "release-assets.githubusercontent.com") == 0;
   }
 };
 

@@ -192,7 +192,9 @@ class SettingsActivity final : public Activity {
   VerifiedResourceInstall::Context* verifiedResourceInstallContext_ = nullptr;
   VerifiedResourceInstall::ActivityContextProvider* resourceInstallContextProvider_ = nullptr;
   VerifiedResourceInstall::Context* activeResourceInstallContext_ = nullptr;
+  bool ownsResourceWifi_ = false;
   void releaseActiveResourceInstallContext();
+  void openResource(SettingAction action, bool offline = false);
 
   int selectedCategoryIndex = 0;  // Historic top-level tab: Display, Reader, Controls, System
   int selectedSectionIndex = 0;   // Accordion section within the selected tab

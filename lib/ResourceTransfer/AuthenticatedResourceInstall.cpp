@@ -12,7 +12,7 @@
 
 namespace VerifiedResourceInstall {
 namespace {
-constexpr const char* kAllowedHost = "github.com";
+constexpr const char* kAllowedHosts[] = {"github.com", "release-assets.githubusercontent.com"};
 
 class SelectedEntryAuthorizer final : public ResourceDownload::Authorizer {
  public:
@@ -28,7 +28,8 @@ class SelectedEntryAuthorizer final : public ResourceDownload::Authorizer {
            request.version && std::strcmp(request.version, plan_->version) == 0 && request.url &&
            std::strcmp(request.url, url_) == 0 && request.sha256 && std::strcmp(request.sha256, plan_->sha256) == 0 &&
            request.bytes == plan_->bytes && request.pointSize == plan_->pointSize && request.allowedHosts &&
-           request.allowedHostCount == 1 && std::strcmp(request.allowedHosts[0], kAllowedHost) == 0;
+           request.allowedHostCount == 2 && std::strcmp(request.allowedHosts[0], kAllowedHosts[0]) == 0 &&
+           std::strcmp(request.allowedHosts[1], kAllowedHosts[1]) == 0;
   }
 
  private:
@@ -150,8 +151,8 @@ bool installBitmapFamily(Context& context, const AssetCatalog::Catalog& catalog,
     request.sha256 = plan.sha256;
     request.bytes = plan.bytes;
     request.pointSize = plan.pointSize;
-    request.allowedHosts = &kAllowedHost;
-    request.allowedHostCount = 1;
+    request.allowedHosts = kAllowedHosts;
+    request.allowedHostCount = 2;
 
     char transferPath[192]{};
     const ResourceDownload::Result stageResult =
@@ -266,8 +267,8 @@ bool publishSelectedEntry(const AssetCatalog::Catalog& catalog, void* opaque) {
   request.url = url;
   request.sha256 = plan.sha256;
   request.bytes = plan.bytes;
-  request.allowedHosts = &kAllowedHost;
-  request.allowedHostCount = 1;
+  request.allowedHosts = kAllowedHosts;
+  request.allowedHostCount = 2;
   context->categoryInstallers->bind(catalog, *selected, context->cancel);
   const auto result = context->pipeline->installAuthorized(request, authorizer, context->cancel, context->progress,
                                                            context->progressContext);
