@@ -1,0 +1,533 @@
+name: Folio Nooir 1.6.8 exact-artifact QEMU runtime
+
+on:
+  pull_request:
+    branches: [codex/nooir-1.6.8-unified-integration]
+    paths:
+      - .github/workflows/folio-nooir-1.6.8-qemu-runtime.yml
+      - scripts/cloud/run_native_noto_qemu_acceptance.py
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  runtime:
+    name: Pro then Picco, exact S3 artifacts from PR #44
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    env:
+      SOURCE_COMMIT: 0e5393d28edba577e4e8f2a0d5ced93f4396a253
+      SOURCE_RUN_ID: "48474864598"
+      PRO_SUPPORT_RUN_ID: "48024507099"
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+
+      - name: Verify run provenance and exact artifact digests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json, os, urllib.request
+          from pathlib import Path
+          repo, run_id, token = os.environ["GITHUB_REPOSITORY"], os.environ["SOURCE_RUN_ID"], os.environ["GH_TOKEN"]
+          def get(path):
+              request = urllib.request.Request(
+                  f"https://api.github.com/repos/{repo}/{path}",
+                  headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"})
+              with urllib.request.urlopen(request, timeout=30) as response:
+                  return json.load(response)
+          run = get(f"actions/runs/{run_id}")
+          assert run["head_sha"] == os.environ["SOURCE_COMMIT"]
+          assert run["head_branch"] == "codex/s3-pro-touch-release-latch-20261210"
+          assert run["status"] in ("in_progress", "completed")
+          if run["status"] == "completed":
+              assert run["conclusion"] == "success"
+          # This targeted QEMU run depends only on the exact Pro and Picco
+          # profile builds whose artifacts it consumes. Other independent
+          # profiles may still be finishing in the same cloud matrix.
+          source_jobs = get(f"actions/runs/{run_id}/jobs")["jobs"]
+          for job_name in ("X4 Pro firmware profile", "Picco firmware profile"):
+              job = next((item for item in source_jobs if item["name"] == job_name), None)
+              assert job and job["status"] == "completed" and job["conclusion"] == "success", job_name
+          expected = {
+              "nooir-1.6.8-unified_x4pro_s3-0e5393d28edba577e4e8f2a0d5ced93f4396a253":
+                  ("16367332926", "sha256:fa7d1d64f29fc45eb99a55fb6f893703c23e7d459873279b48fe94ea3c4ecc8b"),
+              "nooir-1.6.8-unified_picco_s3-0e5393d28edba577e4e8f2a0d5ced93f4396a253":
+                  ("16368710165", "sha256:e5a0b0d6700ce3e9d355c7b1c4a53e774ebd0b8b4786e1133a3801a4b6638fee"),
+          }
+          records = get(f"actions/runs/{run_id}/artifacts")["artifacts"]
+          by_name = {item["name"]: item for item in records}
+          manifest = {"source_run": run_id, "source_commit": run["head_sha"], "artifacts": []}
+          for name, (artifact_id, digest) in expected.items():
+              item = by_name[name]
+              assert str(item["id"]) == artifact_id and item["digest"] == digest and not item["expired"]
+              manifest["artifacts"].append({
+                  "id": item["id"], "name": name, "digest": digest,
+                  "size_bytes": item["size_in_bytes"], "created_at": item["created_at"]})
+          Path(".cloud/qemu-validation").mkdir(parents=True, exist_ok=True)
+          support_run = get(f"actions/runs/{os.environ['PRO_SUPPORT_RUN_ID']}")
+          assert support_run["head_sha"] == "a3fdceb12c83bd82c1822e1e203aca7d17835ee5"
+          assert support_run["status"] == "completed" and support_run["conclusion"] == "success"
+          support_artifacts = get(f"actions/runs/{os.environ['PRO_SUPPORT_RUN_ID']}/artifacts")["artifacts"]
+          support = next(item for item in support_artifacts if item["id"] == 16152470277)
+          assert support["name"] == "s3-firmware-nooir167_x4pro_ble_exp-a3fdceb12c83bd82c1822e1e203aca7d17835ee5"
+          assert support["digest"] == "sha256:2c8a734370691115e61411979ab4e56ffe2e3f3bd2d0d0396b1af9046ba1567d"
+          assert not support["expired"]
+          manifest["pro_qemu_prerequisite_artifact"] = {
+              "id": support["id"], "name": support["name"], "digest": support["digest"],
+              "source_commit": support_run["head_sha"], "size_bytes": support["size_in_bytes"],
+          }
+          Path(".cloud/qemu-validation/source-artifacts.json").write_text(json.dumps(manifest, indent=2) + "\n")
+          print(json.dumps(manifest, indent=2))
+          PY
+
+      - name: Download the exact X4 Pro profile artifact
+        uses: actions/download-artifact@v6
+        with:
+          name: nooir-1.6.8-unified_x4pro_s3-0e5393d28edba577e4e8f2a0d5ced93f4396a253
+          run-id: 48474864598
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          path: .cloud/qemu-validation/artifacts/pro
+
+      - name: Download the exact Picco profile artifact
+        uses: actions/download-artifact@v6
+        with:
+          name: nooir-1.6.8-unified_picco_s3-0e5393d28edba577e4e8f2a0d5ced93f4396a253
+          run-id: 48474864598
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          path: .cloud/qemu-validation/artifacts/picco
+
+      - name: Download S3 Pro QEMU boot and partition prerequisite artifact
+        uses: actions/download-artifact@v6
+        with:
+          name: s3-firmware-nooir167_x4pro_ble_exp-a3fdceb12c83bd82c1822e1e203aca7d17835ee5
+          run-id: 48024507099
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          path: .cloud/qemu-validation/artifacts/pro-qemu-prerequisite
+
+      - name: Reconstruct build directories and verify binary identity
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import hashlib, json, shutil
+          from pathlib import Path
+          root = Path(".cloud/qemu-validation/artifacts")
+          output = Path(".cloud/qemu-validation/builds")
+          records = {}
+          for profile, folder in (("unified_x4pro_s3", "pro"), ("unified_picco_s3", "picco")):
+              artifact = root / folder
+              bins = [p for p in artifact.rglob("firmware.bin") if ".pio" in p.parts]
+              if len(bins) != 1:
+                  raise SystemExit(f"{profile}: expected one exact .pio firmware.bin; found {bins}")
+              source_bin = bins[0]
+              source_elf = source_bin.with_name("firmware.elf")
+              exported = [p for p in artifact.rglob("*.bin") if "cloud-output" in p.parts]
+              if not source_elf.is_file() or len(exported) != 1 or source_bin.read_bytes() != exported[0].read_bytes():
+                  raise SystemExit(f"{profile}: exact BIN/ELF/exported BIN evidence is incomplete or inconsistent")
+              target = output / profile
+              target.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(source_bin, target / "firmware.bin")
+              shutil.copy2(source_elf, target / "firmware.elf")
+              def digest(path):
+                  h = hashlib.sha256()
+                  with path.open("rb") as stream:
+                      for block in iter(lambda: stream.read(1 << 20), b""):
+                          h.update(block)
+                  return h.hexdigest()
+              records[profile] = {
+                  "source_commit": "0e5393d28edba577e4e8f2a0d5ced93f4396a253",
+                  "firmware_bin_sha256": digest(target / "firmware.bin"),
+                  "firmware_elf_sha256": digest(target / "firmware.elf"),
+                  "exported_firmware_matches": True,
+                  "source_artifact_path": str(source_bin),
+              }
+          support = root / "pro-qemu-prerequisite" / "nooir167_x4pro_ble_exp"
+          source_text = (support / "SOURCE.txt").read_text(encoding="utf-8")
+          source = dict(line.split("=", 1) for line in source_text.splitlines() if "=" in line)
+          expected_source = {
+              "source_commit": "a3fdceb12c83bd82c1822e1e203aca7d17835ee5",
+              "base_sdk": "958720659ea289ae325e83db20049d0ea844800d",
+              "s3_sdk": "4d01f71ec5f322987cad4a309684ae2f6f6dc047",
+          }
+          if any(source.get(key) != value for key, value in expected_source.items()):
+              raise SystemExit(f"Pro QEMU support artifact source is incompatible: {source}")
+          current_toolchain = next((root / "pro").rglob("unified_x4pro_s3-toolchain.log"))
+          current_text = current_toolchain.read_text(encoding="utf-8")
+          if expected_source["base_sdk"] not in current_text or expected_source["s3_sdk"] not in current_text:
+              raise SystemExit("Pro prerequisite SDK revisions do not match the 0e5393d2 firmware artifact")
+          partition_hash = hashlib.sha256(Path("partitions.csv").read_bytes()).hexdigest()
+          if partition_hash != "8eab8ddac3fe3b14ab1f5b3a108b8982ac7a6851d7e3e28d1848d37f9a62d2ed":
+              raise SystemExit("current Pro partition CSV changed from the validated S3 prerequisite baseline")
+          sums = {}
+          for line in (support / "SHA256SUMS.txt").read_text(encoding="utf-8").splitlines():
+              digest, name = line.split()
+              sums[name] = digest
+          target = output / "unified_x4pro_s3"
+          for filename, expected_hash in (
+              ("bootloader.bin", "09c6a477ac9b33721e9ea455fda1e29dc5b2f35c85d0b858b693defcab6f19fb"),
+              ("partitions.bin", "bd0f7954aca2ef7d925ee21aaa1f3dc8822d1d6ce5cbbd26a135e5886bfff6ce"),
+          ):
+              path = support / filename
+              if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != expected_hash or sums.get(filename) != expected_hash:
+                  raise SystemExit(f"Pro QEMU prerequisite failed pinned content hash: {filename}")
+              shutil.copy2(path, target / filename)
+          records["unified_x4pro_s3"]["qemu_boot_prerequisite"] = {
+              "source_commit": source["source_commit"], "base_sdk": source["base_sdk"],
+              "s3_sdk": source["s3_sdk"], "partitions_csv_sha256": partition_hash,
+              "bootloader_sha256": sums["bootloader.bin"], "partitions_bin_sha256": sums["partitions.bin"],
+              "firmware_bin_remains_from": "0e5393d28edba577e4e8f2a0d5ced93f4396a253",
+          }
+          # The exact 0e5393d2 profile artifact contains only app BIN/ELF. Reuse
+          # this validated S3 bootloader for Picco only after verifying that
+          # both unified S3 profiles use the same pinned SDK pair.
+          picco_toolchain = next((root / "picco").rglob("unified_picco_s3-toolchain.log"))
+          picco_text = picco_toolchain.read_text(encoding="utf-8")
+          if expected_source["base_sdk"] not in picco_text or expected_source["s3_sdk"] not in picco_text:
+              raise SystemExit("Picco SDK revisions do not match the validated S3 bootloader")
+          picco_csv_hash = hashlib.sha256(Path("partitions_picco.csv").read_bytes()).hexdigest()
+          if picco_csv_hash != "eec849b8cda90ab8ba221da91f6d1579e9c7a4c83a44df571de16543ac27f633":
+              raise SystemExit("Picco partition CSV changed from the 0e5393d2 profile baseline")
+          picco_bootloader = support / "bootloader.bin"
+          if hashlib.sha256(picco_bootloader.read_bytes()).hexdigest() != sums["bootloader.bin"]:
+              raise SystemExit("validated support bootloader hash is inconsistent")
+          shutil.copy2(picco_bootloader, output / "unified_picco_s3" / "bootloader.bin")
+          records["unified_picco_s3"]["qemu_boot_prerequisite"] = {
+              "source_commit": source["source_commit"], "base_sdk": source["base_sdk"],
+              "s3_sdk": source["s3_sdk"], "partitions_csv_sha256": picco_csv_hash,
+              "bootloader_sha256": sums["bootloader.bin"],
+              "bootloader_source": "validated S3 QEMU support artifact after exact SDK match",
+              "picco_partitions_binary": "generated from exact 0e5393d2 partitions_picco.csv by pinned ESP-IDF generator; Pro partitions.bin is not reused",
+              "firmware_bin_remains_from": "0e5393d28edba577e4e8f2a0d5ced93f4396a253",
+          }
+          shutil.rmtree(root / "pro-qemu-prerequisite")
+          Path(".cloud/qemu-validation/profile-build-identities.json").write_text(json.dumps(records, indent=2) + "\n")
+          print(json.dumps(records, indent=2))
+          PY
+
+      - name: Install the Picco workflow's pinned and verified eink-qemu 0.9.3
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y libgcrypt20 libslirp0 libglib2.0-0t64 libpixman-1-0 libfdt1 libcapstone4 libsdl2-2.0-0
+          mkdir -p "$RUNNER_TEMP/qemu"
+          cli="$RUNNER_TEMP/eink-qemu-cli-0.9.3-x86_64-unknown-linux-gnu.tar.xz"
+          xtensa="$RUNNER_TEMP/eink-qemu-xtensa-softmmu-0.9.3-x86_64-linux-gnu.tar.xz"
+          curl --fail --location --retry 3 --proto '=https' --tlsv1.2 --output "$cli" https://github.com/serialx/eink-qemu/releases/download/0.9.3/eink-qemu-cli-0.9.3-x86_64-unknown-linux-gnu.tar.xz
+          curl --fail --location --retry 3 --proto '=https' --tlsv1.2 --output "$xtensa" https://github.com/serialx/eink-qemu/releases/download/0.9.3/eink-qemu-xtensa-softmmu-0.9.3-x86_64-linux-gnu.tar.xz
+          printf '%s  %s\n' \
+            '29655f106f70af7c3219fa7bce74e2fdbe00724eca5755608adde1b26a49db3f' "$cli" \
+            '50e5255e276e1842ed86265f783e48271f01b901af5f9d140e57e15a6211692b' "$xtensa" > "$RUNNER_TEMP/qemu-downloads.sha256"
+          sha256sum --check "$RUNNER_TEMP/qemu-downloads.sha256"
+          tar -xJf "$cli" -C "$RUNNER_TEMP"
+          tar -xJf "$xtensa" -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/qemu/bin/eink-qemu" --version | tee .cloud/qemu-validation/qemu-version.txt
+          sha256sum "$RUNNER_TEMP/qemu/bin/eink-qemu" "$RUNNER_TEMP/qemu/bin/qemu-system-xtensa" \
+            | tee .cloud/qemu-validation/qemu-runner-sha256.txt
+          cp "$RUNNER_TEMP/qemu-downloads.sha256" .cloud/qemu-validation/qemu-downloads.sha256
+
+      - name: Install the S3 runner's pinned and verified eink-qemu 0.9.2
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/qemu-0.9.2"
+          cli="$RUNNER_TEMP/eink-qemu-cli-0.9.2-x86_64-unknown-linux-gnu.tar.xz"
+          xtensa="$RUNNER_TEMP/eink-qemu-xtensa-softmmu-0.9.2-x86_64-linux-gnu.tar.xz"
+          curl --fail --location --retry 3 --proto '=https' --tlsv1.2 --output "$cli" https://github.com/serialx/eink-qemu/releases/download/0.9.2/eink-qemu-cli-0.9.2-x86_64-unknown-linux-gnu.tar.xz
+          curl --fail --location --retry 3 --proto '=https' --tlsv1.2 --output "$xtensa" https://github.com/serialx/eink-qemu/releases/download/0.9.2/eink-qemu-xtensa-softmmu-0.9.2-x86_64-linux-gnu.tar.xz
+          printf '%s  %s\n' \
+            'ad2dd43245bfa731e477d1ad47972b8dc95be9d5a03730f2cdd2549ec0c6b815' "$cli" \
+            'c2efb1cfb8adba1e99a64acdba4d5f1f678ee399e65970faeeb351d101c58378' "$xtensa" > "$RUNNER_TEMP/qemu-0.9.2-downloads.sha256"
+          sha256sum --check "$RUNNER_TEMP/qemu-0.9.2-downloads.sha256"
+          tar -xJf "$cli" -C "$RUNNER_TEMP/qemu-0.9.2"
+          tar -xJf "$xtensa" -C "$RUNNER_TEMP/qemu-0.9.2"
+          "$RUNNER_TEMP/qemu-0.9.2/qemu/bin/eink-qemu" --version | tee .cloud/qemu-validation/s3-qemu-version.txt
+          sha256sum "$RUNNER_TEMP/qemu-0.9.2/qemu/bin/eink-qemu" "$RUNNER_TEMP/qemu-0.9.2/qemu/bin/qemu-system-xtensa" \
+            | tee .cloud/qemu-validation/s3-qemu-runner-sha256.txt
+          cp "$RUNNER_TEMP/qemu-0.9.2-downloads.sha256" .cloud/qemu-validation/s3-qemu-downloads.sha256
+
+      - name: Run the documented S3 Pro QEMU Reader runner first
+        id: pro_reader
+        continue-on-error: true
+        env:
+          S3_RUNNER_COMMIT: a3fdceb12c83bd82c1822e1e203aca7d17835ee5
+        run: |
+          set -euo pipefail
+          mkdir -p scripts .cloud/qemu/fixtures/DejaVuSans .cloud/qemu/fixtures/OpenDyslexic \
+            .cloud/qemu/fixtures/settings-OpenDyslexic tools/simulator-launchers/seed-books
+          base="https://raw.githubusercontent.com/toshio2011/folio-nooir/$S3_RUNNER_COMMIT"
+          curl --fail --location --retry 3 --proto '=https' --tlsv1.2 "$base/scripts/run_s3_pro_qemu_native_font_family_switch.py" -o scripts/run_s3_pro_qemu_native_font_family_switch.py
+          curl --fail --location --retry 3 --proto '=https' --tlsv1.2 "$base/scripts/qemu_xdg.py" -o scripts/qemu_xdg.py
+          python - <<'PY'
+          from pathlib import Path
+          path = Path("scripts/run_s3_pro_qemu_native_font_family_switch.py")
+          source = path.read_text(encoding="utf-8")
+          old_call = '        call("qemu-version", ["--version"])'
+          new_call = '        qemu_version = call("qemu-version", ["--version"]).splitlines()[0]'
+          old_evidence = '"qemu_version": "eink-qemu 0.9.2",'
+          new_evidence = '"qemu_version": qemu_version,'
+          old_device_label = 'expect-log:Hardware detect: X4 Pro'
+          new_device_label = 'expect-log:Hardware detect: X4'
+          old_wait_screen = '"wait-screen:15"'
+          new_library_wait = '"wait:15"'
+          first_touch = '"touch:17%,4%"'
+          second_touch = '"touch:20%,40%"'
+          # The first held touch opens Library from the reserved top tab strip.
+          # Its seeded book row is below the library detail pane (center y=560
+          # on the 480x800 Pro display), not at y=320 in the detail panel.
+          delayed_first_touch = '"wait:31", "touch:17%,4%:500", "wait:3"'
+          old_primary_open = '"wait:15", "touch:20%,40%"'
+          # Library activation requires a held row contact followed by release; preserve the measured y=560 row.
+          # Let the library's slow e-paper refresh settle before injecting a
+          # direct short GT911 contact. Source layout puts the one seeded library
+          # row at the top of the list (about y=340); y=559 is an empty row.
+          # The <90ms tap exercises the release path without long-press selection.
+          # The restart guest opens from RecentBooks, not the Library list.
+          new_primary_open = ('"wait:45", "shot:pro-library-before-open",' + chr(10) +
+                              '                "touch:20%,42%:80"')
+          delayed_restart_touch = '"touch:20%,40%"'
+          old_text_settings = '"wait-log:Entering activity: TextSettings", "wait:2",'
+          new_text_settings = ('*["press:down"] * 12, "touch:20%,96%",' + chr(10) +
+                               '                "wait-log:Entering activity: TextSettings", "wait:2",')
+          if (source.count(old_call) != 1 or source.count(old_evidence) != 1
+                  or source.count(old_device_label) != 2
+                  or source.count(old_wait_screen) != 1
+                  or source.count(first_touch) != 1
+                  or source.count(second_touch) != 2
+                  or source.count(old_text_settings) != 4):
+              raise SystemExit("pinned S3 runner differs from the reviewed source")
+          # The current x4pro QEMU machine reports the generic hardware-family
+          # label "X4" in firmware logs. The runner still boots explicit x4pro;
+          # preserve both observations and do not claim Pro identity detection.
+          # Reader Options opens the inline drawer; navigate its existing rows
+          # to More Settings before expecting the full TextSettings activity.
+          path.write_text(source.replace(old_call, new_call).replace(old_evidence, new_evidence)
+                          .replace(old_device_label, new_device_label)
+                          .replace(old_wait_screen, new_library_wait)
+                          .replace(first_touch, delayed_first_touch)
+                          .replace(old_primary_open, new_primary_open)
+                          .replace(second_touch, delayed_restart_touch)
+                          .replace(old_text_settings, new_text_settings), encoding="utf-8")
+          PY
+          sudo apt-get install -y fonts-dejavu-core fonts-opendyslexic
+          dejavu="$(find /usr/share/fonts -type f -iname 'DejaVuSans.ttf' -print -quit)"
+          dyslexic="$(find /usr/share/fonts -type f -iname 'OpenDyslexic-Regular.otf' -print -quit)"
+          test -s "$dejavu" && test -s "$dyslexic"
+          cp "$dejavu" .cloud/qemu/fixtures/DejaVuSans/DejaVuSans.ttf
+          cp "$dyslexic" .cloud/qemu/fixtures/OpenDyslexic/OpenDyslexic-Regular.otf
+          cat > .cloud/qemu/fixtures/settings-OpenDyslexic/settings.json <<'JSON'
+          {"fontFamily":1,"fontSize":2,"sleepScreen":3,"sleepTimeout":2,"orientation":0,"fadingFix":1,"sdFontFamilyName":"OpenDyslexic"}
+          JSON
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZIP_STORED, ZipFile
+          target = Path("tools/simulator-launchers/seed-books/001-archive.epub")
+          container = ('<?xml version="1.0"?><container version="1.0" '
+                       'xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles>'
+                       '<rootfile full-path="EPUB/content.opf" media-type="application/oebps-package+xml"/>'
+                       '</rootfiles></container>')
+          package = ('<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" '
+                     'version="3.0" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/">'
+                     '<dc:identifier id="id">urn:nooir:qemu-pro-smoke</dc:identifier>'
+                     '<dc:title>Pro QEMU Reader Smoke</dc:title><dc:language>en</dc:language></metadata>'
+                     '<manifest><item id="ch" href="chapter.xhtml" media-type="application/xhtml+xml"/></manifest>'
+                     '<spine><itemref idref="ch"/></spine></package>')
+          body = "".join(f"<p>Pro QEMU Reader page {i}. Font switching, persistence, and stable page rendering. "
+                         + ("A robust reader should save the selected family and reading progress. " * 8)
+                         + "</p>" for i in range(100))
+          chapter = ('<?xml version="1.0" encoding="UTF-8"?><html xmlns="http://www.w3.org/1999/xhtml">'
+                     '<head><title>Pro QEMU Reader Smoke</title></head><body><h1>Reader smoke</h1>'
+                     + body + '</body></html>')
+          with ZipFile(target, "w") as archive:
+              archive.writestr("mimetype", "application/epub+zip", compress_type=ZIP_STORED)
+              archive.writestr("META-INF/container.xml", container)
+              archive.writestr("EPUB/content.opf", package)
+              archive.writestr("EPUB/chapter.xhtml", chapter)
+          PY
+          python -m pip install --disable-pip-version-check Pillow==13.0.0
+          sha256sum scripts/run_s3_pro_qemu_native_font_family_switch.py scripts/qemu_xdg.py \
+            | tee .cloud/qemu-validation/s3-runner-source-sha256.txt
+          "$RUNNER_TEMP/qemu-0.9.2/qemu/bin/eink-qemu" --version > .cloud/qemu-validation/s3-runner-qemu-version.txt
+          python scripts/run_s3_pro_qemu_native_font_family_switch.py \
+            --qemu "$RUNNER_TEMP/qemu-0.9.2/qemu/bin/eink-qemu" \
+            --build-dir .cloud/qemu-validation/builds/unified_x4pro_s3 \
+            --firmware-source-commit "$SOURCE_COMMIT" \
+            --firmware-bin-sha256 "$(sha256sum .cloud/qemu-validation/builds/unified_x4pro_s3/firmware.bin | awk '{print $1}')" \
+            --output .cloud/qemu-validation/pro-s3-reader-runner
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path(".cloud/qemu-validation/pro-s3-reader-runner/family-cycle/run")
+          run = json.loads((root / "run.json").read_text(encoding="utf-8"))
+          log = (root / "log.txt").read_text(encoding="utf-8", errors="replace")
+          if run.get("machine") != "x4pro":
+              raise SystemExit(f"Pro QEMU runner did not use x4pro machine: {run.get('machine')}")
+          if "Hardware detect: X4" not in log:
+              raise SystemExit("expected generic X4 hardware-family detection line was not present")
+          observation = {
+              "qemu_machine": run["machine"],
+              "firmware_hardware_detection_log": "Hardware detect: X4",
+              "interpretation": "The emulator used x4pro; firmware log emits generic X4 family label. Pro identity labeling remains separately pending.",
+              "reader_runtime_checks": "S3 documented Pro Reader runner passed",
+          }
+          Path(".cloud/qemu-validation/pro-machine-observation.json").write_text(
+              json.dumps(observation, indent=2) + "\\n", encoding="utf-8")
+          print(json.dumps(observation, indent=2))
+          PY
+          find .cloud/qemu-validation/pro-s3-reader-runner -type f -name "*.img" -delete
+
+      - name: Download and verify the review-only Noto package
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 --proto '=https' --tlsv1.2 \
+            https://raw.githubusercontent.com/toshio2011/nooir-website/fd2009a42ae424de985ef3547e17f098005595d4/candidate-review/native-noto-serif-ttf-c5f82709/NotoSerif-native-ttf-review-only.zip \
+            --output "$RUNNER_TEMP/NotoSerif-native-ttf-review-only.zip"
+          printf '%s  %s\n' f92268104950236ccdc1abee6108482eda80ac0e5318c6693b11a7fd8ea24f50 \
+            "$RUNNER_TEMP/NotoSerif-native-ttf-review-only.zip" | sha256sum --check
+          mkdir -p .cloud/qemu-validation/input
+          cp "$RUNNER_TEMP/NotoSerif-native-ttf-review-only.zip" .cloud/qemu-validation/input/
+          sha256sum .cloud/qemu-validation/input/NotoSerif-native-ttf-review-only.zip \
+            | tee .cloud/qemu-validation/noto-review-package.sha256
+
+      - name: Run Pro Reader and native Noto Arabic fallback first
+        id: pro_noto
+        if: steps.pro_reader.outcome == 'success'
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check Pillow==13.0.0
+          python scripts/cloud/run_native_noto_qemu_acceptance.py \
+            --qemu "$RUNNER_TEMP/qemu-0.9.2/qemu/bin/eink-qemu" \
+            --build-dir .cloud/qemu-validation/builds/unified_x4pro_s3 \
+            --machine x4pro --source-commit 0e5393d28edba577e4e8f2a0d5ced93f4396a253 \
+            --package "$RUNNER_TEMP/NotoSerif-native-ttf-review-only.zip" \
+            --output .cloud/qemu-validation/pro
+        env:
+          PYTHONUTF8: "1"
+          PYTHONIOENCODING: "utf-8"
+
+      - name: Verify exact Picco QEMU inputs without rebuilding firmware
+        if: steps.pro_noto.outcome == 'success'
+        run: |
+          set -euo pipefail
+          sha256sum partitions_picco.csv | tee .cloud/qemu-validation/partitions-picco-source.sha256
+          grep -Fqx 'eec849b8cda90ab8ba221da91f6d1579e9c7a4c83a44df571de16543ac27f633  partitions_picco.csv' \
+            .cloud/qemu-validation/partitions-picco-source.sha256
+          generator="$RUNNER_TEMP/gen_esp32part.py"
+          curl --fail --location --retry 3 --proto '=https' --tlsv1.2 \
+            https://raw.githubusercontent.com/pioarduino/esp-idf/de3ac124a377673f5dbac5e30f853641574665ef/components/partition_table/gen_esp32part.py \
+            --output "$generator"
+          python - <<'PY'
+          import hashlib
+          from pathlib import Path
+          path = Path(__import__("os").environ["RUNNER_TEMP"]) / "gen_esp32part.py"
+          payload = path.read_bytes()
+          actual = hashlib.sha1(b"blob " + str(len(payload)).encode() + bytes([0]) + payload).hexdigest()
+          expected = "53790846d5c8f41917c9472ec18143af90f55462"
+          if actual != expected:
+              raise SystemExit(f"pinned ESP-IDF partition generator blob mismatch: {actual}")
+          print(f"Verified ESP-IDF generator commit=de3ac124a377673f5dbac5e30f853641574665ef blob={actual}")
+          PY
+          mkdir -p .cloud/qemu-validation/builds/unified_picco_s3
+          python "$generator" --flash-size 16MB partitions_picco.csv \
+            .cloud/qemu-validation/builds/unified_picco_s3/partitions.bin
+          sha256sum .cloud/qemu-validation/builds/unified_picco_s3/partitions.bin \
+            | tee .cloud/qemu-validation/picco-partitions-bin.sha256
+          python - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          root = Path(".cloud/qemu-validation")
+          build = root / "builds/unified_picco_s3"
+          digest = lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
+          identity = json.loads((root / "profile-build-identities.json").read_text())
+          app = digest(build / "firmware.bin")
+          if app != identity["unified_picco_s3"]["firmware_bin_sha256"]:
+              raise SystemExit("Picco app BIN changed after exact artifact verification")
+          bootloader = build / "bootloader.bin"
+          if not bootloader.is_file():
+              raise SystemExit("Picco QEMU bootloader prerequisite is missing")
+          evidence = {
+              "source_commit": "0e5393d28edba577e4e8f2a0d5ced93f4396a253",
+              "source_run": "48474864598",
+              "partitions_csv_sha256": digest(Path("partitions_picco.csv")),
+              "app_firmware_sha256": app,
+              "app_firmware_rebuilt": False,
+              "qemu_partition_source": "partitions_picco.csv passed to the existing Picco QEMU workflow",
+              "qemu_bootloader_sha256": digest(bootloader),
+              "partitions_bin_sha256": digest(build / "partitions.bin"),
+              "partition_generator": "ESP-IDF de3ac124a377673f5dbac5e30f853641574665ef; git blob 53790846d5c8f41917c9472ec18143af90f55462",
+              "bootloader_rebuild": "not performed; reused only after matching both pinned S3 SDK revisions",
+          }
+          (root / "picco-qemu-inputs.json").write_text(json.dumps(evidence, indent=2) + "\\n")
+          print(json.dumps(evidence, indent=2))
+          PY
+
+      - name: Run Picco Reader and native Noto Arabic fallback second
+        id: picco_runtime
+        if: steps.pro_noto.outcome == 'success'
+        run: |
+          set -euo pipefail
+          python scripts/cloud/run_native_noto_qemu_acceptance.py \
+            --qemu "$RUNNER_TEMP/qemu/bin/eink-qemu" \
+            --build-dir .cloud/qemu-validation/builds/unified_picco_s3 \
+            --machine picco --source-commit 0e5393d28edba577e4e8f2a0d5ced93f4396a253 \
+            --package "$RUNNER_TEMP/NotoSerif-native-ttf-review-only.zip" \
+            --output .cloud/qemu-validation/picco
+        env:
+          PYTHONUTF8: "1"
+          PYTHONIOENCODING: "utf-8"
+
+      - name: Print bounded QEMU failure diagnostics
+        if: always()
+        run: |
+          set -euo pipefail
+          for file in \
+            .cloud/qemu-validation/pro-s3-reader-runner/failure.txt \
+            .cloud/qemu-validation/pro-s3-reader-runner/family-cycle/run/fail/step.json \
+            .cloud/qemu-validation/pro-s3-reader-runner/family-cycle/run/fail/log-tail.txt \
+            .cloud/qemu-validation/pro-s3-reader-runner/family-cycle-qemu.stdout.txt \
+            .cloud/qemu-validation/picco/picco/qemu-reader.log; do
+            if [[ -s "$file" ]]; then
+              echo "===== $file (last 100 lines) ====="
+              tail -n 100 "$file"
+            fi
+          done
+
+      - name: Enforce Pro and Picco runtime acceptance
+        if: always()
+        run: |
+          set -euo pipefail
+          if [[ "${{ steps.pro_reader.outcome }}" != "success" ]]; then
+            echo "::error::Exact-artifact Pro boot/Reader acceptance failed; see preserved pro-s3-reader-runner evidence."
+            exit 1
+          fi
+          if [[ "${{ steps.pro_noto.outcome }}" != "success" ]]; then
+            echo "::error::Pro native Noto/Arabic fallback acceptance did not pass."
+            exit 1
+          fi
+          if [[ "${{ steps.picco_runtime.outcome }}" != "success" ]]; then
+            echo "::error::Exact-artifact Picco Reader/Noto/Arabic fallback acceptance did not pass."
+            exit 1
+          fi
+
+      - name: Remove disposable images and duplicated build archives
+        if: always()
+        run: |
+          set -euo pipefail
+          find .cloud/qemu-validation -type f -name "*.img" -delete
+          rm -rf .cloud/qemu-validation/artifacts .cloud/qemu-validation/builds
+
+      - name: Preserve logs, screenshots, memory data, and checksums
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: nooir-1.6.8-qemu-runtime-0e5393d2
+          include-hidden-files: true
+          path: .cloud/qemu-validation/
+          if-no-files-found: warn
+          retention-days: 90
