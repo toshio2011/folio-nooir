@@ -14,13 +14,15 @@
 #include "ActivityResult.h"
 #include "GfxRenderer.h"
 #include "MappedInputManager.h"
-#include "ResourceTransfer/AuthenticatedResourceInstall.h"
 #include "components/themes/BaseTheme.h"
 #include "util/EpubPublisherFontDeviceAdapter.h"
 #include "util/ScreenshotInfo.h"
 
 class Activity;    // forward declaration
 class RenderLock;  // forward declaration
+namespace VerifiedResourceInstall {
+class ActivityContextProvider;
+}
 
 enum class HomeMenuItem { NONE, FILE_BROWSER, RECENTS, OPDS_BROWSER, FILE_TRANSFER, SETTINGS_MENU };
 

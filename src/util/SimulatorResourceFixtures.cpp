@@ -1,12 +1,12 @@
 #include "SimulatorResourceFixtures.h"
 
 #if defined(SIMULATOR)
+#include <AuthenticatedResourceInstall.h>
 #include <I18n.h>
 #include <Logging.h>
 #include <Memory.h>
+#include <ResourceDownloadAdapters.h>
 #include <ResourcePackageAdapter.h>
-#include <ResourceTransfer/AuthenticatedResourceInstall.h>
-#include <ResourceTransfer/ResourceDownloadAdapters.h>
 
 #include <array>
 #include <cstdio>

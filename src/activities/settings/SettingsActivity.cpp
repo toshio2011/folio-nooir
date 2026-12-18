@@ -1,5 +1,6 @@
 #include "SettingsActivity.h"
 
+#include <AuthenticatedResourceInstall.h>
 #include <BoardConfig.h>
 #include <FontCacheManager.h>
 #include <GfxRenderer.h>
@@ -32,7 +33,6 @@
 #include "OpdsServerListActivity.h"
 #include "OtaUpdateActivity.h"
 #include "PluginHubSettingsActivity.h"
-#include "ResourceTransfer/AuthenticatedResourceInstall.h"
 #include "SdCardFontSystem.h"
 #include "SdFirmwareUpdateActivity.h"
 #include "SettingsGroupDevice.h"
