@@ -7,9 +7,12 @@
 #include "components/OptionPopup.h"
 #include "util/ButtonNavigator.h"
 
+class PluginHubSession;
+
 class PluginHubSettingsActivity final : public Activity {
  public:
   PluginHubSettingsActivity(GfxRenderer& renderer, MappedInputManager& input);
+  ~PluginHubSettingsActivity() override;
   void onEnter() override;
   void onExit() override;
   void loop() override;
@@ -18,6 +21,14 @@ class PluginHubSettingsActivity final : public Activity {
  private:
   int rowCount() const;
   void showSelectedDetails();
+  bool recoverPendingTransactions();
+  void refreshCatalog();
+  void refreshOnlineRows();
+  std::unique_ptr<PluginHubSession> plugins_;
+  std::vector<std::string> onlineRows_;
+  StrId status_ = StrId::STR_PLUGIN_HUB_NOTICE;
+  bool inventoryLoaded_ = false;
+  bool showStatus_ = false;
 
   // Parser and fixed-capacity catalog stay in activity-owned storage.
   std::unique_ptr<PluginHubOffline::Catalog> catalog_;
@@ -26,4 +37,5 @@ class PluginHubSettingsActivity final : public Activity {
   OptionPopup detailsPopup_;
   ButtonNavigator buttonNavigator_;
   int selected_ = 0;
+  bool recoveryRequired_ = false;
 };

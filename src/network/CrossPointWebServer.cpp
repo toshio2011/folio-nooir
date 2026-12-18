@@ -7,6 +7,7 @@
 #include <HalGPIO.h>
 #include <HalStorage.h>
 #include <Logging.h>
+#include <TaskWatchdog.h>
 #include <WiFi.h>
 #include <Xtc.h>
 #include <esp_efuse.h>
@@ -17,50 +18,51 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
-#include <cstdlib>
-#include <cstdio>
-#include <cstring>
 #include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
 #include <string_view>
 #include <utility>
 
-#include "CrossPointSettings.h"
-#include "activities/ActivityManager.h"
 #include "BleInput.h"
+#include "BookMetadataOverridesStore.h"
+#include "BookStateStore.h"
+#include "BoundedWebChunkWriter.h"
 #include "BoundedWebJsonWriter.h"
 #include "ClockWeatherSyncService.h"
-#include "components/UITheme.h"
+#include "CrossPointSettings.h"
 #include "FontInstaller.h"
+#include "HalClock.h"
 #include "OpdsServerStore.h"
-#include "BookStateStore.h"
-#include "BookMetadataOverridesStore.h"
-#include "RecentBooksStore.h"
+#include "PluginCompanionRoutes.h"
 #include "ReadingJournalStore.h"
 #include "ReadingStatsStore.h"
-#include "BoundedWebChunkWriter.h"
-#include "HalClock.h"
+#include "RecentBooksStore.h"
 #include "SdCardFontSystem.h"
-#include "SettingsList.h"
 #include "SettingsGroups.h"
-#include "WebSettingsApiPolicy.h"
-#include "WebDAVHandler.h"
+#include "SettingsList.h"
+#include "ToDoStore.h"
+#include "WeatherStore.h"
 #include "WebClippingsHandler.h"
+#include "WebDAVHandler.h"
+#include "WebSettingsApiPolicy.h"
 #include "WebSettingsMemoryPolicy.h"
 #include "WifiCredentialStore.h"
-#include "WeatherStore.h"
-#include "ToDoStore.h"
+#include "activities/ActivityManager.h"
+#include "components/UITheme.h"
 #include "html/FilesPageHtml.generated.h"
 #include "html/FontsPageHtml.generated.h"
 #include "html/HomePageHtml.generated.h"
 #include "html/LibraryPageHtml.generated.h"
-#include "html/StatsPageHtml.generated.h"
 #include "html/SettingsPageHtml.generated.h"
+#include "html/StatsPageHtml.generated.h"
 #include "html/ToDoPageHtml.generated.h"
 #include "html/js/jszip_minJs.generated.h"
+#include "sync/SyncV1Pending.h"
 #include "util/BookCacheUtils.h"
 #include "util/BookProgressReset.h"
 #include "util/StatisticsDate.h"
-#include <TaskWatchdog.h>
 
 namespace {
 // Folders/files to hide from the web interface file browser
@@ -619,6 +621,7 @@ void CrossPointWebServer::begin() {
   server->on("/api/todo", HTTP_GET, [this] { handleGetToDo(); });
   server->on("/api/todo", HTTP_POST, [this] { handlePostToDo(); });
   WebClippingsHandler::registerRoutes(server.get());
+  registerPluginCompanionRoutes(*server);
 
   // Font management endpoints
   server->on("/fonts", HTTP_GET, [this] { handleFontsPage(); });
@@ -2421,7 +2424,11 @@ void CrossPointWebServer::handleDelete() const {
     } else {
       // It's a file (or couldn't open as dir) — remove file
       if (f) f.close();
+      const auto removedId = SyncV1Pending::bookRemovalIdentity(itemPath.c_str());
       success = Storage.remove(itemPath.c_str());
+      if (success && !SyncV1Pending::recordBookRemoval(removedId)) {
+        LOG_ERR("SYNC", "Could not queue folder removal");
+      }
       LOG_DBG("WEB", "[BOOKCACHE] invalidate after delete path=%s removed=%d free=%lu min=%lu largest=%lu",
               itemPath.c_str(), success, static_cast<unsigned long>(ESP.getFreeHeap()),
               static_cast<unsigned long>(ESP.getMinFreeHeap()), static_cast<unsigned long>(ESP.getMaxAllocHeap()));

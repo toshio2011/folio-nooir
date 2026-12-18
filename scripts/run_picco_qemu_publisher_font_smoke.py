@@ -291,6 +291,22 @@ def run(argv: list[str], out: Path, label: str) -> str:
     return result.stdout
 
 
+def stage_reader_resume(qemu: Path, card: Path, out: Path, reader_book_path: str, label: str) -> None:
+    """Enter the fixture book through firmware's normal resume routing."""
+    state = out / "state.json"
+    state.write_text(json.dumps({
+        "openEpubPath": reader_book_path,
+        "readerActivityLoadCount": 0,
+        "lastSleepFromReader": True,
+        "whatsNewVersion": 168,
+    }) + "\n", encoding="utf-8")
+    run([str(qemu), "sd", "put", str(card), str(state), "--to", "/.crosspoint"], out, label)
+    readback = out / f"{label}-roundtrip.json"
+    run([str(qemu), "sd", "get", str(card), "/.crosspoint/state.json", str(readback)], out, f"{label}-readback")
+    if readback.read_bytes() != state.read_bytes():
+        raise RuntimeError("reader resume state did not round-trip from the SD card")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--qemu", type=Path, required=True)
@@ -323,6 +339,7 @@ def main() -> int:
         fontSize=2,
         fontSizePt=args.point_size,
         epubPublisherFontFamilyId=0,
+        resumeReaderOnWake=1,
     )) + "\n", encoding="utf-8")
     settings_doc = json.loads(settings.read_text(encoding="utf-8"))
     if settings_doc.get("epubPublisherFontFamilyId") != 0:
@@ -339,6 +356,7 @@ def main() -> int:
     if settings_roundtrip.read_bytes() != settings.read_bytes():
         raise RuntimeError("publisher font settings did not round-trip from the SD card")
     run([str(qemu), "sd", "put", str(card), str(fixture)], out, "book-stage")
+    stage_reader_resume(qemu, card, out, reader_book_path, "first-reader-resume")
     save_fat_mirror_report(card, out, "fat-mirrors-before-guest")
 
     steps = [
@@ -348,11 +366,6 @@ def main() -> int:
         "wait-log:Settings loaded from file",
         "expect-no-log:settings_source=defaults",
         "expect-no-log:Settings could not be loaded",
-        "timeout:60",
-        "wait-log:Entering activity: (Home|RecentBooks)",
-        "touch:80,32:500",
-        "wait:3",
-        "touch:120,330:500",
         "timeout:60",
         "wait-log:Entering activity: EpubReader",
         "wait-log:Page render",
@@ -467,15 +480,13 @@ def main() -> int:
     if profile.get("reader", {}).get("epubPublisherFontFamilyId") != selected_id:
         raise RuntimeError("confirmed publisher family was not committed to the per-book settings file")
 
+    stage_reader_resume(qemu, card, out, reader_book_path, "cold-reader-resume")
     cold_steps = [
         "heap-on-log:publisher-reader-exit=stage=pressure_state_reset",
         "wait-log:Picco touch power-on acknowledged",
         "wait-log:Settings loaded from file",
         "expect-no-log:settings_source=defaults",
         "expect-no-log:Settings could not be loaded",
-        "wait-log:Entering activity: (Home|RecentBooks)",
-        "touch:80,32:500", "wait:3",
-        "touch:120,330:500",
         "wait-log:Entering activity: EpubReader",
         "timeout:60",
         f"wait-log:{native_face_activation_marker(selected_face_id, args.point_size)}",

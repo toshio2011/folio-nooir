@@ -50,7 +50,8 @@ printf '{"fontFamily":0,"fontSize":1,"sleepScreen":0,"sleepTimeoutMinutes":10,"o
 printf '{"whatsNewVersion":168}\n' > "$SD_ROOT/books/.crosspoint/state.json"
 
 START_NS="$(date +%s%N)"
-CROSSPOINT_SIM_SD="$SD_ROOT/books" "$PROGRAM" >"$OUTPUT_DIR/simulator.log" 2>&1 &
+CROSSPOINT_SIM_SD="$SD_ROOT/books" CROSSINK_LANGUAGE_FLASH="$SD_ROOT/asset-flash.bin" \
+  "$PROGRAM" >"$OUTPUT_DIR/simulator.log" 2>&1 &
 SIM_PID=$!
 cleanup() {
   if kill -0 "$SIM_PID" 2>/dev/null; then
@@ -446,7 +447,85 @@ sleep 0.6
 capture settings_plugin_hub_read_only
 assert_ocr_text settings_plugin_hub_read_only PLUGINHUB
 assert_ocr_text settings_plugin_hub_read_only UNVERIFIED
-assert_ocr_text settings_plugin_hub_read_only DISABLED
+# The stock build explains the install gate here. Match the prefix visible
+# on the smaller screen, where the last word may be truncated.
+assert_ocr_text settings_plugin_hub_read_only INSTALLANDUPDATEREQUIREATRUSTED
+
+if [[ -n "${NOOIR_SIM_RESOURCE_FIXTURES:-}" && "$PROFILE" == simulator_x3 ]]; then
+  open_resource_row() {
+    local label="$1" stage="$2"
+    for attempt in $(seq 0 24); do
+      capture "${stage}_row"
+      if "${PYTHON:-python}" "$ROOT/scripts/cloud/detect_simulator_selected_settings_row.py" \
+        "$OUTPUT_DIR/$PROFILE-${stage}_row.png" "$label"; then
+        press Return "${stage}_open"
+        return
+      fi
+      press Right "${stage}_move_$attempt"
+    done
+    echo "Resource settings row was not selected: $label" >&2
+    return 1
+  }
+  wait_resource_commit() {
+    local category="$1"
+    for attempt in $(seq 1 40); do
+      if grep -Fq "Committed $category" "$OUTPUT_DIR/simulator.log"; then
+        printf 'PASS signed %s published through its category installer\n' "$category" >> "$ASSERTIONS"
+        return
+      fi
+      sleep 0.25
+    done
+    echo "Signed $category did not publish" >&2
+    tail -80 "$OUTPUT_DIR/simulator.log" >&2
+    return 1
+  }
+
+  press Escape resource_leave_plugin_hub
+  open_resource_row 'Language' resource_language
+  press Up resource_language_select_download
+  capture resource_language_available
+  assert_ocr_text resource_language_available LANGUAGE
+  press Return resource_language_install
+  wait_resource_commit language
+  capture resource_language_installed
+  "${PYTHON:-python}" -c 'import json,sys; s=json.load(open(sys.argv[1])); assert s["language"] == "FR" and s["languageCacheGeneration"] > 0' \
+    "$SD_ROOT/books/.crosspoint/settings.json"
+  press Escape resource_language_back
+
+  press Up resource_previous_tab
+  press Up resource_reader_tab
+  capture resource_reader_settings
+  assert_ocr_text resource_reader_settings SETTINGS
+  open_resource_row 'Prepare Dictionary Indexes' resource_dictionary
+  capture resource_dictionary_available
+  press Return resource_dictionary_install
+  wait_resource_commit dictionary
+  capture resource_dictionary_installed
+  test -n "$(find "$SD_ROOT/books" -path '*/english-basic/*.ifo' -print -quit)"
+  press Escape resource_dictionary_dismiss_result
+  press Escape resource_dictionary_back
+
+  open_resource_row 'Manage Fonts' resource_font
+  capture resource_font_available
+  # Skip Download All and select the signed family and its size picker.
+  press Down resource_font_skip_download_all
+  press Return resource_font_select_family
+  press Return resource_font_install
+  wait_resource_commit bitmap-font
+  capture resource_font_installed
+  cmp "$NOOIR_SIM_RESOURCE_FIXTURES/packages/lexenddeca-8.cpfont" \
+    "$(find "$SD_ROOT/books" -name 'LexendDeca_8.cpfont' -print -quit)"
+  press Escape resource_font_dismiss_result
+  press Escape resource_font_back
+
+  open_resource_row 'Hyphenation Packs' resource_hyphenation
+  capture resource_hyphenation_available
+  press Down resource_hyphenation_select_french
+  press Return resource_hyphenation_install
+  wait_resource_commit hyphenation
+  # The activity restarts to map the newly committed bank. Keep this category last.
+  test -s "$SD_ROOT/asset-flash.bin"
+fi
 
 sample_rss
 cat > "$OUTPUT_DIR/report.txt" <<EOF

@@ -16,6 +16,18 @@ bool boundedText(const char* value, size_t maxBytes, bool (*validByte)(unsigned 
 
 bool slugByte(const unsigned char ch) { return (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '-'; }
 
+bool validFamilyId(const char* value) {
+  if (!value || !*value || !((*value >= 'a' && *value <= 'z') || (*value >= 'A' && *value <= 'Z'))) return false;
+  for (size_t i = 0; value[i]; ++i) {
+    const unsigned char ch = static_cast<unsigned char>(value[i]);
+    const bool letter = (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z');
+    const bool digit = ch >= '0' && ch <= '9';
+    if (!letter && !digit && ch != '_' && ch != '-') return false;
+    if (i >= MAX_ID_BYTES) return false;
+  }
+  return true;
+}
+
 bool categoryByte(const unsigned char ch) { return (ch >= 'a' && ch <= 'z') || ch == '-'; }
 
 bool formatByte(const unsigned char ch) { return slugByte(ch) || ch == '.'; }
@@ -121,7 +133,8 @@ Result makePlan(const WebsiteEntryView& entry, const Target& target, Plan& outpu
   const bool requiredPointers = entry.id && entry.version && entry.assetPath && entry.sha256;
   const bool validTarget = boundedText(target.deviceId, 16, slugByte) && boundedText(target.firmware, 80, versionByte);
   const bool validCategory = boundedText(entry.category, 24, categoryByte);
-  const bool validId = boundedText(entry.id, MAX_ID_BYTES, slugByte);
+  const bool validId = std::strcmp(entry.category, "bitmap-font") == 0 ? validFamilyId(entry.id)
+                                                                       : boundedText(entry.id, MAX_ID_BYTES, slugByte);
   const bool validVersionText = boundedText(entry.version, MAX_VERSION_BYTES, versionByte);
   const bool validPath = boundedText(entry.assetPath, MAX_PATH_BYTES, pathByte);
   if (!requiredPointers || !validTarget || !validCategory || !validId || !validVersionText || !validPath)

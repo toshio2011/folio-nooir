@@ -32,6 +32,7 @@ class PluginPackageVerifier {
                         size_t count);
   bool valid() const { return valid_; }
   bool verify(const char* directory);
+  static bool matchesBytes(const VerifiedFileSpec& spec, const uint8_t* bytes, size_t size);
   static bool callback(void* context, const char* directory);
 
  private:

@@ -47,17 +47,18 @@
 #include "activities/Activity.h"
 #include "activities/ActivityManager.h"
 #include "activities/RenderLock.h"
+#include "activities/reader/ReaderUtils.h"
 #include "activities/settings/SdFirmwareUpdateActivity.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 #include "images/LoadingIcon.h"
-#include "util/ButtonNavigator.h"
 #include "util/BleMemoryPolicy.h"
+#include "util/ButtonNavigator.h"
 #include "util/EpubDiagnostics.h"
 #include "util/HeapLifetimeDiagnostics.h"
 #include "util/ScreenshotUtil.h"
+#include "util/SimulatorResourceFixtures.h"
 #include "util/SleepScreenMode.h"
-#include "activities/reader/ReaderUtils.h"
 #if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
 #include "activities/reader/EpubReaderActivity.h"
 #endif
@@ -462,6 +463,10 @@ void setup() {
   }
 #endif
   EpubDiagnostics::phaseRecord("boot_sd_ready");
+#if defined(SIMULATOR)
+  activityManager.setVerifiedResourceInstallContextProvider(
+      VerifiedResourceInstall::simulatorFixtureProvider(gpio.deviceIsX3()));
+#endif
 
   HalSystem::checkPanic();
 

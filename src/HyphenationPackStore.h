@@ -1,7 +1,7 @@
 #pragma once
 
-#include <Epub/hyphenation/LanguageRegistry.h>
-#include <HyphenationPack.h>
+#include "../lib/Epub/Epub/hyphenation/LanguageRegistry.h"
+#include "../lib/HyphenationPack/HyphenationPack.h"
 
 namespace HyphenationPackStore {
 constexpr char DIRECTORY[] = "/.crossink/hyphenation";
@@ -19,5 +19,8 @@ size_t listLocalPacks(LocalPack* out, size_t capacity);
 hyphenation_pack::Result validateSource(const char* path, const char* code, void* context = nullptr,
                                         bool (*continueWork)(void*) = nullptr);
 hyphenation_pack::Result install(const char* code);
+// Install a previously validated staged source through the same atomic bank
+// publisher used by the manual SD installer.
+hyphenation_pack::Result installSource(const char* path, const char* code);
 hyphenation_pack::Result remove(const char* code);
 }  // namespace HyphenationPackStore

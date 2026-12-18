@@ -39,6 +39,19 @@ class SignedPluginInventoryTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_inventory(b'{"schema":"nooir.plugin.inventory.v1","schema":"x","channel":"stable","plugins":[]}')
 
+    def test_rejects_fat_aliases_url_escapes_and_oversized_bundles(self):
+        for name, path, size in (
+            ("PLUGIN.JS", "other.js", 4),
+            ("other.js", "assets/%2e%2e/other.js", 4),
+            ("other.js", "assets/other.js", 4 * 1024 * 1024),
+        ):
+            with self.subTest(name=name, path=path, size=size):
+                bad = json.loads(json.dumps(CATALOG))
+                files = bad["plugins"][0]["files"]
+                files.append(dict(files[0], name=name, path=path, bytes=size))
+                with self.assertRaises(ValueError):
+                    validate_inventory(json.dumps(bad).encode())
+
     def test_generates_verifiable_candidate_and_rejects_tampering(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

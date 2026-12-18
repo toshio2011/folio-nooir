@@ -142,6 +142,9 @@ jobs:
         run: |
           set -euo pipefail
           ctest --test-dir build/test --output-on-failure --parallel 2 2>&1 | tee build/test/ctest.log
+      - name: Test the Sync v1 relay over loopback HTTPS
+        run: node test/sync_v1/relay_fixture_test.cjs build/test/sync_v1/SyncV1RelayDevice
+
       - name: Preserve host test log
         if: always()
         uses: actions/upload-artifact@v6

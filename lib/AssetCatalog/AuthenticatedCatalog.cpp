@@ -201,7 +201,7 @@ AuthenticationResult AuthenticatedParser::finish() {
     return result_ = AuthenticationResult::INVALID_INPUT;
   }
   const auto* ec = mbedtls_pk_can_do(&key, MBEDTLS_PK_ECDSA) ? mbedtls_pk_ec(key) : nullptr;
-  if (!ec || ec->grp.id != MBEDTLS_ECP_DP_SECP256R1) {
+  if (!ec || mbedtls_ecp_keypair_get_group_id(ec) != MBEDTLS_ECP_DP_SECP256R1) {
     mbedtls_pk_free(&key);
     catalog_.count = 0;
     return result_ = AuthenticationResult::UNSUPPORTED_KEY;

@@ -17,6 +17,8 @@ enum Bit : uint8_t {
   PROGRESS_BIT = 1 << 0,
   STATS_BIT = 1 << 1,
   CLIPPINGS_BIT = 1 << 2,
+  FOLDER_BIT = 1 << 3,
+  FOLDER_REMOVED_BIT = 1 << 4,
 };
 
 // Creates the (empty) list if needed. Called when a bulk sync starts, before
@@ -36,6 +38,11 @@ bool clearPaths(const std::vector<std::string>& paths, uint8_t bits);
 bool clearEverywhere(uint8_t bits);
 // In-app rename or move: the not-yet-uploaded entry follows the book.
 bool renamePath(const std::string& from, const std::string& to);
+// Record a membership update after a successful local book move.
+bool markFolderMembership(const std::string& bookPath);
+// Tombstones use a reserved non-filesystem key so the ID survives deletion.
+bool markFolderRemoval(const std::string& documentId);
+std::string folderRemovalId(const std::string& queueKey);
 // In-app delete.
 bool removePath(const std::string& path);
 

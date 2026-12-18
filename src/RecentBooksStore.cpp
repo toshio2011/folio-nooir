@@ -1,7 +1,7 @@
 #include "RecentBooksStore.h"
 
-#include <Epub.h>
 #include <Cbz.h>
+#include <Epub.h>
 #include <FsHelpers.h>
 #include <HalStorage.h>
 #include <Logging.h>
@@ -13,8 +13,8 @@
 #include <string_view>
 #include <utility>
 
-#include "HalClock.h"
 #include "BookMetadataOverridesStore.h"
+#include "HalClock.h"
 #include "sync/SyncPending.h"
 
 namespace {
@@ -41,8 +41,7 @@ bool validRecentBookFields(const JsonObjectConst& object) {
   // values and a later save would make that loss permanent.
   if (!validOptionalField<const char*>(object, "title") || !validOptionalField<const char*>(object, "author") ||
       !validOptionalField<const char*>(object, "coverBmpPath") ||
-      !validOptionalField<const char*>(object, "synopsis") ||
-      !validOptionalField<const char*>(object, "series")) {
+      !validOptionalField<const char*>(object, "synopsis") || !validOptionalField<const char*>(object, "series")) {
     return false;
   }
 
@@ -58,18 +57,22 @@ bool validRecentBookFields(const JsonObjectConst& object) {
          validOptionalField<uint32_t>(object, "lastSessionSeconds") &&
          validOptionalField<uint32_t>(object, "dailyReadingSeconds") &&
          validOptionalField<uint32_t>(object, "dailyReadingDateKey") &&
-         validOptionalField<uint16_t>(object, "readingSessions") &&
-         validOptionalField<uint32_t>(object, "pagesTurned");
+         validOptionalField<uint16_t>(object, "readingSessions") && validOptionalField<uint32_t>(object, "pagesTurned");
 }
 }  // namespace
 
 const char* recentBooksLoadResultName(const RecentBooksLoadResult result) {
   switch (result) {
-    case RecentBooksLoadResult::NotLoaded: return "not_loaded";
-    case RecentBooksLoadResult::Valid: return "valid";
-    case RecentBooksLoadResult::Recovered: return "recovered";
-    case RecentBooksLoadResult::MissingFirstBoot: return "missing_first_boot";
-    case RecentBooksLoadResult::Uncertain: return "uncertain";
+    case RecentBooksLoadResult::NotLoaded:
+      return "not_loaded";
+    case RecentBooksLoadResult::Valid:
+      return "valid";
+    case RecentBooksLoadResult::Recovered:
+      return "recovered";
+    case RecentBooksLoadResult::MissingFirstBoot:
+      return "missing_first_boot";
+    case RecentBooksLoadResult::Uncertain:
+      return "uncertain";
   }
   return "unknown";
 }
@@ -198,8 +201,8 @@ bool RecentBooksStore::loadFromFile() {
       if (recentBooks.empty()) {
         recentBooks.swap(parsedBooks);
       } else {
-        LOG_ERR("RBS", "load_fallback_kept_memory count=%u source=%s",
-                static_cast<unsigned>(recentBooks.size()), kCandidateNames[i]);
+        LOG_ERR("RBS", "load_fallback_kept_memory count=%u source=%s", static_cast<unsigned>(recentBooks.size()),
+                kCandidateNames[i]);
       }
       LOG_ERR("RBS", "load_result=uncertain_fallback count=%u source=%s writes=blocked reason=%s",
               static_cast<unsigned>(recentBooks.size()), kCandidateNames[i],
@@ -227,8 +230,8 @@ bool RecentBooksStore::loadFromFile() {
 
   loadResult.store(RecentBooksLoadResult::Uncertain);
   LOG_ERR("RBS", "load_result=uncertain count=%u writes=blocked malformed=%u io_uncertain=%u storage_ready=%u",
-          static_cast<unsigned>(recentBooks.size()), sawMalformedCandidate ? 1U : 0U,
-          sawUncertainCandidate ? 1U : 0U, Storage.ready() ? 1U : 0U);
+          static_cast<unsigned>(recentBooks.size()), sawMalformedCandidate ? 1U : 0U, sawUncertainCandidate ? 1U : 0U,
+          Storage.ready() ? 1U : 0U);
   return false;
 }
 
@@ -302,9 +305,8 @@ bool RecentBooksStore::getStatsApiEntryAt(const size_t index, RecentBookStatsApi
 
 bool RecentBooksStore::containsPath(const std::string_view path) const {
   std::lock_guard<std::mutex> lock(storeMutex);
-  return std::any_of(recentBooks.begin(), recentBooks.end(), [path](const RecentBook& book) {
-    return std::string_view(book.path) == path;
-  });
+  return std::any_of(recentBooks.begin(), recentBooks.end(),
+                     [path](const RecentBook& book) { return std::string_view(book.path) == path; });
 }
 
 bool RecentBooksStore::rejectUnsafeMutation(const char* operation) const {
@@ -315,8 +317,8 @@ bool RecentBooksStore::rejectUnsafeMutation(const char* operation) const {
 }
 
 void RecentBooksStore::addBook(const std::string& path, const std::string& title, const std::string& author,
-                               const std::string& coverBmpPath, const std::string& synopsis,
-                               const std::string& series, const bool xtcMetadataChecked) {
+                               const std::string& coverBmpPath, const std::string& synopsis, const std::string& series,
+                               const bool xtcMetadataChecked) {
   std::unique_lock<std::mutex> lock(storeMutex);
   if (rejectUnsafeMutation("add_book")) return;
   // Remove existing entry if present
@@ -329,23 +331,21 @@ void RecentBooksStore::addBook(const std::string& path, const std::string& title
     // allocate duplicate persistent strings.
     const RecentBook& old = *it;
     const BookMetadataOverride* overrideData = BOOK_METADATA_OVERRIDES.find(path);
-    const std::string_view requestedTitle = overrideData ? std::string_view(overrideData->title)
-                                                         : std::string_view(title);
-    const std::string_view requestedAuthor = overrideData ? std::string_view(overrideData->author)
-                                                          : std::string_view(author);
-    const std::string_view requestedSynopsis = overrideData
-                                                   ? std::string_view(overrideData->synopsis)
-                                                   : std::string_view(synopsis).substr(0, 384);
+    const std::string_view requestedTitle =
+        overrideData ? std::string_view(overrideData->title) : std::string_view(title);
+    const std::string_view requestedAuthor =
+        overrideData ? std::string_view(overrideData->author) : std::string_view(author);
+    const std::string_view requestedSynopsis =
+        overrideData ? std::string_view(overrideData->synopsis) : std::string_view(synopsis).substr(0, 384);
     const std::string_view requestedCover = coverBmpPath;
     const std::string_view requestedSeries = std::string_view(series).substr(0, 128);
     const bool requestedChecked = FsHelpers::hasXtcExtension(path) && xtcMetadataChecked;
-    const bool unchangedMetadata =
-        (requestedTitle.empty() || requestedTitle == old.title) &&
-        (requestedAuthor.empty() || requestedAuthor == old.author) &&
-        (requestedCover.empty() || requestedCover == old.coverBmpPath) &&
-        (requestedSynopsis.empty() || requestedSynopsis == old.synopsis) &&
-        (requestedSeries.empty() || requestedSeries == old.series) &&
-        (old.xtcMetadataChecked || !requestedChecked);
+    const bool unchangedMetadata = (requestedTitle.empty() || requestedTitle == old.title) &&
+                                   (requestedAuthor.empty() || requestedAuthor == old.author) &&
+                                   (requestedCover.empty() || requestedCover == old.coverBmpPath) &&
+                                   (requestedSynopsis.empty() || requestedSynopsis == old.synopsis) &&
+                                   (requestedSeries.empty() || requestedSeries == old.series) &&
+                                   (old.xtcMetadataChecked || !requestedChecked);
     if (unchangedMetadata) {
       if (it == recentBooks.begin()) return;
 
@@ -410,8 +410,7 @@ void RecentBooksStore::addBook(const std::string& path, const std::string& title
                            it->lastSessionSeconds == entry.lastSessionSeconds &&
                            it->dailyReadingSeconds == entry.dailyReadingSeconds &&
                            it->dailyReadingDateKey == entry.dailyReadingDateKey &&
-                           it->readingSessions == entry.readingSessions &&
-                           it->pagesTurned == entry.pagesTurned &&
+                           it->readingSessions == entry.readingSessions && it->pagesTurned == entry.pagesTurned &&
                            it->xtcMetadataChecked == entry.xtcMetadataChecked && it->series == entry.series;
     if (unchanged) return;
     oldEntry = std::move(*it);
@@ -448,12 +447,26 @@ void RecentBooksStore::addBook(const std::string& path, const std::string& title
   }
 }
 
+bool RecentBooksStore::applySyncedPercent(const std::string& path, uint8_t percent) {
+  std::lock_guard<std::mutex> lock(storeMutex);
+  if (percent > 100 || rejectUnsafeMutation("sync_progress")) return false;
+  auto book =
+      std::find_if(recentBooks.begin(), recentBooks.end(), [&](const RecentBook& item) { return item.path == path; });
+  if (book == recentBooks.end()) return false;
+  const auto previous = book->progressPercent;
+  if (percent == previous) return true;
+  book->progressPercent = percent;
+  if (saveToFileLocked()) return true;
+  book->progressPercent = previous;
+  return false;
+}
+
 void RecentBooksStore::recordReading(const std::string& path, uint8_t progress, uint32_t elapsedSeconds,
                                      const uint32_t pagesTurned) {
   std::unique_lock<std::mutex> lock(storeMutex);
   if (rejectUnsafeMutation("record_reading")) return;
-  auto it = std::find_if(recentBooks.begin(), recentBooks.end(),
-                         [&](const RecentBook& book) { return book.path == path; });
+  auto it =
+      std::find_if(recentBooks.begin(), recentBooks.end(), [&](const RecentBook& book) { return book.path == path; });
   if (it == recentBooks.end()) return;
   const uint8_t nextProgress = std::min<uint8_t>(progress, 100);
   // A reader opened and closed without advancing or spending time does not
@@ -529,13 +542,12 @@ void RecentBooksStore::updateBook(const std::string& path, const std::string& ti
   }
 }
 
-void RecentBooksStore::refreshBookMetadata(const std::string& path, const std::string& title,
-                                           const std::string& author, const std::string& coverBmpPath,
-                                           const std::string& synopsis) {
+void RecentBooksStore::refreshBookMetadata(const std::string& path, const std::string& title, const std::string& author,
+                                           const std::string& coverBmpPath, const std::string& synopsis) {
   std::lock_guard<std::mutex> lock(storeMutex);
   if (rejectUnsafeMutation("refresh_metadata")) return;
-  auto it = std::find_if(recentBooks.begin(), recentBooks.end(),
-                         [&](const RecentBook& book) { return book.path == path; });
+  auto it =
+      std::find_if(recentBooks.begin(), recentBooks.end(), [&](const RecentBook& book) { return book.path == path; });
   if (it == recentBooks.end()) return;
 
   RecentBook& book = *it;
@@ -569,14 +581,13 @@ void RecentBooksStore::refreshBookMetadata(const std::string& path, const std::s
   }
 }
 
-void RecentBooksStore::refreshXtcMetadata(const std::string& path, const std::string& title,
-                                          const std::string& author, const std::string& coverBmpPath,
-                                          const std::string& synopsis, const std::string& series,
-                                          const bool metadataChecked) {
+void RecentBooksStore::refreshXtcMetadata(const std::string& path, const std::string& title, const std::string& author,
+                                          const std::string& coverBmpPath, const std::string& synopsis,
+                                          const std::string& series, const bool metadataChecked) {
   std::lock_guard<std::mutex> lock(storeMutex);
   if (rejectUnsafeMutation("refresh_xtc_metadata")) return;
-  auto it = std::find_if(recentBooks.begin(), recentBooks.end(),
-                         [&](const RecentBook& book) { return book.path == path; });
+  auto it =
+      std::find_if(recentBooks.begin(), recentBooks.end(), [&](const RecentBook& book) { return book.path == path; });
   if (it == recentBooks.end()) return;
 
   RecentBook& book = *it;
@@ -593,8 +604,7 @@ void RecentBooksStore::refreshXtcMetadata(const std::string& path, const std::st
   const std::string nextSeries = series.empty() ? book.series : series.substr(0, 128);
   const bool nextMetadataChecked = book.xtcMetadataChecked || metadataChecked;
   if (book.title == nextTitle && book.author == nextAuthor && book.coverBmpPath == nextCover &&
-      book.synopsis == nextSynopsis && book.series == nextSeries &&
-      book.xtcMetadataChecked == nextMetadataChecked) {
+      book.synopsis == nextSynopsis && book.series == nextSeries && book.xtcMetadataChecked == nextMetadataChecked) {
     return;
   }
   book.title = nextTitle;
@@ -618,8 +628,8 @@ void RecentBooksStore::refreshXtcMetadata(const std::string& path, const std::st
 void RecentBooksStore::markXtcMetadataChecked(const std::string& path) {
   std::lock_guard<std::mutex> lock(storeMutex);
   if (rejectUnsafeMutation("mark_xtc_metadata_checked")) return;
-  auto it = std::find_if(recentBooks.begin(), recentBooks.end(),
-                         [&](const RecentBook& book) { return book.path == path; });
+  auto it =
+      std::find_if(recentBooks.begin(), recentBooks.end(), [&](const RecentBook& book) { return book.path == path; });
   if (it == recentBooks.end() || it->xtcMetadataChecked) return;
   it->xtcMetadataChecked = true;
   if (!saveToFileLocked()) {
@@ -632,8 +642,8 @@ bool RecentBooksStore::updateMetadata(const std::string& path, const std::string
                                       const std::string& synopsis) {
   std::lock_guard<std::mutex> lock(storeMutex);
   if (rejectUnsafeMutation("update_metadata")) return false;
-  auto it = std::find_if(recentBooks.begin(), recentBooks.end(),
-                         [&](const RecentBook& book) { return book.path == path; });
+  auto it =
+      std::find_if(recentBooks.begin(), recentBooks.end(), [&](const RecentBook& book) { return book.path == path; });
   if (it == recentBooks.end()) return false;
   const std::string oldTitle = it->title;
   const std::string oldAuthor = it->author;
@@ -656,8 +666,8 @@ bool RecentBooksStore::updateMetadata(const std::string& path, const std::string
 bool RecentBooksStore::resetReading(const std::string& path) {
   std::lock_guard<std::mutex> lock(storeMutex);
   if (rejectUnsafeMutation("reset_reading")) return false;
-  auto it = std::find_if(recentBooks.begin(), recentBooks.end(),
-                         [&](const RecentBook& book) { return book.path == path; });
+  auto it =
+      std::find_if(recentBooks.begin(), recentBooks.end(), [&](const RecentBook& book) { return book.path == path; });
   // Reset Progress is also offered from Library, where a book may never have
   // been added to Recent. Treat that absent row as an already-reset no-op.
   if (it == recentBooks.end()) return true;
@@ -771,8 +781,8 @@ RecentBook RecentBooksStore::getDataFromBook(std::string path) const {
     if (xtc.load()) {
       const std::string& synopsis = xtc.getDescription();
       const std::string& series = xtc.getSeries();
-      RecentBook result{path, xtc.getTitle(), xtc.getAuthor(), xtc.getThumbBmpPath(), synopsis.substr(0, 384),
-                        series.substr(0, 128)};
+      RecentBook result{
+          path, xtc.getTitle(), xtc.getAuthor(), xtc.getThumbBmpPath(), synopsis.substr(0, 384), series.substr(0, 128)};
       result.xtcMetadataChecked = xtc.hasLoadedExtendedMetadata();
       applyMetadataOverride(result);
       return result;

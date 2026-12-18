@@ -1,16 +1,18 @@
 # Signed Plugin Inventory — Candidate Publishing Procedure
 
-Status: development tooling only. Production plugin discovery, authorization, installation, release upload, and runtime execution stay disabled until the approved trust inputs and a firmware consumer for this schema are integrated.
+Status: development tooling only. The firmware Plugin Hub imports signed inventories from SD after production trust enrollment. The current production build has no enrolled plugin catalog key.
 
 ## Reuse boundary
 
 This publisher uses the existing detached P-256/SHA-256 signing message and key-ID convention from `lib/AssetCatalog/AuthenticatedCatalog`: domain including NUL, format byte `01`, uint64 sequence in big-endian, SHA-256(SPKI DER) as 64 lowercase hex, and the exact UTF-8 JSON bytes. It does not create another crypto format or copy package payloads.
 
-The current C++ `AuthenticatedParser` still accepts only resource catalog kinds. It cannot yet parse `nooir.plugin.inventory.v1`. Therefore this candidate signature is not an authorization to return `Verified` from `AuthenticatedPluginInventoryProvider`. That provider must remain fail-closed until a bounded plugin-inventory parser is wired to the same trust and sequence services and its exact firmware acceptance passes. CrossPoint Hub's upstream unsigned catalog remains untrusted; a Nooir-signed index may attest to package metadata only after Nooir has validated and accepted the package.
+The firmware library uses the alternate signed payload mode of `AuthenticatedParser` to verify the original bytes before validating the v1 inventory. `SignedPluginInventory` requires an enrolled public key, expected channel, exact catalog URL, and same-origin release asset base. HTTPS callers must disable redirects. Use the plugin scope of `PreferencesSequenceBackend` and commit the sequence only after a successful bundle transaction. The publisher's activation field identifies a candidate envelope. Trust comes from the enrolled key and caller configuration.
+
+An adopted CrossPoint package can be included in the signed inventory. The upstream unsigned catalog provides no authorization.
 
 ## Inventory input
 
-Create exact JSON bytes with schema `nooir.plugin.inventory.v1`, channel `stable` or `rc`, and a bounded `plugins` array (maximum 128). Each record carries stable ID, version, source (`nooir` or `crosspoint`), exact compatible device and firmware lists, and a list of package files. Each file has a flat filename, immutable repository-relative path, byte length and lowercase SHA-256. The tool rejects duplicate JSON members, duplicate IDs/names, traversal paths, unsupported fields, oversized inputs and mismatched on-disk package bytes. Keep package paths immutable and versioned; inventory revision changes get a strictly increasing sequence per channel.
+Create exact JSON bytes with schema `nooir.plugin.inventory.v1`, channel `stable` or `rc`, and a bounded `plugins` array (maximum 128). Each record carries stable ID, version, source (`nooir` or `crosspoint`), exact compatible device and firmware lists, and a list of package files. Each file has a flat filename, immutable repository-relative path, byte length and lowercase SHA-256. The tool rejects duplicate JSON members, duplicate IDs/names, traversal paths, unsupported fields, oversized inputs and mismatched on-disk package bytes. Use unescaped ASCII tokens, URL-safe path segments under 192 bytes and at most 4 MiB total per plugin. Keep package paths immutable and versioned; inventory revision changes get a strictly increasing sequence per channel.
 
 ## Candidate generation
 
@@ -28,6 +30,18 @@ python3 scripts/prepare_signed_plugin_inventory.py \
 Use a new output path each time. The command validates every referenced package's exact size and digest, signs the original catalog bytes without reserialization, immediately verifies the signature against the derived public key, and writes the exact catalog as `inventory.json`, detached `inventory.sig`, metadata as `inventory.envelope.json`, and the public key as `public-key.spki.der`; it never copies a private key into the bundle. The tool creates a local candidate bundle only; it does not publish an official GitHub Release, mutate trust state, or activate firmware installation. Keep this as an offline owner-operated workflow while the default branch lacks an approved candidate-dispatch route. Do not add production signing to GitHub Actions. Official asset publication remains an owner-gated follow-up after trust enrollment. The signature is randomized ECDSA, so reproducibility applies to the catalog and package inventory, not signature bytes.
 
 Review the catalog diff, compatibility, licenses/provenance, exact asset hashes, monotonic sequence and signature verification. A development key may be generated temporarily for isolated tests, but its private material must be deleted after testing. Never commit a private key, place one in an issue/chat/log/artifact, or use a test key as a production pin.
+
+## SD workflow
+
+With firmware configured for the approved release, place the signed catalog and envelope at `/plugins/inventory.json` and `/plugins/inventory.envelope.json`. Put the matching flat package under `/plugins/import/<id>/`, then select its row in Plugin Hub. An update uses the matching package from the import folder and revokes prior enablement. Disable and Remove revoke enablement independently of catalog availability. Removing a managed package leaves the import folder in place. Enabling stores consent in device preferences for the verified catalog and package ID and grants zero reader permissions.
+
+## Online workflow and companion
+
+The Browse online plugins row uses the existing CA verified HTTP client. Enroll the immutable catalog URL, envelope URL, package base and exact HTTPS host in `PluginHubSession.cpp` with the public key and compatibility IDs. The release host must serve direct HTTPS 200 responses. Redirects are disabled. The signed file list drives bounded downloads into the private transaction stage. The verified bundle replaces the live package only through the existing transaction. A cached catalog is authenticated again whenever it is read.
+
+The device Web UI exposes Plugins at `/plugins`. Enabled packages with a verified `plugin.js` of up to 32 KiB can register a render callback through CrossPoint's `registerPlugin` API. Each plugin runs in a sandboxed frame. The companion provides no reader data, device writes, HTTP relay, jobs, or firmware execution. Disable, remove, or update a plugin to revoke access for subsequent loads. Close existing browser tabs to stop code they already loaded.
+
+The original CrossPoint per-file installer and browser registration/render flow are pinned to `665c2ec29fa3a8d5c0d47a34342d317446b8542b`. See `licenses/CrossPoint-Plugin-Host-MIT.txt`.
 
 ## Production key enrollment — owner action required
 

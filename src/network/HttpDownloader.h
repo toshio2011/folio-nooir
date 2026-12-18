@@ -50,7 +50,7 @@ class HttpDownloader {
    * and redirect to use an exact allowlisted hostname on port 443.
    */
   static bool fetchVerifiedHttps(const std::string& url, const DataCallback& onData, const char* const* allowedHosts,
-                                 size_t allowedHostCount, bool* cancelFlag = nullptr);
+                                 size_t allowedHostCount, bool* cancelFlag = nullptr, bool followRedirects = true);
 
   /**
    * Download a file to the SD card with optional credentials.

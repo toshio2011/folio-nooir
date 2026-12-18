@@ -8,8 +8,8 @@
 
 #include <algorithm>
 #include <cctype>
-#include <cstdio>
 #include <cstdint>
+#include <cstdio>
 #include <memory>
 #include <new>
 #include <utility>
@@ -102,8 +102,8 @@ constexpr size_t MAX_CLIPPING_RECORD_JSON_BYTES =
     6 * (ClipFile::MAX_CLIPPING_TEXT_BYTES + ClipFile::MAX_NOTE_BYTES) + 1024;
 
 bool loadClippingsPageFromFile(const std::string& path, const size_t offset, const size_t outputLimit,
-                              std::vector<ClippingEntry>& clippings, std::vector<std::string>* notes,
-                              size_t& totalCount, bool* foundFile = nullptr) {
+                               std::vector<ClippingEntry>& clippings, std::vector<std::string>* notes,
+                               size_t& totalCount, bool* foundFile = nullptr) {
   if (foundFile) *foundFile = false;
   const String backupPath = String(path.c_str()) + ".bak";
   const String pendingPath = String(path.c_str()) + ".tmp";
@@ -127,9 +127,8 @@ bool loadClippingsPageFromFile(const std::string& path, const size_t offset, con
     HalFileJsonCursor cursor(file);
     JsonDocument record;
     size_t parsedCount = 0;
-    const auto result = ClippingsJsonStream::parse(
-        cursor, recordBuffer.get(), MAX_CLIPPING_RECORD_JSON_BYTES,
-        [&](char* json, size_t) {
+    const auto result =
+        ClippingsJsonStream::parse(cursor, recordBuffer.get(), MAX_CLIPPING_RECORD_JSON_BYTES, [&](char* json, size_t) {
           record.clear();
           const auto error = deserializeJson(record, json);
           if (error) {
@@ -141,8 +140,7 @@ bool loadClippingsPageFromFile(const std::string& path, const size_t offset, con
           const char* text = item["text"] | "";
           const bool pageAnnotation = item["annotation"] | false;
           const char* note = item["note"] | "";
-          if ((!text[0] && (!pageAnnotation || !note[0])) ||
-              parsedCount >= ClipFile::MAX_CLIPPINGS_PER_BOOK) {
+          if ((!text[0] && (!pageAnnotation || !note[0])) || parsedCount >= ClipFile::MAX_CLIPPINGS_PER_BOOK) {
             return ClippingsJsonStream::RecordStatus::ignored;
           }
 
@@ -186,7 +184,7 @@ std::string dateLabel(const uint32_t dateKey) {
 }
 
 bool save(const std::string& bookPath, const std::vector<ClippingEntry>& clippings,
-          const std::vector<std::string>* notes = nullptr) {
+          const std::vector<std::string>* notes = nullptr, bool markPending = true) {
   JsonDocument doc;
   JsonArray array = doc["clippings"].to<JsonArray>();
   for (size_t index = 0; index < clippings.size(); ++index) {
@@ -216,7 +214,7 @@ bool save(const std::string& bookPath, const std::vector<ClippingEntry>& clippin
 
   Storage.mkdir(CLIPPINGS_DIR);
   const bool saved = PersistableStoreBase::writeDocToFile(clippingPath(bookPath).c_str(), doc);
-  if (saved) SyncPending::mark(bookPath, SyncPending::CLIPPINGS_BIT);
+  if (saved && markPending) SyncPending::mark(bookPath, SyncPending::CLIPPINGS_BIT);
   return saved;
 }
 
@@ -255,8 +253,7 @@ bool loadRange(const std::string& bookPath, const size_t offset, const size_t li
                                    foundFile);
 }
 
-bool loadImpl(const std::string& bookPath, std::vector<ClippingEntry>& clippings,
-              std::vector<std::string>* notes) {
+bool loadImpl(const std::string& bookPath, std::vector<ClippingEntry>& clippings, std::vector<std::string>* notes) {
   clippings.clear();
   if (notes) notes->clear();
   JsonDocument doc;
@@ -340,8 +337,8 @@ std::string normalizeText(const std::string& text) {
     // Reject malformed, overlong, surrogate, and out-of-range sequences.
     // These otherwise reach the font renderer as an unknown glyph.
     const uint32_t minimumCodepoint = length == 2 ? 0x80 : (length == 3 ? 0x800 : 0x10000);
-    const bool invalidCodepoint = codepoint < minimumCodepoint || codepoint > 0x10FFFF ||
-                                  (codepoint >= 0xD800 && codepoint <= 0xDFFF);
+    const bool invalidCodepoint =
+        codepoint < minimumCodepoint || codepoint > 0x10FFFF || (codepoint >= 0xD800 && codepoint <= 0xDFFF);
     if (!valid || invalidCodepoint) {
       normalized.push_back(' ');
       ++i;
@@ -353,8 +350,7 @@ std::string normalizeText(const std::string& text) {
     // available in the device font set.
     const bool unsupportedGlyph =
         codepoint == 0x00A0 || codepoint == 0x00AD || codepoint == 0x1680 || codepoint == 0x180E ||
-        codepoint == 0xFFFD ||
-        codepoint == 0x3000 || (codepoint >= 0x2000 && codepoint <= 0x206F) ||
+        codepoint == 0xFFFD || codepoint == 0x3000 || (codepoint >= 0x2000 && codepoint <= 0x206F) ||
         (codepoint >= 0x2500 && codepoint <= 0x25FF) || (codepoint >= 0xFFF0 && codepoint <= 0xFFFF);
     if (unsupportedGlyph) {
       normalized.push_back(' ');
@@ -382,8 +378,8 @@ bool loadPage(const std::string& bookPath, const size_t offset, const size_t lim
 bool count(const std::string& bookPath, size_t& totalCount) {
   std::vector<ClippingEntry> unusedClippings;
   bool foundFile = false;
-  const bool loaded = loadRange(bookPath, ClipFile::MAX_CLIPPINGS_PER_BOOK, 0, unusedClippings, nullptr, totalCount,
-                                &foundFile);
+  const bool loaded =
+      loadRange(bookPath, ClipFile::MAX_CLIPPINGS_PER_BOOK, 0, unusedClippings, nullptr, totalCount, &foundFile);
   // Books without annotations are a normal case while browsing the library.
   // Distinguish them from unreadable or malformed existing clipping files so
   // the all-books page does not report a false storage error for every such book.
@@ -408,15 +404,18 @@ bool replace(const std::string& bookPath, const std::vector<ClippingEntry>& clip
     size_t match = previous.size();
     for (size_t j = 0; j < previous.size(); ++j) {
       if (matched[j] || previous[j].isPageAnnotation != target.isPageAnnotation ||
-          previous[j].spineIndex != target.spineIndex || previous[j].page != target.page) continue;
+          previous[j].spineIndex != target.spineIndex || previous[j].page != target.page)
+        continue;
       if (previous[j].text == target.text) {
         match = j;
         break;
       }
       // If an older caller edited the quote text, keep its note only when the
       // page contains one unambiguous saved passage.
-      if (match == previous.size()) match = j;
-      else match = previous.size() + 1;
+      if (match == previous.size())
+        match = j;
+      else
+        match = previous.size() + 1;
     }
     if (match < previous.size()) {
       matched[match] = true;
@@ -446,6 +445,12 @@ bool replace(const std::string& bookPath, const std::vector<ClippingEntry>& clip
   return save(bookPath, bounded, &boundedNotes);
 }
 
+bool applySynced(const std::string& bookPath, const std::vector<ClippingEntry>& clippings,
+                 const std::vector<std::string>& notes) {
+  if (clippings.size() != notes.size() || clippings.size() > MAX_CLIPPINGS_PER_BOOK) return false;
+  return save(bookPath, clippings, &notes, false);
+}
+
 bool append(const std::string& bookPath, const std::string& bookTitle, ClippingEntry clipping) {
   if (clipping.text.empty()) return false;
   clipping.text = normalizeText(clipping.text);
@@ -462,10 +467,10 @@ bool append(const std::string& bookPath, const std::string& bookTitle, ClippingE
     // Re-clipping the same passage must refresh style metadata.  Older
     // entries (and entries created before bold persistence was added) would
     // otherwise return early forever with styleMask=0/bold=0.
-    const bool metadataChanged = duplicate->styleMask != clipping.styleMask || duplicate->bold != clipping.bold ||
-                                  (clipping.hasWordRange &&
-                                   (!duplicate->hasWordRange || duplicate->firstWord != clipping.firstWord ||
-                                    duplicate->lastWord != clipping.lastWord));
+    const bool metadataChanged =
+        duplicate->styleMask != clipping.styleMask || duplicate->bold != clipping.bold ||
+        (clipping.hasWordRange && (!duplicate->hasWordRange || duplicate->firstWord != clipping.firstWord ||
+                                   duplicate->lastWord != clipping.lastWord));
     if (metadataChanged) {
       duplicate->styleMask = clipping.styleMask;
       duplicate->bold = clipping.bold;
@@ -478,8 +483,8 @@ bool append(const std::string& bookPath, const std::string& bookTitle, ClippingE
         LOG_ERR("CLP", "Failed to update clipping metadata for %s", bookPath.c_str());
         return false;
       }
-      LOG_DBG("CLP", "updated duplicate style=%u bold=%u highlighted=1",
-              static_cast<unsigned>(duplicate->styleMask), duplicate->bold ? 1u : 0u);
+      LOG_DBG("CLP", "updated duplicate style=%u bold=%u highlighted=1", static_cast<unsigned>(duplicate->styleMask),
+              duplicate->bold ? 1u : 0u);
     }
     return true;
   }
@@ -522,9 +527,8 @@ bool savePageAnnotation(const std::string& bookPath, const uint16_t page, const 
   }
 
   if (clippings.size() >= MAX_CLIPPINGS_PER_BOOK) {
-    const auto oldest = std::find_if(clippings.begin(), clippings.end(), [](const ClippingEntry& entry) {
-      return !entry.isPageAnnotation;
-    });
+    const auto oldest = std::find_if(clippings.begin(), clippings.end(),
+                                     [](const ClippingEntry& entry) { return !entry.isPageAnnotation; });
     if (oldest == clippings.end()) {
       LOG_ERR("CLP", "Page note limit reached for %s", bookPath.c_str());
       return false;

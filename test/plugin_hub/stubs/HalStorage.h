@@ -55,6 +55,19 @@ class HalStorage {
   bool failRename = false;
   bool failInspect = false;
   bool failRemove = false;
+
+  bool mkdir(const char* path, bool = true) {
+    if (!available_ || failInspect || !path) return false;
+    if (const auto* existing = node(path)) return existing->directory;
+    addDirectory(path);
+    return true;
+  }
+  bool ensureDirectoryExists(const char* path) {
+    if (!available_ || failInspect || !path) return false;
+    if (const auto* existing = node(path)) return existing->directory;
+    addDirectory(path);
+    return true;
+  }
   bool ready() const { return available_; }
   void setReady(bool value) { available_ = value; }
 

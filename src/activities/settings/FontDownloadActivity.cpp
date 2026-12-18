@@ -9,9 +9,11 @@
 #include <WiFi.h>
 #include <esp_rom_crc.h>
 
+#include <algorithm>
 #include <array>
 #include <cstring>
 
+#include "AuthenticatedResourceInstall.h"
 #include "FontFamilyTransactionStorage.h"
 #include "MappedInputManager.h"
 #include "SdCardFontSystem.h"
@@ -41,13 +43,28 @@ void FontDownloadActivity::diagnosticRecord(const char* stage, const size_t requ
 }
 #endif
 
-FontDownloadActivity::FontDownloadActivity(GfxRenderer& renderer, MappedInputManager& mappedInput)
-    : Activity("FontDownload", renderer, mappedInput), fontInstaller_(sdFontSystem.registry()) {}
+FontDownloadActivity::FontDownloadActivity(GfxRenderer& renderer, MappedInputManager& mappedInput,
+                                           VerifiedResourceInstall::Context* installContext)
+    : Activity("FontDownload", renderer, mappedInput),
+      fontInstaller_(sdFontSystem.registry()),
+      installContext_(installContext) {}
 
 // --- Lifecycle ---
 
 void FontDownloadActivity::onEnter() {
   Activity::onEnter();
+  if (installContext_) {
+    if (!loadVerifiedFontCatalog()) {
+      state_ = ERROR;
+      errorMessage_ = "Authenticated font catalog unavailable";
+      requestUpdate();
+      return;
+    }
+    state_ = FAMILY_LIST;
+    selectedIndex_ = 0;
+    requestUpdate();
+    return;
+  }
 #if NOOIR_KOSYNC_FONT_DIAGNOSTICS
   diagnosticReset();
   diagnosticRecord("enter");
@@ -64,6 +81,7 @@ void FontDownloadActivity::onEnter() {
 void FontDownloadActivity::onExit() {
   Activity::onExit();
 
+  if (installContext_) return;  // The authenticated caller owns its transport.
   if (WiFi.getMode() != WIFI_MODE_NULL) {
     WiFi.disconnect(false);
     delay(30);
@@ -103,6 +121,57 @@ void FontDownloadActivity::onWifiSelectionComplete(const bool success) {
     RenderLock lock(*this);
     state_ = FAMILY_LIST;
     selectedIndex_ = 0;
+  }
+}
+
+bool FontDownloadActivity::loadVerifiedFontCatalog() {
+  families_.clear();
+  if (!installContext_->session) return false;
+  const AssetCatalog::Catalog* catalog = installContext_->session->catalog();
+  if (!catalog || catalog->schema != 2 || catalog->kind != AssetCatalog::Kind::BitmapFont || !catalog->count ||
+      catalog->count > AssetCatalog::MAX_ENTRIES)
+    return false;
+
+  for (size_t i = 0; i < catalog->count; ++i) {
+    const auto& entry = catalog->entries[i];
+    auto family = std::find_if(families_.begin(), families_.end(),
+                               [&entry](const ManifestFamily& candidate) { return candidate.name == entry.code; });
+    if (family == families_.end()) {
+      ManifestFamily value{};
+      value.name = entry.code;
+      value.description = entry.name;
+      families_.push_back(std::move(value));
+      family = families_.end() - 1;
+    }
+    if (std::find(family->availablePointSizes.begin(), family->availablePointSizes.end(), entry.pointSize) !=
+        family->availablePointSizes.end())
+      return false;
+    family->availablePointSizes.push_back(entry.pointSize);
+    family->totalSize += entry.bytes;
+    ManifestFile file{};
+    file.name = entry.code + std::string("_") + std::to_string(entry.pointSize) + ".cpfont";
+    file.size = entry.bytes;
+    file.pointSize = entry.pointSize;
+    family->files.push_back(std::move(file));
+  }
+  for (auto& family : families_) {
+    std::sort(family.availablePointSizes.begin(), family.availablePointSizes.end());
+    refreshFamilyStatus(family);
+  }
+  return !families_.empty();
+}
+
+void FontDownloadActivity::verifiedDownloadProgress(void* context, const uint32_t receivedBytes,
+                                                    const uint32_t totalBytes) {
+  auto* self = static_cast<FontDownloadActivity*>(context);
+  if (!self) return;
+  self->fileProgress_ = receivedBytes;
+  self->fileTotal_ = totalBytes;
+  if (self->mappedInput.isPressed(MappedInputManager::Button::Back)) self->cancelRequested_ = true;
+  const unsigned long now = millis();
+  if (now - self->lastProgressRenderMs_ >= 300 || receivedBytes >= totalBytes) {
+    self->lastProgressRenderMs_ = now;
+    self->requestUpdateAndWait();
   }
 }
 
@@ -420,6 +489,57 @@ void FontDownloadActivity::downloadFamily(ManifestFamily& family, const uint8_t 
     cancelRequested_ = false;
   }
   requestUpdateAndWait();
+
+  if (installContext_) {
+    size_t selectedCount = 0;
+    for (const uint8_t available : family.availablePointSizes) {
+      if (pointSize == 0 || pointSize == available) {
+        if (selectedCount >= 16) {
+          state_ = ERROR;
+          errorMessage_ = "Too many font sizes selected";
+          requestUpdate();
+          return;
+        }
+        selectedVerifiedPointSizes_[selectedCount++] = available;
+      }
+    }
+    if (!selectedCount || !installContext_->session) {
+      state_ = ERROR;
+      errorMessage_ = "Authenticated font selection unavailable";
+      requestUpdate();
+      return;
+    }
+    const auto previousCancel = installContext_->cancel;
+    const auto previousProgress = installContext_->progress;
+    void* const previousProgressContext = installContext_->progressContext;
+    installContext_->cancel = &cancelRequested_;
+    installContext_->progress = &FontDownloadActivity::verifiedDownloadProgress;
+    installContext_->progressContext = this;
+    const char* const previousSelectedId = installContext_->selectedId;
+    const uint8_t* const previousSelectedPointSizes = installContext_->selectedPointSizes;
+    const size_t previousSelectedPointSizeCount = installContext_->selectedPointSizeCount;
+    installContext_->selectedId = family.name.c_str();
+    installContext_->selectedPointSizes = selectedVerifiedPointSizes_;
+    installContext_->selectedPointSizeCount = selectedCount;
+    const auto result = VerifiedResourceInstall::publishVerifiedSelection(*installContext_->session, *installContext_);
+    installContext_->selectedId = previousSelectedId;
+    installContext_->selectedPointSizes = previousSelectedPointSizes;
+    installContext_->selectedPointSizeCount = previousSelectedPointSizeCount;
+    installContext_->cancel = previousCancel;
+    installContext_->progress = previousProgress;
+    installContext_->progressContext = previousProgressContext;
+    if (result == AssetCatalog::SequenceStatus::Ok) {
+      fontInstaller_.refreshRegistry();
+      sdFontSystem.markRegistryDirty();
+      refreshFamilyStatus(family);
+      state_ = COMPLETE;
+    } else {
+      state_ = ERROR;
+      errorMessage_ = cancelRequested_ ? tr(STR_CANCEL) : tr(STR_UPDATE_FAILED);
+    }
+    requestUpdate();
+    return;
+  }
 
   // Rebuildable SD-font glyph caches can hold enough heap to starve the next
   // wolfSSL session. They are repopulated on demand after the download.

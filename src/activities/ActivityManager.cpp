@@ -643,7 +643,8 @@ void ActivityManager::loop() {
         LOG_INF("SETDIAG", "stage=before_settings_construction free=%u largest=%u",
                 ESP.getFreeHeap(), ESP.getMaxAllocHeap());
         pendingSettingsConstruction = false;
-        pendingActivity = std::make_unique<SettingsActivity>(renderer, mappedInput);
+        pendingActivity =
+            std::make_unique<SettingsActivity>(renderer, mappedInput, nullptr, resourceInstallContextProvider_);
         LOG_INF("SETDIAG", "stage=after_settings_construction free=%u largest=%u",
                 ESP.getFreeHeap(), ESP.getMaxAllocHeap());
       }
@@ -950,7 +951,7 @@ void ActivityManager::goToSettings() {
 #if FREEINK_CAP_BLE_HID_HOST
   if (BleHid.isRunning()) bleinput::stop();
 #endif
-  replaceActivity(std::make_unique<SettingsActivity>(renderer, mappedInput));
+  replaceActivity(std::make_unique<SettingsActivity>(renderer, mappedInput, nullptr, resourceInstallContextProvider_));
 }
 
 void ActivityManager::goToFileBrowser(std::string path) {

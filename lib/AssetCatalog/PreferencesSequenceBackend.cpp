@@ -2,12 +2,15 @@
 
 #if defined(ARDUINO_ARCH_ESP32) && !defined(SIMULATOR)
 #include <Preferences.h>
+#include <nvs.h>
 #endif
 
 namespace AssetCatalog {
 namespace {
 #if defined(ARDUINO_ARCH_ESP32) && !defined(SIMULATOR)
-constexpr char kNamespace[] = "nooir_catseq";
+const char* ledgerNamespace(PreferencesSequenceBackend::Scope scope) {
+  return scope == PreferencesSequenceBackend::Scope::Plugins ? "nooir_plugseq" : "nooir_catseq";
+}
 #endif
 
 const char* slotKey(const Channel channel, const uint8_t slot) {
@@ -23,16 +26,15 @@ SequenceRead PreferencesSequenceBackend::read(const Channel channel, const uint8
   const char* key = slotKey(channel, slot);
   if (!key || !output) return SequenceRead::Error;
 #if defined(ARDUINO_ARCH_ESP32) && !defined(SIMULATOR)
-  Preferences preferences;
-  if (!preferences.begin(kNamespace, true)) return SequenceRead::Error;
-  const size_t storedBytes = preferences.getBytesLength(key);
-  if (storedBytes == 0) {
-    preferences.end();
-    return SequenceRead::Missing;
-  }
-  const size_t readBytes = storedBytes == SEQUENCE_RECORD_BYTES ? preferences.getBytes(key, output, storedBytes) : 0;
-  preferences.end();
-  return readBytes == SEQUENCE_RECORD_BYTES ? SequenceRead::Found : SequenceRead::Error;
+  nvs_handle_t handle;
+  const auto opened = nvs_open(ledgerNamespace(scope_), NVS_READONLY, &handle);
+  if (opened == ESP_ERR_NVS_NOT_FOUND) return SequenceRead::Missing;
+  if (opened != ESP_OK) return SequenceRead::Error;
+  size_t storedBytes = SEQUENCE_RECORD_BYTES;
+  const auto result = nvs_get_blob(handle, key, output, &storedBytes);
+  nvs_close(handle);
+  if (result == ESP_ERR_NVS_NOT_FOUND) return SequenceRead::Missing;
+  return result == ESP_OK && storedBytes == SEQUENCE_RECORD_BYTES ? SequenceRead::Found : SequenceRead::Error;
 #else
   return SequenceRead::Error;
 #endif
@@ -44,7 +46,7 @@ bool PreferencesSequenceBackend::write(const Channel channel, const uint8_t slot
   if (!key || !input) return false;
 #if defined(ARDUINO_ARCH_ESP32) && !defined(SIMULATOR)
   Preferences preferences;
-  if (!preferences.begin(kNamespace, false)) return false;
+  if (!preferences.begin(ledgerNamespace(scope_), false)) return false;
   const size_t written = preferences.putBytes(key, input, SEQUENCE_RECORD_BYTES);
   preferences.end();
   return written == SEQUENCE_RECORD_BYTES;

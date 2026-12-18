@@ -7,7 +7,9 @@
 
 #include <algorithm>
 #include <cstring>
+#include <string>
 
+#include "AuthenticatedResourceInstall.h"
 #include "CrossPointSettings.h"
 #include "I18nKeys.h"
 #include "MappedInputManager.h"
@@ -24,9 +26,13 @@ void LanguageSelectActivity::onEnter() {
     catalog.add("EN", "English", "");
     if (std::strcmp(I18N.getCode(), "EN") != 0) catalog.add(I18N.getCode(), I18N.getName(), "", true);
   }
-  totalItems = static_cast<int>(catalog.count);
+  localItemCount = static_cast<int>(catalog.count);
+  const AssetCatalog::Catalog* online =
+      installContext_ && installContext_->session ? installContext_->session->catalog() : nullptr;
+  totalItems = localItemCount +
+               (online && online->kind == AssetCatalog::Kind::Translation ? static_cast<int>(online->count) : 0);
   selectedIndex = 0;
-  for (int i = 0; i < totalItems; ++i) {
+  for (int i = 0; i < localItemCount; ++i) {
     if (std::strcmp(catalog.code(static_cast<size_t>(i)), SETTINGS.languageCode) == 0) {
       selectedIndex = i;
       break;
@@ -120,6 +126,45 @@ void LanguageSelectActivity::loop() {
 
 void LanguageSelectActivity::handleSelection() {
   if (selectedIndex < 0 || selectedIndex >= totalItems) return;
+  const AssetCatalog::Catalog* online =
+      installContext_ && installContext_->session ? installContext_->session->catalog() : nullptr;
+  if (selectedIndex >= localItemCount) {
+    const int onlineIndex = selectedIndex - localItemCount;
+    if (!online || online->kind != AssetCatalog::Kind::Translation || onlineIndex < 0 ||
+        onlineIndex >= static_cast<int>(online->count))
+      return;
+    onlineInstalling_ = true;
+    onlineCancel_ = false;
+    onlineReceived_ = onlineTotal_ = 0;
+    const auto previousCancel = installContext_->cancel;
+    const auto previousProgress = installContext_->progress;
+    void* const previousProgressContext = installContext_->progressContext;
+    installContext_->cancel = &onlineCancel_;
+    installContext_->progress = &LanguageSelectActivity::onlineProgress;
+    installContext_->progressContext = this;
+    const char* const previousSelectedId = installContext_->selectedId;
+    installContext_->selectedId = online->entries[onlineIndex].code;
+    const auto status = VerifiedResourceInstall::publishVerifiedSelection(*installContext_->session, *installContext_);
+    installContext_->selectedId = previousSelectedId;
+    installContext_->cancel = previousCancel;
+    installContext_->progress = previousProgress;
+    installContext_->progressContext = previousProgressContext;
+    onlineInstalling_ = false;
+    const auto locale = I18n::languageFromCode(online->entries[onlineIndex].code);
+    if (status == AssetCatalog::SequenceStatus::Ok && installContext_->installedLanguageGeneration != 0 &&
+        locale != Language::EN &&
+        selectPreparedLanguage(LANGUAGE_CODES[static_cast<size_t>(locale)],
+                               installContext_->installedLanguageGeneration)) {
+      totalItems = localItemCount;
+      selectedIndex = 0;
+    } else {
+      const StrId options[] = {StrId::STR_CONFIRM};
+      popup_.show(onlineCancel_ ? StrId::STR_CANCEL : StrId::STR_UPDATE_FAILED, options, 1, 0,
+                  [this](int) { requestUpdate(); });
+    }
+    requestUpdate();
+    return;
+  }
   I18n::Option selected{};
   catalog.select(static_cast<size_t>(selectedIndex), selected);
   if (selected.duplicate) return;
@@ -158,26 +203,7 @@ void LanguageSelectActivity::handleSelection() {
       return;
     }
     if (status == language_cache::Result::Unchanged) installed.generation = selected.generation;
-    std::strcpy(installed.metadata.code, selected.code);
-    const char* previousCode = SETTINGS.languageCode;
-    char savedCode[sizeof(SETTINGS.languageCode)];
-    std::strcpy(savedCode, previousCode);
-    const uint64_t previousGeneration = SETTINGS.languageCacheGeneration;
-    const uint8_t previousLanguage = SETTINGS.language;
-    std::strncpy(SETTINGS.languageCode, selected.code, sizeof(SETTINGS.languageCode) - 1);
-    SETTINGS.languageCode[sizeof(SETTINGS.languageCode) - 1] = '\0';
-    SETTINGS.language = static_cast<uint8_t>(I18N.languageFromCode(selected.code));
-    SETTINGS.languageCacheGeneration = installed.generation;
-    if (!SETTINGS.saveToFile()) {
-      std::strcpy(SETTINGS.languageCode, savedCode);
-      SETTINGS.languageCacheGeneration = previousGeneration;
-      SETTINGS.language = previousLanguage;
-      LOG_ERR("LANG", "Could not save selected locale %s", selected.code);
-      requestUpdate();
-      return;
-    }
-    restartRequired = true;
-    requestUpdate();
+    if (selectPreparedLanguage(selected.code, installed.generation)) requestUpdate();
     return;
   }
 
@@ -199,6 +225,26 @@ void LanguageSelectActivity::handleSelection() {
   }
   if (std::strcmp(selected.code, "EN") == 0) I18N.setLanguage(Language::EN);
   onBack();
+}
+
+bool LanguageSelectActivity::selectPreparedLanguage(const char* code, uint64_t generation) {
+  char savedCode[sizeof(SETTINGS.languageCode)];
+  std::strcpy(savedCode, SETTINGS.languageCode);
+  const uint64_t savedGeneration = SETTINGS.languageCacheGeneration;
+  const uint8_t savedLanguage = SETTINGS.language;
+  std::strncpy(SETTINGS.languageCode, code, sizeof(SETTINGS.languageCode) - 1);
+  SETTINGS.languageCode[sizeof(SETTINGS.languageCode) - 1] = '\0';
+  SETTINGS.language = static_cast<uint8_t>(I18n::languageFromCode(code));
+  SETTINGS.languageCacheGeneration = generation;
+  if (!SETTINGS.saveToFile()) {
+    std::strcpy(SETTINGS.languageCode, savedCode);
+    SETTINGS.languageCacheGeneration = savedGeneration;
+    SETTINGS.language = savedLanguage;
+    LOG_ERR("LANG", "Could not save selected locale %s", code);
+    return false;
+  }
+  restartRequired = true;
+  return true;
 }
 
 void LanguageSelectActivity::showPackActions() {
@@ -249,11 +295,44 @@ void LanguageSelectActivity::removeSelectedPack() {
   const auto result = I18N.discover(catalog);
   totalItems = static_cast<int>(catalog.count);
   selectedIndex = 0;
-  if (result != language_cache::Result::Ok) LOG_ERR("LANG", "Language list refresh failed: %s", language_cache::resultName(result));
+  if (result != language_cache::Result::Ok)
+    LOG_ERR("LANG", "Language list refresh failed: %s", language_cache::resultName(result));
   requestUpdate();
 }
 
+void LanguageSelectActivity::onlineProgress(void* context, const uint32_t receivedBytes, const uint32_t totalBytes) {
+  auto* self = static_cast<LanguageSelectActivity*>(context);
+  if (!self) return;
+  self->onlineReceived_ = receivedBytes;
+  self->onlineTotal_ = totalBytes;
+  if (self->mappedInput.isPressed(MappedInputManager::Button::Back)) self->onlineCancel_ = true;
+  const unsigned long now = millis();
+  if (now - self->onlineLastProgressRenderMs_ >= 350 || receivedBytes >= totalBytes) {
+    self->onlineLastProgressRenderMs_ = now;
+    self->requestUpdateAndWait();
+  }
+}
+
 void LanguageSelectActivity::render(RenderLock&&) {
+  if (onlineInstalling_) {
+    renderer.clearScreen();
+    const int width = renderer.getScreenWidth();
+    const int height = renderer.getScreenHeight();
+    const auto metrics = UITheme::getInstance().getMetrics();
+    GUI.drawHeader(renderer, Rect{0, metrics.topPadding, width, metrics.headerHeight}, tr(STR_LANGUAGE));
+    const int lineHeight = renderer.getLineHeight(UI_10_FONT_ID);
+    const int centerY = (height - lineHeight) / 2;
+    renderer.drawCenteredText(UI_10_FONT_ID, centerY - lineHeight, tr(STR_DOWNLOADING));
+    const int barWidth = std::max(40, width - 80);
+    const int barY = centerY + lineHeight;
+    renderer.drawRect((width - barWidth) / 2, barY, barWidth, 12, 1, true);
+    if (onlineTotal_)
+      renderer.fillRect((width - barWidth) / 2 + 2, barY + 2, (barWidth - 4) * onlineReceived_ / onlineTotal_, 8);
+    const auto labels = mappedInput.mapLabels(tr(STR_CANCEL), "", "", "");
+    GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
+    renderer.displayBuffer();
+    return;
+  }
   if (popup_.isActive()) {
     renderer.clearScreen();
     popup_.processRender(renderer, mappedInput);
@@ -266,13 +345,26 @@ void LanguageSelectActivity::render(RenderLock&&) {
   GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight}, tr(STR_LANGUAGE));
   const int contentTop = metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing;
   const int contentHeight = pageHeight - contentTop - metrics.buttonHintsHeight - metrics.verticalSpacing;
+  const AssetCatalog::Catalog* online =
+      installContext_ && installContext_->session ? installContext_->session->catalog() : nullptr;
   GUI.drawList(
       renderer, Rect{0, contentTop, pageWidth, contentHeight}, totalItems, selectedIndex,
-      [this](int index) { return catalog.name(static_cast<size_t>(index)); }, nullptr, nullptr,
-      [this](int index) {
-        const auto row = static_cast<size_t>(index);
-        if (std::strcmp(catalog.code(row), SETTINGS.languageCode) == 0) return tr(STR_SELECTED);
-        return *catalog.file(row) ? tr(STR_INSTALLED) : "";
+      [this, online](int index) {
+        if (index < localItemCount) return std::string(catalog.name(static_cast<size_t>(index)));
+        const int onlineIndex = index - localItemCount;
+        return online && onlineIndex >= 0 && onlineIndex < static_cast<int>(online->count)
+                   ? std::string(online->entries[onlineIndex].name)
+                   : std::string{};
+      },
+      nullptr, nullptr,
+      [this, online](int index) {
+        if (index < localItemCount) {
+          const auto row = static_cast<size_t>(index);
+          if (std::strcmp(catalog.code(row), SETTINGS.languageCode) == 0) return std::string(tr(STR_SELECTED));
+          return *catalog.file(row) ? std::string(tr(STR_INSTALLED)) : std::string{};
+        }
+        return online && online->kind == AssetCatalog::Kind::Translation ? std::string(tr(STR_DOWNLOAD))
+                                                                         : std::string{};
       },
       true);
   if (restartRequired) {

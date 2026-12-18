@@ -132,6 +132,14 @@ bool PluginPackageVerifier::validateInventory() const {
   return runtime;
 }
 
+bool PluginPackageVerifier::matchesBytes(const VerifiedFileSpec& spec, const uint8_t* bytes, size_t size) {
+  if (!bytes || size != spec.bytes) return false;
+  Sha256 hash;
+  uint8_t digest[32];
+  return hash.start() && hash.update(bytes, size) && hash.finish(digest) &&
+         memcmp(digest, spec.sha256, sizeof(digest)) == 0;
+}
+
 bool PluginPackageVerifier::verify(const char* directory) {
   if (!valid_ || !validateInventory() || !directory ||
       (strcmp(directory, live_) != 0 && strcmp(directory, stage_) != 0) || !storage_.ready())

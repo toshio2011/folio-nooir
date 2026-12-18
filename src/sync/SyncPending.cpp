@@ -12,7 +12,8 @@ namespace {
 constexpr uint8_t VERSION = 1;
 constexpr size_t MAX_PATH_LENGTH = 1024;
 constexpr const char* SNAPSHOT_PATH = "/.crosspoint/sync_pending.run";
-constexpr uint8_t ALL_BITS = PROGRESS_BIT | STATS_BIT | CLIPPINGS_BIT;
+constexpr uint8_t ALL_BITS = PROGRESS_BIT | STATS_BIT | CLIPPINGS_BIT | FOLDER_BIT | FOLDER_REMOVED_BIT;
+constexpr char kRemovalPrefix[] = "folder-removed:";
 
 // Which bits are worth recording right now.
 uint8_t allowedBits(const uint8_t bits) {
@@ -178,6 +179,32 @@ bool renamePath(const std::string& from, const std::string& to) {
   Edit edit;
   edit.path = &from;
   edit.renameTo = &to;
+  return rewrite(edit);
+}
+
+bool markFolderMembership(const std::string& bookPath) {
+  Edit edit;
+  edit.path = &bookPath;
+  edit.setBits = FOLDER_BIT;
+  edit.appendIfMissing = true;
+  return rewrite(edit);
+}
+
+std::string folderRemovalId(const std::string& queueKey) {
+  constexpr size_t prefix = sizeof(kRemovalPrefix) - 1;
+  if (queueKey.size() != prefix + 32 || queueKey.compare(0, prefix, kRemovalPrefix) != 0) return {};
+  auto id = queueKey.substr(prefix);
+  if (id.find_first_not_of("0123456789abcdef") != std::string::npos) return {};
+  return id;
+}
+
+bool markFolderRemoval(const std::string& documentId) {
+  const auto key = kRemovalPrefix + documentId;
+  if (folderRemovalId(key).empty()) return false;
+  Edit edit;
+  edit.path = &key;
+  edit.setBits = FOLDER_REMOVED_BIT;
+  edit.appendIfMissing = true;
   return rewrite(edit);
 }
 
