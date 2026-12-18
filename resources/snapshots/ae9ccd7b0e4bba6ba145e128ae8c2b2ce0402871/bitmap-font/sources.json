@@ -1,0 +1,422 @@
+[
+  {
+    "path": "fonts/bitmap/Bitter/Bitter_10.cpfont",
+    "kind": "bitmap-font",
+    "family": "Bitter",
+    "format": "CPFONT v4",
+    "pointSize": 10,
+    "bytes": 503762,
+    "sha256": "019fbf1d74dfa5556215f3a687d7c1d750dda9c7ab1b9fde217df1ccdcb3d0b6",
+    "crc32": "a49819ff",
+    "gitBlob": "b6b5e2b26f87bd5ecb7a450f0ed9e99ebf104191",
+    "status": "review-only",
+    "candidateProfiles": [],
+    "sourceRelease": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/tag/sd-fonts-m1-b4-r14",
+    "provenance": "candidate-review/crosspoint-sd-fonts-m1-b4-r14/Bitter-cpfont-v4-review-only.zip",
+    "sdPath": "/.fonts/Bitter/Bitter_10.cpfont",
+    "notices": {
+      "resources/fonts/bitmap/LICENSE": "ef1e25c2dc9f40a8c6db81073ed4633942a78c1d4e484dc52e198a5dc42cb4a6"
+    }
+  },
+  {
+    "path": "fonts/bitmap/Bitter/Bitter_12.cpfont",
+    "kind": "bitmap-font",
+    "family": "Bitter",
+    "format": "CPFONT v4",
+    "pointSize": 12,
+    "bytes": 628865,
+    "sha256": "656a74ed2504cedeb67af87bd2549172eaab779363aa88af293406d16ee54569",
+    "crc32": "c07d889c",
+    "gitBlob": "423cb249cb012c894ff5378c986947e82db6a8c7",
+    "status": "review-only",
+    "candidateProfiles": [],
+    "sourceRelease": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/tag/sd-fonts-m1-b4-r14",
+    "provenance": "candidate-review/crosspoint-sd-fonts-m1-b4-r14/Bitter-cpfont-v4-review-only.zip",
+    "sdPath": "/.fonts/Bitter/Bitter_12.cpfont",
+    "notices": {
+      "resources/fonts/bitmap/LICENSE": "ef1e25c2dc9f40a8c6db81073ed4633942a78c1d4e484dc52e198a5dc42cb4a6"
+    }
+  },
+  {
+    "path": "fonts/bitmap/Bitter/Bitter_14.cpfont",
+    "kind": "bitmap-font",
+    "family": "Bitter",
+    "format": "CPFONT v4",
+    "pointSize": 14,
+    "bytes": 780856,
+    "sha256": "dd89078f5b1316da94966a1eb4152efb0b9a7e96d223ebc543a9297056b07bc0",
+    "crc32": "d1594ce4",
+    "gitBlob": "1f26f5cfdaeb7cbd7d2dd0a5f877f4c7d003b701",
+    "status": "review-only",
+    "candidateProfiles": [],
+    "sourceRelease": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/tag/sd-fonts-m1-b4-r14",
+    "provenance": "candidate-review/crosspoint-sd-fonts-m1-b4-r14/Bitter-cpfont-v4-review-only.zip",
+    "sdPath": "/.fonts/Bitter/Bitter_14.cpfont",
+    "notices": {
+      "resources/fonts/bitmap/LICENSE": "ef1e25c2dc9f40a8c6db81073ed4633942a78c1d4e484dc52e198a5dc42cb4a6"
+    }
+  },
+  {
+    "path": "fonts/bitmap/Bitter/Bitter_16.cpfont",
+    "kind": "bitmap-font",
+    "family": "Bitter",
+    "format": "CPFONT v4",
+    "pointSize": 16,
+    "bytes": 949251,
+    "sha256": "12f77c5c8c4b4b6660df6730336bf210b2a9ac969f910fcd20271dcceeba023b",
+    "crc32": "d99f34e2",
+    "gitBlob": "6870f77b831dc6cf8a7f57e42b2809242e394a63",
+    "status": "review-only",
+    "candidateProfiles": [],
+    "sourceRelease": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/tag/sd-fonts-m1-b4-r14",
+    "provenance": "candidate-review/crosspoint-sd-fonts-m1-b4-r14/Bitter-cpfont-v4-review-only.zip",
+    "sdPath": "/.fonts/Bitter/Bitter_16.cpfont",
+    "notices": {
+      "resources/fonts/bitmap/LICENSE": "ef1e25c2dc9f40a8c6db81073ed4633942a78c1d4e484dc52e198a5dc42cb4a6"
+    }
+  },
+  {
+    "path": "fonts/bitmap/Bitter/Bitter_18.cpfont",
+    "kind": "bitmap-font",
+    "family": "Bitter",
+    "format": "CPFONT v4",
+    "pointSize": 18,
+    "bytes": 1144788,
+    "sha256": "cf7a98719d2d349f601793a14bbec55c6d8bb9a54e0ed50bd9553787abfe3bb9",
+    "crc32": "57b3e566",
+    "gitBlob": "c451ea246325d33c7afafd481622d611ca66c1b8",
+    "status": "review-only",
+    "candidateProfiles": [],
+    "sourceRelease": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/tag/sd-fonts-m1-b4-r14",
+    "provenance": "candidate-review/crosspoint-sd-fonts-m1-b4-r14/Bitter-cpfont-v4-review-only.zip",
+    "sdPath": "/.fonts/Bitter/Bitter_18.cpfont",
+    "notices": {
+      "resources/fonts/bitmap/LICENSE": "ef1e25c2dc9f40a8c6db81073ed4633942a78c1d4e484dc52e198a5dc42cb4a6"
+    }
+  },
+  {
+    "path": "fonts/bitmap/Bitter/Bitter_8.cpfont",
+    "kind": "bitmap-font",
+    "family": "Bitter",
+    "format": "CPFONT v4",
+    "pointSize": 8,
+    "bytes": 394443,
+    "sha256": "aaf94b610dca6871bc1e765b5320aeb2e74718e1c3ba37748fa0c08f675c3a58",
+    "crc32": "428b3b54",
+    "gitBlob": "bab6eaf767d2ce7deaec3f5bab3010aa82d26dd2",
+    "status": "review-only",
+    "candidateProfiles": [],
+    "sourceRelease": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/tag/sd-fonts-m1-b4-r14",
+    "provenance": "candidate-review/crosspoint-sd-fonts-m1-b4-r14/Bitter-cpfont-v4-review-only.zip",
+    "sdPath": "/.fonts/Bitter/Bitter_8.cpfont",
+    "notices": {
+      "resources/fonts/bitmap/LICENSE": "ef1e25c2dc9f40a8c6db81073ed4633942a78c1d4e484dc52e198a5dc42cb4a6"
+    }
+  },
+  {
+    "path": "fonts/bitmap/LexendDeca/LexendDeca_10.cpfont",
+    "kind": "bitmap-font",
+    "family": "LexendDeca",
+    "format": "CPFONT v4",
+    "pointSize": 10,
+    "styles": [
+      "regular",
+      "bold"
+    ],
+    "crc32": "133b5909",
+    "sdPath": "/.fonts/LexendDeca/LexendDeca_10.cpfont",
+    "bytes": 143822,
+    "sha256": "a5ec1816eeacc77caa6b59fc698c4412e3e56ca770a650b1b5ac26e5dcb72a86",
+    "gitBlob": "dfe2cd42797bdf39ef8e1104994c547d7837a53a",
+    "status": "review-only",
+    "candidateProfiles": [],
+    "sourceRevision": "1179807583d55291a13604e30b6affd988d08bb4",
+    "provenance": "candidate-review/crosspoint-sd-fonts-m1-b4-r14/LexendDeca-cpfont-v4-review-only.tar.gz.base64",
+    "notices": {
+      "resources/fonts/bitmap/LexendDeca/OFL.txt": "d1ab107d2ebf93889e71f2605c642e9fb261a5d9495ef3fff0bcedf621becb13",
+      "lib/EpdFont/builtinFonts/source/NotoSans/OFL.txt": "be2f3f8727ac2e18b714ad1c4336d4ddb3f3adbeb9a7f70bfab74d21f4d2b3fb"
+    }
+  },
+  {
+    "path": "fonts/bitmap/LexendDeca/LexendDeca_12.cpfont",
+    "kind": "bitmap-font",
+    "family": "LexendDeca",
+    "format": "CPFONT v4",
+    "pointSize": 12,
+    "styles": [
+      "regular",
+      "bold"
+    ],
+    "crc32": "9317d431",
+    "sdPath": "/.fonts/LexendDeca/LexendDeca_12.cpfont",
+    "bytes": 181598,
+    "sha256": "553f4d89bf9ab7aeafeedc1027c96532140946832499d1a28dabd053c3bf56ff",
+    "gitBlob": "f08eb5d1e81491ee1e2b101c4acad512ead4c155",
+    "status": "review-only",
+    "candidateProfiles": [],
+    "sourceRevision": "1179807583d55291a13604e30b6affd988d08bb4",
+    "provenance": "candidate-review/crosspoint-sd-fonts-m1-b4-r14/LexendDeca-cpfont-v4-review-only.tar.gz.base64",
+    "notices": {
+      "resources/fonts/bitmap/LexendDeca/OFL.txt": "d1ab107d2ebf93889e71f2605c642e9fb261a5d9495ef3fff0bcedf621becb13",
+      "lib/EpdFont/builtinFonts/source/NotoSans/OFL.txt": "be2f3f8727ac2e18b714ad1c4336d4ddb3f3adbeb9a7f70bfab74d21f4d2b3fb"
+    }
+  },
+  {
+    "path": "fonts/bitmap/LexendDeca/LexendDeca_14.cpfont",
+    "kind": "bitmap-font",
+    "family": "LexendDeca",
+    "format": "CPFONT v4",
+    "pointSize": 14,
+    "styles": [
+      "regular",
+      "bold"
+    ],
+    "crc32": "9f3df0a6",
+    "sdPath": "/.fonts/LexendDeca/LexendDeca_14.cpfont",
+    "bytes": 226944,
+    "sha256": "5febe1564c30e829fcf54cb0859e59bf6476e5129a657338eddca39ccd1504ad",
+    "gitBlob": "4dbad6103ee0a5dd6acb3809a1acab30c60f2f7b",
+    "status": "review-only",
+    "candidateProfiles": [],
+    "sourceRevision": "1179807583d55291a13604e30b6affd988d08bb4",
+    "provenance": "candidate-review/crosspoint-sd-fonts-m1-b4-r14/LexendDeca-cpfont-v4-review-only.tar.gz.base64",
+    "notices": {
+      "resources/fonts/bitmap/LexendDeca/OFL.txt": "d1ab107d2ebf93889e71f2605c642e9fb261a5d9495ef3fff0bcedf621becb13",
+      "lib/EpdFont/builtinFonts/source/NotoSans/OFL.txt": "be2f3f8727ac2e18b714ad1c4336d4ddb3f3adbeb9a7f70bfab74d21f4d2b3fb"
+    }
+  },
+  {
+    "path": "fonts/bitmap/LexendDeca/LexendDeca_16.cpfont",
+    "kind": "bitmap-font",
+    "family": "LexendDeca",
+    "format": "CPFONT v4",
+    "pointSize": 16,
+    "styles": [
+      "regular",
+      "bold"
+    ],
+    "crc32": "5e758b42",
+    "sdPath": "/.fonts/LexendDeca/LexendDeca_16.cpfont",
+    "bytes": 277463,
+    "sha256": "8956d6d90f97ac6219705d5961fe6874cb0cb198b2411deb7dd77a7dac673368",
+    "gitBlob": "2b7770479d8c1734246a7eb36805c09c9d3e4b85",
+    "status": "review-only",
+    "candidateProfiles": [],
+    "sourceRevision": "1179807583d55291a13604e30b6affd988d08bb4",
+    "provenance": "candidate-review/crosspoint-sd-fonts-m1-b4-r14/LexendDeca-cpfont-v4-review-only.tar.gz.base64",
+    "notices": {
+      "resources/fonts/bitmap/LexendDeca/OFL.txt": "d1ab107d2ebf93889e71f2605c642e9fb261a5d9495ef3fff0bcedf621becb13",
+      "lib/EpdFont/builtinFonts/source/NotoSans/OFL.txt": "be2f3f8727ac2e18b714ad1c4336d4ddb3f3adbeb9a7f70bfab74d21f4d2b3fb"
+    }
+  },
+  {
+    "path": "fonts/bitmap/LexendDeca/LexendDeca_18.cpfont",
+    "kind": "bitmap-font",
+    "family": "LexendDeca",
+    "format": "CPFONT v4",
+    "pointSize": 18,
+    "styles": [
+      "regular",
+      "bold"
+    ],
+    "crc32": "fa41191c",
+    "sdPath": "/.fonts/LexendDeca/LexendDeca_18.cpfont",
+    "bytes": 337235,
+    "sha256": "0039aea7c0c27f49621849a0f51e2d122e11f84158acfa2b069b79dde5029631",
+    "gitBlob": "452e40c44e06cf566fd984003d8277cd47ab8fe1",
+    "status": "review-only",
+    "candidateProfiles": [],
+    "sourceRevision": "1179807583d55291a13604e30b6affd988d08bb4",
+    "provenance": "candidate-review/crosspoint-sd-fonts-m1-b4-r14/LexendDeca-cpfont-v4-review-only.tar.gz.base64",
+    "notices": {
+      "resources/fonts/bitmap/LexendDeca/OFL.txt": "d1ab107d2ebf93889e71f2605c642e9fb261a5d9495ef3fff0bcedf621becb13",
+      "lib/EpdFont/builtinFonts/source/NotoSans/OFL.txt": "be2f3f8727ac2e18b714ad1c4336d4ddb3f3adbeb9a7f70bfab74d21f4d2b3fb"
+    }
+  },
+  {
+    "path": "fonts/bitmap/LexendDeca/LexendDeca_20.cpfont",
+    "kind": "bitmap-font",
+    "family": "LexendDeca",
+    "format": "CPFONT v4",
+    "pointSize": 20,
+    "styles": [
+      "regular",
+      "bold"
+    ],
+    "crc32": "8d51b029",
+    "sdPath": "/.fonts/LexendDeca/LexendDeca_20.cpfont",
+    "bytes": 399977,
+    "sha256": "c4bd45dc77c2ef10f940b02bad5c8dfab50f5516bdfa85e31eb593e739278d04",
+    "gitBlob": "922a5730957ce10b704b4485d162e5f27c5a3308",
+    "status": "review-only",
+    "candidateProfiles": [],
+    "sourceRevision": "1179807583d55291a13604e30b6affd988d08bb4",
+    "provenance": "candidate-review/crosspoint-sd-fonts-m1-b4-r14/LexendDeca-cpfont-v4-review-only.tar.gz.base64",
+    "notices": {
+      "resources/fonts/bitmap/LexendDeca/OFL.txt": "d1ab107d2ebf93889e71f2605c642e9fb261a5d9495ef3fff0bcedf621becb13",
+      "lib/EpdFont/builtinFonts/source/NotoSans/OFL.txt": "be2f3f8727ac2e18b714ad1c4336d4ddb3f3adbeb9a7f70bfab74d21f4d2b3fb"
+    }
+  },
+  {
+    "path": "fonts/bitmap/LexendDeca/LexendDeca_22.cpfont",
+    "kind": "bitmap-font",
+    "family": "LexendDeca",
+    "format": "CPFONT v4",
+    "pointSize": 22,
+    "styles": [
+      "regular",
+      "bold"
+    ],
+    "crc32": "bd09525d",
+    "sdPath": "/.fonts/LexendDeca/LexendDeca_22.cpfont",
+    "bytes": 473532,
+    "sha256": "917da2b0652ab9dc798a29c647f016c3a9ba7cd40c3a0721d645dc7a19a586aa",
+    "gitBlob": "5c8b7aed3c26a5f46c8c24e4ae1637b29c451a1a",
+    "status": "review-only",
+    "candidateProfiles": [],
+    "sourceRevision": "1179807583d55291a13604e30b6affd988d08bb4",
+    "provenance": "candidate-review/crosspoint-sd-fonts-m1-b4-r14/LexendDeca-cpfont-v4-review-only.tar.gz.base64",
+    "notices": {
+      "resources/fonts/bitmap/LexendDeca/OFL.txt": "d1ab107d2ebf93889e71f2605c642e9fb261a5d9495ef3fff0bcedf621becb13",
+      "lib/EpdFont/builtinFonts/source/NotoSans/OFL.txt": "be2f3f8727ac2e18b714ad1c4336d4ddb3f3adbeb9a7f70bfab74d21f4d2b3fb"
+    }
+  },
+  {
+    "path": "fonts/bitmap/LexendDeca/LexendDeca_8.cpfont",
+    "kind": "bitmap-font",
+    "family": "LexendDeca",
+    "format": "CPFONT v4",
+    "pointSize": 8,
+    "styles": [
+      "regular",
+      "bold"
+    ],
+    "crc32": "00f036a3",
+    "sdPath": "/.fonts/LexendDeca/LexendDeca_8.cpfont",
+    "bytes": 111126,
+    "sha256": "8bf14959b00382167f75b899648438f2db34bb7558c1965fe3c23f7d8c697360",
+    "gitBlob": "56b0f428416f220510a268b5da34e34148a6a83c",
+    "status": "review-only",
+    "candidateProfiles": [],
+    "sourceRevision": "1179807583d55291a13604e30b6affd988d08bb4",
+    "provenance": "candidate-review/crosspoint-sd-fonts-m1-b4-r14/LexendDeca-cpfont-v4-review-only.tar.gz.base64",
+    "notices": {
+      "resources/fonts/bitmap/LexendDeca/OFL.txt": "d1ab107d2ebf93889e71f2605c642e9fb261a5d9495ef3fff0bcedf621becb13",
+      "lib/EpdFont/builtinFonts/source/NotoSans/OFL.txt": "be2f3f8727ac2e18b714ad1c4336d4ddb3f3adbeb9a7f70bfab74d21f4d2b3fb"
+    }
+  },
+  {
+    "path": "fonts/bitmap/NotoSerif/NotoSerif_10.cpfont",
+    "kind": "bitmap-font",
+    "family": "NotoSerif",
+    "format": "CPFONT v4",
+    "pointSize": 10,
+    "bytes": 320906,
+    "sha256": "577f26a9e41c3cb04fe2b04c1df3835da17983c3139674698f8ad439b610938d",
+    "crc32": "fe47d64c",
+    "gitBlob": "100bad010ee1609447c6866015c1e85dddcc3346",
+    "status": "review-only",
+    "candidateProfiles": [],
+    "sourceRelease": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/tag/sd-fonts-m1-b4-r14",
+    "provenance": "candidate-review/crosspoint-sd-fonts-m1-b4-r14/NotoSerif-cpfont-v4-review-only.zip",
+    "sdPath": "/.fonts/NotoSerif/NotoSerif_10.cpfont",
+    "notices": {
+      "resources/fonts/bitmap/LICENSE": "ef1e25c2dc9f40a8c6db81073ed4633942a78c1d4e484dc52e198a5dc42cb4a6"
+    }
+  },
+  {
+    "path": "fonts/bitmap/NotoSerif/NotoSerif_12.cpfont",
+    "kind": "bitmap-font",
+    "family": "NotoSerif",
+    "format": "CPFONT v4",
+    "pointSize": 12,
+    "bytes": 408409,
+    "sha256": "071a9bac1d1161b7bc4824cd9938f70385286940bc5084ef9171a2584de2e83b",
+    "crc32": "f661f308",
+    "gitBlob": "ce5382cbd5e30e7c5e34cbf6ac471ca7e24604b7",
+    "status": "review-only",
+    "candidateProfiles": [],
+    "sourceRelease": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/tag/sd-fonts-m1-b4-r14",
+    "provenance": "candidate-review/crosspoint-sd-fonts-m1-b4-r14/NotoSerif-cpfont-v4-review-only.zip",
+    "sdPath": "/.fonts/NotoSerif/NotoSerif_12.cpfont",
+    "notices": {
+      "resources/fonts/bitmap/LICENSE": "ef1e25c2dc9f40a8c6db81073ed4633942a78c1d4e484dc52e198a5dc42cb4a6"
+    }
+  },
+  {
+    "path": "fonts/bitmap/NotoSerif/NotoSerif_14.cpfont",
+    "kind": "bitmap-font",
+    "family": "NotoSerif",
+    "format": "CPFONT v4",
+    "pointSize": 14,
+    "bytes": 510509,
+    "sha256": "09e8c651c3307bd0e63bcf2637321187e1daf93339710ab27964ed1cd0e51c65",
+    "crc32": "d886a3d9",
+    "gitBlob": "ce7f9073a4a1c66b51b828165c7acfb8cfcdf9a9",
+    "status": "review-only",
+    "candidateProfiles": [],
+    "sourceRelease": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/tag/sd-fonts-m1-b4-r14",
+    "provenance": "candidate-review/crosspoint-sd-fonts-m1-b4-r14/NotoSerif-cpfont-v4-review-only.zip",
+    "sdPath": "/.fonts/NotoSerif/NotoSerif_14.cpfont",
+    "notices": {
+      "resources/fonts/bitmap/LICENSE": "ef1e25c2dc9f40a8c6db81073ed4633942a78c1d4e484dc52e198a5dc42cb4a6"
+    }
+  },
+  {
+    "path": "fonts/bitmap/NotoSerif/NotoSerif_16.cpfont",
+    "kind": "bitmap-font",
+    "family": "NotoSerif",
+    "format": "CPFONT v4",
+    "pointSize": 16,
+    "bytes": 627207,
+    "sha256": "70c503acdb586d88f346a9508aef59ad87b12d1f38062700d3cc00440bb93297",
+    "crc32": "5966c9d1",
+    "gitBlob": "6ee41541af064742aa970308028e366b5d8015ab",
+    "status": "review-only",
+    "candidateProfiles": [],
+    "sourceRelease": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/tag/sd-fonts-m1-b4-r14",
+    "provenance": "candidate-review/crosspoint-sd-fonts-m1-b4-r14/NotoSerif-cpfont-v4-review-only.zip",
+    "sdPath": "/.fonts/NotoSerif/NotoSerif_16.cpfont",
+    "notices": {
+      "resources/fonts/bitmap/LICENSE": "ef1e25c2dc9f40a8c6db81073ed4633942a78c1d4e484dc52e198a5dc42cb4a6"
+    }
+  },
+  {
+    "path": "fonts/bitmap/NotoSerif/NotoSerif_18.cpfont",
+    "kind": "bitmap-font",
+    "family": "NotoSerif",
+    "format": "CPFONT v4",
+    "pointSize": 18,
+    "bytes": 754900,
+    "sha256": "965d3b3523fb67ec6afacd95c8a70da7fca5185541938586309b473b0bffc4ed",
+    "crc32": "66453db1",
+    "gitBlob": "5fcda4d777d788d28f3ed4fc320942c768f282b6",
+    "status": "review-only",
+    "candidateProfiles": [],
+    "sourceRelease": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/tag/sd-fonts-m1-b4-r14",
+    "provenance": "candidate-review/crosspoint-sd-fonts-m1-b4-r14/NotoSerif-cpfont-v4-review-only.zip",
+    "sdPath": "/.fonts/NotoSerif/NotoSerif_18.cpfont",
+    "notices": {
+      "resources/fonts/bitmap/LICENSE": "ef1e25c2dc9f40a8c6db81073ed4633942a78c1d4e484dc52e198a5dc42cb4a6"
+    }
+  },
+  {
+    "path": "fonts/bitmap/NotoSerif/NotoSerif_8.cpfont",
+    "kind": "bitmap-font",
+    "family": "NotoSerif",
+    "format": "CPFONT v4",
+    "pointSize": 8,
+    "bytes": 250144,
+    "sha256": "152be6dfafb4918eacd2dbeb0aa6b8ce0959a2a7022ebb94498c24f889ed5f1c",
+    "crc32": "b8a22c66",
+    "gitBlob": "11c88d1c34ee395f1f993166a95c6eee97e80451",
+    "status": "review-only",
+    "candidateProfiles": [],
+    "sourceRelease": "https://github.com/crosspoint-reader/crosspoint-fonts/releases/tag/sd-fonts-m1-b4-r14",
+    "provenance": "candidate-review/crosspoint-sd-fonts-m1-b4-r14/NotoSerif-cpfont-v4-review-only.zip",
+    "sdPath": "/.fonts/NotoSerif/NotoSerif_8.cpfont",
+    "notices": {
+      "resources/fonts/bitmap/LICENSE": "ef1e25c2dc9f40a8c6db81073ed4633942a78c1d4e484dc52e198a5dc42cb4a6"
+    }
+  }
+]

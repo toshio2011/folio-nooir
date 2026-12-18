@@ -1,0 +1,471 @@
+{
+  "schemaVersion": 1,
+  "kind": "org.nooir.language-resource-catalog",
+  "firmwareVersion": "1.6.8-dev",
+  "sourceRevision": "ae9ccd7b0e4bba6ba145e128ae8c2b2ce0402871",
+  "sourceTreeStatus": "clean",
+  "modifiedInputs": [],
+  "sourceSha256": "702c88275f295432d867c6d603f6727ce01101eed7e81a93400b07b8f6e9800b",
+  "keysetSha256": "5776f4b6439658bf86e9b2d7d518099075bbfff0a1cf1ae17d1ef6d39f048f49",
+  "sdDirectory": "/.crossink/languages",
+  "builtInFallback": {
+    "code": "EN",
+    "resource": "interface"
+  },
+  "authentication": {
+    "status": "unsigned-build-output",
+    "signature": null
+  },
+  "languages": [
+    {
+      "code": "ES",
+      "name": "Español",
+      "filename": "es.yaml",
+      "path": ".crossink/languages/es.yaml",
+      "bytes": 18960,
+      "sha256": "a0d539799ec81c565275d64ff59b68bf3b1d31cb42787617b4816e783265b349",
+      "source": {
+        "file": "lib/I18n/translations/spanish.yaml",
+        "sha256": "803deffbf817255b617655e59bd2750b05b0e781bfdc9e3998ca6f5ebc9f245d"
+      },
+      "omittedUnsafeOrEmptyKeys": 542,
+      "direction": "ltr",
+      "keyboard": "ES"
+    },
+    {
+      "code": "FR",
+      "name": "Français",
+      "filename": "fr.yaml",
+      "path": ".crossink/languages/fr.yaml",
+      "bytes": 13325,
+      "sha256": "a892d3f103e38af46d4f89eb1acf65b6deaea8657ada14b3cf7e42a85612daf5",
+      "source": {
+        "file": "lib/I18n/translations/french.yaml",
+        "sha256": "6ab05540f8708c6f406b0509d93eacc3c79356d9dabaa83973cef0d3c0aa5d00"
+      },
+      "omittedUnsafeOrEmptyKeys": 648,
+      "direction": "ltr",
+      "keyboard": "FR"
+    },
+    {
+      "code": "DE",
+      "name": "Deutsch",
+      "filename": "de.yaml",
+      "path": ".crossink/languages/de.yaml",
+      "bytes": 23010,
+      "sha256": "9627863c279653b499109455c51cb7da60dbe26dec70c924c4dd208450fece0c",
+      "source": {
+        "file": "lib/I18n/translations/german.yaml",
+        "sha256": "9d9ad424b05a96cd189316e32cf808d42e2e7bfc1d42ca05c75dcd37dbac0105"
+      },
+      "omittedUnsafeOrEmptyKeys": 438,
+      "direction": "ltr",
+      "keyboard": "DE"
+    },
+    {
+      "code": "CS",
+      "name": "Čeština",
+      "filename": "cs.yaml",
+      "path": ".crossink/languages/cs.yaml",
+      "bytes": 12909,
+      "sha256": "b6cc47ffebe54e89b89840b04c72fedbe8240159ab067617630fa8ebe465b2b6",
+      "source": {
+        "file": "lib/I18n/translations/czech.yaml",
+        "sha256": "ba3fecca40ef68a15869e728d5a54fd22aac550adbae1e2aaa25db5f1033a7bf"
+      },
+      "omittedUnsafeOrEmptyKeys": 678,
+      "direction": "ltr",
+      "keyboard": "CS"
+    },
+    {
+      "code": "PT",
+      "name": "Português (Brasil)",
+      "filename": "pt.yaml",
+      "path": ".crossink/languages/pt.yaml",
+      "bytes": 17479,
+      "sha256": "15358b789f7f87e6b69f0211b301a789116a3e5193e5bd9b982522bbe01074e6",
+      "source": {
+        "file": "lib/I18n/translations/portuguese-BR.yaml",
+        "sha256": "e31fd396fa895c3595971d4a5ce8da60d6ed30437058e7402e2e6e9ae952ea1d"
+      },
+      "omittedUnsafeOrEmptyKeys": 570,
+      "direction": "ltr",
+      "keyboard": "PT"
+    },
+    {
+      "code": "RU",
+      "name": "Русский",
+      "filename": "ru.yaml",
+      "path": ".crossink/languages/ru.yaml",
+      "bytes": 23026,
+      "sha256": "4dcddc07968507ab7b025728c97ee43a003283d93323607a16ce28feff59dc9b",
+      "source": {
+        "file": "lib/I18n/translations/russian.yaml",
+        "sha256": "54d0d37aac3d0dc9b51a51e1c74e5a79c1ab3a867983a5149cc31335be6484b4"
+      },
+      "omittedUnsafeOrEmptyKeys": 571,
+      "direction": "ltr",
+      "keyboard": "RU"
+    },
+    {
+      "code": "SV",
+      "name": "Svenska",
+      "filename": "sv.yaml",
+      "path": ".crossink/languages/sv.yaml",
+      "bytes": 18194,
+      "sha256": "221f992a11bb2feecf332776c4e97f1feb1390a05a0a06f3953e4960c49802b5",
+      "source": {
+        "file": "lib/I18n/translations/swedish.yaml",
+        "sha256": "61ec21115ad6e7c00e4ff2c64a4c002ca8dc85d2e43efb8abf11a41886832564"
+      },
+      "omittedUnsafeOrEmptyKeys": 545,
+      "direction": "ltr",
+      "keyboard": "SV"
+    },
+    {
+      "code": "RO",
+      "name": "Română",
+      "filename": "ro.yaml",
+      "path": ".crossink/languages/ro.yaml",
+      "bytes": 13772,
+      "sha256": "6c4e1d72ec21a058c42c181764e0b5fa98ffa98467dba804cce4fe85d9a022fc",
+      "source": {
+        "file": "lib/I18n/translations/romanian.yaml",
+        "sha256": "479d4c85fe55919d4019cd803881e07247259e28174e390b06c7b339cfe865bb"
+      },
+      "omittedUnsafeOrEmptyKeys": 649,
+      "direction": "ltr",
+      "keyboard": "RO"
+    },
+    {
+      "code": "CA",
+      "name": "Català",
+      "filename": "ca.yaml",
+      "path": ".crossink/languages/ca.yaml",
+      "bytes": 19632,
+      "sha256": "d6f7d1f08ce7b7a378fe89d3e88d03b16c50917ea49c789931ce62288ae61280",
+      "source": {
+        "file": "lib/I18n/translations/catalan.yaml",
+        "sha256": "283941dfddf99c3157f0fd5b9e1951e55fbf5dc9c0cbf1730486c9f94febe3e2"
+      },
+      "omittedUnsafeOrEmptyKeys": 542,
+      "direction": "ltr",
+      "keyboard": "CA"
+    },
+    {
+      "code": "UK",
+      "name": "Українська",
+      "filename": "uk.yaml",
+      "path": ".crossink/languages/uk.yaml",
+      "bytes": 23404,
+      "sha256": "e6c786edb674f707951625533861be99aa15feac45451eed928c137840ae0d02",
+      "source": {
+        "file": "lib/I18n/translations/ukrainian.yaml",
+        "sha256": "c78c391e08673147ccf93b57a7f40d476e7de5bf172c3c5b658e133df2e625b4"
+      },
+      "omittedUnsafeOrEmptyKeys": 573,
+      "direction": "ltr",
+      "keyboard": "UK"
+    },
+    {
+      "code": "BE",
+      "name": "Беларуская",
+      "filename": "be.yaml",
+      "path": ".crossink/languages/be.yaml",
+      "bytes": 17446,
+      "sha256": "4bba83cbcf6219477980590d4199c708a7be26bcfc5de66ea1892d05554a92bb",
+      "source": {
+        "file": "lib/I18n/translations/belarusian.yaml",
+        "sha256": "86a36a0f2f8f1a1095cbbf32df7212975527e66a39084537451cd8166d55a4cf"
+      },
+      "omittedUnsafeOrEmptyKeys": 653,
+      "direction": "ltr",
+      "keyboard": "BE"
+    },
+    {
+      "code": "IT",
+      "name": "Italiano",
+      "filename": "it.yaml",
+      "path": ".crossink/languages/it.yaml",
+      "bytes": 18306,
+      "sha256": "2ef0c63cc5c1a544791f2ca6a0b62dc267ba83c393cc8b71c3ad360e77b043ae",
+      "source": {
+        "file": "lib/I18n/translations/italian.yaml",
+        "sha256": "a67c5751c7ff70b60bf83152a59c3f609505d317523cf1990bdb70bdad07c9b5"
+      },
+      "omittedUnsafeOrEmptyKeys": 542,
+      "direction": "ltr",
+      "keyboard": "IT"
+    },
+    {
+      "code": "PL",
+      "name": "Polski",
+      "filename": "pl.yaml",
+      "path": ".crossink/languages/pl.yaml",
+      "bytes": 16611,
+      "sha256": "0bd0e516514df7be262318b0af733966bab6bf59e9832fa0120bfb15c62ee85d",
+      "source": {
+        "file": "lib/I18n/translations/polish.yaml",
+        "sha256": "d643b341b711876ea38209a67f8e73e2cf1234593be92b4cd6fd335445d6550c"
+      },
+      "omittedUnsafeOrEmptyKeys": 595,
+      "direction": "ltr",
+      "keyboard": "PL"
+    },
+    {
+      "code": "FI",
+      "name": "Suomi",
+      "filename": "fi.yaml",
+      "path": ".crossink/languages/fi.yaml",
+      "bytes": 12461,
+      "sha256": "d39381c4ed1953ef7eca2fcfa5a59d47e827a52dc33b990b1bb743e5481d6119",
+      "source": {
+        "file": "lib/I18n/translations/finnish.yaml",
+        "sha256": "c9d7fb470e1d8622f687b2407e3aa3114184ed80d9b4d7a46834ced2490c63e2"
+      },
+      "omittedUnsafeOrEmptyKeys": 679,
+      "direction": "ltr",
+      "keyboard": "FI"
+    },
+    {
+      "code": "DA",
+      "name": "Dansk",
+      "filename": "da.yaml",
+      "path": ".crossink/languages/da.yaml",
+      "bytes": 13074,
+      "sha256": "3fc32d72a9742d2df440a3bc671bf7a5daef2978b703889df348f7670f5453ec",
+      "source": {
+        "file": "lib/I18n/translations/danish.yaml",
+        "sha256": "0b5013d59e59012f956364fd0ff09b3d671e95c30c4ecd33c49fdbfb9d11285e"
+      },
+      "omittedUnsafeOrEmptyKeys": 648,
+      "direction": "ltr",
+      "keyboard": "DA"
+    },
+    {
+      "code": "NL",
+      "name": "Nederlands",
+      "filename": "nl.yaml",
+      "path": ".crossink/languages/nl.yaml",
+      "bytes": 13136,
+      "sha256": "6d2d1d274469df8a67eab227059170bc8de62629a2871e590dc6d33fffcfe1ac",
+      "source": {
+        "file": "lib/I18n/translations/dutch.yaml",
+        "sha256": "ab2bb8de4340a22b4e491c03b14670cc38b06aae38c603167de8217d32e55046"
+      },
+      "omittedUnsafeOrEmptyKeys": 649,
+      "direction": "ltr",
+      "keyboard": "NL"
+    },
+    {
+      "code": "TR",
+      "name": "Türkçe",
+      "filename": "tr.yaml",
+      "path": ".crossink/languages/tr.yaml",
+      "bytes": 17706,
+      "sha256": "fe9c127315428a86292d8b1cc49279a559cac80f5f8e12cc39cff49a1619fcfa",
+      "source": {
+        "file": "lib/I18n/translations/turkish.yaml",
+        "sha256": "f17a5a6b0d922b01ef3405196c687e9a1ceaea847d2352e43a77505fce1d3ed4"
+      },
+      "omittedUnsafeOrEmptyKeys": 564,
+      "direction": "ltr",
+      "keyboard": "TR"
+    },
+    {
+      "code": "KK",
+      "name": "Қазақша",
+      "filename": "kk.yaml",
+      "path": ".crossink/languages/kk.yaml",
+      "bytes": 17402,
+      "sha256": "ffb72fa81425dd5a1953fc15e94c6d43cd39ba88b2854c7fce53c939b8122629",
+      "source": {
+        "file": "lib/I18n/translations/kazakh.yaml",
+        "sha256": "b823cd1bcc4c04a764179d5367b5e8ff6fa0a1b099b7813f4fdedeccc27a4063"
+      },
+      "omittedUnsafeOrEmptyKeys": 655,
+      "direction": "ltr",
+      "keyboard": "KK"
+    },
+    {
+      "code": "HU",
+      "name": "Magyar",
+      "filename": "hu.yaml",
+      "path": ".crossink/languages/hu.yaml",
+      "bytes": 18631,
+      "sha256": "e96281fe0093cd7c08407d3e273a077c1c8e5c1a5b4a44cdeb4837f1d239e273",
+      "source": {
+        "file": "lib/I18n/translations/hungarian.yaml",
+        "sha256": "98bf639a43fe2c50741513d43b5d2fa947f38e8e7125788ab9ecf1ae0b8cdc34"
+      },
+      "omittedUnsafeOrEmptyKeys": 564,
+      "direction": "ltr",
+      "keyboard": "HU"
+    },
+    {
+      "code": "LT",
+      "name": "Lietuvių",
+      "filename": "lt.yaml",
+      "path": ".crossink/languages/lt.yaml",
+      "bytes": 12313,
+      "sha256": "fa6895da93dc0db04a0b5b62755fc01d4e48257ef391bf1b6350bea2567359ea",
+      "source": {
+        "file": "lib/I18n/translations/lithuanian.yaml",
+        "sha256": "038da95231c2730190272815d8651405eb457e9e239655291af7d0fb78c000dc"
+      },
+      "omittedUnsafeOrEmptyKeys": 653,
+      "direction": "ltr",
+      "keyboard": "LT"
+    },
+    {
+      "code": "SI",
+      "name": "Slovenščina",
+      "filename": "si.yaml",
+      "path": ".crossink/languages/si.yaml",
+      "bytes": 13246,
+      "sha256": "04bc7f2158c4804ee78852ab65ace8c1683b732118287ce128940211ceada04d",
+      "source": {
+        "file": "lib/I18n/translations/slovenian.yaml",
+        "sha256": "87c613b5fea26d8ad0ad2c092c45eac5ba529c3d8f3f331ee9bd2be995d0b596"
+      },
+      "omittedUnsafeOrEmptyKeys": 653,
+      "direction": "ltr",
+      "keyboard": "SI"
+    },
+    {
+      "code": "CAV",
+      "name": "Valencià",
+      "filename": "cav.yaml",
+      "path": ".crossink/languages/cav.yaml",
+      "bytes": 19592,
+      "sha256": "85f79f46fe0293de613fcbc2e791804328bc4fb85b32fd38419a54e3040c53c2",
+      "source": {
+        "file": "lib/I18n/translations/valencian.yaml",
+        "sha256": "5ed22c12aa9cca55fe872a39622d2f6ab6b3dbe6b6ac5ea61f32c55cbb5552bf"
+      },
+      "omittedUnsafeOrEmptyKeys": 542,
+      "direction": "ltr",
+      "keyboard": "CAV"
+    },
+    {
+      "code": "HE",
+      "name": "עברית",
+      "filename": "he.yaml",
+      "path": ".crossink/languages/he.yaml",
+      "bytes": 19828,
+      "sha256": "b81b49efe6f99927dae152cd874c82e753d8a0108b39fd930f62ed76c2e85b4b",
+      "source": {
+        "file": "lib/I18n/translations/hebrew.yaml",
+        "sha256": "fdaded9aaa3c95b61c7beba5c7ad419ede10345e6aa4cea913ee98ac05e69ee7"
+      },
+      "omittedUnsafeOrEmptyKeys": 570,
+      "direction": "rtl",
+      "keyboard": "HE"
+    },
+    {
+      "code": "SK",
+      "name": "Slovenčina",
+      "filename": "sk.yaml",
+      "path": ".crossink/languages/sk.yaml",
+      "bytes": 18161,
+      "sha256": "37e75933f63f841e505b44d091487ff6064bf77c0cb02582578718f459453cb8",
+      "source": {
+        "file": "lib/I18n/translations/slovak.yaml",
+        "sha256": "b30d6a4d771d83bdf474bf4a6290a5aaf7c279d699a511c23d2d9debe75437f7"
+      },
+      "omittedUnsafeOrEmptyKeys": 574,
+      "direction": "ltr",
+      "keyboard": "SK"
+    },
+    {
+      "code": "VI",
+      "name": "Tiếng Việt",
+      "filename": "vi.yaml",
+      "path": ".crossink/languages/vi.yaml",
+      "bytes": 19033,
+      "sha256": "a4e697955cd476657a9f6775b038af5b983cc16ce802600506bc3d2c6b21d628",
+      "source": {
+        "file": "lib/I18n/translations/vietnamese.yaml",
+        "sha256": "daae4759ecafb2bdbb3cb5c4973e85fd767a0e8e4f6293a893755a1e84610509"
+      },
+      "omittedUnsafeOrEmptyKeys": 558,
+      "direction": "ltr",
+      "keyboard": "VI"
+    },
+    {
+      "code": "NB",
+      "name": "Norsk bokmål",
+      "filename": "nb.yaml",
+      "path": ".crossink/languages/nb.yaml",
+      "bytes": 16271,
+      "sha256": "47716c3b92b816c4536c94d7c694e6c931edd7b11d06f3329c77b7a212fc52ec",
+      "source": {
+        "file": "lib/I18n/translations/norwegian.yaml",
+        "sha256": "4f30541064710f67a1e09c923a37bd3c8fa613b777c5361f691e684b6e5fabe5"
+      },
+      "omittedUnsafeOrEmptyKeys": 580,
+      "direction": "ltr",
+      "keyboard": "NB"
+    },
+    {
+      "code": "P2",
+      "name": "Português (Portugal)",
+      "filename": "p2.yaml",
+      "path": ".crossink/languages/p2.yaml",
+      "bytes": 18078,
+      "sha256": "55776c3d6eba88675b82d8580d3877b247833cdb19667cfeedf961184234f2d2",
+      "source": {
+        "file": "lib/I18n/translations/portuguese-PT.yaml",
+        "sha256": "e0441f7ceb89f9e46fb1df8956803c104afe1e7c6b60b5bd7e19c0218d588261"
+      },
+      "omittedUnsafeOrEmptyKeys": 571,
+      "direction": "ltr",
+      "keyboard": "P2"
+    },
+    {
+      "code": "AR",
+      "name": "العربية",
+      "filename": "ar.yaml",
+      "path": ".crossink/languages/ar.yaml",
+      "bytes": 21426,
+      "sha256": "ff21debd3d18fe55ac94d2ee0b85a4558c440af449d956c29f6c43089c32a515",
+      "source": {
+        "file": "lib/I18n/translations/arabic.yaml",
+        "sha256": "8ce2df99d6ef42286329c67858611b453787f15f0b099504dfb542ba6780062e"
+      },
+      "omittedUnsafeOrEmptyKeys": 577,
+      "direction": "rtl",
+      "keyboard": "AR"
+    },
+    {
+      "code": "BS",
+      "name": "Bosanski",
+      "filename": "bs.yaml",
+      "path": ".crossink/languages/bs.yaml",
+      "bytes": 17469,
+      "sha256": "315833fa1383d8be7ed193a430b15c7ea1badd12ea856491faede27786aa07ec",
+      "source": {
+        "file": "lib/I18n/translations/bosnian.yaml",
+        "sha256": "631b5a1d96bdac138130e402a35512f5a47276e35db2c3ab4f6330fec5d41a03"
+      },
+      "omittedUnsafeOrEmptyKeys": 577,
+      "direction": "ltr",
+      "keyboard": "BS"
+    },
+    {
+      "code": "ID",
+      "name": "Bahasa Indonesia",
+      "filename": "id.yaml",
+      "path": ".crossink/languages/id.yaml",
+      "bytes": 18047,
+      "sha256": "259d2c84bc943301e6130707e1682ca80556534f4c56f642822e1393c12166c7",
+      "source": {
+        "file": "lib/I18n/translations/indonesia.yaml",
+        "sha256": "96c33fe2b31b20db408195210d518c14844ebc4f8747329b0bba74dd29c6dc9e"
+      },
+      "omittedUnsafeOrEmptyKeys": 549,
+      "direction": "ltr",
+      "keyboard": "ID"
+    }
+  ]
+}

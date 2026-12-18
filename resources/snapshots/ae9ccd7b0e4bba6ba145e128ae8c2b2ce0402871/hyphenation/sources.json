@@ -1,0 +1,196 @@
+{
+  "schemaVersion": 1,
+  "kind": "org.nooir.hyphenation-resource-catalog",
+  "firmwareVersion": "1.6.8-dev",
+  "resourceFormat": "CPHY v1",
+  "sdDirectory": "/.crossink/hyphenation",
+  "sourceRevision": "ae9ccd7b0e4bba6ba145e128ae8c2b2ce0402871",
+  "sourceTreeStatus": "clean",
+  "modifiedInputs": [],
+  "builtInFallback": {
+    "code": "en",
+    "resource": "hyphenation"
+  },
+  "authentication": {
+    "status": "unsigned-build-output",
+    "signature": null
+  },
+  "packs": [
+    {
+      "code": "de",
+      "filename": "hyph-de.cphyph",
+      "path": ".crossink/hyphenation/hyph-de.cphyph",
+      "bytes": 206283,
+      "sha256": "0f1900894309c7506359806e9342287ce548f7391ddc3a9941951436653b8ca2",
+      "payloadBytes": 206259,
+      "payloadSha256": "839bbf90afda3260828831682b249287de8f7cafab8831276f0282443247708d",
+      "crc32": "095df494",
+      "rootOffset": 206146,
+      "source": {
+        "repository": "toshio2011/folio-nooir",
+        "commit": "ae9ccd7b0e4bba6ba145e128ae8c2b2ce0402871",
+        "header": "lib/Epub/Epub/hyphenation/generated/hyph-de.trie.h",
+        "headerSha256": "5c53a8abbca1675db210396af32164a14bf4e1a4085966aea3d9735c9b1e8f64",
+        "generator": "scripts/package_hyphenation.py",
+        "generatorSha256": "0fb0b6f09545ad432052ba569af480167740ce74ff7c4872e70e583e846588a7"
+      }
+    },
+    {
+      "code": "es",
+      "filename": "hyph-es.cphyph",
+      "path": ".crossink/hyphenation/hyph-es.cphyph",
+      "bytes": 13669,
+      "sha256": "e4a84514922fcc2c7477a523b8e46c0c62eab0395619c1c69c0cef036e6aecef",
+      "payloadBytes": 13645,
+      "payloadSha256": "004026c633f4e42ab1918f7dcd720d38752c508e5d0c19e967a0a3a8d4e66502",
+      "crc32": "615551ee",
+      "rootOffset": 13560,
+      "source": {
+        "repository": "toshio2011/folio-nooir",
+        "commit": "ae9ccd7b0e4bba6ba145e128ae8c2b2ce0402871",
+        "header": "lib/Epub/Epub/hyphenation/generated/hyph-es.trie.h",
+        "headerSha256": "fe948ca1a227f4b8e6dbbc8236c02fde1d129d9160528fb69c2a888153f36f88",
+        "generator": "scripts/package_hyphenation.py",
+        "generatorSha256": "0fb0b6f09545ad432052ba569af480167740ce74ff7c4872e70e583e846588a7"
+      }
+    },
+    {
+      "code": "fi",
+      "filename": "hyph-fi.cphyph",
+      "path": ".crossink/hyphenation/hyph-fi.cphyph",
+      "bytes": 1274,
+      "sha256": "62fc1aba4e1b585b10eb098c8ede0f9ab8f52029899a3e7ea817ae32b4b21969",
+      "payloadBytes": 1250,
+      "payloadSha256": "bf7f6f88fa4b8ae778e8bcea8f94c08d0fa5bf33c2b8cfafb1c9df13642c3e28",
+      "crc32": "746f3bd4",
+      "rootOffset": 1174,
+      "source": {
+        "repository": "toshio2011/folio-nooir",
+        "commit": "ae9ccd7b0e4bba6ba145e128ae8c2b2ce0402871",
+        "header": "lib/Epub/Epub/hyphenation/generated/hyph-fi.trie.h",
+        "headerSha256": "66132b4042f82ddb3380bb04c5e95c509afeda8c75ec28d2b10cfd6385799ca3",
+        "generator": "scripts/package_hyphenation.py",
+        "generatorSha256": "0fb0b6f09545ad432052ba569af480167740ce74ff7c4872e70e583e846588a7"
+      }
+    },
+    {
+      "code": "fr",
+      "filename": "hyph-fr.cphyph",
+      "path": ".crossink/hyphenation/hyph-fr.cphyph",
+      "bytes": 7008,
+      "sha256": "d4f720ce0bd3ac6c728584e1f76726db71f58699f476a82c1a0dd5cb9bc5e203",
+      "payloadBytes": 6984,
+      "payloadSha256": "c3c5e2e61b062b3919e28ff6476f5bf94a61e9d1ee7350edee3e6b7c1e955c50",
+      "crc32": "00caa580",
+      "rootOffset": 6896,
+      "source": {
+        "repository": "toshio2011/folio-nooir",
+        "commit": "ae9ccd7b0e4bba6ba145e128ae8c2b2ce0402871",
+        "header": "lib/Epub/Epub/hyphenation/generated/hyph-fr.trie.h",
+        "headerSha256": "8bf7b27f1b5dce0371925d68c265d0b6a4c836109afe972227325beb53e875e2",
+        "generator": "scripts/package_hyphenation.py",
+        "generatorSha256": "0fb0b6f09545ad432052ba569af480167740ce74ff7c4872e70e583e846588a7"
+      }
+    },
+    {
+      "code": "it",
+      "filename": "hyph-it.cphyph",
+      "path": ".crossink/hyphenation/hyph-it.cphyph",
+      "bytes": 1575,
+      "sha256": "8f8306b1af27e5109f20c5afdd44b73246685405dd35bd7b511d05e34b730b2a",
+      "payloadBytes": 1551,
+      "payloadSha256": "9815cf7fa94fc4aa5c5146045a6963a8b4b0b6f1b9f297fb21b6f1892fabf542",
+      "crc32": "b9b3a903",
+      "rootOffset": 1472,
+      "source": {
+        "repository": "toshio2011/folio-nooir",
+        "commit": "ae9ccd7b0e4bba6ba145e128ae8c2b2ce0402871",
+        "header": "lib/Epub/Epub/hyphenation/generated/hyph-it.trie.h",
+        "headerSha256": "24bc2e16371d30383c9f24ace23b58eb6636a889ca2220007252de8bda8b9301",
+        "generator": "scripts/package_hyphenation.py",
+        "generatorSha256": "0fb0b6f09545ad432052ba569af480167740ce74ff7c4872e70e583e846588a7"
+      }
+    },
+    {
+      "code": "pl",
+      "filename": "hyph-pl.cphyph",
+      "path": ".crossink/hyphenation/hyph-pl.cphyph",
+      "bytes": 15550,
+      "sha256": "ece20f3e6c391e2a0ee91e4e838620ec582824460dfe5467b0c92c617f8e441e",
+      "payloadBytes": 15526,
+      "payloadSha256": "46d1af861a596bde81078ca13d4fd6be04140ba38e6fadcc95ed31c718c4274d",
+      "crc32": "294a1f9d",
+      "rootOffset": 15438,
+      "source": {
+        "repository": "toshio2011/folio-nooir",
+        "commit": "ae9ccd7b0e4bba6ba145e128ae8c2b2ce0402871",
+        "header": "lib/Epub/Epub/hyphenation/generated/hyph-pl.trie.h",
+        "headerSha256": "01a38ade0de57bff57e7ef5a94e9fe2527be9eb4c4620442d4b983404d4b72cc",
+        "generator": "scripts/package_hyphenation.py",
+        "generatorSha256": "0fb0b6f09545ad432052ba569af480167740ce74ff7c4872e70e583e846588a7"
+      }
+    },
+    {
+      "code": "ru",
+      "filename": "hyph-ru.cphyph",
+      "path": ".crossink/hyphenation/hyph-ru.cphyph",
+      "bytes": 33364,
+      "sha256": "10e093c562f2358cb12e519658fd0da0ca75a94d2a3d497ef06c0d096f0edbe7",
+      "payloadBytes": 33340,
+      "payloadSha256": "f302f4599062c79dfcaff99e0aa8e2f5d9feb18531d3747a734689f2ad06d086",
+      "crc32": "28d49bca",
+      "rootOffset": 33323,
+      "source": {
+        "repository": "toshio2011/folio-nooir",
+        "commit": "ae9ccd7b0e4bba6ba145e128ae8c2b2ce0402871",
+        "header": "lib/Epub/Epub/hyphenation/generated/hyph-ru.trie.h",
+        "headerSha256": "63458069194309d3fe34f61f512942ca4e04d8c018199732be094a1e881ad9b0",
+        "generator": "scripts/package_hyphenation.py",
+        "generatorSha256": "0fb0b6f09545ad432052ba569af480167740ce74ff7c4872e70e583e846588a7"
+      }
+    },
+    {
+      "code": "sv",
+      "filename": "hyph-sv.cphyph",
+      "path": ".crossink/hyphenation/hyph-sv.cphyph",
+      "bytes": 23615,
+      "sha256": "6b2e76e0e125b8d73a23512d271dd6ae1e5955145163fd55e10a29421da2b35a",
+      "payloadBytes": 23591,
+      "payloadSha256": "f590f331c73d2107fe43cc6fe6c29be8709c95773b69f47305b30bbe9da147a8",
+      "crc32": "e62a5c73",
+      "rootOffset": 23506,
+      "source": {
+        "repository": "toshio2011/folio-nooir",
+        "commit": "ae9ccd7b0e4bba6ba145e128ae8c2b2ce0402871",
+        "header": "lib/Epub/Epub/hyphenation/generated/hyph-sv.trie.h",
+        "headerSha256": "d53cbb4d778796a107c6edacb72630ff58a92bb2dbacf7f702cc54ef28160ab5",
+        "generator": "scripts/package_hyphenation.py",
+        "generatorSha256": "0fb0b6f09545ad432052ba569af480167740ce74ff7c4872e70e583e846588a7"
+      }
+    },
+    {
+      "code": "uk",
+      "filename": "hyph-uk.cphyph",
+      "path": ".crossink/hyphenation/hyph-uk.cphyph",
+      "bytes": 21332,
+      "sha256": "abd9f19848b6062ee836ccf9798317826f5b30ade8f3f09671d8d91bca445050",
+      "payloadBytes": 21308,
+      "payloadSha256": "4eb31deeaba127b21d2e98fd302e597677d1c966cb66513fd7e84fbdd3605ee5",
+      "crc32": "314316ea",
+      "rootOffset": 21289,
+      "source": {
+        "repository": "toshio2011/folio-nooir",
+        "commit": "ae9ccd7b0e4bba6ba145e128ae8c2b2ce0402871",
+        "header": "lib/Epub/Epub/hyphenation/generated/hyph-uk.trie.h",
+        "headerSha256": "54e2441f73b6ddd8d7be19f72f20a788260ad930e42f14e254987205ca870bd6",
+        "generator": "scripts/package_hyphenation.py",
+        "generatorSha256": "0fb0b6f09545ad432052ba569af480167740ce74ff7c4872e70e583e846588a7"
+      }
+    }
+  ],
+  "notices": {
+    "file": "licenses/Typst-Hypher-NOTICE.txt",
+    "sha256": "41f094c4ba76a294c7e6bf647d5b1e9d03588fc3a3b9cf741a80c1cc8a4184fc",
+    "source": "https://github.com/typst/hypher/blob/181f0a97bdb938b42f5557cf48cd57a38d24ae77/NOTICE"
+  }
+}
