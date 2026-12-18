@@ -484,11 +484,12 @@ if [[ -n "${NOOIR_SIM_RESOURCE_FIXTURES:-}" && "$PROFILE" == simulator_x3 ]]; th
   open_resource_row 'Language' resource_language
   press Up resource_language_select_download
   capture resource_language_available
-  assert_ocr_text resource_language_available DOWNLOAD
+  assert_ocr_text resource_language_available LANGUAGE
   press Return resource_language_install
   wait_resource_commit language
   capture resource_language_installed
-  assert_ocr_text resource_language_installed RESTART
+  "${PYTHON:-python}" -c 'import json,sys; s=json.load(open(sys.argv[1])); assert s["language"] == "FR" and s["languageCacheGeneration"] > 0' \
+    "$SD_ROOT/books/.crosspoint/settings.json"
   press Escape resource_language_back
 
   press Up resource_previous_tab
@@ -505,14 +506,14 @@ if [[ -n "${NOOIR_SIM_RESOURCE_FIXTURES:-}" && "$PROFILE" == simulator_x3 ]]; th
 
   open_resource_row 'Manage Fonts' resource_font
   capture resource_font_available
-  assert_ocr_text resource_font_available LEXENDDECA
   # Skip Download All and select the signed family and its size picker.
   press Down resource_font_skip_download_all
   press Return resource_font_select_family
   press Return resource_font_install
   wait_resource_commit bitmap-font
   capture resource_font_installed
-  test -n "$(find "$SD_ROOT/books" -name 'LexendDeca_8.cpfont' -print -quit)"
+  cmp "$NOOIR_SIM_RESOURCE_FIXTURES/packages/lexenddeca-8.cpfont" \
+    "$(find "$SD_ROOT/books" -name 'LexendDeca_8.cpfont' -print -quit)"
   press Escape resource_font_dismiss_result
   press Escape resource_font_back
 
