@@ -128,11 +128,10 @@ class FixtureProvider final : public ActivityContextProvider,
     }
     if (std::ferror(catalog.get()) || session_->finish() != AssetCatalog::AuthenticationResult::OK) return false;
     const auto& verified = *session_->catalog();
-    ResourcePackageBridge::Plan plan{};
     if (verified.count != 1 ||
-        AssetCatalog::makeResourcePackagePlan(verified, verified.entries[0], device_, kFirmware, plan) !=
+        AssetCatalog::makeResourcePackagePlan(verified, verified.entries[0], device_, kFirmware, plan_) !=
             ResourcePackageBridge::Result::OK ||
-        !ResourcePackageBridge::buildReleaseAssetUrl(plan, assetUrl_, sizeof(assetUrl_)) ||
+        !ResourcePackageBridge::buildReleaseAssetUrl(plan_, assetUrl_, sizeof(assetUrl_)) ||
         !pipeline_.recoverInterruptedTransfers())
       return false;
     payload_ = fixture.payload;
@@ -152,13 +151,19 @@ class FixtureProvider final : public ActivityContextProvider,
     payload_ = nullptr;
   }
 
-  // Normal Pipeline::install is unavailable. The authenticated publish callback
-  // supplies its own request authorizer and binds the existing category routes.
-  bool authorize(const ResourceDownload::Request&) override { return false; }
+  // The pipeline requires both its configured authorizer and the per-install
+  // authorizer to approve the request before any package bytes are opened.
+  bool authorize(const ResourceDownload::Request& request) override {
+    return payload_ && session_ && session_->catalog() && request.kind == plan_.kind && request.url &&
+           std::strcmp(request.url, assetUrl_) == 0 && request.id && std::strcmp(request.id, plan_.id) == 0 &&
+           request.version && std::strcmp(request.version, plan_.version) == 0 && request.sha256 &&
+           std::strcmp(request.sha256, plan_.sha256) == 0 && request.bytes == plan_.bytes &&
+           request.pointSize == plan_.pointSize;
+  }
 
   bool fetch(const ResourceDownload::Request& request, ResourceDownload::ChunkCallback onChunk, void* context,
              bool* cancel) override {
-    if (!payload_ || !request.url || std::strcmp(request.url, assetUrl_) != 0) return false;
+    if (!authorize(request)) return false;
     const auto file = fixtureFile(std::string("packages/") + payload_);
     if (!file) return false;
     std::array<uint8_t, 1024> chunk{};
@@ -179,6 +184,7 @@ class FixtureProvider final : public ActivityContextProvider,
   AssetCatalog::TrustAnchor anchor_{};
   const char* payload_ = nullptr;
   char assetUrl_[384]{};
+  ResourcePackageBridge::Plan plan_;
   ResourceDownload::HalStorageStageStore stage_;
   ResourceDownload::PlatformSha256 digest_;
   ExistingCategoryInstallerRoutes installers_;
