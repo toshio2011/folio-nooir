@@ -9,6 +9,11 @@
 
 #include "CrossPointSettings.h"
 #include "activities/Activity.h"
+
+namespace VerifiedResourceInstall {
+struct Context;
+class ActivityContextProvider;
+}  // namespace VerifiedResourceInstall
 #include "components/OptionPopup.h"
 #include "components/themes/BaseTheme.h"
 #include "util/ButtonNavigator.h"
@@ -184,6 +189,10 @@ class SettingsActivity final : public Activity {
   };
 
   ButtonNavigator buttonNavigator;
+  VerifiedResourceInstall::Context* verifiedResourceInstallContext_ = nullptr;
+  VerifiedResourceInstall::ActivityContextProvider* resourceInstallContextProvider_ = nullptr;
+  VerifiedResourceInstall::Context* activeResourceInstallContext_ = nullptr;
+  void releaseActiveResourceInstallContext();
 
   int selectedCategoryIndex = 0;  // Historic top-level tab: Display, Reader, Controls, System
   int selectedSectionIndex = 0;   // Accordion section within the selected tab
@@ -246,7 +255,12 @@ class SettingsActivity final : public Activity {
 #endif
 
  public:
-  explicit SettingsActivity(GfxRenderer& renderer, MappedInputManager& mappedInput);
+  explicit SettingsActivity(GfxRenderer& renderer, MappedInputManager& mappedInput,
+                            VerifiedResourceInstall::Context* installContext = nullptr,
+                            VerifiedResourceInstall::ActivityContextProvider* contextProvider = nullptr);
+  void setVerifiedResourceInstallContext(VerifiedResourceInstall::Context* context) {
+    verifiedResourceInstallContext_ = context;
+  }
   ~SettingsActivity() override;
   void onEnter() override;
   void onExit() override;

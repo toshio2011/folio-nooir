@@ -576,7 +576,15 @@ bool Parser::endEntry() {
       (entry.pointSize || entry.minPointSize || entry.maxPointSize || entry.styleMask))
     return fail("Font metadata on non-font resource");
   for (size_t i = 0; i < catalog_.count; ++i) {
-    if (sameCode(catalog_.entries[i].code, entry.code)) return fail("Duplicate or case-colliding code");
+    const auto& sibling = catalog_.entries[i];
+    if (!sameCode(sibling.code, entry.code)) continue;
+    if (options_.expectedKind != Kind::BitmapFont || std::strcmp(sibling.code, entry.code) != 0)
+      return fail("Duplicate or case-colliding code");
+    if (sibling.pointSize == entry.pointSize) return fail("Duplicate bitmap font point size");
+    if (std::strcmp(sibling.version, entry.version) != 0 || std::strcmp(sibling.assetFormat, entry.assetFormat) != 0 ||
+        std::strcmp(sibling.license, entry.license) != 0 || sibling.devices != entry.devices ||
+        sibling.styleMask != entry.styleMask)
+      return fail("Inconsistent bitmap font family metadata");
   }
   ++catalog_.count;
   state_ = State::ArrayCommaOrEnd;
