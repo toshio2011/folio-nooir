@@ -155,8 +155,8 @@ touch_ocr_text() {
   read -r x y <<<"$coords"
   touch_tap "$x" "$y" "$label"
 }
-touch_reader_font_size_value() {
-  local image="$1" label="$2" width x y
+touch_reader_setting_value() {
+  local image="$1" query="$2" direction="$3" label="$4" width x y
   width="$(identify -format '%w' "$image")"
   y="$(tesseract "$image" stdout --psm 6 tsv 2>/dev/null | "${PYTHON:-python}" -c '
 import csv, sys
@@ -167,21 +167,21 @@ for row in csv.DictReader(sys.stdin, delimiter="\t"):
         lines.setdefault(key, []).append(row)
 for words in lines.values():
     text = " ".join(word["text"] for word in words).casefold()
-    if "reader font size" in text:
+    if sys.argv[1].casefold() in text:
         top = min(int(word["top"]) for word in words)
         bottom = max(int(word["top"]) + int(word["height"]) for word in words)
         print((top + bottom) // 2)
         break
 else:
-    raise SystemExit("Reader Font Size row not found in drawer screenshot")
-')"
+    raise SystemExit("{} row not found in drawer screenshot".format(sys.argv[1]))
+' "$query")"
   if [[ ! "$y" =~ ^[0-9]+$ ]]; then
     echo "Could not locate the Reader Font Size row in $image." >&2
     exit 1
   fi
-  # The drawer increments/decrements from the right value zone. Tapping there
-  # exercises the touchscreen contract and selects the row in the same event.
-  x="$((width * 19 / 20))"
+  # Value taps below five-sixths of the width decrement; taps above increment.
+  # Both paths also select the row in the same touchscreen event.
+  if [[ "$direction" == "decrease" ]]; then x="$((width * 3 / 4))"; else x="$((width * 19 / 20))"; fi
   touch_tap "$x" "$y" "$label"
 }
 assert_reader_font_size_value() {
@@ -462,7 +462,7 @@ exercise_epub_reader_controls() {
     previous_render_count="$(reader_render_count)"
     previous_section_builds="$(reader_section_build_count)"
     previous_parameter_mismatches="$(reader_section_parameter_mismatch_count)"
-    touch_reader_font_size_value "$OUTPUT_DIR/$PROFILE-reader_EPUB_drawer_open.png" \
+    touch_reader_setting_value "$OUTPUT_DIR/$PROFILE-reader_EPUB_drawer_open.png" "Reader Font Size" increase \
       epub_drawer_increase_font_size_touch_value
     capture reader_EPUB_font_size_after_input
     assert_reader_font_size_value "$OUTPUT_DIR/$PROFILE-reader_EPUB_drawer_open.png" \
@@ -496,32 +496,75 @@ exercise_epub_reader_controls() {
   fi
   assert_changed reader_EPUB_drawer_open reader_EPUB_font_size_changed
   previous_render_count="$(reader_render_count)"
-  press Left epub_drawer_restore_font_size
+  if touch_profile; then
+    touch_reader_setting_value "$OUTPUT_DIR/$PROFILE-reader_EPUB_drawer_open.png" "Reader Font Size" decrease \
+      epub_drawer_restore_font_size_touch_value
+  else
+    press Left epub_drawer_restore_font_size
+  fi
   wait_for_reader_render "$previous_render_count" epub_drawer_restore_font_size
   capture reader_EPUB_font_size_restored
+  if touch_profile; then
+    assert_reader_font_size_value "$OUTPUT_DIR/$PROFILE-reader_EPUB_drawer_open.png" \
+      "$OUTPUT_DIR/$PROFILE-reader_EPUB_font_size_restored.png" 14 reader_EPUB_font_size_restored
+  fi
   assert_changed reader_EPUB_font_size_changed reader_EPUB_font_size_restored
 
-  for _ in 1 2 3 4 5 6 7; do press Down epub_drawer_select_next_control; done
-  press Right epub_drawer_enable_dark_mode
-  capture reader_EPUB_dark_mode_on
-  assert_changed reader_EPUB_font_size_restored reader_EPUB_dark_mode_on
-  press Right epub_drawer_restore_light_mode
+  if touch_profile; then
+    touch_ocr_text "$OUTPUT_DIR/$PROFILE-reader_EPUB_font_size_restored.png" "Display" \
+      epub_drawer_select_display_tab_touch
+    capture reader_EPUB_display_drawer
+    touch_reader_setting_value "$OUTPUT_DIR/$PROFILE-reader_EPUB_display_drawer.png" "Dark Mode" increase \
+      epub_drawer_enable_dark_mode_touch_value
+    capture reader_EPUB_dark_mode_on
+    assert_changed reader_EPUB_font_size_restored reader_EPUB_dark_mode_on
+    touch_reader_setting_value "$OUTPUT_DIR/$PROFILE-reader_EPUB_display_drawer.png" "Dark Mode" increase \
+      epub_drawer_restore_light_mode_touch_value
+  else
+    for _ in 1 2 3 4 5 6 7; do press Down epub_drawer_select_next_control; done
+    press Right epub_drawer_enable_dark_mode
+    capture reader_EPUB_dark_mode_on
+    assert_changed reader_EPUB_font_size_restored reader_EPUB_dark_mode_on
+    press Right epub_drawer_restore_light_mode
+  fi
   capture reader_EPUB_dark_mode_off
   assert_changed reader_EPUB_dark_mode_on reader_EPUB_dark_mode_off
 
-  press Down epub_drawer_select_top_status
-  press Right epub_drawer_enable_top_status
+  if touch_profile; then
+    touch_ocr_text "$OUTPUT_DIR/$PROFILE-reader_EPUB_display_drawer.png" "Display" \
+      epub_drawer_select_display_tab_for_status_touch
+    touch_reader_setting_value "$OUTPUT_DIR/$PROFILE-reader_EPUB_display_drawer.png" "Top Status Bar" increase \
+      epub_drawer_enable_top_status_touch_value
+  else
+    press Down epub_drawer_select_top_status
+    press Right epub_drawer_enable_top_status
+  fi
   capture reader_EPUB_top_status_on
   assert_changed reader_EPUB_dark_mode_off reader_EPUB_top_status_on
-  press Right epub_drawer_restore_top_status
+  if touch_profile; then
+    touch_reader_setting_value "$OUTPUT_DIR/$PROFILE-reader_EPUB_display_drawer.png" "Top Status Bar" increase \
+      epub_drawer_restore_top_status_touch_value
+  else
+    press Right epub_drawer_restore_top_status
+  fi
   capture reader_EPUB_top_status_off
   assert_changed reader_EPUB_top_status_on reader_EPUB_top_status_off
 
-  press Down epub_drawer_select_bottom_status
-  press Right epub_drawer_hide_bottom_status
+  if touch_profile; then
+    touch_reader_setting_value "$OUTPUT_DIR/$PROFILE-reader_EPUB_display_drawer.png" "Bottom Status Bar" increase \
+      epub_drawer_hide_bottom_status_touch_value
+  else
+    press Down epub_drawer_select_bottom_status
+    press Right epub_drawer_hide_bottom_status
+  fi
   capture reader_EPUB_bottom_status_off
   assert_changed reader_EPUB_top_status_off reader_EPUB_bottom_status_off
-  press Right epub_drawer_restore_bottom_status
+  if touch_profile; then
+    touch_reader_setting_value "$OUTPUT_DIR/$PROFILE-reader_EPUB_display_drawer.png" "Bottom Status Bar" increase \
+      epub_drawer_restore_bottom_status_touch_value
+  else
+    press Right epub_drawer_restore_bottom_status
+  fi
   capture reader_EPUB_bottom_status_on
   assert_changed reader_EPUB_bottom_status_off reader_EPUB_bottom_status_on
 
