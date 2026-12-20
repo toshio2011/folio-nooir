@@ -452,7 +452,7 @@ select_library_fixture() {
 }
 
 exercise_epub_reader_controls() {
-  local previous_render_count previous_section_builds previous_parameter_mismatches current_count
+  local previous_render_count previous_section_builds previous_parameter_mismatches current_count width height
   # The virtual settings profile maps a held Confirm to the real shared Reader
   # drawer, then checks font size, polarity, and each status edge independently.
   press_hold Return epub_open_reader_drawer
@@ -569,8 +569,17 @@ exercise_epub_reader_controls() {
   capture reader_EPUB_bottom_status_on
   assert_changed reader_EPUB_bottom_status_off reader_EPUB_bottom_status_on
 
-  press Escape epub_close_reader_drawer
+  if touch_profile; then
+    read -r width height <<<"$(identify -format '%w %h' \
+      "$OUTPUT_DIR/$PROFILE-reader_EPUB_bottom_status_on.png")"
+    # Tap the reading area above the open drawer to exercise the real touch
+    # dismissal route instead of relying on the simulator's keyboard Back key.
+    touch_tap "$((width / 2))" "$((height / 8))" epub_close_reader_drawer_touch
+  else
+    press Escape epub_close_reader_drawer
+  fi
   capture reader_EPUB_after_drawer
+  assert_changed reader_EPUB_bottom_status_on reader_EPUB_after_drawer
 }
 
 capture home
