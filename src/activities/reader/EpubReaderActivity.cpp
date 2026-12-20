@@ -1759,7 +1759,12 @@ void EpubReaderActivity::flushReaderSettingsSave() {
 
 void EpubReaderActivity::applyReaderSettingsRelayout() {
   readerSettingsDrawerOnlyRedraw = false;
+  LOG_INF("EPUBFLOW", "settings_relayout_begin font_index=%u font_pt=%u spine=%d pages=%u page=%d",
+          static_cast<unsigned>(SETTINGS.fontSize), static_cast<unsigned>(SETTINGS.fontSizePt), currentSpineIndex,
+          static_cast<unsigned>(section ? section->pageCount : 0), section ? section->currentPage : -1);
   refreshAfterReaderSettings();
+  LOG_INF("EPUBFLOW", "settings_relayout_invalidated spine=%d section_pages=%u next_page=%d",
+          currentSpineIndex, static_cast<unsigned>(section ? section->pageCount : 0), nextPageNumber);
   requestPageRender();
 }
 
@@ -1901,6 +1906,11 @@ bool EpubReaderActivity::adjustReaderSettingsDrawerValue(const int direction) {
       return false;
   }
   if (!changed) return false;
+  if (needsRelayout) {
+    LOG_INF("EPUBFLOW", "settings_relayout_scheduled row=%u font_index=%u font_pt=%u",
+            static_cast<unsigned>(row), static_cast<unsigned>(SETTINGS.fontSize),
+            static_cast<unsigned>(SETTINGS.fontSizePt));
+  }
   readerSettingsSaveDebounce.schedule(millis());
   pagesUntilFullRefresh = 1;
   if (needsRelayout) {
