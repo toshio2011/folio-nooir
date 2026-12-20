@@ -11,6 +11,7 @@
 #include <cstring>
 #include <optional>
 
+#include "ResourceCatalogDevice.h"
 #include "network/HttpDownloader.h"
 
 // Provides kResourceTrust (AssetCatalog::TrustAnchor), kResourceChannel
@@ -23,27 +24,34 @@ namespace {
 constexpr char kCatalogRoot[] =
     "https://raw.githubusercontent.com/toshio2011/folio-nooir/refs/heads/resources-production/resources/";
 constexpr const char* kCatalogHosts[] = {"raw.githubusercontent.com"};
+#if defined(NOOIR_RESOURCE_CATALOG_ENABLE_S3_PILOT) && NOOIR_RESOURCE_CATALOG_ENABLE_S3_PILOT
+constexpr bool kS3Pilot = true;
+#else
+constexpr bool kS3Pilot = false;
+#endif
 
 class Provider final : public ActivityContextProvider, private ResourceDownload::Authorizer {
  public:
-  explicit Provider(bool isX3)
-      : device_(isX3 ? "x3" : "x4"),
-        deviceMask_(isX3 ? AssetCatalog::DEVICE_X3 : AssetCatalog::DEVICE_ORIGINAL_X4),
-        pipeline_(*this, transport_, staging_, digest_, routes_) {}
+  explicit Provider(ResourceCatalogDevice device)
+      : device_(device), pipeline_(*this, transport_, staging_, digest_, routes_) {}
 
   bool needsNetwork(ResourceDownload::Kind kind) const override {
-    return WiFi.status() != WL_CONNECTED && nooirResourceMinimumSequence(catalogKind(kind)) != 0;
+    const auto category = catalogKind(kind);
+    return device_.permits(category, kS3Pilot) && nooirResourceMinimumSequence(category) != 0 &&
+           WiFi.status() != WL_CONNECTED;
   }
 
   Context* acquire(ResourceDownload::Kind kind) override {
-    if (session_ || WiFi.status() != WL_CONNECTED) return nullptr;
+    const auto category = catalogKind(kind);
+    if (!device_.permits(category, kS3Pilot) || !nooirResourceMinimumSequence(category) || session_ ||
+        WiFi.status() != WL_CONNECTED)
+      return nullptr;
     AssetCatalog::Options options{};
     options.schema = 2;
     options.expectedChannel = kResourceChannel;
     options.expectedFirmware = kResourceFirmware;
-    options.expectedKind = catalogKind(kind);
-    options.deviceMask = deviceMask_;
-    if (!nooirResourceMinimumSequence(options.expectedKind)) return nullptr;
+    options.expectedKind = category;
+    options.deviceMask = device_.mask;
     using Kind = ResourceDownload::Kind;
     using Scope = AssetCatalog::PreferencesSequenceBackend::Scope;
     switch (kind) {
@@ -73,7 +81,7 @@ class Provider final : public ActivityContextProvider, private ResourceDownload:
     context_.categoryInstallers = &routes_;
     context_.session = session_.get();
     context_.firmware = kResourceFirmware;
-    context_.deviceId = device_;
+    context_.deviceId = device_.id;
     return &context_;
   }
 
@@ -151,8 +159,7 @@ class Provider final : public ActivityContextProvider, private ResourceDownload:
   // supplies the exact signed-entry request authorizer before any transfer.
   bool authorize(const ResourceDownload::Request&) override { return session_ && session_->catalog(); }
 
-  const char* device_;
-  uint8_t deviceMask_;
+  const ResourceCatalogDevice device_;
   std::optional<AssetCatalog::PreferencesSequenceBackend> backend_;
   std::optional<AssetCatalog::SequenceStore> ledger_;
   std::unique_ptr<AssetCatalog::VerifiedInstallSession> session_;
@@ -166,15 +173,18 @@ class Provider final : public ActivityContextProvider, private ResourceDownload:
 };
 }  // namespace
 
-ActivityContextProvider* provisionedResourceProvider(bool isX3) {
+ActivityContextProvider* provisionedResourceProvider(release_asset_policy::Target target) {
+  const auto device = resourceCatalogDevice(target);
+  if (!device.permits(AssetCatalog::Kind::Translation, kS3Pilot)) return nullptr;
   if (!kResourceTrust.keyId || !kResourceTrust.subjectPublicKeyInfoDer || !kResourceTrust.subjectPublicKeyInfoDerBytes)
     return nullptr;
-  static Provider provider(isX3);
+  static Provider provider(device);
   return &provider;
 }
 }  // namespace VerifiedResourceInstall
 #else
-VerifiedResourceInstall::ActivityContextProvider* VerifiedResourceInstall::provisionedResourceProvider(bool) {
+VerifiedResourceInstall::ActivityContextProvider* VerifiedResourceInstall::provisionedResourceProvider(
+    release_asset_policy::Target) {
   return nullptr;
 }
 #endif

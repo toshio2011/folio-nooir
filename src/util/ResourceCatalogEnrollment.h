@@ -1,6 +1,8 @@
 #pragma once
 
+#include <ReleaseAssetPolicy.h>
+
 namespace VerifiedResourceInstall {
 class ActivityContextProvider;
-ActivityContextProvider* provisionedResourceProvider(bool isX3);
+ActivityContextProvider* provisionedResourceProvider(release_asset_policy::Target target);
 }  // namespace VerifiedResourceInstall

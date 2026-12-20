@@ -52,6 +52,7 @@ add_test(NAME ResourceDownloadPipelineAdapterTest COMMAND ResourceDownloadPipeli
 
 add_executable(Schema2ResourceInstallFixtureTest
   Schema2ResourceInstallFixtureTest.cpp
+  ${REPO_ROOT}/lib/JsonParser/ReleaseAssetPolicy.cpp
   ${REPO_ROOT}/lib/ResourceTransfer/AuthenticatedResourceInstall.cpp
   ${REPO_ROOT}/lib/ResourceTransfer/ExistingCategoryInstallerRoutes.cpp
   ${REPO_ROOT}/lib/ResourceTransfer/ResourceDownloadPipeline.cpp
@@ -63,6 +64,8 @@ add_executable(Schema2ResourceInstallFixtureTest
 )
 target_include_directories(Schema2ResourceInstallFixtureTest BEFORE PRIVATE schema2-stubs)
 target_include_directories(Schema2ResourceInstallFixtureTest PRIVATE
+  ${REPO_ROOT}/src/util
+  ${REPO_ROOT}/lib/JsonParser
   ${REPO_ROOT}/lib/ResourceTransfer
   ${REPO_ROOT}/lib/ResourcePackageBridge
   ${REPO_ROOT}/lib/AssetCatalog

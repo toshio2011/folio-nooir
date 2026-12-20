@@ -15,7 +15,9 @@
 #include "AuthenticatedResourceInstall.h"
 #include "FixtureInstallCounters.h"
 #include "FontFamilyTransactionStorage.h"
+#include "ResourceCatalogDevice.h"
 #include "ResourceDownloadPipeline.h"
+#include "ResourcePackageAdapter.h"
 #include "SequenceStore.h"
 
 #ifndef NOOIR_SCHEMA2_FIXTURE_DIR
@@ -189,6 +191,46 @@ struct Fixture {
   uint8_t pointSize;
 };
 
+struct ResourceProfileCase {
+  bool c3Build;
+  bool x3Detected;
+  const char* board;
+  const char* id;
+  uint8_t mask;
+};
+
+constexpr ResourceProfileCase kResourceProfiles[] = {
+    {true, true, nullptr, "x3", AssetCatalog::DEVICE_X3},
+    {true, false, nullptr, "x4", AssetCatalog::DEVICE_ORIGINAL_X4},
+    {false, false, "xteink_x4_pro", "x4-pro", AssetCatalog::DEVICE_X4_PRO},
+    {false, false, "xteink_x4_classic", "x4-classic", AssetCatalog::DEVICE_X4_CLASSIC},
+    {false, false, "picco", "picco", AssetCatalog::DEVICE_PICCO},
+};
+
+VerifiedResourceInstall::ResourceCatalogDevice resolve(const ResourceProfileCase& row) {
+  return VerifiedResourceInstall::resourceCatalogDevice(
+      release_asset_policy::targetForRuntimeProfile(row.c3Build, row.x3Detected, row.board));
+}
+
+void testProductionEnrollmentDeviceRouting() {
+  using Kind = AssetCatalog::Kind;
+  for (const auto& row : kResourceProfiles) {
+    const auto device = resolve(row);
+    CHECK(device.id && std::strcmp(device.id, row.id) == 0 && device.mask == row.mask);
+    for (bool pilot : {false, true}) {
+      CHECK(device.permits(Kind::Translation, pilot) == (row.c3Build || pilot));
+      CHECK(device.permits(Kind::Hyphenation, pilot) == (row.c3Build || pilot));
+      CHECK(device.permits(Kind::BitmapFont, pilot) == row.c3Build);
+      CHECK(device.permits(Kind::Dictionary, pilot) == row.c3Build);
+      CHECK(!device.permits(Kind::NativeFont, pilot));
+    }
+  }
+  for (const char* board : {static_cast<const char*>(nullptr), "", "future_board"}) {
+    const auto unknown = resolve({false, false, board, nullptr, 0});
+    CHECK(!unknown.id && !unknown.mask && !unknown.permits(Kind::Translation, true));
+  }
+}
+
 void verifyFixture(const Fixture& fixture) {
   const std::string root = kFixtureDir;
   const std::string catalogBytes = readText(root + "/" + fixture.catalog);
@@ -222,6 +264,17 @@ void verifyFixture(const Fixture& fixture) {
   const auto* catalog = session.catalog();
   CHECK(catalog && catalog->schema == 2 && catalog->kind == fixture.kind && catalog->count == 1);
   CHECK(std::strcmp(catalog->entries[0].code, fixture.selectedId) == 0);
+  // Verifying the existing C3 signature must not authorize an S3/Picco install.
+  if (fixture.kind == AssetCatalog::Kind::Translation || fixture.kind == AssetCatalog::Kind::Hyphenation) {
+    for (const auto& row : kResourceProfiles) {
+      const auto device = resolve(row);
+      ResourcePackageBridge::Plan plan{};
+      const auto result = AssetCatalog::makeResourcePackagePlan(*catalog, catalog->entries[0], device.id, kFirmware, plan);
+      CHECK(result == (row.c3Build ? ResourcePackageBridge::Result::OK
+                                  : ResourcePackageBridge::Result::INCOMPATIBLE_TARGET));
+    }
+  }
+
 
   FixtureTransport transport(root + "/packages/" + fixture.package);
   FixtureStageStore stage;
@@ -286,6 +339,7 @@ void testFourAuthenticatedCategoryWorkflows() {
 }  // namespace
 
 int main() {
+  testProductionEnrollmentDeviceRouting();
   schema2_fixture::reset();
   std::filesystem::remove_all("/tmp/nooir-schema2-fonts");
   testFourAuthenticatedCategoryWorkflows();
