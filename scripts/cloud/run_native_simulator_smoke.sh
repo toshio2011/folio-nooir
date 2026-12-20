@@ -667,7 +667,7 @@ assert_ocr_text settings_plugin_hub_read_only UNVERIFIED
 # on the smaller screen, where the last word may be truncated.
 assert_ocr_text settings_plugin_hub_read_only INSTALLANDUPDATEREQUIREATRUSTED
 
-if [[ -n "${NOOIR_SIM_RESOURCE_FIXTURES:-}" && "$PROFILE" == simulator_x3 ]]; then
+if [[ -n "${NOOIR_SIM_RESOURCE_FIXTURES:-}" ]] && { [[ "$PROFILE" == simulator_x3 ]] || touch_profile; }; then
   open_resource_row() {
     local label="$1" stage="$2"
     for attempt in $(seq 0 24); do
@@ -750,7 +750,7 @@ simulation=native SDL2 host HAL; not ESP32-C3 firmware emulation
 startup_to_window_ms=$STARTUP_MS
 peak_process_rss_kb=$PEAK_RSS_KB
 fixture_formats=EPUB,TXT,CBZ,XTC,XTCH
-visual_settings=font-size,dark-mode,independent-top-bottom-status-bars,bookish-shelf
+visual_settings=font-size,dark-mode,independent-top-bottom-status-bars,bookish-shelf,touch-settings
 navigation_events=$(($(wc -l < "$OUTPUT_DIR/input-events.csv") - 1))
 screenshots=$(find "$OUTPUT_DIR" -maxdepth 1 -type f -name '*.png' | wc -l)
 assertions=$(grep -c '^PASS ' "$ASSERTIONS")
