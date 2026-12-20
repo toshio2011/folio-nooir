@@ -1,6 +1,5 @@
 #include <Arduino.h>
 #include <BoardConfig.h>
-#include <builtinFonts/all.h>
 #include <Epub.h>
 #include <FontCacheManager.h>
 #include <FontDecompressor.h>
@@ -20,25 +19,17 @@
 #endif
 #include <SPI.h>
 #include <WiFi.h>
+#include <builtinFonts/all.h>
 #if !defined(SIMULATOR)
 #include <esp_system.h>
 #endif
 
 #include <cstring>
 
-#include "activities/Activity.h"
-#include "activities/ActivityManager.h"
-#include "activities/RenderLock.h"
-#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
-#include "activities/reader/EpubReaderActivity.h"
-#endif
-#include "activities/reader/ReaderUtils.h"
-#include "activities/settings/SdFirmwareUpdateActivity.h"
 #include "BleInput.h"
 #include "BookMetadataOverridesStore.h"
 #include "BookStateStore.h"
 #include "ClockWeatherSyncService.h"
-#include "components/UITheme.h"
 #include "CrossPointSettings.h"
 #include "CrossPointState.h"
 #include "HyphenationPackStore.h"
@@ -50,6 +41,15 @@
 #include "SdCardFontSystem.h"
 #include "ToDoStore.h"
 #include "WeatherStore.h"
+#include "activities/Activity.h"
+#include "activities/ActivityManager.h"
+#include "activities/RenderLock.h"
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+#include "activities/reader/EpubReaderActivity.h"
+#endif
+#include "activities/reader/ReaderUtils.h"
+#include "activities/settings/SdFirmwareUpdateActivity.h"
+#include "components/UITheme.h"
 #include "fontIds.h"
 #include "images/LoadingIcon.h"
 #include "util/BleMemoryPolicy.h"
