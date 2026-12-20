@@ -404,8 +404,8 @@ exercise_epub_reader_controls() {
     assert_changed reader_EPUB_drawer_open reader_EPUB_font_size_row_selected
     previous_render_count="$(reader_render_count)"
     previous_invalidation_count="$(reader_settings_invalidation_count)"
-    touch_ocr_text "$OUTPUT_DIR/$PROFILE-reader_EPUB_font_size_row_selected.png" 14 \
-      epub_drawer_increase_font_size_touch
+    touch_ocr_value "$OUTPUT_DIR/$PROFILE-reader_EPUB_font_size_row_selected.png" 14 \
+      epub_drawer_increase_font_size_touch increase
     if ! grep -Fq 'settings_relayout_scheduled row=1 font_index=2 font_pt=16' "$OUTPUT_DIR/simulator.log" ||
        ! grep -Fq 'settings_relayout_begin font_index=2 font_pt=16' "$OUTPUT_DIR/simulator.log" ||
        (( $(reader_settings_invalidation_count) <= previous_invalidation_count )); then
@@ -471,8 +471,8 @@ exercise_epub_reader_controls() {
   assert_changed reader_EPUB_dark_mode_on reader_EPUB_dark_mode_off
 
   if touch_profile; then
-    touch_ocr_text "$OUTPUT_DIR/$PROFILE-reader_EPUB_display_settings.png" Top \
-      epub_drawer_enable_top_status_touch
+    touch_ocr_value "$OUTPUT_DIR/$PROFILE-reader_EPUB_display_settings.png" Top \
+      epub_drawer_enable_top_status_touch increase
   else
     press Down epub_drawer_select_top_status
     press Right epub_drawer_enable_top_status
@@ -489,8 +489,8 @@ exercise_epub_reader_controls() {
   assert_changed reader_EPUB_top_status_on reader_EPUB_top_status_off
 
   if touch_profile; then
-    touch_ocr_text "$OUTPUT_DIR/$PROFILE-reader_EPUB_top_status_off.png" Bottom \
-      epub_drawer_hide_bottom_status_touch
+    touch_ocr_value "$OUTPUT_DIR/$PROFILE-reader_EPUB_top_status_off.png" Bottom \
+      epub_drawer_hide_bottom_status_touch decrease
   else
     press Down epub_drawer_select_bottom_status
     press Right epub_drawer_hide_bottom_status
@@ -616,7 +616,8 @@ fi
 capture settings_reader_tab
 assert_changed settings settings_reader_tab
 if touch_profile; then
-  touch_ocr_text "$OUTPUT_DIR/$PROFILE-settings_reader_tab.png" Reader settings_expand_reader_section_touch
+  touch_ocr_text "$OUTPUT_DIR/$PROFILE-settings_reader_tab.png" 'Text Settings' \
+    settings_expand_reader_section_touch
 else
   press Return settings_expand_reader_section
 fi
