@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""Prepare exact-byte schema-2 resource signature sidecars on the signing machine."""
+
+import argparse
+import hashlib
+import json
+import re
+import tempfile
+from pathlib import Path
+
+from prepare_signed_plugin_inventory import DOMAIN, run, unique_object
+
+
+EXTENSIONS = {
+    "language": ("yaml-v1", ".yaml"),
+    "hyphenation": ("cphyph-v1", ".cphyph"),
+    "bitmap-font": ("cpfont-v4", ".cpfont"),
+    "dictionary": ("stardict-zip-v1", ".zip"),
+}
+
+
+def prepare(catalog_file: Path, assets: Path, key: Path, sequence: int, output: Path) -> None:
+    raw = catalog_file.read_bytes()
+    catalog = json.loads(raw, object_pairs_hook=unique_object)
+    kind, channel = catalog["kind"], catalog["channel"]
+    if (kind not in EXTENSIONS or channel not in ("stable", "rc") or catalog["schema"] != 2
+            or not re.fullmatch(r"[0-9a-f]{40}", catalog["revision"]) or len(raw) > 8192
+            or not 1 <= sequence < 2**64 or not 1 <= len(catalog["entries"]) <= 48):
+        raise ValueError("invalid resource catalog identity, bounds, or sequence")
+
+    asset_format, extension = EXTENSIONS[kind]
+    for item in catalog["entries"]:
+        digest = item["sha256"]
+        if not re.fullmatch(r"[0-9a-f]{64}", digest) or item["assetFormat"] != asset_format:
+            raise ValueError("invalid digest or asset format")
+        payload = assets / (digest + extension)
+        with payload.open("rb") as stream:
+            actual = hashlib.file_digest(stream, "sha256").hexdigest()
+        if actual != digest or payload.stat().st_size != item["bytes"]:
+            raise ValueError(f"asset does not match catalog: {payload.name}")
+
+    for name in ("sources.json", "notices.json"):
+        if catalog[name.removesuffix(".json")] != name or not (assets / name).is_file():
+            raise ValueError(f"missing publication metadata: {name}")
+    if output.exists():
+        raise ValueError("output directory already exists")
+    spki = run(["openssl", "pkey", "-in", str(key), "-pubout", "-outform", "DER"])
+    details = run(["openssl", "pkey", "-in", str(key), "-pubout", "-text_pub", "-noout"])
+    if b"prime256v1" not in details and b"P-256" not in details:
+        raise ValueError("signing key must be ECDSA P-256")
+    key_id = hashlib.sha256(spki).hexdigest()
+    with tempfile.TemporaryDirectory() as work:
+        scratch = Path(work)
+        body = scratch / "body"
+        sig = scratch / "signature"
+        public = scratch / "public.pem"
+        body.write_bytes(DOMAIN + b"\x01" + sequence.to_bytes(8, "big") + key_id.encode("ascii") + raw)
+        run(["openssl", "pkey", "-in", str(key), "-pubout", "-out", str(public)])
+        run(["openssl", "dgst", "-sha256", "-sign", str(key), "-out", str(sig), str(body)])
+        run(["openssl", "dgst", "-sha256", "-verify", str(public), "-signature", str(sig), str(body)])
+        signature = sig.read_bytes()
+    if not 1 <= len(signature) <= 80:
+        raise ValueError("signature exceeds firmware bounds")
+
+    destination = output / "resources" / "catalogs" / channel
+    destination.mkdir(parents=True)
+    (destination / f"{kind}.json").write_bytes(raw)
+    (destination / f"{kind}.json.sig").write_bytes(signature)
+    (destination / f"{kind}.json.sequence").write_bytes(f"{sequence}\n".encode("ascii"))
+    (output / "public-key.der").write_bytes(spki)
+    (output / "key-id.txt").write_text(key_id + "\n", encoding="ascii")
+    print(f"resources-{channel}-{catalog['revision']}")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--catalog", type=Path, required=True)
+    parser.add_argument("--assets", type=Path, required=True)
+    parser.add_argument("--signing-key", type=Path, required=True)
+    parser.add_argument("--sequence", type=int, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    prepare(args.catalog, args.assets, args.signing_key, args.sequence, args.output)

@@ -9,7 +9,22 @@ namespace AssetCatalog {
 namespace {
 #if defined(ARDUINO_ARCH_ESP32) && !defined(SIMULATOR)
 const char* ledgerNamespace(PreferencesSequenceBackend::Scope scope) {
-  return scope == PreferencesSequenceBackend::Scope::Plugins ? "nooir_plugseq" : "nooir_catseq";
+  using Scope = PreferencesSequenceBackend::Scope;
+  switch (scope) {
+    case Scope::Resources:
+      return "nooir_catseq";
+    case Scope::Plugins:
+      return "nooir_plugseq";
+    case Scope::Languages:
+      return "nooir_langseq";
+    case Scope::Hyphenation:
+      return "nooir_hyphseq";
+    case Scope::BitmapFonts:
+      return "nooir_fontseq";
+    case Scope::Dictionaries:
+      return "nooir_dictseq";
+  }
+  return nullptr;
 }
 #endif
 

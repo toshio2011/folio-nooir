@@ -7,6 +7,7 @@
 #include <HalStorage.h>
 #include <Logging.h>
 #include <Memory.h>
+#include <WiFi.h>
 #include <esp_system.h>
 
 #include <algorithm>
@@ -239,6 +240,69 @@ void SettingsActivity::releaseActiveResourceInstallContext() {
     resourceInstallContextProvider_->release(activeResourceInstallContext_);
   }
   activeResourceInstallContext_ = nullptr;
+  if (ownsResourceWifi_) {
+    ownsResourceWifi_ = false;
+    WiFi.disconnect(false, false);
+    WiFi.mode(WIFI_OFF);
+  }
+}
+
+void SettingsActivity::openResource(SettingAction action, bool offline) {
+  using Kind = ResourceDownload::Kind;
+  const auto kind = action == SettingAction::Language            ? Kind::Language
+                    : action == SettingAction::HyphenationPacks  ? Kind::Hyphenation
+                    : action == SettingAction::DictionaryIndexes ? Kind::Dictionary
+                                                                 : Kind::BitmapFont;
+  if (!offline && resourceInstallContextProvider_ && resourceInstallContextProvider_->needsNetwork(kind)) {
+    startActivityForResult(std::make_unique<WifiSelectionActivity>(renderer, mappedInput, true, false),
+                           [this, action](const ActivityResult& result) {
+                             ownsResourceWifi_ = !result.isCancelled;
+                             if (!result.isCancelled || action != SettingAction::DownloadFonts)
+                               openResource(action, result.isCancelled);
+                           });
+    return;
+  }
+
+  auto* context = verifiedResourceInstallContext_;
+  if (resourceInstallContextProvider_) {
+    activeResourceInstallContext_ = offline ? nullptr : resourceInstallContextProvider_->acquire(kind);
+    context = activeResourceInstallContext_;
+    if (!context) releaseActiveResourceInstallContext();
+    if (!context && kind == Kind::BitmapFont) {
+      const StrId options[] = {StrId::STR_CONFIRM};
+      optionPopup.show(StrId::STR_UPDATE_FAILED, options, 1, 0, [this](int) { requestUpdate(); });
+      requestUpdate();
+      return;
+    }
+  }
+
+  std::unique_ptr<Activity> activity;
+  switch (kind) {
+    case Kind::Language:
+      activity = makeUniqueNoThrow<LanguageSelectActivity>(renderer, mappedInput, context);
+      break;
+    case Kind::Hyphenation:
+      activity = makeUniqueNoThrow<HyphenationPackManagerActivity>(renderer, mappedInput, context);
+      break;
+    case Kind::Dictionary:
+      activity = makeUniqueNoThrow<DictionaryIndexActivity>(renderer, mappedInput, context);
+      break;
+    case Kind::BitmapFont:
+      activity = makeUniqueNoThrow<FontDownloadActivity>(renderer, mappedInput, context);
+      break;
+    case Kind::NativeFont:
+      break;
+  }
+  if (!activity) {
+    releaseActiveResourceInstallContext();
+    return;
+  }
+  startActivityForResult(std::move(activity), [this, kind](const ActivityResult&) {
+    logSettingsDiagnostic("return_from_child");
+    releaseActiveResourceInstallContext();
+    SETTINGS.saveToFile();
+    if (kind == Kind::BitmapFont) rebuildSettingsLists();
+  });
 }
 
 void SettingsActivity::armBluetoothReturn(const char* reason) {
@@ -935,23 +999,6 @@ void SettingsActivity::toggleCurrentSetting() {
       logSettingsDiagnostic("return_from_child");
       SETTINGS.saveToFile();
     };
-    auto acquireResourceContext = [this](const ResourceDownload::Kind kind) {
-      releaseActiveResourceInstallContext();
-      if (resourceInstallContextProvider_) {
-        activeResourceInstallContext_ = resourceInstallContextProvider_->acquire(kind);
-        return activeResourceInstallContext_;
-      }
-      return verifiedResourceInstallContext_;
-    };
-    auto makeResourceResultHandler = [this, resultHandler](VerifiedResourceInstall::Context* context) {
-      return [this, resultHandler, context](const ActivityResult& result) {
-        resultHandler(result);
-        if (resourceInstallContextProvider_ && context == activeResourceInstallContext_) {
-          releaseActiveResourceInstallContext();
-        }
-      };
-    };
-
     switch (setting.action) {
       case SettingAction::RemapFrontButtons:
         startActivityForResult(std::make_unique<ButtonRemapActivity>(renderer, mappedInput), resultHandler);
@@ -1073,17 +1120,6 @@ void SettingsActivity::toggleCurrentSetting() {
       case SettingAction::SdFirmwareUpdate:
         startActivityForResult(std::make_unique<SdFirmwareUpdateActivity>(renderer, mappedInput), resultHandler);
         break;
-      case SettingAction::DownloadFonts: {
-        auto* context = acquireResourceContext(ResourceDownload::Kind::BitmapFont);
-        startActivityForResult(std::make_unique<FontDownloadActivity>(renderer, mappedInput, context),
-                               [this, makeResourceResultHandler, context](const ActivityResult& result) {
-                                 makeResourceResultHandler(context)(result);
-                                 logSettingsDiagnostic("return_from_child");
-                                 SETTINGS.saveToFile();
-                                 rebuildSettingsLists();
-                               });
-        break;
-      }
       case SettingAction::TextSettings:
         startActivityForResult(std::make_unique<TextSettingsActivity>(renderer, mappedInput, &sdFontSystem.registry(),
                                                                       TextSettingsActivity::Tab::Family),
@@ -1102,24 +1138,12 @@ void SettingsActivity::toggleCurrentSetting() {
                                  rebuildSettingsLists();
                                });
         break;
-      case SettingAction::DictionaryIndexes: {
-        auto* context = acquireResourceContext(ResourceDownload::Kind::Dictionary);
-        startActivityForResult(std::make_unique<DictionaryIndexActivity>(renderer, mappedInput, context),
-                               makeResourceResultHandler(context));
+      case SettingAction::DownloadFonts:
+      case SettingAction::DictionaryIndexes:
+      case SettingAction::Language:
+      case SettingAction::HyphenationPacks:
+        openResource(setting.action);
         break;
-      }
-      case SettingAction::Language: {
-        auto* context = acquireResourceContext(ResourceDownload::Kind::Language);
-        startActivityForResult(std::make_unique<LanguageSelectActivity>(renderer, mappedInput, context),
-                               makeResourceResultHandler(context));
-        break;
-      }
-      case SettingAction::HyphenationPacks: {
-        auto* context = acquireResourceContext(ResourceDownload::Kind::Hyphenation);
-        startActivityForResult(std::make_unique<HyphenationPackManagerActivity>(renderer, mappedInput, context),
-                               makeResourceResultHandler(context));
-        break;
-      }
       case SettingAction::QuickActions:
         openQuickActionsPicker();
         break;

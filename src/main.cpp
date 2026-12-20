@@ -5,8 +5,8 @@
 #include <FontDecompressor.h>
 #include <GfxRenderer.h>
 #include <HalClock.h>
-#include <HalFrontlight.h>
 #include <HalDisplay.h>
+#include <HalFrontlight.h>
 #include <HalGPIO.h>
 #include <HalPowerManager.h>
 #include <HalStorage.h>
@@ -19,34 +19,34 @@
 #endif
 #include <SPI.h>
 #include <WiFi.h>
+#include <builtinFonts/all.h>
 #if !defined(SIMULATOR)
 #include <esp_system.h>
 #endif
-#include <builtinFonts/all.h>
 
 #include <cstring>
 
 #include "BleInput.h"
+#include "BookMetadataOverridesStore.h"
+#include "BookStateStore.h"
 #include "ClockWeatherSyncService.h"
 #include "CrossPointSettings.h"
-#include "HyphenationPackStore.h"
 #include "CrossPointState.h"
+#include "HyphenationPackStore.h"
 #include "KOReaderCredentialStore.h"
 #include "MappedInputManager.h"
 #include "OpdsServerStore.h"
-#include "RecentBooksStore.h"
-#include "BookStateStore.h"
-#include "BookMetadataOverridesStore.h"
 #include "ReadingStatsStore.h"
-#include "WeatherStore.h"
-#include "ToDoStore.h"
+#include "RecentBooksStore.h"
 #include "SdCardFontSystem.h"
-#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
-#include "util/S3PublisherFontStaging.h"
-#endif
+#include "ToDoStore.h"
+#include "WeatherStore.h"
 #include "activities/Activity.h"
 #include "activities/ActivityManager.h"
 #include "activities/RenderLock.h"
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+#include "activities/reader/EpubReaderActivity.h"
+#endif
 #include "activities/reader/ReaderUtils.h"
 #include "activities/settings/SdFirmwareUpdateActivity.h"
 #include "components/UITheme.h"
@@ -55,17 +55,18 @@
 #include "util/BleMemoryPolicy.h"
 #include "util/ButtonNavigator.h"
 #include "util/EpubDiagnostics.h"
-#include "util/HeapLifetimeDiagnostics.h"
-#include "util/ScreenshotUtil.h"
-#include "util/SimulatorResourceFixtures.h"
-#include "util/SleepScreenMode.h"
-#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
-#include "activities/reader/EpubReaderActivity.h"
-#endif
-#include "util/MemoryPressureReclaimer.h"
 #if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
 #include "util/FreeInkFontMemory.h"
 #endif
+#include "util/HeapLifetimeDiagnostics.h"
+#include "util/MemoryPressureReclaimer.h"
+#include "util/ResourceCatalogEnrollment.h"
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+#include "util/S3PublisherFontStaging.h"
+#endif
+#include "util/ScreenshotUtil.h"
+#include "util/SimulatorResourceFixtures.h"
+#include "util/SleepScreenMode.h"
 
 GfxRenderer renderer(display);
 MappedInputManager mappedInputManager(gpio, renderer);
@@ -466,6 +467,14 @@ void setup() {
 #if defined(SIMULATOR)
   activityManager.setVerifiedResourceInstallContextProvider(
       VerifiedResourceInstall::simulatorFixtureProvider(gpio.deviceIsX3()));
+#elif defined(NOOIR_RESOURCE_CATALOG_PROFILE_HEADER)
+#if defined(FREEINK_MCU_C3) && FREEINK_MCU_C3
+  const auto resourceTarget = release_asset_policy::targetForRuntimeProfile(true, gpio.deviceIsX3(), nullptr);
+#else
+  const auto resourceTarget = release_asset_policy::targetForRuntimeProfile(false, false, BoardConfig::ACTIVE.name);
+#endif
+  activityManager.setVerifiedResourceInstallContextProvider(
+      VerifiedResourceInstall::provisionedResourceProvider(resourceTarget));
 #endif
 
   HalSystem::checkPanic();

@@ -1,5 +1,9 @@
 # Folio Nooir 1.6.8 integration progress
 
+## Current consolidated reconciliation — 2026-12-20
+
+Use [the consolidated completion ledger](1.6.8-RECONCILIATION-2026-12-20.md) for current status after unified #90, owner resource provisioning and the independently tested resource device-profile patch. The dated entries below remain historical evidence and are not the current release checklist.
+
 Updated: 2026-12-05
 Branch: `codex/nooir-1.6.8-unified-integration`
 Implementation source checkpoint: `a0778d0b4071a4a17acd6db321f188fcd1104a3c`; exact-source gallery checkpoint: `f0a5e313ce42dab1be848b51e10831d232202815` on `codex/nooir-1.6.8-gallery-a077`

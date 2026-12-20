@@ -273,6 +273,80 @@ def build_distribution(
             install_path=canonical_path,
         )
 
+    # The Website draft and the schema-2 device catalogs describe the same
+    # generator bytes. Stage release assets under the names firmware derives.
+    if len(source_commit) != 40:
+        raise ValueError("firmware resource release tags require a 40-character Git revision")
+    pack_specs = (
+        ("language", language_manifest["languages"], languages, "yaml-v1", ".yaml", "MIT", mit_notice),
+        ("hyphenation", hyphenation_manifest["packs"], hyphenation, "cphyph-v1", ".cphyph",
+         "SEE-NOTICE", hyphenation_notice),
+    )
+    for kind, records, packs, asset_format, extension, license_id, notice in pack_specs:
+        entries = []
+        base = f"firmware-provisioning/{kind}"
+        for record in records:
+            payload = packs[record["path"]]
+            digest = sha256(payload)
+            entries.append({
+                "code": record["code"].lower(), "name": record["code"].upper(),
+                "version": catalog_version, "assetFormat": asset_format, "license": license_id,
+                "devices": 3, "bytes": len(payload), "sha256": digest,
+            })
+            add_file(files, f"{base}/assets/{digest}{extension}", payload)
+        catalog = {
+            "schema": 2, "kind": kind, "channel": "stable", "revision": source_commit,
+            "format": 1, "requires": 0, "notices": "notices.json", "sources": "sources.json",
+            "firmware": firmware_version,
+        }
+        metadata = language_manifest if kind == "language" else hyphenation_manifest
+        if kind == "language":
+            catalog.update(source=metadata["sourceSha256"], keyset=metadata["keysetSha256"])
+        catalog["entries"] = entries
+        wire = json.dumps(catalog, ensure_ascii=False, separators=(",", ":")).encode() + b"\n"
+        if len(wire) > 8192:
+            raise ValueError(f"{kind} catalog exceeds the firmware parser's 8 KiB wire limit")
+        add_file(files, f"{base}/{kind}.json", wire)
+        add_file(files, f"{base}/assets/sources.json", json_bytes(metadata))
+        add_file(files, f"{base}/assets/notices.json", json_bytes({
+            "license": license_id, "path": "LICENSE.txt", "sha256": sha256(notice),
+        }))
+        add_file(files, f"{base}/assets/LICENSE.txt", notice)
+
+    from resource_release_inventory import stage_inventory
+
+    bitmap, bitmap_sources, font_notices, manual = stage_inventory(
+        source_root, lambda path, data: add_file(files, path, data), catalog_version
+    )
+    font_base = "firmware-provisioning/bitmap-font"
+    font_catalog = {
+        "schema": 2, "kind": "bitmap-font", "channel": "stable", "revision": source_commit,
+        "format": 1, "requires": 0, "notices": "notices.json", "sources": "sources.json",
+        "firmware": firmware_version, "entries": bitmap,
+    }
+    wire = json.dumps(font_catalog, ensure_ascii=False, separators=(",", ":")).encode() + b"\n"
+    if len(wire) > 8192 or not 1 <= len(bitmap) <= 48:
+        raise ValueError("bitmap catalog exceeds the firmware parser limits")
+    add_file(files, f"{font_base}/bitmap-font.json", wire)
+    add_file(files, f"{font_base}/assets/sources.json", json_bytes(bitmap_sources))
+    add_file(files, f"{font_base}/assets/notices.json", json_bytes(font_notices))
+    add_file(files, "rebuild/resource_release_inventory.py",
+             (Path(__file__).parent / "resource_release_inventory.py").read_bytes())
+    add_file(files, "unsigned-resource-inventory.json", json_bytes({
+        "sourceCommit": source_commit,
+        "sourceTree": source_tree,
+        "firmware": firmware_version,
+        "productionEnrollmentEnabled": False,
+        "releaseTag": f"resources-stable-{source_commit}",
+        "firmwareCatalogs": {
+            kind: {"path": f"firmware-provisioning/{kind}/{kind}.json",
+                   "sha256": sha256(files[f"firmware-provisioning/{kind}/{kind}.json"])}
+            for kind in ("language", "hyphenation", "bitmap-font")
+        },
+        "manualPackages": manual,
+        "blocked": {"dictionary": "No distributable StarDict package in the canonical inventory"},
+    }))
+
     offline_sha = sha256(offline_zip)
     add_site_resource(
         category="offline-bundle",
@@ -332,7 +406,7 @@ def build_distribution(
 
 Source: `toshio2011/folio-nooir` commit `{source_commit}` (tree `{source_tree}`).
 
-This is an unsigned development candidate for the C3-compatible X3 and original X4 firmware version `{firmware_version}`. It contains 30 UI language packs, nine CPHY v1 hyphenation packs, and one offline ZIP. The offline ZIP is explicitly incomplete until compatible font packs are ready. English interface strings and English hyphenation remain built in.
+This is an unsigned development candidate for the C3-compatible X3 and original X4 firmware version `{firmware_version}`. It includes managed language, hyphenation and bitmap font catalogs, a manual distribution inventory for native fonts and additional hyphenation, and one offline ZIP. The offline ZIP is explicitly incomplete until compatible font packs are ready. English interface strings and English hyphenation remain built in.
 
 The website catalog is a draft that matches the Workstream E v1 distribution envelope at commit `280dd96fe07b2c9d2bcf52b1a6e29092b7a5d892`. Package paths include their SHA-256 in the filename under `category/id/version/`, so each asset is content-addressed and should never be overwritten. The canonical on-device filenames and existing `/.crossink/` paths are in each catalog entry and `public/resources/compatibility.json.draft`. A copy of the exact exporter used is included at `rebuild/export_resource_distribution.py`; its checksum is in `package-inventory.json`.
 
@@ -384,6 +458,8 @@ def main() -> None:
     parser.add_argument("--catalog-version", default="0.0.0", help="draft only; Workstream E owns publication version")
     parser.add_argument("--published-at", default="2026-12-04T00:00:00Z", help="fixed UTC timestamp for reproducible metadata")
     parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--inventory-only", action="store_true",
+                        help="write the unsigned inventory and firmware catalogs without copying payloads")
     args = parser.parse_args()
     source_root = args.source_root.resolve()
     if not source_is_clean(source_root):
@@ -396,7 +472,14 @@ def main() -> None:
         catalog_version=args.catalog_version,
         published_at=args.published_at,
     )
+    if args.inventory_only:
+        files = {path: data for path, data in files.items()
+                 if path == "unsigned-resource-inventory.json" or
+                 (path.startswith("firmware-provisioning/") and path.count("/") == 2)}
     write_distribution(args.output_dir.resolve(), files)
+    if args.inventory_only:
+        print("Prepared unsigned inventory and exact catalog bytes")
+        return
     inventory = json.loads(files["package-inventory.json"])
     print(
         f"Prepared {inventory['counts']['language']} language packs, "

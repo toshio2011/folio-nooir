@@ -14,6 +14,7 @@ struct Context;
 class ActivityContextProvider {
  public:
   virtual ~ActivityContextProvider() = default;
+  virtual bool needsNetwork(ResourceDownload::Kind) const { return false; }
   virtual Context* acquire(ResourceDownload::Kind kind) = 0;
   virtual void release(Context* context) = 0;
 };
