@@ -6,6 +6,7 @@
 #include <Logging.h>
 
 #include <algorithm>
+#include <cstring>
 #include <limits>
 #include <new>
 #include <string>
@@ -58,6 +59,19 @@ class HalStorageFontSource final : public S3NativeFontSource {
   uint64_t size_ = 0;
   uint32_t identity_ = 0;
 };
+
+bool matchesStaticStyleFamilyName(const char* expectedFamilyName, const char* actualFamilyName, const size_t style) {
+  if (!expectedFamilyName || !actualFamilyName) return false;
+  if (std::strcmp(expectedFamilyName, actualFamilyName) == 0) return true;
+
+  // Some static faces put their style suffix in the legacy OpenType family
+  // name (name ID 1) while retaining the common typographic family (name ID
+  // 16). FreeType exposes the legacy name here, so accept only the suffix that
+  // matches the already validated face slot and weight/italic metadata below.
+  constexpr const char* kStyleSuffixes[] = {nullptr, " Bold", " Italic", " Bold Italic"};
+  const char* suffix = style < 4 ? kStyleSuffixes[style] : nullptr;
+  return suffix && std::string(expectedFamilyName) + suffix == actualFamilyName;
+}
 }  // namespace
 
 S3NativeFontFamily::~S3NativeFontFamily() {
@@ -288,7 +302,7 @@ bool S3NativeFontFamily::initializeStaticStyleSet(const std::array<std::string, 
     if (info.familyLength >= sizeof(expectedFamilyName)) return false;
     if (style == 0) {
       std::copy_n(actualFamilyName, sizeof(expectedFamilyName), expectedFamilyName);
-    } else if (std::strcmp(actualFamilyName, expectedFamilyName) != 0) {
+    } else if (!matchesStaticStyleFamilyName(expectedFamilyName, actualFamilyName, style)) {
       LOG_ERR("NATFONT", "Native style family name mismatch style=%u path=%s", static_cast<unsigned>(style),
               staticStylePaths_[style].c_str());
       return false;
