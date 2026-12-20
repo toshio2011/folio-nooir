@@ -269,12 +269,12 @@ void verifyFixture(const Fixture& fixture) {
     for (const auto& row : kResourceProfiles) {
       const auto device = resolve(row);
       ResourcePackageBridge::Plan plan{};
-      const auto result = AssetCatalog::makeResourcePackagePlan(*catalog, catalog->entries[0], device.id, kFirmware, plan);
-      CHECK(result == (row.c3Build ? ResourcePackageBridge::Result::OK
-                                  : ResourcePackageBridge::Result::INCOMPATIBLE_TARGET));
+      const auto result =
+          AssetCatalog::makeResourcePackagePlan(*catalog, catalog->entries[0], device.id, kFirmware, plan);
+      CHECK(result ==
+            (row.c3Build ? ResourcePackageBridge::Result::OK : ResourcePackageBridge::Result::INCOMPATIBLE_TARGET));
     }
   }
-
 
   FixtureTransport transport(root + "/packages/" + fixture.package);
   FixtureStageStore stage;
