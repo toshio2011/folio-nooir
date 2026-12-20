@@ -1,15 +1,13 @@
-Warning: truncated output (original token count: 13763)
-Total output lines: 1184
-
 #include <Arduino.h>
 #include <BoardConfig.h>
+#include <builtinFonts/all.h>
 #include <Epub.h>
 #include <FontCacheManager.h>
 #include <FontDecompressor.h>
 #include <GfxRenderer.h>
 #include <HalClock.h>
-#include <HalFrontlight.h>
 #include <HalDisplay.h>
+#include <HalFrontlight.h>
 #include <HalGPIO.h>
 #include <HalPowerManager.h>
 #include <HalStorage.h>
@@ -25,51 +23,50 @@ Total output lines: 1184
 #if !defined(SIMULATOR)
 #include <esp_system.h>
 #endif
-#include <builtinFonts/all.h>
 
 #include <cstring>
 
-#include "BleInput.h"
-#include "ClockWeatherSyncService.h"
-#include "CrossPointSettings.h"
-#include "HyphenationPackStore.h"
-#include "CrossPointState.h"
-#include "KOReaderCredentialStore.h"
-#include "MappedInputManager.h"
-#include "OpdsServerStore.h"
-#include "RecentBooksStore.h"
-#include "BookStateStore.h"
-#include "BookMetadataOverridesStore.h"
-#include "ReadingStatsStore.h"
-#include "WeatherStore.h"
-#include "ToDoStore.h"
-#include "SdCardFontSystem.h"
-#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
-#include "util/S3PublisherFontStaging.h"
-#endif
 #include "activities/Activity.h"
 #include "activities/ActivityManager.h"
 #include "activities/RenderLock.h"
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+#include "activities/reader/EpubReaderActivity.h"
+#endif
 #include "activities/reader/ReaderUtils.h"
 #include "activities/settings/SdFirmwareUpdateActivity.h"
+#include "BleInput.h"
+#include "BookMetadataOverridesStore.h"
+#include "BookStateStore.h"
+#include "ClockWeatherSyncService.h"
 #include "components/UITheme.h"
+#include "CrossPointSettings.h"
+#include "CrossPointState.h"
+#include "HyphenationPackStore.h"
+#include "KOReaderCredentialStore.h"
+#include "MappedInputManager.h"
+#include "OpdsServerStore.h"
+#include "ReadingStatsStore.h"
+#include "RecentBooksStore.h"
+#include "SdCardFontSystem.h"
+#include "ToDoStore.h"
+#include "WeatherStore.h"
 #include "fontIds.h"
 #include "images/LoadingIcon.h"
 #include "util/BleMemoryPolicy.h"
 #include "util/ButtonNavigator.h"
 #include "util/EpubDiagnostics.h"
-#include "util/HeapLifetimeDiagnostics.h"
-#include "util/ResourceCatalogEnrollment.h"
-#include "util/ScreenshotUtil.h"
-#include "util/SimulatorResourceFixtures.h"
-#include "util/SleepScreenMode.h"
-#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
-#include "activities/reader/EpubReaderActivity.h"
-#endif
-#include "util/MemoryPressureReclaimer.h"
 #if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
 #include "util/FreeInkFontMemory.h"
 #endif
+#include "util/HeapLifetimeDiagnostics.h"
+#include "util/MemoryPressureReclaimer.h"
+#include "util/ResourceCatalogEnrollment.h"
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+#include "util/S3PublisherFontStaging.h"
+#endif
+#include "util/ScreenshotUtil.h"
+#include "util/SimulatorResourceFixtures.h"
+#include "util/SleepScreenMode.h"
 
 GfxRenderer renderer(display);
 MappedInputManager mappedInputManager(gpio, renderer);
