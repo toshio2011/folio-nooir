@@ -676,7 +676,13 @@ printf 'PASS Home -> Library -> all reader formats -> Bookish shelf -> Reader se
 
 # Return from the Text Settings child activity before switching the parent
 # Settings tab to System.
-press Escape settings_return_from_text_settings
+if touch_profile; then
+  read -r local_width local_height <<<"$(identify -format '%w %h' "$OUTPUT_DIR/$PROFILE-settings_reader_section.png")"
+  touch_swipe_horizontal "$((local_width / 12))" "$((local_width / 2))" \
+    "$((local_height / 2))" settings_return_from_text_settings_touch_back
+else
+  press Escape settings_return_from_text_settings
+fi
 capture settings_returned_from_text_settings
 assert_ocr_text settings_returned_from_text_settings SETTINGS
 assert_ocr_text settings_returned_from_text_settings DISPLAY
