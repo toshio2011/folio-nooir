@@ -607,8 +607,17 @@ for index in "${!formats[@]}"; do
     assert_changed "home_after_${formats[$((index - 1))]}" "library_before_$format"
   fi
   select_library_fixture "$format" "$((index + 1))"
+  if [[ "$format" == "CBZ" ]]; then
+    # CBZ opens and renders asynchronously. Establish the ready baseline before
+    # opening so a delayed initial render cannot consume the next page tap.
+    previous_page_ready_count="$(grep -F -c 'CBZUI] page_ready page=1 ' "$OUTPUT_DIR/simulator.log" || true)"
+  fi
   open_selected_book "$format" "$((index + 1))"
-  sleep 1.4
+  if [[ "$format" == "CBZ" ]]; then
+    wait_for_cbz_page_ready 1 "$previous_page_ready_count"
+  else
+    sleep 1.4
+  fi
   capture "reader_${format}_page1"
   assert_reader_text "reader_${format}_page1" "$format"
   assert_reader_page_marker "$format" "reader_${format}_page1" 1
