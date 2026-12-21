@@ -2299,6 +2299,8 @@ void CbzReaderActivity::loop() {
     return;
   }
 
+  const auto touch = ReaderUtils::detectTouchPageTurn(renderer, mappedInput);
+
   switch (mappedInput.wasSwipe()) {
     case MappedInputManager::SwipeDir::Up:
       if (viewMode == ViewMode::Landscape)
@@ -2349,7 +2351,6 @@ void CbzReaderActivity::loop() {
   auto [prevTriggered, nextTriggered, fromTilt, fromSide] = ReaderUtils::detectPageTurn(mappedInput);
   (void)fromTilt;
   (void)fromSide;
-  const auto touch = ReaderUtils::detectTouchPageTurn(renderer, mappedInput);
   ReaderUtils::coalesceTouchPageTurn(prevTriggered, nextTriggered, touch);
   if (!prevTriggered && !nextTriggered) {
     maybePrefetchNextPage();

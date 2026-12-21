@@ -6,12 +6,14 @@
 #include <Logging.h>
 
 #include <algorithm>
+#include <cstring>
 #include <limits>
 #include <new>
 #include <string>
 #include <utility>
 
 #include "FreeInkFontMemory.h"
+#include "SdCardFontRegistry.h"
 
 namespace {
 class HalStorageFontSource final : public S3NativeFontSource {
@@ -58,6 +60,23 @@ class HalStorageFontSource final : public S3NativeFontSource {
   uint64_t size_ = 0;
   uint32_t identity_ = 0;
 };
+
+bool matchesStaticStyleFamilyName(const char* expectedFamilyName, const char* actualFamilyName, const size_t style,
+                                  bool& italicFromLegacyFamilySuffix) {
+  italicFromLegacyFamilySuffix = false;
+  if (!expectedFamilyName || !actualFamilyName) return false;
+  if (std::strcmp(expectedFamilyName, actualFamilyName) == 0) return true;
+
+  // Some static faces put their style suffix in the legacy OpenType family
+  // name (name ID 1) while retaining the common typographic family (name ID
+  // 16). FreeType exposes the legacy name here, so accept only the suffix that
+  // matches the already validated face slot and weight/italic metadata below.
+  constexpr const char* kStyleSuffixes[] = {nullptr, " Bold", " Italic", " Bold Italic"};
+  const char* suffix = style < 4 ? kStyleSuffixes[style] : nullptr;
+  if (!suffix || std::string(expectedFamilyName) + suffix != actualFamilyName) return false;
+  italicFromLegacyFamilySuffix = style == 2 || style == 3;
+  return true;
+}
 }  // namespace
 
 S3NativeFontFamily::~S3NativeFontFamily() {
@@ -286,16 +305,24 @@ bool S3NativeFontFamily::initializeStaticStyleSet(const std::array<std::string, 
         source.get(), static_cast<unsigned long>(size), info, actualFamilyName, sizeof(actualFamilyName));
     if (inspect != freeink::font::FtFont::InspectResult::Ok) return false;
     if (info.familyLength >= sizeof(expectedFamilyName)) return false;
+    bool italicFromLegacyFamilySuffix = false;
     if (style == 0) {
       std::copy_n(actualFamilyName, sizeof(expectedFamilyName), expectedFamilyName);
-    } else if (std::strcmp(actualFamilyName, expectedFamilyName) != 0) {
+    } else if (!matchesStaticStyleFamilyName(expectedFamilyName, actualFamilyName, style,
+                                             italicFromLegacyFamilySuffix)) {
       LOG_ERR("NATFONT", "Native style family name mismatch style=%u path=%s", static_cast<unsigned>(style),
               staticStylePaths_[style].c_str());
       return false;
     }
     const bool shouldBold = style == 1 || style == 3;
     const bool shouldItalic = style == 2 || style == 3;
-    if ((info.weight >= 600) != shouldBold || info.italic != shouldItalic) {
+    const size_t slash = staticStylePaths_[style].find_last_of('/');
+    const char* filename = staticStylePaths_[style].c_str() + (slash == std::string::npos ? 0 : slash + 1);
+    const bool filenameConfirmsStyle =
+        sd_card_font_registry::nativeStyleIndex(expectedFamilyName, filename) == static_cast<int>(style);
+    const bool italicMatches =
+        info.italic == shouldItalic || (shouldItalic && (italicFromLegacyFamilySuffix || filenameConfirmsStyle));
+    if ((info.weight >= 600) != shouldBold || !italicMatches) {
       LOG_ERR("NATFONT", "Native style file metadata mismatch style=%u path=%s weight=%u italic=%u",
               static_cast<unsigned>(style), staticStylePaths_[style].c_str(), static_cast<unsigned>(info.weight),
               static_cast<unsigned>(info.italic));
