@@ -13,6 +13,7 @@
 #include <utility>
 
 #include "FreeInkFontMemory.h"
+#include "SdCardFontRegistry.h"
 
 namespace {
 class HalStorageFontSource final : public S3NativeFontSource {
@@ -315,7 +316,12 @@ bool S3NativeFontFamily::initializeStaticStyleSet(const std::array<std::string, 
     }
     const bool shouldBold = style == 1 || style == 3;
     const bool shouldItalic = style == 2 || style == 3;
-    const bool italicMatches = info.italic == shouldItalic || (shouldItalic && italicFromLegacyFamilySuffix);
+    const size_t slash = staticStylePaths_[style].find_last_of('/');
+    const char* filename = staticStylePaths_[style].c_str() + (slash == std::string::npos ? 0 : slash + 1);
+    const bool filenameConfirmsStyle =
+        SdCardFontRegistry::nativeStyleIndex(expectedFamilyName, filename) == static_cast<int>(style);
+    const bool italicMatches =
+        info.italic == shouldItalic || (shouldItalic && (italicFromLegacyFamilySuffix || filenameConfirmsStyle));
     if ((info.weight >= 600) != shouldBold || !italicMatches) {
       LOG_ERR("NATFONT", "Native style file metadata mismatch style=%u path=%s weight=%u italic=%u",
               static_cast<unsigned>(style), staticStylePaths_[style].c_str(), static_cast<unsigned>(info.weight),

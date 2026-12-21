@@ -68,6 +68,12 @@ class SdCardFontRegistry {
   static constexpr const char* FONTS_DIR_HIDDEN = "/.fonts";
   static constexpr const char* FONTS_DIR_VISIBLE = "/fonts";
 
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+  // Returns the existing native face slot for a supported family/style
+  // filename, or -1. Shared by registry discovery and the S3 face validator.
+  static int nativeStyleIndex(const std::string& family, const char* filename);
+#endif
+
   // Returns the existing root for `familyName` (the one that contains
   // /<root>/<familyName>/), or nullptr if the family is not installed in
   // either root. Used by writers to keep re-installs in their existing dir.

@@ -21,7 +21,7 @@ bool hasNativeFontExtension(const char* filename) {
   return extension == ".ttf" || extension == ".otf";
 }
 
-int nativeStyleIndex(const std::string& family, const char* filename) {
+int nativeStyleIndexImpl(const std::string& family, const char* filename) {
   if (!filename) return -1;
   std::string stem(filename);
   const size_t dot = stem.find_last_of('.');
@@ -67,6 +67,10 @@ bool preferNativePath(const std::string& family, const std::string& candidate, c
   return candidateRank != currentRank ? candidateRank < currentRank : candidate < current;
 }
 }  // namespace
+
+int SdCardFontRegistry::nativeStyleIndex(const std::string& family, const char* filename) {
+  return nativeStyleIndexImpl(family, filename);
+}
 #endif
 
 // --- SdCardFontFamilyInfo helpers ---

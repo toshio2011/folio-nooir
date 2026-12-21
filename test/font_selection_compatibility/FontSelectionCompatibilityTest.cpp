@@ -176,6 +176,12 @@ TEST(SdCardFontRegistry, DiscoversAuthenticStaticStyleSetAndKeepsCpfFontMetadata
   EXPECT_EQ(14, family->files[0].pointSize);
 }
 
+TEST(SdCardFontRegistry, IdentifiesNativeItalicAndBoldItalicFilenamesForFaceValidation) {
+  EXPECT_EQ(2, SdCardFontRegistry::nativeStyleIndex("OpenDyslexic", "OpenDyslexic-Italic.otf"));
+  EXPECT_EQ(3, SdCardFontRegistry::nativeStyleIndex("OpenDyslexic", "OpenDyslexic-BoldItalic.otf"));
+  EXPECT_EQ(-1, SdCardFontRegistry::nativeStyleIndex("OpenDyslexic", "OtherFamily-Italic.otf"));
+}
+
 TEST(SdCardFontRegistry, DiscoversSharedNativeCandidateNamesWithoutChangingBitmapDiscovery) {
   // These are the exact four-face filename shapes in the shared resource
   // review inventory. The inventory remains review-only; this verifies only
