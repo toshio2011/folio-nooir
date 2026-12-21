@@ -2349,6 +2349,8 @@ void CbzReaderActivity::loop() {
   auto [prevTriggered, nextTriggered, fromTilt, fromSide] = ReaderUtils::detectPageTurn(mappedInput);
   (void)fromTilt;
   (void)fromSide;
+  const auto touch = ReaderUtils::detectTouchPageTurn(renderer, mappedInput);
+  ReaderUtils::coalesceTouchPageTurn(prevTriggered, nextTriggered, touch);
   if (!prevTriggered && !nextTriggered) {
     maybePrefetchNextPage();
     return;
