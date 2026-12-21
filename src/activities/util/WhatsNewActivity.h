@@ -10,6 +10,7 @@ class WhatsNewActivity final : public Activity {
   static constexpr uint16_t RELEASE_VERSION = 168;
 
   WhatsNewActivity(GfxRenderer& renderer, MappedInputManager& input);
+  void onEnter() override;
   void onExit() override;
   void loop() override;
   void render(RenderLock&&) override;
