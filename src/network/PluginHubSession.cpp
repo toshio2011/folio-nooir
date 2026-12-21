@@ -52,7 +52,10 @@ bool validTrustAnchor() {
   for (const auto* cursor = kPluginTrust.keyId; *cursor; ++cursor) {
     if (!((*cursor >= '0' && *cursor <= '9') || (*cursor >= 'a' && *cursor <= 'f'))) return false;
   }
-  return true;
+  char actualKeyId[AssetCatalog::SIGNING_KEY_ID_HEX_BYTES + 1]{};
+  return AssetCatalog::fingerprint(kPluginTrust.subjectPublicKeyInfoDer, kPluginTrust.subjectPublicKeyInfoDerBytes,
+                                   actualKeyId) &&
+         std::strcmp(actualKeyId, kPluginTrust.keyId) == 0;
 }
 
 bool validEnrolledUrl(const char* url) {
