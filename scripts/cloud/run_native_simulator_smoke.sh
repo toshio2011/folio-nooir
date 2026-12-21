@@ -515,11 +515,11 @@ exercise_epub_reader_controls() {
     touch_ocr_text "$OUTPUT_DIR/$PROFILE-reader_EPUB_font_size_restored.png" "Display" \
       epub_drawer_select_display_tab_touch
     capture reader_EPUB_display_drawer
-    touch_reader_setting_value "$OUTPUT_DIR/$PROFILE-reader_EPUB_display_drawer.png" "Dark Mode" increase \
+    touch_reader_setting_value "$OUTPUT_DIR/$PROFILE-reader_EPUB_display_drawer.png" "Dark" increase \
       epub_drawer_enable_dark_mode_touch_value
     capture reader_EPUB_dark_mode_on
     assert_changed reader_EPUB_font_size_restored reader_EPUB_dark_mode_on
-    touch_reader_setting_value "$OUTPUT_DIR/$PROFILE-reader_EPUB_display_drawer.png" "Dark Mode" increase \
+    touch_reader_setting_value "$OUTPUT_DIR/$PROFILE-reader_EPUB_display_drawer.png" "Dark" increase \
       epub_drawer_restore_light_mode_touch_value
   else
     for _ in 1 2 3 4 5 6 7; do press Down epub_drawer_select_next_control; done
