@@ -176,10 +176,13 @@ class FixtureProgress final {
     ++self->calls;
     self->received = received;
     self->total = total;
+    if (self->cancelOnProgress && self->cancel) *self->cancel = true;
   }
   unsigned calls = 0;
   uint32_t received = 0;
   uint32_t total = 0;
+  bool cancelOnProgress = false;
+  bool* cancel = nullptr;
 };
 
 struct Fixture {
@@ -231,7 +234,7 @@ void testProductionEnrollmentDeviceRouting() {
   }
 }
 
-void verifyFixture(const Fixture& fixture) {
+void verifyFixture(const Fixture& fixture, const ResourceProfileCase& profile) {
   const std::string root = kFixtureDir;
   const std::string catalogBytes = readText(root + "/" + fixture.catalog);
   const auto signature = readBytes(root + "/" + fixture.signature);
@@ -244,7 +247,7 @@ void verifyFixture(const Fixture& fixture) {
   options.schema = 2;
   options.expectedChannel = AssetCatalog::Channel::Stable;
   options.expectedFirmware = kFirmware;
-  options.deviceMask = AssetCatalog::DEVICE_X3;
+  options.deviceMask = profile.mask;
   options.supportedTranslation = fixture.kind == AssetCatalog::Kind::Translation ? supportsFixtureTranslation : nullptr;
   if (fixture.kind == AssetCatalog::Kind::Translation) {
     options.expectedSource = "702c88275f295432d867c6d603f6727ce01101eed7e81a93400b07b8f6e9800b";
@@ -286,7 +289,7 @@ void verifyFixture(const Fixture& fixture) {
   FixtureProgress progress;
   VerifiedResourceInstall::Context context{};
   context.pipeline = &pipeline;
-  context.deviceId = "x3";
+  context.deviceId = profile.id;
   context.firmware = kFirmware;
   context.cancel = &cancel;
   context.categoryInstallers = &routes;
@@ -322,6 +325,78 @@ void verifyFixture(const Fixture& fixture) {
   AssetCatalog::SequenceSnapshot snapshot{};
   CHECK(sequences.load(AssetCatalog::Channel::Stable, snapshot) == AssetCatalog::SequenceStatus::Ok);
   CHECK(snapshot.sequence == 1);
+
+  // Constructing a new store over the same backend models restart and verifies
+  // that the committed sequence survives the activity/session lifetime.
+  AssetCatalog::SequenceStore restartedSequences(backend);
+  AssetCatalog::SequenceSnapshot restartedSnapshot{};
+  CHECK(restartedSequences.load(AssetCatalog::Channel::Stable, restartedSnapshot) == AssetCatalog::SequenceStatus::Ok);
+  CHECK(restartedSnapshot.sequence == 1);
+  AssetCatalog::VerifiedInstallSession rollback(options, restartedSequences, AssetCatalog::Channel::Stable);
+  CHECK(rollback.begin(anchor, 0, signature.data(), signature.size()) ==
+        AssetCatalog::AuthenticationResult::SEQUENCE_ROLLBACK);
+}
+
+void verifyCanceledFixture(const Fixture& fixture, const ResourceProfileCase& profile) {
+  const std::string root = kFixtureDir;
+  const std::string catalogBytes = readText(root + "/" + fixture.catalog);
+  const auto signature = readBytes(root + "/" + fixture.signature);
+  const auto publicKey = readBytes(root + "/public-key.der");
+  std::string keyId = readText(root + "/key-id.txt");
+  while (!keyId.empty() && (keyId.back() == '\n' || keyId.back() == '\r')) keyId.pop_back();
+  AssetCatalog::Options options{};
+  options.expectedKind = fixture.kind;
+  options.schema = 2;
+  options.expectedChannel = AssetCatalog::Channel::Stable;
+  options.expectedFirmware = kFirmware;
+  options.deviceMask = profile.mask;
+  options.supportedTranslation = fixture.kind == AssetCatalog::Kind::Translation ? supportsFixtureTranslation : nullptr;
+  if (fixture.kind == AssetCatalog::Kind::Translation) {
+    options.expectedSource = "702c88275f295432d867c6d603f6727ce01101eed7e81a93400b07b8f6e9800b";
+    options.expectedKeyset = "5776f4b6439658bf86e9b2d7d518099075bbfff0a1cf1ae17d1ef6d39f048f49";
+  }
+  const AssetCatalog::TrustAnchor anchor{keyId.c_str(), publicKey.data(), publicKey.size()};
+  MemorySequenceBackend backend;
+  AssetCatalog::SequenceStore sequences(backend);
+  AssetCatalog::VerifiedInstallSession session(options, sequences, AssetCatalog::Channel::Stable);
+  CHECK(session.begin(anchor, 1, signature.data(), signature.size()) == AssetCatalog::AuthenticationResult::READY);
+  for (size_t offset = 0; offset < catalogBytes.size(); offset += 64) {
+    const size_t length = std::min<size_t>(64, catalogBytes.size() - offset);
+    CHECK(session.feed(catalogBytes.data() + offset, length));
+  }
+  CHECK(session.finish() == AssetCatalog::AuthenticationResult::OK);
+
+  FixtureTransport transport(root + "/packages/" + fixture.package);
+  FixtureStageStore stage;
+  Sha256 digest;
+  FixtureHostAuthorizer fixtureAuthorizer;
+  VerifiedResourceInstall::ExistingCategoryInstallerRoutes routes;
+  Pipeline pipeline(fixtureAuthorizer, transport, stage, digest, routes);
+  bool cancel = false;
+  FixtureProgress progress;
+  progress.cancel = &cancel;
+  progress.cancelOnProgress = true;
+  VerifiedResourceInstall::Context context{};
+  context.pipeline = &pipeline;
+  context.deviceId = profile.id;
+  context.firmware = kFirmware;
+  context.cancel = &cancel;
+  context.categoryInstallers = &routes;
+  context.progress = &FixtureProgress::report;
+  context.progressContext = &progress;
+  context.session = &session;
+  context.selectedId = fixture.selectedId;
+  if (fixture.kind == AssetCatalog::Kind::BitmapFont) {
+    context.selectedPointSizes = &fixture.pointSize;
+    context.selectedPointSizeCount = 1;
+  }
+  CHECK(VerifiedResourceInstall::publishVerifiedSelection(session, context) ==
+        AssetCatalog::SequenceStatus::InstallFailed);
+  CHECK(context.lastResult == ResourceDownload::Result::Canceled);
+  CHECK(progress.calls == 1);
+  AssetCatalog::SequenceSnapshot snapshot{};
+  CHECK(sequences.load(AssetCatalog::Channel::Stable, snapshot) == AssetCatalog::SequenceStatus::Empty);
+  CHECK(!std::filesystem::exists(std::string("/tmp/nooir-schema2-") + fixture.selectedId + ".part"));
 }
 
 void testFourAuthenticatedCategoryWorkflows() {
@@ -334,7 +409,15 @@ void testFourAuthenticatedCategoryWorkflows() {
       {"dictionary.catalog.json", "dictionary.signature.der", "english-basic.zip", "english-basic",
        AssetCatalog::Kind::Dictionary, 0},
   };
-  for (const auto& fixture : fixtures) verifyFixture(fixture);
+  for (const auto& profile : {kResourceProfiles[0], kResourceProfiles[1]}) {
+    for (const auto& fixture : fixtures) {
+      // The font route has its own multi-file transaction cancellation suite;
+      // exercise shared transfer cancellation through each category publisher.
+      if (fixture.kind != AssetCatalog::Kind::BitmapFont) verifyCanceledFixture(fixture, profile);
+      verifyFixture(fixture, profile);
+      schema2_fixture::reset();
+    }
+  }
 }
 }  // namespace
 
