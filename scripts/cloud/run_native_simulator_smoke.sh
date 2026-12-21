@@ -744,6 +744,11 @@ assert_ocr_text settings_plugin_hub_read_only INSTALLANDUPDATEREQUIREATRUSTED
 if [[ -n "${NOOIR_SIM_RESOURCE_FIXTURES:-}" ]] && { [[ "$PROFILE" == simulator_x3 ]] || touch_profile; }; then
   open_resource_row() {
     local label="$1" stage="$2"
+    if touch_profile; then
+      capture "${stage}_row"
+      touch_ocr_text "$OUTPUT_DIR/$PROFILE-${stage}_row.png" "${label%% *}" "${stage}_open_touch"
+      return
+    fi
     for attempt in $(seq 0 24); do
       capture "${stage}_row"
       if "${PYTHON:-python}" "$ROOT/scripts/cloud/detect_simulator_selected_settings_row.py" \
@@ -770,48 +775,106 @@ if [[ -n "${NOOIR_SIM_RESOURCE_FIXTURES:-}" ]] && { [[ "$PROFILE" == simulator_x
     return 1
   }
 
-  press Escape resource_leave_plugin_hub
+  if touch_profile; then
+    read -r local_width local_height <<<"$(identify -format '%w %h' \
+      "$OUTPUT_DIR/$PROFILE-settings_plugin_hub_read_only.png")"
+    touch_swipe_horizontal "$((local_width / 12))" "$((local_width / 2))" \
+      "$((local_height / 2))" resource_leave_plugin_hub_touch_back
+  else
+    press Escape resource_leave_plugin_hub
+  fi
   open_resource_row 'Language' resource_language
-  press Up resource_language_select_download
   capture resource_language_available
   assert_ocr_text resource_language_available LANGUAGE
-  press Return resource_language_install
+  if touch_profile; then
+    touch_ocr_text "$OUTPUT_DIR/$PROFILE-resource_language_available.png" Fran resource_language_install_touch
+  else
+    press Up resource_language_select_download
+    press Return resource_language_install
+  fi
   wait_resource_commit language
   capture resource_language_installed
   "${PYTHON:-python}" -c 'import json,sys; s=json.load(open(sys.argv[1])); assert s["language"] == "FR" and s["languageCacheGeneration"] > 0' \
     "$SD_ROOT/books/.crosspoint/settings.json"
-  press Escape resource_language_back
-
-  press Up resource_previous_tab
-  press Up resource_reader_tab
+  if touch_profile; then
+    read -r local_width local_height <<<"$(identify -format '%w %h' \
+      "$OUTPUT_DIR/$PROFILE-resource_language_installed.png")"
+    touch_swipe_horizontal "$((local_width / 12))" "$((local_width / 2))" \
+      "$((local_height / 2))" resource_language_back_touch
+    capture resource_settings_after_language
+    touch_ocr_text "$OUTPUT_DIR/$PROFILE-resource_settings_after_language.png" Reader resource_reader_tab_touch
+  else
+    press Escape resource_language_back
+    press Up resource_previous_tab
+    press Up resource_reader_tab
+  fi
   capture resource_reader_settings
   assert_ocr_text resource_reader_settings SETTINGS
   open_resource_row 'Prepare Dictionary Indexes' resource_dictionary
   capture resource_dictionary_available
-  press Return resource_dictionary_install
+  if touch_profile; then
+    touch_ocr_text "$OUTPUT_DIR/$PROFILE-resource_dictionary_available.png" English \
+      resource_dictionary_install_touch
+  else
+    press Return resource_dictionary_install
+  fi
   wait_resource_commit dictionary
   capture resource_dictionary_installed
   test -n "$(find "$SD_ROOT/books" -path '*/english-basic/*.ifo' -print -quit)"
-  press Escape resource_dictionary_dismiss_result
-  press Escape resource_dictionary_back
+  if touch_profile; then
+    read -r local_width local_height <<<"$(identify -format '%w %h' \
+      "$OUTPUT_DIR/$PROFILE-resource_dictionary_installed.png")"
+    touch_swipe_horizontal "$((local_width / 12))" "$((local_width / 2))" \
+      "$((local_height / 2))" resource_dictionary_dismiss_result_touch_back
+    read -r local_width local_height <<<"$(identify -format '%w %h' \
+      "$OUTPUT_DIR/$PROFILE-resource_dictionary_row.png")"
+    touch_swipe_horizontal "$((local_width / 12))" "$((local_width / 2))" \
+      "$((local_height / 2))" resource_dictionary_back_touch
+  else
+    press Escape resource_dictionary_dismiss_result
+    press Escape resource_dictionary_back
+  fi
 
   open_resource_row 'Manage Fonts' resource_font
   capture resource_font_available
-  # Skip Download All and select the signed family and its size picker.
-  press Down resource_font_skip_download_all
-  press Return resource_font_select_family
-  press Return resource_font_install
+  if touch_profile; then
+    touch_ocr_text "$OUTPUT_DIR/$PROFILE-resource_font_available.png" Lexend resource_font_select_family_touch
+    capture resource_font_size_options
+    touch_ocr_text "$OUTPUT_DIR/$PROFILE-resource_font_size_options.png" available \
+      resource_font_install_touch
+  else
+    # Skip Download All and select the signed family and its size picker.
+    press Down resource_font_skip_download_all
+    press Return resource_font_select_family
+    press Return resource_font_install
+  fi
   wait_resource_commit bitmap-font
   capture resource_font_installed
   cmp "$NOOIR_SIM_RESOURCE_FIXTURES/packages/lexenddeca-8.cpfont" \
     "$(find "$SD_ROOT/books" -name 'LexendDeca_8.cpfont' -print -quit)"
-  press Escape resource_font_dismiss_result
-  press Escape resource_font_back
+  if touch_profile; then
+    read -r local_width local_height <<<"$(identify -format '%w %h' \
+      "$OUTPUT_DIR/$PROFILE-resource_font_installed.png")"
+    touch_swipe_horizontal "$((local_width / 12))" "$((local_width / 2))" \
+      "$((local_height / 2))" resource_font_dismiss_result_touch_back
+    read -r local_width local_height <<<"$(identify -format '%w %h' \
+      "$OUTPUT_DIR/$PROFILE-resource_font_row.png")"
+    touch_swipe_horizontal "$((local_width / 12))" "$((local_width / 2))" \
+      "$((local_height / 2))" resource_font_back_touch
+  else
+    press Escape resource_font_dismiss_result
+    press Escape resource_font_back
+  fi
 
   open_resource_row 'Hyphenation Packs' resource_hyphenation
   capture resource_hyphenation_available
-  press Down resource_hyphenation_select_french
-  press Return resource_hyphenation_install
+  if touch_profile; then
+    touch_ocr_text "$OUTPUT_DIR/$PROFILE-resource_hyphenation_available.png" French \
+      resource_hyphenation_install_touch
+  else
+    press Down resource_hyphenation_select_french
+    press Return resource_hyphenation_install
+  fi
   wait_resource_commit hyphenation
   # The activity restarts to map the newly committed bank. Keep this category last.
   test -s "$SD_ROOT/asset-flash.bin"
