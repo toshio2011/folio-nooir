@@ -14,9 +14,9 @@ inline void s3NativeFontTestLogError(const char* tag, const char* format, ...) {
   std::fputc('\n', stderr);
 }
 
-#define LOG_ERR(tag, ...)                                 \
-  do {                                                    \
-    s3NativeFontTestLogError(tag, __VA_ARGS__);           \
+#define LOG_ERR(tag, ...)                       \
+  do {                                          \
+    s3NativeFontTestLogError(tag, __VA_ARGS__); \
   } while (0)
 #define LOG_INF(tag, format, ...) \
   do {                            \
