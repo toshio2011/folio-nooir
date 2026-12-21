@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -22,6 +23,37 @@ inline uint8_t nearestAvailablePointSize(const std::vector<uint8_t>& availableSi
 }
 
 }  // namespace SdCardFontSizeSelection
+
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+namespace sd_card_font_registry {
+
+// Shared by SD discovery and the S3 native face validator. Keep style-file
+// interpretation header-only so host font-engine tests can use the exact same
+// classifier without linking the HalStorage-backed registry implementation.
+inline int nativeStyleIndex(const std::string& family, const char* filename) {
+  if (!filename) return -1;
+  std::string stem(filename);
+  const size_t dot = stem.find_last_of('.');
+  if (dot == std::string::npos) return -1;
+  stem.resize(dot);
+  std::string familyLower(family);
+  std::transform(familyLower.begin(), familyLower.end(), familyLower.begin(),
+                 [](const unsigned char c) { return static_cast<char>(std::tolower(c)); });
+  std::transform(stem.begin(), stem.end(), stem.begin(),
+                 [](const unsigned char c) { return static_cast<char>(std::tolower(c)); });
+  if (stem.size() <= familyLower.size() || stem.compare(0, familyLower.size(), familyLower) != 0 ||
+      (stem[familyLower.size()] != '-' && stem[familyLower.size()] != '_'))
+    return -1;
+  const std::string suffix = stem.substr(familyLower.size() + 1);
+  if (suffix == "regular") return 0;
+  if (suffix == "bold") return 1;
+  if (suffix == "italic") return 2;
+  if (suffix == "bolditalic" || suffix == "bold-italic" || suffix == "bold_italic") return 3;
+  return -1;
+}
+
+}  // namespace sd_card_font_registry
+#endif
 
 struct SdCardFontFileInfo {
   std::string path;   // v4 on-disk naming: "/<root>/<Family>/<Family>_<size>.cpfont"
@@ -67,12 +99,6 @@ class SdCardFontRegistry {
   // when creating new installs; both are read from if present.
   static constexpr const char* FONTS_DIR_HIDDEN = "/.fonts";
   static constexpr const char* FONTS_DIR_VISIBLE = "/fonts";
-
-#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
-  // Returns the existing native face slot for a supported family/style
-  // filename, or -1. Shared by registry discovery and the S3 face validator.
-  static int nativeStyleIndex(const std::string& family, const char* filename);
-#endif
 
   // Returns the existing root for `familyName` (the one that contains
   // /<root>/<familyName>/), or nullptr if the family is not installed in

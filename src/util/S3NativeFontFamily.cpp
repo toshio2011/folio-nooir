@@ -319,7 +319,7 @@ bool S3NativeFontFamily::initializeStaticStyleSet(const std::array<std::string, 
     const size_t slash = staticStylePaths_[style].find_last_of('/');
     const char* filename = staticStylePaths_[style].c_str() + (slash == std::string::npos ? 0 : slash + 1);
     const bool filenameConfirmsStyle =
-        SdCardFontRegistry::nativeStyleIndex(expectedFamilyName, filename) == static_cast<int>(style);
+        sd_card_font_registry::nativeStyleIndex(expectedFamilyName, filename) == static_cast<int>(style);
     const bool italicMatches =
         info.italic == shouldItalic || (shouldItalic && (italicFromLegacyFamilySuffix || filenameConfirmsStyle));
     if ((info.weight >= 600) != shouldBold || !italicMatches) {

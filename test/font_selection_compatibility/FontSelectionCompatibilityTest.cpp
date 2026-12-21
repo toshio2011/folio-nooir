@@ -177,9 +177,9 @@ TEST(SdCardFontRegistry, DiscoversAuthenticStaticStyleSetAndKeepsCpfFontMetadata
 }
 
 TEST(SdCardFontRegistry, IdentifiesNativeItalicAndBoldItalicFilenamesForFaceValidation) {
-  EXPECT_EQ(2, SdCardFontRegistry::nativeStyleIndex("OpenDyslexic", "OpenDyslexic-Italic.otf"));
-  EXPECT_EQ(3, SdCardFontRegistry::nativeStyleIndex("OpenDyslexic", "OpenDyslexic-BoldItalic.otf"));
-  EXPECT_EQ(-1, SdCardFontRegistry::nativeStyleIndex("OpenDyslexic", "OtherFamily-Italic.otf"));
+  EXPECT_EQ(2, sd_card_font_registry::nativeStyleIndex("OpenDyslexic", "OpenDyslexic-Italic.otf"));
+  EXPECT_EQ(3, sd_card_font_registry::nativeStyleIndex("OpenDyslexic", "OpenDyslexic-BoldItalic.otf"));
+  EXPECT_EQ(-1, sd_card_font_registry::nativeStyleIndex("OpenDyslexic", "OtherFamily-Italic.otf"));
 }
 
 TEST(SdCardFontRegistry, DiscoversSharedNativeCandidateNamesWithoutChangingBitmapDiscovery) {
