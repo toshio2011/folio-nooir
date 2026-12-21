@@ -404,7 +404,10 @@ exercise_epub_reader_controls() {
     assert_changed reader_EPUB_drawer_open reader_EPUB_font_size_row_selected
     previous_render_count="$(reader_render_count)"
     previous_invalidation_count="$(reader_settings_invalidation_count)"
-    touch_ocr_value "$OUTPUT_DIR/$PROFILE-reader_EPUB_font_size_row_selected.png" 14 \
+    # The selected row is white-on-black and this simulator's plain OCR pass
+    # drops its value. Reuse the unselected capture for the stable row y, then
+    # tap the actual increase zone with touch_ocr_value.
+    touch_ocr_value "$OUTPUT_DIR/$PROFILE-reader_EPUB_drawer_open.png" 14 \
       epub_drawer_increase_font_size_touch increase
     if ! grep -Fq 'settings_relayout_scheduled row=1 font_index=2 font_pt=16' "$OUTPUT_DIR/simulator.log" ||
        ! grep -Fq 'settings_relayout_begin font_index=2 font_pt=16' "$OUTPUT_DIR/simulator.log" ||
