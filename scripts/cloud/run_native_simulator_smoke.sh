@@ -157,6 +157,21 @@ touch_swipe() {
   sleep 0.45
   sample_rss
 }
+touch_swipe_horizontal() {
+  local start_x="$1" end_x="$2" y="$3" label="$4" step x
+  xdotool mousemove --sync --window "$WINDOW" "$start_x" "$y"
+  xdotool mousedown 1
+  sleep 0.08
+  for step in 1 2 3 4; do
+    x="$((start_x + (end_x - start_x) * step / 4))"
+    xdotool mousemove --sync --window "$WINDOW" "$x" "$y"
+    sleep 0.06
+  done
+  xdotool mouseup 1
+  printf '%s,%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$label" >> "$OUTPUT_DIR/input-events.csv"
+  sleep 0.45
+  sample_rss
+}
 touch_ocr_text() {
   local image="$1" query="$2" label="$3" coords x y
   coords="$(tesseract "$image" stdout --psm 6 tsv 2>/dev/null | "${PYTHON:-python}" -c \
@@ -621,8 +636,11 @@ done
 if touch_profile; then
   local_width="$(identify -format '%w' "$OUTPUT_DIR/$PROFILE-home.png")"
   local_height="$(identify -format '%h' "$OUTPUT_DIR/$PROFILE-home.png")"
-  touch_swipe "$((local_width / 2))" "$((local_height * 99 / 100))" \
-    "$((local_height * 3 / 4))" home_open_actions_menu_touch
+  # Folio Shelf opens its menu from the shared Back gesture: right swipe
+  # starting in the left 25%. The bottom-edge Home gesture only returns from
+  # child activities and does not open Settings from the shelf.
+  touch_swipe_horizontal "$((local_width / 12))" "$((local_width / 2))" \
+    "$((local_height / 2))" home_open_actions_menu_touch
   capture home_actions_menu_touch
   assert_changed home home_actions_menu_touch
   assert_ocr_text home_actions_menu_touch SETTINGS
