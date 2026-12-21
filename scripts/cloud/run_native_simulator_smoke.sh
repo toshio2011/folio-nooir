@@ -662,7 +662,9 @@ fi
 capture settings_reader_tab
 assert_changed settings settings_reader_tab
 if touch_profile; then
-  touch_ocr_text "$OUTPUT_DIR/$PROFILE-settings_reader_tab.png" 'Text Settings' \
+  # The TSV locator matches individual words, so target the unique first word
+  # of the section label instead of passing a phrase that OCR splits in two.
+  touch_ocr_text "$OUTPUT_DIR/$PROFILE-settings_reader_tab.png" Text \
     settings_expand_reader_section_touch
 else
   press Return settings_expand_reader_section
