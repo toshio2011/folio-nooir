@@ -183,6 +183,17 @@ touch_ocr_text() {
   read -r x y <<<"$coords"
   touch_tap "$x" "$y" "$label"
 }
+touch_ocr_text_last() {
+  local image="$1" query="$2" label="$3" coords x y
+  coords="$(tesseract "$image" stdout --psm 6 tsv 2>/dev/null | "${PYTHON:-python}" -c \
+    'import csv,sys; rows=csv.DictReader(sys.stdin,delimiter=chr(9)); q=sys.argv[1].casefold(); hits=[r for r in rows if q == r["text"].casefold()]; hit=hits[-1] if hits else None; print("{} {}".format(int(hit["left"])+int(hit["width"])//2, int(hit["top"])+int(hit["height"])//2) if hit else "")' "$query")"
+  if [[ -z "$coords" ]]; then
+    echo "Could not find the last $query in $image for $label." >&2
+    exit 1
+  fi
+  read -r x y <<<"$coords"
+  touch_tap "$x" "$y" "$label"
+}
 touch_ocr_value() {
   local image="$1" query="$2" label="$3" direction="$4" coords x y width
   coords="$(tesseract "$image" stdout --psm 6 tsv 2>/dev/null | "${PYTHON:-python}" -c \
@@ -690,30 +701,38 @@ press Down settings_tab_controls_for_plugin_hub
 press Down settings_tab_system_for_plugin_hub
 capture settings_system_tab_for_plugin_hub
 assert_ocr_text settings_system_tab_for_plugin_hub SYSTEM
-press Right settings_select_library_section_for_plugin_hub
-press Right settings_select_system_section_for_plugin_hub
-capture settings_system_section_selected_for_plugin_hub
-assert_ocr_text settings_system_section_selected_for_plugin_hub SYSTEM
-press Return settings_expand_system_section_for_plugin_hub
+if touch_profile; then
+  touch_ocr_text_last "$OUTPUT_DIR/$PROFILE-settings_system_tab_for_plugin_hub.png" System \
+    settings_expand_system_section_touch
+else
+  press Right settings_select_library_section_for_plugin_hub
+  press Right settings_select_system_section_for_plugin_hub
+  press Return settings_expand_system_section_for_plugin_hub
+fi
 capture settings_system_section_expanded_for_plugin_hub
 assert_ocr_text settings_system_section_expanded_for_plugin_hub PLUGINHUB
 # Settings maps Up/Down to tabs and Right to rows.
-plugin_hub_selected=0
-for attempt in $(seq 0 7); do
-  capture settings_plugin_hub_action_selected
-  assert_ocr_text settings_plugin_hub_action_selected PLUGINHUB
-  if "${PYTHON:-python}" "$ROOT/scripts/cloud/detect_simulator_selected_settings_row.py" \
-      "$OUTPUT_DIR/$PROFILE-settings_plugin_hub_action_selected.png" "Plugin Hub"; then
-    plugin_hub_selected=1
-    break
+if touch_profile; then
+  touch_ocr_text "$OUTPUT_DIR/$PROFILE-settings_system_section_expanded_for_plugin_hub.png" Plugin \
+    settings_open_plugin_hub_touch
+else
+  plugin_hub_selected=0
+  for attempt in $(seq 0 7); do
+    capture settings_plugin_hub_action_selected
+    assert_ocr_text settings_plugin_hub_action_selected PLUGINHUB
+    if "${PYTHON:-python}" "$ROOT/scripts/cloud/detect_simulator_selected_settings_row.py" \
+        "$OUTPUT_DIR/$PROFILE-settings_plugin_hub_action_selected.png" "Plugin Hub"; then
+      plugin_hub_selected=1
+      break
+    fi
+    if (( attempt < 7 )); then press Right "settings_move_to_plugin_hub_row_$((attempt + 1))"; fi
+  done
+  if (( plugin_hub_selected == 0 )); then
+    echo "Plugin Hub row was not visibly selected; refusing to activate." >&2
+    exit 1
   fi
-  if (( attempt < 7 )); then press Right "settings_move_to_plugin_hub_row_$((attempt + 1))"; fi
-done
-if (( plugin_hub_selected == 0 )); then
-  echo "Plugin Hub row was not visibly selected; refusing to activate." >&2
-  exit 1
+  press Return settings_open_plugin_hub
 fi
-press Return settings_open_plugin_hub
 sleep 0.6
 capture settings_plugin_hub_read_only
 assert_ocr_text settings_plugin_hub_read_only PLUGINHUB
