@@ -511,8 +511,31 @@ exercise_epub_reader_controls() {
   capture reader_EPUB_bottom_status_on
   assert_changed reader_EPUB_bottom_status_off reader_EPUB_bottom_status_on
 
-  press Escape epub_close_reader_drawer
+  if touch_profile; then
+    local width height
+    read -r width height <<<"$(identify -format '%w %h' "$OUTPUT_DIR/$PROFILE-reader_EPUB_bottom_status_on.png")"
+    # The touch drawer closes from the unused area above its panel. Escape is
+    # the button route and leaves the touch-owned drawer open in this profile.
+    touch_tap "$((width / 2))" "$((height / 8))" epub_close_reader_drawer_touch_outside
+  else
+    press Escape epub_close_reader_drawer
+  fi
   capture reader_EPUB_after_drawer
+  if touch_profile; then
+    local normalized
+    normalized="$(tr -cd '[:alnum:]' < "$OUTPUT_DIR/$PROFILE-reader_EPUB_after_drawer.txt" | tr '[:lower:]' '[:upper:]')"
+    if [[ "$normalized" != *PAGE1* ]]; then
+      echo "Picco touch did not restore EPUB page 1 after closing the Reader drawer." >&2
+      cat "$OUTPUT_DIR/$PROFILE-reader_EPUB_after_drawer.txt" >&2
+      exit 1
+    fi
+    if [[ "$normalized" == *READEROPTIONS* ]]; then
+      echo "Picco touch Reader drawer remained open after the outside tap." >&2
+      cat "$OUTPUT_DIR/$PROFILE-reader_EPUB_after_drawer.txt" >&2
+      exit 1
+    fi
+    printf 'PASS Picco touch closed the Reader drawer and restored EPUB page 1\n' >> "$ASSERTIONS"
+  fi
 }
 
 capture home
