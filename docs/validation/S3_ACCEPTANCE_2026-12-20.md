@@ -48,6 +48,12 @@ file hashes at archive commit `0ea8485`.
 | Reader exit, SD ownership/remount and sleep/wake | VALIDATION | Source has Reader/cache release, SD registry dirty/re-discovery, and sleep pressure-release hooks. No current exact-source Pro/Classic end-to-end storage-remount/sleep run or physical lifecycle trace is present. |
 | Arabic/Quran fallback and mixed scripts | VALIDATION | Shared host tests reject unsupported Arabic runs to bitmap fallback and native tests cover Arabic glyph access. Original Quran EPUB fixtures, script/mark/bidi rendering and physical panel comparison remain to be exercised on the integrated candidates. |
 
+### PR #93 current-source evidence (2026-12-21)
+
+At PR head `502f384b9511c68b44fb4efc9e995c94a86ad3ff`, exact-head host regression, X4 Pro and Classic firmware profile builds, formatting, cppcheck, generic build/unit tests, and Picco publisher-font QEMU passed. Build artifacts came from PR merge source `edb03f60c2de7d0c8c56f4d8e156f766c7ee8ae9` (base `3647d922691a1657d98d6b97c71d18ea2f3ee122` + PR head `502f384b`). Matching Pro and Classic BIN/ELF files are archived with build/toolchain logs; BIN sizes are 6,493,040 B and 6,476,528 B, app-slot use 99.1% and 98.8%, and dedicated IRAM is 100% on both. The workflow did not upload linker MAP files. Firmware artifact IDs `17440791448` and `17439557511` expire 2027-03-21. The private archive records the bundle hashes and verified fresh-checkout retrieval.
+
+The same exact-head SDL2 artifact `17441406805` passed Picco touch CBZ next/back and the five-format page-navigation checks. Its overall workflow failed later in the Picco Home → Settings harness route; the captured Settings frame still showed the XTC Reader. Picco's shared route correction is being validated in PR #94; no duplicate harness change is made here. Simulator evidence is not physical acceptance.
+
 ## Device identity and BLE
 
 The exact-source CTest run passed `ReleaseAssetPolicy` canonical-profile and
