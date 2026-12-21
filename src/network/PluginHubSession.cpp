@@ -12,20 +12,62 @@
 #endif
 
 #include "HttpDownloader.h"
+#include "util/UrlUtils.h"
 
 using namespace PluginHubOffline;
 
 namespace {
-// Production enrollment supplies this tuple together. SD content never supplies trust roots.
+// A board build may name a reviewed, profile-owned enrollment header. It supplies
+// kPluginTrust, kPluginChannel, kCatalogUrl, kEnvelopeUrl, kPackageBaseUrl,
+// kAllowedHost, kDeviceId, and kFirmwareId. No SD file or UI input supplies trust.
+#if defined(NOOIR_PLUGIN_HUB_PROFILE_HEADER)
+#include NOOIR_PLUGIN_HUB_PROFILE_HEADER
+#else
 constexpr AssetCatalog::TrustAnchor kPluginTrust{};
+constexpr AssetCatalog::Channel kPluginChannel = AssetCatalog::Channel::Rc;
 constexpr const char* kCatalogUrl = nullptr;
+constexpr const char* kEnvelopeUrl = nullptr;
 constexpr const char* kPackageBaseUrl = nullptr;
+constexpr const char* kAllowedHost = nullptr;
 constexpr const char* kDeviceId = nullptr;
 constexpr const char* kFirmwareId = nullptr;
+#endif
 
-// All deployed URLs use the enrolled origin and no redirect.
-constexpr const char* kEnvelopeUrl = nullptr;
-constexpr const char* kAllowedHost = nullptr;
+bool validIdentity(const char* value, size_t maximum) {
+  if (!value || !*value || std::strlen(value) > maximum) return false;
+  for (const auto* cursor = reinterpret_cast<const unsigned char*>(value); *cursor; ++cursor) {
+    const unsigned char c = *cursor;
+    if (!((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '.' || c == '_' ||
+          c == ':' || c == '-'))
+      return false;
+  }
+  return true;
+}
+
+bool validTrustAnchor() {
+  if (!kPluginTrust.keyId || std::strlen(kPluginTrust.keyId) != AssetCatalog::SIGNING_KEY_ID_HEX_BYTES ||
+      !kPluginTrust.subjectPublicKeyInfoDer || !kPluginTrust.subjectPublicKeyInfoDerBytes ||
+      kPluginTrust.subjectPublicKeyInfoDerBytes > AssetCatalog::SIGNING_MAX_SPKI_DER_BYTES)
+    return false;
+  for (const auto* cursor = kPluginTrust.keyId; *cursor; ++cursor) {
+    if (!((*cursor >= '0' && *cursor <= '9') || (*cursor >= 'a' && *cursor <= 'f'))) return false;
+  }
+  char actualKeyId[AssetCatalog::SIGNING_KEY_ID_HEX_BYTES + 1]{};
+  return AssetCatalog::fingerprint(kPluginTrust.subjectPublicKeyInfoDer, kPluginTrust.subjectPublicKeyInfoDerBytes,
+                                   actualKeyId) &&
+         std::strcmp(actualKeyId, kPluginTrust.keyId) == 0;
+}
+
+bool validEnrolledUrl(const char* url) {
+  if (!url || !kAllowedHost || !*kAllowedHost) return false;
+  const char* const hosts[] = {kAllowedHost};
+  return UrlUtils::isHttpsHostAllowed(url, hosts, 1);
+}
+
+bool validEnrollment() {
+  return validTrustAnchor() && validIdentity(kDeviceId, 32) && validIdentity(kFirmwareId, 32) &&
+         validEnrolledUrl(kCatalogUrl) && validEnrolledUrl(kEnvelopeUrl) && validEnrolledUrl(kPackageBaseUrl);
+}
 
 bool fetchPluginAsset(const std::string& url, const PluginHubActions::Chunk& receive, bool* cancel) {
   const char* const hosts[] = {kAllowedHost};
@@ -109,14 +151,12 @@ EnableStore enabled;
 }  // namespace
 
 PluginHubSession::PluginHubSession()
-    : inventory_(kPluginTrust, AssetCatalog::Channel::Rc, sequences_, kCatalogUrl, kPackageBaseUrl),
+    : inventory_(kPluginTrust, kPluginChannel, sequences_, kCatalogUrl, kPackageBaseUrl),
       actions(Storage, inventory_, enabled, kDeviceId, kFirmwareId) {}
 
 PluginHubSession::~PluginHubSession() = default;
 
-bool PluginHubSession::configured() {
-  return kPluginTrust.keyId && kCatalogUrl && kPackageBaseUrl && kDeviceId && kFirmwareId;
-}
+bool PluginHubSession::configured() { return validEnrollment(); }
 
 bool PluginHubSession::loadInventory() {
   if (!configured()) return false;
