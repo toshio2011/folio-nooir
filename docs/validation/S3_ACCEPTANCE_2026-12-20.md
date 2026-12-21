@@ -93,6 +93,12 @@ evidence.
   route correction in PR #94; S3 should consume that correction instead of
   forking the simulator harness. This later harness failure does not invalidate
   the CBZ page-turn assertions, but the full SDL2 workflow remains unaccepted.
+- Picco PR #94's later draft run at head `31e8cd12` passed the Settings and
+  signed language/dictionary/bitmap-font flows, then stopped before the French
+  hyphenation install event. Its screenshot shows the French row and local TSV
+  OCR resolves it; the input-event log has no install tap. The observation was
+  sent to Picco. S3 is not changing this shared runner while that owner resolves
+  the exact failure.
 - Classic physical buttons and Pro touch/frontlight, native font panel output,
   PSRAM/cache pressure, SD/USB handoff/remount, sleep/wake, BLE RF coexistence,
   and safe OTA partition/rollback recovery require owner-approved physical
