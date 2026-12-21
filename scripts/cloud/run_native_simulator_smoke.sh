@@ -869,7 +869,7 @@ if [[ -n "${NOOIR_SIM_RESOURCE_FIXTURES:-}" ]] && { [[ "$PROFILE" == simulator_x
   open_resource_row 'Hyphenation Packs' resource_hyphenation
   capture resource_hyphenation_available
   if touch_profile; then
-    touch_ocr_text "$OUTPUT_DIR/$PROFILE-resource_hyphenation_available.png" French \
+    touch_ocr_text "$OUTPUT_DIR/$PROFILE-resource_hyphenation_available.png" Fr \
       resource_hyphenation_install_touch
   else
     press Down resource_hyphenation_select_french
