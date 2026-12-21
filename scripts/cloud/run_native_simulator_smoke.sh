@@ -465,7 +465,9 @@ exercise_epub_reader_controls() {
   capture reader_EPUB_dark_mode_on
   assert_changed reader_EPUB_font_size_restored reader_EPUB_dark_mode_on
   if touch_profile; then
-    touch_ocr_value "$OUTPUT_DIR/$PROFILE-reader_EPUB_dark_mode_on.png" Dark \
+    # Tapping a value selects the row; use the pre-toggle unselected screen to
+    # derive the row y because contrast/theme changes can defeat plain OCR.
+    touch_ocr_value "$OUTPUT_DIR/$PROFILE-reader_EPUB_display_settings.png" Dark \
       epub_drawer_restore_light_mode_touch decrease
   else
     press Right epub_drawer_restore_light_mode
@@ -483,7 +485,7 @@ exercise_epub_reader_controls() {
   capture reader_EPUB_top_status_on
   assert_changed reader_EPUB_dark_mode_off reader_EPUB_top_status_on
   if touch_profile; then
-    touch_ocr_value "$OUTPUT_DIR/$PROFILE-reader_EPUB_top_status_on.png" Top \
+    touch_ocr_value "$OUTPUT_DIR/$PROFILE-reader_EPUB_display_settings.png" Top \
       epub_drawer_restore_top_status_touch decrease
   else
     press Right epub_drawer_restore_top_status
@@ -501,7 +503,7 @@ exercise_epub_reader_controls() {
   capture reader_EPUB_bottom_status_off
   assert_changed reader_EPUB_top_status_off reader_EPUB_bottom_status_off
   if touch_profile; then
-    touch_ocr_value "$OUTPUT_DIR/$PROFILE-reader_EPUB_bottom_status_off.png" Bottom \
+    touch_ocr_value "$OUTPUT_DIR/$PROFILE-reader_EPUB_display_settings.png" Bottom \
       epub_drawer_restore_bottom_status_touch increase
   else
     press Right epub_drawer_restore_bottom_status
