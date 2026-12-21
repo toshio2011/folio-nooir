@@ -44,7 +44,7 @@ file hashes at archive commit `0ea8485`.
 | Static TTF face/style/size, 8–22 pt | HOST-VALIDATED | Exact-source `S3NativeFontSourceTest.StaticNotoFacesRenderAllStylesAndSizesWithOneStreamedFaceResident` passed all four styles at every integer size from 8 through 22. Only one SD source is resident at a time. This is a host test, not panel rendering. |
 | Malformed/short font, source cleanup, identity invalidation and bounded cache | HOST-VALIDATED | Exact-source CTest covered malformed bytes, short reads, changed content identity, repeated family switches, bounded cache and resource reclamation. |
 | Publisher-font stage and fallback/cache contract | HOST-VALIDATED | Exact-source CTest covered staged commit/abort, short transfer, failed promotion, shared render-plan identity, measurement/draw consistency and Arabic-run bitmap fallback. Production `S3PublisherFontSession` is wired to the shared Reader CSS run callbacks. The current exact-source host suite does not instantiate the full S3 adapter against an SD-backed EPUB and renderer. |
-| Static OTF/CFF | VALIDATION | CFF support is enabled in both S3 profiles and prior Classic SDL2 CFF acceptance is retained. PR [#93](https://github.com/toshio2011/folio-nooir/pull/93) adds current-source streamed rendering coverage for all four OpenDyslexic CFF faces at every 8–22 pt size, with single-resident-face and cleanup assertions. Exact-head CI is pending; no CFF pass is claimed until it completes. |
+| Static OTF/CFF | HOST-VALIDATED / FIRMWARE-COMPILED | PR [#93](https://github.com/toshio2011/folio-nooir/pull/93) at `502f384b` passed exact-head host regression, Pro and Classic firmware profile builds, formatting and cppcheck. The native source tests cover all four OpenDyslexic CFF faces at every 8–22 pt size, one-face residency and cleanup. This validates host rendering and profile compilation, not physical panel output. |
 | Reader exit, SD ownership/remount and sleep/wake | VALIDATION | Source has Reader/cache release, SD registry dirty/re-discovery, and sleep pressure-release hooks. No current exact-source Pro/Classic end-to-end storage-remount/sleep run or physical lifecycle trace is present. |
 | Arabic/Quran fallback and mixed scripts | VALIDATION | Shared host tests reject unsupported Arabic runs to bitmap fallback and native tests cover Arabic glyph access. Original Quran EPUB fixtures, script/mark/bidi rendering and physical panel comparison remain to be exercised on the integrated candidates. |
 
@@ -78,12 +78,15 @@ evidence.
 
 - Software/build and host test evidence above is separate from emulator and
   physical device acceptance.
-- The shared SDL2 touch harness uses direct touchscreen taps for Reader font
-  size, Dark Mode, status controls, and drawer dismissal; firmware gesture code
-  and UI geometry are unchanged. Exact-source simulator run
-  [50644370667](https://github.com/toshio2011/folio-nooir/actions/runs/50644370667)
-  at `808e4ecd` is in progress. It has completed environment setup and is
-  building the simulator profiles; no result is claimed yet.
+- Exact-head SDL2 run [50805251975](https://github.com/toshio2011/folio-nooir/actions/runs/50805251975)
+  at `502f384b` passed Picco touch next/back for CBZ and the five-format
+  next/back smoke. The overall job then failed later at the Picco Home →
+  Settings OCR assertion: its `settings` capture still showed the XTC Reader,
+  so the expected `SETTING` text was absent. Artifact `17441406805` is
+  downloadable through 2027-03-21. Picco is validating the shared touch-menu
+  route correction in PR #94; S3 should consume that correction instead of
+  forking the simulator harness. This later harness failure does not invalidate
+  the CBZ page-turn assertions, but the full SDL2 workflow remains unaccepted.
 - Classic physical buttons and Pro touch/frontlight, native font panel output,
   PSRAM/cache pressure, SD/USB handoff/remount, sleep/wake, BLE RF coexistence,
   and safe OTA partition/rollback recovery require owner-approved physical
