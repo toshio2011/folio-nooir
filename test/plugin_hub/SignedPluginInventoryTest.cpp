@@ -339,21 +339,24 @@ TEST_F(SignedPluginInventoryTest, CapabilitiesAndPermissionActionsAreBoundToCurr
   std::array<uint8_t, 32> packageDigest{};
   std::memcpy(packageDigest.data(), view->files[0].sha256, packageDigest.size());
   const std::string acceptedVersion = view->version;
-  ASSERT_EQ(hub.applyAuthenticatedAction("demo", acceptedVersion.c_str(), acceptedDigest.data(),
+  ASSERT_EQ(hub.applyAuthenticatedAction("x3", "demo", acceptedVersion.c_str(), acceptedDigest.data(),
                                          AuthenticatedPluginActionV1::Install),
             LocalInstallResult::InstalledOrUpdated);
-  EXPECT_EQ(hub.applyAuthenticatedAction("demo", acceptedVersion.c_str(), acceptedDigest.data(),
+  EXPECT_EQ(hub.applyAuthenticatedAction("x3", "demo", acceptedVersion.c_str(), acceptedDigest.data(),
                                          AuthenticatedPluginActionV1::Install),
             LocalInstallResult::InvalidInput);
-  EXPECT_EQ(
-      hub.applyAuthenticatedAction("demo", "stale-version", acceptedDigest.data(), AuthenticatedPluginActionV1::Update),
-      LocalInstallResult::Unauthorized);
+  EXPECT_EQ(hub.applyAuthenticatedAction("x3", "demo", "stale-version", acceptedDigest.data(),
+                                         AuthenticatedPluginActionV1::Update),
+            LocalInstallResult::Unauthorized);
+  EXPECT_EQ(hub.applyAuthenticatedAction("x4", "demo", acceptedVersion.c_str(), acceptedDigest.data(),
+                                         AuthenticatedPluginActionV1::Update),
+            LocalInstallResult::Unauthorized);
 
   PermissionGrantV1 grant{};
   grant.grantedCapabilities = ReaderProgressEventsV1;
   std::memcpy(grant.catalogSha256, view->catalogSha256, sizeof(grant.catalogSha256));
   grant.digestBound = true;
-  EXPECT_EQ(hub.applyAuthenticatedAction("demo", view->version, view->catalogSha256,
+  EXPECT_EQ(hub.applyAuthenticatedAction("x3", "demo", view->version, view->catalogSha256,
                                          AuthenticatedPluginActionV1::Enable, grant),
             LocalInstallResult::Enabled);
   ReaderEventV1 event{};
@@ -384,7 +387,7 @@ TEST_F(SignedPluginInventoryTest, CapabilitiesAndPermissionActionsAreBoundToCurr
   const auto newer = signedAsset(script, "1.3.0");
   ASSERT_EQ(load(provider, newer, 2), InventoryLookup::Verified);
   EXPECT_FALSE(hub.isEnabled("demo"));
-  EXPECT_EQ(hub.applyAuthenticatedAction("demo", acceptedVersion.c_str(), acceptedDigest.data(),
+  EXPECT_EQ(hub.applyAuthenticatedAction("x3", "demo", acceptedVersion.c_str(), acceptedDigest.data(),
                                          AuthenticatedPluginActionV1::Disable),
             LocalInstallResult::Unauthorized);
   EXPECT_EQ(hub.setEnabled("demo", true, grant), LocalInstallResult::Unauthorized);

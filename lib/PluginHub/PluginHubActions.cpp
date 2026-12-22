@@ -293,12 +293,14 @@ LocalInstallResult PluginHubActions::setEnabled(const char* id, bool enabled, Pe
                                                                           : LocalInstallResult::StorageError;
 }
 
-LocalInstallResult PluginHubActions::applyAuthenticatedAction(const char* id, const char* version,
+LocalInstallResult PluginHubActions::applyAuthenticatedAction(const char* deviceId, const char* id, const char* version,
                                                               const uint8_t* catalogDigest,
                                                               AuthenticatedPluginActionV1 action,
                                                               PermissionGrantV1 grant) {
   const AuthenticatedPluginInventoryView* view = nullptr;
-  if (!currentInventoryMatches(id, version, catalogDigest, view)) return LocalInstallResult::Unauthorized;
+  if (!deviceId || !deviceId_ || std::strcmp(deviceId, deviceId_) != 0 ||
+      !currentInventoryMatches(id, version, catalogDigest, view))
+    return LocalInstallResult::Unauthorized;
   switch (action) {
     case AuthenticatedPluginActionV1::Install:
       if (isManaged(id)) return LocalInstallResult::InvalidInput;
