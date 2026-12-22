@@ -407,7 +407,7 @@ index 00cfbbf..2d70c7b 100644
    volatile uint8_t heldMods_ = 0;
    volatile uint32_t heldSince_ = 0;
 diff --git a/libs/network/BleKeyboardHost/src/BleKeyboardHost.cpp b/libs/network/BleKeyboardHost/src/BleKeyboardHost.cpp
-index 4e66ec4..f40bc03 100644
+index 4e66ec4..418f897 100644
 --- a/libs/network/BleKeyboardHost/src/BleKeyboardHost.cpp
 +++ b/libs/network/BleKeyboardHost/src/BleKeyboardHost.cpp
 @@ -11,6 +11,22 @@
@@ -1381,7 +1381,7 @@ index 4e66ec4..f40bc03 100644
  #if FREEINK_BLE_HID_SCAN_DEBUG
      if (named || hid || connectable) {
        Serial.printf("[BLE adv] %s  name='%s'  rssi=%d  hid=%d  app=0x%04x  conn=%d  addrType=%u",
-@@ -305,7 +1004,35 @@ class ScanCB : public NimBLEScanCallbacks {
+@@ -305,7 +1004,39 @@ class ScanCB : public NimBLEScanCallbacks {
  };
  
  class ClientCB : public NimBLEClientCallbacks {
@@ -1406,6 +1406,10 @@ index 4e66ec4..f40bc03 100644
 +    if (g_connectionLifecycle.phase() == ble_session::ConnectionPhase::GapConnect) {
 +      g_gapAttemptError.store(reason, std::memory_order_relaxed);
 +      g_gapAttemptCompletion.deferFailure();
++      // The gap attempt never published a link, but the callback still owns
++      // NimBLE's pre-release interval. The worker may retire its phase only
++      // after this callback returns and the client handle becomes invalid.
++      g_disconnectObserved.store(true, std::memory_order_release);
 +      notifyConnectionWorker();
 +      g_callbacksInFlight.fetch_sub(1, std::memory_order_acq_rel);
 +      return;
@@ -1418,7 +1422,7 @@ index 4e66ec4..f40bc03 100644
    void onPassKeyEntry(NimBLEConnInfo& connInfo) override { NimBLEDevice::injectPassKey(connInfo, 123456); }
    uint32_t onPassKeyDisplay(NimBLEConnInfo&) override {
      const uint32_t passkey = NimBLEDevice::getSecurityPasskey();
-@@ -320,7 +1047,16 @@ class ClientCB : public NimBLEClientCallbacks {
+@@ -320,7 +1051,16 @@ class ClientCB : public NimBLEClientCallbacks {
    }
    // Reject peripheral connection-parameter updates — some keyboards request one
    // on the first keypress and drop the link if it's negotiated.
@@ -1436,7 +1440,7 @@ index 4e66ec4..f40bc03 100644
  };
  
  ScanCB g_scanCb;
-@@ -330,31 +1066,59 @@ ClientCB g_clientCb;
+@@ -330,31 +1070,59 @@ ClientCB g_clientCb;
  
  // --- Lifecycle ---------------------------------------------------------------
  bool BleKeyboardHost::begin(const char* hostName) {
@@ -1499,7 +1503,7 @@ index 4e66ec4..f40bc03 100644
  
    // HID page-turner reports are a few bytes; request the minimum ATT MTU so the
    // host doesn't reserve large per-connection GATT buffers. On RAM-constrained
-@@ -379,6 +1143,10 @@ bool BleKeyboardHost::begin(const char* hostName) {
+@@ -379,6 +1147,10 @@ bool BleKeyboardHost::begin(const char* hostName) {
    // device shows up nameless or not at all. This (plus the windowed interval
    // below and the no-filter onResult) keeps scan response and extended adv data.
    scan->setScanCallbacks(&g_scanCb, true);
@@ -1510,7 +1514,7 @@ index 4e66ec4..f40bc03 100644
    scan->setActiveScan(true);  // send scan requests -> receive scan responses (names)
    // CONTINUOUS listening (window == interval, 100% duty; values are ms).
    // Extended advertising splits data into an AUX packet on a secondary
-@@ -401,9 +1169,11 @@ bool BleKeyboardHost::begin(const char* hostName) {
+@@ -401,9 +1173,11 @@ bool BleKeyboardHost::begin(const char* hostName) {
      // deinit/init cycles). Don't dereference null — unwind cleanly so a later begin()
      // can retry from a clean state.
      Serial.println("[BleHid] begin: createClient() returned null");
@@ -1522,7 +1526,7 @@ index 4e66ec4..f40bc03 100644
    g_client->setConnectTimeout(kConnectTimeoutMs);
    // Widen the link supervision timeout. The host runs on a single RISC-V core and
    // some operations block it for several seconds (e.g. the reader rebuilding a whole
-@@ -413,13 +1183,38 @@ bool BleKeyboardHost::begin(const char* hostName) {
+@@ -413,13 +1187,38 @@ bool BleKeyboardHost::begin(const char* hostName) {
    // auto-reconnect (HCI 0x08 "Connection Timeout" -> BLE_HS err 520). Request a low
    // interval for keypress responsiveness with an 8s supervision timeout (units:
    // interval 1.25ms, timeout 10ms) so a slow page render can't sever the connection.
@@ -1565,7 +1569,7 @@ index 4e66ec4..f40bc03 100644
  #if FREEINK_BLE_HID_SCAN_DEBUG
    Serial.println("[BleHid] begin: ok");
  #endif
-@@ -427,46 +1222,87 @@ bool BleKeyboardHost::begin(const char* hostName) {
+@@ -427,46 +1226,87 @@ bool BleKeyboardHost::begin(const char* hostName) {
  }
  
  void BleKeyboardHost::end() {
@@ -1680,7 +1684,7 @@ index 4e66ec4..f40bc03 100644
  
    // Free the NimBLE host + BT controller memory back to the heap. Bonds live in
    // NVS and survive this; begin() re-initializes cleanly. Retry once if the stack
-@@ -476,11 +1312,74 @@ void BleKeyboardHost::end() {
+@@ -476,11 +1316,74 @@ void BleKeyboardHost::end() {
      vTaskDelay(pdMS_TO_TICKS(50));
      NimBLEDevice::deinit(true);
    }
@@ -1757,7 +1761,7 @@ index 4e66ec4..f40bc03 100644
    connected_ = false;
    connecting_ = false;
    scanning_ = false;
-@@ -488,38 +1387,128 @@ void BleKeyboardHost::end() {
+@@ -488,38 +1391,128 @@ void BleKeyboardHost::end() {
    ringHead_ = 0;
    ringTail_ = 0;
    heldUsage_ = 0;
@@ -1894,7 +1898,7 @@ index 4e66ec4..f40bc03 100644
        g_reconnectIdx++;
      }
    }
-@@ -527,46 +1516,80 @@ void BleKeyboardHost::poll() {
+@@ -527,46 +1520,80 @@ void BleKeyboardHost::poll() {
  
  // --- Discovery ---------------------------------------------------------------
  void BleKeyboardHost::startScan(uint32_t ms) {
@@ -1992,7 +1996,7 @@ index 4e66ec4..f40bc03 100644
  }
  
  const DiscoveredDevice& BleKeyboardHost::device(uint8_t i) const {
-@@ -575,18 +1598,43 @@ const DiscoveredDevice& BleKeyboardHost::device(uint8_t i) const {
+@@ -575,18 +1602,43 @@ const DiscoveredDevice& BleKeyboardHost::device(uint8_t i) const {
  }
  
  void BleKeyboardHost::releaseScanResults() {
@@ -2038,7 +2042,7 @@ index 4e66ec4..f40bc03 100644
    for (uint8_t i = 0; i < deviceCount_; ++i) {
      if (strncmp(devices_[i].addr, addr, sizeof(devices_[i].addr)) == 0) {
        type = devices_[i].addrType;
-@@ -606,17 +1654,38 @@ bool BleKeyboardHost::connect(const char* addr) {
+@@ -606,17 +1658,38 @@ bool BleKeyboardHost::connect(const char* addr) {
    g_targetAddr[sizeof(g_targetAddr) - 1] = '\0';
    g_targetType = type;
    g_targetTryAltType = !knownType;
@@ -2079,7 +2083,7 @@ index 4e66ec4..f40bc03 100644
  }
  
  // --- Pairings ----------------------------------------------------------------
-@@ -626,7 +1695,7 @@ const PairedHidDevice& BleKeyboardHost::paired(uint8_t i) const {
+@@ -626,7 +1699,7 @@ const PairedHidDevice& BleKeyboardHost::paired(uint8_t i) const {
  }
  
  void BleKeyboardHost::forget(const char* addr) {
@@ -2088,7 +2092,7 @@ index 4e66ec4..f40bc03 100644
    for (uint8_t i = 0; i < bondCount_; ++i) {
      if (strncmp(bonds_[i].addr, addr, sizeof(bonds_[i].addr)) != 0) continue;
      NimBLEDevice::deleteBond(NimBLEAddress(std::string(bonds_[i].addr), bonds_[i].addrType));
-@@ -638,6 +1707,32 @@ void BleKeyboardHost::forget(const char* addr) {
+@@ -638,6 +1711,32 @@ void BleKeyboardHost::forget(const char* addr) {
  }
  
  // --- Translated input --------------------------------------------------------
@@ -2121,7 +2125,7 @@ index 4e66ec4..f40bc03 100644
  bool BleKeyboardHost::popKey(KeyEvent& out) {
    bool got = false;
    portENTER_CRITICAL(&g_mux);
-@@ -650,6 +1745,29 @@ bool BleKeyboardHost::popKey(KeyEvent& out) {
+@@ -650,6 +1749,29 @@ bool BleKeyboardHost::popKey(KeyEvent& out) {
    return got;
  }
  
@@ -2151,7 +2155,7 @@ index 4e66ec4..f40bc03 100644
  void BleKeyboardHost::enqueue(const KeyEvent& ev) {
    portENTER_CRITICAL(&g_mux);
    const uint8_t next = static_cast<uint8_t>((ringHead_ + 1) % kKeyQueueLen);
-@@ -660,27 +1778,295 @@ void BleKeyboardHost::enqueue(const KeyEvent& ev) {
+@@ -660,27 +1782,295 @@ void BleKeyboardHost::enqueue(const KeyEvent& ev) {
    portEXIT_CRITICAL(&g_mux);
  }
  
@@ -2455,7 +2459,7 @@ index 4e66ec4..f40bc03 100644
  
  #if FREEINK_BLE_HID_REPORT_DEBUG
    {
-@@ -694,24 +2080,383 @@ void BleKeyboardHost::onReportIngest(const uint8_t* data, size_t len) {
+@@ -694,24 +2084,383 @@ void BleKeyboardHost::onReportIngest(const uint8_t* data, size_t len) {
    }
  #endif
  
@@ -2848,7 +2852,7 @@ index 4e66ec4..f40bc03 100644
      mod = p[0];
      for (int i = 0; i < 6; ++i) keys[i] = p[1 + i];
      keyboardShaped = true;
-@@ -719,6 +2464,9 @@ void BleKeyboardHost::onReportIngest(const uint8_t* data, size_t len) {
+@@ -719,6 +2468,9 @@ void BleKeyboardHost::onReportIngest(const uint8_t* data, size_t len) {
  
    bool emittedKb = false;
    if (keyboardShaped) {
@@ -2858,7 +2862,7 @@ index 4e66ec4..f40bc03 100644
      // Emit a press for every key newly present versus the previous report.
      for (int i = 0; i < 6; ++i) {
        const uint8_t k = keys[i];
-@@ -731,7 +2479,27 @@ void BleKeyboardHost::onReportIngest(const uint8_t* data, size_t len) {
+@@ -731,7 +2483,27 @@ void BleKeyboardHost::onReportIngest(const uint8_t* data, size_t len) {
          }
        }
        if (!wasDown) {
@@ -2887,7 +2891,7 @@ index 4e66ec4..f40bc03 100644
          emittedKb = true;
        }
      }
-@@ -741,6 +2509,10 @@ void BleKeyboardHost::onReportIngest(const uint8_t* data, size_t len) {
+@@ -741,6 +2513,10 @@ void BleKeyboardHost::onReportIngest(const uint8_t* data, size_t len) {
      for (int i = 0; i < 6; ++i) {
        if (keys[i] != 0 && keys[i] != 0x01) cur = keys[i];
      }
@@ -2898,7 +2902,7 @@ index 4e66ec4..f40bc03 100644
      portENTER_CRITICAL(&g_mux);
      if (cur == 0) {
        heldUsage_ = 0;
-@@ -760,8 +2532,17 @@ void BleKeyboardHost::onReportIngest(const uint8_t* data, size_t len) {
+@@ -760,8 +2536,17 @@ void BleKeyboardHost::onReportIngest(const uint8_t* data, size_t len) {
    // page or place the code at a non-standard byte. When the keyboard slots produced
    // nothing and the device doesn't look like a pure keyboard, scan the report for a
    // representative code and surface it (edge-detected so one press == one event).
@@ -2917,7 +2921,7 @@ index 4e66ec4..f40bc03 100644
      size_t codeIdx = 0;
      const uint8_t code = extractPrimaryCode(p, n, &codeIdx);
      // Gamepad-style modes keep constant bits in the button byte and only clear
-@@ -775,7 +2556,15 @@ void BleKeyboardHost::onReportIngest(const uint8_t* data, size_t len) {
+@@ -775,7 +2560,15 @@ void BleKeyboardHost::onReportIngest(const uint8_t* data, size_t len) {
      // human-separated presses.
      const bool pressEdge = code != 0 && code != g_lastGenericCode && (code & ~g_lastGenericCode) != 0;
      const bool releaseEdge = code != 0 && code != g_lastGenericCode && (code & ~g_lastGenericCode) == 0;
@@ -2934,7 +2938,7 @@ index 4e66ec4..f40bc03 100644
        // Gamepad/axis-pair mode (ino gamebrick T): byte 0 is a status byte whose
        // bit0 is "pressed" (0x13 press -> 0x12 release), bytes 1-4 are two 16-bit
        // LE axes centered at ~2000. Every button raises the same pressed bit; the
-@@ -800,18 +2589,31 @@ void BleKeyboardHost::onReportIngest(const uint8_t* data, size_t len) {
+@@ -800,18 +2593,31 @@ void BleKeyboardHost::onReportIngest(const uint8_t* data, size_t len) {
          };
          const uint8_t zonePair = zone(axis1) * 3 + zone(axis2);
          if (zonePair != 4) {  // 4 = both centered: nothing to bind
@@ -2968,7 +2972,7 @@ index 4e66ec4..f40bc03 100644
  }
  
  void BleKeyboardHost::onScanResultIngest(const char* addr, const char* name, int rssi, uint8_t type, bool hid,
-@@ -890,62 +2692,112 @@ void BleKeyboardHost::onScanResultIngest(const char* addr, const char* name, int
+@@ -890,62 +2696,112 @@ void BleKeyboardHost::onScanResultIngest(const char* addr, const char* name, int
    portEXIT_CRITICAL(&g_mux);
  }
  
@@ -3105,7 +3109,7 @@ index 4e66ec4..f40bc03 100644
    }
  
    g_reconnectIdx = 0;
-@@ -954,11 +2806,11 @@ void BleKeyboardHost::onLinkUp(const char* addr, const char* name, uint8_t type)
+@@ -954,11 +2810,11 @@ void BleKeyboardHost::onLinkUp(const char* addr, const char* name, uint8_t type)
  }
  
  void BleKeyboardHost::onLinkDown() {
@@ -3120,7 +3124,7 @@ index 4e66ec4..f40bc03 100644
  }
  
  void BleKeyboardHost::onConnectFailed(const char* reason) {
-@@ -968,8 +2820,15 @@ void BleKeyboardHost::onConnectFailed(const char* reason) {
+@@ -968,8 +2824,15 @@ void BleKeyboardHost::onConnectFailed(const char* reason) {
    strncpy(connectFailure_, reason && reason[0] ? reason : "Connection failed", sizeof(connectFailure_) - 1);
    connectFailure_[sizeof(connectFailure_) - 1] = '\0';
    connectFailed_ = true;
@@ -3137,7 +3141,7 @@ index 4e66ec4..f40bc03 100644
  }
  
  bool BleKeyboardHost::takeConnectFailure(char* out, size_t outLen) {
-@@ -1055,16 +2914,27 @@ const PairedHidDevice& BleKeyboardHost::paired(uint8_t) const {
+@@ -1055,16 +2918,27 @@ const PairedHidDevice& BleKeyboardHost::paired(uint8_t) const {
  }
  void BleKeyboardHost::forget(const char*) {}
  bool BleKeyboardHost::popKey(KeyEvent&) { return false; }
