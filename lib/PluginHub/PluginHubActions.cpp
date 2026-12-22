@@ -45,6 +45,13 @@ const AuthenticatedPluginInventoryView* PluginHubActions::resolve(const char* id
   return view;
 }
 
+bool PluginHubActions::currentInventoryMatches(const char* id, const char* version, const uint8_t* catalogDigest,
+                                               const AuthenticatedPluginInventoryView*& view) {
+  view = resolve(id);
+  return view && version && catalogDigest && std::strcmp(view->version, version) == 0 &&
+         std::memcmp(view->catalogSha256, catalogDigest, 32) == 0;
+}
+
 InventoryLookup PluginHubActions::discover(const char* catalogUrl, const char* envelopeUrl, const Fetch& fetch,
                                            bool* cancel) {
   if (!catalogUrl || !envelopeUrl || !fetch) return InventoryLookup::Unavailable;
@@ -168,7 +175,11 @@ bool PluginHubActions::canInstall(const char* id) {
 
 bool PluginHubActions::isEnabled(const char* id) {
   const auto* view = resolve(id);
-  if (!view || !enabled_.enabled(id, view->catalogSha256)) return false;
+  uint32_t capabilities = 0;
+  if (!view || !enabled_.grantedCapabilities(id, view->catalogSha256, capabilities)) return false;
+  PermissionGrantV1 grant{};
+  grant.grantedCapabilities = capabilities;
+  if (!validPermissionGrant(view->declaredCapabilities, grant)) return false;
   BundlePaths paths;
   const auto files = buildSpecs(*view);
   if (!files || !paths.resolve(id)) return false;
@@ -181,7 +192,11 @@ constexpr size_t kMaxCompanionScriptBytes = 32 * 1024;
 
 bool PluginHubActions::hasCompanionScript(const char* id) {
   const auto* view = resolve(id);
-  if (!view || !enabled_.enabled(id, view->catalogSha256)) return false;
+  uint32_t capabilities = 0;
+  if (!view || !enabled_.grantedCapabilities(id, view->catalogSha256, capabilities)) return false;
+  PermissionGrantV1 grant{};
+  grant.grantedCapabilities = capabilities;
+  if (!validPermissionGrant(view->declaredCapabilities, grant)) return false;
   for (size_t i = 0; i < view->fileCount; ++i) {
     const auto& file = view->files[i];
     if (file.bytes && file.bytes <= kMaxCompanionScriptBytes && std::strcmp(file.name, "plugin.js") == 0) return true;
@@ -263,16 +278,76 @@ LocalInstallResult PluginHubActions::recover(const char* id) {
 LocalInstallResult PluginHubActions::setEnabled(const char* id, bool enabled, PermissionGrantV1 grant) {
   if (!isManaged(id)) return LocalInstallResult::NotFound;
   if (!enabled) return enabled_.set(id, nullptr) ? LocalInstallResult::Disabled : LocalInstallResult::StorageError;
-  // Firmware has no authenticated declaration parser for companion grants.
-  if (!validPermissionGrant(0, grant)) return LocalInstallResult::Unauthorized;
   const auto* view = resolve(id);
   if (!view) return LocalInstallResult::Unauthorized;
+  if (!validPermissionGrant(view->declaredCapabilities, grant)) return LocalInstallResult::Unauthorized;
+  if (grant.grantedCapabilities &&
+      (!grant.digestBound || std::memcmp(grant.catalogSha256, view->catalogSha256, 32) != 0))
+    return LocalInstallResult::Unauthorized;
   BundlePaths paths;
   const auto files = buildSpecs(*view);
   if (!files || !paths.resolve(id)) return LocalInstallResult::StorageError;
   if (!PluginPackageVerifier(storage_, id, view->version, files.get(), view->fileCount).verify(paths.live))
     return LocalInstallResult::VerificationFailed;
-  return enabled_.set(id, view->catalogSha256) ? LocalInstallResult::Enabled : LocalInstallResult::StorageError;
+  return enabled_.set(id, view->catalogSha256, grant.grantedCapabilities) ? LocalInstallResult::Enabled
+                                                                          : LocalInstallResult::StorageError;
+}
+
+LocalInstallResult PluginHubActions::applyAuthenticatedAction(const char* id, const char* version,
+                                                              const uint8_t* catalogDigest,
+                                                              AuthenticatedPluginActionV1 action,
+                                                              PermissionGrantV1 grant) {
+  const AuthenticatedPluginInventoryView* view = nullptr;
+  if (!currentInventoryMatches(id, version, catalogDigest, view)) return LocalInstallResult::Unauthorized;
+  switch (action) {
+    case AuthenticatedPluginActionV1::Install:
+      if (isManaged(id)) return LocalInstallResult::InvalidInput;
+      return install(id);
+    case AuthenticatedPluginActionV1::Update:
+      if (!isManaged(id)) return LocalInstallResult::NotFound;
+      return install(id);
+    case AuthenticatedPluginActionV1::Remove:
+      return remove(id);
+    case AuthenticatedPluginActionV1::Enable:
+      if (grant.grantedCapabilities && (!grant.digestBound || std::memcmp(grant.catalogSha256, catalogDigest, 32) != 0))
+        return LocalInstallResult::Unauthorized;
+      return setEnabled(id, true, grant);
+    case AuthenticatedPluginActionV1::Disable:
+      return setEnabled(id, false);
+  }
+  return LocalInstallResult::InvalidInput;
+}
+
+bool PluginHubActions::authorizeReaderMetadataRead(const char* id, const char* version, const uint8_t* catalogDigest) {
+  const AuthenticatedPluginInventoryView* view = nullptr;
+  if (!currentInventoryMatches(id, version, catalogDigest, view)) return false;
+  uint32_t capabilities = 0;
+  if (!enabled_.grantedCapabilities(id, catalogDigest, capabilities)) return false;
+  PermissionGrantV1 grant{};
+  grant.grantedCapabilities = capabilities;
+  return authorizeReaderMetadata(view->declaredCapabilities, grant) && isEnabled(id);
+}
+
+bool PluginHubActions::authorizeReaderProgressEvent(const char* id, const char* version, const uint8_t* catalogDigest,
+                                                    const uint8_t* packageDigest, const char* deviceId,
+                                                    const ReaderEventV1& event) {
+  const AuthenticatedPluginInventoryView* view = nullptr;
+  if (!currentInventoryMatches(id, version, catalogDigest, view) || !packageDigest || !deviceId || !deviceId_ ||
+      std::strcmp(deviceId, deviceId_) != 0 || !validReaderEvent(event))
+    return false;
+  const InventoryFileView* script = nullptr;
+  for (size_t i = 0; i < view->fileCount; ++i) {
+    if (std::strcmp(view->files[i].name, "plugin.js") == 0) {
+      script = &view->files[i];
+      break;
+    }
+  }
+  if (!script || std::memcmp(script->sha256, packageDigest, 32) != 0) return false;
+  uint32_t capabilities = 0;
+  if (!enabled_.grantedCapabilities(id, catalogDigest, capabilities)) return false;
+  PermissionGrantV1 grant{};
+  grant.grantedCapabilities = capabilities;
+  return authorizeReaderProgressEvents(view->declaredCapabilities, grant) && isEnabled(id);
 }
 
 }  // namespace PluginHubOffline
