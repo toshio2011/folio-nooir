@@ -195,7 +195,7 @@ const AuthenticatedPluginInventoryView* PluginHubSession::lookup(const char* id)
   return inventory_.resolve(id, kDeviceId, kFirmwareId, view) == InventoryLookup::Verified ? view : nullptr;
 }
 
-LocalInstallResult PluginHubSession::installOnline(const char* id) {
+LocalInstallResult PluginHubSession::installOnline(const char* id, const bool* cancel) {
   if (!configured()) return LocalInstallResult::Unauthorized;
-  return actions.installOnline(id, fetchPluginAsset);
+  return actions.installOnline(id, fetchPluginAsset, cancel);
 }

@@ -15,6 +15,9 @@ constexpr char kCapabilities[] = "/api/v1/capabilities";
 constexpr char kFiles[] = "/api/v1/files";
 constexpr char kPendingFileGrants[] = "/api/v1/file-grants/pending";
 constexpr char kFileGrantAck[] = "/api/v1/file-grants/";
+constexpr char kPendingPluginActions[] = "/api/v1/plugins/actions/pending";
+constexpr char kPluginActionAck[] = "/api/v1/plugins/actions/";
+constexpr char kPluginPermissions[] = "/api/v1/plugins/permissions";
 constexpr char kSyncSnapshot[] = "/api/v1/sync/snapshot";
 constexpr char kSyncChanges[] = "/api/v1/sync/changes";
 }  // namespace Route

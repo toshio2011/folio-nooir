@@ -1,4 +1,5 @@
 #include <gtest/gtest.h>
+#include <PluginHubOffline.h>
 
 #include <string>
 
@@ -20,6 +21,17 @@ std::string item(const char* id, const char* path, const char* digest, const uin
 
 std::string queue(const std::string& entries) {
   return std::string(R"({"schema":"nooir.file-grants.v1","grants":[)") + entries + "]}";
+}
+
+std::string actionItem(const char* id, const char* request, const char* device, const char* action,
+                       const char* state = "queued", const uint64_t expiry = kNow + 5000) {
+  return std::string(R"({"actionId":")") + id + R"(","requestId":")" + request + R"(","deviceId":")" + device +
+         R"(","pluginId":"reader-meta","version":"1.2.0","catalogSha256":")" + kDigest +
+         R"(","action":")" + action + R"(","state":")" + state + R"(","expiresAt":)" + std::to_string(expiry) + "}";
+}
+
+std::string actionQueue(const std::string& entries) {
+  return std::string(R"({"schema":"nooir.plugin-actions.v1","actions":[)") + entries + "]}";
 }
 
 TEST(SyncV1RemoteContract, AcceptsScopedBoundedDownloadAndUploadGrants) {
@@ -75,5 +87,47 @@ TEST(SyncV1RemoteContract, RejectsGrantTargetedAtAnotherDeviceAndOversizedUpload
   const auto uploadWithClaim =
       item("11111111111111111111111111111111", "/Books/Inbox", kDigest, kNow + 5000, "upload_from_device", "123");
   EXPECT_FALSE(parseFileGrantQueue(queue(uploadWithClaim), kNow, kDeviceId, false, true, grants, count));
+}
+
+TEST(SyncV1RemoteContract, ParsesAuthenticatedPluginActionsAndRejectsScopeIdentityAndReplayErrors) {
+  std::array<PluginAction, kMaxPendingPluginActions> actions{};
+  size_t count = 0;
+  const auto first = actionItem(kGrantId, "11111111111111111111111111111111", kDeviceId, "enable");
+  ASSERT_TRUE(parsePluginActionQueue(actionQueue(first), kNow, kDeviceId, true, actions, count));
+  ASSERT_EQ(count, 1U);
+  EXPECT_EQ(actions[0].action, PluginActionKind::Enable);
+  EXPECT_EQ(actions[0].expiresAtMs, kNow + 5000);
+  EXPECT_FALSE(parsePluginActionQueue(actionQueue(first), kNow, kDeviceId, false, actions, count));
+  EXPECT_FALSE(parsePluginActionQueue(actionQueue(actionItem(kGrantId, "11111111111111111111111111111111", "other-device", "enable")),
+                                      kNow, kDeviceId, true, actions, count));
+  EXPECT_FALSE(parsePluginActionQueue(actionQueue(actionItem(kGrantId, "11111111111111111111111111111111", kDeviceId, "enable",
+                                                               "expired")),
+                                      kNow, kDeviceId, true, actions, count));
+  EXPECT_FALSE(parsePluginActionQueue(actionQueue(first + "," + first), kNow, kDeviceId, true, actions, count));
+  EXPECT_EQ(count, 0U);
+}
+
+TEST(SyncV1RemoteContract, ParsesOnlyExactDigestBoundDeclaredPluginPermissions) {
+  PluginPermission permission{};
+  const std::string valid = std::string(R"({"schema":"nooir.plugin-permission.v1","deviceId":"device-1","pluginId":"reader-meta","version":"1.2.0","catalogSha256":")") + kDigest +
+                             R"(","capabilities":["ReaderMetadataRead","ReaderProgressEventsV1"]})";
+  ASSERT_TRUE(parsePluginPermission(valid, kDeviceId, "reader-meta", "1.2.0", kDigest,
+                                    PluginHubOffline::kKnownCapabilities, permission));
+  EXPECT_EQ(permission.grantedCapabilities, PluginHubOffline::kKnownCapabilities);
+  const std::string revoked = std::string(R"({"schema":"nooir.plugin-permission.v1","deviceId":"device-1","pluginId":"reader-meta","version":"1.2.0","catalogSha256":")") +
+                               kDigest + R"(","capabilities":[]})";
+  ASSERT_TRUE(parsePluginPermission(revoked, kDeviceId, "reader-meta", "1.2.0", kDigest,
+                                    PluginHubOffline::kKnownCapabilities, permission));
+  EXPECT_EQ(permission.grantedCapabilities, 0U);
+  EXPECT_FALSE(parsePluginPermission(valid, "other-device", "reader-meta", "1.2.0", kDigest,
+                                     PluginHubOffline::kKnownCapabilities, permission));
+  EXPECT_FALSE(parsePluginPermission(valid, kDeviceId, "reader-meta", "1.2.0", kDigest,
+                                     PluginHubOffline::ReaderMetadataRead, permission));
+  EXPECT_FALSE(validPluginActionAcknowledgement(
+      R"({"schema":"nooir.plugin-action-ack.v1","actionId":"wrong","state":"acknowledged"})", kGrantId));
+  EXPECT_TRUE(validPluginActionAcknowledgement(
+      std::string(R"({"schema":"nooir.plugin-action-ack.v1","actionId":")") + kGrantId +
+          R"(","state":"acknowledged"})",
+      kGrantId));
 }
 }  // namespace

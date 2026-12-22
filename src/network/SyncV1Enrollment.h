@@ -3,6 +3,7 @@
 #include <cstddef>
 
 #include "SyncV1FileGrantService.h"
+#include "SyncV1PluginActionService.h"
 #include "SyncV1Pairing.h"
 
 namespace SyncV1Enrollment {
@@ -23,4 +24,6 @@ bool connect();
 void disconnect();
 const SyncV1Https::Session* session();
 SyncV1FileGrantService::Result processFileGrants(size_t& completed, const bool* cancel = nullptr);
+SyncV1PluginActionService::Result processPluginActions(size_t& acknowledged, size_t& completed,
+                                                       const bool* cancel = nullptr);
 }  // namespace SyncV1Enrollment

@@ -15,6 +15,7 @@ constexpr Device kDevice{"dev", "fixture", "dev-x4", "1.6.8-dev", "x4"};
 TEST(SyncV1PairingTest, UsesWebsiteProofAndRejectsSessionWithoutScope) {
   bool allowPush = true;
   bool allowFileGrants = false;
+  bool allowPluginActions = false;
   int requests = 0;
   const auto exchange = [&](std::string_view path, std::string_view input, unsigned status, std::string& response,
                             std::string& authorization) {
@@ -53,6 +54,12 @@ TEST(SyncV1PairingTest, UsesWebsiteProofAndRejectsSessionWithoutScope) {
       fileGrant["name"] = "files.grants";
       fileGrant["version"] = 1;
     }
+    if (allowPluginActions) {
+      auto pluginActions = result["authorization"]["capabilities"].as<JsonArray>();
+      auto pluginGrant = pluginActions.add<JsonObject>();
+      pluginGrant["name"] = "plugins.actions";
+      pluginGrant["version"] = 1;
+    }
     serializeJson(result, response);
     authorization = kBearer;
     return true;
@@ -76,6 +83,10 @@ TEST(SyncV1PairingTest, UsesWebsiteProofAndRejectsSessionWithoutScope) {
   allowFileGrants = true;
   ASSERT_TRUE(pair(kDevice, kOrigin, "relay.example", "fixture-account", kKey, clock, signer, exchange, session));
   EXPECT_TRUE(session.mayReceiveFileGrants);
+  allowPluginActions = true;
+  ASSERT_TRUE(pair(kDevice, kOrigin, "relay.example", "fixture-account", kKey, clock, signer, exchange, session));
+  EXPECT_TRUE(session.mayManagePlugins);
+  allowPluginActions = false;
   allowFileGrants = false;
   allowPush = false;
   EXPECT_FALSE(pair(kDevice, kOrigin, "relay.example", "fixture-account", kKey, clock, signer, exchange, session));
