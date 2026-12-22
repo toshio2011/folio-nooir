@@ -1,6 +1,9 @@
 #pragma once
 
+#include <cstddef>
+
 #include "SyncV1Pairing.h"
+#include "SyncV1FileGrantService.h"
 
 namespace SyncV1Enrollment {
 struct Profile {
@@ -19,4 +22,5 @@ const Profile* profile();
 bool connect();
 void disconnect();
 const SyncV1Https::Session* session();
+SyncV1FileGrantService::Result processFileGrants(size_t& completed, const bool* cancel = nullptr);
 }  // namespace SyncV1Enrollment

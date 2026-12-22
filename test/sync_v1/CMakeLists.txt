@@ -2,6 +2,8 @@ add_executable(SyncV1PairingTest
   SyncV1PairingTest.cpp
   ${REPO_ROOT}/src/network/SyncV1Pairing.cpp
   ${REPO_ROOT}/src/network/SyncV1Https.cpp
+  ${REPO_ROOT}/src/network/SyncV1RemoteContract.cpp
+  ${REPO_ROOT}/src/network/NearbyTransferPolicy.cpp
   ${REPO_ROOT}/src/util/UrlUtils.cpp
 )
 target_include_directories(SyncV1PairingTest PRIVATE
@@ -13,12 +15,26 @@ target_include_directories(SyncV1PairingTest PRIVATE
 target_link_libraries(SyncV1PairingTest PRIVATE crosspoint_test_common GTest::gtest_main)
 gtest_discover_tests(SyncV1PairingTest)
 
+add_executable(SyncV1RemoteContractTest
+  SyncV1RemoteContractTest.cpp
+  ${REPO_ROOT}/src/network/SyncV1RemoteContract.cpp
+  ${REPO_ROOT}/src/network/NearbyTransferPolicy.cpp
+)
+target_include_directories(SyncV1RemoteContractTest PRIVATE
+  ${REPO_ROOT}/src/network
+  ${ARDUINOJSON_INCLUDE_DIR}
+)
+target_link_libraries(SyncV1RemoteContractTest PRIVATE crosspoint_test_common GTest::gtest_main)
+gtest_discover_tests(SyncV1RemoteContractTest)
+
 find_package(OpenSSL REQUIRED COMPONENTS Crypto)
 add_executable(NearbyVerifiedReceiveTest
   NearbyVerifiedReceiveTest.cpp
   ${REPO_ROOT}/src/network/NearbyVerifiedReceive.cpp
+  ${REPO_ROOT}/src/network/SyncV1FileGrantService.cpp
   ${REPO_ROOT}/src/network/NearbyTransferPolicy.cpp
   ${REPO_ROOT}/src/network/SyncV1Https.cpp
+  ${REPO_ROOT}/src/network/SyncV1RemoteContract.cpp
   ${REPO_ROOT}/src/util/UrlUtils.cpp
   ${REPO_ROOT}/freeink-sdk/libs/network/NearbyTransfer/src/NearbyTransfer.cpp
 )
@@ -42,6 +58,7 @@ add_executable(SyncV1PendingTest
   ${REPO_ROOT}/src/sync/SyncParked.cpp
   ${REPO_ROOT}/src/sync/SyncFiles.cpp
   ${REPO_ROOT}/src/network/SyncV1Https.cpp
+  ${REPO_ROOT}/src/network/SyncV1RemoteContract.cpp
   ${REPO_ROOT}/src/network/NearbyTransferPolicy.cpp
   ${REPO_ROOT}/src/util/UrlUtils.cpp
   ${REPO_ROOT}/lib/SyncContract/SyncContract.cpp

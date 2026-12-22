@@ -42,4 +42,11 @@ const SyncV1Https::Session* session() {
   if (!now || active.expiresAtMs <= now) disconnect();
   return active.bearer.empty() ? nullptr : &active;
 }
+
+SyncV1FileGrantService::Result processFileGrants(size_t& completed, const bool* cancel) {
+  completed = 0;
+  const auto* current = session();
+  if (!current) return SyncV1FileGrantService::Result::Unauthorized;
+  return SyncV1FileGrantService::process(*current, nowMs(), completed, cancel);
+}
 }  // namespace SyncV1Enrollment

@@ -2,6 +2,7 @@
 
 #include <string>
 
+#include "SyncV1RemoteContract.h"
 #include "sync/SyncV1Outbox.h"
 
 namespace SyncV1Https {
@@ -17,6 +18,7 @@ struct Session {
   bool mayPush = false;
   bool mayReadFiles = false;
   bool mayWriteFiles = false;
+  bool mayReceiveFileGrants = false;
   bool mayPull = false;
 };
 
@@ -31,6 +33,16 @@ bool fetchSnapshot(const Session& session, uint64_t cursor, const SyncV1Outbox::
                    const bool* cancel = nullptr);
 bool putFile(const Session& session, std::string_view fileId, size_t bytes, std::string_view sha256,
              const SyncV1Outbox::ReadBody& read, const bool* cancel = nullptr);
+
+// Relay grants are a queue on the paired service. The caller must complete and
+// acknowledge each grant only after the existing verified storage transaction
+// succeeds. Re-reading an unacknowledged grant is expected and idempotent.
+bool fetchPendingFileGrants(const Session& session, uint64_t nowMs,
+                            std::array<SyncV1RemoteContract::FileGrant,
+                                       SyncV1RemoteContract::kMaxPendingFileGrants>& grants,
+                            size_t& count, const bool* cancel = nullptr);
+bool acknowledgeFileGrant(const Session& session, std::string_view grantId, std::string_view result,
+                          std::string_view resultCode, const bool* cancel = nullptr);
 
 SyncV1Outbox::Result sendChanges(const Session& session, const SyncV1Outbox::Journal& journal,
                                  const bool* cancel = nullptr);

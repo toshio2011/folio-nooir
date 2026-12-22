@@ -14,6 +14,7 @@ constexpr Device kDevice{"dev", "fixture", "dev-x4", "1.6.8-dev", "x4"};
 
 TEST(SyncV1PairingTest, UsesWebsiteProofAndRejectsSessionWithoutScope) {
   bool allowPush = true;
+  bool allowFileGrants = false;
   int requests = 0;
   const auto exchange = [&](std::string_view path, std::string_view input, unsigned status, std::string& response,
                             std::string& authorization) {
@@ -47,6 +48,11 @@ TEST(SyncV1PairingTest, UsesWebsiteProofAndRejectsSessionWithoutScope) {
     auto grant = result["authorization"]["capabilities"].to<JsonArray>().add<JsonObject>();
     grant["name"] = allowPush ? "sync.push" : "device.read";
     grant["version"] = 1;
+    if (allowFileGrants) {
+      auto fileGrant = result["authorization"]["capabilities"].add<JsonObject>();
+      fileGrant["name"] = "files.grants";
+      fileGrant["version"] = 1;
+    }
     serializeJson(result, response);
     authorization = kBearer;
     return true;
@@ -67,11 +73,15 @@ TEST(SyncV1PairingTest, UsesWebsiteProofAndRejectsSessionWithoutScope) {
   EXPECT_EQ(requests, 2);
   EXPECT_EQ(session.bearer, kBearer + 7);
   EXPECT_EQ(session.expiresAtMs, 3000u);
+  allowFileGrants = true;
+  ASSERT_TRUE(pair(kDevice, kOrigin, "relay.example", "fixture-account", kKey, clock, signer, exchange, session));
+  EXPECT_TRUE(session.mayReceiveFileGrants);
+  allowFileGrants = false;
   allowPush = false;
   EXPECT_FALSE(pair(kDevice, kOrigin, "relay.example", "fixture-account", kKey, clock, signer, exchange, session));
   EXPECT_TRUE(session.bearer.empty());
   EXPECT_FALSE(pair(kDevice, "http://relay.example", "relay.example", "fixture-account", kKey, clock, signer, exchange,
                     session));
-  EXPECT_EQ(requests, 4);
+  EXPECT_EQ(requests, 6);
 }
 }  // namespace
