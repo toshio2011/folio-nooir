@@ -7,7 +7,7 @@ import subprocess
 Import("env")
 
 BASE_COMMIT = "958720659ea289ae325e83db20049d0ea844800d"
-PATCH_SHA256 = "3d2e37ac22cf8727bd1e6aff6431617a3f60b071e972a2d01e7857ec048b191f"
+PATCH_SHA256 = "4e51835d6ee82180871d00d8d2b3f50015a9f31ea1f04ae4acec5ca373077d43"
 PATCH_RELATIVE = Path("patches/freeink-sdk/nooir-1.6.7_20261120_04.patch")
 EXPECTED_PATHS = {
     "libs/hardware/SDCardManager/include/SDCardManager.h",
