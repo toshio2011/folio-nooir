@@ -114,6 +114,8 @@ add_executable(SyncV1RelayDevice
   RelayDeviceBridge.cpp
   ${REPO_ROOT}/src/network/SyncV1Pairing.cpp
   ${REPO_ROOT}/src/network/SyncV1Https.cpp
+  ${REPO_ROOT}/src/network/SyncV1RemoteContract.cpp
+  ${REPO_ROOT}/src/network/NearbyTransferPolicy.cpp
   ${REPO_ROOT}/src/util/UrlUtils.cpp
   ${REPO_ROOT}/src/sync/SyncV1Snapshot.cpp
   ${REPO_ROOT}/src/sync/SyncFiles.cpp
