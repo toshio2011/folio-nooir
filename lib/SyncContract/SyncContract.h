@@ -13,6 +13,8 @@ constexpr char kPairSessions[] = "/api/v1/pair/sessions";
 constexpr char kDevice[] = "/api/v1/device";
 constexpr char kCapabilities[] = "/api/v1/capabilities";
 constexpr char kFiles[] = "/api/v1/files";
+constexpr char kPendingFileGrants[] = "/api/v1/file-grants/pending";
+constexpr char kFileGrantAck[] = "/api/v1/file-grants/";
 constexpr char kSyncSnapshot[] = "/api/v1/sync/snapshot";
 constexpr char kSyncChanges[] = "/api/v1/sync/changes";
 }  // namespace Route

@@ -8,6 +8,7 @@
 #include "activities/util/KeyboardEntryActivity.h"
 #include "network/NearbyVerifiedReceive.h"
 #include "network/SyncV1Enrollment.h"
+#include "network/SyncV1FileGrantService.h"
 #include "sync/SyncV1DeviceApply.h"
 
 void SyncV1EnrollmentActivity::onEnter() {
@@ -40,7 +41,7 @@ void SyncV1EnrollmentActivity::showMenu() {
     if (!active) add(tr(STR_SYNC_V1_PAIR), Action::Pair);
   }
   if (active) {
-    if (active->mayPull) add(tr(STR_SYNC_V1_PULL), Action::Pull);
+    if (active->mayPull || active->mayReceiveFileGrants) add(tr(STR_SYNC_V1_PULL), Action::Pull);
     if (active->mayWriteFiles) add(tr(STR_SYNC_V1_UPLOAD), Action::Upload);
     add(tr(STR_SYNC_V1_DISCONNECT), Action::Disconnect);
   }
@@ -115,10 +116,21 @@ void SyncV1EnrollmentActivity::loop() {
       break;
     case Action::Pull: {
       const auto* active = SyncV1Enrollment::session();
-      const auto pulled = active ? SyncV1DeviceApply::pullOne(*active) : SyncV1Snapshot::Result::Invalid;
+      const auto pulled = !active           ? SyncV1Snapshot::Result::Invalid
+                          : active->mayPull ? SyncV1DeviceApply::pullOne(*active)
+                                            : SyncV1Snapshot::Result::Applied;
       status_ = pulled == SyncV1Snapshot::Result::Applied ? StrId::STR_DONE
                 : pulled == SyncV1Snapshot::Result::More  ? StrId::STR_SYNC_V1_MORE
                                                           : StrId::STR_SYNC_V1_PULL_FAILED;
+      if (active && active->mayReceiveFileGrants && pulled != SyncV1Snapshot::Result::Invalid) {
+        size_t completed = 0;
+        const auto grants = SyncV1Enrollment::processFileGrants(completed);
+        if (grants == SyncV1FileGrantService::Result::Completed && completed)
+          status_ = StrId::STR_DONE;
+        else if (grants != SyncV1FileGrantService::Result::Completed &&
+                 grants != SyncV1FileGrantService::Result::NoPending)
+          status_ = StrId::STR_SYNC_V1_PULL_FAILED;
+      }
       break;
     }
     case Action::Upload:

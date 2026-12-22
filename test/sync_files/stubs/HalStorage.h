@@ -16,6 +16,7 @@ struct HostFileData {
   bool failWrite = false;
   bool failSync = false;
   bool failClose = false;
+  bool failRead = false;
   std::vector<uint8_t> bytes;
 };
 
@@ -52,6 +53,8 @@ class HalFile : public Print {
     return ok;
   }
   size_t fileSize() const { return data_ ? data_->bytes.size() : 0; }
+  uint64_t fileSize64() const { return static_cast<uint64_t>(fileSize()); }
+  bool hasError() const { return data_ && data_->failRead; }
   bool seekSet(const size_t offset) {
     if (!data_ || offset > data_->bytes.size()) return false;
     cursor_ = offset;
