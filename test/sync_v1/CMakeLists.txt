@@ -43,6 +43,7 @@ target_include_directories(SyncV1PluginActionServiceTest PRIVATE
   ${REPO_ROOT}/src
   ${REPO_ROOT}/src/network
   ${REPO_ROOT}/lib/PluginHub
+  ${REPO_ROOT}/lib/SyncContract
 )
 target_link_libraries(SyncV1PluginActionServiceTest PRIVATE crosspoint_test_common GTest::gtest_main)
 gtest_discover_tests(SyncV1PluginActionServiceTest)

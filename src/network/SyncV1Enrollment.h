@@ -3,8 +3,8 @@
 #include <cstddef>
 
 #include "SyncV1FileGrantService.h"
-#include "SyncV1PluginActionService.h"
 #include "SyncV1Pairing.h"
+#include "SyncV1PluginActionService.h"
 
 namespace SyncV1Enrollment {
 struct Profile {

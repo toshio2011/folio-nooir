@@ -7,9 +7,9 @@
 #include "activities/network/WifiSelectionActivity.h"
 #include "activities/util/KeyboardEntryActivity.h"
 #include "network/NearbyVerifiedReceive.h"
+#include "network/PluginHubSession.h"
 #include "network/SyncV1Enrollment.h"
 #include "network/SyncV1FileGrantService.h"
-#include "network/PluginHubSession.h"
 #include "sync/SyncV1DeviceApply.h"
 
 void SyncV1EnrollmentActivity::onEnter() {

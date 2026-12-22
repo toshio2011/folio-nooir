@@ -11,7 +11,15 @@
 class PluginHubSession;
 
 namespace SyncV1PluginActionService {
-enum class Result : uint8_t { NoPending, Completed, Unauthorized, InventoryUnavailable, TransferFailed, ApplyFailed, AckFailed };
+enum class Result : uint8_t {
+  NoPending,
+  Completed,
+  Unauthorized,
+  InventoryUnavailable,
+  TransferFailed,
+  ApplyFailed,
+  AckFailed
+};
 enum class ApplyStatus : uint8_t { Completed, Rejected, Retry };
 struct ApplyOutcome {
   ApplyStatus status = ApplyStatus::Rejected;
@@ -44,14 +52,15 @@ Result processWith(const SyncV1Https::Session& session, const uint64_t nowMs, si
           return static_cast<uint8_t>(value <= '9' ? value - '0' : value - 'a' + 10);
         };
         permission.catalogSha256[byte] = static_cast<uint8_t>((nibble(relayPermission.catalogSha256[byte * 2]) << 4) |
-                                                               nibble(relayPermission.catalogSha256[byte * 2 + 1]));
+                                                              nibble(relayPermission.catalogSha256[byte * 2 + 1]));
       }
       permissionPtr = &permission;
     }
     const auto outcome = apply(session, action, permissionPtr, cancel);
     if (outcome.status == ApplyStatus::Retry) return Result::ApplyFailed;
     const char* result = outcome.status == ApplyStatus::Completed ? "completed" : "rejected";
-    if (!outcome.resultCode || !acknowledge(session, action, result, outcome.resultCode, cancel)) return Result::AckFailed;
+    if (!outcome.resultCode || !acknowledge(session, action, result, outcome.resultCode, cancel))
+      return Result::AckFailed;
     ++acknowledged;
     if (outcome.status == ApplyStatus::Completed) ++completed;
   }

@@ -67,7 +67,9 @@ TEST(SyncV1PluginActionService, RejectedActionIsAcknowledgedButTransientPermissi
   const auto reject = processWith(
       session(), 100, acknowledged, completed, nullptr,
       [](const SyncV1Https::Session&, uint64_t, auto& actions, size_t& count, const bool*) {
-        actions[0] = action(); count = 1; return true;
+        actions[0] = action();
+        count = 1;
+        return true;
       },
       [](const SyncV1Https::Session&, const auto&, auto&, const bool*) { return true; },
       [](const SyncV1Https::Session&, const auto&, const auto*, const bool*) {
@@ -75,7 +77,9 @@ TEST(SyncV1PluginActionService, RejectedActionIsAcknowledgedButTransientPermissi
       },
       [](const SyncV1Https::Session&, const auto&, const std::string_view resultText, const std::string_view code,
          const bool*) {
-        EXPECT_EQ(resultText, "rejected"); EXPECT_EQ(code, "permission-denied"); return true;
+        EXPECT_EQ(resultText, "rejected");
+        EXPECT_EQ(code, "permission-denied");
+        return true;
       });
   EXPECT_EQ(reject, Result::Completed);
   EXPECT_EQ(acknowledged, 1U);
@@ -85,7 +89,9 @@ TEST(SyncV1PluginActionService, RejectedActionIsAcknowledgedButTransientPermissi
   const auto retry = processWith(
       session(), 100, acknowledged, completed, nullptr,
       [](const SyncV1Https::Session&, uint64_t, auto& actions, size_t& count, const bool*) {
-        actions[0] = action(); count = 1; return true;
+        actions[0] = action();
+        count = 1;
+        return true;
       },
       [](const SyncV1Https::Session&, const auto&, auto&, const bool*) { return false; },
       [](const SyncV1Https::Session&, const auto&, const auto*, const bool*) {
@@ -105,21 +111,40 @@ TEST(SyncV1PluginActionService, RequiresScopedSessionAndKeepsFailedApplyPending)
   auto unscoped = session();
   unscoped.mayManagePlugins = false;
   size_t acknowledged = 0, completed = 0;
-  EXPECT_EQ(processWith(unscoped, 100, acknowledged, completed, nullptr,
-                        [](const auto&, auto, auto&, auto&, const bool*) { ADD_FAILURE(); return false; },
-                        [](const auto&, const auto&, auto&, const bool*) { ADD_FAILURE(); return false; },
-                        [](const auto&, const auto&, const auto*, const bool*) { ADD_FAILURE(); return ApplyOutcome{}; },
-                        [](const auto&, const auto&, auto, auto, const bool*) { ADD_FAILURE(); return false; }),
+  EXPECT_EQ(processWith(
+                unscoped, 100, acknowledged, completed, nullptr,
+                [](const auto&, auto, auto&, auto&, const bool*) {
+                  ADD_FAILURE();
+                  return false;
+                },
+                [](const auto&, const auto&, auto&, const bool*) {
+                  ADD_FAILURE();
+                  return false;
+                },
+                [](const auto&, const auto&, const auto*, const bool*) {
+                  ADD_FAILURE();
+                  return ApplyOutcome{};
+                },
+                [](const auto&, const auto&, auto, auto, const bool*) {
+                  ADD_FAILURE();
+                  return false;
+                }),
             Result::Unauthorized);
-  EXPECT_EQ(processWith(session(), 100, acknowledged, completed, nullptr,
-                        [](const SyncV1Https::Session&, uint64_t, auto& actions, size_t& count, const bool*) {
-                          actions[0] = action(); count = 1; return true;
-                        },
-                        [](const auto&, const auto&, auto&, const bool*) { return true; },
-                        [](const auto&, const auto&, const auto*, const bool*) {
-                          return ApplyOutcome{ApplyStatus::Retry, "retryable-error"};
-                        },
-                        [](const auto&, const auto&, auto, auto, const bool*) { ADD_FAILURE(); return false; }),
+  EXPECT_EQ(processWith(
+                session(), 100, acknowledged, completed, nullptr,
+                [](const SyncV1Https::Session&, uint64_t, auto& actions, size_t& count, const bool*) {
+                  actions[0] = action();
+                  count = 1;
+                  return true;
+                },
+                [](const auto&, const auto&, auto&, const bool*) { return true; },
+                [](const auto&, const auto&, const auto*, const bool*) {
+                  return ApplyOutcome{ApplyStatus::Retry, "retryable-error"};
+                },
+                [](const auto&, const auto&, auto, auto, const bool*) {
+                  ADD_FAILURE();
+                  return false;
+                }),
             Result::ApplyFailed);
   EXPECT_EQ(acknowledged, 0U);
 }
@@ -146,8 +171,7 @@ TEST(SyncV1PluginActionService, AcknowledgesOnlyAfterEachSuccessfulOrRejectedApp
         return ApplyOutcome{applied == 1 ? ApplyStatus::Completed : ApplyStatus::Rejected,
                             applied == 1 ? "ok" : "not-found"};
       },
-      [&](const auto&, const auto&, const std::string_view resultText, const std::string_view resultCode,
-          const bool*) {
+      [&](const auto&, const auto&, const std::string_view resultText, const std::string_view resultCode, const bool*) {
         ++acked;
         EXPECT_EQ(resultText, acked == 1 ? "completed" : "rejected");
         EXPECT_EQ(resultCode, acked == 1 ? "ok" : "not-found");

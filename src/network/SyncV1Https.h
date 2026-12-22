@@ -45,10 +45,10 @@ bool fetchPendingFileGrants(
 bool acknowledgeFileGrant(const Session& session, std::string_view grantId, std::string_view result,
                           std::string_view resultCode, const bool* cancel = nullptr);
 
-bool fetchPendingPluginActions(const Session& session, uint64_t nowMs,
-                               std::array<SyncV1RemoteContract::PluginAction,
-                                          SyncV1RemoteContract::kMaxPendingPluginActions>& actions,
-                               size_t& count, const bool* cancel = nullptr);
+bool fetchPendingPluginActions(
+    const Session& session, uint64_t nowMs,
+    std::array<SyncV1RemoteContract::PluginAction, SyncV1RemoteContract::kMaxPendingPluginActions>& actions,
+    size_t& count, const bool* cancel = nullptr);
 bool fetchPluginPermission(const Session& session, std::string_view pluginId, std::string_view version,
                            std::string_view catalogSha256, uint32_t declaredCapabilities,
                            SyncV1RemoteContract::PluginPermission& permission, const bool* cancel = nullptr);

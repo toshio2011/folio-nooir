@@ -108,8 +108,8 @@ bool parseGrant(JsonObjectConst object, const uint64_t nowMs, const std::string_
 
 bool parsePluginAction(JsonObjectConst object, const uint64_t nowMs, const std::string_view expectedDeviceId,
                        PluginAction& output) {
-  constexpr const char* keys[] = {"actionId", "requestId", "deviceId", "pluginId", "version", "catalogSha256",
-                                  "action", "state", "expiresAt"};
+  constexpr const char* keys[] = {"actionId",      "requestId", "deviceId", "pluginId", "version",
+                                  "catalogSha256", "action",    "state",    "expiresAt"};
   if (!exactKeys(object, keys, sizeof(keys) / sizeof(keys[0]))) return false;
   PluginAction candidate{};
   const char* actionId = object["actionId"].as<const char*>();
@@ -124,10 +124,9 @@ bool parsePluginAction(JsonObjectConst object, const uint64_t nowMs, const std::
       !token(deviceId, 1, 32, "._:-") || std::string_view(deviceId) != expectedDeviceId ||
       !copyBounded(candidate.actionId, sizeof(candidate.actionId), actionId, 32, 32) ||
       !copyBounded(candidate.requestId, sizeof(candidate.requestId), requestId, 32, 32) ||
-      !copyBounded(candidate.deviceId, sizeof(candidate.deviceId), deviceId, 1, 32) ||
-      !token(pluginId, 1, 24, "_-") || !copyBounded(candidate.pluginId, sizeof(candidate.pluginId), pluginId, 1, 24) ||
-      !token(version, 1, 20, "._+-") || !copyBounded(candidate.version, sizeof(candidate.version), version, 1, 20) ||
-      !digest(catalogSha256) ||
+      !copyBounded(candidate.deviceId, sizeof(candidate.deviceId), deviceId, 1, 32) || !token(pluginId, 1, 24, "_-") ||
+      !copyBounded(candidate.pluginId, sizeof(candidate.pluginId), pluginId, 1, 24) || !token(version, 1, 20, "._+-") ||
+      !copyBounded(candidate.version, sizeof(candidate.version), version, 1, 20) || !digest(catalogSha256) ||
       !copyBounded(candidate.catalogSha256, sizeof(candidate.catalogSha256), catalogSha256, 64, 64) ||
       !object["expiresAt"].is<uint64_t>() || !nowMs || expiresAt <= nowMs ||
       expiresAt - nowMs > kMaxPluginActionLifetimeMs || object["state"] != "queued")
@@ -241,9 +240,10 @@ bool parsePluginActionQueue(const std::string_view json, const uint64_t nowMs, c
   return true;
 }
 
-bool parsePluginPermission(const std::string_view json, const std::string_view deviceId, const std::string_view pluginId,
-                           const std::string_view version, const std::string_view catalogSha256,
-                           const uint32_t declaredCapabilities, PluginPermission& permission) {
+bool parsePluginPermission(const std::string_view json, const std::string_view deviceId,
+                           const std::string_view pluginId, const std::string_view version,
+                           const std::string_view catalogSha256, const uint32_t declaredCapabilities,
+                           PluginPermission& permission) {
   permission = {};
   if (json.empty() || json.size() > 1024 || deviceId.empty() || deviceId.size() > 32 || pluginId.empty() ||
       pluginId.size() > 24 || version.empty() || version.size() > 20 || catalogSha256.size() != 64 ||
@@ -260,8 +260,9 @@ bool parsePluginPermission(const std::string_view json, const std::string_view d
   const char* receivedVersion = root["version"].as<const char*>();
   const char* receivedCatalogSha256 = root["catalogSha256"].as<const char*>();
   if (!receivedDeviceId || std::string_view(receivedDeviceId) != deviceId || !receivedPluginId ||
-      std::string_view(receivedPluginId) != pluginId || !receivedVersion || std::string_view(receivedVersion) != version ||
-      !digest(receivedCatalogSha256) || std::string_view(receivedCatalogSha256) != catalogSha256)
+      std::string_view(receivedPluginId) != pluginId || !receivedVersion ||
+      std::string_view(receivedVersion) != version || !digest(receivedCatalogSha256) ||
+      std::string_view(receivedCatalogSha256) != catalogSha256)
     return false;
   const auto capabilities = root["capabilities"].as<JsonArrayConst>();
   if (capabilities.isNull() || capabilities.size() > 2) return false;
@@ -269,7 +270,8 @@ bool parsePluginPermission(const std::string_view json, const std::string_view d
   if (!copyBounded(candidate.deviceId, sizeof(candidate.deviceId), root["deviceId"].as<const char*>(), 1, 32) ||
       !copyBounded(candidate.pluginId, sizeof(candidate.pluginId), root["pluginId"].as<const char*>(), 1, 24) ||
       !copyBounded(candidate.version, sizeof(candidate.version), root["version"].as<const char*>(), 1, 20) ||
-      !copyBounded(candidate.catalogSha256, sizeof(candidate.catalogSha256), root["catalogSha256"].as<const char*>(), 64, 64))
+      !copyBounded(candidate.catalogSha256, sizeof(candidate.catalogSha256), root["catalogSha256"].as<const char*>(),
+                   64, 64))
     return false;
   for (const auto capability : capabilities) {
     if (!capability.is<const char*>()) return false;
@@ -294,7 +296,8 @@ bool validPluginActionAcknowledgement(const std::string_view json, const std::st
   if (deserializeJson(document, json.data(), json.size(), DeserializationOption::NestingLimit(2))) return false;
   const auto root = document.as<JsonObjectConst>();
   constexpr const char* keys[] = {"schema", "actionId", "state"};
-  return root && exactKeys(root, keys, sizeof(keys) / sizeof(keys[0])) && root["schema"] == "nooir.plugin-action-ack.v1" &&
-         root["actionId"] == actionId && root["state"] == "acknowledged";
+  return root && exactKeys(root, keys, sizeof(keys) / sizeof(keys[0])) &&
+         root["schema"] == "nooir.plugin-action-ack.v1" && root["actionId"] == actionId &&
+         root["state"] == "acknowledged";
 }
 }  // namespace SyncV1RemoteContract

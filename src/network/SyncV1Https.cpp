@@ -48,7 +48,8 @@ bool validFileId(std::string_view id) {
 bool validPluginToken(const std::string_view value, const size_t maximum, const std::string_view extra) {
   if (value.empty() || value.size() > maximum) return false;
   for (const char c : value)
-    if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || extra.find(c) != std::string_view::npos))
+    if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
+          extra.find(c) != std::string_view::npos))
       return false;
   return true;
 }
@@ -323,13 +324,14 @@ bool fetchPendingPluginActions(
 #if defined(ARDUINO_ARCH_ESP32) && !defined(SIMULATOR)
   constexpr char mediaType[] = "application/vnd.nooir.plugin-actions.v1+json";
   std::string response;
-  if (!request(HTTP_METHOD_GET, session.baseUrl, FolioNooirSyncV1::Route::kPendingPluginActions, mediaType,
-               "Bearer " + session.bearer, 200, 8192, 0, {},
-               [&](const uint8_t* data, const size_t size) {
-                 response.append(reinterpret_cast<const char*>(data), size);
-                 return true;
-               },
-               cancel))
+  if (!request(
+          HTTP_METHOD_GET, session.baseUrl, FolioNooirSyncV1::Route::kPendingPluginActions, mediaType,
+          "Bearer " + session.bearer, 200, 8192, 0, {},
+          [&](const uint8_t* data, const size_t size) {
+            response.append(reinterpret_cast<const char*>(data), size);
+            return true;
+          },
+          cancel))
     return false;
   return SyncV1RemoteContract::parsePluginActionQueue(response, nowMs, session.deviceId, true, actions, count);
 #else
@@ -342,7 +344,7 @@ bool fetchPluginPermission(const Session& session, const std::string_view plugin
                            const std::string_view catalogSha256, const uint32_t declaredCapabilities,
                            SyncV1RemoteContract::PluginPermission& permission, const bool* cancel) {
   permission = {};
-  if (!validSession(session) || !session.mayManagePlugins || !validPluginToken(pluginId, 24, "_-" ) ||
+  if (!validSession(session) || !session.mayManagePlugins || !validPluginToken(pluginId, 24, "_-") ||
       !validPluginToken(version, 20, ".-_+") || !validPluginDigest(catalogSha256))
     return false;
 #if defined(ARDUINO_ARCH_ESP32) && !defined(SIMULATOR)
@@ -356,21 +358,23 @@ bool fetchPluginPermission(const Session& session, const std::string_view plugin
     else
       encodedVersion += c;
   }
-  const std::string route = std::string(FolioNooirSyncV1::Route::kPluginPermissions) + "?pluginId=" +
-                            std::string(pluginId) + "&version=" + encodedVersion + "&catalogSha256=" +
-                            std::string(catalogSha256);
+  const std::string route = std::string(FolioNooirSyncV1::Route::kPluginPermissions) +
+                            "?pluginId=" + std::string(pluginId) + "&version=" + encodedVersion +
+                            "&catalogSha256=" + std::string(catalogSha256);
   std::string response;
-  if (!request(HTTP_METHOD_GET, session.baseUrl, route, mediaType, "Bearer " + session.bearer, 200, 1024, 0, {},
-               [&](const uint8_t* data, const size_t size) {
-                 response.append(reinterpret_cast<const char*>(data), size);
-                 return true;
-               },
-               cancel))
+  if (!request(
+          HTTP_METHOD_GET, session.baseUrl, route, mediaType, "Bearer " + session.bearer, 200, 1024, 0, {},
+          [&](const uint8_t* data, const size_t size) {
+            response.append(reinterpret_cast<const char*>(data), size);
+            return true;
+          },
+          cancel))
     return false;
   return SyncV1RemoteContract::parsePluginPermission(response, session.deviceId, pluginId, version, catalogSha256,
-                                                      declaredCapabilities, permission);
+                                                     declaredCapabilities, permission);
 #else
   (void)cancel;
+  (void)declaredCapabilities;
   return false;
 #endif
 }

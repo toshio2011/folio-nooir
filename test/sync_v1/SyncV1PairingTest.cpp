@@ -93,6 +93,6 @@ TEST(SyncV1PairingTest, UsesWebsiteProofAndRejectsSessionWithoutScope) {
   EXPECT_TRUE(session.bearer.empty());
   EXPECT_FALSE(pair(kDevice, "http://relay.example", "relay.example", "fixture-account", kKey, clock, signer, exchange,
                     session));
-  EXPECT_EQ(requests, 6);
+  EXPECT_EQ(requests, 8);
 }
 }  // namespace
