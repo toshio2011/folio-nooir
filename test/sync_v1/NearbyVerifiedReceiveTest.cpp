@@ -35,8 +35,9 @@ TEST(NearbyVerifiedReceiveTest, ConfinesAndChecksBeforePublishing) {
   EXPECT_EQ(receive("/books", artifact, download), Result::Ok);
   const std::string replacementData = "replacement";
   Artifact replacement{"Example.epub", replacementData.size(), {}};
-  ASSERT_EQ(EVP_Digest(replacementData.data(), replacementData.size(), replacement.sha256.data(), nullptr,
-                       EVP_sha256(), nullptr), 1);
+  ASSERT_EQ(EVP_Digest(replacementData.data(), replacementData.size(), replacement.sha256.data(), nullptr, EVP_sha256(),
+                       nullptr),
+            1);
   const auto replacementFetch = [&](const SyncV1Outbox::WriteResponse& write) {
     return write(reinterpret_cast<const uint8_t*>(replacementData.data()), replacementData.size());
   };
@@ -102,6 +103,15 @@ TEST(NearbyVerifiedReceiveTest, ReplacementRecoveryRequiresOurVerifiedStageAndPr
   EXPECT_EQ(std::string(Storage.bytes("/books/Example.epub")->begin(), Storage.bytes("/books/Example.epub")->end()),
             replacement);
   EXPECT_FALSE(Storage.exists("/books/Example.epub.https.bak"));
+
+  Storage.reset();
+  writeFile("/books/Example.epub", old);
+  writeFile("/books/Example.epub.https.txn", "1\n" + std::string(64, '0'));
+  EXPECT_EQ(receive("/books", next, fetch, nullptr, true), Result::Ok);
+  ASSERT_TRUE(Storage.bytes("/books/Example.epub"));
+  EXPECT_EQ(std::string(Storage.bytes("/books/Example.epub")->begin(), Storage.bytes("/books/Example.epub")->end()),
+            replacement);
+  EXPECT_FALSE(Storage.exists("/books/Example.epub.https.txn"));
 
   Storage.reset();
   writeFile("/books/Example.epub.https.bak", "unrelated");

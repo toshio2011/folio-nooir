@@ -18,16 +18,14 @@ bool token(const char* value, const size_t minimum, const size_t maximum, const 
   const std::string_view text(value);
   if (text.size() < minimum || text.size() > maximum) return false;
   for (const char c : text) {
-    if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
-        (extra && std::strchr(extra, c)))
+    if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || (extra && std::strchr(extra, c)))
       continue;
     return false;
   }
   return true;
 }
 
-bool copyBounded(char* output, const size_t capacity, const char* value, const size_t minimum,
-                 const size_t maximum) {
+bool copyBounded(char* output, const size_t capacity, const char* value, const size_t minimum, const size_t maximum) {
   if (!value) return false;
   const size_t length = std::strlen(value);
   if (length < minimum || length > maximum || length >= capacity) return false;
@@ -44,8 +42,8 @@ bool digest(const char* value) {
 
 bool parseGrant(JsonObjectConst object, const uint64_t nowMs, const bool mayReadFiles, const bool mayWriteFiles,
                 FileGrant& output) {
-  constexpr const char* keys[] = {"grantId", "fileId", "operation", "path", "filename", "overwrite", "expiresAt",
-                                  "bytes", "sha256"};
+  constexpr const char* keys[] = {"grantId",   "fileId",    "operation", "path",  "filename",
+                                  "overwrite", "expiresAt", "bytes",     "sha256"};
   if (!exactKeys(object, keys, sizeof(keys) / sizeof(keys[0]))) return false;
 
   FileGrant candidate{};
@@ -58,8 +56,8 @@ bool parseGrant(JsonObjectConst object, const uint64_t nowMs, const bool mayRead
   if (!grantId || !validGrantId(grantId) ||
       !copyBounded(candidate.grantId, sizeof(candidate.grantId), grantId, 32, 32) ||
       !token(object["fileId"].as<const char*>(), 1, 64, "_-") ||
-      !copyBounded(candidate.fileId, sizeof(candidate.fileId), object["fileId"].as<const char*>(), 1, 64) ||
-      !folder || !NearbyTransferPolicy::safeFolderPath(folder) ||
+      !copyBounded(candidate.fileId, sizeof(candidate.fileId), object["fileId"].as<const char*>(), 1, 64) || !folder ||
+      !NearbyTransferPolicy::safeFolderPath(folder) ||
       !copyBounded(candidate.folder, sizeof(candidate.folder), folder, 1, NearbyTransferPolicy::MAX_PATH_BYTES) ||
       !fileName || !NearbyTransferPolicy::supportedBookName(fileName) ||
       !copyBounded(candidate.fileName, sizeof(candidate.fileName), fileName, 1,
@@ -95,7 +93,8 @@ bool parseGrant(JsonObjectConst object, const uint64_t nowMs, const bool mayRead
     std::memcpy(candidate.sha256, sha256, sizeof(candidate.sha256));
     candidate.hasDigest = true;
   }
-  if (candidate.operation == FileOperation::DownloadToDevice && (!candidate.bytes || !candidate.hasDigest)) return false;
+  if (candidate.operation == FileOperation::DownloadToDevice && (!candidate.bytes || !candidate.hasDigest))
+    return false;
   if (candidate.operation == FileOperation::UploadFromDevice && candidate.hasDigest != (candidate.bytes != 0))
     return false;
   output = candidate;
@@ -110,9 +109,7 @@ bool validGrantId(const std::string_view value) {
   return true;
 }
 
-bool validFileGrantResult(const std::string_view value) {
-  return value == "completed" || value == "rejected";
-}
+bool validFileGrantResult(const std::string_view value) { return value == "completed" || value == "rejected"; }
 
 bool validGrantAcknowledgement(const std::string_view json, const std::string_view grantId) {
   if (json.empty() || json.size() > 1024 || !validGrantId(grantId)) return false;
@@ -120,9 +117,8 @@ bool validGrantAcknowledgement(const std::string_view json, const std::string_vi
   if (deserializeJson(document, json.data(), json.size(), DeserializationOption::NestingLimit(2))) return false;
   const auto root = document.as<JsonObjectConst>();
   constexpr const char* keys[] = {"schema", "grantId", "state"};
-  return root && exactKeys(root, keys, sizeof(keys) / sizeof(keys[0])) &&
-         root["schema"] == "nooir.file-grant-ack.v1" && root["grantId"] == grantId &&
-         root["state"] == "acknowledged";
+  return root && exactKeys(root, keys, sizeof(keys) / sizeof(keys[0])) && root["schema"] == "nooir.file-grant-ack.v1" &&
+         root["grantId"] == grantId && root["state"] == "acknowledged";
 }
 
 bool parseFileGrantQueue(const std::string_view json, const uint64_t nowMs, const bool mayReadFiles,
@@ -141,8 +137,8 @@ bool parseFileGrantQueue(const std::string_view json, const uint64_t nowMs, cons
   if (items.isNull() || items.size() > grants.size()) return false;
   for (const auto item : items) {
     FileGrant candidate{};
-    if (!item.is<JsonObjectConst>() || !parseGrant(item.as<JsonObjectConst>(), nowMs, mayReadFiles, mayWriteFiles,
-                                                   candidate)) {
+    if (!item.is<JsonObjectConst>() ||
+        !parseGrant(item.as<JsonObjectConst>(), nowMs, mayReadFiles, mayWriteFiles, candidate)) {
       count = 0;
       grants = {};
       return false;

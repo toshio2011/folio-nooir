@@ -37,10 +37,10 @@ bool putFile(const Session& session, std::string_view fileId, size_t bytes, std:
 // Relay grants are a queue on the paired service. The caller must complete and
 // acknowledge each grant only after the existing verified storage transaction
 // succeeds. Re-reading an unacknowledged grant is expected and idempotent.
-bool fetchPendingFileGrants(const Session& session, uint64_t nowMs,
-                            std::array<SyncV1RemoteContract::FileGrant,
-                                       SyncV1RemoteContract::kMaxPendingFileGrants>& grants,
-                            size_t& count, const bool* cancel = nullptr);
+bool fetchPendingFileGrants(
+    const Session& session, uint64_t nowMs,
+    std::array<SyncV1RemoteContract::FileGrant, SyncV1RemoteContract::kMaxPendingFileGrants>& grants, size_t& count,
+    const bool* cancel = nullptr);
 bool acknowledgeFileGrant(const Session& session, std::string_view grantId, std::string_view result,
                           std::string_view resultCode, const bool* cancel = nullptr);
 

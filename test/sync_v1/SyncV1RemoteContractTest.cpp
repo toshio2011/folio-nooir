@@ -32,8 +32,8 @@ TEST(SyncV1RemoteContract, AcceptsScopedBoundedDownloadAndUploadGrants) {
   EXPECT_EQ(grants[0].bytes, 123U);
   EXPECT_TRUE(grants[0].hasDigest);
 
-  const auto upload = item("11111111111111111111111111111111", "/Books/Inbox", "", kNow + 5000,
-                           "upload_from_device", "0");
+  const auto upload =
+      item("11111111111111111111111111111111", "/Books/Inbox", "", kNow + 5000, "upload_from_device", "0");
   ASSERT_TRUE(parseFileGrantQueue(queue(upload), kNow, false, true, grants, count));
   ASSERT_EQ(count, 1U);
   EXPECT_EQ(grants[0].operation, FileOperation::UploadFromDevice);
@@ -45,12 +45,12 @@ TEST(SyncV1RemoteContract, RejectsMissingScopeTraversalMalformedDigestAndExpired
   size_t count = 0;
   EXPECT_FALSE(parseFileGrantQueue(queue(item(kGrantId, "/Books/Inbox", kDigest, kNow + 5000)), kNow, false, true,
                                    grants, count));
-  EXPECT_FALSE(parseFileGrantQueue(queue(item(kGrantId, "/Books/../Secrets", kDigest, kNow + 5000)), kNow, true,
-                                   false, grants, count));
+  EXPECT_FALSE(parseFileGrantQueue(queue(item(kGrantId, "/Books/../Secrets", kDigest, kNow + 5000)), kNow, true, false,
+                                   grants, count));
   EXPECT_FALSE(parseFileGrantQueue(queue(item(kGrantId, "/Books/Inbox", "not-a-digest", kNow + 5000)), kNow, true,
                                    false, grants, count));
-  EXPECT_FALSE(parseFileGrantQueue(queue(item(kGrantId, "/Books/Inbox", kDigest, kNow - 1)), kNow, true, false,
-                                   grants, count));
+  EXPECT_FALSE(
+      parseFileGrantQueue(queue(item(kGrantId, "/Books/Inbox", kDigest, kNow - 1)), kNow, true, false, grants, count));
   EXPECT_EQ(count, 0U);
 }
 
@@ -61,8 +61,8 @@ TEST(SyncV1RemoteContract, RejectsDuplicateIdsAndRequiresExactAcknowledgement) {
   EXPECT_FALSE(parseFileGrantQueue(queue(first + "," + first), kNow, true, false, grants, count));
   EXPECT_FALSE(validGrantAcknowledgement(
       R"({"schema":"nooir.file-grant-ack.v1","grantId":"wrong","state":"acknowledged"})", kGrantId));
-  const auto ack = std::string(R"({"schema":"nooir.file-grant-ack.v1","grantId":")") + kGrantId +
-                    R"(","state":"acknowledged"})";
+  const auto ack =
+      std::string(R"({"schema":"nooir.file-grant-ack.v1","grantId":")") + kGrantId + R"(","state":"acknowledged"})";
   EXPECT_TRUE(validGrantAcknowledgement(ack, kGrantId));
 }
 }  // namespace

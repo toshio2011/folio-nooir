@@ -147,11 +147,16 @@ Result receive(std::string_view folder, const Artifact& artifact, const Fetch& f
       return Result::StorageError;
     }
   }
+  // With no backup present, a stale marker cannot own a file rename in
+  // progress. It can be left after rollback or after a successful install
+  // whose marker cleanup was interrupted. Remove it before a different grant
+  // starts a new transaction.
+  if (!Storage.exists(backup.c_str()) && Storage.exists(destination.c_str()) && Storage.exists(transaction.c_str()) &&
+      !transactionMatches(transaction.c_str(), artifact) && !Storage.remove(transaction.c_str()))
+    return Result::StorageError;
   if (Storage.exists(destination.c_str())) {
     if (fileMatches(destination.c_str(), artifact)) {
-      if (Storage.exists(transaction.c_str()) &&
-          (!transactionMatches(transaction.c_str(), artifact) || !Storage.remove(transaction.c_str())))
-        return Result::StorageError;
+      if (Storage.exists(transaction.c_str()) && !Storage.remove(transaction.c_str())) return Result::StorageError;
       return !Storage.exists(temporary.c_str()) || Storage.remove(temporary.c_str()) ? Result::Ok
                                                                                      : Result::StorageError;
     }
