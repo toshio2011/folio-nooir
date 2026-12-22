@@ -117,13 +117,14 @@ bool pair(const Device& device, const char* origin, const char* host, const char
     return false;
   const auto grants = authorization["capabilities"].as<JsonArrayConst>();
   if (grants.isNull() || grants.size() > 16) return false;
-  bool push = false, files = false, pull = false, writeFiles = false;
+  bool push = false, files = false, pull = false, writeFiles = false, fileGrants = false;
   for (auto grant : grants) {
     if (grant["version"] != 1) continue;
     push |= grant["name"] == "sync.push";
     files |= grant["name"] == "files.read";
     pull |= grant["name"] == "sync.pull";
     writeFiles |= grant["name"] == "files.write";
+    fileGrants |= grant["name"] == "files.grants";
   }
   if (!push && !files && !pull && !writeFiles) return false;
 
@@ -136,6 +137,7 @@ bool pair(const Device& device, const char* origin, const char* host, const char
   session.mayReadFiles = files;
   session.mayPull = pull;
   session.mayWriteFiles = writeFiles;
+  session.mayReceiveFileGrants = fileGrants;
   session.expiresAtMs = authorization["expiresAt"].as<uint64_t>();
   return true;
 }

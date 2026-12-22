@@ -17,6 +17,8 @@
 #include <new>
 #endif
 
+#include "SyncContract.h"
+
 namespace SyncV1Https {
 namespace {
 [[maybe_unused]] constexpr char kMediaType[] = "application/vnd.nooir.sync.v1+json";
@@ -227,6 +229,75 @@ SyncV1Outbox::Result sendChanges(const Session& session, const SyncV1Outbox::Jou
   (void)journal;
   (void)cancel;
   return SyncV1Outbox::Result::NetworkError;
+#endif
+}
+
+bool fetchPendingFileGrants(
+    const Session& session, const uint64_t nowMs,
+    std::array<SyncV1RemoteContract::FileGrant, SyncV1RemoteContract::kMaxPendingFileGrants>& grants, size_t& count,
+    const bool* cancel) {
+  count = 0;
+  grants = {};
+  if (!validSession(session) || !session.mayReceiveFileGrants || (!session.mayReadFiles && !session.mayWriteFiles))
+    return false;
+#if defined(ARDUINO_ARCH_ESP32) && !defined(SIMULATOR)
+  constexpr char mediaType[] = "application/vnd.nooir.file-grants.v1+json";
+  std::string response;
+  if (!request(
+          HTTP_METHOD_GET, session.baseUrl, FolioNooirSyncV1::Route::kPendingFileGrants, mediaType,
+          "Bearer " + session.bearer, 200, 8192, 0, {},
+          [&](const uint8_t* data, const size_t size) {
+            response.append(reinterpret_cast<const char*>(data), size);
+            return true;
+          },
+          cancel))
+    return false;
+  return SyncV1RemoteContract::parseFileGrantQueue(response, nowMs, session.deviceId, session.mayReadFiles,
+                                                   session.mayWriteFiles, grants, count);
+#else
+  (void)nowMs;
+  (void)cancel;
+  return false;
+#endif
+}
+
+bool acknowledgeFileGrant(const Session& session, const std::string_view grantId, const std::string_view result,
+                          const std::string_view resultCode, const bool* cancel) {
+  if (!validSession(session) || !session.mayReceiveFileGrants || (!session.mayReadFiles && !session.mayWriteFiles) ||
+      !SyncV1RemoteContract::validGrantId(grantId) || !SyncV1RemoteContract::validFileGrantResult(result) ||
+      resultCode.size() > 32)
+    return false;
+  for (const char c : resultCode)
+    if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-')) return false;
+#if defined(ARDUINO_ARCH_ESP32) && !defined(SIMULATOR)
+  constexpr char mediaType[] = "application/vnd.nooir.file-grants.v1+json";
+  JsonDocument document;
+  document["grantId"] = std::string(grantId);
+  document["result"] = std::string(result);
+  document["resultCode"] = std::string(resultCode);
+  document["schema"] = "nooir.file-grant-ack.v1";
+  std::string body;
+  if (serializeJson(document, body) == 0 || body.size() > 512) return false;
+  const std::string route = std::string(FolioNooirSyncV1::Route::kFileGrantAck) + std::string(grantId) + "/ack";
+  size_t offset = 0;
+  std::string response;
+  return request(
+             HTTP_METHOD_POST, session.baseUrl, route, mediaType, "Bearer " + session.bearer, 200, 1024, body.size(),
+             [&](uint8_t* destination, const size_t size) {
+               if (size > body.size() - offset) return false;
+               std::memcpy(destination, body.data() + offset, size);
+               offset += size;
+               return true;
+             },
+             [&](const uint8_t* data, const size_t size) {
+               response.append(reinterpret_cast<const char*>(data), size);
+               return true;
+             },
+             cancel, nullptr, mediaType) &&
+         SyncV1RemoteContract::validGrantAcknowledgement(response, grantId);
+#else
+  (void)cancel;
+  return false;
 #endif
 }
 }  // namespace SyncV1Https
