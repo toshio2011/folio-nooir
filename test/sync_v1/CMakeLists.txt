@@ -53,6 +53,7 @@ target_include_directories(NearbyVerifiedReceiveTest PRIVATE
   ${REPO_ROOT}/src/network
   ${REPO_ROOT}/lib/SyncContract
   ${REPO_ROOT}/freeink-sdk/libs/network/NearbyTransfer/include
+  ${ARDUINOJSON_INCLUDE_DIR}
 )
 target_compile_definitions(NearbyVerifiedReceiveTest PRIVATE SIMULATOR)
 target_link_libraries(NearbyVerifiedReceiveTest PRIVATE crosspoint_test_common GTest::gtest_main OpenSSL::Crypto)
