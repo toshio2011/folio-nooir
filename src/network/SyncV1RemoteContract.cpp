@@ -40,10 +40,10 @@ bool digest(const char* value) {
   return true;
 }
 
-bool parseGrant(JsonObjectConst object, const uint64_t nowMs, const bool mayReadFiles, const bool mayWriteFiles,
-                FileGrant& output) {
-  constexpr const char* keys[] = {"grantId",   "fileId",    "operation", "path",  "filename",
-                                  "overwrite", "expiresAt", "bytes",     "sha256"};
+bool parseGrant(JsonObjectConst object, const uint64_t nowMs, const std::string_view expectedDeviceId,
+                const bool mayReadFiles, const bool mayWriteFiles, FileGrant& output) {
+  constexpr const char* keys[] = {"grantId",  "deviceId",  "fileId",    "operation", "path",
+                                  "filename", "overwrite", "expiresAt", "bytes",     "sha256"};
   if (!exactKeys(object, keys, sizeof(keys) / sizeof(keys[0]))) return false;
 
   FileGrant candidate{};
@@ -53,8 +53,11 @@ bool parseGrant(JsonObjectConst object, const uint64_t nowMs, const bool mayRead
   const char* sha256 = object["sha256"].as<const char*>();
   const char* bytesText = object["bytes"].as<const char*>();
   const char* grantId = object["grantId"].as<const char*>();
+  const char* deviceId = object["deviceId"].as<const char*>();
   if (!grantId || !validGrantId(grantId) ||
-      !copyBounded(candidate.grantId, sizeof(candidate.grantId), grantId, 32, 32) ||
+      !copyBounded(candidate.grantId, sizeof(candidate.grantId), grantId, 32, 32) || !deviceId ||
+      !token(deviceId, 1, 32, "._:-") || std::string_view(deviceId) != expectedDeviceId ||
+      !copyBounded(candidate.deviceId, sizeof(candidate.deviceId), deviceId, 1, 32) ||
       !token(object["fileId"].as<const char*>(), 1, 64, "_-") ||
       !copyBounded(candidate.fileId, sizeof(candidate.fileId), object["fileId"].as<const char*>(), 1, 64) || !folder ||
       !NearbyTransferPolicy::safeFolderPath(folder) ||
@@ -85,6 +88,7 @@ bool parseGrant(JsonObjectConst object, const uint64_t nowMs, const bool mayRead
   }
   const uint64_t expiresAt = object["expiresAt"].as<uint64_t>();
   if (!nowMs || expiresAt <= nowMs || expiresAt - nowMs > kMaxGrantLifetimeMs) return false;
+  if (bytes > NearbyTransferPolicy::MAX_TRANSFER_BYTES) return false;
   candidate.overwrite = object["overwrite"].as<bool>();
   candidate.expiresAtMs = expiresAt;
   candidate.bytes = bytes;
@@ -95,7 +99,7 @@ bool parseGrant(JsonObjectConst object, const uint64_t nowMs, const bool mayRead
   }
   if (candidate.operation == FileOperation::DownloadToDevice && (!candidate.bytes || !candidate.hasDigest))
     return false;
-  if (candidate.operation == FileOperation::UploadFromDevice && candidate.hasDigest != (candidate.bytes != 0))
+  if (candidate.operation == FileOperation::UploadFromDevice && (candidate.hasDigest || candidate.bytes != 0))
     return false;
   output = candidate;
   return true;
@@ -121,12 +125,14 @@ bool validGrantAcknowledgement(const std::string_view json, const std::string_vi
          root["grantId"] == grantId && root["state"] == "acknowledged";
 }
 
-bool parseFileGrantQueue(const std::string_view json, const uint64_t nowMs, const bool mayReadFiles,
-                         const bool mayWriteFiles, std::array<FileGrant, kMaxPendingFileGrants>& grants,
-                         size_t& count) {
+bool parseFileGrantQueue(const std::string_view json, const uint64_t nowMs, const std::string_view deviceId,
+                         const bool mayReadFiles, const bool mayWriteFiles,
+                         std::array<FileGrant, kMaxPendingFileGrants>& grants, size_t& count) {
   count = 0;
   grants = {};
-  if (json.empty() || json.size() > 8192 || (!mayReadFiles && !mayWriteFiles)) return false;
+  if (json.empty() || json.size() > 8192 || deviceId.empty() || deviceId.size() > 32 ||
+      (!mayReadFiles && !mayWriteFiles))
+    return false;
   JsonDocument document;
   if (deserializeJson(document, json.data(), json.size(), DeserializationOption::NestingLimit(4))) return false;
   const auto root = document.as<JsonObjectConst>();
@@ -138,7 +144,7 @@ bool parseFileGrantQueue(const std::string_view json, const uint64_t nowMs, cons
   for (const auto item : items) {
     FileGrant candidate{};
     if (!item.is<JsonObjectConst>() ||
-        !parseGrant(item.as<JsonObjectConst>(), nowMs, mayReadFiles, mayWriteFiles, candidate)) {
+        !parseGrant(item.as<JsonObjectConst>(), nowMs, deviceId, mayReadFiles, mayWriteFiles, candidate)) {
       count = 0;
       grants = {};
       return false;

@@ -252,8 +252,8 @@ bool fetchPendingFileGrants(
           },
           cancel))
     return false;
-  return SyncV1RemoteContract::parseFileGrantQueue(response, nowMs, session.mayReadFiles, session.mayWriteFiles, grants,
-                                                   count);
+  return SyncV1RemoteContract::parseFileGrantQueue(response, nowMs, session.deviceId, session.mayReadFiles,
+                                                   session.mayWriteFiles, grants, count);
 #else
   (void)nowMs;
   (void)cancel;

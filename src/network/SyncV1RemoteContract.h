@@ -15,6 +15,7 @@ enum class FileOperation : uint8_t { DownloadToDevice = 1, UploadFromDevice = 2 
 
 struct FileGrant {
   char grantId[33]{};
+  char deviceId[33]{};
   char fileId[65]{};
   char folder[NearbyTransferPolicy::MAX_PATH_BYTES + 1]{};
   char fileName[NearbyTransferPolicy::MAX_FILE_NAME_BYTES + 1]{};
@@ -26,8 +27,8 @@ struct FileGrant {
   bool hasDigest = false;
 };
 
-bool parseFileGrantQueue(std::string_view json, uint64_t nowMs, bool mayReadFiles, bool mayWriteFiles,
-                         std::array<FileGrant, kMaxPendingFileGrants>& grants, size_t& count);
+bool parseFileGrantQueue(std::string_view json, uint64_t nowMs, std::string_view deviceId, bool mayReadFiles,
+                         bool mayWriteFiles, std::array<FileGrant, kMaxPendingFileGrants>& grants, size_t& count);
 bool validGrantId(std::string_view value);
 bool validFileGrantResult(std::string_view value);
 bool validGrantAcknowledgement(std::string_view json, std::string_view grantId);
