@@ -27,6 +27,15 @@ target_include_directories(SyncV1RemoteContractTest PRIVATE
 target_link_libraries(SyncV1RemoteContractTest PRIVATE crosspoint_test_common GTest::gtest_main)
 gtest_discover_tests(SyncV1RemoteContractTest)
 
+add_executable(SyncV1FileGrantServiceTest SyncV1FileGrantServiceTest.cpp)
+target_include_directories(SyncV1FileGrantServiceTest PRIVATE
+  ${REPO_ROOT}/src
+  ${REPO_ROOT}/src/network
+  ${REPO_ROOT}/lib/SyncContract
+)
+target_link_libraries(SyncV1FileGrantServiceTest PRIVATE crosspoint_test_common GTest::gtest_main)
+gtest_discover_tests(SyncV1FileGrantServiceTest)
+
 find_package(OpenSSL REQUIRED COMPONENTS Crypto)
 add_executable(NearbyVerifiedReceiveTest
   NearbyVerifiedReceiveTest.cpp
