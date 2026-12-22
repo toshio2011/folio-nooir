@@ -234,26 +234,26 @@ SyncV1Outbox::Result sendChanges(const Session& session, const SyncV1Outbox::Jou
 
 bool fetchPendingFileGrants(
     const Session& session, const uint64_t nowMs,
-    std::array<SyncV1RemoteContract::FileGrant, SyncV1RemoteContract::kMaxPendingFileGrants>& grants,
-    size_t& count, const bool* cancel) {
+    std::array<SyncV1RemoteContract::FileGrant, SyncV1RemoteContract::kMaxPendingFileGrants>& grants, size_t& count,
+    const bool* cancel) {
   count = 0;
   grants = {};
-  if (!validSession(session) || !session.mayReceiveFileGrants ||
-      (!session.mayReadFiles && !session.mayWriteFiles))
+  if (!validSession(session) || !session.mayReceiveFileGrants || (!session.mayReadFiles && !session.mayWriteFiles))
     return false;
 #if defined(ARDUINO_ARCH_ESP32) && !defined(SIMULATOR)
   constexpr char mediaType[] = "application/vnd.nooir.file-grants.v1+json";
   std::string response;
-  if (!request(HTTP_METHOD_GET, session.baseUrl, FolioNooirSyncV1::Route::kPendingFileGrants, mediaType,
-               "Bearer " + session.bearer, 200, 8192, 0, {},
-               [&](const uint8_t* data, const size_t size) {
-                 response.append(reinterpret_cast<const char*>(data), size);
-                 return true;
-               },
-               cancel))
+  if (!request(
+          HTTP_METHOD_GET, session.baseUrl, FolioNooirSyncV1::Route::kPendingFileGrants, mediaType,
+          "Bearer " + session.bearer, 200, 8192, 0, {},
+          [&](const uint8_t* data, const size_t size) {
+            response.append(reinterpret_cast<const char*>(data), size);
+            return true;
+          },
+          cancel))
     return false;
-  return SyncV1RemoteContract::parseFileGrantQueue(response, nowMs, session.mayReadFiles, session.mayWriteFiles,
-                                                   grants, count);
+  return SyncV1RemoteContract::parseFileGrantQueue(response, nowMs, session.mayReadFiles, session.mayWriteFiles, grants,
+                                                   count);
 #else
   (void)nowMs;
   (void)cancel;
@@ -263,8 +263,7 @@ bool fetchPendingFileGrants(
 
 bool acknowledgeFileGrant(const Session& session, const std::string_view grantId, const std::string_view result,
                           const std::string_view resultCode, const bool* cancel) {
-  if (!validSession(session) || !session.mayReceiveFileGrants ||
-      (!session.mayReadFiles && !session.mayWriteFiles) ||
+  if (!validSession(session) || !session.mayReceiveFileGrants || (!session.mayReadFiles && !session.mayWriteFiles) ||
       !SyncV1RemoteContract::validGrantId(grantId) || !SyncV1RemoteContract::validFileGrantResult(result) ||
       resultCode.size() > 32)
     return false;
@@ -282,19 +281,19 @@ bool acknowledgeFileGrant(const Session& session, const std::string_view grantId
   const std::string route = std::string(FolioNooirSyncV1::Route::kFileGrantAck) + std::string(grantId) + "/ack";
   size_t offset = 0;
   std::string response;
-  return request(HTTP_METHOD_POST, session.baseUrl, route, mediaType, "Bearer " + session.bearer, 200, 1024,
-                 body.size(),
-                 [&](uint8_t* destination, const size_t size) {
-                   if (size > body.size() - offset) return false;
-                   std::memcpy(destination, body.data() + offset, size);
-                   offset += size;
-                   return true;
-                 },
-                 [&](const uint8_t* data, const size_t size) {
-                   response.append(reinterpret_cast<const char*>(data), size);
-                   return true;
-                 },
-                 cancel, nullptr, mediaType) &&
+  return request(
+             HTTP_METHOD_POST, session.baseUrl, route, mediaType, "Bearer " + session.bearer, 200, 1024, body.size(),
+             [&](uint8_t* destination, const size_t size) {
+               if (size > body.size() - offset) return false;
+               std::memcpy(destination, body.data() + offset, size);
+               offset += size;
+               return true;
+             },
+             [&](const uint8_t* data, const size_t size) {
+               response.append(reinterpret_cast<const char*>(data), size);
+               return true;
+             },
+             cancel, nullptr, mediaType) &&
          SyncV1RemoteContract::validGrantAcknowledgement(response, grantId);
 #else
   (void)cancel;

@@ -72,8 +72,8 @@ bool fileMatches(const char* path, const Artifact& artifact) {
   uint8_t actual[32];
   const bool readOk = !file.hasError();
   const bool closed = file.close();
-  const bool matched = readOk && closed && digest.finish(actual) &&
-                       std::memcmp(actual, artifact.sha256.data(), sizeof(actual)) == 0;
+  const bool matched =
+      readOk && closed && digest.finish(actual) && std::memcmp(actual, artifact.sha256.data(), sizeof(actual)) == 0;
   return matched;
 }
 
@@ -141,7 +141,8 @@ Result receive(std::string_view folder, const Artifact& artifact, const Fetch& f
     } else if (fileMatches(destination.c_str(), artifact)) {
       if (!Storage.remove(backup.c_str())) return Result::StorageError;
       if (Storage.exists(transaction.c_str()) && !Storage.remove(transaction.c_str())) return Result::StorageError;
-      return !Storage.exists(temporary.c_str()) || Storage.remove(temporary.c_str()) ? Result::Ok : Result::StorageError;
+      return !Storage.exists(temporary.c_str()) || Storage.remove(temporary.c_str()) ? Result::Ok
+                                                                                     : Result::StorageError;
     } else {
       return Result::StorageError;
     }
@@ -151,7 +152,8 @@ Result receive(std::string_view folder, const Artifact& artifact, const Fetch& f
       if (Storage.exists(transaction.c_str()) &&
           (!transactionMatches(transaction.c_str(), artifact) || !Storage.remove(transaction.c_str())))
         return Result::StorageError;
-      return !Storage.exists(temporary.c_str()) || Storage.remove(temporary.c_str()) ? Result::Ok : Result::StorageError;
+      return !Storage.exists(temporary.c_str()) || Storage.remove(temporary.c_str()) ? Result::Ok
+                                                                                     : Result::StorageError;
     }
     if (!overwrite) return Result::Exists;
   }

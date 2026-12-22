@@ -2,8 +2,8 @@
 
 #include <cstddef>
 
-#include "SyncV1Pairing.h"
 #include "SyncV1FileGrantService.h"
+#include "SyncV1Pairing.h"
 
 namespace SyncV1Enrollment {
 struct Profile {

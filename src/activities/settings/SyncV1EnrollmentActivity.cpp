@@ -116,7 +116,7 @@ void SyncV1EnrollmentActivity::loop() {
       break;
     case Action::Pull: {
       const auto* active = SyncV1Enrollment::session();
-      const auto pulled = !active ? SyncV1Snapshot::Result::Invalid
+      const auto pulled = !active           ? SyncV1Snapshot::Result::Invalid
                           : active->mayPull ? SyncV1DeviceApply::pullOne(*active)
                                             : SyncV1Snapshot::Result::Applied;
       status_ = pulled == SyncV1Snapshot::Result::Applied ? StrId::STR_DONE
@@ -125,7 +125,8 @@ void SyncV1EnrollmentActivity::loop() {
       if (active && active->mayReceiveFileGrants && pulled != SyncV1Snapshot::Result::Invalid) {
         size_t completed = 0;
         const auto grants = SyncV1Enrollment::processFileGrants(completed);
-        if (grants == SyncV1FileGrantService::Result::Completed && completed) status_ = StrId::STR_DONE;
+        if (grants == SyncV1FileGrantService::Result::Completed && completed)
+          status_ = StrId::STR_DONE;
         else if (grants != SyncV1FileGrantService::Result::Completed &&
                  grants != SyncV1FileGrantService::Result::NoPending)
           status_ = StrId::STR_SYNC_V1_PULL_FAILED;
