@@ -5,14 +5,14 @@ ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 PROFILE="${1:-}"
 OUTPUT_DIR="${2:-}"
 case "$PROFILE" in
-  simulator_x4|simulator_x3) ;;
-  *) echo "usage: run_native_simulator_smoke.sh simulator_x4|simulator_x3 OUTPUT_DIR" >&2; exit 2 ;;
+  simulator_x4|simulator_x3|simulator_picco_touch) ;;
+  *) echo "usage: run_native_simulator_smoke.sh simulator_x4|simulator_x3|simulator_picco_touch OUTPUT_DIR" >&2; exit 2 ;;
 esac
 if [[ -z "$OUTPUT_DIR" ]]; then
   echo "An isolated output directory is required." >&2
   exit 2
 fi
-for tool in xdotool xwd convert identify compare tesseract; do
+for tool in stdbuf xdotool xwd convert identify compare tesseract; do
   if ! command -v "$tool" >/dev/null 2>&1; then
     echo "Missing simulator smoke tool: $tool" >&2
     exit 2
@@ -23,6 +23,9 @@ PROGRAM="${NOOIR_SIMULATOR_PROGRAM:-$ROOT/.pio/build/$PROFILE/program}"
 WINDOW_TITLE="Simulator - XTEINK X4"
 if [[ "$PROFILE" == simulator_x3 ]]; then
   WINDOW_TITLE="Simulator - XTEINK X3"
+fi
+if [[ "$PROFILE" == simulator_picco_touch ]]; then
+  WINDOW_TITLE="Simulator - BOOX Picco"
 fi
 if [[ ! -x "$PROGRAM" ]]; then
   echo "Simulator binary not found: $PROGRAM" >&2
@@ -51,7 +54,7 @@ printf '{"whatsNewVersion":168}\n' > "$SD_ROOT/books/.crosspoint/state.json"
 
 START_NS="$(date +%s%N)"
 CROSSPOINT_SIM_SD="$SD_ROOT/books" CROSSINK_LANGUAGE_FLASH="$SD_ROOT/asset-flash.bin" \
-  "$PROGRAM" >"$OUTPUT_DIR/simulator.log" 2>&1 &
+  stdbuf -oL -eL "$PROGRAM" >"$OUTPUT_DIR/simulator.log" 2>&1 &
 SIM_PID=$!
 cleanup() {
   if kill -0 "$SIM_PID" 2>/dev/null; then
@@ -127,6 +130,125 @@ press_hold() {
   printf '%s,%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$label" >> "$OUTPUT_DIR/input-events.csv"
   sleep 0.35
   sample_rss
+}
+touch_profile() { [[ "$PROFILE" == simulator_picco_touch ]]; }
+touch_tap() {
+  local x="$1" y="$2" label="$3"
+  xdotool mousemove --sync --window "$WINDOW" "$x" "$y"
+  xdotool mousedown 1
+  sleep 0.12
+  xdotool mouseup 1
+  printf '%s,%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$label" >> "$OUTPUT_DIR/input-events.csv"
+  sleep 0.4
+  sample_rss
+}
+touch_swipe() {
+  local x="$1" start_y="$2" end_y="$3" label="$4" step y
+  xdotool mousemove --sync --window "$WINDOW" "$x" "$start_y"
+  xdotool mousedown 1
+  sleep 0.08
+  for step in 1 2 3 4; do
+    y="$((start_y + (end_y - start_y) * step / 4))"
+    xdotool mousemove --sync --window "$WINDOW" "$x" "$y"
+    sleep 0.06
+  done
+  xdotool mouseup 1
+  printf '%s,%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$label" >> "$OUTPUT_DIR/input-events.csv"
+  sleep 0.45
+  sample_rss
+}
+touch_swipe_horizontal() {
+  local start_x="$1" end_x="$2" y="$3" label="$4" step x
+  xdotool mousemove --sync --window "$WINDOW" "$start_x" "$y"
+  xdotool mousedown 1
+  sleep 0.08
+  for step in 1 2 3 4; do
+    x="$((start_x + (end_x - start_x) * step / 4))"
+    xdotool mousemove --sync --window "$WINDOW" "$x" "$y"
+    sleep 0.06
+  done
+  xdotool mouseup 1
+  printf '%s,%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$label" >> "$OUTPUT_DIR/input-events.csv"
+  sleep 0.45
+  sample_rss
+}
+touch_ocr_text() {
+  local image="$1" query="$2" label="$3" coords x y
+  coords="$(tesseract "$image" stdout --psm 6 tsv 2>/dev/null | "${PYTHON:-python}" -c \
+    'import csv,sys; rows=csv.DictReader(sys.stdin,delimiter=chr(9)); q=sys.argv[1].casefold(); hit=next((r for r in rows if q in r["text"].casefold()),None); print("{} {}".format(int(hit["left"])+int(hit["width"])//2, int(hit["top"])+int(hit["height"])//2) if hit else "")' "$query")"
+  if [[ -z "$coords" ]]; then
+    echo "Could not find $query in $image for $label." >&2
+    exit 1
+  fi
+  read -r x y <<<"$coords"
+  touch_tap "$x" "$y" "$label"
+}
+touch_ocr_text_last() {
+  local image="$1" query="$2" label="$3" coords x y
+  coords="$(tesseract "$image" stdout --psm 6 tsv 2>/dev/null | "${PYTHON:-python}" -c \
+    'import csv,sys; rows=csv.DictReader(sys.stdin,delimiter=chr(9)); q=sys.argv[1].casefold(); hits=[r for r in rows if q == r["text"].casefold()]; hit=hits[-1] if hits else None; print("{} {}".format(int(hit["left"])+int(hit["width"])//2, int(hit["top"])+int(hit["height"])//2) if hit else "")' "$query")"
+  if [[ -z "$coords" ]]; then
+    echo "Could not find the last $query in $image for $label." >&2
+    exit 1
+  fi
+  read -r x y <<<"$coords"
+  touch_tap "$x" "$y" "$label"
+}
+touch_ocr_value() {
+  local image="$1" query="$2" label="$3" direction="$4" coords x y width
+  coords="$(tesseract "$image" stdout --psm 6 tsv 2>/dev/null | "${PYTHON:-python}" -c \
+    'import csv,sys; rows=csv.DictReader(sys.stdin,delimiter=chr(9)); q=sys.argv[1].casefold(); hit=next((r for r in rows if q in r["text"].casefold()),None); print("{} {}".format(int(hit["left"])+int(hit["width"])//2, int(hit["top"])+int(hit["height"])//2) if hit else "")' "$query")"
+  if [[ -z "$coords" ]]; then
+    echo "Could not find value $query in $image for $label." >&2
+    exit 1
+  fi
+  read -r _ y <<<"$coords"
+  width="$(identify -format '%w' "$image")"
+  case "$direction" in
+    decrease) x="$((width * 3 / 4))" ;;
+    increase) x="$((width * 11 / 12))" ;;
+    *) echo "Unknown touch value direction: $direction" >&2; exit 1 ;;
+  esac
+  touch_tap "$x" "$y" "$label"
+}
+open_library() {
+  if touch_profile; then
+    local width height
+    read -r width height <<<"$(identify -format '%w %h' "$OUTPUT_DIR/$PROFILE-home.png")"
+    touch_tap "$((width / 6))" "$((height / 25))" home_open_library_touch
+  else
+    press Left home_open_library
+  fi
+}
+open_selected_book() {
+  local format="$1" row="$2"
+  if touch_profile; then
+    local width height y_milli
+    local -a row_center_milli=(0 406 455 505 555 605)
+    read -r width height <<<"$(identify -format '%w %h' "$OUTPUT_DIR/$PROFILE-library.png")"
+    y_milli="${row_center_milli[$row]}"
+    touch_tap "$((width / 2))" "$((height * y_milli / 1000))" "open_${format}_touch"
+  else
+    press Return "open_$format"
+  fi
+}
+touch_page_turn() {
+  local direction="$1" format="$2" image="$OUTPUT_DIR/$PROFILE-reader_${format}_page1.png"
+  local width height x
+  read -r width height <<<"$(identify -format '%w %h' "$image")"
+  if [[ "$direction" == next ]]; then x="$((width * 2 / 3))"; else x="$((width / 6))"; fi
+  touch_tap "$x" "$((height / 2))" "reader_${format}_${direction}_page_touch"
+}
+return_home() {
+  local format="$1"
+  if touch_profile; then
+    local width height
+    read -r width height <<<"$(identify -format '%w %h' "$OUTPUT_DIR/$PROFILE-reader_${format}_page_back.png")"
+    touch_swipe "$((width / 2))" "$((height * 99 / 100))" "$((height * 3 / 4))" \
+      "reader_${format}_home_edge_swipe"
+  else
+    press Escape "reader_${format}_return_home"
+  fi
 }
 assert_changed() {
   local before="$1" after="$2" metric
@@ -247,6 +369,29 @@ wait_for_cbz_page_ready() {
   exit 1
 }
 
+reader_render_count() {
+  grep -F -c 'Rendered page in ' "$OUTPUT_DIR/simulator.log" || true
+}
+
+reader_settings_invalidation_count() {
+  grep -F -c 'settings_relayout_invalidated' "$OUTPUT_DIR/simulator.log" || true
+}
+
+wait_for_reader_render() {
+  local previous_count="$1" label="$2" count attempt
+  for attempt in $(seq 1 200); do
+    count="$(reader_render_count)"
+    if (( count > previous_count )); then
+      printf 'PASS Reader page render completed after %s (render=%s)\n' "$label" "$count" >> "$ASSERTIONS"
+      return 0
+    fi
+    sleep 0.05
+  done
+  echo "Timed out waiting for a completed Reader page render after $label." >&2
+  tail -n 50 "$OUTPUT_DIR/simulator.log" >&2
+  exit 1
+}
+
 select_library_fixture() {
   local format="$1" expected_row="$2" attempt stage screenshot selected
   # The Library preserves its selected row across Reader returns, while detail
@@ -272,51 +417,157 @@ select_library_fixture() {
 }
 
 exercise_epub_reader_controls() {
+  local previous_render_count previous_invalidation_count
   # The virtual settings profile maps a held Confirm to the real shared Reader
   # drawer, then checks font size, polarity, and each status edge independently.
   press_hold Return epub_open_reader_drawer
   capture reader_EPUB_drawer_open
   assert_changed reader_EPUB_page1 reader_EPUB_drawer_open
-  press Down epub_drawer_select_font_size
-  press Right epub_drawer_increase_font_size
+  if touch_profile; then
+    assert_ocr_text reader_EPUB_drawer_open 14PT
+    touch_ocr_text "$OUTPUT_DIR/$PROFILE-reader_EPUB_drawer_open.png" Size epub_drawer_select_font_size_touch
+    capture reader_EPUB_font_size_row_selected
+    assert_changed reader_EPUB_drawer_open reader_EPUB_font_size_row_selected
+    previous_render_count="$(reader_render_count)"
+    previous_invalidation_count="$(reader_settings_invalidation_count)"
+    # The selected row is white-on-black and this simulator's plain OCR pass
+    # drops its value. Reuse the unselected capture for the stable row y, then
+    # tap the actual increase zone with touch_ocr_value.
+    touch_ocr_value "$OUTPUT_DIR/$PROFILE-reader_EPUB_drawer_open.png" 14 \
+      epub_drawer_increase_font_size_touch increase
+    if ! grep -Fq 'settings_relayout_scheduled row=1 font_index=2 font_pt=16' "$OUTPUT_DIR/simulator.log" ||
+       ! grep -Fq 'settings_relayout_begin font_index=2 font_pt=16' "$OUTPUT_DIR/simulator.log" ||
+       (( $(reader_settings_invalidation_count) <= previous_invalidation_count )); then
+      echo "Picco touch value tap did not apply the expected 14 pt to 16 pt Reader setting." >&2
+      tail -n 80 "$OUTPUT_DIR/simulator.log" >&2
+      exit 1
+    fi
+  else
+    press Down epub_drawer_select_font_size
+    previous_render_count="$(reader_render_count)"
+    press Right epub_drawer_increase_font_size
+  fi
+  wait_for_reader_render "$previous_render_count" epub_drawer_increase_font_size
+  if touch_profile; then
+    touch_ocr_text "$OUTPUT_DIR/$PROFILE-reader_EPUB_font_size_row_selected.png" Family \
+      epub_select_family_after_font_size
+  fi
   capture reader_EPUB_font_size_changed
   assert_changed reader_EPUB_drawer_open reader_EPUB_font_size_changed
-  press Left epub_drawer_restore_font_size
+  if touch_profile; then assert_ocr_text reader_EPUB_font_size_changed 16PT; fi
+  previous_render_count="$(reader_render_count)"
+  if touch_profile; then
+    previous_invalidation_count="$(reader_settings_invalidation_count)"
+    touch_ocr_value "$OUTPUT_DIR/$PROFILE-reader_EPUB_font_size_changed.png" 16 \
+      epub_drawer_restore_font_size_touch decrease
+    if ! grep -Fq 'settings_relayout_scheduled row=1 font_index=1 font_pt=14' "$OUTPUT_DIR/simulator.log" ||
+       ! grep -Fq 'settings_relayout_begin font_index=1 font_pt=14' "$OUTPUT_DIR/simulator.log" ||
+       (( $(reader_settings_invalidation_count) <= previous_invalidation_count )); then
+      echo "Picco touch value tap did not restore the Reader font size to 14 pt." >&2
+      tail -n 80 "$OUTPUT_DIR/simulator.log" >&2
+      exit 1
+    fi
+  else
+    press Left epub_drawer_restore_font_size
+  fi
+  wait_for_reader_render "$previous_render_count" epub_drawer_restore_font_size
+  if touch_profile; then
+    touch_ocr_text "$OUTPUT_DIR/$PROFILE-reader_EPUB_font_size_row_selected.png" Family \
+      epub_select_family_after_restore
+  fi
   capture reader_EPUB_font_size_restored
   assert_changed reader_EPUB_font_size_changed reader_EPUB_font_size_restored
+  if touch_profile; then assert_ocr_text reader_EPUB_font_size_restored 14PT; fi
 
-  for _ in 1 2 3 4 5 6 7; do press Down epub_drawer_select_next_control; done
-  press Right epub_drawer_enable_dark_mode
+  if touch_profile; then
+    touch_ocr_text "$OUTPUT_DIR/$PROFILE-reader_EPUB_font_size_restored.png" Display epub_open_display_settings_touch
+    capture reader_EPUB_display_settings
+    touch_ocr_value "$OUTPUT_DIR/$PROFILE-reader_EPUB_display_settings.png" Dark \
+      epub_drawer_enable_dark_mode_touch increase
+  else
+    for _ in 1 2 3 4 5 6 7; do press Down epub_drawer_select_next_control; done
+    press Right epub_drawer_enable_dark_mode
+  fi
   capture reader_EPUB_dark_mode_on
   assert_changed reader_EPUB_font_size_restored reader_EPUB_dark_mode_on
-  press Right epub_drawer_restore_light_mode
+  if touch_profile; then
+    # Tapping a value selects the row; use the pre-toggle unselected screen to
+    # derive the row y because contrast/theme changes can defeat plain OCR.
+    touch_ocr_value "$OUTPUT_DIR/$PROFILE-reader_EPUB_display_settings.png" Dark \
+      epub_drawer_restore_light_mode_touch decrease
+  else
+    press Right epub_drawer_restore_light_mode
+  fi
   capture reader_EPUB_dark_mode_off
   assert_changed reader_EPUB_dark_mode_on reader_EPUB_dark_mode_off
 
-  press Down epub_drawer_select_top_status
-  press Right epub_drawer_enable_top_status
+  if touch_profile; then
+    touch_ocr_value "$OUTPUT_DIR/$PROFILE-reader_EPUB_display_settings.png" Top \
+      epub_drawer_enable_top_status_touch increase
+  else
+    press Down epub_drawer_select_top_status
+    press Right epub_drawer_enable_top_status
+  fi
   capture reader_EPUB_top_status_on
   assert_changed reader_EPUB_dark_mode_off reader_EPUB_top_status_on
-  press Right epub_drawer_restore_top_status
+  if touch_profile; then
+    touch_ocr_value "$OUTPUT_DIR/$PROFILE-reader_EPUB_display_settings.png" Top \
+      epub_drawer_restore_top_status_touch decrease
+  else
+    press Right epub_drawer_restore_top_status
+  fi
   capture reader_EPUB_top_status_off
   assert_changed reader_EPUB_top_status_on reader_EPUB_top_status_off
 
-  press Down epub_drawer_select_bottom_status
-  press Right epub_drawer_hide_bottom_status
+  if touch_profile; then
+    touch_ocr_value "$OUTPUT_DIR/$PROFILE-reader_EPUB_top_status_off.png" Bottom \
+      epub_drawer_hide_bottom_status_touch decrease
+  else
+    press Down epub_drawer_select_bottom_status
+    press Right epub_drawer_hide_bottom_status
+  fi
   capture reader_EPUB_bottom_status_off
   assert_changed reader_EPUB_top_status_off reader_EPUB_bottom_status_off
-  press Right epub_drawer_restore_bottom_status
+  if touch_profile; then
+    touch_ocr_value "$OUTPUT_DIR/$PROFILE-reader_EPUB_display_settings.png" Bottom \
+      epub_drawer_restore_bottom_status_touch increase
+  else
+    press Right epub_drawer_restore_bottom_status
+  fi
   capture reader_EPUB_bottom_status_on
   assert_changed reader_EPUB_bottom_status_off reader_EPUB_bottom_status_on
 
-  press Escape epub_close_reader_drawer
+  if touch_profile; then
+    local width height
+    read -r width height <<<"$(identify -format '%w %h' "$OUTPUT_DIR/$PROFILE-reader_EPUB_bottom_status_on.png")"
+    # The touch drawer closes from the unused area above its panel. Escape is
+    # the button route and leaves the touch-owned drawer open in this profile.
+    touch_tap "$((width / 2))" "$((height / 8))" epub_close_reader_drawer_touch_outside
+  else
+    press Escape epub_close_reader_drawer
+  fi
   capture reader_EPUB_after_drawer
+  if touch_profile; then
+    local normalized
+    normalized="$(tr -cd '[:alnum:]' < "$OUTPUT_DIR/$PROFILE-reader_EPUB_after_drawer.txt" | tr '[:lower:]' '[:upper:]')"
+    if [[ "$normalized" != *PAGE1* ]]; then
+      echo "Picco touch did not restore EPUB page 1 after closing the Reader drawer." >&2
+      cat "$OUTPUT_DIR/$PROFILE-reader_EPUB_after_drawer.txt" >&2
+      exit 1
+    fi
+    if [[ "$normalized" == *READEROPTIONS* ]]; then
+      echo "Picco touch Reader drawer remained open after the outside tap." >&2
+      cat "$OUTPUT_DIR/$PROFILE-reader_EPUB_after_drawer.txt" >&2
+      exit 1
+    fi
+    printf 'PASS Picco touch closed the Reader drawer and restored EPUB page 1\n' >> "$ASSERTIONS"
+  fi
 }
 
 capture home
 # The Nooir bookshelf's left front button opens the Library directly, including
 # the empty-first-boot case.
-press Left home_open_library
+open_library
 sleep 0.7
 capture library
 press Down library_move_next
@@ -332,13 +583,13 @@ for index in "${!formats[@]}"; do
   if (( index > 0 )); then
     # Reader Back returns to the Nooir bookshelf; its left front button opens
     # the Library regardless of the recent-book selection.
-    press Left "home_open_library_for_$format"
+    open_library
     sleep 0.7
     capture "library_before_$format"
     assert_changed "home_after_${formats[$((index - 1))]}" "library_before_$format"
   fi
   select_library_fixture "$format" "$((index + 1))"
-  press Return "open_$format"
+  open_selected_book "$format" "$((index + 1))"
   sleep 1.4
   capture "reader_${format}_page1"
   assert_reader_text "reader_${format}_page1" "$format"
@@ -359,10 +610,10 @@ for index in "${!formats[@]}"; do
   fi
   if [[ "$format" == "CBZ" ]]; then
     previous_page_ready_count="$(grep -F -c 'CBZUI] page_ready page=2 ' "$OUTPUT_DIR/simulator.log" || true)"
-    press Down "reader_${format}_next_page"
+    if touch_profile; then touch_page_turn next "$format"; else press Down "reader_${format}_next_page"; fi
     wait_for_cbz_page_ready 2 "$previous_page_ready_count"
   else
-    press Down "reader_${format}_next_page"
+    if touch_profile; then touch_page_turn next "$format"; else press Down "reader_${format}_next_page"; fi
   fi
   capture "reader_${format}_page2"
   assert_changed "reader_${format}_page1" "reader_${format}_page2"
@@ -371,16 +622,16 @@ for index in "${!formats[@]}"; do
     # CBZ page rendering is asynchronous. Wait for its completion before
     # testing Back so the input is evaluated by the idle reader state.
     previous_page_ready_count="$(grep -F -c 'CBZUI] page_ready page=1 ' "$OUTPUT_DIR/simulator.log" || true)"
-    press Up "reader_${format}_previous_page"
+    if touch_profile; then touch_page_turn previous "$format"; else press Up "reader_${format}_previous_page"; fi
     wait_for_cbz_page_ready 1 "$previous_page_ready_count"
   else
-    press Up "reader_${format}_previous_page"
+    if touch_profile; then touch_page_turn previous "$format"; else press Up "reader_${format}_previous_page"; fi
   fi
   capture "reader_${format}_page_back"
   assert_changed "reader_${format}_page2" "reader_${format}_page_back"
   assert_reader_page_marker "$format" "reader_${format}_page_back" back
   assert_reader_page_restored "$format"
-  press Escape "reader_${format}_return_home"
+  return_home "$format"
   sleep 0.45
   capture "home_after_${format}"
   assert_changed "reader_${format}_page_back" "home_after_${format}"
@@ -393,17 +644,42 @@ done
 
 # Open Settings through the bookshelf's real menu and then navigate its Reader
 # tab and accordion section using device-mapped side-button input.
-press Escape home_settings_menu
-press Down home_menu_transfer_to_settings
-press Return open_settings
+if touch_profile; then
+  local_width="$(identify -format '%w' "$OUTPUT_DIR/$PROFILE-home.png")"
+  local_height="$(identify -format '%h' "$OUTPUT_DIR/$PROFILE-home.png")"
+  # Folio Shelf opens its menu from the shared Back gesture: right swipe
+  # starting in the left 25%. The bottom-edge Home gesture only returns from
+  # child activities and does not open Settings from the shelf.
+  touch_swipe_horizontal "$((local_width / 12))" "$((local_width / 2))" \
+    "$((local_height / 2))" home_open_actions_menu_touch
+  capture home_actions_menu_touch
+  assert_changed home home_actions_menu_touch
+  assert_ocr_text home_actions_menu_touch SETTINGS
+  touch_ocr_text "$OUTPUT_DIR/$PROFILE-home_actions_menu_touch.png" SETTINGS home_open_settings_touch
+else
+  press Escape home_settings_menu
+  press Down home_menu_transfer_to_settings
+  press Return open_settings
+fi
 sleep 0.45
 capture settings
 assert_changed home settings
 assert_ocr_text settings SETTING
-press Down settings_select_reader_tab
+if touch_profile; then
+  touch_ocr_text "$OUTPUT_DIR/$PROFILE-settings.png" Reader settings_select_reader_tab_touch
+else
+  press Down settings_select_reader_tab
+fi
 capture settings_reader_tab
 assert_changed settings settings_reader_tab
-press Return settings_expand_reader_section
+if touch_profile; then
+  # The TSV locator matches individual words, so target the unique first word
+  # of the section label instead of passing a phrase that OCR splits in two.
+  touch_ocr_text "$OUTPUT_DIR/$PROFILE-settings_reader_tab.png" Text \
+    settings_expand_reader_section_touch
+else
+  press Return settings_expand_reader_section
+fi
 capture settings_reader_section
 assert_changed settings_reader_tab settings_reader_section
 assert_ocr_text settings_reader_section TEXTSETTINGS
@@ -411,7 +687,13 @@ printf 'PASS Home -> Library -> all reader formats -> Bookish shelf -> Reader se
 
 # Return from the Text Settings child activity before switching the parent
 # Settings tab to System.
-press Escape settings_return_from_text_settings
+if touch_profile; then
+  read -r local_width local_height <<<"$(identify -format '%w %h' "$OUTPUT_DIR/$PROFILE-settings_reader_section.png")"
+  touch_swipe_horizontal "$((local_width / 12))" "$((local_width / 2))" \
+    "$((local_height / 2))" settings_return_from_text_settings_touch_back
+else
+  press Escape settings_return_from_text_settings
+fi
 capture settings_returned_from_text_settings
 assert_ocr_text settings_returned_from_text_settings SETTINGS
 assert_ocr_text settings_returned_from_text_settings DISPLAY
@@ -419,30 +701,38 @@ press Down settings_tab_controls_for_plugin_hub
 press Down settings_tab_system_for_plugin_hub
 capture settings_system_tab_for_plugin_hub
 assert_ocr_text settings_system_tab_for_plugin_hub SYSTEM
-press Right settings_select_library_section_for_plugin_hub
-press Right settings_select_system_section_for_plugin_hub
-capture settings_system_section_selected_for_plugin_hub
-assert_ocr_text settings_system_section_selected_for_plugin_hub SYSTEM
-press Return settings_expand_system_section_for_plugin_hub
+if touch_profile; then
+  touch_ocr_text_last "$OUTPUT_DIR/$PROFILE-settings_system_tab_for_plugin_hub.png" System \
+    settings_expand_system_section_touch
+else
+  press Right settings_select_library_section_for_plugin_hub
+  press Right settings_select_system_section_for_plugin_hub
+  press Return settings_expand_system_section_for_plugin_hub
+fi
 capture settings_system_section_expanded_for_plugin_hub
 assert_ocr_text settings_system_section_expanded_for_plugin_hub PLUGINHUB
 # Settings maps Up/Down to tabs and Right to rows.
-plugin_hub_selected=0
-for attempt in $(seq 0 7); do
-  capture settings_plugin_hub_action_selected
-  assert_ocr_text settings_plugin_hub_action_selected PLUGINHUB
-  if "${PYTHON:-python}" "$ROOT/scripts/cloud/detect_simulator_selected_settings_row.py" \
-      "$OUTPUT_DIR/$PROFILE-settings_plugin_hub_action_selected.png" "Plugin Hub"; then
-    plugin_hub_selected=1
-    break
+if touch_profile; then
+  touch_ocr_text "$OUTPUT_DIR/$PROFILE-settings_system_section_expanded_for_plugin_hub.png" Plugin \
+    settings_open_plugin_hub_touch
+else
+  plugin_hub_selected=0
+  for attempt in $(seq 0 7); do
+    capture settings_plugin_hub_action_selected
+    assert_ocr_text settings_plugin_hub_action_selected PLUGINHUB
+    if "${PYTHON:-python}" "$ROOT/scripts/cloud/detect_simulator_selected_settings_row.py" \
+        "$OUTPUT_DIR/$PROFILE-settings_plugin_hub_action_selected.png" "Plugin Hub"; then
+      plugin_hub_selected=1
+      break
+    fi
+    if (( attempt < 7 )); then press Right "settings_move_to_plugin_hub_row_$((attempt + 1))"; fi
+  done
+  if (( plugin_hub_selected == 0 )); then
+    echo "Plugin Hub row was not visibly selected; refusing to activate." >&2
+    exit 1
   fi
-  if (( attempt < 7 )); then press Right "settings_move_to_plugin_hub_row_$((attempt + 1))"; fi
-done
-if (( plugin_hub_selected == 0 )); then
-  echo "Plugin Hub row was not visibly selected; refusing to activate." >&2
-  exit 1
+  press Return settings_open_plugin_hub
 fi
-press Return settings_open_plugin_hub
 sleep 0.6
 capture settings_plugin_hub_read_only
 assert_ocr_text settings_plugin_hub_read_only PLUGINHUB
@@ -451,9 +741,14 @@ assert_ocr_text settings_plugin_hub_read_only UNVERIFIED
 # on the smaller screen, where the last word may be truncated.
 assert_ocr_text settings_plugin_hub_read_only INSTALLANDUPDATEREQUIREATRUSTED
 
-if [[ -n "${NOOIR_SIM_RESOURCE_FIXTURES:-}" && "$PROFILE" == simulator_x3 ]]; then
+if [[ -n "${NOOIR_SIM_RESOURCE_FIXTURES:-}" ]] && { [[ "$PROFILE" == simulator_x3 ]] || touch_profile; }; then
   open_resource_row() {
     local label="$1" stage="$2"
+    if touch_profile; then
+      capture "${stage}_row"
+      touch_ocr_text "$OUTPUT_DIR/$PROFILE-${stage}_row.png" "${label%% *}" "${stage}_open_touch"
+      return
+    fi
     for attempt in $(seq 0 24); do
       capture "${stage}_row"
       if "${PYTHON:-python}" "$ROOT/scripts/cloud/detect_simulator_selected_settings_row.py" \
@@ -480,48 +775,106 @@ if [[ -n "${NOOIR_SIM_RESOURCE_FIXTURES:-}" && "$PROFILE" == simulator_x3 ]]; th
     return 1
   }
 
-  press Escape resource_leave_plugin_hub
+  if touch_profile; then
+    read -r local_width local_height <<<"$(identify -format '%w %h' \
+      "$OUTPUT_DIR/$PROFILE-settings_plugin_hub_read_only.png")"
+    touch_swipe_horizontal "$((local_width / 12))" "$((local_width / 2))" \
+      "$((local_height / 2))" resource_leave_plugin_hub_touch_back
+  else
+    press Escape resource_leave_plugin_hub
+  fi
   open_resource_row 'Language' resource_language
-  press Up resource_language_select_download
   capture resource_language_available
   assert_ocr_text resource_language_available LANGUAGE
-  press Return resource_language_install
+  if touch_profile; then
+    touch_ocr_text "$OUTPUT_DIR/$PROFILE-resource_language_available.png" Fran resource_language_install_touch
+  else
+    press Up resource_language_select_download
+    press Return resource_language_install
+  fi
   wait_resource_commit language
   capture resource_language_installed
   "${PYTHON:-python}" -c 'import json,sys; s=json.load(open(sys.argv[1])); assert s["language"] == "FR" and s["languageCacheGeneration"] > 0' \
     "$SD_ROOT/books/.crosspoint/settings.json"
-  press Escape resource_language_back
-
-  press Up resource_previous_tab
-  press Up resource_reader_tab
+  if touch_profile; then
+    read -r local_width local_height <<<"$(identify -format '%w %h' \
+      "$OUTPUT_DIR/$PROFILE-resource_language_installed.png")"
+    touch_swipe_horizontal "$((local_width / 12))" "$((local_width / 2))" \
+      "$((local_height / 2))" resource_language_back_touch
+    capture resource_settings_after_language
+    touch_ocr_text "$OUTPUT_DIR/$PROFILE-resource_settings_after_language.png" Reader resource_reader_tab_touch
+  else
+    press Escape resource_language_back
+    press Up resource_previous_tab
+    press Up resource_reader_tab
+  fi
   capture resource_reader_settings
   assert_ocr_text resource_reader_settings SETTINGS
   open_resource_row 'Prepare Dictionary Indexes' resource_dictionary
   capture resource_dictionary_available
-  press Return resource_dictionary_install
+  if touch_profile; then
+    touch_ocr_text "$OUTPUT_DIR/$PROFILE-resource_dictionary_available.png" English \
+      resource_dictionary_install_touch
+  else
+    press Return resource_dictionary_install
+  fi
   wait_resource_commit dictionary
   capture resource_dictionary_installed
   test -n "$(find "$SD_ROOT/books" -path '*/english-basic/*.ifo' -print -quit)"
-  press Escape resource_dictionary_dismiss_result
-  press Escape resource_dictionary_back
+  if touch_profile; then
+    read -r local_width local_height <<<"$(identify -format '%w %h' \
+      "$OUTPUT_DIR/$PROFILE-resource_dictionary_installed.png")"
+    touch_swipe_horizontal "$((local_width / 12))" "$((local_width / 2))" \
+      "$((local_height / 2))" resource_dictionary_dismiss_result_touch_back
+    read -r local_width local_height <<<"$(identify -format '%w %h' \
+      "$OUTPUT_DIR/$PROFILE-resource_dictionary_row.png")"
+    touch_swipe_horizontal "$((local_width / 12))" "$((local_width / 2))" \
+      "$((local_height / 2))" resource_dictionary_back_touch
+  else
+    press Escape resource_dictionary_dismiss_result
+    press Escape resource_dictionary_back
+  fi
 
   open_resource_row 'Manage Fonts' resource_font
   capture resource_font_available
-  # Skip Download All and select the signed family and its size picker.
-  press Down resource_font_skip_download_all
-  press Return resource_font_select_family
-  press Return resource_font_install
+  if touch_profile; then
+    touch_ocr_text "$OUTPUT_DIR/$PROFILE-resource_font_available.png" Lexend resource_font_select_family_touch
+    capture resource_font_size_options
+    touch_ocr_text "$OUTPUT_DIR/$PROFILE-resource_font_size_options.png" available \
+      resource_font_install_touch
+  else
+    # Skip Download All and select the signed family and its size picker.
+    press Down resource_font_skip_download_all
+    press Return resource_font_select_family
+    press Return resource_font_install
+  fi
   wait_resource_commit bitmap-font
   capture resource_font_installed
   cmp "$NOOIR_SIM_RESOURCE_FIXTURES/packages/lexenddeca-8.cpfont" \
     "$(find "$SD_ROOT/books" -name 'LexendDeca_8.cpfont' -print -quit)"
-  press Escape resource_font_dismiss_result
-  press Escape resource_font_back
+  if touch_profile; then
+    read -r local_width local_height <<<"$(identify -format '%w %h' \
+      "$OUTPUT_DIR/$PROFILE-resource_font_installed.png")"
+    touch_swipe_horizontal "$((local_width / 12))" "$((local_width / 2))" \
+      "$((local_height / 2))" resource_font_dismiss_result_touch_back
+    read -r local_width local_height <<<"$(identify -format '%w %h' \
+      "$OUTPUT_DIR/$PROFILE-resource_font_row.png")"
+    touch_swipe_horizontal "$((local_width / 12))" "$((local_width / 2))" \
+      "$((local_height / 2))" resource_font_back_touch
+  else
+    press Escape resource_font_dismiss_result
+    press Escape resource_font_back
+  fi
 
   open_resource_row 'Hyphenation Packs' resource_hyphenation
   capture resource_hyphenation_available
-  press Down resource_hyphenation_select_french
-  press Return resource_hyphenation_install
+  if touch_profile; then
+    touch_ocr_text "$OUTPUT_DIR/$PROFILE-resource_hyphenation_available.png" Fr \
+      resource_hyphenation_install_touch
+  else
+    press Down resource_hyphenation_select_french
+    press Return resource_hyphenation_install
+  fi
   wait_resource_commit hyphenation
   # The activity restarts to map the newly committed bank. Keep this category last.
   test -s "$SD_ROOT/asset-flash.bin"
@@ -534,7 +887,7 @@ simulation=native SDL2 host HAL; not ESP32-C3 firmware emulation
 startup_to_window_ms=$STARTUP_MS
 peak_process_rss_kb=$PEAK_RSS_KB
 fixture_formats=EPUB,TXT,CBZ,XTC,XTCH
-visual_settings=font-size,dark-mode,independent-top-bottom-status-bars,bookish-shelf
+visual_settings=font-size,dark-mode,independent-top-bottom-status-bars,bookish-shelf,touch-settings
 navigation_events=$(($(wc -l < "$OUTPUT_DIR/input-events.csv") - 1))
 screenshots=$(find "$OUTPUT_DIR" -maxdepth 1 -type f -name '*.png' | wc -l)
 assertions=$(grep -c '^PASS ' "$ASSERTIONS")

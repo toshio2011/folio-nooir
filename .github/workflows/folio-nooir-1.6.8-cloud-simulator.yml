@@ -52,7 +52,7 @@ concurrency:
 
 jobs:
   linux-sdl2-simulator:
-    name: Linux SDL2 X4/X3 simulator
+    name: Linux SDL2 X4/X3/Picco simulator
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
@@ -115,7 +115,7 @@ jobs:
           xvfb-run -a -s '-screen 0 1600x1600x24' \
             bash scripts/cloud/run_whats_new_upgrade_smoke.sh simulator_x4 \
               "$RUNNER_TEMP/nooir-simulator/whats-new-upgrade"
-      - name: Assert headless SDL2 navigation and reader formats
+      - name: Assert headless SDL2 navigation and reader formats on X4, X3, and Picco
         env:
           NOOIR_SIM_RESOURCE_FIXTURES: ${{ github.workspace }}/test/resource_download_pipeline/fixtures/schema2-test-only
           NOOIR_SPINE_FOCUSED_ONLY: ${{ (inputs.full_matrix != true && !contains(github.event.head_commit.message || '', '[full-spine-matrix]')) && '1' || '0' }}
@@ -124,7 +124,7 @@ jobs:
           output="$RUNNER_TEMP/nooir-simulator"
           mkdir -p "$output"
           status=0
-          for profile in simulator_x4 simulator_x3; do
+          for profile in simulator_x4 simulator_x3 simulator_picco_touch; do
             if ! xvfb-run -a -s '-screen 0 1600x1600x24' \
               bash scripts/cloud/run_native_simulator_smoke.sh "$profile" "$output/$profile"; then
               echo "Base simulator smoke failed: $profile" | tee -a "$output/failures.txt"

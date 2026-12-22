@@ -21,28 +21,6 @@ bool hasNativeFontExtension(const char* filename) {
   return extension == ".ttf" || extension == ".otf";
 }
 
-int nativeStyleIndex(const std::string& family, const char* filename) {
-  if (!filename) return -1;
-  std::string stem(filename);
-  const size_t dot = stem.find_last_of('.');
-  if (dot == std::string::npos) return -1;
-  stem.resize(dot);
-  std::string familyLower(family);
-  std::transform(familyLower.begin(), familyLower.end(), familyLower.begin(),
-                 [](const unsigned char c) { return static_cast<char>(std::tolower(c)); });
-  std::transform(stem.begin(), stem.end(), stem.begin(),
-                 [](const unsigned char c) { return static_cast<char>(std::tolower(c)); });
-  if (stem.size() <= familyLower.size() || stem.compare(0, familyLower.size(), familyLower) != 0 ||
-      (stem[familyLower.size()] != '-' && stem[familyLower.size()] != '_'))
-    return -1;
-  const std::string suffix = stem.substr(familyLower.size() + 1);
-  if (suffix == "regular") return 0;
-  if (suffix == "bold") return 1;
-  if (suffix == "italic") return 2;
-  if (suffix == "bolditalic" || suffix == "bold-italic" || suffix == "bold_italic") return 3;
-  return -1;
-}
-
 int nativeFontCandidateRank(const std::string& family, const char* filename) {
   std::string name(filename ? filename : "");
   std::string lowerName(name);
@@ -248,7 +226,7 @@ bool SdCardFontRegistry::scanDirectory(const char* dirPath, SdCardFontFamilyInfo
 #if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
     if (hasNativeFontExtension(nameBuffer)) {
       const std::string candidatePath = std::string(dirPath) + "/" + nameBuffer;
-      const int styleIndex = nativeStyleIndex(family.name, nameBuffer);
+      const int styleIndex = sd_card_font_registry::nativeStyleIndex(family.name, nameBuffer);
       if (styleIndex >= 0) {
         auto& stylePath = family.nativeStylePaths[static_cast<size_t>(styleIndex)];
         if (preferNativePath(family.name, candidatePath, stylePath)) stylePath = candidatePath;
