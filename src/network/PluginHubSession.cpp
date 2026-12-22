@@ -171,6 +171,10 @@ PluginHubSession::~PluginHubSession() = default;
 
 bool PluginHubSession::configured() { return validEnrollment(); }
 
+bool PluginHubSession::ownsDevice(const char* deviceId) const {
+  return configured() && deviceId && std::strcmp(deviceId, kDeviceId) == 0;
+}
+
 bool PluginHubSession::loadInventory() {
   if (!configured()) return false;
   const auto load = [this](const char* catalog, const char* envelope) {

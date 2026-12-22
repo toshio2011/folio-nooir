@@ -67,6 +67,7 @@ Result process(const SyncV1Https::Session& session, const uint64_t nowMs, Plugin
   acknowledged = 0;
   completed = 0;
   if (!session.mayManagePlugins) return Result::Unauthorized;
+  if (!hub.ownsDevice(session.deviceId.c_str())) return Result::Unauthorized;
   if (!PluginHubSession::configured() || hub.discover() != PluginHubOffline::InventoryLookup::Verified)
     return Result::InventoryUnavailable;
 
