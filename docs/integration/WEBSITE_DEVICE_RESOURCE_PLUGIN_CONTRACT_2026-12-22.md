@@ -31,7 +31,7 @@ The existing whole-object `GET/PUT /api/v1/files?id=<opaque-file-id>` remains th
 }
 ```
 
-The request is at most 1024 bytes. `requestId` is a lowercase 32-hex idempotency key. Repeating an identical request returns the same grant (201 for creation, 200 for an identical retry); reusing it with changed fields returns 409. `operation` is `download_to_device` or `upload_from_device`. Upload grants bind a relay-issued `fileId` to the source path and filename. The response is `nooir.file-grant.v1` with `grantId`, `fileId`, exact `deviceId`, `operation`, normalized `path`, `filename`, `overwrite`, `expiresAt`, and—when known—`bytes` and lowercase SHA-256. The relay records a one-use grant bound to the authenticated account/device pair. It must reject absolute host paths, traversal, empty path components, control characters, and filename path separators. The target's existing storage resolver remains the final path authority.
+The request is at most 1024 bytes. `requestId` is a lowercase 32-hex idempotency key. Repeating an identical request returns the same grant (201 for creation, 200 for an identical retry); reusing it with changed fields returns 409. `operation` is `download_to_device` or `upload_from_device`. Upload grants bind a relay-issued `fileId` to the source path and filename. The response is `nooir.file-grant.v1` with `grantId`, `fileId`, exact `deviceId`, `operation`, normalized `path`, `filename`, `overwrite`, `expiresAt`, and—when known—`bytes` and lowercase SHA-256. `expiresAt` is a JSON integer (not a quoted string), Unix epoch milliseconds, positive and representable as an unsigned 64-bit value; the same representation is used by device pending responses. It must be emitted without truncation or conversion to seconds. The relay records a one-use grant bound to the authenticated account/device pair. It must reject absolute host paths, traversal, empty path components, control characters, and filename path separators. The target's existing storage resolver remains the final path authority.
 
 ### Device consumption
 
@@ -73,7 +73,24 @@ The routes expose signed catalog metadata and queue bounded actions. They do not
 
 ### Actions
 
-`POST /api/v1/plugins/actions` accepts a body no larger than 4096 bytes using `nooir.plugin-action.request.v1`: a lowercase 32-hex `requestId`, exact paired `deviceId`, plugin ID (existing 24-byte ID limit), exact version (existing 20-byte limit) and lowercase 64-hex `catalogSha256`, and one of `install`, `update`, `remove`, `enable`, or `disable`. The device compares that tuple to its current verified signed inventory before using existing `PluginHubActions` transactions. The relay binds the action to the authenticated account/device and returns `nooir.plugin-action.v1` with a lowercase 32-hex `actionId`, state `queued`, and the same digest binding. The device consumes a maximum of 4 actions in an at-most-8192-byte `GET /api/v1/plugins/actions/pending` response. It acknowledges through `POST /api/v1/plugins/actions/{actionId}/ack` using `nooir.plugin-action-ack.v1`, exact `actionId`, `deviceId`, `result` (`completed` or `rejected`) and a bounded lowercase result code; exact response is `nooir.plugin-action-ack.v1` with the same actionId and state `acknowledged`. Requests are idempotent by `requestId`; replay with different content returns 409. The durable relay queue retains unacknowledged actions across reconnect and restart. Action expiry is at most 24 hours; states are `queued`, `acknowledged`, `expired`, or `revoked`, with `GET /api/v1/plugins/actions/{actionId}` exposing owner-authorized status.
+`POST /api/v1/plugins/actions` accepts a body no larger than 4096 bytes using `nooir.plugin-action.request.v1`: a lowercase 32-hex `requestId`, exact paired `deviceId`, plugin ID (existing 24-byte ID limit), exact version (existing 20-byte limit) and lowercase 64-hex `catalogSha256`, and one of `install`, `update`, `remove`, `enable`, or `disable`. The device compares that tuple to its current verified signed inventory before using existing `PluginHubActions` transactions. The relay binds the action to the authenticated account/device and returns `nooir.plugin-action.v1` with the exact queued receipt below (IDs, version, action and digest are echoed, not inferred by the client):
+
+```json
+{
+  "schema": "nooir.plugin-action.v1",
+  "actionId": "0123456789abcdef0123456789abcdef",
+  "requestId": "fedcba9876543210fedcba9876543210",
+  "deviceId": "paired-device-id",
+  "pluginId": "reader-tools",
+  "version": "1.2.3",
+  "catalogSha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+  "action": "enable",
+  "state": "queued",
+  "expiresAt": 1797955200000
+}
+```
+
+`expiresAt` uses the same unsigned JSON integer Unix-millisecond representation defined for file grants. A repeated identical `requestId` returns the same receipt and action ID; changed content returns 409 with the same error envelope used for other request validation errors, and no queued action is created. The device consumes a maximum of 4 actions in an at-most-8192-byte `GET /api/v1/plugins/actions/pending` response; each queued item carries the same bound fields as the receipt. It acknowledges through `POST /api/v1/plugins/actions/{actionId}/ack` using `nooir.plugin-action-ack.v1`, exact `actionId`, `deviceId`, `result` (`completed` or `rejected`) and a bounded lowercase result code; exact success response is `nooir.plugin-action-ack.v1` with the same `actionId` and `state: "acknowledged"`. Requests are idempotent by `requestId`; replay with different content returns 409. The durable relay queue retains unacknowledged actions across reconnect and restart. Action expiry is at most 24 hours; states are `queued`, `acknowledged`, `expired`, or `revoked`, with `GET /api/v1/plugins/actions/{actionId}` exposing owner-authorized status and the same immutable action identity fields plus current state.
 
 ### Permission grants and events
 
