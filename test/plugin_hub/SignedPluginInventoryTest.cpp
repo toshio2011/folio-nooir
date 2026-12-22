@@ -258,15 +258,7 @@ TEST_F(SignedPluginInventoryTest, SignedSdWorkflowInstallsUpdatesRevokesAndRemov
   storage.addFile("/plugins/import/demo/plugin.js", "stale!");
   EXPECT_EQ(hub.install("demo"), LocalInstallResult::VerificationFailed);
   storage.addFile("/plugins/import/demo/plugin.js", "second");
-  ASSERT_EQ(hub.applyAuthenticatedAction("demo", acceptedVersion.c_str(), acceptedDigest.data(),
-                                         AuthenticatedPluginActionV1::Install),
-            LocalInstallResult::InstalledOrUpdated);
-  EXPECT_EQ(hub.applyAuthenticatedAction("demo", acceptedVersion.c_str(), acceptedDigest.data(),
-                                         AuthenticatedPluginActionV1::Install),
-            LocalInstallResult::InvalidInput);
-  EXPECT_EQ(
-      hub.applyAuthenticatedAction("demo", "stale-version", acceptedDigest.data(), AuthenticatedPluginActionV1::Update),
-      LocalInstallResult::Unauthorized);
+  ASSERT_EQ(hub.install("demo"), LocalInstallResult::InstalledOrUpdated);
   EXPECT_FALSE(hub.isEnabled("demo"));
   ASSERT_EQ(hub.setEnabled("demo", true), LocalInstallResult::Enabled);
 
@@ -347,7 +339,15 @@ TEST_F(SignedPluginInventoryTest, CapabilitiesAndPermissionActionsAreBoundToCurr
   std::array<uint8_t, 32> packageDigest{};
   std::memcpy(packageDigest.data(), view->files[0].sha256, packageDigest.size());
   const std::string acceptedVersion = view->version;
-  ASSERT_EQ(hub.install("demo"), LocalInstallResult::InstalledOrUpdated);
+  ASSERT_EQ(hub.applyAuthenticatedAction("demo", acceptedVersion.c_str(), acceptedDigest.data(),
+                                         AuthenticatedPluginActionV1::Install),
+            LocalInstallResult::InstalledOrUpdated);
+  EXPECT_EQ(hub.applyAuthenticatedAction("demo", acceptedVersion.c_str(), acceptedDigest.data(),
+                                         AuthenticatedPluginActionV1::Install),
+            LocalInstallResult::InvalidInput);
+  EXPECT_EQ(
+      hub.applyAuthenticatedAction("demo", "stale-version", acceptedDigest.data(), AuthenticatedPluginActionV1::Update),
+      LocalInstallResult::Unauthorized);
 
   PermissionGrantV1 grant{};
   grant.grantedCapabilities = ReaderProgressEventsV1;
