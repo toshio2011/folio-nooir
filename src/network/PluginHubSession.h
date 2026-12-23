@@ -18,6 +18,6 @@ class PluginHubSession {
   bool loadInventory();
   InventoryLookup discover();
   const PluginHubOffline::AuthenticatedPluginInventoryView* lookup(const char* id);
-  PluginHubOffline::LocalInstallResult installOnline(const char* id, const bool* cancel = nullptr);
+  PluginHubOffline::LocalInstallResult installOnline(const char* id, bool* cancel = nullptr);
   PluginHubOffline::PluginHubActions actions;
 };

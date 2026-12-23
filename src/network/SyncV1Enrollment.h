@@ -24,6 +24,5 @@ bool connect();
 void disconnect();
 const SyncV1Https::Session* session();
 SyncV1FileGrantService::Result processFileGrants(size_t& completed, const bool* cancel = nullptr);
-SyncV1PluginActionService::Result processPluginActions(size_t& acknowledged, size_t& completed,
-                                                       const bool* cancel = nullptr);
+SyncV1PluginActionService::Result processPluginActions(size_t& acknowledged, size_t& completed, bool* cancel = nullptr);
 }  // namespace SyncV1Enrollment

@@ -52,7 +52,7 @@ SyncV1FileGrantService::Result processFileGrants(size_t& completed, const bool* 
   return SyncV1FileGrantService::process(*current, nowMs(), completed, cancel);
 }
 
-SyncV1PluginActionService::Result processPluginActions(size_t& acknowledged, size_t& completed, const bool* cancel) {
+SyncV1PluginActionService::Result processPluginActions(size_t& acknowledged, size_t& completed, bool* cancel) {
   acknowledged = 0;
   completed = 0;
   const auto* current = session();

@@ -28,7 +28,7 @@ struct ApplyOutcome {
 
 template <typename FetchPending, typename FetchPermission, typename Apply, typename Acknowledge>
 Result processWith(const SyncV1Https::Session& session, const uint64_t nowMs, size_t& acknowledged, size_t& completed,
-                   const bool* cancel, FetchPending&& fetchPending, FetchPermission&& fetchPermission, Apply&& apply,
+                   bool* cancel, FetchPending&& fetchPending, FetchPermission&& fetchPermission, Apply&& apply,
                    Acknowledge&& acknowledge) {
   acknowledged = 0;
   completed = 0;
@@ -68,5 +68,5 @@ Result processWith(const SyncV1Https::Session& session, const uint64_t nowMs, si
 }
 
 Result process(const SyncV1Https::Session& session, uint64_t nowMs, PluginHubSession& hub, size_t& acknowledged,
-               size_t& completed, const bool* cancel = nullptr);
+               size_t& completed, bool* cancel = nullptr);
 }  // namespace SyncV1PluginActionService

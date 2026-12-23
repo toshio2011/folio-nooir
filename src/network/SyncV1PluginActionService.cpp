@@ -63,7 +63,7 @@ ApplyOutcome classify(const PluginHubOffline::LocalInstallResult result) {
 }  // namespace
 
 Result process(const SyncV1Https::Session& session, const uint64_t nowMs, PluginHubSession& hub, size_t& acknowledged,
-               size_t& completed, const bool* cancel) {
+               size_t& completed, bool* cancel) {
   acknowledged = 0;
   completed = 0;
   if (!session.mayManagePlugins) return Result::Unauthorized;
