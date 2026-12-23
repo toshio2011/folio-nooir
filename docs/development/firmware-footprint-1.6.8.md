@@ -28,7 +28,7 @@ ELF symbol-size inspection (`nm -S`, data symbols only) found the same resources
 | Noto Sans bitmap data and metrics | 53,920 | Embedded compatibility/UI resources. |
 | **Total of named font symbols above** | **1,996,435** | Exact linked symbol-size sum; it is not a predicted removable BIN delta. |
 
-Large language or hyphenation pack payload arrays were not found in the four ELFs. The largest matching language-named data symbol was a 1,024-byte CRC table. This supports that external language/hyphenation payloads are no longer duplicated as large embedded data. These ELFs do still embed Noto Serif alongside downloadable fonts, so the font packs have not reduced firmware size for that family. No matched pre/post binary pair was available to attribute an exact historical reduction to externalization.
+Large language or hyphenation pack payload arrays were not found in the four ELFs. The largest matching language-named data symbol was a 1,024-byte CRC table. This supports that external language/hyphenation payloads are no longer duplicated as large embedded data. The C3 workstream previously reported a matched net reduction of 322,838 B from its external language/hyphenation resource change. The current S3 and Picco images also lack large embedded language/hyphenation payloads, but no preserved matched pre/post profile pair was found to attribute a per-profile reduction to them. These ELFs do still embed Noto Serif alongside downloadable fonts, so external font packs have not reduced firmware size for that family.
 
 ## Attribution and runtime limits
 
