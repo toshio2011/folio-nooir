@@ -90,7 +90,7 @@ Result process(const SyncV1Https::Session& session, const uint64_t nowMs, Plugin
                                                   view->declaredCapabilities, permission, canceled);
       },
       [&hub](const SyncV1Https::Session& current, const SyncV1RemoteContract::PluginAction& action,
-             const PluginHubOffline::PermissionGrantV1* permission, const bool* canceled) {
+             const PluginHubOffline::PermissionGrantV1* permission, bool* canceled) {
         const auto* view = hub.lookup(action.pluginId);
         if (current.deviceId != action.deviceId || !view || std::strcmp(view->version, action.version) != 0 ||
             !sameDigest(view->catalogSha256, action.catalogSha256))
