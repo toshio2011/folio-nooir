@@ -4,6 +4,8 @@
 #include <cstdint>
 #include <cstring>
 
+#include "PluginHubOffline.h"
+
 namespace PluginHubOffline {
 
 constexpr size_t kMaxAuthenticatedInventoryFiles = 64;
@@ -34,6 +36,7 @@ struct AuthenticatedPluginInventoryView {
   const uint8_t* catalogSha256;
   const InventoryFileView* files;
   size_t fileCount;
+  uint32_t declaredCapabilities;
 };
 
 class AuthenticatedPluginInventoryProvider {
@@ -87,6 +90,7 @@ inline bool validAuthenticatedInventory(const AuthenticatedPluginInventoryView& 
       !validInventoryUrl(view.catalogUrl) || !validInventoryUrl(view.packageUrl) || !view.catalogSequence ||
       !view.catalogSha256 || !view.files || !view.fileCount || view.fileCount > kMaxAuthenticatedInventoryFiles)
     return false;
+  if (view.declaredCapabilities & ~kKnownCapabilities) return false;
   for (size_t i = 0; i < view.fileCount; ++i) {
     const InventoryFileView& file = view.files[i];
     if (!validInventoryFileName(file.name) || !file.bytes || !file.sha256) return false;

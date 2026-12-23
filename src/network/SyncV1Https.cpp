@@ -45,6 +45,19 @@ bool validFileId(std::string_view id) {
              std::string_view::npos;
 }
 
+bool validPluginToken(const std::string_view value, const size_t maximum, const std::string_view extra) {
+  if (value.empty() || value.size() > maximum) return false;
+  for (const char c : value)
+    if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
+          extra.find(c) != std::string_view::npos))
+      return false;
+  return true;
+}
+
+bool validPluginDigest(const std::string_view digest) {
+  return digest.size() == 64 && digest.find_first_not_of("0123456789abcdef") == std::string_view::npos;
+}
+
 #if defined(ARDUINO_ARCH_ESP32) && !defined(SIMULATOR)
 struct ResponseHeaders {
   const char* mediaType;
@@ -295,6 +308,111 @@ bool acknowledgeFileGrant(const Session& session, const std::string_view grantId
              },
              cancel, nullptr, mediaType) &&
          SyncV1RemoteContract::validGrantAcknowledgement(response, grantId);
+#else
+  (void)cancel;
+  return false;
+#endif
+}
+
+bool fetchPendingPluginActions(
+    const Session& session, const uint64_t nowMs,
+    std::array<SyncV1RemoteContract::PluginAction, SyncV1RemoteContract::kMaxPendingPluginActions>& actions,
+    size_t& count, const bool* cancel) {
+  count = 0;
+  actions = {};
+  if (!validSession(session) || !session.mayManagePlugins || !nowMs) return false;
+#if defined(ARDUINO_ARCH_ESP32) && !defined(SIMULATOR)
+  constexpr char mediaType[] = "application/vnd.nooir.plugin-actions.v1+json";
+  std::string response;
+  if (!request(
+          HTTP_METHOD_GET, session.baseUrl, FolioNooirSyncV1::Route::kPendingPluginActions, mediaType,
+          "Bearer " + session.bearer, 200, 8192, 0, {},
+          [&](const uint8_t* data, const size_t size) {
+            response.append(reinterpret_cast<const char*>(data), size);
+            return true;
+          },
+          cancel))
+    return false;
+  return SyncV1RemoteContract::parsePluginActionQueue(response, nowMs, session.deviceId, true, actions, count);
+#else
+  (void)cancel;
+  return false;
+#endif
+}
+
+bool fetchPluginPermission(const Session& session, const std::string_view pluginId, const std::string_view version,
+                           const std::string_view catalogSha256, const uint32_t declaredCapabilities,
+                           SyncV1RemoteContract::PluginPermission& permission, const bool* cancel) {
+  permission = {};
+  if (!validSession(session) || !session.mayManagePlugins || !validPluginToken(pluginId, 24, "_-") ||
+      !validPluginToken(version, 20, ".-_+") || !validPluginDigest(catalogSha256))
+    return false;
+#if defined(ARDUINO_ARCH_ESP32) && !defined(SIMULATOR)
+  constexpr char mediaType[] = "application/vnd.nooir.plugin-permission.v1+json";
+  // '+' in a semantic version must be escaped so URLSearchParams does not
+  // convert it into a space. The remaining accepted bytes are URI-safe.
+  std::string encodedVersion;
+  for (const char c : version) {
+    if (c == '+')
+      encodedVersion += "%2B";
+    else
+      encodedVersion += c;
+  }
+  const std::string route = std::string(FolioNooirSyncV1::Route::kPluginPermissions) +
+                            "?pluginId=" + std::string(pluginId) + "&version=" + encodedVersion +
+                            "&catalogSha256=" + std::string(catalogSha256);
+  std::string response;
+  if (!request(
+          HTTP_METHOD_GET, session.baseUrl, route, mediaType, "Bearer " + session.bearer, 200, 1024, 0, {},
+          [&](const uint8_t* data, const size_t size) {
+            response.append(reinterpret_cast<const char*>(data), size);
+            return true;
+          },
+          cancel))
+    return false;
+  return SyncV1RemoteContract::parsePluginPermission(response, session.deviceId, pluginId, version, catalogSha256,
+                                                     declaredCapabilities, permission);
+#else
+  (void)cancel;
+  (void)declaredCapabilities;
+  return false;
+#endif
+}
+
+bool acknowledgePluginAction(const Session& session, const std::string_view actionId, const std::string_view result,
+                             const std::string_view resultCode, const bool* cancel) {
+  if (!validSession(session) || !session.mayManagePlugins || !SyncV1RemoteContract::validGrantId(actionId) ||
+      !SyncV1RemoteContract::validFileGrantResult(result) || resultCode.empty() || resultCode.size() > 32)
+    return false;
+  for (const char c : resultCode)
+    if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-')) return false;
+#if defined(ARDUINO_ARCH_ESP32) && !defined(SIMULATOR)
+  constexpr char mediaType[] = "application/vnd.nooir.plugin-actions.v1+json";
+  JsonDocument document;
+  document["actionId"] = std::string(actionId);
+  document["deviceId"] = session.deviceId;
+  document["result"] = std::string(result);
+  document["resultCode"] = std::string(resultCode);
+  document["schema"] = "nooir.plugin-action-ack.v1";
+  std::string body;
+  if (serializeJson(document, body) == 0 || body.size() > 512) return false;
+  const std::string route = std::string(FolioNooirSyncV1::Route::kPluginActionAck) + std::string(actionId) + "/ack";
+  size_t offset = 0;
+  std::string response;
+  return request(
+             HTTP_METHOD_POST, session.baseUrl, route, mediaType, "Bearer " + session.bearer, 200, 1024, body.size(),
+             [&](uint8_t* destination, const size_t size) {
+               if (size > body.size() - offset) return false;
+               std::memcpy(destination, body.data() + offset, size);
+               offset += size;
+               return true;
+             },
+             [&](const uint8_t* data, const size_t size) {
+               response.append(reinterpret_cast<const char*>(data), size);
+               return true;
+             },
+             cancel, nullptr, mediaType) &&
+         SyncV1RemoteContract::validPluginActionAcknowledgement(response, actionId);
 #else
   (void)cancel;
   return false;

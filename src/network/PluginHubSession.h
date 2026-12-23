@@ -14,9 +14,10 @@ class PluginHubSession {
   PluginHubSession();
   ~PluginHubSession();
   static bool configured();
+  bool ownsDevice(const char* deviceId) const;
   bool loadInventory();
   InventoryLookup discover();
   const PluginHubOffline::AuthenticatedPluginInventoryView* lookup(const char* id);
-  PluginHubOffline::LocalInstallResult installOnline(const char* id);
+  PluginHubOffline::LocalInstallResult installOnline(const char* id, bool* cancel = nullptr);
   PluginHubOffline::PluginHubActions actions;
 };

@@ -38,7 +38,7 @@ std::string file(std::string name, std::string path, std::string bytes = "17") {
 
 std::string plugin(const std::string& files, const std::string& devices = R"(["x3","x4"])") {
   return R"({"files":[)" + files + R"(],"firmware":["1.6.8"],"devices":)" + devices +
-         R"(,"source":"crosspoint","version":"1.2","id":"demo"})";
+         R"(,"source":"crosspoint","version":"1.2","id":"demo","capabilities":["ReaderMetadataRead","ReaderProgressEventsV1"]})";
 }
 
 std::string catalog(const std::string& plugins, const char* channel = "rc") {
@@ -155,6 +155,25 @@ TEST_F(SignedPluginInventoryTest, RejectsSignedInvalidSchemasAndPaths) {
   }
 }
 
+TEST_F(SignedPluginInventoryTest, OptionalLegacyCapabilitiesAreEmptyAndUnknownDeclarationsFailClosed) {
+  auto legacy = plugin(file("plugin.js", "demo/1.2/plugin.js"));
+  const auto capabilities = legacy.find(R"(,"capabilities":)");
+  ASSERT_NE(capabilities, std::string::npos);
+  legacy.erase(capabilities);
+  legacy.push_back('}');
+  SignedPluginInventory provider(anchor(), Channel::Rc, sequences, kCatalog, kBase);
+  ASSERT_EQ(load(provider, catalog(legacy)), InventoryLookup::Verified);
+  const AuthenticatedPluginInventoryView* view = nullptr;
+  ASSERT_EQ(provider.resolve("demo", "x3", "1.6.8", view), InventoryLookup::Verified);
+  EXPECT_EQ(view->declaredCapabilities, 0u);
+
+  auto unsupported = plugin(file("plugin.js", "demo/1.2/plugin.js"));
+  const auto known = unsupported.find("ReaderMetadataRead");
+  ASSERT_NE(known, std::string::npos);
+  unsupported.replace(known, std::strlen("ReaderMetadataRead"), "UnknownCapability");
+  EXPECT_EQ(load(provider, catalog(unsupported), 2), InventoryLookup::Untrusted);
+}
+
 TEST_F(SignedPluginInventoryTest, RejectsTamperingForeignOriginAndRollback) {
   const auto body = catalog(plugin(file("plugin.js", "demo/1.2/plugin.js")));
   SignedPluginInventory provider(anchor(), Channel::Rc, sequences, kCatalog, kBase);
@@ -180,14 +199,20 @@ class FixtureEnableStore final : public PluginEnableStore {
   bool enabled(const char*, const uint8_t* digest) override {
     return active && std::memcmp(accepted, digest, sizeof(accepted)) == 0;
   }
-  bool set(const char*, const uint8_t* digest) override {
+  bool grantedCapabilities(const char*, const uint8_t* digest, uint32_t& capabilities) override {
+    capabilities = enabled("demo", digest) ? granted : 0;
+    return enabled("demo", digest);
+  }
+  bool set(const char*, const uint8_t* digest, uint32_t capabilities) override {
     active = digest != nullptr;
+    granted = active ? capabilities : 0;
     if (active) std::memcpy(accepted, digest, sizeof(accepted));
     return true;
   }
 
  private:
   bool active = false;
+  uint32_t granted = 0;
   uint8_t accepted[32]{};
 };
 
@@ -295,5 +320,78 @@ TEST_F(SignedPluginInventoryTest, OnlineDiscoveryDownloadsVerifiedPackageAndServ
   EXPECT_FALSE(hub.readCompanionScript(id, bytes));
   ASSERT_EQ(hub.setEnabled(id, false), LocalInstallResult::Disabled);
   EXPECT_FALSE(hub.hasCompanionScript(id));
+}
+
+TEST_F(SignedPluginInventoryTest, CapabilitiesAndPermissionActionsAreBoundToCurrentSignedInventory) {
+  HalStorage storage;
+  const std::string script = "CrossPoint.registerPlugin(() => {});";
+  storage.addDirectory("/plugins/import/demo");
+  storage.addFile("/plugins/import/demo/plugin.js", script);
+  SignedPluginInventory provider(anchor(), Channel::Rc, sequences, kCatalog, kBase);
+  FixtureEnableStore grants;
+  PluginHubActions hub(storage, provider, grants, "x3", "1.6.8");
+  ASSERT_EQ(load(provider, signedAsset(script, "1.2.0")), InventoryLookup::Verified);
+  const AuthenticatedPluginInventoryView* view = nullptr;
+  ASSERT_EQ(provider.resolve("demo", "x3", "1.6.8", view), InventoryLookup::Verified);
+  ASSERT_EQ(view->declaredCapabilities, ReaderMetadataRead | ReaderProgressEventsV1);
+  std::array<uint8_t, 32> acceptedDigest{};
+  std::memcpy(acceptedDigest.data(), view->catalogSha256, acceptedDigest.size());
+  std::array<uint8_t, 32> packageDigest{};
+  std::memcpy(packageDigest.data(), view->files[0].sha256, packageDigest.size());
+  const std::string acceptedVersion = view->version;
+  ASSERT_EQ(hub.applyAuthenticatedAction("x3", "demo", acceptedVersion.c_str(), acceptedDigest.data(),
+                                         AuthenticatedPluginActionV1::Install),
+            LocalInstallResult::InstalledOrUpdated);
+  EXPECT_EQ(hub.applyAuthenticatedAction("x3", "demo", acceptedVersion.c_str(), acceptedDigest.data(),
+                                         AuthenticatedPluginActionV1::Install),
+            LocalInstallResult::InvalidInput);
+  EXPECT_EQ(hub.applyAuthenticatedAction("x3", "demo", "stale-version", acceptedDigest.data(),
+                                         AuthenticatedPluginActionV1::Update),
+            LocalInstallResult::Unauthorized);
+  EXPECT_EQ(hub.applyAuthenticatedAction("x4", "demo", acceptedVersion.c_str(), acceptedDigest.data(),
+                                         AuthenticatedPluginActionV1::Update),
+            LocalInstallResult::Unauthorized);
+
+  PermissionGrantV1 grant{};
+  grant.grantedCapabilities = ReaderProgressEventsV1;
+  std::memcpy(grant.catalogSha256, view->catalogSha256, sizeof(grant.catalogSha256));
+  grant.digestBound = true;
+  EXPECT_EQ(hub.applyAuthenticatedAction("x3", "demo", view->version, view->catalogSha256,
+                                         AuthenticatedPluginActionV1::Enable, grant),
+            LocalInstallResult::Enabled);
+  ReaderEventV1 event{};
+  std::strcpy(event.bookId, "0123456789abcdef0123456789abcdef");
+  event.currentPage = 4;
+  event.totalPages = 10;
+  EXPECT_TRUE(
+      hub.authorizeReaderProgressEvent("demo", view->version, view->catalogSha256, view->files[0].sha256, "x3", event));
+  EXPECT_FALSE(hub.authorizeReaderMetadataRead("demo", view->version, view->catalogSha256));
+  EXPECT_FALSE(
+      hub.authorizeReaderProgressEvent("demo", view->version, view->catalogSha256, view->files[0].sha256, "x4", event));
+  event.currentPage = 11;
+  EXPECT_FALSE(
+      hub.authorizeReaderProgressEvent("demo", view->version, view->catalogSha256, view->files[0].sha256, "x3", event));
+  event.currentPage = 4;
+  uint8_t wrongPackage[32]{};
+  EXPECT_FALSE(hub.authorizeReaderProgressEvent("demo", view->version, view->catalogSha256, wrongPackage, "x3", event));
+  PermissionGrantV1 undeclared = grant;
+  undeclared.grantedCapabilities |= 1u << 7;
+  EXPECT_EQ(hub.setEnabled("demo", true, undeclared), LocalInstallResult::Unauthorized);
+  PermissionGrantV1 staleGrant = grant;
+  staleGrant.catalogSha256[0] ^= 0xff;
+  EXPECT_EQ(hub.setEnabled("demo", true, staleGrant), LocalInstallResult::Unauthorized);
+  grant.grantedCapabilities |= ReaderMetadataRead;
+  EXPECT_EQ(hub.setEnabled("demo", true, grant), LocalInstallResult::Enabled);
+  EXPECT_TRUE(hub.authorizeReaderMetadataRead("demo", view->version, view->catalogSha256));
+
+  const auto newer = signedAsset(script, "1.3.0");
+  ASSERT_EQ(load(provider, newer, 2), InventoryLookup::Verified);
+  EXPECT_FALSE(hub.isEnabled("demo"));
+  EXPECT_EQ(hub.applyAuthenticatedAction("x3", "demo", acceptedVersion.c_str(), acceptedDigest.data(),
+                                         AuthenticatedPluginActionV1::Disable),
+            LocalInstallResult::Unauthorized);
+  EXPECT_EQ(hub.setEnabled("demo", true, grant), LocalInstallResult::Unauthorized);
+  EXPECT_FALSE(hub.authorizeReaderProgressEvent("demo", acceptedVersion.c_str(), acceptedDigest.data(),
+                                                packageDigest.data(), "x3", event));
 }
 }  // namespace

@@ -22,6 +22,8 @@ constexpr uint32_t kKnownCapabilities = ReaderMetadataRead | ReaderProgressEvent
 // an explicit per-plugin grant; firmware does not embed a JavaScript engine.
 struct PermissionGrantV1 {
   uint32_t grantedCapabilities = 0;
+  uint8_t catalogSha256[32]{};
+  bool digestBound = false;
 };
 
 enum class ReaderEventTypeV1 : uint8_t { Progress = 1 };

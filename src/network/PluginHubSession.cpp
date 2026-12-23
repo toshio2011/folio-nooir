@@ -96,15 +96,24 @@ std::unique_ptr<const char[]> readInventoryFile(const char* path, size_t maximum
 class EnableStore final : public PluginEnableStore {
  public:
   bool enabled(const char* id, const uint8_t* digest) override {
+    uint32_t capabilities = 0;
+    return grantedCapabilities(id, digest, capabilities);
+  }
+
+  bool grantedCapabilities(const char* id, const uint8_t* digest, uint32_t& capabilities) override {
+    capabilities = 0;
 #if defined(ARDUINO_ARCH_ESP32) && !defined(SIMULATOR)
     Preferences preferences;
     if (!preferences.begin("nooir_pluggrant", true)) return false;
     char key[15];
     recordKey(id, key);
     Record record{};
-    return preferences.getBytes(key, &record, sizeof(record)) == sizeof(record) &&
-           std::strncmp(record.id, id, sizeof(record.id)) == 0 &&
-           std::memcmp(record.digest, digest, sizeof(record.digest)) == 0 && record.enabled == 1;
+    const bool valid = preferences.getBytes(key, &record, sizeof(record)) == sizeof(record) &&
+                       std::strncmp(record.id, id, sizeof(record.id)) == 0 &&
+                       std::memcmp(record.digest, digest, sizeof(record.digest)) == 0 && record.enabled == 1;
+    if (valid) capabilities = record.capabilities;
+    preferences.end();
+    return valid;
 #else
     (void)id;
     (void)digest;
@@ -112,7 +121,7 @@ class EnableStore final : public PluginEnableStore {
 #endif
   }
 
-  bool set(const char* id, const uint8_t* digest) override {
+  bool set(const char* id, const uint8_t* digest, uint32_t capabilities) override {
 #if defined(ARDUINO_ARCH_ESP32) && !defined(SIMULATOR)
     Preferences preferences;
     if (!preferences.begin("nooir_pluggrant", false)) return false;
@@ -123,8 +132,11 @@ class EnableStore final : public PluginEnableStore {
     if (digest) {
       std::memcpy(record.digest, digest, sizeof(record.digest));
       record.enabled = 1;
+      record.capabilities = capabilities;
     }
-    return preferences.putBytes(key, &record, sizeof(record)) == sizeof(record);
+    const bool saved = preferences.putBytes(key, &record, sizeof(record)) == sizeof(record);
+    preferences.end();
+    return saved;
 #else
     (void)id;
     return digest == nullptr;
@@ -136,6 +148,7 @@ class EnableStore final : public PluginEnableStore {
     char id[kIdCapacity];
     uint8_t digest[32];
     uint8_t enabled;
+    uint32_t capabilities;
   };
 
   static void recordKey(const char* id, char (&key)[15]) {
@@ -157,6 +170,10 @@ PluginHubSession::PluginHubSession()
 PluginHubSession::~PluginHubSession() = default;
 
 bool PluginHubSession::configured() { return validEnrollment(); }
+
+bool PluginHubSession::ownsDevice(const char* deviceId) const {
+  return configured() && deviceId && std::strcmp(deviceId, kDeviceId) == 0;
+}
 
 bool PluginHubSession::loadInventory() {
   if (!configured()) return false;
@@ -182,7 +199,7 @@ const AuthenticatedPluginInventoryView* PluginHubSession::lookup(const char* id)
   return inventory_.resolve(id, kDeviceId, kFirmwareId, view) == InventoryLookup::Verified ? view : nullptr;
 }
 
-LocalInstallResult PluginHubSession::installOnline(const char* id) {
+LocalInstallResult PluginHubSession::installOnline(const char* id, bool* cancel) {
   if (!configured()) return LocalInstallResult::Unauthorized;
-  return actions.installOnline(id, fetchPluginAsset);
+  return actions.installOnline(id, fetchPluginAsset, cancel);
 }

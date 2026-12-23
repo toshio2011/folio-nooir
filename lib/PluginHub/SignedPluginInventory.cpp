@@ -104,18 +104,21 @@ class Json {
     return positiveNumber(token, value);
   }
   template <size_t N, typename Read>
-  bool object(const char* const (&keys)[N], Read read) {
+  bool object(const char* const (&keys)[N], Read read, const unsigned requiredMask = (1u << N) - 1u) {
     if (!take('{')) return false;
     unsigned seen = 0;
     for (size_t member = 0; member < N; ++member) {
       Text key;
-      if ((member && !take(',')) || !string(key) || !take(':')) return false;
+      if (member && !take(',')) return take('}') && (seen & requiredMask) == requiredMask;
+      if (!member && take('}')) return (seen & requiredMask) == requiredMask;
+      if (!string(key) || !take(':')) return false;
       size_t index = 0;
       while (index < N && key != keys[index]) ++index;
       if (index == N || (seen & (1u << index)) || !read(index)) return false;
       seen |= 1u << index;
+      if (take('}')) return (seen & requiredMask) == requiredMask;
     }
-    return take('}');
+    return false;
   }
 
   template <typename Read>
@@ -258,48 +261,67 @@ struct Plugin {
   size_t fileCount = 0;
   InventorySource source = InventorySource::NooirRelease;
   bool compatible = false;
+  uint32_t declaredCapabilities = 0;
 };
 
 bool readPlugin(Json& json, Plugin& plugin, Text device, Text firmware, File* workspace) {
   bool deviceMatches = false, firmwareMatches = false;
-  constexpr const char* keys[] = {"id", "version", "source", "devices", "firmware", "files"};
-  const bool valid = json.object(keys, [&](size_t field) {
-    switch (field) {
-      case 0:
-        if (!json.string(plugin.id) || !exactToken(plugin.id, kInventoryIdCapacity - 1, false) ||
-            !(digit(plugin.id.front()) || lower(plugin.id.front())))
-          return false;
-        for (char c : plugin.id)
-          if (!digit(c) && !lower(c) && c != '-' && c != '.' && c != '_') return false;
-        return true;
-      case 1:
-        return json.string(plugin.version) && exactToken(plugin.version, kInventoryVersionCapacity - 1, true);
-      case 2: {
-        Text source;
-        if (!json.string(source)) return false;
-        if (source == "crosspoint") plugin.source = InventorySource::CrossPointHub;
-        return source == "nooir" || source == "crosspoint";
-      }
-      case 3:
-        return matchCompatibility(json, device, deviceMatches);
-      case 4:
-        return matchCompatibility(json, firmware, firmwareMatches);
-      case 5: {
-        uint32_t total = 0;
-        const bool validFiles = json.array(kMaxAuthenticatedInventoryFiles, false, [&](size_t index) {
-          auto& file = workspace[index];
-          if (!readFile(json, file) || file.bytes > PluginPackageVerifier::kMaxPackageBytes - total) return false;
-          ++plugin.fileCount;
-          total += file.bytes;
-          for (size_t prior = 0; prior < index; ++prior)
-            if (sameFatName(file.name, workspace[prior].name)) return false;
-          return true;
-        });
-        return validFiles;
-      }
-    }
-    return false;
-  });
+  constexpr const char* keys[] = {"id", "version", "source", "devices", "firmware", "files", "capabilities"};
+  const bool valid = json.object(
+      keys,
+      [&](size_t field) {
+        switch (field) {
+          case 0:
+            if (!json.string(plugin.id) || !exactToken(plugin.id, kInventoryIdCapacity - 1, false) ||
+                !(digit(plugin.id.front()) || lower(plugin.id.front())))
+              return false;
+            for (char c : plugin.id)
+              if (!digit(c) && !lower(c) && c != '-' && c != '.' && c != '_') return false;
+            return true;
+          case 1:
+            return json.string(plugin.version) && exactToken(plugin.version, kInventoryVersionCapacity - 1, true);
+          case 2: {
+            Text source;
+            if (!json.string(source)) return false;
+            if (source == "crosspoint") plugin.source = InventorySource::CrossPointHub;
+            return source == "nooir" || source == "crosspoint";
+          }
+          case 3:
+            return matchCompatibility(json, device, deviceMatches);
+          case 4:
+            return matchCompatibility(json, firmware, firmwareMatches);
+          case 5: {
+            uint32_t total = 0;
+            const bool validFiles = json.array(kMaxAuthenticatedInventoryFiles, false, [&](size_t index) {
+              auto& file = workspace[index];
+              if (!readFile(json, file) || file.bytes > PluginPackageVerifier::kMaxPackageBytes - total) return false;
+              ++plugin.fileCount;
+              total += file.bytes;
+              for (size_t prior = 0; prior < index; ++prior)
+                if (sameFatName(file.name, workspace[prior].name)) return false;
+              return true;
+            });
+            return validFiles;
+          }
+          case 6:
+            return json.array(32, true, [&](size_t) {
+              Text capability;
+              if (!json.string(capability)) return false;
+              uint32_t bit = 0;
+              if (capability == "ReaderMetadataRead")
+                bit = ReaderMetadataRead;
+              else if (capability == "ReaderProgressEventsV1")
+                bit = ReaderProgressEventsV1;
+              else
+                return false;
+              if (plugin.declaredCapabilities & bit) return false;
+              plugin.declaredCapabilities |= bit;
+              return true;
+            });
+        }
+        return false;
+      },
+      0x3fu);
   plugin.compatible = deviceMatches && firmwareMatches;
   return valid;
 }
@@ -444,8 +466,9 @@ InventoryLookup SignedPluginInventory::resolve(const char* id, const char* devic
     }
     copyToken(snapshot.id, plugin.id);
     copyToken(snapshot.version, plugin.version);
-    snapshot.view = {snapshot.id, snapshot.version,         plugin.source,         catalogUrl_,     packageBaseUrl_,
-                     sequence,    snapshot.envelope.digest, snapshot.views.data(), plugin.fileCount};
+    snapshot.view = {
+        snapshot.id, snapshot.version,         plugin.source,         catalogUrl_,      packageBaseUrl_,
+        sequence,    snapshot.envelope.digest, snapshot.views.data(), plugin.fileCount, plugin.declaredCapabilities};
     output = &snapshot.view;
     return InventoryLookup::Verified;
   }

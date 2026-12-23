@@ -13,8 +13,14 @@ class PluginEnableStore {
  public:
   virtual ~PluginEnableStore() = default;
   virtual bool enabled(const char* id, const uint8_t* catalogDigest) = 0;
-  virtual bool set(const char* id, const uint8_t* catalogDigest) = 0;  // Null revokes.
+  virtual bool grantedCapabilities(const char* id, const uint8_t* catalogDigest, uint32_t& capabilities) {
+    capabilities = 0;
+    return enabled(id, catalogDigest);
+  }
+  virtual bool set(const char* id, const uint8_t* catalogDigest, uint32_t capabilities = 0) = 0;  // Null revokes.
 };
+
+enum class AuthenticatedPluginActionV1 : uint8_t { Install, Update, Remove, Enable, Disable };
 
 class PluginHubActions {
  public:
@@ -36,9 +42,17 @@ class PluginHubActions {
   LocalInstallResult remove(const char* id);
   LocalInstallResult recover(const char* id);
   LocalInstallResult setEnabled(const char* id, bool enabled, PermissionGrantV1 grant = {});
+  LocalInstallResult applyAuthenticatedAction(const char* deviceId, const char* id, const char* version,
+                                              const uint8_t* catalogDigest, AuthenticatedPluginActionV1 action,
+                                              PermissionGrantV1 grant = {});
+  bool authorizeReaderMetadataRead(const char* id, const char* version, const uint8_t* catalogDigest);
+  bool authorizeReaderProgressEvent(const char* id, const char* version, const uint8_t* catalogDigest,
+                                    const uint8_t* packageDigest, const char* deviceId, const ReaderEventV1& event);
 
  private:
   const AuthenticatedPluginInventoryView* resolve(const char* id);
+  bool currentInventoryMatches(const char* id, const char* version, const uint8_t* catalogDigest,
+                               const AuthenticatedPluginInventoryView*& view);
   HalStorage& storage_;
   SignedPluginInventory& inventory_;
   PluginEnableStore& enabled_;

@@ -19,6 +19,7 @@ struct Session {
   bool mayReadFiles = false;
   bool mayWriteFiles = false;
   bool mayReceiveFileGrants = false;
+  bool mayManagePlugins = false;
   bool mayPull = false;
 };
 
@@ -43,6 +44,16 @@ bool fetchPendingFileGrants(
     const bool* cancel = nullptr);
 bool acknowledgeFileGrant(const Session& session, std::string_view grantId, std::string_view result,
                           std::string_view resultCode, const bool* cancel = nullptr);
+
+bool fetchPendingPluginActions(
+    const Session& session, uint64_t nowMs,
+    std::array<SyncV1RemoteContract::PluginAction, SyncV1RemoteContract::kMaxPendingPluginActions>& actions,
+    size_t& count, const bool* cancel = nullptr);
+bool fetchPluginPermission(const Session& session, std::string_view pluginId, std::string_view version,
+                           std::string_view catalogSha256, uint32_t declaredCapabilities,
+                           SyncV1RemoteContract::PluginPermission& permission, const bool* cancel = nullptr);
+bool acknowledgePluginAction(const Session& session, std::string_view actionId, std::string_view result,
+                             std::string_view resultCode, const bool* cancel = nullptr);
 
 SyncV1Outbox::Result sendChanges(const Session& session, const SyncV1Outbox::Journal& journal,
                                  const bool* cancel = nullptr);

@@ -2,6 +2,8 @@
 
 #include <ctime>
 
+#include "PluginHubSession.h"
+
 // An enrollment build can supply a header declaring
 // 'const SyncV1Enrollment::Profile* nooirSyncV1ProvisionedProfile()'.
 #ifdef NOOIR_SYNC_V1_PROFILE_HEADER
@@ -48,5 +50,14 @@ SyncV1FileGrantService::Result processFileGrants(size_t& completed, const bool* 
   const auto* current = session();
   if (!current) return SyncV1FileGrantService::Result::Unauthorized;
   return SyncV1FileGrantService::process(*current, nowMs(), completed, cancel);
+}
+
+SyncV1PluginActionService::Result processPluginActions(size_t& acknowledged, size_t& completed, bool* cancel) {
+  acknowledged = 0;
+  completed = 0;
+  const auto* current = session();
+  if (!current) return SyncV1PluginActionService::Result::Unauthorized;
+  PluginHubSession hub;
+  return SyncV1PluginActionService::process(*current, nowMs(), hub, acknowledged, completed, cancel);
 }
 }  // namespace SyncV1Enrollment

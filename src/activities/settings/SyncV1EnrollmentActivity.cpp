@@ -7,6 +7,7 @@
 #include "activities/network/WifiSelectionActivity.h"
 #include "activities/util/KeyboardEntryActivity.h"
 #include "network/NearbyVerifiedReceive.h"
+#include "network/PluginHubSession.h"
 #include "network/SyncV1Enrollment.h"
 #include "network/SyncV1FileGrantService.h"
 #include "sync/SyncV1DeviceApply.h"
@@ -129,6 +130,17 @@ void SyncV1EnrollmentActivity::loop() {
           status_ = StrId::STR_DONE;
         else if (grants != SyncV1FileGrantService::Result::Completed &&
                  grants != SyncV1FileGrantService::Result::NoPending)
+          status_ = StrId::STR_SYNC_V1_PULL_FAILED;
+      }
+      if (active && active->mayManagePlugins && PluginHubSession::configured() &&
+          pulled != SyncV1Snapshot::Result::Invalid) {
+        size_t acknowledged = 0;
+        size_t completed = 0;
+        const auto actions = SyncV1Enrollment::processPluginActions(acknowledged, completed);
+        if (actions == SyncV1PluginActionService::Result::Completed && completed)
+          status_ = StrId::STR_DONE;
+        else if (actions != SyncV1PluginActionService::Result::Completed &&
+                 actions != SyncV1PluginActionService::Result::NoPending)
           status_ = StrId::STR_SYNC_V1_PULL_FAILED;
       }
       break;

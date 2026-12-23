@@ -22,7 +22,8 @@ struct Fixture {
       1,
       catalogDigest.data(),
       files,
-      2};
+      2,
+      0};
 };
 
 struct Spec {

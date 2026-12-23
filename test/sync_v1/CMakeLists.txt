@@ -7,6 +7,7 @@ add_executable(SyncV1PairingTest
   ${REPO_ROOT}/src/util/UrlUtils.cpp
 )
 target_include_directories(SyncV1PairingTest PRIVATE
+  ${REPO_ROOT}/lib/PluginHub
   ${REPO_ROOT}/src
   ${REPO_ROOT}/src/network
   ${REPO_ROOT}/lib/SyncContract
@@ -21,6 +22,7 @@ add_executable(SyncV1RemoteContractTest
   ${REPO_ROOT}/src/network/NearbyTransferPolicy.cpp
 )
 target_include_directories(SyncV1RemoteContractTest PRIVATE
+  ${REPO_ROOT}/lib/PluginHub
   ${REPO_ROOT}/src/network
   ${ARDUINOJSON_INCLUDE_DIR}
 )
@@ -36,6 +38,16 @@ target_include_directories(SyncV1FileGrantServiceTest PRIVATE
 target_link_libraries(SyncV1FileGrantServiceTest PRIVATE crosspoint_test_common GTest::gtest_main)
 gtest_discover_tests(SyncV1FileGrantServiceTest)
 
+add_executable(SyncV1PluginActionServiceTest SyncV1PluginActionServiceTest.cpp)
+target_include_directories(SyncV1PluginActionServiceTest PRIVATE
+  ${REPO_ROOT}/src
+  ${REPO_ROOT}/src/network
+  ${REPO_ROOT}/lib/PluginHub
+  ${REPO_ROOT}/lib/SyncContract
+)
+target_link_libraries(SyncV1PluginActionServiceTest PRIVATE crosspoint_test_common GTest::gtest_main)
+gtest_discover_tests(SyncV1PluginActionServiceTest)
+
 find_package(OpenSSL REQUIRED COMPONENTS Crypto)
 add_executable(NearbyVerifiedReceiveTest
   NearbyVerifiedReceiveTest.cpp
@@ -49,6 +61,7 @@ add_executable(NearbyVerifiedReceiveTest
 )
 target_include_directories(NearbyVerifiedReceiveTest PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/../sync_files/stubs
+  ${REPO_ROOT}/lib/PluginHub
   ${REPO_ROOT}/src
   ${REPO_ROOT}/src/network
   ${REPO_ROOT}/lib/SyncContract
@@ -83,6 +96,7 @@ target_include_directories(SyncV1PendingTest PRIVATE
   ${REPO_ROOT}/src
   ${REPO_ROOT}/src/sync
   ${REPO_ROOT}/src/network
+  ${REPO_ROOT}/lib/PluginHub
   ${REPO_ROOT}/lib/SyncContract
   ${REPO_ROOT}/lib/HyphenationPack
   ${REPO_ROOT}/freeink-sdk/libs/network/NearbyTransfer/include
@@ -125,6 +139,7 @@ add_executable(SyncV1RelayDevice
 )
 target_include_directories(SyncV1RelayDevice PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/../sync_files/stubs
+  ${REPO_ROOT}/lib/PluginHub
   ${REPO_ROOT}/src
   ${REPO_ROOT}/src/network
   ${REPO_ROOT}/src/sync
