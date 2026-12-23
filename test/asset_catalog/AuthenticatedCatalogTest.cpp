@@ -9,6 +9,10 @@
 #include <string>
 #include <vector>
 
+#include <openssl/ec.h>
+#include <openssl/evp.h>
+#include <openssl/x509.h>
+
 #include "AuthenticatedCatalog.h"
 
 namespace {
@@ -49,6 +53,59 @@ class MemorySequenceBackend final : public SequenceBackend {
 
 bool publishResult(const Catalog&, void* context) { return *static_cast<bool*>(context); }
 
+struct EphemeralP256Key {
+  EVP_PKEY* key = nullptr;
+  std::vector<uint8_t> publicDer;
+  std::string keyId;
+
+  EphemeralP256Key() {
+    EVP_PKEY_CTX* context = EVP_PKEY_CTX_new_id(EVP_PKEY_EC, nullptr);
+    if (!context || EVP_PKEY_keygen_init(context) != 1 ||
+        EVP_PKEY_CTX_set_ec_paramgen_curve_nid(context, NID_X9_62_prime256v1) != 1 ||
+        EVP_PKEY_keygen(context, &key) != 1) {
+      EVP_PKEY_CTX_free(context);
+      return;
+    }
+    EVP_PKEY_CTX_free(context);
+    const int bytes = i2d_PUBKEY(key, nullptr);
+    if (bytes <= 0) return;
+    publicDer.resize(static_cast<size_t>(bytes));
+    unsigned char* cursor = publicDer.data();
+    if (i2d_PUBKEY(key, &cursor) != bytes) return;
+    char fingerprintHex[SIGNING_KEY_ID_HEX_BYTES + 1]{};
+    if (fingerprint(publicDer.data(), publicDer.size(), fingerprintHex)) keyId = fingerprintHex;
+  }
+
+  ~EphemeralP256Key() { EVP_PKEY_free(key); }
+
+  std::vector<uint8_t> sign(const SigningPurpose purpose, const std::string& payload) const {
+    static constexpr uint8_t resourceDomain[] = "FOLIO-NOOIR-RESOURCE-CATALOG";
+    static constexpr uint8_t firmwareDomain[] = "FOLIO-NOOIR-FIRMWARE-MANIFEST";
+    const uint8_t* domain = purpose == SigningPurpose::FirmwareManifest ? firmwareDomain : resourceDomain;
+    const size_t domainBytes = purpose == SigningPurpose::FirmwareManifest ? sizeof(firmwareDomain) : sizeof(resourceDomain);
+    std::vector<uint8_t> message(domain, domain + domainBytes);
+    message.push_back(1);
+    constexpr uint64_t sequence = 1;
+    for (int shift = 56; shift >= 0; shift -= 8) message.push_back(static_cast<uint8_t>(sequence >> shift));
+    message.insert(message.end(), keyId.begin(), keyId.end());
+    message.insert(message.end(), payload.begin(), payload.end());
+
+    EVP_MD_CTX* signer = EVP_MD_CTX_new();
+    size_t signatureBytes = 0;
+    if (!signer || EVP_DigestSignInit(signer, nullptr, EVP_sha256(), nullptr, key) != 1 ||
+        EVP_DigestSign(signer, nullptr, &signatureBytes, message.data(), message.size()) != 1) {
+      EVP_MD_CTX_free(signer);
+      return {};
+    }
+    std::vector<uint8_t> signature(signatureBytes);
+    const int ok = EVP_DigestSign(signer, signature.data(), &signatureBytes, message.data(), message.size());
+    EVP_MD_CTX_free(signer);
+    if (ok != 1) return {};
+    signature.resize(signatureBytes);
+    return signature;
+  }
+};
+
 TEST(AuthenticatedAssetCatalog, VerifiesExactBytesAndHidesUntrustedParseState) {
   auto payload = fixtureText("catalog.json");
   auto key = fixtureBytes("public-key.der");
@@ -68,6 +125,49 @@ TEST(AuthenticatedAssetCatalog, VerifiesExactBytesAndHidesUntrustedParseState) {
   ASSERT_NE(parser.catalog(), nullptr);
   ASSERT_EQ(parser.catalog()->count, 1u);
   EXPECT_STREQ(parser.catalog()->entries[0].code, "fi");
+}
+
+TEST(AuthenticatedAssetCatalog, FirmwareManifestPurposeUsesIndependentP256SignatureDomain) {
+  EphemeralP256Key testKey;
+  ASSERT_NE(testKey.key, nullptr);
+  ASSERT_EQ(testKey.publicDer.empty(), false);
+  ASSERT_EQ(testKey.keyId.size(), SIGNING_KEY_ID_HEX_BYTES);
+  TrustAnchor anchor{testKey.keyId.c_str(), testKey.publicDer.data(), testKey.publicDer.size()};
+  const std::string payload = R"({"schemaVersion":1,"product":"folio-nooir","sequence":1})";
+
+  const auto firmwareSignature = testKey.sign(SigningPurpose::FirmwareManifest, payload);
+  ASSERT_FALSE(firmwareSignature.empty());
+  AuthenticatedParser firmwareVerifier({});
+  ASSERT_EQ(firmwareVerifier.beginSignedPayload(anchor, 1, 0, firmwareSignature.data(), firmwareSignature.size(),
+                                                 SigningPurpose::FirmwareManifest),
+            AuthenticationResult::READY);
+  for (size_t offset = 0; offset < payload.size(); offset += 7) {
+    ASSERT_TRUE(firmwareVerifier.feed(payload.data() + offset, std::min<size_t>(7, payload.size() - offset)));
+  }
+  EXPECT_EQ(firmwareVerifier.finish(), AuthenticationResult::OK);
+
+  const auto resourceSignature = testKey.sign(SigningPurpose::ResourceCatalog, payload);
+  ASSERT_FALSE(resourceSignature.empty());
+  AuthenticatedParser crossPurposeVerifier({});
+  ASSERT_EQ(crossPurposeVerifier.beginSignedPayload(anchor, 1, 0, resourceSignature.data(), resourceSignature.size(),
+                                                     SigningPurpose::FirmwareManifest),
+            AuthenticationResult::READY);
+  ASSERT_TRUE(crossPurposeVerifier.feed(payload.data(), payload.size()));
+  EXPECT_EQ(crossPurposeVerifier.finish(), AuthenticationResult::INVALID_SIGNATURE);
+
+  AuthenticatedParser resourceVerifier({});
+  ASSERT_EQ(resourceVerifier.beginSignedPayload(anchor, 1, 0, resourceSignature.data(), resourceSignature.size()),
+            AuthenticationResult::READY);
+  ASSERT_TRUE(resourceVerifier.feed(payload.data(), payload.size()));
+  EXPECT_EQ(resourceVerifier.finish(), AuthenticationResult::OK);
+
+  AuthenticatedParser tamperVerifier({});
+  ASSERT_EQ(tamperVerifier.beginSignedPayload(anchor, 1, 0, firmwareSignature.data(), firmwareSignature.size(),
+                                               SigningPurpose::FirmwareManifest),
+            AuthenticationResult::READY);
+  std::string tampered = payload + " ";
+  ASSERT_TRUE(tamperVerifier.feed(tampered.data(), tampered.size()));
+  EXPECT_EQ(tamperVerifier.finish(), AuthenticationResult::INVALID_SIGNATURE);
 }
 
 TEST(AuthenticatedAssetCatalog, VerifiesBoundedAlternateSchemaWithSameTrustAndSequenceServices) {

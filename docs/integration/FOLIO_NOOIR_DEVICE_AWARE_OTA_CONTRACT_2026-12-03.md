@@ -1,7 +1,7 @@
 # Folio Nooir device-aware OTA contract
 
 **Owner:** C3 shared application workstream
-**Status:** Canonical asset names, compatibility rules, and updater integrity checks are defined. The signed-manifest trust root and S3/Picco integration remain owner-coordination gates.
+**Status:** Canonical asset names, compatibility rules, and updater integrity checks are defined. A purpose-separated P-256/SHA-256 verifier entry point and disposable host fixture are proposed; signed-manifest parsing, production trust enrollment, and S3/Picco install integration remain owner-coordination gates.
 **Scope:** X3, Original X4, X4 Pro, X4 Classic and Picco. This document does not change another device branch.
 
 ## Release assets
@@ -19,16 +19,20 @@ Filenames identify the device family, not the software version. Release tags and
 
 ## Signed manifest payload
 
-The canonical UTF-8 JSON payload uses lexicographically sorted object keys, no insignificant whitespace and LF-only file endings. A detached signature covers the exact payload bytes; the artifact is an envelope so the signature never needs to be reserialized. The algorithm must be selected after confirming C3, S3 and Picco verifier support and pinning one implementation:
+The canonical UTF-8 JSON payload uses lexicographically sorted object keys, no insignificant whitespace and LF-only file endings. The proposed detached envelope authenticates exact payload bytes through the existing P-256/SHA-256 verification backend, using a firmware-specific purpose domain. The OTA signing key is separate from the resource-catalog key; sharing an algorithm/backend does not share trust.
 
 ```json
 {
-  "keyId": "folio-nooir-release-2026-01",
-  "algorithm": "<reviewed-signature-algorithm>",
+  "schema": "nooir.firmware-manifest-signature.v1",
+  "purpose": "firmware-update",
+  "keyId": "<lowercase SHA-256 of OTA SPKI DER>",
+  "algorithm": "ecdsa-p256-sha256-der",
   "payload": "<base64 of canonical manifest payload bytes>",
-  "signature": "<base64 signature over decoded payload bytes>"
+  "signature": "<base64 DER ECDSA signature>"
 }
 ```
+
+The proposed signature preimage is the exact sequence `FOLIO-NOOIR-FIRMWARE-MANIFEST\0`, one format byte `0x01`, the manifest sequence as unsigned 64-bit big-endian, the 64 ASCII lowercase key-ID bytes, then the exact decoded canonical payload bytes. Verification uses ECDSA P-256 with SHA-256 and strict DER bounds. The resource catalog domain is not accepted for this purpose. Owner approval is required before this envelope becomes canonical or a production trust key is enrolled.
 
 The decoded payload has schema version 1 and binds the project, release and exact per-device binaries:
 
@@ -38,20 +42,23 @@ The decoded payload has schema version 1 and binds the project, release and exac
   "product": "folio-nooir",
   "version": "1.6.8",
   "channel": "stable",
+  "sequence": 1,
   "assets": [
     {
-      "device": "x3-x4",
-      "file": "firmware.bin",
+      "deviceId": "x4-pro",
+      "boardId": "xteink_x4_pro",
+      "file": "firmware-x4pro.bin",
       "size": 6080800,
       "sha256": "<64 lowercase hex characters>",
       "minBootloader": "<declared compatibility floor>",
-      "partition": "ota_0"
+      "partitionLayoutId": "<SHA-256 of approved partition-table layout>",
+      "minimumAppPartitionBytes": 6553600
     }
   ]
 }
 ```
 
-Every device entry requires a unique device ID, canonical filename, positive byte size, SHA-256, minimum bootloader and supported partition/layout identity. The same release version and project identifier apply to all entries. The release pipeline must generate `SHA256SUMS.txt` from the exact bytes, include the manifest envelope and all firmware images, and reject duplicate names or conflicting manifest/checksum rows.
+Every device entry requires a unique device ID, exact board identity, canonical filename, positive byte size, SHA-256, minimum bootloader and supported partition-layout identity. The same release version, channel, and monotonic sequence apply to all entries. X3 and Original X4 use separate identity rows with the same C3 image and must be verified byte-identical. The release pipeline must generate `SHA256SUMS.txt` from the exact bytes, include the manifest envelope and all firmware images, and reject duplicate names or conflicting manifest/checksum rows.
 
 ## Public Website & Tools metadata
 
@@ -98,6 +105,21 @@ The current C3 hardware can identify X3 versus Original X4; it does not claim X4
 - Picco owner: confirm its device identity, canonical artifact and layout requirements using the same manifest envelope and asset table.
 - Release owner: generate and protect the signing key in release automation; provide only the public key, key ID, rotation/revocation rules and test vectors for code review. Do not put the private key in source control or this environment.
 - Cross-device integrator: verify the versioned C3 alias is byte-identical, each model updater selects only its row, valid signatures pass, invalid/unknown keys fail, all integrity/compatibility failures preserve the active partition, and old C3 releases still update through the legacy path.
+
+## OTA signing, provisioning and rotation proposal
+
+The bounded verifier entry point uses the existing P-256/SHA-256 backend with `SigningPurpose::FirmwareManifest`. Its signature domain is distinct from resource and plugin signatures. The proposed offline helper is `scripts/prepare_signed_ota_manifest.py`; it accepts, but never creates, a key and requires matching signed payload, firmware sizes/digests, exact device rows, and identical X3/Original X4 bytes. Host tests generate and discard their own P-256 key. No production OTA key is checked in or supplied to this workspace.
+
+After the owner approves the manifest fields, purpose string, canonical byte form, and rotation policy, the owner-controlled offline signing station should:
+
+1. Keep a dedicated OTA P-256 private key offline and separate from all resource-catalog and plugin keys. If creating the approved OTA key, run `openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:prime256v1 -out <offline-path>/folio-nooir-ota.pem` only on that offline station. Derive the public key with `openssl pkey -in <offline-path>/folio-nooir-ota.pem -pubout -outform DER -out folio-nooir-ota-public.der`; verify and record `sha256sum folio-nooir-ota-public.der`. The 64-character lowercase SPKI SHA-256 is the key ID. Never put the PEM private key in source, Actions, Cloud, or the release bundle.
+2. Build the exact canonical manifest from the reviewed five-device BIN set and matching bootloader/partition evidence. X3 and Original X4 must use byte-identical `firmware.bin`. Each entry must bind the exact runtime board ID, the SHA-256 of the approved partition-table definition as `partitionLayoutId`, `minimumAppPartitionBytes`, and the bootloader compatibility floor. Independently verify every file size and SHA-256.
+3. On that same offline station, invoke the helper only after schema approval: `python3 scripts/prepare_signed_ota_manifest.py --payload <reviewed-payload.json> --assets <reviewed-release-assets> --signing-key <offline-path>/folio-nooir-ota.pem --output <new-output-directory>`. The helper verifies the exact payload and all five image bytes, signs `FOLIO-NOOIR-FIRMWARE-MANIFEST\0 || 0x01 || sequence-u64be || keyId-ascii || payload-bytes` with ECDSA P-256/SHA-256, self-verifies the DER signature, and emits the envelope, public SPKI DER, key ID, and checksums. It does not publish or provision anything.
+4. Review the emitted hashes and envelope independently. Add the envelope and matching firmware images to the existing draft release only under a separate owner-approved release change. Provision only the OTA public SPKI DER, key ID, channel/sequence floor, exact board mapping, layout IDs, and active-key set in a distinct reviewed OTA trust-profile header. The firmware must not download its own trust anchor from the release it authenticates. Keep the profile and write path disabled until host, all board builds, recovery, and physical acceptance pass.
+
+Planned rotation: first ship an old-key-signed firmware containing both the current and replacement OTA keys. Only after first-boot health succeeds on every required board may later releases use the new key. Remove the old key in a later firmware signed by the new key. A compromised-key emergency cannot be made safe by a manifest signed only by that compromised key; the owner must approve an independently authenticated recovery route (or accept physical recovery) before production activation. Resource-catalog key rotation does not rotate or revoke OTA trust.
+
+Before enabling any write path, the owner must approve exact per-board identity strings and partition-table hashes; bootloader rollback configuration; battery/install conditions; minimum supported firmware and rollback rules; first-boot health checks and the point where sequence state is committed; normal and interrupted-update recovery behavior; and whether emergency key revocation is physical-only or uses a separately provisioned recovery root. Current firmware-write safeguards remain enabled and all physical validation is pending.
 
 ## Validation gates
 

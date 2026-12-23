@@ -36,6 +36,12 @@ enum class AuthenticationResult : uint8_t {
   SEQUENCE_STATE_ERROR,
 };
 
+// A signature's domain is part of its wire contract. Firmware manifests use a
+// distinct purpose even when they share the P-256/SHA-256 verifier backend.
+// The caller must still supply the OTA-only TrustAnchor; this enum does not
+// select or provision a key.
+enum class SigningPurpose : uint8_t { ResourceCatalog, FirmwareManifest };
+
 // Authenticates the exact catalog byte stream in a versioned, domain-separated
 // envelope. Callers must persist sequence only after the associated resource
 // transaction commits; this class does not perform storage writes or enable
@@ -61,6 +67,9 @@ class AuthenticatedParser {
                                           uint64_t highestAcceptedSequence,
                                           const uint8_t equalSequenceDigest[SEQUENCE_DIGEST_BYTES],
                                           const uint8_t* signatureDer, size_t signatureBytes);
+  AuthenticationResult beginSignedPayload(const TrustAnchor& trustAnchor, uint64_t sequence,
+                                          uint64_t highestAcceptedSequence, const uint8_t* signatureDer,
+                                          size_t signatureBytes, SigningPurpose purpose);
   bool feed(const char* bytes, size_t size);
   AuthenticationResult finish();
   const Catalog* catalog() const {
@@ -71,6 +80,10 @@ class AuthenticatedParser {
   size_t receivedBytes() const { return parser_.receivedBytes(); }
 
  private:
+  AuthenticationResult beginForPurpose(const TrustAnchor& trustAnchor, uint64_t sequence,
+                                       uint64_t highestAcceptedSequence,
+                                       const uint8_t equalSequenceDigest[SEQUENCE_DIGEST_BYTES],
+                                       const uint8_t* signatureDer, size_t signatureBytes, SigningPurpose purpose);
   Catalog catalog_{};
   Parser parser_;
 #if defined(ARDUINO_ARCH_ESP32) && !defined(SIMULATOR)
