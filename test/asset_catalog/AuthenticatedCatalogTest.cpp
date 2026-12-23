@@ -1,4 +1,7 @@
 #include <gtest/gtest.h>
+#include <openssl/ec.h>
+#include <openssl/evp.h>
+#include <openssl/x509.h>
 
 #include <algorithm>
 #include <array>
@@ -8,10 +11,6 @@
 #include <memory>
 #include <string>
 #include <vector>
-
-#include <openssl/ec.h>
-#include <openssl/evp.h>
-#include <openssl/x509.h>
 
 #include "AuthenticatedCatalog.h"
 
@@ -82,7 +81,8 @@ struct EphemeralP256Key {
     static constexpr uint8_t resourceDomain[] = "FOLIO-NOOIR-RESOURCE-CATALOG";
     static constexpr uint8_t firmwareDomain[] = "FOLIO-NOOIR-FIRMWARE-MANIFEST";
     const uint8_t* domain = purpose == SigningPurpose::FirmwareManifest ? firmwareDomain : resourceDomain;
-    const size_t domainBytes = purpose == SigningPurpose::FirmwareManifest ? sizeof(firmwareDomain) : sizeof(resourceDomain);
+    const size_t domainBytes =
+        purpose == SigningPurpose::FirmwareManifest ? sizeof(firmwareDomain) : sizeof(resourceDomain);
     std::vector<uint8_t> message(domain, domain + domainBytes);
     message.push_back(1);
     constexpr uint64_t sequence = 1;
@@ -139,7 +139,7 @@ TEST(AuthenticatedAssetCatalog, FirmwareManifestPurposeUsesIndependentP256Signat
   ASSERT_FALSE(firmwareSignature.empty());
   AuthenticatedParser firmwareVerifier({});
   ASSERT_EQ(firmwareVerifier.beginSignedPayload(anchor, 1, 0, firmwareSignature.data(), firmwareSignature.size(),
-                                                 SigningPurpose::FirmwareManifest),
+                                                SigningPurpose::FirmwareManifest),
             AuthenticationResult::READY);
   for (size_t offset = 0; offset < payload.size(); offset += 7) {
     ASSERT_TRUE(firmwareVerifier.feed(payload.data() + offset, std::min<size_t>(7, payload.size() - offset)));
@@ -150,7 +150,7 @@ TEST(AuthenticatedAssetCatalog, FirmwareManifestPurposeUsesIndependentP256Signat
   ASSERT_FALSE(resourceSignature.empty());
   AuthenticatedParser crossPurposeVerifier({});
   ASSERT_EQ(crossPurposeVerifier.beginSignedPayload(anchor, 1, 0, resourceSignature.data(), resourceSignature.size(),
-                                                     SigningPurpose::FirmwareManifest),
+                                                    SigningPurpose::FirmwareManifest),
             AuthenticationResult::READY);
   ASSERT_TRUE(crossPurposeVerifier.feed(payload.data(), payload.size()));
   EXPECT_EQ(crossPurposeVerifier.finish(), AuthenticationResult::INVALID_SIGNATURE);
@@ -163,7 +163,7 @@ TEST(AuthenticatedAssetCatalog, FirmwareManifestPurposeUsesIndependentP256Signat
 
   AuthenticatedParser tamperVerifier({});
   ASSERT_EQ(tamperVerifier.beginSignedPayload(anchor, 1, 0, firmwareSignature.data(), firmwareSignature.size(),
-                                               SigningPurpose::FirmwareManifest),
+                                              SigningPurpose::FirmwareManifest),
             AuthenticationResult::READY);
   std::string tampered = payload + " ";
   ASSERT_TRUE(tamperVerifier.feed(tampered.data(), tampered.size()));

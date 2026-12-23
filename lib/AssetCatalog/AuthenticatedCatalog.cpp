@@ -116,10 +116,11 @@ AuthenticationResult AuthenticatedParser::begin(const TrustAnchor& trustAnchor, 
                          signatureBytes, SigningPurpose::ResourceCatalog);
 }
 
-AuthenticationResult AuthenticatedParser::beginForPurpose(
-    const TrustAnchor& trustAnchor, const uint64_t sequence, const uint64_t highestAcceptedSequence,
-    const uint8_t equalSequenceDigest[SEQUENCE_DIGEST_BYTES], const uint8_t* signatureDer,
-    const size_t signatureBytes, const SigningPurpose purpose) {
+AuthenticationResult AuthenticatedParser::beginForPurpose(const TrustAnchor& trustAnchor, const uint64_t sequence,
+                                                          const uint64_t highestAcceptedSequence,
+                                                          const uint8_t equalSequenceDigest[SEQUENCE_DIGEST_BYTES],
+                                                          const uint8_t* signatureDer, const size_t signatureBytes,
+                                                          const SigningPurpose purpose) {
   if (begun_ || !trustAnchor.subjectPublicKeyInfoDer || !trustAnchor.subjectPublicKeyInfoDerBytes ||
       trustAnchor.subjectPublicKeyInfoDerBytes > SIGNING_MAX_SPKI_DER_BYTES || !lowerHexKeyId(trustAnchor.keyId) ||
       !signatureDer || !signatureBytes || signatureBytes > SIGNING_MAX_ECDSA_DER_BYTES)
@@ -150,7 +151,8 @@ AuthenticationResult AuthenticatedParser::beginForPurpose(
   if (purpose != SigningPurpose::ResourceCatalog && purpose != SigningPurpose::FirmwareManifest)
     return result_ = AuthenticationResult::INVALID_INPUT;
   const uint8_t* domain = purpose == SigningPurpose::FirmwareManifest ? kFirmwareDomain : kResourceDomain;
-  const size_t domainBytes = purpose == SigningPurpose::FirmwareManifest ? sizeof(kFirmwareDomain) : sizeof(kResourceDomain);
+  const size_t domainBytes =
+      purpose == SigningPurpose::FirmwareManifest ? sizeof(kFirmwareDomain) : sizeof(kResourceDomain);
   const uint8_t formatVersion = 1;
   uint8_t sequenceBytes[8];
   for (size_t i = 0; i < sizeof(sequenceBytes); ++i)
@@ -183,8 +185,8 @@ AuthenticationResult AuthenticatedParser::beginSignedPayload(const TrustAnchor& 
                                                              const uint64_t highestAcceptedSequence,
                                                              const uint8_t* signatureDer, const size_t signatureBytes,
                                                              const SigningPurpose purpose) {
-  const AuthenticationResult result = beginForPurpose(trustAnchor, sequence, highestAcceptedSequence, nullptr,
-                                                      signatureDer, signatureBytes, purpose);
+  const AuthenticationResult result =
+      beginForPurpose(trustAnchor, sequence, highestAcceptedSequence, nullptr, signatureDer, signatureBytes, purpose);
   if (result == AuthenticationResult::READY) signedPayloadMode_ = true;
   return result;
 }
