@@ -32,16 +32,30 @@ Large language or hyphenation pack payload arrays were not found in the four ELF
 
 ## Attribution and runtime limits
 
-The current Actions artifacts preserved BIN and ELF but omitted linker maps. The small workflow change in this branch now requires and uploads `firmware.map` for the C3, Pro, Classic and Picco release profiles. A new exact-source build is needed to obtain the map artifacts; the existing BIN/ELF and their hashes remain unchanged. The map will attribute sections to objects and archives so later optimization can distinguish code, read-only data, embedded resources and linker overhead.
+PR #105's exact-source build now preserved maps, BINs, ELFs and logs from Actions run `51326505746`. The workflow checked out merge snapshot `2d20fd4a4865bd6cf9cbf20a466538caf9856e23`; its firmware tree is the `1979c594` integration source plus the map-retention workflow change. The run passed C3, Pro, Classic, Picco, host regression and C3 QEMU boot. The maps report these flash sections:
+
+| Profile | `.flash.text` | `.flash.rodata` | `src/main.cpp.o` mapped input sections |
+| --- | ---: | ---: | ---: |
+| C3 (X3 and Original X4) | 3,388,348 B | 2,767,452 B | 2,015,835 B |
+| X4 Pro | 3,255,124 B | 3,156,396 B | 2,014,256 B |
+| X4 Classic | 3,236,384 B | 3,159,324 B | 2,014,192 B |
+| Picco | 3,254,904 B | 3,167,288 B | 2,014,302 B |
+
+`main.cpp.o` contains the embedded font arrays. Its roughly 2.01 MB mapped contribution is consistent across profiles. Other large input-section contributors include `Wire` (about 316–321 KB), `Epub` (234–273 KB), Arduino wolfSSL (195–224 KB), and FreeInkFont (about 135 KB). These are link-map input-section sums, not standalone BIN deltas; merged constants and section alignment mean they must not be added together to predict a final image size.
+
+The bundled Noto Serif resources are not superseded by the external packs in the current binary: external TTF files are loaded from storage, while the bitmap family remains linked for the default and fallback path. `Noto Sans 8` is used throughout UI status labels, and Ubuntu 10/12 faces are used across menus and activity UI; neither is an unused duplicate. Removing either without a replacement would alter existing UI coverage/layout. The full Noto Serif fallback likewise remains needed to retain the existing offline size/style behavior until a compact scalable built-in fallback is accepted and validated.
+
+One safe duplicate was confirmed and removed in the current working changes: 27 identical interval-table definitions are being replaced by four shared immutable tables (Roman Noto Serif, italic Noto Serif, Ubuntu and Arabic). The existing font resources, metrics and registrations are unchanged. Based on map symbol sizes, this should save 6,996 B per profile; exact after-build BIN sizes and partition headroom are pending the current PR validation. The Arabic 12-point regular interval table is distinct and remains separate. No partition or data format changed.
 
 Build-time RAM summaries above do not measure free heap, largest block, minimum heap, PSRAM allocation or fragmentation at runtime. Existing emulator runs are not a substitute for board runtime measurements. No runtime heap value is inferred here.
 
 ## Decision
 
-No resource was removed in this checkpoint. The Noto Serif duplication is confirmed, but deleting it now would remove the accepted offline/default and compatibility path before replacement packs have passed the required compatibility gates. Arabic/Quran fallback remains embedded. No partition table or firmware behavior was changed. The next safe decision point is after current map attribution and replacement-pack acceptance; report actual BIN deltas for each affected profile before any removal.
+The safe interval-table deduplication is implemented and awaiting exact-source five-profile rebuild results. No font face or resource pack was removed. Noto Serif, Arabic/Quran fallback, Ubuntu UI and Noto Sans UI remain embedded to preserve first-boot/offline fallback, current point sizes/styles and approved UI behavior. Full Noto Serif externalization still needs a compact scalable built-in default that preserves these behaviors across C3 and S3; the existing S3 native engine alone cannot replace C3's bitmap path. Report actual BIN deltas after CI before considering further replacement.
 
 ## Evidence
 
 - Source: `1979c59475c49fae310e2ca51aa5d17f07d295d4`.
-- Cloud build: [Actions run 51307154504](https://github.com/toshio2011/folio-nooir/actions/runs/51307154504); artifacts `17654110931` (C3), `17652741359` (Pro), `17652995433` (Classic), and `17653105282` (Picco).
-- Existing artifacts contain the exact-source BIN, ELF, build log and toolchain record. Linker maps will be available from the first successful run of the updated workflow.
+- Current linker maps: [Actions run 51326505746](https://github.com/toshio2011/folio-nooir/actions/runs/51326505746); artifact IDs `17662271275` (C3), `17661440180` (Pro), `17660706330` (Classic), and `17659079845` (Picco).
+- Earlier build baseline: [Actions run 51307154504](https://github.com/toshio2011/folio-nooir/actions/runs/51307154504); artifacts `17654110931` (C3), `17652741359` (Pro), `17652995433` (Classic), and `17653105282` (Picco).
+- The current run proves the map workflow and unchanged baseline sizes. The interval-dedup candidate requires a new run for after-size evidence.
