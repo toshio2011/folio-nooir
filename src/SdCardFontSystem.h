@@ -106,7 +106,13 @@ class SdCardFontSystem {
   SdCardFontManager manager_;
   SdCardFontManager uiManager_{0x554946u};  // distinct IDs from the reader manager
   std::atomic<bool> registryDirty_{false};
+  std::atomic<bool> readerSelectionRetry_{false};
   std::atomic<bool> uiReloadRequested_{false};
+  // Keep a saved Reader family choice when its pack is absent or invalid.
+  // The built-in renderer remains the fallback; a registry refresh or a new
+  // Reader lifecycle boundary permits a later retry without losing the user's
+  // selection.
+  std::string unavailableReaderFamily_;
   std::string uiAttemptedFamily_;
   std::string uiLoadingFamily_;
   bool uiDeferredFallbackLogged_ = false;
