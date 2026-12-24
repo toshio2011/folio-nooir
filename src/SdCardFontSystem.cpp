@@ -9,6 +9,10 @@
 #include "InterfaceFontSelection.h"
 #include "fontIds.h"
 #include "util/ReaderFontPreference.h"
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+#include "util/EmbeddedReaderFallbackFont.h"
+#include "util/S3NativeFontFamily.h"
+#endif
 
 namespace {
 
@@ -23,6 +27,20 @@ bool isNativeOnlyFamily(const SdCardFontFamilyInfo* family) {
 #else
   (void)family;
   return false;
+#endif
+}
+
+const char* selectedReaderFamilyName() {
+  if (SETTINGS.sdFontFamilyName[0] != '\0') return SETTINGS.sdFontFamilyName;
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+  const char* id = SETTINGS.readerFontFamilyId;
+  if (std::strcmp(id, reader_font_preference::kLexendDeca) == 0) return "LexendDeca";
+  if (std::strcmp(id, reader_font_preference::kBitter) == 0) return "Bitter";
+  if (std::strcmp(id, reader_font_preference::kNotoSans) == 0) return "NotoSans";
+  if (std::strcmp(id, reader_font_preference::kOpenDyslexic) == 0) return "OpenDyslexic";
+  return "NotoSerif";
+#else
+  return "";
 #endif
 }
 
@@ -85,29 +103,37 @@ void SdCardFontSystem::begin(GfxRenderer& renderer) {
   SETTINGS.sdFontIdResolver = [](void* ctx, const char* familyName, uint8_t requestedPointSize) -> int {
     return static_cast<SdCardFontSystem*>(ctx)->resolveFontId(familyName, requestedPointSize);
   };
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+  SETTINGS.sdDictionaryFontIdResolver = [](void* ctx, const char* familyName, uint8_t requestedPointSize) -> int {
+    return static_cast<SdCardFontSystem*>(ctx)->resolveDictionaryFontId(familyName, requestedPointSize);
+  };
+#endif
   SETTINGS.sdFontResolverCtx = this;
   unavailableReaderFamily_.clear();
 
-  // If user has a saved SD font selection, load it
-  if (SETTINGS.sdFontFamilyName[0] != '\0') {
-    const auto* family = registry_.findFamily(SETTINGS.sdFontFamilyName);
+  // Resolve the stable family preference through the existing SD pack registry.
+  // A missing pack never rewrites the preference; native-font profiles load a
+  // compact embedded Lexend face as a reliable offline fallback.
+  const char* selectedFamily = selectedReaderFamilyName();
+  if (selectedFamily[0] != '\0') {
+    const auto* family = registry_.findFamily(selectedFamily);
     if (family) {
       if (isNativeOnlyFamily(family)) {
         // Keep FreeType and streamed SD state out of the boot/Home memory peak.
-        LOG_INF("SDFS", "Deferred native SD family until Reader entry: %s", SETTINGS.sdFontFamilyName);
+        LOG_INF("SDFS", "Deferred native SD family until Reader entry: %s", selectedFamily);
       } else if (manager_.loadFamily(*family, renderer, fontPointSizeFromSettings())) {
         setupUiFallbacks(renderer);
-        LOG_DBG("SDFS", "Loaded SD card font family: %s", SETTINGS.sdFontFamilyName);
+        LOG_DBG("SDFS", "Loaded SD card font family: %s", selectedFamily);
       } else {
         manager_.unloadAll(renderer);
-        unavailableReaderFamily_ = SETTINGS.sdFontFamilyName;
-        LOG_ERR("SDFS", "Failed to load saved SD font family: %s; preserving selection and using built-in fallback",
-                SETTINGS.sdFontFamilyName);
+        unavailableReaderFamily_ = selectedFamily;
+        LOG_ERR("SDFS", "Failed to load saved font family: %s; preserving selection and using built-in fallback",
+                selectedFamily);
       }
     } else {
-      unavailableReaderFamily_ = SETTINGS.sdFontFamilyName;
-      LOG_INF("SDFS", "Saved SD font family is unavailable: %s; preserving selection and using built-in fallback",
-              SETTINGS.sdFontFamilyName);
+      unavailableReaderFamily_ = selectedFamily;
+      LOG_INF("SDFS", "Saved font family is unavailable: %s; preserving selection and using built-in fallback",
+              selectedFamily);
     }
   }
 
@@ -129,18 +155,22 @@ void SdCardFontSystem::ensureLoaded(GfxRenderer& renderer) {
   const bool readerRetryRequested = readerSelectionRetry_.exchange(false, std::memory_order_acquire);
   if (readerRetryRequested) unavailableReaderFamily_.clear();
 
-  const char* wantedFamily = SETTINGS.sdFontFamilyName;
+  const char* wantedFamily = selectedReaderFamilyName();
   const std::string& currentFamily = manager_.currentFamilyName();
   const uint8_t pointSize = fontPointSizeFromSettings();
 
   if (wantedFamily[0] == '\0') {
     unavailableReaderFamily_.clear();
-    if (!currentFamily.empty()) {
-      manager_.unloadAll(renderer);
-    }
+    if (!currentFamily.empty()) manager_.unloadAll(renderer);
     return;
   }
-  if (!registryWasDirty && !readerRetryRequested && unavailableReaderFamily_ == wantedFamily) return;
+
+  if (!registryWasDirty && !readerRetryRequested && unavailableReaderFamily_ == wantedFamily && currentFamily.empty()) {
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+    ensureEmbeddedReaderFallback(renderer, pointSize);
+#endif
+    return;
+  }
 
   // Reload if family changed OR if the user-selected size maps to a
   // different file than what's currently loaded OR if the registry was
@@ -153,6 +183,9 @@ void SdCardFontSystem::ensureLoaded(GfxRenderer& renderer) {
               wantedFamily);
       manager_.unloadAll(renderer);
       unavailableReaderFamily_ = wantedFamily;
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+      ensureEmbeddedReaderFallback(renderer, pointSize);
+#endif
       return;
     }
     const auto* selected = family->findClosestReaderSize(pointSize);
@@ -171,6 +204,9 @@ void SdCardFontSystem::ensureLoaded(GfxRenderer& renderer) {
 
   const auto* family = registry_.findFamily(wantedFamily);
   if (family) {
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+    embeddedFallbackManager_.unloadAll(renderer);
+#endif
     if (manager_.loadFamily(*family, renderer, pointSize, pointSize)) {
       unavailableReaderFamily_.clear();
       if (isNativeOnlyFamily(family)) {
@@ -192,6 +228,9 @@ void SdCardFontSystem::ensureLoaded(GfxRenderer& renderer) {
     LOG_INF("SDFS", "Selected SD font family is unavailable: %s; preserving selection and using built-in fallback",
             wantedFamily);
   }
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+  if (manager_.currentFamilyName().empty()) ensureEmbeddedReaderFallback(renderer, pointSize);
+#endif
 }
 
 void SdCardFontSystem::ensureUiLoaded(GfxRenderer& renderer) {
@@ -495,6 +534,9 @@ void SdCardFontSystem::releaseInterfaceFontGlyphCaches() {
 
 void SdCardFontSystem::releaseReaderFontOwner(GfxRenderer& renderer) {
   manager_.releaseReaderFontOwner(renderer);
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+  embeddedFallbackManager_.unloadAll(renderer);
+#endif
 }
 
 void SdCardFontSystem::signalReaderFontLifecycleBoundary() { manager_.beginAllocationRetryBoundary(); }
@@ -540,5 +582,50 @@ int SdCardFontSystem::resolveFontId(const char* familyName, uint8_t /*requestedP
   // The manager loads exactly one size (closest to SETTINGS.fontSizePt), so the
   // enum is implicit — always return the single loaded font ID for this family.
   // ensureLoaded() must have been called with the current settings before this.
-  return manager_.getFontId(familyName);
+  const int installed = manager_.getFontId(familyName ? familyName : "");
+  if (installed != 0) return installed;
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+  return embeddedFallbackManager_.getFontId("LexendDeca");
+#else
+  return 0;
+#endif
 }
+
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+int SdCardFontSystem::resolveDictionaryFontId(const char* familyName, uint8_t requestedPointSize) const {
+  if (!familyName || dictionaryManager_.currentPointSize() != requestedPointSize) return 0;
+  if (dictionaryManager_.currentFamilyName() == familyName) return dictionaryManager_.getFontId(familyName);
+  return dictionaryManager_.getFontId("LexendDeca");
+}
+
+void SdCardFontSystem::ensureDictionaryFontLoaded(GfxRenderer& renderer) {
+  if (registryDirty_.exchange(false, std::memory_order_acquire)) registry_.discover();
+  const char* familyName = SETTINGS.dictionaryFontFamily == CrossPointSettings::DICT_USE_READER
+                               ? selectedReaderFamilyName()
+                               : "NotoSerif";
+  const uint8_t pointSize = reader_font_preference::pointSizeFromLegacyIndex(SETTINGS.dictionaryFontSize);
+  if (dictionaryManager_.currentFamilyName() == familyName && dictionaryManager_.currentPointSize() == pointSize) {
+    return;
+  }
+
+  dictionaryManager_.unloadAll(renderer);
+  const auto* family = registry_.findFamily(familyName);
+  if (family && dictionaryManager_.loadFamily(*family, renderer, pointSize, pointSize)) return;
+  dictionaryManager_.unloadAll(renderer);
+  if (!dictionaryManager_.loadNativeSource(makeEmbeddedReaderFallbackFont(), "LexendDeca", renderer, pointSize,
+                                           false)) {
+    LOG_ERR("SDFS", "Could not load dictionary font fallback at %u pt", static_cast<unsigned>(pointSize));
+  }
+}
+
+void SdCardFontSystem::releaseDictionaryFont(GfxRenderer& renderer) { dictionaryManager_.unloadAll(renderer); }
+
+bool SdCardFontSystem::ensureEmbeddedReaderFallback(GfxRenderer& renderer, const uint8_t pointSize) {
+  if (embeddedFallbackManager_.currentFamilyName() == "LexendDeca" &&
+      embeddedFallbackManager_.currentPointSize() == pointSize)
+    return true;
+  embeddedFallbackManager_.unloadAll(renderer);
+  return embeddedFallbackManager_.loadNativeSource(makeEmbeddedReaderFallbackFont(), "LexendDeca", renderer,
+                                                    pointSize, false);
+}
+#endif

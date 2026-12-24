@@ -155,6 +155,16 @@ bool SdCardFontManager::loadFamily(const SdCardFontFamilyInfo& family, GfxRender
 }
 
 #if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+bool SdCardFontManager::loadNativeSource(std::unique_ptr<S3NativeFontSource> source, const char* familyName,
+                                         GfxRenderer& renderer, const uint8_t physicalPointSize,
+                                         const bool enableGlyphCache) {
+  if (!source || !familyName || !familyName[0] || physicalPointSize < 8 || physicalPointSize > 22) return false;
+  unloadAll(renderer);
+  std::unique_ptr<S3NativeFontFamily> native(new (std::nothrow) S3NativeFontFamily());
+  if (!native || !native->load(std::move(source), physicalPointSize, enableGlyphCache)) return false;
+  return registerNativeFamily(std::move(native), familyName, "embedded-fallback", renderer, physicalPointSize);
+}
+
 bool SdCardFontManager::loadNativePointSize(const SdCardFontFamilyInfo& family, GfxRenderer& renderer,
                                             const uint8_t pointSize, const bool enableGlyphCache) {
   if (family.nativeFontPath.empty() || pointSize < 8 || pointSize > 22) return false;

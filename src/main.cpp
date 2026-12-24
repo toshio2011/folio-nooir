@@ -77,16 +77,35 @@ FontCacheManager fontCacheManager(renderer.getFontMap(), renderer.getSdCardFonts
 static unsigned long allowSleepAt = 0;
 
 // Fonts
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+// Keep only the sleep/statistics face; Reader families come from external
+// packs, with the streamed Lexend face providing first-boot/offline fallback.
+EpdFont notoserif18RegularFont(&notoserif_18_regular);
+EpdFont notoserif18BoldFont(&notoserif_18_bold);
+EpdFontFamily notoserif18FontFamily(&notoserif18RegularFont, &notoserif18BoldFont);
+#else
 EpdFont notoserif14RegularFont(&notoserif_14_regular);
 EpdFont notoserif14BoldFont(&notoserif_14_bold);
 EpdFont notoserif14ItalicFont(&notoserif_14_italic);
 EpdFont notoserif14BoldItalicFont(&notoserif_14_bolditalic);
 EpdFontFamily notoserif14FontFamily(&notoserif14RegularFont, &notoserif14BoldFont, &notoserif14ItalicFont,
                                     &notoserif14BoldItalicFont);
+#endif
 EpdFont arabic14RegularFont(&arabic_14_regular);
 EpdFont arabic14BoldFont(&arabic_14_bold);
 EpdFontFamily arabic14FontFamily(&arabic14RegularFont, &arabic14BoldFont);
 #ifndef OMIT_FONTS
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+EpdFont arabic12RegularFont(&arabic_12_regular);
+EpdFont arabic12BoldFont(&arabic_12_bold);
+EpdFontFamily arabic12FontFamily(&arabic12RegularFont, &arabic12BoldFont);
+EpdFont arabic16RegularFont(&arabic_16_regular);
+EpdFont arabic16BoldFont(&arabic_16_bold);
+EpdFontFamily arabic16FontFamily(&arabic16RegularFont, &arabic16BoldFont);
+EpdFont arabic18RegularFont(&arabic_18_regular);
+EpdFont arabic18BoldFont(&arabic_18_bold);
+EpdFontFamily arabic18FontFamily(&arabic18RegularFont, &arabic18BoldFont);
+#else
 EpdFont notoserif12RegularFont(&notoserif_12_regular);
 EpdFont notoserif12BoldFont(&notoserif_12_bold);
 EpdFont notoserif12ItalicFont(&notoserif_12_italic);
@@ -115,6 +134,7 @@ EpdFontFamily arabic16FontFamily(&arabic16RegularFont, &arabic16BoldFont);
 EpdFont arabic18RegularFont(&arabic_18_regular);
 EpdFont arabic18BoldFont(&arabic_18_bold);
 EpdFontFamily arabic18FontFamily(&arabic18RegularFont, &arabic18BoldFont);
+#endif
 
 #endif  // OMIT_FONTS
 
@@ -363,16 +383,25 @@ void setupDisplayAndFonts(bool seamless = false) {
   }
   fontCacheManager.setFontDecompressor(&fontDecompressor);
   renderer.setFontCacheManager(&fontCacheManager);
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+  renderer.insertFont(NOTOSERIF_18_FONT_ID, notoserif18FontFamily);
+#else
   renderer.insertFont(NOTOSERIF_14_FONT_ID, notoserif14FontFamily);
+#endif
   renderer.insertFont(ARABIC_14_FONT_ID, arabic14FontFamily);
 #ifndef OMIT_FONTS
-  renderer.insertFont(NOTOSERIF_12_FONT_ID, notoserif12FontFamily);
-  renderer.insertFont(NOTOSERIF_16_FONT_ID, notoserif16FontFamily);
-  renderer.insertFont(NOTOSERIF_18_FONT_ID, notoserif18FontFamily);
-
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
   renderer.insertFont(ARABIC_12_FONT_ID, arabic12FontFamily);
   renderer.insertFont(ARABIC_16_FONT_ID, arabic16FontFamily);
   renderer.insertFont(ARABIC_18_FONT_ID, arabic18FontFamily);
+#else
+  renderer.insertFont(NOTOSERIF_12_FONT_ID, notoserif12FontFamily);
+  renderer.insertFont(NOTOSERIF_16_FONT_ID, notoserif16FontFamily);
+  renderer.insertFont(NOTOSERIF_18_FONT_ID, notoserif18FontFamily);
+  renderer.insertFont(ARABIC_12_FONT_ID, arabic12FontFamily);
+  renderer.insertFont(ARABIC_16_FONT_ID, arabic16FontFamily);
+  renderer.insertFont(ARABIC_18_FONT_ID, arabic18FontFamily);
+#endif
 #endif  // OMIT_FONTS
   renderer.insertFont(UI_10_FONT_ID, ui10FontFamily);
   renderer.insertFont(UI_12_FONT_ID, ui12FontFamily);

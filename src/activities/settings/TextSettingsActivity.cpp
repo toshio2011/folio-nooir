@@ -532,6 +532,9 @@ void TextSettingsActivity::applyFamily(int listIndex) {
   if (font.isBuiltin) {
     SETTINGS.fontFamily = font.settingIndex;
     SETTINGS.sdFontFamilyName[0] = '\0';
+    std::strncpy(SETTINGS.readerFontFamilyId, reader_font_preference::kNotoSerif,
+                 sizeof(SETTINGS.readerFontFamilyId) - 1);
+    SETTINGS.readerFontFamilyId[sizeof(SETTINGS.readerFontFamilyId) - 1] = '\0';
     currentFamilyIndex_ = listIndex;
   } else if (registry_) {
     const int sdIdx = font.settingIndex - CrossPointSettings::VISIBLE_BUILTIN_FONT_COUNT;
