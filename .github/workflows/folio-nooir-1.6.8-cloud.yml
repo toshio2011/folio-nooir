@@ -93,6 +93,7 @@ jobs:
         run: |
           set -euo pipefail
           pio run -e "${{ matrix.profile }}" -j 2 2>&1 | tee "${{ matrix.profile }}-build.log"
+          test -s ".pio/build/${{ matrix.profile }}/firmware.map"
         env:
           NOOIR_FIRMWARE_OUTPUT: ${{ github.workspace }}/cloud-output/${{ matrix.profile }}/firmware-${{ github.sha }}.bin
       - name: Preserve profile firmware and build evidence
@@ -103,6 +104,7 @@ jobs:
           path: |
             .pio/build/${{ matrix.profile }}/firmware.bin
             .pio/build/${{ matrix.profile }}/firmware.elf
+            .pio/build/${{ matrix.profile }}/firmware.map
             cloud-output/${{ matrix.profile }}/firmware-${{ github.sha }}.bin
             ${{ matrix.profile }}-toolchain.log
             ${{ matrix.profile }}-build.log
@@ -190,6 +192,7 @@ jobs:
         run: |
           set -euo pipefail
           pio run -e gh_release_nooir168_dev_x4 -j 2 2>&1 | tee cloud-firmware.log
+          test -s .pio/build/gh_release_nooir168_dev_x4/firmware.map
         env:
           NOOIR_FIRMWARE_OUTPUT: ${{ github.workspace }}/cloud-output/firmware-${{ github.sha }}.bin
       - name: Compile QEMU-visible Original X4 C3 profile
@@ -270,6 +273,7 @@ jobs:
           path: |
             .pio/build/gh_release_nooir168_dev_x4/firmware.bin
             .pio/build/gh_release_nooir168_dev_x4/firmware.elf
+            .pio/build/gh_release_nooir168_dev_x4/firmware.map
             cloud-output/firmware-${{ github.sha }}.bin
             cloud-firmware-manifest.txt
             cloud-firmware.log
