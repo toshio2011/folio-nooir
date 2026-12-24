@@ -1078,6 +1078,7 @@ int CrossPointSettings::getRefreshFrequency() const {
 
 namespace {
 
+#if !defined(FREEINK_CAP_NATIVE_FONTS) || !FREEINK_CAP_NATIVE_FONTS
 int readerFontIdForSize(const uint8_t size) {
   switch (size) {
     case CrossPointSettings::SMALL:
@@ -1091,6 +1092,7 @@ int readerFontIdForSize(const uint8_t size) {
       return NOTOSERIF_18_FONT_ID;
   }
 }
+#endif
 
 }  // namespace
 
