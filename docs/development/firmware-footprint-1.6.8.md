@@ -45,17 +45,30 @@ PR #105's exact-source build now preserved maps, BINs, ELFs and logs from Action
 
 The bundled Noto Serif resources are not superseded by the external packs in the current binary: external TTF files are loaded from storage, while the bitmap family remains linked for the default and fallback path. `Noto Sans 8` is used throughout UI status labels, and Ubuntu 10/12 faces are used across menus and activity UI; neither is an unused duplicate. Removing either without a replacement would alter existing UI coverage/layout. The full Noto Serif fallback likewise remains needed to retain the existing offline size/style behavior until a compact scalable built-in fallback is accepted and validated.
 
-One safe duplicate was confirmed and removed in the current working changes: 27 identical interval-table definitions are being replaced by four shared immutable tables (Roman Noto Serif, italic Noto Serif, Ubuntu and Arabic). The existing font resources, metrics and registrations are unchanged. Based on map symbol sizes, this should save 6,996 B per profile; exact after-build BIN sizes and partition headroom are pending the current PR validation. The Arabic 12-point regular interval table is distinct and remains separate. No partition or data format changed.
+One safe duplicate was confirmed and removed in commit `fb4a68b1`: 27 identical interval-table definitions are now four shared immutable tables (Roman Noto Serif, italic Noto Serif, Ubuntu and Arabic). The existing font resources, metrics and registrations are unchanged. Source table sizes predicted 6,996 B; the measured BIN reduction is 6,992 B per profile after image alignment. The Arabic 12-point regular interval table is distinct and remains separate. No partition or data format changed.
+
+### Matched before/after firmware size
+
+The before values are from source `1979c594`; after values are from candidate `fb4a68b1` in exact-source build run `51482513405`. The same pinned toolchains and unchanged partition tables were used. X3 and Original X4 share one C3 image.
+
+| Device | BIN before | BIN after | BIN delta | Flash used before → after | App headroom before → after | Static RAM before → after |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| X3 | 6,281,344 B | 6,274,352 B | −6,992 B | 6,267,187 → 6,260,195 B | 286,413 → 293,405 B | 70,396 → 70,396 B |
+| Original X4 | 6,281,344 B | 6,274,352 B | −6,992 B | 6,267,187 → 6,260,195 B | 286,413 → 293,405 B | 70,396 → 70,396 B |
+| X4 Pro | 6,522,928 B | 6,515,936 B | −6,992 B | 6,522,418 → 6,515,426 B | 31,182 → 38,174 B | 72,928 → 72,928 B |
+| X4 Classic | 6,506,528 B | 6,499,536 B | −6,992 B | 6,506,027 → 6,499,035 B | 47,573 → 54,565 B | 72,720 → 72,720 B |
+| BOOX Picco | 6,533,664 B | 6,526,672 B | −6,992 B | 6,533,154 → 6,526,162 B | 8,605,662 → 8,612,654 B | 75,016 → 75,016 B |
 
 Build-time RAM summaries above do not measure free heap, largest block, minimum heap, PSRAM allocation or fragmentation at runtime. Existing emulator runs are not a substitute for board runtime measurements. No runtime heap value is inferred here.
 
 ## Decision
 
-The safe interval-table deduplication is implemented and awaiting exact-source five-profile rebuild results. No font face or resource pack was removed. Noto Serif, Arabic/Quran fallback, Ubuntu UI and Noto Sans UI remain embedded to preserve first-boot/offline fallback, current point sizes/styles and approved UI behavior. Full Noto Serif externalization still needs a compact scalable built-in default that preserves these behaviors across C3 and S3; the existing S3 native engine alone cannot replace C3's bitmap path. Report actual BIN deltas after CI before considering further replacement.
+The interval-table deduplication is implemented and measured across the four firmware profiles, covering all five devices. Candidate validation passed C3, Pro, Classic and Picco firmware compilation, host regression, formatting, cppcheck and C3 QEMU boot; the Linux SDL2 workflow is still running. No font face or resource pack was removed. Noto Serif, Arabic/Quran fallback, Ubuntu UI and Noto Sans UI remain embedded to preserve first-boot/offline fallback, current point sizes/styles and approved UI behavior. Full Noto Serif externalization still needs a compact scalable built-in default that preserves these behaviors across C3 and S3; the existing S3 native engine alone cannot replace C3's bitmap path.
 
 ## Evidence
 
 - Source: `1979c59475c49fae310e2ca51aa5d17f07d295d4`.
-- Current linker maps: [Actions run 51326505746](https://github.com/toshio2011/folio-nooir/actions/runs/51326505746); artifact IDs `17662271275` (C3), `17661440180` (Pro), `17660706330` (Classic), and `17659079845` (Picco).
+- Current candidate maps and firmware pairs: [Actions run 51482513405](https://github.com/toshio2011/folio-nooir/actions/runs/51482513405); artifact IDs `17727430861` (C3), `17725048782` (Pro), `17725129782` (Classic), and `17724849214` (Picco).
+- Earlier linker maps: [Actions run 51326505746](https://github.com/toshio2011/folio-nooir/actions/runs/51326505746); artifact IDs `17662271275` (C3), `17661440180` (Pro), `17660706330` (Classic), and `17659079845` (Picco).
 - Earlier build baseline: [Actions run 51307154504](https://github.com/toshio2011/folio-nooir/actions/runs/51307154504); artifacts `17654110931` (C3), `17652741359` (Pro), `17652995433` (Classic), and `17653105282` (Picco).
-- The current run proves the map workflow and unchanged baseline sizes. The interval-dedup candidate requires a new run for after-size evidence.
+- Candidate map symbols show one shared Noto Serif roman table, one shared Noto Serif italic table, one Ubuntu table and one Arabic table in each linked profile ELF.
