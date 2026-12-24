@@ -624,7 +624,7 @@ bool SdCardFontSystem::ensureEmbeddedReaderFallback(GfxRenderer& renderer, const
       embeddedFallbackManager_.currentPointSize() == pointSize)
     return true;
   embeddedFallbackManager_.unloadAll(renderer);
-  return embeddedFallbackManager_.loadNativeSource(makeEmbeddedReaderFallbackFont(), "LexendDeca", renderer,
-                                                    pointSize, false);
+  return embeddedFallbackManager_.loadNativeSource(makeEmbeddedReaderFallbackFont(), "LexendDeca",
+                                                   renderer, pointSize, false);
 }
 #endif
