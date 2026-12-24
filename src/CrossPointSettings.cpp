@@ -1110,10 +1110,15 @@ int CrossPointSettings::getReaderFontId() const {
   // their original bitmap path below.
   if (sdFontFamilyName[0] == '\0' && sdFontIdResolver) {
     const char* familyName = "NotoSerif";
-    if (std::strcmp(readerFontFamilyId, reader_font_preference::kLexendDeca) == 0) familyName = "LexendDeca";
-    else if (std::strcmp(readerFontFamilyId, reader_font_preference::kBitter) == 0) familyName = "Bitter";
-    else if (std::strcmp(readerFontFamilyId, reader_font_preference::kNotoSans) == 0) familyName = "NotoSans";
-    else if (std::strcmp(readerFontFamilyId, reader_font_preference::kOpenDyslexic) == 0) familyName = "OpenDyslexic";
+    if (std::strcmp(readerFontFamilyId, reader_font_preference::kLexendDeca) == 0) {
+      familyName = "LexendDeca";
+    } else if (std::strcmp(readerFontFamilyId, reader_font_preference::kBitter) == 0) {
+      familyName = "Bitter";
+    } else if (std::strcmp(readerFontFamilyId, reader_font_preference::kNotoSans) == 0) {
+      familyName = "NotoSans";
+    } else if (std::strcmp(readerFontFamilyId, reader_font_preference::kOpenDyslexic) == 0) {
+      familyName = "OpenDyslexic";
+    }
     const uint8_t requestedPointSize = reader_font_preference::pointSizeForFontResolver(fontSizePt, fontSize);
     const int id = sdFontIdResolver(sdFontResolverCtx, familyName, requestedPointSize);
     if (id != 0) return id;
@@ -1154,8 +1159,8 @@ int CrossPointSettings::getDictionaryFontId() const {
         familyName = "OpenDyslexic";
       }
     }
-    const int id = sdDictionaryFontIdResolver(
-        sdFontResolverCtx, familyName, reader_font_preference::pointSizeFromLegacyIndex(size));
+    const int id = sdDictionaryFontIdResolver(sdFontResolverCtx, familyName,
+                                              reader_font_preference::pointSizeFromLegacyIndex(size));
     if (id != 0) return id;
   }
   return getReaderFontId();
