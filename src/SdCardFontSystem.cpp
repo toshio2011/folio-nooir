@@ -600,9 +600,8 @@ int SdCardFontSystem::resolveDictionaryFontId(const char* familyName, uint8_t re
 
 void SdCardFontSystem::ensureDictionaryFontLoaded(GfxRenderer& renderer) {
   if (registryDirty_.exchange(false, std::memory_order_acquire)) registry_.discover();
-  const char* familyName = SETTINGS.dictionaryFontFamily == CrossPointSettings::DICT_USE_READER
-                               ? selectedReaderFamilyName()
-                               : "NotoSerif";
+  const char* familyName =
+      SETTINGS.dictionaryFontFamily == CrossPointSettings::DICT_USE_READER ? selectedReaderFamilyName() : "NotoSerif";
   const uint8_t pointSize = reader_font_preference::pointSizeFromLegacyIndex(SETTINGS.dictionaryFontSize);
   if (dictionaryManager_.currentFamilyName() == familyName && dictionaryManager_.currentPointSize() == pointSize) {
     return;
@@ -625,7 +624,7 @@ bool SdCardFontSystem::ensureEmbeddedReaderFallback(GfxRenderer& renderer, const
       embeddedFallbackManager_.currentPointSize() == pointSize)
     return true;
   embeddedFallbackManager_.unloadAll(renderer);
-  return embeddedFallbackManager_.loadNativeSource(makeEmbeddedReaderFallbackFont(), "LexendDeca", renderer,
-                                                    pointSize, false);
+  return embeddedFallbackManager_.loadNativeSource(makeEmbeddedReaderFallbackFont(), "LexendDeca", renderer, pointSize,
+                                                    false);
 }
 #endif
