@@ -56,29 +56,30 @@ def make_book(path: Path) -> None:
     <meta property="dcterms:modified">2026-12-25T00:00:00Z</meta>
   </metadata>
   <manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
-    <item id="chapter" href="chapter.xhtml" media-type="application/xhtml+xml"/></manifest>
-  <spine><itemref idref="chapter"/></spine>
+    <item id="chapter1" href="chapter1.xhtml" media-type="application/xhtml+xml"/>
+    <item id="chapter2" href="chapter2.xhtml" media-type="application/xhtml+xml"/></manifest>
+  <spine><itemref idref="chapter1"/><itemref idref="chapter2"/></spine>
 </package>
 '''
-    paragraphs = "\n".join(
+    body = (
         "<p>Regular text 0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz. "
         "<b>Bold face</b>; <i>Italic face</i>; <b><i>Bold italic face</i></b>. "
         "Arabic fallback: بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ.</p>"
-        for _ in range(32)
     )
-    chapter = f'''<?xml version="1.0"?>
+    chapters = [f'''<?xml version="1.0"?>
 <html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en"><head><title>Installed font</title></head>
-<body><h1>Installed native font</h1>{paragraphs}</body></html>
-'''
+<body><h1>Installed native font {index}</h1>{body}</body></html>
+''' for index in (1, 2)]
     with zipfile.ZipFile(path, "w") as archive:
         archive.writestr("mimetype", "application/epub+zip", compress_type=zipfile.ZIP_STORED)
         archive.writestr("META-INF/container.xml", container)
         archive.writestr("OEBPS/content.opf", package)
-        archive.writestr("OEBPS/chapter.xhtml", chapter)
+        archive.writestr("OEBPS/chapter1.xhtml", chapters[0])
+        archive.writestr("OEBPS/chapter2.xhtml", chapters[1])
         archive.writestr("OEBPS/nav.xhtml",
                          '<html xmlns="http://www.w3.org/1999/xhtml"><body><nav epub:type="toc" '
                          'xmlns:epub="http://www.idpf.org/2007/ops"><ol><li><a '
-                         'href="chapter.xhtml">Chapter</a></li></ol></nav></body></html>')
+                         'href="chapter1.xhtml">Chapter</a></li></ol></nav></body></html>')
 
 
 def require_session(log_path: Path, family: str | None, directory: str | None, point_size: int,
