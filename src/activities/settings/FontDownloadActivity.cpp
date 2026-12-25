@@ -16,6 +16,7 @@
 #include "AuthenticatedResourceInstall.h"
 #include "FontFamilyTransactionStorage.h"
 #include "MappedInputManager.h"
+#include "ResourceDownloadAdapters.h"
 #include "SdCardFontSystem.h"
 #include "SilentRestart.h"
 #include "activities/network/WifiSelectionActivity.h"
@@ -23,6 +24,7 @@
 #include "components/UITheme.h"
 #include "fontIds.h"
 #include "network/HttpDownloader.h"
+#include "util/NativeFontCatalogPolicy.h"
 
 #if NOOIR_KOSYNC_FONT_DIAGNOSTICS
 void FontDownloadActivity::diagnosticReset() {
@@ -128,9 +130,54 @@ bool FontDownloadActivity::loadVerifiedFontCatalog() {
   families_.clear();
   if (!installContext_->session) return false;
   const AssetCatalog::Catalog* catalog = installContext_->session->catalog();
-  if (!catalog || catalog->schema != 2 || catalog->kind != AssetCatalog::Kind::BitmapFont || !catalog->count ||
-      catalog->count > AssetCatalog::MAX_ENTRIES)
+  if (!catalog || catalog->schema != 2 || !catalog->count || catalog->count > AssetCatalog::MAX_ENTRIES ||
+      (catalog->kind != AssetCatalog::Kind::BitmapFont && catalog->kind != AssetCatalog::Kind::NativeFont))
     return false;
+
+  if (catalog->kind == AssetCatalog::Kind::NativeFont) {
+    for (size_t i = 0; i < catalog->count; ++i) {
+      const auto& entry = catalog->entries[i];
+      const native_font_catalog_policy::Family* faceFamily = nullptr;
+      uint8_t style = 0xFF;
+      if (!native_font_catalog_policy::parseFaceCode(entry.code, faceFamily, style) ||
+          entry.styleMask != native_font_catalog_policy::styleMask(style) || entry.minPointSize != 8 ||
+          entry.maxPointSize != 22 || std::strcmp(entry.name, faceFamily->displayName) != 0 ||
+          (std::strcmp(entry.assetFormat, "ttf") != 0 && std::strcmp(entry.assetFormat, "otf") != 0))
+        return false;
+
+      auto family = std::find_if(families_.begin(), families_.end(), [faceFamily](const ManifestFamily& candidate) {
+        return candidate.catalogFamilyId == faceFamily->id;
+      });
+      if (family == families_.end()) {
+        ManifestFamily value{};
+        value.name = faceFamily->directory;
+        value.description = faceFamily->displayName;
+        value.catalogFamilyId = faceFamily->id;
+        value.native = true;
+        families_.push_back(std::move(value));
+        family = families_.end() - 1;
+      }
+      if (std::any_of(family->files.begin(), family->files.end(),
+                      [style](const ManifestFile& file) { return file.pointSize == style; }))
+        return false;
+      ManifestFile file{};
+      char filename[64]{};
+      if (!native_font_catalog_policy::makeFilename(*faceFamily, style, entry.assetFormat, filename, sizeof(filename)))
+        return false;
+      file.name = filename;
+      file.sha256 = entry.sha256;
+      file.assetFormat = entry.assetFormat;
+      file.size = entry.bytes;
+      file.pointSize = style;
+      family->totalSize += entry.bytes;
+      family->files.push_back(std::move(file));
+    }
+    for (auto& family : families_) {
+      if (!family.native || family.files.size() != 4) return false;
+      refreshFamilyStatus(family);
+    }
+    return !families_.empty();
+  }
 
   for (size_t i = 0; i < catalog->count; ++i) {
     const auto& entry = catalog->entries[i];
@@ -140,6 +187,7 @@ bool FontDownloadActivity::loadVerifiedFontCatalog() {
       ManifestFamily value{};
       value.name = entry.code;
       value.description = entry.name;
+      value.catalogFamilyId = entry.code;
       families_.push_back(std::move(value));
       family = families_.end() - 1;
     }
@@ -150,6 +198,8 @@ bool FontDownloadActivity::loadVerifiedFontCatalog() {
     family->totalSize += entry.bytes;
     ManifestFile file{};
     file.name = entry.code + std::string("_") + std::to_string(entry.pointSize) + ".cpfont";
+    file.sha256 = entry.sha256;
+    file.assetFormat = entry.assetFormat;
     file.size = entry.bytes;
     file.pointSize = entry.pointSize;
     family->files.push_back(std::move(file));
@@ -448,6 +498,30 @@ bool FontDownloadActivity::computeFileCrc32(const char* path, uint32_t& outCrc) 
   return true;
 }
 
+bool FontDownloadActivity::computeFileSha256(const char* path, char outputHex[65]) {
+  if (!path || !outputHex) return false;
+  HalFile file;
+  if (!Storage.openFileForRead("FONT", path, file)) return false;
+  ResourceDownload::PlatformSha256 digest;
+  if (!digest.begin()) {
+    file.close();
+    return false;
+  }
+  uint8_t buffer[512];
+  const uint64_t expected = file.fileSize64();
+  uint64_t consumed = 0;
+  bool ok = expected != 0;
+  while (ok && consumed < expected) {
+    const size_t request =
+        expected - consumed < sizeof(buffer) ? static_cast<size_t>(expected - consumed) : sizeof(buffer);
+    const int received = file.read(buffer, request);
+    ok = received == static_cast<int>(request) && digest.update(buffer, request);
+    consumed += ok ? request : 0;
+  }
+  file.close();
+  return ok && consumed == expected && digest.finish(outputHex);
+}
+
 void FontDownloadActivity::refreshFamilyStatus(ManifestFamily& family) {
   family.installed = fontInstaller_.isFamilyInstalled(family.name.c_str());
   family.hasUpdate = false;
@@ -463,7 +537,11 @@ void FontDownloadActivity::refreshFamilyStatus(ManifestFamily& family) {
     const size_t actualSize = installed.fileSize();
     installed.close();
     uint32_t actualCrc = 0;
-    if (actualSize != file.size || !computeFileCrc32(path, actualCrc) || actualCrc != file.crc32) {
+    char actualSha256[65]{};
+    const bool matches = family.native
+                             ? computeFileSha256(path, actualSha256) && actualSha256[0] && file.sha256 == actualSha256
+                             : computeFileCrc32(path, actualCrc) && actualCrc == file.crc32;
+    if (actualSize != file.size || !matches) {
       family.hasUpdate = true;
       return;
     }
@@ -491,6 +569,40 @@ void FontDownloadActivity::downloadFamily(ManifestFamily& family, const uint8_t 
   requestUpdateAndWait();
 
   if (installContext_) {
+    if (installContext_->session && installContext_->session->catalog() &&
+        installContext_->session->catalog()->kind == AssetCatalog::Kind::NativeFont) {
+      const auto previousCancel = installContext_->cancel;
+      const auto previousProgress = installContext_->progress;
+      void* const previousProgressContext = installContext_->progressContext;
+      const char* const previousSelectedId = installContext_->selectedId;
+      const uint8_t* const previousSelectedPointSizes = installContext_->selectedPointSizes;
+      const size_t previousSelectedPointSizeCount = installContext_->selectedPointSizeCount;
+      installContext_->cancel = &cancelRequested_;
+      installContext_->progress = &FontDownloadActivity::verifiedDownloadProgress;
+      installContext_->progressContext = this;
+      installContext_->selectedId = family.catalogFamilyId.c_str();
+      installContext_->selectedPointSizes = nullptr;
+      installContext_->selectedPointSizeCount = 0;
+      const auto result =
+          VerifiedResourceInstall::publishVerifiedSelection(*installContext_->session, *installContext_);
+      installContext_->selectedId = previousSelectedId;
+      installContext_->selectedPointSizes = previousSelectedPointSizes;
+      installContext_->selectedPointSizeCount = previousSelectedPointSizeCount;
+      installContext_->cancel = previousCancel;
+      installContext_->progress = previousProgress;
+      installContext_->progressContext = previousProgressContext;
+      if (result == AssetCatalog::SequenceStatus::Ok) {
+        fontInstaller_.refreshRegistry();
+        sdFontSystem.markRegistryDirty();
+        refreshFamilyStatus(family);
+        state_ = COMPLETE;
+      } else {
+        state_ = ERROR;
+        errorMessage_ = cancelRequested_ ? tr(STR_CANCEL) : tr(STR_UPDATE_FAILED);
+      }
+      requestUpdate();
+      return;
+    }
     size_t selectedCount = 0;
     for (const uint8_t available : family.availablePointSizes) {
       if (pointSize == 0 || pointSize == available) {
@@ -870,6 +982,10 @@ void FontDownloadActivity::loop() {
       } else {
         auto& family = families_[familyIndexFromList(selectedIndex_)];
         if (!family.installed || family.hasUpdate) {
+          if (family.native) {
+            downloadFamily(family);
+            return;
+          }
           selectedFamilyForSize_ = familyIndexFromList(selectedIndex_);
           selectedIndex_ = 0;
           state_ = SIZE_SELECT;

@@ -225,7 +225,7 @@ void testProductionEnrollmentDeviceRouting() {
       CHECK(device.permits(Kind::Hyphenation, pilot) == (row.c3Build || pilot));
       CHECK(device.permits(Kind::BitmapFont, pilot) == row.c3Build);
       CHECK(device.permits(Kind::Dictionary, pilot) == row.c3Build);
-      CHECK(!device.permits(Kind::NativeFont, pilot));
+      CHECK(device.permits(Kind::NativeFont, pilot) == (!row.c3Build && pilot));
     }
   }
   for (const char* board : {static_cast<const char*>(nullptr), "", "future_board"}) {

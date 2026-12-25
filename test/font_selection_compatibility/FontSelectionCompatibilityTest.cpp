@@ -13,9 +13,34 @@
 #include "InterfaceFontSelection.h"
 #include "SdCardFontRegistry.h"
 #include "activities/settings/FontCatalogSizeSelection.h"
+#include "util/NativeFontCatalogPolicy.h"
 #include "util/ReaderFontPreference.h"
 
 namespace {
+
+TEST(NativeFontCatalogPolicy, MapsFourSignedFaceRowsToStableReaderFamilies) {
+  for (const auto& family : native_font_catalog_policy::kFamilies) {
+    for (uint8_t style = 0; style < 4; ++style) {
+      char code[48]{};
+      ASSERT_TRUE(native_font_catalog_policy::makeFaceCode(family.id, style, code, sizeof(code)));
+      const native_font_catalog_policy::Family* parsedFamily = nullptr;
+      uint8_t parsedStyle = 0xFF;
+      ASSERT_TRUE(native_font_catalog_policy::parseFaceCode(code, parsedFamily, parsedStyle));
+      EXPECT_EQ(parsedFamily, &family);
+      EXPECT_EQ(parsedStyle, style);
+      EXPECT_EQ(native_font_catalog_policy::styleMask(style), static_cast<uint8_t>(1u << style));
+      char filename[64]{};
+      ASSERT_TRUE(native_font_catalog_policy::makeFilename(family, style, "ttf", filename, sizeof(filename)));
+      EXPECT_EQ(sd_card_font_registry::nativeStyleIndex(family.directory, filename), style);
+      const std::string stagedFilename = std::string(filename) + ".part";
+      EXPECT_EQ(sd_card_font_registry::nativeStyleIndex(family.directory, stagedFilename.c_str()), style);
+    }
+  }
+  const native_font_catalog_policy::Family* family = nullptr;
+  uint8_t style = 0;
+  EXPECT_FALSE(native_font_catalog_policy::parseFaceCode("noto-serif-unsupported", family, style));
+  EXPECT_EQ(family, nullptr);
+}
 
 TEST(FontCatalogSizeSelection, UsesOnlySupportedPointSizesPresentInCatalog) {
   EXPECT_EQ(font_catalog_size_selection::pointSizeFromFilename("LexendDeca_8.cpfont"), 8);
