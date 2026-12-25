@@ -71,11 +71,13 @@ constexpr StrId CHARACTER_SPACING_IDS[] = {
     StrId::STR_CHARACTER_SPACING_PLUS_1_5, StrId::STR_CHARACTER_SPACING_PLUS_2,
     StrId::STR_CHARACTER_SPACING_PLUS_2_5};
 
-int findCurrentFontIndex(const SdCardFontRegistry* registry, const char* sdFontFamilyName, uint8_t fontFamily) {
-  if (sdFontFamilyName[0] != '\0' && registry) {
+int findCurrentFontIndex(const SdCardFontRegistry* registry, const char* familyId, const char* sdFontFamilyName,
+                         uint8_t fontFamily) {
+  const char* selectedFamily = reader_font_preference::selectedBitmapPackName(familyId, sdFontFamilyName);
+  if (selectedFamily && registry) {
     const auto& families = registry->getFamilies();
     for (int i = 0; i < static_cast<int>(families.size()); i++) {
-      if (families[i].name == sdFontFamilyName) {
+      if (families[i].name == selectedFamily) {
         return CrossPointSettings::VISIBLE_BUILTIN_FONT_COUNT + i;
       }
     }
@@ -98,8 +100,9 @@ TextSettingsActivity::TextSettingsActivity(GfxRenderer& renderer, MappedInputMan
 void TextSettingsActivity::rebuildReaderSizeOptions(const uint8_t preferredPointSize) {
   sizes_.clear();
   sizes_.reserve(reader_font_preference::kMaxPointSize - reader_font_preference::kMinPointSize + 1);
-  const SdCardFontFamilyInfo* family =
-      registry_ && SETTINGS.sdFontFamilyName[0] != '\0' ? registry_->findFamily(SETTINGS.sdFontFamilyName) : nullptr;
+  const char* selectedFamily =
+      reader_font_preference::selectedBitmapPackName(SETTINGS.readerFontFamilyId, SETTINGS.sdFontFamilyName);
+  const SdCardFontFamilyInfo* family = registry_ && selectedFamily ? registry_->findFamily(selectedFamily) : nullptr;
   if (family != nullptr) {
     for (const uint8_t pointSize : family->availableSizes()) {
       if (pointSize < reader_font_preference::kMinPointSize || pointSize > reader_font_preference::kMaxPointSize) {
@@ -161,7 +164,7 @@ void TextSettingsActivity::onEnter() {
 
   fonts_.clear();
   fonts_.reserve(CrossPointSettings::VISIBLE_BUILTIN_FONT_COUNT + (registry_ ? registry_->getFamilyCount() : 0));
-  fonts_.push_back({I18N.get(StrId::STR_NOTO_SERIF), true, static_cast<uint8_t>(CrossPointSettings::NOTOSERIF)});
+  fonts_.push_back({"Lexend Deca", true, static_cast<uint8_t>(CrossPointSettings::NOTOSERIF)});
   if (registry_) {
     const auto& families = registry_->getFamilies();
     for (int i = 0; i < static_cast<int>(families.size()); i++) {
@@ -178,7 +181,8 @@ void TextSettingsActivity::onEnter() {
                               static_cast<uint8_t>(CrossPointSettings::DICT_USE_READER)});
   dictionaryFonts_.push_back({I18N.get(StrId::STR_NOTO_SERIF), true,
                               static_cast<uint8_t>(CrossPointSettings::DICT_NOTOSERIF)});
-  currentFamilyIndex_ = findCurrentFontIndex(registry_, SETTINGS.sdFontFamilyName, SETTINGS.fontFamily);
+  currentFamilyIndex_ = findCurrentFontIndex(registry_, SETTINGS.readerFontFamilyId, SETTINGS.sdFontFamilyName,
+                                             SETTINGS.fontFamily);
   currentSizeIndex_ = std::clamp(currentSizeIndex_, 0, static_cast<int>(sizes_.size()) - 1);
   currentDictionaryFamilyIndex_ = 0;
   const uint8_t visibleDictionaryFamily =
@@ -531,6 +535,9 @@ void TextSettingsActivity::applyFamily(int listIndex) {
   const auto& font = fonts_[listIndex];
   if (font.isBuiltin) {
     SETTINGS.fontFamily = font.settingIndex;
+    std::strncpy(SETTINGS.readerFontFamilyId, reader_font_preference::kLexendDeca,
+                 sizeof(SETTINGS.readerFontFamilyId) - 1);
+    SETTINGS.readerFontFamilyId[sizeof(SETTINGS.readerFontFamilyId) - 1] = '\0';
     SETTINGS.sdFontFamilyName[0] = '\0';
     currentFamilyIndex_ = listIndex;
   } else if (registry_) {
@@ -539,6 +546,11 @@ void TextSettingsActivity::applyFamily(int listIndex) {
     if (sdIdx < static_cast<int>(families.size())) {
       strncpy(SETTINGS.sdFontFamilyName, families[sdIdx].name.c_str(), sizeof(SETTINGS.sdFontFamilyName) - 1);
       SETTINGS.sdFontFamilyName[sizeof(SETTINGS.sdFontFamilyName) - 1] = '\0';
+      const char* stableId = reader_font_preference::familyIdForBitmapPackName(families[sdIdx].name.c_str());
+      if (stableId) {
+        std::strncpy(SETTINGS.readerFontFamilyId, stableId, sizeof(SETTINGS.readerFontFamilyId) - 1);
+        SETTINGS.readerFontFamilyId[sizeof(SETTINGS.readerFontFamilyId) - 1] = '\0';
+      }
       currentFamilyIndex_ = listIndex;
     }
   }

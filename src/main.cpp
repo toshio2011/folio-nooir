@@ -77,35 +77,27 @@ FontCacheManager fontCacheManager(renderer.getFontMap(), renderer.getSdCardFonts
 static unsigned long allowSleepAt = 0;
 
 // Fonts
-EpdFont notoserif14RegularFont(&notoserif_14_regular);
-EpdFont notoserif14BoldFont(&notoserif_14_bold);
-EpdFont notoserif14ItalicFont(&notoserif_14_italic);
-EpdFont notoserif14BoldItalicFont(&notoserif_14_bolditalic);
-EpdFontFamily notoserif14FontFamily(&notoserif14RegularFont, &notoserif14BoldFont, &notoserif14ItalicFont,
-                                    &notoserif14BoldItalicFont);
+EpdFont sleepNotoSerif18RegularFont(&notoserif_18_regular);
+EpdFont sleepNotoSerif18BoldFont(&notoserif_18_bold);
+EpdFontFamily sleepNotoSerif18FontFamily(&sleepNotoSerif18RegularFont, &sleepNotoSerif18BoldFont);
+#if !defined(FREEINK_CAP_NATIVE_FONTS) || !FREEINK_CAP_NATIVE_FONTS
+EpdFont lexend12RegularFont(&lexenddeca_12_regular);
+EpdFont lexend12BoldFont(&lexenddeca_12_bold);
+EpdFontFamily notoserif12FontFamily(&lexend12RegularFont, &lexend12BoldFont);
+EpdFont lexend14RegularFont(&lexenddeca_14_regular);
+EpdFont lexend14BoldFont(&lexenddeca_14_bold);
+EpdFontFamily notoserif14FontFamily(&lexend14RegularFont, &lexend14BoldFont);
+EpdFont lexend16RegularFont(&lexenddeca_16_regular);
+EpdFont lexend16BoldFont(&lexenddeca_16_bold);
+EpdFontFamily notoserif16FontFamily(&lexend16RegularFont, &lexend16BoldFont);
+EpdFont lexend18RegularFont(&lexenddeca_18_regular);
+EpdFont lexend18BoldFont(&lexenddeca_18_bold);
+EpdFontFamily notoserif18FontFamily(&lexend18RegularFont, &lexend18BoldFont);
+#endif
 EpdFont arabic14RegularFont(&arabic_14_regular);
 EpdFont arabic14BoldFont(&arabic_14_bold);
 EpdFontFamily arabic14FontFamily(&arabic14RegularFont, &arabic14BoldFont);
 #ifndef OMIT_FONTS
-EpdFont notoserif12RegularFont(&notoserif_12_regular);
-EpdFont notoserif12BoldFont(&notoserif_12_bold);
-EpdFont notoserif12ItalicFont(&notoserif_12_italic);
-EpdFont notoserif12BoldItalicFont(&notoserif_12_bolditalic);
-EpdFontFamily notoserif12FontFamily(&notoserif12RegularFont, &notoserif12BoldFont, &notoserif12ItalicFont,
-                                    &notoserif12BoldItalicFont);
-EpdFont notoserif16RegularFont(&notoserif_16_regular);
-EpdFont notoserif16BoldFont(&notoserif_16_bold);
-EpdFont notoserif16ItalicFont(&notoserif_16_italic);
-EpdFont notoserif16BoldItalicFont(&notoserif_16_bolditalic);
-EpdFontFamily notoserif16FontFamily(&notoserif16RegularFont, &notoserif16BoldFont, &notoserif16ItalicFont,
-                                    &notoserif16BoldItalicFont);
-EpdFont notoserif18RegularFont(&notoserif_18_regular);
-EpdFont notoserif18BoldFont(&notoserif_18_bold);
-EpdFont notoserif18ItalicFont(&notoserif_18_italic);
-EpdFont notoserif18BoldItalicFont(&notoserif_18_bolditalic);
-EpdFontFamily notoserif18FontFamily(&notoserif18RegularFont, &notoserif18BoldFont, &notoserif18ItalicFont,
-                                    &notoserif18BoldItalicFont);
-
 EpdFont arabic12RegularFont(&arabic_12_regular);
 EpdFont arabic12BoldFont(&arabic_12_bold);
 EpdFontFamily arabic12FontFamily(&arabic12RegularFont, &arabic12BoldFont);
@@ -363,12 +355,19 @@ void setupDisplayAndFonts(bool seamless = false) {
   }
   fontCacheManager.setFontDecompressor(&fontDecompressor);
   renderer.setFontCacheManager(&fontCacheManager);
+  // The native profiles use this as their sole Noto Serif bitmap face; C3
+  // keeps it separate from the compact Lexend Reader IDs.
+  renderer.insertFont(SLEEP_NOTOSERIF_18_FONT_ID, sleepNotoSerif18FontFamily);
+#if !defined(FREEINK_CAP_NATIVE_FONTS) || !FREEINK_CAP_NATIVE_FONTS
   renderer.insertFont(NOTOSERIF_14_FONT_ID, notoserif14FontFamily);
+#endif
   renderer.insertFont(ARABIC_14_FONT_ID, arabic14FontFamily);
 #ifndef OMIT_FONTS
+#if !defined(FREEINK_CAP_NATIVE_FONTS) || !FREEINK_CAP_NATIVE_FONTS
   renderer.insertFont(NOTOSERIF_12_FONT_ID, notoserif12FontFamily);
   renderer.insertFont(NOTOSERIF_16_FONT_ID, notoserif16FontFamily);
   renderer.insertFont(NOTOSERIF_18_FONT_ID, notoserif18FontFamily);
+#endif
 
   renderer.insertFont(ARABIC_12_FONT_ID, arabic12FontFamily);
   renderer.insertFont(ARABIC_16_FONT_ID, arabic16FontFamily);

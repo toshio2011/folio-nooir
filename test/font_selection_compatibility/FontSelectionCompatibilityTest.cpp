@@ -17,6 +17,28 @@
 
 namespace {
 
+TEST(ReaderFontPreference, StableFamilyIdsResolveToCanonicalBitmapPackNames) {
+  EXPECT_STREQ(reader_font_preference::bitmapPackNameForFamilyId(reader_font_preference::kLexendDeca), "LexendDeca");
+  EXPECT_STREQ(reader_font_preference::bitmapPackNameForFamilyId(reader_font_preference::kBitter), "Bitter");
+  EXPECT_STREQ(reader_font_preference::bitmapPackNameForFamilyId(reader_font_preference::kNotoSerif), "NotoSerif");
+  EXPECT_STREQ(reader_font_preference::bitmapPackNameForFamilyId(reader_font_preference::kNotoSans), "NotoSans");
+  EXPECT_STREQ(reader_font_preference::bitmapPackNameForFamilyId(reader_font_preference::kOpenDyslexic),
+               "OpenDyslexic");
+  EXPECT_EQ(reader_font_preference::bitmapPackNameForFamilyId("unknown"), nullptr);
+  EXPECT_STREQ(reader_font_preference::familyIdForBitmapPackName("LexendDeca"),
+               reader_font_preference::kLexendDeca);
+  EXPECT_STREQ(reader_font_preference::familyIdForBitmapPackName("Bitter"), reader_font_preference::kBitter);
+  EXPECT_STREQ(reader_font_preference::familyIdForBitmapPackName("NotoSerif"), reader_font_preference::kNotoSerif);
+  EXPECT_EQ(reader_font_preference::familyIdForBitmapPackName("not-a-family"), nullptr);
+}
+
+TEST(ReaderFontPreference, ManualFamilyNameKeepsPriorityAndStableIdRemainsFallback) {
+  EXPECT_STREQ(reader_font_preference::selectedBitmapPackName(reader_font_preference::kBitter, "Publisher Serif"),
+               "Publisher Serif");
+  EXPECT_STREQ(reader_font_preference::selectedBitmapPackName(reader_font_preference::kBitter, ""), "Bitter");
+  EXPECT_EQ(reader_font_preference::selectedBitmapPackName("unknown", ""), nullptr);
+}
+
 TEST(FontCatalogSizeSelection, UsesOnlySupportedPointSizesPresentInCatalog) {
   EXPECT_EQ(font_catalog_size_selection::pointSizeFromFilename("LexendDeca_8.cpfont"), 8);
   EXPECT_EQ(font_catalog_size_selection::pointSizeFromFilename("LexendDeca_22.cpfont"), 22);
