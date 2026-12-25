@@ -310,6 +310,14 @@ TEST_F(S3NativeFontSourceTest, ReviewedBitterFacesRenderAllStylesAcrossTheScalab
                              baseline.fontHeapLive);
 }
 
+TEST_F(S3NativeFontSourceTest, ReviewedExternalNotoSerifFacesRenderAllStylesAcrossTheScalableRange) {
+  expectReviewedStaticFamily({std::string(S3_NATIVE_FONT_EXTERNAL_NOTO_SERIF_DIR) + "/NotoSerif-Regular.ttf",
+                              std::string(S3_NATIVE_FONT_EXTERNAL_NOTO_SERIF_DIR) + "/NotoSerif-Bold.ttf",
+                              std::string(S3_NATIVE_FONT_EXTERNAL_NOTO_SERIF_DIR) + "/NotoSerif-Italic.ttf",
+                              std::string(S3_NATIVE_FONT_EXTERNAL_NOTO_SERIF_DIR) + "/NotoSerif-BoldItalic.ttf"},
+                             baseline.fontHeapLive);
+}
+
 TEST_F(S3NativeFontSourceTest, StaticOpenDyslexicCffFacesRenderAllStylesAndSizesWithOneStreamedFaceResident) {
   const std::array<std::string, 4> paths{
       std::string(S3_NATIVE_FONT_OPENDYSLEXIC_DIR) + "/OpenDyslexic-Regular.otf",
