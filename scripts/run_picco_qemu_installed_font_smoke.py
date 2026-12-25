@@ -126,13 +126,13 @@ def run_guest(qemu: Path, build: Path, card: Path, out: Path, label: str, family
     ]
     if family and directory:
         steps += [
-            f"wait-log:Loaded native SD family={directory} point={point_size} with UI bitmap fallbacks",
-            f"wait-log:Loaded static style family point={point_size} resident_faces=1 styles=4",
+            f"expect-log:Loaded native SD family={directory} point={point_size} with UI bitmap fallbacks",
+            f"expect-log:Loaded static style family point={point_size} resident_faces=1 styles=4",
         ]
     elif expect_fallback:
         steps += [
-            "wait-log:Saved font family is unavailable: Bitter; preserving selection and using built-in fallback",
-            "wait-log:Loaded family=LexendDeca point=14",
+            "expect-log:Saved font family is unavailable: Bitter; preserving selection and using built-in fallback",
+            "expect-log:Loaded family=LexendDeca point=14",
         ]
     steps += [
         "wait-log:Page render", "wait:1", "shot:installed-native-font-page-1", "heap:installed-font-page-1",
