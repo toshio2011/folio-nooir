@@ -181,8 +181,8 @@ void TextSettingsActivity::onEnter() {
                               static_cast<uint8_t>(CrossPointSettings::DICT_USE_READER)});
   dictionaryFonts_.push_back({I18N.get(StrId::STR_NOTO_SERIF), true,
                               static_cast<uint8_t>(CrossPointSettings::DICT_NOTOSERIF)});
-  currentFamilyIndex_ = findCurrentFontIndex(registry_, SETTINGS.readerFontFamilyId, SETTINGS.sdFontFamilyName,
-                                             SETTINGS.fontFamily);
+  currentFamilyIndex_ =
+      findCurrentFontIndex(registry_, SETTINGS.readerFontFamilyId, SETTINGS.sdFontFamilyName, SETTINGS.fontFamily);
   currentSizeIndex_ = std::clamp(currentSizeIndex_, 0, static_cast<int>(sizes_.size()) - 1);
   currentDictionaryFamilyIndex_ = 0;
   const uint8_t visibleDictionaryFamily =
