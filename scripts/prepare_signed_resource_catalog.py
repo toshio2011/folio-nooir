@@ -19,10 +19,10 @@ EXTENSIONS = {
     "dictionary": ("stardict-zip-v1", ".zip"),
 }
 
-NATIVE_FACE_CODES = {
-    f"{family}-{style}"
+NATIVE_FACE_STYLE_MASK = {
+    f"{family}-{style}": 1 << index
     for family in ("lexend-deca", "bitter", "noto-serif")
-    for style in ("regular", "bold", "italic", "bold-italic")
+    for index, style in enumerate(("regular", "bold", "italic", "bold-italic"))
 }
 
 
@@ -36,6 +36,7 @@ def prepare(catalog_file: Path, assets: Path, key: Path, sequence: int, output: 
         raise ValueError("invalid resource catalog identity, bounds, or sequence")
 
     asset_format, extension = EXTENSIONS[kind]
+    native_faces: dict[str, set[int]] = {}
     for item in catalog["entries"]:
         digest = item["sha256"]
         expected_format = item.get("assetFormat")
@@ -51,16 +52,25 @@ def prepare(catalog_file: Path, assets: Path, key: Path, sequence: int, output: 
         if kind == "native-font":
             code = item.get("code")
             style_mask = item.get("styleMask")
-            if (code not in NATIVE_FACE_CODES or item.get("minPointSize") != 8 or
+            if (code not in NATIVE_FACE_STYLE_MASK or item.get("minPointSize") != 8 or
                     item.get("maxPointSize") != 22 or type(style_mask) is not int or
-                    style_mask not in (1, 2, 4, 8) or item.get("devices") != 28 or
+                    style_mask != NATIVE_FACE_STYLE_MASK.get(code) or item.get("devices") != 28 or
                     item.get("license") != "OFL-1.1"):
                 raise ValueError("native font row must identify one reviewed S3 face, style, size range, and license")
+            family = next(family for family in ("lexend-deca", "bitter", "noto-serif")
+                          if code.startswith(family + "-"))
+            family_faces = native_faces.setdefault(family, set())
+            if style_mask in family_faces:
+                raise ValueError(f"duplicate native font style for {family}")
+            family_faces.add(style_mask)
             with payload.open("rb") as stream:
                 signature = stream.read(4)
             expected_signature = b"OTTO" if expected_format == "otf" else b"\x00\x01\x00\x00"
             if signature != expected_signature:
                 raise ValueError(f"native font payload has the wrong {expected_format.upper()} signature: {payload.name}")
+
+    if kind == "native-font" and any(styles != {1, 2, 4, 8} for styles in native_faces.values()):
+        raise ValueError("each native font family must contain one verified row for all four styles")
 
     for name in ("sources.json", "notices.json"):
         if catalog[name.removesuffix(".json")] != name or not (assets / name).is_file():
