@@ -2158,8 +2158,7 @@ void SleepActivity::renderReadingStatsSleepScreen() const {
     renderer.drawText(SMALL_FONT_ID, side + halfWidth, dashboardTop + 4, tr(STR_STATS_CURRENT_STREAK), true,
                       EpdFontFamily::BOLD);
     renderer.drawText(SLEEP_NOTOSERIF_18_FONT_ID, side + halfWidth, dashboardTop + 32,
-                      (std::to_string(snapshot.overview.currentStreak) + " d").c_str(), true,
-                      EpdFontFamily::BOLD);
+                      (std::to_string(snapshot.overview.currentStreak) + " d").c_str(), true, EpdFontFamily::BOLD);
 
     uint32_t weekSeconds = 0;
     for (const auto& day : snapshot.overview.week) weekSeconds += std::min(day.seconds, UINT32_MAX - weekSeconds);
@@ -2511,13 +2510,12 @@ void SleepActivity::renderMinimalStatsSleepScreen() const {
     const int halfWidth = (pageWidth - side * 2) / 2;
     renderer.drawLine(side, statsY - 24, pageWidth - side, statsY - 24);
     renderer.drawText(SMALL_FONT_ID, side, statsY, tr(STR_TODAY), true, EpdFontFamily::BOLD);
-    renderer.drawText(SLEEP_NOTOSERIF_18_FONT_ID, side, statsY + 34, sleepDuration(snapshot.overview.todaySeconds).c_str(), true,
-                      EpdFontFamily::BOLD);
+    renderer.drawText(SLEEP_NOTOSERIF_18_FONT_ID, side, statsY + 34,
+                      sleepDuration(snapshot.overview.todaySeconds).c_str(), true, EpdFontFamily::BOLD);
     renderer.drawText(SMALL_FONT_ID, side + halfWidth, statsY, tr(STR_STATS_CURRENT_STREAK), true,
                       EpdFontFamily::BOLD);
     renderer.drawText(SLEEP_NOTOSERIF_18_FONT_ID, side + halfWidth, statsY + 34,
-                      (std::to_string(snapshot.overview.currentStreak) + " d").c_str(), true,
-                      EpdFontFamily::BOLD);
+                      (std::to_string(snapshot.overview.currentStreak) + " d").c_str(), true, EpdFontFamily::BOLD);
     renderer.drawImage(MoonIcon, pageWidth - MOONICON_WIDTH - 16, pageHeight - MOONICON_HEIGHT - 12, MOONICON_WIDTH,
                        MOONICON_HEIGHT);
     drawPreviewControls();
