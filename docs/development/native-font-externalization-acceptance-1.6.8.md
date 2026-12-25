@@ -1,6 +1,6 @@
 # 1.6.8 native-font externalization acceptance
 
-**Candidate:** PR [#108](https://github.com/toshio2011/folio-nooir/pull/108), firmware source `756f9f446f0747cfae08ae520f7a88e2b7537ad7` (2026-12-25; subsequent handoff-only commits do not change firmware). This combines S3 footprint work from PR #106 with C3 font externalization from PR #107 (`ddbffef6441e0d24f2fe80b885231e8a4b857f7e`) and keeps profile-specific bitmap/native fallback behavior. It is validated for Master review; it has not been merged to unified integration.
+**Candidate:** PR [#108](https://github.com/toshio2011/folio-nooir/pull/108). The tested PR head was `756f9f446f0747cfae08ae520f7a88e2b7537ad7`; GitHub's exact-source merge ref was `b622657497f19564aff2c6c8a36c8841b4c6ed42` (base `1979c59475c49fae310e2ca51aa5d17f07d295d4` + PR head). The current PR head `2ac84c430b0521766c577f33aaa445762d5daa76` adds documentation only; it does not change firmware. This combines S3 footprint work from PR #106 with C3 font externalization from PR #107 (`ddbffef6441e0d24f2fe80b885231e8a4b857f7e`) and keeps profile-specific bitmap/native fallback behavior. It is validated for Master review; it has not been merged to unified integration.
 
 ## Exact-source validation
 
@@ -28,7 +28,7 @@ The three S3 profiles and C3 image use the existing 16 MiB flash configuration. 
 
 Against the preserved pre-externalization source `1979c59475c49fae310e2ca51aa5d17f07d295d4`, the current S3 linked images are smaller by 864,356 B (Pro), 864,244 B (Classic) and 864,336 B (Picco). The C3 language/hyphenation work retains its independently measured 322,838 B matched reduction; the current C3 linked image is 381,398 B below that historical source. These are whole-image comparisons across integrated source revisions, not per-resource attribution. No partition changed. The exact current C3 run reports 667,811 B headroom; that is the final linked measurement for this combined source.
 
-Current artifact IDs and retention (all expire 2027-03-25): C3 `17868154524`, Pro `17868816860`, Classic `17868810648`, Picco `17868668389`, SDL2/screenshots `17868699865`, and QEMU native-font evidence `17869201362`. The build workflow retained BIN/ELF/MAP and build/toolchain logs. BIN SHA-256 values are in those artifacts. QEMU artifact BIN and ELF both matched the included `SHA256SUMS.txt`; the artifact manifest contains runner-absolute file paths, so local checks were performed against the extracted payloads.
+Current artifact IDs and retention (all expire 2027-03-25): C3 `17868154524`, Pro `17868816860`, Classic `17868810648`, Picco `17868668389`, C3 QEMU input `17869580757`, C3 QEMU boot `17869860497`, host regression `17868277924`, SDL2/screenshots `17868699865`, and QEMU native-font evidence `17869201362`. The build workflow retained BIN/ELF/MAP and build/toolchain logs. BIN SHA-256 values are in those artifacts. QEMU artifact BIN and ELF both matched the included `SHA256SUMS.txt`; the artifact manifest contains runner-absolute file paths, so local checks were performed against the extracted payloads.
 
 ## Runtime evidence and limits
 
