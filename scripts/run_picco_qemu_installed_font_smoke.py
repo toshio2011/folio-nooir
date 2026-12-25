@@ -61,14 +61,22 @@ def make_book(path: Path) -> None:
   <spine><itemref idref="chapter1"/><itemref idref="chapter2"/></spine>
 </package>
 '''
-    body = (
+    mixed_styles = (
         "<p>Regular text 0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz. "
         "<b>Bold face</b>; <i>Italic face</i>; <b><i>Bold italic face</i></b>. "
         "Arabic fallback: بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ.</p>"
     )
+    page_content = " ".join(
+        "Regular native-font pagination text 0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ "
+        "abcdefghijklmnopqrstuvwxyz; confirm stable glyph layout, line wrapping, and reflow."
+        for _ in range(3)
+    )
+    chapter_body = mixed_styles + "\n" + "\n".join(
+        f"<p>{page_content}</p>" for _ in range(12)
+    )
     chapters = [f'''<?xml version="1.0"?>
 <html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en"><head><title>Installed font</title></head>
-<body><h1>Installed native font {index}</h1>{body}</body></html>
+<body><h1>Installed native font {index}</h1>{chapter_body}</body></html>
 ''' for index in (1, 2)]
     with zipfile.ZipFile(path, "w") as archive:
         archive.writestr("mimetype", "application/epub+zip", compress_type=zipfile.ZIP_STORED)
