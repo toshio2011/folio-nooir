@@ -110,6 +110,23 @@ FontTransactionFakeStorage readyFontUpdate() {
   return ops;
 }
 
+TEST(FontFamilyTransaction, AcceptsOnlySafeBitmapAndNativeFaceFilenames) {
+  EXPECT_TRUE(font_family_transaction::validFilename("LexendDeca_14.cpfont"));
+  EXPECT_TRUE(font_family_transaction::validFilename("LexendDeca-bolditalic.ttf"));
+  EXPECT_TRUE(font_family_transaction::validFilename("Bitter-regular.otf"));
+  EXPECT_FALSE(font_family_transaction::validFilename("../Bitter-regular.ttf"));
+  EXPECT_FALSE(font_family_transaction::validFilename("Bitter-Regular.ttf.part"));
+  EXPECT_FALSE(font_family_transaction::validFilename("Bitter-Regular.woff2"));
+
+  font_family_transaction::Journal journal;
+  journal.count = 4;
+  std::strcpy(journal.entries[0].filename, "Bitter-regular.ttf");
+  std::strcpy(journal.entries[1].filename, "Bitter-bold.ttf");
+  std::strcpy(journal.entries[2].filename, "Bitter-italic.ttf");
+  std::strcpy(journal.entries[3].filename, "Bitter-bolditalic.ttf");
+  EXPECT_TRUE(font_family_transaction::validJournal(journal));
+}
+
 bool hasCompleteOldGeneration(const FontTransactionFakeStorage& ops) {
   const auto first = ops.files.find("/.fonts/Lexend/LexendDeca_12.cpfont");
   const auto second = ops.files.find("/.fonts/Lexend/LexendDeca_14.cpfont");

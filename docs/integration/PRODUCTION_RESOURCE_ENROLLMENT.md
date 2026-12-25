@@ -14,7 +14,7 @@ python3 scripts/export_resource_distribution.py \
   --output-dir /path/to/new/unsigned-candidate
 ```
 
-The `firmware-provisioning/` subdirectories contain the exact schema-2 JSON, hash-named payloads, generator provenance and notices. The [final unsigned inventory](../../resources/catalogs/review/final-unsigned/unsigned-resource-inventory.json) fixes the exact managed catalog bytes and manual package hashes. It includes 30 generated UI languages, nine managed CPHY packs and all 20 canonical CPFONT sizes for Bitter, Noto Serif and Lexend Deca. The separate manual inventory includes 15 native TTF faces for the existing S3/Picco file paths and 15 additional CPHY packs, including the alternate Finnish school pack. Those cannot enter the current authenticated C3 catalogs. Install only one Finnish variant per device. Use separate SD family directories when choosing native versus bitmap fonts with the same name.
+The `firmware-provisioning/` subdirectories contain the exact schema-2 JSON, hash-named payloads, generator provenance and notices. The [final unsigned inventory](../../resources/catalogs/review/final-unsigned/unsigned-resource-inventory.json) fixes the exact managed catalog bytes and manual package hashes. It includes 30 generated UI languages, nine managed CPHY packs and all 20 canonical CPFONT sizes for Bitter, Noto Serif and Lexend Deca. The separate manual inventory includes 15 native TTF faces for the existing S3/Picco file paths and 15 additional CPHY packs, including the alternate Finnish school pack. The native TTFs use the existing `native-font` schema-2 kind and firmware installer; they are not yet part of the reviewed production catalogs. Install only one Finnish variant per device. Use separate SD family directories when choosing native versus bitmap fonts with the same name.
 
 The synthetic StarDict fixture is confined to testing. No distributable dictionary is present in the canonical inventory. Download URLs in the upstream intake index are discovery references. The unsigned candidate carries only payload bytes already checked into the canonical collection or regenerated from its pinned inputs. Keep each package's indexed notices with its download and preserve the linked provenance in the immutable snapshot.
 
@@ -45,7 +45,7 @@ The wrapper checks each JSON against the checked-in review inventory, checks eve
 ## Owner approval and signing
 
 1. Approve the binary compatibility, source, licensing, canonical URLs, sequence policy and device validation for each category. Retain the notices, source records and checksums. Protect the `resources-production` branch and make published release assets immutable. Keep the P-256 signing key offline.
-2. On the signing machine run the existing-format signer for each accepted category. Use a sequence strictly above the last issued sequence for that category and channel. Never sign different bytes with the same sequence.
+2. On the signing machine run the existing-format signer for each accepted category. Use a sequence strictly above the last issued sequence for that category and channel. Native fonts use their own durable `NativeFonts` sequence scope. Never sign different bytes with the same sequence.
 
    ```sh
    python3 scripts/prepare_signed_resource_catalog.py \
@@ -55,7 +55,20 @@ The wrapper checks each JSON against the checked-in review inventory, checks eve
      --output "$SIGNED_HANDOFF"
    ```
 
-3. Upload the digest-named package files to the release tag printed by the signer, `resources-<channel>-<revision>`. Check each exact asset URL and digest before publishing the channel catalogs. Preserve category provenance and notices under `resources/snapshots/<revision>/<kind>/`. Publish each JSON, DER signature and decimal sequence together in one branch commit under `resources/catalogs/<channel>/`. The signed revision binds the immutable release location. Keep earlier published assets available. For an independent category update, use a new approved source revision and advance only that category’s sequence and channel files.
+   For a native-font candidate, use one schema-2 row per reviewed face: stable codes `lexend-deca-regular|bold|italic|bold-italic`, `bitter-...`, and `noto-serif-...`; `assetFormat` `ttf` (or `otf` for an accepted OpenType face); `license` `OFL-1.1`; S3/Picco `devices` mask `28`; `minPointSize` `8`; `maxPointSize` `22`; and the one-bit `styleMask` for that row. Stage each verified payload as `<sha256>.ttf` or `<sha256>.otf` under the signer’s `--assets` directory. The signer verifies the TTF/OTF signature, exact byte count, digest, family/style identity and range before creating exact-byte detached sidecars. The checked-in native assets and OFL notices are indexed in the final unsigned inventory; the generic PowerShell wrapper currently signs only language, hyphenation and bitmap catalogs, so sign the native-font category with the direct command above:
+
+   ```powershell
+   py -3 .\scripts\prepare_signed_resource_catalog.py `
+     --catalog C:\Nooir\native-font-candidate\native-font.json `
+     --assets C:\Nooir\native-font-candidate\assets `
+     --signing-key D:\offline\production-p256.pem `
+     --sequence $NativeFontSequence `
+     --output C:\Nooir\signed-native-font
+   ```
+
+   Set `$NativeFontSequence` to the next unused sequence in the existing durable `NativeFonts` scope. This output is only a signing handoff; it does not enable the S3 pilot or production download path.
+
+3. Upload the digest-named package files to the release tag printed by the signer, `resources-<channel>-<revision>`. Check each exact asset URL and digest before publishing the channel catalogs. Preserve category provenance and notices under `resources/snapshots/<revision>/<kind>/`. Publish each JSON, DER signature and decimal sequence together in one branch commit under `resources/catalogs/<channel>/`. The signed revision binds the immutable release location. Keep earlier published assets and all previously signed production bytes available and unchanged. For an independent category update, use a new approved source revision and advance only that category’s sequence and channel files.
 4. Independently verify the public SPKI DER fingerprint and use it to create the approved build profile. Keep any test key out of this profile. Set `NOOIR_RESOURCE_CATALOG_PROFILE_HEADER` to the header name in the provisioned build. The header supplies the following values using the owner’s public DER bytes and verified fingerprint.
 
    ```cpp

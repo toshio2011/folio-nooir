@@ -75,16 +75,26 @@ static void logActivityHeapShape(const char* stage) {
 static constexpr unsigned long SETTINGS_NOTIFICATION_DURATION_MS = 3000;
 
 void ActivityManager::begin() {
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+  // FreeType pagination runs synchronously on this task. The previous 8 KiB
+  // stack left only 216 bytes at 22 pt in a passing Picco run, and the current
+  // Reader section build canary-fault while rasterizing at 14/22 pt. Reserve a
+  // bounded 4 KiB margin for native-font profiles; keep the C3 bitmap path at
+  // its established stack size.
+  constexpr uint32_t renderTaskStackBytes = 12U * 1024U;
+#else
+  constexpr uint32_t renderTaskStackBytes = 8U * 1024U;
+#endif
 #if defined(configNUM_CORES) && configNUM_CORES > 1
   constexpr BaseType_t renderTaskCore = 1;
 #else
   constexpr BaseType_t renderTaskCore = 0;
 #endif
   xTaskCreatePinnedToCore(&renderTaskTrampoline, "ActivityManagerRender",
-                          8192,               // Stack size
-                          this,               // Parameters
-                          1,                  // Priority
-                          &renderTaskHandle,  // Task handle
+                          renderTaskStackBytes,  // Stack size in bytes (ESP-IDF FreeRTOS)
+                          this,                  // Parameters
+                          1,                     // Priority
+                          &renderTaskHandle,     // Task handle
                           renderTaskCore  // Keep long renders/cover decodes off CPU 0's idle watchdog when available
   );
   assert(renderTaskHandle != nullptr && "Failed to create render task");
@@ -154,11 +164,11 @@ void ActivityManager::renderTaskLoop() {
 #if NOOIR_HEAP_LIFETIME_TRACE
       if (renderingHome) heap_lifetime_trace::setContext(heap_lifetime_trace::CallerId::HomeActivity);
 #endif
-      if (currentActivity->name == "RecentBooks") {
+      if (currentActivity->isReaderActivity() || currentActivity->name == "RecentBooks") {
         const UBaseType_t stackHighWaterBytes = uxTaskGetStackHighWaterMark(nullptr);
         if (stackHighWaterBytes < lastReportedStackHighWaterBytes) {
           lastReportedStackHighWaterBytes = stackHighWaterBytes;
-          LOG_INF("STACK", "activity=RecentBooks render_stack_high_water_bytes=%u",
+          LOG_INF("STACK", "activity=%.20s render_stack_high_water_bytes=%u", currentActivity->name.c_str(),
                   static_cast<unsigned>(stackHighWaterBytes));
         }
       }

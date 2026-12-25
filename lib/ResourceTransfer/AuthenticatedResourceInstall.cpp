@@ -7,8 +7,16 @@
 #include <ResourcePackageBridge.h>
 #include <SdCardFontSystem.h>
 
+#include <array>
 #include <cstdio>
 #include <cstring>
+#include <memory>
+#include <string>
+
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+#include "util/NativeFontCatalogPolicy.h"
+#include "util/S3NativeFontFamily.h"
+#endif
 
 namespace VerifiedResourceInstall {
 namespace {
@@ -219,6 +227,149 @@ bool installBitmapFamily(Context& context, const AssetCatalog::Catalog& catalog,
   return true;
 }
 
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+bool installNativeFamily(Context& context, const AssetCatalog::Catalog& catalog,
+                         const native_font_catalog_policy::Family& family,
+                         const AssetCatalog::Entry* const entries[4]) {
+  context.lastResult = ResourceDownload::Result::InstallerRejected;
+  if (!entries || !entries[0] || !context.categoryInstallers || !context.pipeline) return false;
+  const char* version = entries[0]->version;
+  const char* license = entries[0]->license;
+  const char* displayName = entries[0]->name;
+  uint8_t deviceMask = entries[0]->devices;
+  for (size_t style = 0; style < 4; ++style) {
+    if (!entries[style] || std::strcmp(entries[style]->version, version) ||
+        std::strcmp(entries[style]->license, license) || std::strcmp(entries[style]->name, displayName) ||
+        std::strcmp(displayName, family.displayName) || entries[style]->devices != deviceMask ||
+        entries[style]->styleMask != native_font_catalog_policy::styleMask(static_cast<uint8_t>(style)) ||
+        entries[style]->minPointSize != 8 || entries[style]->maxPointSize != 22 ||
+        (std::strcmp(entries[style]->assetFormat, "ttf") && std::strcmp(entries[style]->assetFormat, "otf")))
+      return false;
+  }
+
+  FontInstaller installer(sdFontSystem.registry());
+  if (!installer.ensureFamilyDir(family.directory)) return false;
+  char familyDirectory[160]{};
+  const char* familyRoot = SdCardFontRegistry::findFamilyRoot(family.directory);
+  if (!familyRoot) familyRoot = SdCardFontRegistry::defaultWriteRoot();
+  const int directoryLength =
+      std::snprintf(familyDirectory, sizeof(familyDirectory), "%s/%s", familyRoot, family.directory);
+  if (directoryLength <= 0 || static_cast<size_t>(directoryLength) >= sizeof(familyDirectory)) return false;
+
+  font_family_transaction::StorageOps transactionStorage;
+  const auto recovery = font_family_transaction::recover(familyDirectory, transactionStorage);
+  if (recovery == font_family_transaction::Result::Failed ||
+      recovery == font_family_transaction::Result::RecoveryRequired ||
+      !transactionStorage.cleanupOrphanBackups(familyDirectory))
+    return false;
+
+  font_family_transaction::Journal journal{};
+  char stagedFontPaths[4][272]{};
+  std::array<std::string, 4> stagedStylePaths{};
+  bool ok = true;
+  size_t stagedCount = 0;
+  sdFontSystem.releaseReaderCaches();
+  sdFontSystem.releaseInterfaceFontCaches();
+  sdFontSystem.releaseInterfaceFontGlyphCaches();
+
+  for (uint8_t style = 0; style < 4 && ok; ++style) {
+    if ((context.cancel && *context.cancel) || !context.categoryInstallers->shouldContinue()) {
+      context.lastResult = ResourceDownload::Result::Canceled;
+      ok = false;
+      break;
+    }
+    const auto& entry = *entries[style];
+    ResourcePackageBridge::Plan plan{};
+    if (AssetCatalog::makeResourcePackagePlan(catalog, entry, context.deviceId, context.firmware, plan) !=
+            ResourcePackageBridge::Result::OK ||
+        plan.kind != ResourcePackageBridge::Kind::NativeFont) {
+      context.lastResult = ResourceDownload::Result::InvalidMetadata;
+      ok = false;
+      break;
+    }
+    char url[256]{};
+    char filename[64]{};
+    char destination[256]{};
+    if (!ResourcePackageBridge::buildReleaseAssetUrl(plan, url, sizeof(url)) ||
+        !native_font_catalog_policy::makeFilename(family, style, entry.assetFormat, filename, sizeof(filename))) {
+      context.lastResult = ResourceDownload::Result::InvalidMetadata;
+      ok = false;
+      break;
+    }
+    FontInstaller::buildFontPath(family.directory, filename, destination, sizeof(destination));
+    const int stageLength =
+        std::snprintf(stagedFontPaths[style], sizeof(stagedFontPaths[style]), "%s.part", destination);
+    if (stageLength <= 0 || static_cast<size_t>(stageLength) >= sizeof(stagedFontPaths[style]) ||
+        (Storage.exists(stagedFontPaths[style]) && !Storage.remove(stagedFontPaths[style]))) {
+      context.lastResult = ResourceDownload::Result::StorageError;
+      ok = false;
+      break;
+    }
+
+    SelectedEntryAuthorizer authorizer;
+    authorizer.bind(plan, url);
+    ResourceDownload::Request request{};
+    request.kind = plan.kind;
+    request.id = plan.id;
+    request.version = plan.version;
+    request.url = url;
+    request.sha256 = plan.sha256;
+    request.bytes = plan.bytes;
+    request.allowedHosts = kAllowedHosts;
+    request.allowedHostCount = sizeof(kAllowedHosts) / sizeof(kAllowedHosts[0]);
+    char transferPath[192]{};
+    const auto staged = context.pipeline->stageAuthorized(request, authorizer, transferPath, sizeof(transferPath),
+                                                          context.cancel, context.progress, context.progressContext);
+    if (staged != ResourceDownload::Result::Staged) {
+      context.lastResult = staged;
+      ok = false;
+      break;
+    }
+    const bool copied = copyStagedFile(transferPath, stagedFontPaths[style], plan.bytes, context.cancel);
+    const bool discarded = context.pipeline->discardStaged(transferPath);
+    if (!copied || !discarded) {
+      if (copied) Storage.remove(stagedFontPaths[style]);
+      context.lastResult = !copied ? ResourceDownload::Result::StorageError : ResourceDownload::Result::CleanupError;
+      ok = false;
+      break;
+    }
+    ++stagedCount;
+    stagedStylePaths[style] = stagedFontPaths[style];
+    auto& journalEntry = journal.entries[journal.count++];
+    std::memcpy(journalEntry.filename, filename, std::strlen(filename) + 1);
+    journalEntry.hadOriginal = Storage.exists(destination);
+  }
+
+  if (ok && !(context.cancel && *context.cancel)) {
+    // Validate all four streamed faces and their actual FreeType weight/italic
+    // metadata before any old face is moved. A malformed face aborts the set.
+    std::unique_ptr<S3NativeFontFamily> validator(new (std::nothrow) S3NativeFontFamily());
+    ok = validator && validator->loadStyleSet(stagedStylePaths, 14, false);
+    validator.reset();
+  } else {
+    ok = false;
+  }
+  if (!ok || journal.count != 4) {
+    cleanupFontStages(stagedFontPaths, stagedCount);
+    return false;
+  }
+
+  const auto published = font_family_transaction::publish(familyDirectory, journal, transactionStorage);
+  if (published != font_family_transaction::Result::Committed &&
+      published != font_family_transaction::Result::CommittedCleanupPending) {
+    if (published != font_family_transaction::Result::RecoveryRequired) cleanupFontStages(stagedFontPaths, stagedCount);
+    installer.refreshRegistry();
+    sdFontSystem.markRegistryDirty();
+    context.lastResult = ResourceDownload::Result::InstallerRejected;
+    return false;
+  }
+  installer.refreshRegistry();
+  sdFontSystem.markRegistryDirty();
+  context.lastResult = ResourceDownload::Result::Installed;
+  return true;
+}
+#endif
+
 }  // namespace
 
 AssetCatalog::SequenceStatus publishVerifiedSelection(AssetCatalog::VerifiedInstallSession& session, Context& context) {
@@ -236,6 +387,9 @@ bool publishSelectedEntry(const AssetCatalog::Catalog& catalog, void* opaque) {
     return false;
 
   if (catalog.kind == AssetCatalog::Kind::BitmapFont) return publishSelectedBitmapFamily(catalog, opaque);
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+  if (catalog.kind == AssetCatalog::Kind::NativeFont) return publishSelectedNativeFamily(catalog, opaque);
+#endif
 
   const AssetCatalog::Entry* selected = nullptr;
   for (size_t i = 0; i < catalog.count; ++i) {
@@ -313,6 +467,40 @@ bool publishSelectedBitmapFamily(const AssetCatalog::Catalog& catalog, void* opa
   context->categoryInstallers->clearBinding();
   context->lastResult = installed ? ResourceDownload::Result::Installed : ResourceDownload::Result::InstallerRejected;
   return installed;
+}
+
+bool publishSelectedNativeFamily(const AssetCatalog::Catalog& catalog, void* opaque) {
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+  auto* context = static_cast<Context*>(opaque);
+  if (!context || !context->pipeline || !context->categoryInstallers || !context->selectedId || !context->deviceId ||
+      !context->firmware || !context->pipeline->usesInstallerDispatcher(*context->categoryInstallers) ||
+      catalog.schema != 2 || catalog.kind != AssetCatalog::Kind::NativeFont || !catalog.count ||
+      catalog.count > AssetCatalog::MAX_ENTRIES || context->selectedPointSizeCount != 0)
+    return false;
+  const auto* family = native_font_catalog_policy::familyById(context->selectedId);
+  if (!family) return false;
+
+  const AssetCatalog::Entry* faces[4]{};
+  for (size_t i = 0; i < catalog.count; ++i) {
+    const auto& entry = catalog.entries[i];
+    const native_font_catalog_policy::Family* entryFamily = nullptr;
+    uint8_t style = 0xFF;
+    if (!native_font_catalog_policy::parseFaceCode(entry.code, entryFamily, style) || entryFamily != family) continue;
+    if (faces[style]) return false;
+    faces[style] = &entry;
+  }
+  for (const auto* face : faces)
+    if (!face) return false;
+
+  context->categoryInstallers->bind(catalog, *faces[0], context->cancel);
+  const bool installed = installNativeFamily(*context, catalog, *family, faces);
+  context->categoryInstallers->clearBinding();
+  return installed;
+#else
+  (void)catalog;
+  (void)opaque;
+  return false;
+#endif
 }
 
 }  // namespace VerifiedResourceInstall

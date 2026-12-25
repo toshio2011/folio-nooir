@@ -5,10 +5,10 @@
 #include <cstdio>
 #include <cstring>
 
-// Crash-recoverable publication for one bounded set of CPFONT files. Storage
-// adapters persist the pending/committed journal; this policy is host-testable.
+// Crash-recoverable publication for one bounded bitmap or native font family.
+// Storage adapters persist the pending/committed journal; this policy is host-testable.
 namespace font_family_transaction {
-inline constexpr size_t kMaxFiles = 16;  // one entry for every integer size from 8 through 22 pt
+inline constexpr size_t kMaxFiles = 16;  // supports 8–22 pt bitmap sizes and four native style faces
 inline constexpr size_t kMaxFilenameBytes = 63;
 inline constexpr size_t kMaxDirectoryBytes = 128;
 inline constexpr size_t kMaxJournalBytes = 24 + kMaxFiles * (kMaxFilenameBytes + 4);
@@ -36,15 +36,21 @@ enum class Result : uint8_t {
 inline bool validFilename(const char* name) {
   if (!name) return false;
   const size_t length = std::strlen(name);
-  constexpr char suffix[] = ".cpfont";
-  if (length <= sizeof(suffix) - 1 || length > kMaxFilenameBytes ||
-      std::strcmp(name + length - (sizeof(suffix) - 1), suffix) != 0 || std::strstr(name, ".."))
-    return false;
+  constexpr const char* suffixes[] = {".cpfont", ".ttf", ".otf"};
+  size_t suffixLength = 0;
+  for (const char* suffix : suffixes) {
+    const size_t candidateLength = std::strlen(suffix);
+    if (length > candidateLength && std::strcmp(name + length - candidateLength, suffix) == 0) {
+      suffixLength = candidateLength;
+      break;
+    }
+  }
+  if (!suffixLength || length > kMaxFilenameBytes || std::strstr(name, "..")) return false;
   for (size_t i = 0; i < length; ++i) {
     const char ch = name[i];
     const bool asciiAlpha = (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z');
     const bool asciiDigit = ch >= '0' && ch <= '9';
-    const bool suffixPeriod = i >= length - (sizeof(suffix) - 1) && ch == '.';
+    const bool suffixPeriod = i >= length - suffixLength && ch == '.';
     if (!(asciiAlpha || asciiDigit || ch == '_' || ch == '-' || suffixPeriod)) return false;
   }
   return true;

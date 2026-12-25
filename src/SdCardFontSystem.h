@@ -26,6 +26,10 @@ class SdCardFontSystem {
   /// Call before entering the reader or after settings change.
   /// Also re-discovers if the registry has been marked dirty (e.g. by web upload).
   void ensureLoaded(GfxRenderer& renderer);
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+  void ensureDictionaryFontLoaded(GfxRenderer& renderer);
+  void releaseDictionaryFont(GfxRenderer& renderer);
+#endif
 
   /// Lazily load the separately selected interface font. Boot, recovery,
   /// sleep, and update activities deliberately do not call this method.
@@ -38,6 +42,9 @@ class SdCardFontSystem {
   /// Resolve an SD card font ID from family name + requested physical point size.
   /// Returns 0 if not found. Used by CrossPointSettings::getReaderFontId().
   int resolveFontId(const char* familyName, uint8_t requestedPointSize) const;
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+  int resolveDictionaryFontId(const char* familyName, uint8_t requestedPointSize) const;
+#endif
 
   /// Access the registry (e.g. for settings UI to enumerate available fonts).
   const SdCardFontRegistry& registry() const { return registry_; }
@@ -104,9 +111,20 @@ class SdCardFontSystem {
   SdCardFontRegistry registry_;
   GfxRenderer* renderer_ = nullptr;  // global renderer outlives this font-system facade
   SdCardFontManager manager_;
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+  SdCardFontManager embeddedFallbackManager_{0x4c5844u};
+  SdCardFontManager dictionaryManager_{0x444943u};
+  bool ensureEmbeddedReaderFallback(GfxRenderer& renderer, uint8_t pointSize);
+#endif
   SdCardFontManager uiManager_{0x554946u};  // distinct IDs from the reader manager
   std::atomic<bool> registryDirty_{false};
+  std::atomic<bool> readerSelectionRetry_{false};
   std::atomic<bool> uiReloadRequested_{false};
+  // Keep a saved Reader family choice when its pack is absent or invalid.
+  // The built-in renderer remains the fallback; a registry refresh or a new
+  // Reader lifecycle boundary permits a later retry without losing the user's
+  // selection.
+  std::string unavailableReaderFamily_;
   std::string uiAttemptedFamily_;
   std::string uiLoadingFamily_;
   bool uiDeferredFallbackLogged_ = false;
