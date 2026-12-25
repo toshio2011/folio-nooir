@@ -62,6 +62,35 @@ inline const char* safeFamilyId(const char* requested, const uint8_t legacyFamil
   return isKnownFamilyId(requested) ? requested : familyIdFromLegacy(legacyFamily, sdFamilyName);
 }
 
+// Canonical CPFONT directory names. The stable preference remains separate
+// from the SD directory name so an absent or corrupt pack never rewrites the
+// user's choice. Legacy/manual selections still take precedence at the call
+// site that passes sdFamilyName.
+inline const char* bitmapPackNameForFamilyId(const char* id) {
+  if (!id) return nullptr;
+  if (std::strcmp(id, kLexendDeca) == 0) return "LexendDeca";
+  if (std::strcmp(id, kBitter) == 0) return "Bitter";
+  if (std::strcmp(id, kNotoSerif) == 0) return "NotoSerif";
+  if (std::strcmp(id, kNotoSans) == 0) return "NotoSans";
+  if (std::strcmp(id, kOpenDyslexic) == 0) return "OpenDyslexic";
+  return nullptr;
+}
+
+inline const char* familyIdForBitmapPackName(const char* name) {
+  if (!name) return nullptr;
+  if (std::strcmp(name, "LexendDeca") == 0) return kLexendDeca;
+  if (std::strcmp(name, "Bitter") == 0) return kBitter;
+  if (std::strcmp(name, "NotoSerif") == 0) return kNotoSerif;
+  if (std::strcmp(name, "NotoSans") == 0) return kNotoSans;
+  if (std::strcmp(name, "OpenDyslexic") == 0) return kOpenDyslexic;
+  return nullptr;
+}
+
+inline const char* selectedBitmapPackName(const char* familyId, const char* sdFamilyName) {
+  if (sdFamilyName && sdFamilyName[0] != '\0') return sdFamilyName;
+  return bitmapPackNameForFamilyId(familyId);
+}
+
 // Legacy firmware cannot read string IDs. Keep every stored family value safe:
 // modern scalable faces fall back to Noto Serif; OpenDyslexic remains ID 2.
 inline uint8_t legacyFamilyForStableId(const char* id, const uint8_t fallback) {
