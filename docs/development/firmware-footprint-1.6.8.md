@@ -1,5 +1,7 @@
 # Folio Nooir 1.6.8 firmware footprint
 
+> **Current accepted font-externalization candidate:** [native-font externalization acceptance](native-font-externalization-acceptance-1.6.8.md) records exact-source PR #108 results, final combined five-device firmware sizes/headroom, and Picco QEMU runtime measurements. The historical source-specific measurements below predate C3/S3 font externalization and are retained as baseline evidence.
+
 This report uses the exact merged integration source `1979c59475c49fae310e2ca51aa5d17f07d295d4` and its preserved PlatformIO build logs, BINs and ELFs from cloud run `51307154504`. X3 and Original X4 use the same C3 profile/image. The capacities below are the configured 16 MiB flash capacity and source partition tables; physical chip capacities still need device confirmation.
 
 ## Per-profile image and static memory
