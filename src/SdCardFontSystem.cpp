@@ -90,8 +90,8 @@ void SdCardFontSystem::begin(GfxRenderer& renderer) {
   // Resolve the selected stable family ID to its existing CPFONT directory.
   // A missing/corrupt pack is a runtime fallback condition, not a reason to
   // clear a preference that may become usable after an install or recovery.
-  const char* selectedFamily = reader_font_preference::selectedBitmapPackName(
-      SETTINGS.readerFontFamilyId, SETTINGS.sdFontFamilyName);
+  const char* selectedFamily =
+      reader_font_preference::selectedBitmapPackName(SETTINGS.readerFontFamilyId, SETTINGS.sdFontFamilyName);
   if (selectedFamily) {
     const auto* family = registry_.findFamily(selectedFamily);
     if (family) {
@@ -124,8 +124,8 @@ void SdCardFontSystem::ensureLoaded(GfxRenderer& renderer) {
     uiReloadRequested_.store(true, std::memory_order_release);
   }
 
-  const char* wantedFamily = reader_font_preference::selectedBitmapPackName(
-      SETTINGS.readerFontFamilyId, SETTINGS.sdFontFamilyName);
+  const char* wantedFamily =
+      reader_font_preference::selectedBitmapPackName(SETTINGS.readerFontFamilyId, SETTINGS.sdFontFamilyName);
   const std::string& currentFamily = manager_.currentFamilyName();
   const uint8_t pointSize = fontPointSizeFromSettings();
 
