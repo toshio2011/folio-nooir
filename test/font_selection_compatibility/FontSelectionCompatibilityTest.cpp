@@ -25,8 +25,7 @@ TEST(ReaderFontPreference, StableFamilyIdsResolveToCanonicalBitmapPackNames) {
   EXPECT_STREQ(reader_font_preference::bitmapPackNameForFamilyId(reader_font_preference::kOpenDyslexic),
                "OpenDyslexic");
   EXPECT_EQ(reader_font_preference::bitmapPackNameForFamilyId("unknown"), nullptr);
-  EXPECT_STREQ(reader_font_preference::familyIdForBitmapPackName("LexendDeca"),
-               reader_font_preference::kLexendDeca);
+  EXPECT_STREQ(reader_font_preference::familyIdForBitmapPackName("LexendDeca"), reader_font_preference::kLexendDeca);
   EXPECT_STREQ(reader_font_preference::familyIdForBitmapPackName("Bitter"), reader_font_preference::kBitter);
   EXPECT_STREQ(reader_font_preference::familyIdForBitmapPackName("NotoSerif"), reader_font_preference::kNotoSerif);
   EXPECT_EQ(reader_font_preference::familyIdForBitmapPackName("not-a-family"), nullptr);
