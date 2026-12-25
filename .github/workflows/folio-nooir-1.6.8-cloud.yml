@@ -293,6 +293,7 @@ jobs:
             .pio/build/gh_release_nooir168_dev_x4/firmware.bin
             .pio/build/gh_release_nooir168_dev_x4/firmware.elf
             .pio/build/gh_release_nooir168_dev_x4/firmware.map
+            .pio/build/gh_release_nooir168_qemu_x4/firmware.map
             cloud-output/firmware-${{ github.sha }}.bin
             cloud-firmware-manifest.txt
             c3-linker-map-manifest.txt
@@ -306,9 +307,7 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: nooir-1.6.8-c3-qemu-input-${{ github.sha }}
-          path: |
-            ${{ runner.temp }}/nooir-c3-qemu-input/
-            .pio/build/gh_release_nooir168_qemu_x4/firmware.map
+          path: ${{ runner.temp }}/nooir-c3-qemu-input/
           if-no-files-found: warn
           retention-days: 90
 
