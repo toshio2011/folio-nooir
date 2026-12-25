@@ -266,6 +266,50 @@ TEST_F(S3NativeFontSourceTest, StaticNotoFacesRenderAllStylesAndSizesWithOneStre
   }
 }
 
+void expectReviewedStaticFamily(const std::array<std::string, 4>& paths, const size_t baselineFontHeapLive) {
+  const std::array<EpdFontFamily::Style, 4> styles{EpdFontFamily::REGULAR, EpdFontFamily::BOLD, EpdFontFamily::ITALIC,
+                                                   EpdFontFamily::BOLD_ITALIC};
+  for (uint8_t pointSize = 8; pointSize <= 22; ++pointSize) {
+    s3_test_storage::resetStats();
+    {
+      S3NativeFontFamily family;
+      ASSERT_TRUE(family.loadStyleSet(paths, pointSize, false)) << "point size " << static_cast<int>(pointSize);
+      const EpdFontFamily epd = family.epdFamily();
+      for (const auto style : styles) {
+        ASSERT_TRUE(epd.hasCodepoint('M', style));
+        const EpdGlyph* glyph = epd.getGlyph('M', style);
+        ASSERT_NE(nullptr, glyph);
+        EXPECT_GT(glyph->width, 0);
+        EXPECT_GT(glyph->height, 0);
+        EXPECT_FALSE(epd.hasCodepoint(0x0627, style));  // Arabic remains on the dedicated fallback chain.
+        EXPECT_EQ(1u, s3_test_storage::activeFiles());
+      }
+      EXPECT_EQ(1u, s3_test_storage::peakFiles());
+      EXPECT_EQ(S3NativeFontFamily::kGlyphWorkspaceBytes, s3_native_font_test::allocationSnapshot().workspaceLive);
+      EXPECT_EQ(0u, s3_native_font_test::allocationSnapshot().cacheLive);
+    }
+    EXPECT_EQ(0u, s3_test_storage::activeFiles());
+    EXPECT_EQ(0u, s3_native_font_test::allocationSnapshot().workspaceLive);
+    EXPECT_EQ(baselineFontHeapLive, s3_native_font_test::allocationSnapshot().fontHeapLive);
+  }
+}
+
+TEST_F(S3NativeFontSourceTest, ReviewedLexendDecaFacesRenderAllStylesAcrossTheScalableRange) {
+  expectReviewedStaticFamily({std::string(S3_NATIVE_FONT_LEXEND_DECA_DIR) + "/lexenddeca_regular.ttf",
+                              std::string(S3_NATIVE_FONT_LEXEND_DECA_DIR) + "/lexenddeca_bold.ttf",
+                              std::string(S3_NATIVE_FONT_LEXEND_DECA_DIR) + "/lexenddeca_italic.ttf",
+                              std::string(S3_NATIVE_FONT_LEXEND_DECA_DIR) + "/lexenddeca_bolditalic.ttf"},
+                             baseline.fontHeapLive);
+}
+
+TEST_F(S3NativeFontSourceTest, ReviewedBitterFacesRenderAllStylesAcrossTheScalableRange) {
+  expectReviewedStaticFamily({std::string(S3_NATIVE_FONT_BITTER_DIR) + "/bitter_regular.ttf",
+                              std::string(S3_NATIVE_FONT_BITTER_DIR) + "/bitter_bold.ttf",
+                              std::string(S3_NATIVE_FONT_BITTER_DIR) + "/bitter_italic.ttf",
+                              std::string(S3_NATIVE_FONT_BITTER_DIR) + "/bitter_bolditalic.ttf"},
+                             baseline.fontHeapLive);
+}
+
 TEST_F(S3NativeFontSourceTest, StaticOpenDyslexicCffFacesRenderAllStylesAndSizesWithOneStreamedFaceResident) {
   const std::array<std::string, 4> paths{
       std::string(S3_NATIVE_FONT_OPENDYSLEXIC_DIR) + "/OpenDyslexic-Regular.otf",

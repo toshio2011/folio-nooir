@@ -231,6 +231,7 @@ bool installBitmapFamily(Context& context, const AssetCatalog::Catalog& catalog,
 bool installNativeFamily(Context& context, const AssetCatalog::Catalog& catalog,
                          const native_font_catalog_policy::Family& family,
                          const AssetCatalog::Entry* const entries[4]) {
+  context.lastResult = ResourceDownload::Result::InstallerRejected;
   if (!entries || !entries[0] || !context.categoryInstallers || !context.pipeline) return false;
   const char* version = entries[0]->version;
   const char* license = entries[0]->license;
@@ -273,6 +274,7 @@ bool installNativeFamily(Context& context, const AssetCatalog::Catalog& catalog,
 
   for (uint8_t style = 0; style < 4 && ok; ++style) {
     if ((context.cancel && *context.cancel) || !context.categoryInstallers->shouldContinue()) {
+      context.lastResult = ResourceDownload::Result::Canceled;
       ok = false;
       break;
     }
@@ -281,6 +283,7 @@ bool installNativeFamily(Context& context, const AssetCatalog::Catalog& catalog,
     if (AssetCatalog::makeResourcePackagePlan(catalog, entry, context.deviceId, context.firmware, plan) !=
             ResourcePackageBridge::Result::OK ||
         plan.kind != ResourcePackageBridge::Kind::NativeFont) {
+      context.lastResult = ResourceDownload::Result::InvalidMetadata;
       ok = false;
       break;
     }
@@ -289,6 +292,7 @@ bool installNativeFamily(Context& context, const AssetCatalog::Catalog& catalog,
     char destination[256]{};
     if (!ResourcePackageBridge::buildReleaseAssetUrl(plan, url, sizeof(url)) ||
         !native_font_catalog_policy::makeFilename(family, style, entry.assetFormat, filename, sizeof(filename))) {
+      context.lastResult = ResourceDownload::Result::InvalidMetadata;
       ok = false;
       break;
     }
@@ -297,6 +301,7 @@ bool installNativeFamily(Context& context, const AssetCatalog::Catalog& catalog,
         std::snprintf(stagedFontPaths[style], sizeof(stagedFontPaths[style]), "%s.part", destination);
     if (stageLength <= 0 || static_cast<size_t>(stageLength) >= sizeof(stagedFontPaths[style]) ||
         (Storage.exists(stagedFontPaths[style]) && !Storage.remove(stagedFontPaths[style]))) {
+      context.lastResult = ResourceDownload::Result::StorageError;
       ok = false;
       break;
     }
@@ -316,6 +321,7 @@ bool installNativeFamily(Context& context, const AssetCatalog::Catalog& catalog,
     const auto staged = context.pipeline->stageAuthorized(request, authorizer, transferPath, sizeof(transferPath),
                                                           context.cancel, context.progress, context.progressContext);
     if (staged != ResourceDownload::Result::Staged) {
+      context.lastResult = staged;
       ok = false;
       break;
     }
@@ -323,6 +329,7 @@ bool installNativeFamily(Context& context, const AssetCatalog::Catalog& catalog,
     const bool discarded = context.pipeline->discardStaged(transferPath);
     if (!copied || !discarded) {
       if (copied) Storage.remove(stagedFontPaths[style]);
+      context.lastResult = !copied ? ResourceDownload::Result::StorageError : ResourceDownload::Result::CleanupError;
       ok = false;
       break;
     }
@@ -353,10 +360,12 @@ bool installNativeFamily(Context& context, const AssetCatalog::Catalog& catalog,
     if (published != font_family_transaction::Result::RecoveryRequired) cleanupFontStages(stagedFontPaths, stagedCount);
     installer.refreshRegistry();
     sdFontSystem.markRegistryDirty();
+    context.lastResult = ResourceDownload::Result::InstallerRejected;
     return false;
   }
   installer.refreshRegistry();
   sdFontSystem.markRegistryDirty();
+  context.lastResult = ResourceDownload::Result::Installed;
   return true;
 }
 #endif
@@ -486,7 +495,6 @@ bool publishSelectedNativeFamily(const AssetCatalog::Catalog& catalog, void* opa
   context->categoryInstallers->bind(catalog, *faces[0], context->cancel);
   const bool installed = installNativeFamily(*context, catalog, *family, faces);
   context->categoryInstallers->clearBinding();
-  context->lastResult = installed ? ResourceDownload::Result::Installed : ResourceDownload::Result::InstallerRejected;
   return installed;
 #else
   (void)catalog;
