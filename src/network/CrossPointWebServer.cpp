@@ -2696,8 +2696,8 @@ void CrossPointWebServer::handleGetSettings() const {
       if (!beginDescriptor("fontFamily", StrId::STR_FONT_FAMILY, StrId::STR_CAT_READER, currentIndex)) return;
       const auto& families = sdFontSystem.registry().getFamilies();
       uint8_t value = FontSelectionCompatibility::readerVisibleIndex(SETTINGS.fontFamily);
-      const char* selectedFamily = reader_font_preference::selectedBitmapPackName(
-          SETTINGS.readerFontFamilyId, SETTINGS.sdFontFamilyName);
+      const char* selectedFamily =
+          reader_font_preference::selectedBitmapPackName(SETTINGS.readerFontFamilyId, SETTINGS.sdFontFamilyName);
       if (selectedFamily) {
         for (size_t i = 0; i < families.size(); ++i) {
           if (families[i].name == selectedFamily) {
