@@ -13,9 +13,9 @@ constexpr uint8_t kDefaultPointSize = 14;
 constexpr uint8_t kLegacySizeCount = 4;
 constexpr size_t kFamilyIdCapacity = 24;
 
-constexpr const char kLexendDeca[] = "lexend-deca";
-constexpr const char kBitter[] = "bitter";
-constexpr const char kNotoSerif[] = "noto-serif";
+inline constexpr const char kLexendDeca[] = "lexend-deca";
+inline constexpr const char kBitter[] = "bitter";
+inline constexpr const char kNotoSerif[] = "noto-serif";
 constexpr const char kNotoSans[] = "noto-sans";
 constexpr const char kOpenDyslexic[] = "opendyslexic";
 
