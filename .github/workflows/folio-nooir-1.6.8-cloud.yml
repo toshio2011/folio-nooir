@@ -227,6 +227,28 @@ jobs:
           stat -c 'flash_image_bytes=%s' "$qemu_input/flash_image.bin" | tee -a "$qemu_input/input-manifest.txt"
           (cd "$qemu_input" && sha256sum flash_image.bin) | tee -a "$qemu_input/input-manifest.txt"
           test "$(wc -c < "$qemu_input/flash_image.bin" | tr -d ' ')" = 16777216
+      - name: Record C3 linker maps
+        if: success()
+        run: |
+          set -euo pipefail
+          for map in \
+            .pio/build/gh_release_nooir168_dev_x4/firmware.map \
+            .pio/build/gh_release_nooir168_qemu_x4/firmware.map; do
+            test -s "$map" || { echo "Missing linker map: $map" >&2; exit 1; }
+            printf '%s bytes: ' "$map"
+            wc -c < "$map" | tr -d ' '
+            sha256sum "$map"
+          done | tee c3-linker-map-manifest.txt
+      - name: Record linked C3 font symbols
+        if: success()
+        run: |
+          set -euo pipefail
+          nm_tool="$(find "$PLATFORMIO_CORE_DIR/packages" -type f -name riscv32-esp-elf-nm -print -quit)"
+          test -n "$nm_tool" || { echo "Pinned C3 nm tool was not found" >&2; exit 1; }
+          "$nm_tool" -C -S --size-sort .pio/build/gh_release_nooir168_dev_x4/firmware.elf \
+            | grep -E 'lexenddeca_|notoserif_|arabic_|notosans_|ubuntu_' \
+            | tee c3-font-symbol-attribution.txt
+          test -s c3-font-symbol-attribution.txt
       - name: Create firmware manifest
         if: always() && steps.firmware.outcome == 'success'
         run: |
@@ -274,8 +296,11 @@ jobs:
             .pio/build/gh_release_nooir168_dev_x4/firmware.bin
             .pio/build/gh_release_nooir168_dev_x4/firmware.elf
             .pio/build/gh_release_nooir168_dev_x4/firmware.map
+            .pio/build/gh_release_nooir168_qemu_x4/firmware.map
             cloud-output/firmware-${{ github.sha }}.bin
             cloud-firmware-manifest.txt
+            c3-linker-map-manifest.txt
+            c3-font-symbol-attribution.txt
             cloud-firmware.log
             cloud-toolchain.log
           if-no-files-found: warn

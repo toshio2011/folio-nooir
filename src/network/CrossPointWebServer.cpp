@@ -62,6 +62,7 @@
 #include "sync/SyncV1Pending.h"
 #include "util/BookCacheUtils.h"
 #include "util/BookProgressReset.h"
+#include "util/ReaderFontPreference.h"
 #include "util/StatisticsDate.h"
 
 namespace {
@@ -2695,9 +2696,11 @@ void CrossPointWebServer::handleGetSettings() const {
       if (!beginDescriptor("fontFamily", StrId::STR_FONT_FAMILY, StrId::STR_CAT_READER, currentIndex)) return;
       const auto& families = sdFontSystem.registry().getFamilies();
       uint8_t value = FontSelectionCompatibility::readerVisibleIndex(SETTINGS.fontFamily);
-      if (SETTINGS.sdFontFamilyName[0] != '\0') {
+      const char* selectedFamily =
+          reader_font_preference::selectedBitmapPackName(SETTINGS.readerFontFamilyId, SETTINGS.sdFontFamilyName);
+      if (selectedFamily) {
         for (size_t i = 0; i < families.size(); ++i) {
-          if (families[i].name == SETTINGS.sdFontFamilyName) {
+          if (families[i].name == selectedFamily) {
             value = static_cast<uint8_t>(CrossPointSettings::VISIBLE_BUILTIN_FONT_COUNT + i);
             break;
           }
@@ -2706,7 +2709,7 @@ void CrossPointWebServer::handleGetSettings() const {
       output.fieldString("type", "enum");
       output.fieldInt("value", value);
       output.beginArray("options");
-      output.arrayString(I18N.get(StrId::STR_NOTO_SERIF));
+      output.arrayString("Lexend Deca");
       for (const auto& family : families) output.arrayString(family.name.c_str());
       output.endArray();
       output.endObject();
@@ -3048,7 +3051,11 @@ void CrossPointWebServer::handlePostSettings() {
     if (value >= 0 && value < optionCount) {
       if (value < CrossPointSettings::VISIBLE_BUILTIN_FONT_COUNT) {
         changed |= SETTINGS.fontFamily != value || SETTINGS.sdFontFamilyName[0] != '\0';
+        changed |= std::strcmp(SETTINGS.readerFontFamilyId, reader_font_preference::kLexendDeca) != 0;
         SETTINGS.fontFamily = static_cast<uint8_t>(value);
+        std::strncpy(SETTINGS.readerFontFamilyId, reader_font_preference::kLexendDeca,
+                     sizeof(SETTINGS.readerFontFamilyId) - 1);
+        SETTINGS.readerFontFamilyId[sizeof(SETTINGS.readerFontFamilyId) - 1] = '\0';
         SETTINGS.sdFontFamilyName[0] = '\0';
       } else {
         const size_t familyIndex = static_cast<size_t>(value - CrossPointSettings::VISIBLE_BUILTIN_FONT_COUNT);
@@ -3056,6 +3063,12 @@ void CrossPointWebServer::handlePostSettings() {
                            sizeof(SETTINGS.sdFontFamilyName)) != 0;
         strncpy(SETTINGS.sdFontFamilyName, families[familyIndex].name.c_str(), sizeof(SETTINGS.sdFontFamilyName) - 1);
         SETTINGS.sdFontFamilyName[sizeof(SETTINGS.sdFontFamilyName) - 1] = '\0';
+        const char* stableId = reader_font_preference::familyIdForBitmapPackName(families[familyIndex].name.c_str());
+        if (stableId) {
+          changed |= std::strcmp(SETTINGS.readerFontFamilyId, stableId) != 0;
+          std::strncpy(SETTINGS.readerFontFamilyId, stableId, sizeof(SETTINGS.readerFontFamilyId) - 1);
+          SETTINGS.readerFontFamilyId[sizeof(SETTINGS.readerFontFamilyId) - 1] = '\0';
+        }
       }
       ++applied;
     }

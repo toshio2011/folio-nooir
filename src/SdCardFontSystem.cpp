@@ -40,7 +40,7 @@ const char* selectedReaderFamilyName() {
   if (std::strcmp(id, reader_font_preference::kOpenDyslexic) == 0) return "OpenDyslexic";
   return "NotoSerif";
 #else
-  return "";
+  return reader_font_preference::bitmapPackNameForFamilyId(SETTINGS.readerFontFamilyId);
 #endif
 }
 
@@ -115,7 +115,7 @@ void SdCardFontSystem::begin(GfxRenderer& renderer) {
   // A missing pack never rewrites the preference; native-font profiles load a
   // compact embedded Lexend face as a reliable offline fallback.
   const char* selectedFamily = selectedReaderFamilyName();
-  if (selectedFamily[0] != '\0') {
+  if (selectedFamily && selectedFamily[0] != '\0') {
     const auto* family = registry_.findFamily(selectedFamily);
     if (family) {
       if (isNativeOnlyFamily(family)) {
@@ -159,7 +159,7 @@ void SdCardFontSystem::ensureLoaded(GfxRenderer& renderer) {
   const std::string& currentFamily = manager_.currentFamilyName();
   const uint8_t pointSize = fontPointSizeFromSettings();
 
-  if (wantedFamily[0] == '\0') {
+  if (!wantedFamily || wantedFamily[0] == '\0') {
     unavailableReaderFamily_.clear();
     if (!currentFamily.empty()) manager_.unloadAll(renderer);
     return;

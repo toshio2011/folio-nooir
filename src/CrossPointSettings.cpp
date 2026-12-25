@@ -1078,8 +1078,7 @@ int CrossPointSettings::getRefreshFrequency() const {
 
 namespace {
 
-#if !defined(FREEINK_CAP_NATIVE_FONTS) || !FREEINK_CAP_NATIVE_FONTS
-int readerFontIdForSize(const uint8_t size) {
+int builtinReaderFontIdForSize(const uint8_t size) {
   switch (size) {
     case CrossPointSettings::SMALL:
       return NOTOSERIF_12_FONT_ID;
@@ -1092,17 +1091,18 @@ int readerFontIdForSize(const uint8_t size) {
       return NOTOSERIF_18_FONT_ID;
   }
 }
-#endif
 
 }  // namespace
 
 int CrossPointSettings::getReaderFontId() const {
-  // Check SD card font first
-  if (sdFontFamilyName[0] != '\0' && sdFontIdResolver) {
+  // Resolve the selected stable family against its canonical CPFONT directory.
+  // Missing/corrupt files fall through to the embedded Lexend bitmap family;
+  // the saved family ID and legacy SD name remain untouched for recovery.
+  const char* selectedFamily = reader_font_preference::selectedBitmapPackName(readerFontFamilyId, sdFontFamilyName);
+  if (selectedFamily && sdFontIdResolver) {
     const uint8_t requestedPointSize = reader_font_preference::pointSizeForFontResolver(fontSizePt, fontSize);
-    int id = sdFontIdResolver(sdFontResolverCtx, sdFontFamilyName, requestedPointSize);
+    int id = sdFontIdResolver(sdFontResolverCtx, selectedFamily, requestedPointSize);
     if (id != 0) return id;
-    // Fall through to built-in if SD font not found
   }
 
 #if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
@@ -1127,8 +1127,7 @@ int CrossPointSettings::getReaderFontId() const {
   }
 #endif
 
-  // The legacy Noto Sans selection is deliberately retained in settings but
-  // resolves to the same-size Noto Serif resource on this firmware.
+  // Legacy enum-only settings select the same-size compact built-in fallback.
   switch (FontSelectionCompatibility::readerFamilyForRendering(fontFamily)) {
     case NOTOSERIF:
     default:
@@ -1136,9 +1135,9 @@ int CrossPointSettings::getReaderFontId() const {
       // Last-resort static face for an allocator failure during the streamed
       // Lexend fallback load. Normal native profiles retain only the 18 pt
       // sleep/statistics face at this ID.
-      return NOTOSERIF_18_FONT_ID;
+      return SLEEP_NOTOSERIF_18_FONT_ID;
 #else
-      return readerFontIdForSize(fontSize);
+      return builtinReaderFontIdForSize(fontSize);
 #endif
   }
 }
@@ -1171,19 +1170,25 @@ int CrossPointSettings::getDictionaryFontId() const {
   // while retaining the dictionary-specific point size. This keeps the two
   // controls independent instead of silently ignoring Dictionary Font Size.
   if (dictionaryFontFamily == DICT_USE_READER) {
-    if (sdFontFamilyName[0] != '\0' && sdFontIdResolver) {
-      const int id = sdFontIdResolver(sdFontResolverCtx, sdFontFamilyName, size);
+    const char* selectedFamily = reader_font_preference::selectedBitmapPackName(readerFontFamilyId, sdFontFamilyName);
+    if (selectedFamily && sdFontIdResolver) {
+      const uint8_t requestedPointSize = reader_font_preference::pointSizeFromLegacyIndex(size);
+      const int id = sdFontIdResolver(sdFontResolverCtx, selectedFamily, requestedPointSize);
       if (id != 0) return id;
     }
   }
 
-  // A legacy dictionary Noto Sans selection is resolved to Noto Serif.  The
-  // existing Use Reader SD-font fast path above remains unchanged.
+  // A legacy dictionary Noto Sans selection is resolved to the built-in
+  // Reader fallback. The existing Use Reader SD-font fast path above remains.
   switch (FontSelectionCompatibility::dictionaryFamilyForRendering(dictionaryFontFamily)) {
     case DICT_USE_READER:
     case DICT_NOTOSERIF:
     default:
-      return readerFontIdForSize(size);
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+      return SLEEP_NOTOSERIF_18_FONT_ID;
+#else
+      return builtinReaderFontIdForSize(size);
+#endif
   }
 #endif
 }
