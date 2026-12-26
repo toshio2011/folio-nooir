@@ -424,8 +424,8 @@ jobs:
       - name: Pin official 1.6.7 source and SDK submodules
         run: |
           set -euo pipefail
-          git -C baseline checkout --detach 5696a555f9f741e8b80c7360d26a74129750610
-          test "$(git -C baseline rev-parse HEAD)" = 5696a555f9f741e8b80c7360d26a74129750610
+          git -C baseline checkout --detach 5696a555f9f741e8b80c7360d26a74129750610d
+          test "$(git -C baseline rev-parse HEAD)" = 5696a555f9f741e8b80c7360d26a74129750610d
           git -C baseline submodule update --init --recursive
       - name: Set up Python
         uses: actions/setup-python@v6
