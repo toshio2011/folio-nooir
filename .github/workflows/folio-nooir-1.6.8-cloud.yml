@@ -414,9 +414,19 @@ jobs:
       - name: Check out official 1.6.7 source and pinned SDKs
         uses: actions/checkout@v6
         with:
-          ref: 5696a555f9f741e8b80c7360d26a74129750610
+          # actions/checkout treats a raw SHA as a refspec. Start from the
+          # durable production branch that contains the pin, then detach to
+          # the exact source commit before initializing its SDK submodules.
+          ref: resources-production
+          fetch-depth: 0
+          submodules: false
           path: baseline
-          submodules: recursive
+      - name: Pin official 1.6.7 source and SDK submodules
+        run: |
+          set -euo pipefail
+          git -C baseline checkout --detach 5696a555f9f741e8b80c7360d26a74129750610
+          test "$(git -C baseline rev-parse HEAD)" = 5696a555f9f741e8b80c7360d26a74129750610
+          git -C baseline submodule update --init --recursive
       - name: Set up Python
         uses: actions/setup-python@v6
         with:
