@@ -33,6 +33,10 @@ namespace sd_card_font_registry {
 inline int nativeStyleIndex(const std::string& family, const char* filename) {
   if (!filename) return -1;
   std::string stem(filename);
+  constexpr char kStageSuffix[] = ".part";
+  if (stem.size() > sizeof(kStageSuffix) - 1 &&
+      stem.compare(stem.size() - (sizeof(kStageSuffix) - 1), sizeof(kStageSuffix) - 1, kStageSuffix) == 0)
+    stem.resize(stem.size() - (sizeof(kStageSuffix) - 1));
   const size_t dot = stem.find_last_of('.');
   if (dot == std::string::npos) return -1;
   stem.resize(dot);

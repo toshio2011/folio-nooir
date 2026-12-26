@@ -665,6 +665,7 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   // Returns font ID or 0 if not found.
   using SdFontIdResolver = int (*)(void* ctx, const char* familyName, uint8_t requestedPointSize);
   SdFontIdResolver sdFontIdResolver = nullptr;
+  SdFontIdResolver sdDictionaryFontIdResolver = nullptr;
   void* sdFontResolverCtx = nullptr;
 
   uint16_t getPowerButtonDuration() const {

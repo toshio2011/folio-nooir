@@ -10,6 +10,8 @@
 #include <cstdio>
 
 #include "CrossPointSettings.h"
+#include "SdCardFontSystem.h"
+#include "activities/RenderLock.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 #include "util/HtmlToPlainText.h"
@@ -38,11 +40,23 @@ void DictionaryDefinitionActivity::onEnter() {
   if (matchingSources.empty() && !dictionaryName.empty()) {
     matchingSources.add(dictionaryName, headword, dictionaryName == preferredDictionaryName);
   }
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+  {
+    RenderLock lock(*this);
+    sdFontSystem.ensureDictionaryFontLoaded(renderer);
+  }
+#endif
   wrapText();
   requestUpdate();
 }
 
 void DictionaryDefinitionActivity::onExit() {
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+  {
+    RenderLock lock(*this);
+    sdFontSystem.releaseDictionaryFont(renderer);
+  }
+#endif
   Activity::onExit();
   if (auto* fcm = renderer.getFontCacheManager()) {
     fcm->releaseSdFontCaches();

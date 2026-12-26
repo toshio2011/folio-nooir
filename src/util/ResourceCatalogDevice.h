@@ -9,9 +9,11 @@ struct ResourceCatalogDevice {
   uint8_t mask = 0;
 
   constexpr bool permits(AssetCatalog::Kind kind, bool s3Pilot) const {
-    if (!mask || kind == AssetCatalog::Kind::NativeFont) return false;
-    if (mask == AssetCatalog::DEVICE_X3 || mask == AssetCatalog::DEVICE_ORIGINAL_X4) return true;
-    return s3Pilot && (kind == AssetCatalog::Kind::Translation || kind == AssetCatalog::Kind::Hyphenation);
+    if (!mask) return false;
+    if (mask == AssetCatalog::DEVICE_X3 || mask == AssetCatalog::DEVICE_ORIGINAL_X4)
+      return kind != AssetCatalog::Kind::NativeFont;
+    return s3Pilot && (kind == AssetCatalog::Kind::Translation || kind == AssetCatalog::Kind::Hyphenation ||
+                       kind == AssetCatalog::Kind::NativeFont);
   }
 };
 

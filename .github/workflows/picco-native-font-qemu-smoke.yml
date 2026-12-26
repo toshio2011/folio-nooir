@@ -6,6 +6,7 @@ on:
       - .github/workflows/picco-native-font-qemu-smoke.yml
       - scripts/picco_font_settings_fixture.py
       - scripts/run_picco_qemu_publisher_font_smoke.py
+      - scripts/run_picco_qemu_installed_font_smoke.py
       - src/activities/reader/**
       - src/util/EpubPublisherFont*.h
       - src/util/EpubPublisherFont*.cpp
@@ -142,6 +143,15 @@ jobs:
           sha256sum "$output/firmware.bin" "$output/firmware.elf" "$font" \
             > "$output/SHA256SUMS.txt"
           exit "$status"
+
+      - name: Run installed native font families, restart, and offline fallback
+        run: |
+          set -euo pipefail
+          python scripts/run_picco_qemu_installed_font_smoke.py \
+            --qemu "$RUNNER_TEMP/qemu/bin/eink-qemu" \
+            --build-dir .pio/build/unified_picco_s3 \
+            --source-commit "$GITHUB_SHA" \
+            --output "$RUNNER_TEMP/picco-font-smoke/installed-native-fonts"
 
       - name: Preserve firmware, Reader captures, persistence and PSRAM evidence
         if: always()

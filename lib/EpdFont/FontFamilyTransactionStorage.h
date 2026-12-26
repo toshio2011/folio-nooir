@@ -77,10 +77,17 @@ class StorageOps {
       }
       entry.getName(name, sizeof(name));
       entry.close();
-      constexpr char suffix[] = ".cpfont.bak";
+      constexpr const char* suffixes[] = {".cpfont.bak", ".ttf.bak", ".otf.bak"};
       const size_t length = std::strlen(name);
-      if (length <= sizeof(suffix) - 1) continue;
-      if (std::strcmp(name + length - (sizeof(suffix) - 1), suffix) != 0) continue;
+      bool isFontBackup = false;
+      for (const char* suffix : suffixes) {
+        const size_t suffixLength = std::strlen(suffix);
+        if (length > suffixLength && std::strcmp(name + length - suffixLength, suffix) == 0) {
+          isFontBackup = true;
+          break;
+        }
+      }
+      if (!isFontBackup) continue;
       name[length - 4] = '\0';  // remove only the trailing ".bak"
       char backup[256], destination[256];
       if (!path(backup, sizeof(backup), directory, name, ".bak") ||

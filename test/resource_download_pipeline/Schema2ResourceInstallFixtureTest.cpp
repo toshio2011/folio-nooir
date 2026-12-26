@@ -1,4 +1,6 @@
+#include <openssl/ec.h>
 #include <openssl/evp.h>
+#include <openssl/x509.h>
 
 #include <algorithm>
 #include <array>
@@ -8,6 +10,9 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <map>
+#include <memory>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -15,6 +20,8 @@
 #include "AuthenticatedResourceInstall.h"
 #include "FixtureInstallCounters.h"
 #include "FontFamilyTransactionStorage.h"
+#include "FontInstaller.h"
+#include "NativeFontCatalogPolicy.h"
 #include "ResourceCatalogDevice.h"
 #include "ResourceDownloadPipeline.h"
 #include "ResourcePackageAdapter.h"
@@ -35,6 +42,7 @@ void check(const bool condition, const char* expression, const int line) {
 using namespace ResourceDownload;
 constexpr const char* kFixtureDir = NOOIR_SCHEMA2_FIXTURE_DIR;
 constexpr const char* kFirmware = "1.6.8-dev";
+constexpr const char* kNativeAssetRoot = NOOIR_NATIVE_FONT_FIXTURE_DIR;
 
 bool supportsFixtureTranslation(const char* code, void*) { return code && std::strcmp(code, "fr") == 0; }
 
@@ -90,6 +98,163 @@ class FixtureTransport final : public Transport {
  private:
   std::string packagePath_;
 };
+
+using NativePayloads = std::map<std::string, std::vector<uint8_t>>;
+
+class NativeFixtureTransport final : public Transport {
+ public:
+  explicit NativeFixtureTransport(const NativePayloads& payloads, const char* corruptCode = nullptr)
+      : payloads_(payloads), corruptCode_(corruptCode ? corruptCode : "") {}
+  bool fetch(const Request& request, ChunkCallback onChunk, void* context, bool* cancel) override {
+    if (!request.url || std::strncmp(request.url, "https://github.com/", 19) || !request.id || !request.sha256 ||
+        !request.bytes || !onChunk)
+      return false;
+    auto found = payloads_.find(request.id);
+    if (found == payloads_.end() || found->second.size() != request.bytes) return false;
+    auto bytes = found->second;
+    if (request.id == corruptCode_ && !bytes.empty()) bytes[bytes.size() / 2] ^= 0x40;
+    for (size_t offset = 0; offset < bytes.size(); offset += 256) {
+      if (cancel && *cancel) return false;
+      const size_t length = std::min<size_t>(256, bytes.size() - offset);
+      if (!onChunk(context, bytes.data() + offset, length)) return false;
+    }
+    return true;
+  }
+
+ private:
+  const NativePayloads& payloads_;
+  std::string corruptCode_;
+};
+
+class EphemeralP256Key final {
+ public:
+  EphemeralP256Key() {
+    EVP_PKEY_CTX* context = EVP_PKEY_CTX_new_id(EVP_PKEY_EC, nullptr);
+    if (!context || EVP_PKEY_keygen_init(context) != 1 ||
+        EVP_PKEY_CTX_set_ec_paramgen_curve_nid(context, NID_X9_62_prime256v1) != 1 ||
+        EVP_PKEY_keygen(context, &key_) != 1) {
+      EVP_PKEY_CTX_free(context);
+      return;
+    }
+    EVP_PKEY_CTX_free(context);
+    const int length = i2d_PUBKEY(key_, nullptr);
+    if (length <= 0) return;
+    publicKey_.resize(static_cast<size_t>(length));
+    unsigned char* cursor = publicKey_.data();
+    if (i2d_PUBKEY(key_, &cursor) != length) return;
+    uint8_t digest[EVP_MAX_MD_SIZE]{};
+    unsigned int digestLength = 0;
+    if (EVP_Digest(publicKey_.data(), publicKey_.size(), digest, &digestLength, EVP_sha256(), nullptr) != 1 ||
+        digestLength != 32)
+      return;
+    static constexpr char hex[] = "0123456789abcdef";
+    keyId_.resize(64);
+    for (size_t i = 0; i < 32; ++i) {
+      keyId_[i * 2] = hex[digest[i] >> 4];
+      keyId_[i * 2 + 1] = hex[digest[i] & 0x0f];
+    }
+  }
+  ~EphemeralP256Key() { EVP_PKEY_free(key_); }
+  const std::vector<uint8_t>& publicKey() const { return publicKey_; }
+  const std::string& keyId() const { return keyId_; }
+  std::vector<uint8_t> sign(const uint64_t sequence, const std::string& payload) const {
+    static constexpr uint8_t domain[] = "FOLIO-NOOIR-RESOURCE-CATALOG";
+    std::vector<uint8_t> message(domain, domain + sizeof(domain));
+    message.push_back(1);
+    for (int shift = 56; shift >= 0; shift -= 8) message.push_back(static_cast<uint8_t>(sequence >> shift));
+    message.insert(message.end(), keyId_.begin(), keyId_.end());
+    message.insert(message.end(), payload.begin(), payload.end());
+    EVP_MD_CTX* signer = EVP_MD_CTX_new();
+    size_t size = 0;
+    if (!key_ || keyId_.empty() || !signer || EVP_DigestSignInit(signer, nullptr, EVP_sha256(), nullptr, key_) != 1 ||
+        EVP_DigestSign(signer, nullptr, &size, message.data(), message.size()) != 1) {
+      EVP_MD_CTX_free(signer);
+      return {};
+    }
+    std::vector<uint8_t> signature(size);
+    const int ok = EVP_DigestSign(signer, signature.data(), &size, message.data(), message.size());
+    EVP_MD_CTX_free(signer);
+    if (ok != 1) return {};
+    signature.resize(size);
+    return signature;
+  }
+
+ private:
+  EVP_PKEY* key_ = nullptr;
+  std::vector<uint8_t> publicKey_;
+  std::string keyId_;
+};
+
+std::string sha256Hex(const std::vector<uint8_t>& bytes) {
+  uint8_t digest[EVP_MAX_MD_SIZE]{};
+  unsigned int length = 0;
+  CHECK(EVP_Digest(bytes.data(), bytes.size(), digest, &length, EVP_sha256(), nullptr) == 1 && length == 32);
+  static constexpr char hex[] = "0123456789abcdef";
+  std::string result(64, '0');
+  for (size_t i = 0; i < 32; ++i) {
+    result[i * 2] = hex[digest[i] >> 4];
+    result[i * 2 + 1] = hex[digest[i] & 0x0f];
+  }
+  return result;
+}
+
+const char* nativeSourcePath(const char* code) {
+  struct Face {
+    const char* code;
+    const char* path;
+  };
+  static constexpr Face faces[] = {
+      {"lexend-deca-regular", "LexendDeca/lexenddeca_regular.ttf"},
+      {"lexend-deca-bold", "LexendDeca/lexenddeca_bold.ttf"},
+      {"lexend-deca-italic", "LexendDeca/lexenddeca_italic.ttf"},
+      {"lexend-deca-bold-italic", "LexendDeca/lexenddeca_bolditalic.ttf"},
+      {"bitter-regular", "Bitter/bitter_regular.ttf"},
+      {"bitter-bold", "Bitter/bitter_bold.ttf"},
+      {"bitter-italic", "Bitter/bitter_italic.ttf"},
+      {"bitter-bold-italic", "Bitter/bitter_bolditalic.ttf"},
+      {"noto-serif-regular", "NotoSerif/NotoSerif-Regular.ttf"},
+      {"noto-serif-bold", "NotoSerif/NotoSerif-Bold.ttf"},
+      {"noto-serif-italic", "NotoSerif/NotoSerif-Italic.ttf"},
+      {"noto-serif-bold-italic", "NotoSerif/NotoSerif-BoldItalic.ttf"},
+  };
+  for (const auto& face : faces)
+    if (std::strcmp(face.code, code) == 0) return face.path;
+  return nullptr;
+}
+
+NativePayloads nativePayloads() {
+  NativePayloads result;
+  const char* ids[] = {"lexend-deca-regular", "lexend-deca-bold", "lexend-deca-italic", "lexend-deca-bold-italic",
+                       "bitter-regular",      "bitter-bold",      "bitter-italic",      "bitter-bold-italic",
+                       "noto-serif-regular",  "noto-serif-bold",  "noto-serif-italic",  "noto-serif-bold-italic"};
+  for (const char* id : ids) result.emplace(id, readBytes(std::string(kNativeAssetRoot) + "/" + nativeSourcePath(id)));
+  return result;
+}
+
+std::string nativeCatalog(const NativePayloads& payloads, const char* version) {
+  static constexpr const char* codes[] = {"lexend-deca-regular",     "lexend-deca-bold",   "lexend-deca-italic",
+                                          "lexend-deca-bold-italic", "bitter-regular",     "bitter-bold",
+                                          "bitter-italic",           "bitter-bold-italic", "noto-serif-regular",
+                                          "noto-serif-bold",         "noto-serif-italic",  "noto-serif-bold-italic"};
+  static constexpr const char* names[] = {"Lexend Deca", "Bitter", "Noto Serif"};
+  std::ostringstream json;
+  json << "{\"schema\":2,\"kind\":\"native-font\",\"channel\":\"stable\","
+          "\"revision\":\"d47c2952ae49b0d46b60775ef92dc117881ecba0\",\"format\":1,\"requires\":0,"
+          "\"notices\":\"notices.json\",\"sources\":\"sources.json\",\"firmware\":\"1.6.8-dev\",\"entries\":[";
+  for (size_t i = 0; i < std::size(codes); ++i) {
+    const auto& bytes = payloads.at(codes[i]);
+    const size_t family = i / 4;
+    const size_t style = i % 4;
+    if (i) json << ',';
+    json << "{\"code\":\"" << codes[i] << "\",\"name\":\"" << names[family] << "\",\"version\":\"" << version
+         << "\",\"assetFormat\":\"ttf\",\"license\":\"OFL-1.1\","
+            "\"devices\":28,\"bytes\":"
+         << bytes.size() << ",\"sha256\":\"" << sha256Hex(bytes) << "\",\"minPointSize\":8,"
+         << "\"maxPointSize\":22,\"styleMask\":" << (1u << style) << '}';
+  }
+  json << "]}";
+  return json.str();
+}
 
 class FixtureStageStore final : public StageStore {
  public:
@@ -225,7 +390,7 @@ void testProductionEnrollmentDeviceRouting() {
       CHECK(device.permits(Kind::Hyphenation, pilot) == (row.c3Build || pilot));
       CHECK(device.permits(Kind::BitmapFont, pilot) == row.c3Build);
       CHECK(device.permits(Kind::Dictionary, pilot) == row.c3Build);
-      CHECK(!device.permits(Kind::NativeFont, pilot));
+      CHECK(device.permits(Kind::NativeFont, pilot) == (!row.c3Build && pilot));
     }
   }
   for (const char* board : {static_cast<const char*>(nullptr), "", "future_board"}) {
@@ -419,6 +584,152 @@ void testFourAuthenticatedCategoryWorkflows() {
     }
   }
 }
+
+AssetCatalog::SequenceStatus publishNativeFixture(const EphemeralP256Key& key, const uint64_t sequence,
+                                                  const std::string& catalogBytes,
+                                                  const std::vector<uint8_t>& signature, const NativePayloads& payloads,
+                                                  const char* selectedFamily, MemorySequenceBackend& backend,
+                                                  bool& cancel, FixtureProgress& progress,
+                                                  ResourceDownload::Result& lastResult,
+                                                  const char* corruptCode = nullptr) {
+  AssetCatalog::Options options{};
+  options.expectedKind = AssetCatalog::Kind::NativeFont;
+  options.schema = 2;
+  options.expectedChannel = AssetCatalog::Channel::Stable;
+  options.expectedFirmware = kFirmware;
+  options.deviceMask = AssetCatalog::DEVICE_X4_PRO;
+  AssetCatalog::TrustAnchor anchor{key.keyId().c_str(), key.publicKey().data(), key.publicKey().size()};
+  AssetCatalog::SequenceStore sequences(backend);
+  AssetCatalog::VerifiedInstallSession session(options, sequences, AssetCatalog::Channel::Stable);
+  CHECK(session.begin(anchor, sequence, signature.data(), signature.size()) ==
+        AssetCatalog::AuthenticationResult::READY);
+  for (size_t offset = 0; offset < catalogBytes.size(); offset += 64) {
+    const size_t length = std::min<size_t>(64, catalogBytes.size() - offset);
+    CHECK(session.feed(catalogBytes.data() + offset, length));
+  }
+  CHECK(session.finish() == AssetCatalog::AuthenticationResult::OK);
+  NativeFixtureTransport transport(payloads, corruptCode);
+  FixtureStageStore stage;
+  Sha256 digest;
+  FixtureHostAuthorizer fixtureAuthorizer;
+  VerifiedResourceInstall::ExistingCategoryInstallerRoutes routes;
+  ResourceDownload::Pipeline pipeline(fixtureAuthorizer, transport, stage, digest, routes);
+  VerifiedResourceInstall::Context context{};
+  context.pipeline = &pipeline;
+  context.deviceId = "x4-pro";
+  context.firmware = kFirmware;
+  context.cancel = &cancel;
+  context.categoryInstallers = &routes;
+  context.progress = &FixtureProgress::report;
+  context.progressContext = &progress;
+  context.session = &session;
+  context.selectedId = selectedFamily;
+  const auto result = VerifiedResourceInstall::publishVerifiedSelection(session, context);
+  lastResult = context.lastResult;
+  return result;
+}
+
+void checkInstalledNativeFamily(const char* familyId, const NativePayloads& payloads) {
+  const auto* family = native_font_catalog_policy::familyById(familyId);
+  CHECK(family);
+  for (uint8_t style = 0; style < 4; ++style) {
+    char filename[64]{};
+    char path[192]{};
+    CHECK(native_font_catalog_policy::makeFilename(*family, style, "ttf", filename, sizeof(filename)));
+    FontInstaller::buildFontPath(family->directory, filename, path, sizeof(path));
+    CHECK(readBytes(path) == payloads.at([&]() {
+      static constexpr const char* suffix[] = {"regular", "bold", "italic", "bold-italic"};
+      static std::string code;
+      code = std::string(familyId) + "-" + suffix[style];
+      return code;
+    }()));
+  }
+}
+
+void checkNativeSequence(MemorySequenceBackend& backend, const uint64_t expectedSequence) {
+  AssetCatalog::SequenceStore sequences(backend);
+  AssetCatalog::SequenceSnapshot snapshot{};
+  CHECK(sequences.load(AssetCatalog::Channel::Stable, snapshot) == AssetCatalog::SequenceStatus::Ok);
+  CHECK(snapshot.sequence == expectedSequence);
+}
+
+void testSignedNativeFontFamilyInstallation() {
+  std::filesystem::remove_all("/tmp/nooir-schema2-fonts");
+  const EphemeralP256Key key;
+  CHECK(key.keyId().size() == AssetCatalog::SIGNING_KEY_ID_HEX_BYTES);
+  NativePayloads payloads = nativePayloads();
+  const char* families[] = {"lexend-deca", "bitter", "noto-serif"};
+  MemorySequenceBackend backend;
+  bool cancel = false;
+  ResourceDownload::Result lastResult = ResourceDownload::Result::NetworkError;
+
+  const std::string firstCatalog = nativeCatalog(payloads, "1.0.0");
+  const auto firstSignature = key.sign(1, firstCatalog);
+  CHECK(!firstSignature.empty());
+  for (const char* family : families) {
+    FixtureProgress progress;
+    CHECK(publishNativeFixture(key, 1, firstCatalog, firstSignature, payloads, family, backend, cancel, progress,
+                               lastResult) == AssetCatalog::SequenceStatus::Ok);
+    CHECK(lastResult == ResourceDownload::Result::Installed);
+    checkInstalledNativeFamily(family, payloads);
+  }
+
+  const std::string updateCatalog = nativeCatalog(payloads, "1.0.1");
+  const auto updateSignature = key.sign(2, updateCatalog);
+  FixtureProgress updateProgress;
+  CHECK(publishNativeFixture(key, 2, updateCatalog, updateSignature, payloads, "bitter", backend, cancel,
+                             updateProgress, lastResult) == AssetCatalog::SequenceStatus::Ok);
+  checkInstalledNativeFamily("bitter", payloads);
+
+  const std::string failedCatalog = nativeCatalog(payloads, "1.0.2");
+  const auto failedSignature = key.sign(3, failedCatalog);
+  FixtureProgress corruptProgress;
+  CHECK(publishNativeFixture(key, 3, failedCatalog, failedSignature, payloads, "bitter", backend, cancel,
+                             corruptProgress, lastResult,
+                             "bitter-bold") == AssetCatalog::SequenceStatus::InstallFailed);
+  CHECK(lastResult == ResourceDownload::Result::DigestMismatch);
+  checkNativeSequence(backend, 2);
+  checkInstalledNativeFamily("bitter", payloads);
+
+  FixtureProgress cancelProgress;
+  cancelProgress.cancel = &cancel;
+  cancelProgress.cancelOnProgress = true;
+  cancel = false;
+  CHECK(publishNativeFixture(key, 3, failedCatalog, failedSignature, payloads, "bitter", backend, cancel,
+                             cancelProgress, lastResult) == AssetCatalog::SequenceStatus::InstallFailed);
+  CHECK(lastResult == ResourceDownload::Result::Canceled && cancelProgress.calls > 0);
+  checkNativeSequence(backend, 2);
+  checkInstalledNativeFamily("bitter", payloads);
+  cancel = false;
+
+  NativePayloads malformedPayloads = payloads;
+  malformedPayloads["noto-serif-italic"] = {'b', 'a', 'd', '!'};
+  const std::string malformedCatalog = nativeCatalog(malformedPayloads, "1.0.2");
+  const auto malformedSignature = key.sign(3, malformedCatalog);
+  FixtureProgress malformedProgress;
+  CHECK(publishNativeFixture(key, 3, malformedCatalog, malformedSignature, malformedPayloads, "noto-serif", backend,
+                             cancel, malformedProgress, lastResult) == AssetCatalog::SequenceStatus::InstallFailed);
+  CHECK(lastResult == ResourceDownload::Result::InstallerRejected);
+  checkNativeSequence(backend, 2);
+  checkInstalledNativeFamily("noto-serif", payloads);
+
+  // Fail the second staged-face promotion. The real FontFamilyTransactionStorage
+  // must restore all four prior faces and leave the catalog sequence unadvanced.
+  schema2_fixture::failPartRenameAfter = 1;
+  schema2_fixture::partRenameCount = 0;
+  FixtureProgress rollbackProgress;
+  CHECK(publishNativeFixture(key, 3, failedCatalog, failedSignature, payloads, "lexend-deca", backend, cancel,
+                             rollbackProgress, lastResult) == AssetCatalog::SequenceStatus::InstallFailed);
+  CHECK(lastResult == ResourceDownload::Result::InstallerRejected);
+  checkNativeSequence(backend, 2);
+  checkInstalledNativeFamily("lexend-deca", payloads);
+
+  FixtureProgress retryProgress;
+  CHECK(publishNativeFixture(key, 3, failedCatalog, failedSignature, payloads, "lexend-deca", backend, cancel,
+                             retryProgress, lastResult) == AssetCatalog::SequenceStatus::Ok);
+  checkInstalledNativeFamily("lexend-deca", payloads);
+  std::filesystem::remove_all("/tmp/nooir-schema2-fonts");
+}
 }  // namespace
 
 int main() {
@@ -426,6 +737,7 @@ int main() {
   schema2_fixture::reset();
   std::filesystem::remove_all("/tmp/nooir-schema2-fonts");
   testFourAuthenticatedCategoryWorkflows();
-  std::puts("PASS: schema-2 signed fixtures reach authenticated category publication");
+  testSignedNativeFontFamilyInstallation();
+  std::puts("PASS: schema-2 signed resource and native four-face installs are transactional");
   return 0;
 }

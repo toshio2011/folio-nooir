@@ -5,6 +5,8 @@
 #include <filesystem>
 #include <string>
 
+#include "FixtureInstallCounters.h"
+
 class HalFile {
  public:
   HalFile() = default;
@@ -23,15 +25,19 @@ class HalFile {
     return ok;
   }
   size_t write(const uint8_t* bytes, const size_t size) { return file_ ? std::fwrite(bytes, 1, size, file_) : 0; }
+  size_t write(const char* bytes, const size_t size) { return file_ ? std::fwrite(bytes, 1, size, file_) : 0; }
   int read(uint8_t* bytes, const size_t size) {
     return file_ ? static_cast<int>(std::fread(bytes, 1, size, file_)) : 0;
   }
+  int read(char* bytes, const size_t size) { return file_ ? static_cast<int>(std::fread(bytes, 1, size, file_)) : 0; }
   uint64_t fileSize64() const {
     std::error_code error;
     return std::filesystem::file_size(path_, error);
   }
+  size_t fileSize() const { return static_cast<size_t>(fileSize64()); }
+  bool available() const { return file_ && !std::feof(file_); }
   size_t getName(char*, size_t) { return 0; }
-  bool isDirectory() const { return false; }
+  bool isDirectory() const { return !path_.empty() && std::filesystem::is_directory(path_); }
   HalFile openNextFile() { return {}; }
   explicit operator bool() const { return file_ != nullptr; }
 
@@ -60,6 +66,23 @@ class HalStorage {
   }
   bool openFileForRead(const char*, const char* path, HalFile& file) { return path && file.open(path, "rb"); }
   bool remove(const char* path) { return path && std::remove(path) == 0; }
+  bool rename(const char* source, const char* destination) {
+    if (!source || !destination) return false;
+    const std::string to(destination);
+    constexpr char committedMarker[] = ".nooir-font-commit";
+    if (to.size() >= sizeof(committedMarker) - 1 &&
+        to.compare(to.size() - (sizeof(committedMarker) - 1), sizeof(committedMarker) - 1, committedMarker) == 0)
+      ++schema2_fixture::fontFamilyCommits;
+    const std::string from(source);
+    if (from.size() >= 5 && from.compare(from.size() - 5, 5, ".part") == 0 &&
+        schema2_fixture::failPartRenameAfter >= 0) {
+      if (schema2_fixture::partRenameCount++ == schema2_fixture::failPartRenameAfter) {
+        schema2_fixture::failPartRenameAfter = -1;
+        return false;
+      }
+    }
+    return std::rename(source, destination) == 0;
+  }
   HalFile open(const char* path) {
     HalFile file;
     file.open(path, "rb");

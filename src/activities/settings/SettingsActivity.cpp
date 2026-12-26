@@ -252,7 +252,11 @@ void SettingsActivity::openResource(SettingAction action, bool offline) {
   const auto kind = action == SettingAction::Language            ? Kind::Language
                     : action == SettingAction::HyphenationPacks  ? Kind::Hyphenation
                     : action == SettingAction::DictionaryIndexes ? Kind::Dictionary
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+                                                                 : Kind::NativeFont;
+#else
                                                                  : Kind::BitmapFont;
+#endif
   if (!offline && resourceInstallContextProvider_ && resourceInstallContextProvider_->needsNetwork(kind)) {
     startActivityForResult(std::make_unique<WifiSelectionActivity>(renderer, mappedInput, true, false),
                            [this, action](const ActivityResult& result) {
@@ -268,7 +272,7 @@ void SettingsActivity::openResource(SettingAction action, bool offline) {
     activeResourceInstallContext_ = offline ? nullptr : resourceInstallContextProvider_->acquire(kind);
     context = activeResourceInstallContext_;
     if (!context) releaseActiveResourceInstallContext();
-    if (!context && kind == Kind::BitmapFont) {
+    if (!context && (kind == Kind::BitmapFont || kind == Kind::NativeFont)) {
       const StrId options[] = {StrId::STR_CONFIRM};
       optionPopup.show(StrId::STR_UPDATE_FAILED, options, 1, 0, [this](int) { requestUpdate(); });
       requestUpdate();
@@ -288,9 +292,8 @@ void SettingsActivity::openResource(SettingAction action, bool offline) {
       activity = makeUniqueNoThrow<DictionaryIndexActivity>(renderer, mappedInput, context);
       break;
     case Kind::BitmapFont:
-      activity = makeUniqueNoThrow<FontDownloadActivity>(renderer, mappedInput, context);
-      break;
     case Kind::NativeFont:
+      activity = makeUniqueNoThrow<FontDownloadActivity>(renderer, mappedInput, context);
       break;
   }
   if (!activity) {
@@ -301,7 +304,7 @@ void SettingsActivity::openResource(SettingAction action, bool offline) {
     logSettingsDiagnostic("return_from_child");
     releaseActiveResourceInstallContext();
     SETTINGS.saveToFile();
-    if (kind == Kind::BitmapFont) rebuildSettingsLists();
+    if (kind == Kind::BitmapFont || kind == Kind::NativeFont) rebuildSettingsLists();
   });
 }
 

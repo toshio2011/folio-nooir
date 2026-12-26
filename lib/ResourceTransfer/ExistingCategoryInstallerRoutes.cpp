@@ -61,8 +61,10 @@ bool ExistingCategoryInstallerRoutes::install(const ResourceDownload::Kind kind,
       return StarDictZipPackage::installFromSd(HalStorage::getInstance(), stagedPath, id, dictionaryProgress, this) ==
              StarDictZipPackage::Result::Installed;
     case ResourceDownload::Kind::BitmapFont:
+      return false;
     case ResourceDownload::Kind::NativeFont:
-      // Bitmap family identity is supplied by Master; C3 native font support is disabled.
+      // Native faces must publish as a complete four-style family through
+      // publishSelectedNativeFamily; a per-face pipeline install is unsafe.
       return false;
   }
   return false;

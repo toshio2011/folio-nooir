@@ -2153,13 +2153,12 @@ void SleepActivity::renderReadingStatsSleepScreen() const {
     const int halfWidth = (pageWidth - side * 2) / 2;
     renderer.drawLine(side + halfWidth, dashboardTop + 4, side + halfWidth, dashboardTop + 76);
     renderer.drawText(SMALL_FONT_ID, side, dashboardTop + 4, tr(STR_TODAY), true, EpdFontFamily::BOLD);
-    renderer.drawText(NOTOSERIF_18_FONT_ID, side, dashboardTop + 32,
+    renderer.drawText(SLEEP_NOTOSERIF_18_FONT_ID, side, dashboardTop + 32,
                       sleepDuration(snapshot.overview.todaySeconds).c_str(), true, EpdFontFamily::BOLD);
     renderer.drawText(SMALL_FONT_ID, side + halfWidth, dashboardTop + 4, tr(STR_STATS_CURRENT_STREAK), true,
                       EpdFontFamily::BOLD);
-    renderer.drawText(NOTOSERIF_18_FONT_ID, side + halfWidth, dashboardTop + 32,
-                      (std::to_string(snapshot.overview.currentStreak) + " d").c_str(), true,
-                      EpdFontFamily::BOLD);
+    renderer.drawText(SLEEP_NOTOSERIF_18_FONT_ID, side + halfWidth, dashboardTop + 32,
+                      (std::to_string(snapshot.overview.currentStreak) + " d").c_str(), true, EpdFontFamily::BOLD);
 
     uint32_t weekSeconds = 0;
     for (const auto& day : snapshot.overview.week) weekSeconds += std::min(day.seconds, UINT32_MAX - weekSeconds);
@@ -2511,13 +2510,12 @@ void SleepActivity::renderMinimalStatsSleepScreen() const {
     const int halfWidth = (pageWidth - side * 2) / 2;
     renderer.drawLine(side, statsY - 24, pageWidth - side, statsY - 24);
     renderer.drawText(SMALL_FONT_ID, side, statsY, tr(STR_TODAY), true, EpdFontFamily::BOLD);
-    renderer.drawText(NOTOSERIF_18_FONT_ID, side, statsY + 34, sleepDuration(snapshot.overview.todaySeconds).c_str(), true,
-                      EpdFontFamily::BOLD);
+    renderer.drawText(SLEEP_NOTOSERIF_18_FONT_ID, side, statsY + 34,
+                      sleepDuration(snapshot.overview.todaySeconds).c_str(), true, EpdFontFamily::BOLD);
     renderer.drawText(SMALL_FONT_ID, side + halfWidth, statsY, tr(STR_STATS_CURRENT_STREAK), true,
                       EpdFontFamily::BOLD);
-    renderer.drawText(NOTOSERIF_18_FONT_ID, side + halfWidth, statsY + 34,
-                      (std::to_string(snapshot.overview.currentStreak) + " d").c_str(), true,
-                      EpdFontFamily::BOLD);
+    renderer.drawText(SLEEP_NOTOSERIF_18_FONT_ID, side + halfWidth, statsY + 34,
+                      (std::to_string(snapshot.overview.currentStreak) + " d").c_str(), true, EpdFontFamily::BOLD);
     renderer.drawImage(MoonIcon, pageWidth - MOONICON_WIDTH - 16, pageHeight - MOONICON_HEIGHT - 12, MOONICON_WIDTH,
                        MOONICON_HEIGHT);
     drawPreviewControls();
@@ -3055,7 +3053,7 @@ void SleepActivity::renderFlexibleSleepScreen() const {
         y += (overlay ? renderer.getLineHeight(UI_10_FONT_ID) : titleLineHeight) + 7;
         char progressText[16];
         snprintf(progressText, sizeof(progressText), "%u%%", progress);
-        renderer.drawText(overlay ? UI_10_FONT_ID : NOTOSERIF_18_FONT_ID, content.x, y, progressText, true,
+        renderer.drawText(overlay ? UI_10_FONT_ID : SLEEP_NOTOSERIF_18_FONT_ID, content.x, y, progressText, true,
                           EpdFontFamily::BOLD);
         if (element == SleepComposerElement::BookStats || role == SleepComposerRole::Base) {
           const std::string metric = sleepDuration(seconds) + "  ·  " + std::to_string(sessions) + " " +
@@ -3157,7 +3155,7 @@ void SleepActivity::renderFlexibleSleepScreen() const {
           y += renderer.getLineHeight(UI_10_FONT_ID) + 4;
           drawClamped(SMALL_FONT_ID, content.x, y, content.width, data.dateText);
         } else {
-          renderer.drawCenteredText(NOTOSERIF_18_FONT_ID, content.y + 60, data.timeText, true,
+          renderer.drawCenteredText(SLEEP_NOTOSERIF_18_FONT_ID, content.y + 60, data.timeText, true,
                                     EpdFontFamily::BOLD);
           renderer.drawCenteredText(UI_12_FONT_ID, content.y + 104, data.dateText, true, EpdFontFamily::REGULAR);
           if (!data.title.empty()) {
