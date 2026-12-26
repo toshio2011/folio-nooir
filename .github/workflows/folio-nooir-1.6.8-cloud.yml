@@ -39,6 +39,12 @@ on:
       - '!scripts/simulator_*.py'
       - '!simulator_compat/**'
   workflow_dispatch:
+    inputs:
+      run_matched_performance:
+        description: "Run the matched official 1.6.7 versus 1.6.8 X4 SDL2 runtime workload"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -386,10 +392,10 @@ jobs:
           retention-days: 90
 
   matched-simulator-compatibility:
-    if: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'codex/perf-common-simulator-validation-2026-12-12') || (github.event_name == 'push' && github.ref == 'refs/heads/codex/nooir-1.6.8-unified-integration') }}
-    name: 1.6.7/1.6.8 common SDL2 simulator build
+    if: ${{ (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'codex/perf-common-simulator-validation-2026-12-12' || github.event.pull_request.number == 108)) || (github.event_name == 'push' && github.ref == 'refs/heads/codex/nooir-1.6.8-unified-integration') || (github.event_name == 'workflow_dispatch' && inputs.run_matched_performance == true) }}
+    name: matched 1.6.7/1.6.8 runtime and memory comparison
     runs-on: ubuntu-24.04
-    timeout-minutes: 70
+    timeout-minutes: 100
     env:
       PYTHONUTF8: "1"
       PYTHONIOENCODING: utf-8
@@ -402,7 +408,7 @@ jobs:
       - name: Check out exact 1.6.8 candidate and pinned SDKs
         uses: actions/checkout@v6
         with:
-          ref: 7f7d400f14e00ce35aba49981022964216e716a4
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           path: candidate
           submodules: recursive
       - name: Check out official 1.6.7 source and pinned SDKs
@@ -476,6 +482,21 @@ jobs:
           test -x .pio/build/simulator_x4/program
           test "$(git -C .pio/libdeps/simulator_x4/simulator rev-parse HEAD)" = "$COMMON_SIMULATOR"
           git diff -- platformio.ini | tee "$RUNNER_TEMP/nooir-1.6.8-validation-only-pin-diff.txt"
+      - name: Install matched runtime observation tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xdotool x11-utils x11-apps imagemagick tesseract-ocr
+      - name: Run identical five-format, repeated Reader workload on both builds
+        run: |
+          set -euo pipefail
+          cp candidate/scripts/cloud/detect_simulator_library_selection.py baseline/scripts/cloud/detect_simulator_library_selection.py
+          xvfb-run -a -s '-screen 0 1600x1600x24' \
+            python candidate/scripts/cloud/run_matched_simulator_performance.py \
+              --baseline baseline --candidate candidate \
+              --baseline-sha "$(git -C baseline rev-parse HEAD)" \
+              --candidate-sha "$(git -C candidate rev-parse HEAD)" \
+              --simulator-sha "$COMMON_SIMULATOR" \
+              --output "$RUNNER_TEMP/nooir-matched-runtime"
       - name: Preserve matched build provenance and logs
         if: always()
         uses: actions/upload-artifact@v6
@@ -488,6 +509,7 @@ jobs:
             ${{ runner.temp }}/nooir-1.6.8-simulator-build.log
             ${{ runner.temp }}/nooir-1.6.7-validation-only-pin-diff.txt
             ${{ runner.temp }}/nooir-1.6.8-validation-only-pin-diff.txt
+            ${{ runner.temp }}/nooir-matched-runtime/
             baseline/.pio/build/simulator_x4/program
             candidate/.pio/build/simulator_x4/program
           if-no-files-found: warn
