@@ -798,7 +798,7 @@ if [[ "$PROFILE" == simulator_x4classic ]]; then
   for attempt in $(seq 0 7); do
     capture settings_sync_v1_action_selected
     if "${PYTHON:-python}" "$ROOT/scripts/cloud/detect_simulator_selected_settings_row.py" \
-        "$OUTPUT_DIR/$PROFILE-settings_sync_v1_action_selected.png" "Sync V1 Relay"; then
+        "$OUTPUT_DIR/$PROFILE-settings_sync_v1_action_selected.png" "Sync & Nearby relay"; then
       sync_selected=1
       break
     fi
