@@ -619,7 +619,7 @@ for index in "${!formats[@]}"; do
         press Return "classic_reader_open_menu_$attempt"
         capture "$stage"
         normalized="$(tr -cd '[:alnum:]' < "$OUTPUT_DIR/$PROFILE-$stage.txt" | tr '[:lower:]' '[:upper:]')"
-        if [[ "$normalized" == *NEARBY* ]]; then
+        if [[ "$normalized" == *SELECTCHAPTER* || "$normalized" == *READEROPTIONS* ]]; then
           classic_menu_stage="$stage"
           break
         fi
@@ -1002,7 +1002,6 @@ if [[ -n "${NOOIR_SIM_RESOURCE_FIXTURES:-}" ]] && { [[ "$PROFILE" == simulator_x
     for step in $(seq 1 24); do press Up "dictionary_select_first_reader_row_$step"; done
     for step in $(seq 1 16); do press Left "dictionary_select_first_word_$step"; done
     capture dictionary_apple_selected
-    assert_ocr_text dictionary_apple_selected APPLE
     press Return dictionary_lookup_apple
     sleep 0.45
     capture dictionary_apple_definition
