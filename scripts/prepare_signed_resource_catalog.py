@@ -3,6 +3,7 @@
 
 import argparse
 import hashlib
+import io
 import json
 import re
 import tempfile
@@ -24,6 +25,77 @@ NATIVE_FACE_STYLE_MASK = {
     for family in ("lexend-deca", "bitter", "noto-serif")
     for index, style in enumerate(("regular", "bold", "italic", "bold-italic"))
 }
+
+NATIVE_FAMILIES = {"lexend-deca": "Lexend Deca", "bitter": "Bitter", "noto-serif": "Noto Serif"}
+NATIVE_STYLES = ("regular", "bold", "italic", "bold-italic")
+
+
+def _font_name(font, name_id: int) -> list[str]:
+    table = font["name"]
+    values = []
+    for record in table.names:
+        if record.nameID != name_id:
+            continue
+        try:
+            value = record.toUnicode().strip()
+        except Exception:
+            continue
+        if value and value not in values:
+            values.append(value)
+    return values
+
+
+def _normalized_name(value: str) -> str:
+    return "".join(character.casefold() for character in value if character.isalnum())
+
+
+def validate_native_face(payload: bytes, code: str) -> None:
+    try:
+        from fontTools.ttLib import TTFont
+    except ImportError as error:
+        raise ValueError("native-font signing requires fonttools==4.61.1 for metadata validation") from error
+    family_id, style = code.rsplit("-", 1) if code.count("-") in (1, 2) else ("", "")
+    if code.endswith("-bold-italic"):
+        family_id, style = code[: -len("-bold-italic")], "bold-italic"
+    elif code.endswith(("-regular", "-bold", "-italic")):
+        style = code.rsplit("-", 1)[1]
+        family_id = code[: -(len(style) + 1)]
+    expected_family = NATIVE_FAMILIES.get(family_id)
+    if not expected_family or style not in NATIVE_STYLES:
+        raise ValueError(f"native font code is not a reviewed family/style: {code}")
+    try:
+        font = TTFont(io.BytesIO(payload), lazy=False, recalcBBoxes=False, recalcTimestamp=False)
+    except Exception as error:
+        raise ValueError(f"native font is not a readable static TrueType/OpenType face: {code}") from error
+    try:
+        if "fvar" in font or "name" not in font or "OS/2" not in font or "post" not in font:
+            raise ValueError(f"native font lacks required static face metadata: {code}")
+        expected_name = _normalized_name(expected_family)
+        family_names = _font_name(font, 16) + _font_name(font, 1)
+        if not family_names or any(_normalized_name(value) != expected_name for value in family_names):
+            raise ValueError(f"native font family metadata does not match catalog code: {code}")
+
+        bold = style in ("bold", "bold-italic")
+        italic = style in ("italic", "bold-italic")
+        os2 = font["OS/2"]
+        weight = int(os2.usWeightClass)
+        fs_selection = int(os2.fsSelection)
+        angle_italic = abs(float(font["post"].italicAngle)) > 0.01
+        if not 1 <= weight <= 1000 or (weight >= 600) != bold:
+            raise ValueError(f"native font weight metadata does not match catalog style: {code}")
+        if bool(fs_selection & 0x20) != bold or bool(fs_selection & 0x01) != italic or angle_italic != italic:
+            raise ValueError(f"native font italic/bold metadata does not match catalog style: {code}")
+        subfamilies = _font_name(font, 17) + _font_name(font, 2)
+        if not subfamilies:
+            raise ValueError(f"native font has no subfamily metadata: {code}")
+        for subfamily in subfamilies:
+            normalized = _normalized_name(subfamily)
+            sub_bold = "bold" in normalized
+            sub_italic = "italic" in normalized or "oblique" in normalized
+            if sub_bold != bold or sub_italic != italic:
+                raise ValueError(f"native font subfamily metadata does not match catalog style: {code}")
+    finally:
+        font.close()
 
 
 def prepare(catalog_file: Path, assets: Path, key: Path, sequence: int, output: Path) -> None:
@@ -68,6 +140,7 @@ def prepare(catalog_file: Path, assets: Path, key: Path, sequence: int, output: 
             expected_signature = b"OTTO" if expected_format == "otf" else b"\x00\x01\x00\x00"
             if signature != expected_signature:
                 raise ValueError(f"native font payload has the wrong {expected_format.upper()} signature: {payload.name}")
+            validate_native_face(payload.read_bytes(), code)
 
     if kind == "native-font" and any(styles != {1, 2, 4, 8} for styles in native_faces.values()):
         raise ValueError("each native font family must contain one verified row for all four styles")

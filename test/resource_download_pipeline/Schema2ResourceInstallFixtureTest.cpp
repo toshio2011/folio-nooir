@@ -667,11 +667,33 @@ void testSignedNativeFontFamilyInstallation() {
   const auto firstSignature = key.sign(1, firstCatalog);
   CHECK(!firstSignature.empty());
   for (const char* family : families) {
+    // An older install may have left an alternate container for each style.
+    // The new TTF generation must atomically retire those stale faces.
+    const auto* nativeFamily = native_font_catalog_policy::familyById(family);
+    CHECK(nativeFamily);
+    std::filesystem::create_directories(std::string("/tmp/nooir-schema2-fonts/") + nativeFamily->directory);
+    for (uint8_t style = 0; style < 4; ++style) {
+      char staleFilename[64]{};
+      char stalePath[192]{};
+      CHECK(
+          native_font_catalog_policy::makeFilename(*nativeFamily, style, "otf", staleFilename, sizeof(staleFilename)));
+      FontInstaller::buildFontPath(nativeFamily->directory, staleFilename, stalePath, sizeof(stalePath));
+      std::ofstream stale(stalePath, std::ios::binary);
+      stale << "obsolete-otf-face";
+    }
     FixtureProgress progress;
     CHECK(publishNativeFixture(key, 1, firstCatalog, firstSignature, payloads, family, backend, cancel, progress,
                                lastResult) == AssetCatalog::SequenceStatus::Ok);
     CHECK(lastResult == ResourceDownload::Result::Installed);
     checkInstalledNativeFamily(family, payloads);
+    for (uint8_t style = 0; style < 4; ++style) {
+      char staleFilename[64]{};
+      char stalePath[192]{};
+      CHECK(
+          native_font_catalog_policy::makeFilename(*nativeFamily, style, "otf", staleFilename, sizeof(staleFilename)));
+      FontInstaller::buildFontPath(nativeFamily->directory, staleFilename, stalePath, sizeof(stalePath));
+      CHECK(!Storage.exists(stalePath));
+    }
   }
 
   const std::string updateCatalog = nativeCatalog(payloads, "1.0.1");
@@ -698,6 +720,18 @@ void testSignedNativeFontFamilyInstallation() {
   CHECK(publishNativeFixture(key, 3, failedCatalog, failedSignature, payloads, "bitter", backend, cancel,
                              cancelProgress, lastResult) == AssetCatalog::SequenceStatus::InstallFailed);
   CHECK(lastResult == ResourceDownload::Result::Canceled && cancelProgress.calls > 0);
+  checkNativeSequence(backend, 2);
+  checkInstalledNativeFamily("bitter", payloads);
+  cancel = false;
+
+  // Cancellation can arrive inside FreeType validation after the final
+  // progress callback. It must still leave the existing family untouched.
+  schema2_fixture::cancelDuringNativeValidation = &cancel;
+  FixtureProgress validationCancelProgress;
+  CHECK(publishNativeFixture(key, 3, failedCatalog, failedSignature, payloads, "bitter", backend, cancel,
+                             validationCancelProgress, lastResult) == AssetCatalog::SequenceStatus::InstallFailed);
+  schema2_fixture::cancelDuringNativeValidation = nullptr;
+  CHECK(lastResult == ResourceDownload::Result::Canceled && cancel);
   checkNativeSequence(backend, 2);
   checkInstalledNativeFamily("bitter", payloads);
   cancel = false;

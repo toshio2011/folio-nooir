@@ -134,6 +134,8 @@ jobs:
         uses: actions/setup-python@v6
         with:
           python-version: "3.12.10"
+      - name: Install pinned font metadata validator
+        run: python -m pip install --disable-pip-version-check fonttools==4.61.1
       - name: Install host test tools
         run: |
           sudo apt-get update
@@ -144,6 +146,12 @@ jobs:
         run: python3 scripts/test_verify_git_lfs_staging.py -v
       - name: Validate OTA manifest signer with disposable keys
         run: python3 test/ota_manifest/test_prepare_signed_ota_manifest.py -v
+      - name: Validate native font catalog signer with disposable keys
+        run: python3 test/resource_catalog/test_prepare_signed_native_font_catalog.py -v
+      - name: Set up pinned Node runtime for Website HTTPS fixture
+        uses: actions/setup-node@v6
+        with:
+          node-version: "24.11.1"
       - name: Configure host tests
         run: cmake -S test -B build/test -G Ninja -DCMAKE_BUILD_TYPE=Release
       - name: Build host tests
@@ -154,6 +162,15 @@ jobs:
           ctest --test-dir build/test --output-on-failure --parallel 2 2>&1 | tee build/test/ctest.log
       - name: Test the Sync v1 relay over loopback HTTPS
         run: node test/sync_v1/relay_fixture_test.cjs build/test/sync_v1/SyncV1RelayDevice
+      - name: Test C++ firmware interoperability against Website de52e0ab
+        run: |
+          set -euo pipefail
+          website="$RUNNER_TEMP/nooir-website-de52e0ab"
+          git clone --filter=blob:none --no-checkout https://github.com/toshio2011/nooir-website.git "$website"
+          git -C "$website" checkout --detach de52e0ab221572a4cb01b5e82ce97e11e31040fc
+          test "$(git -C "$website" rev-parse HEAD)" = de52e0ab221572a4cb01b5e82ce97e11e31040fc
+          node --experimental-strip-types test/sync_v1/website_exact_interop_test.mjs \
+            build/test/sync_v1/SyncV1RelayDevice "$website/scripts/device-fixture/server.ts"
 
       - name: Preserve host test log
         if: always()
@@ -479,6 +496,27 @@ jobs:
               lines[index] = f"{indent}{prefix}{common}{ending}"
               path.write_text("".join(lines), encoding="utf-8")
               print(f"{name}: temporary simulator pin set to {common}; firmware SDK pins untouched")
+          # Official 1.6.7 owns a reviewed Nooir FreeInk SDK patch for APIs
+          # used by this simulator target, but its simulator_x4 profile did
+          # not run the existing patch hook. Enable that same pinned hook in
+          # this temporary checkout only; do not change historical app code.
+          baseline = Path("baseline/platformio.ini")
+          text = baseline.read_text(encoding="utf-8")
+          start = text.find("[env:simulator_x4]")
+          end = text.find("\n[env:", start + 1)
+          if start < 0:
+              raise SystemExit("baseline: simulator_x4 profile is missing")
+          if end < 0:
+              end = len(text)
+          section = text[start:end]
+          if "pre:scripts/apply_nooir_freeink_patch.py" not in section:
+              marker = "extra_scripts =\n"
+              if marker not in section:
+                  raise SystemExit("baseline: simulator_x4 extra_scripts block is missing")
+              section = section.replace(marker, marker + "  pre:scripts/apply_nooir_freeink_patch.py\n", 1)
+              text = text[:start] + section + text[end:]
+              baseline.write_text(text, encoding="utf-8")
+          print("baseline: enabled its source-pinned FreeInk API patch hook for simulator_x4 validation only")
           PY
       - name: Build official 1.6.7 Original X4 simulator
         run: |

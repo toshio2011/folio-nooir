@@ -234,6 +234,81 @@ TEST(FontFamilyTransaction, JournalWriteFailureLeavesInstalledFamilyUntouched) {
   EXPECT_FALSE(ops.hasPending("/.fonts/Lexend"));
 }
 
+font_family_transaction::Journal extensionSwap(const bool installTtf) {
+  font_family_transaction::Journal journal;
+  journal.count = 2;
+  std::strcpy(journal.entries[0].filename, installTtf ? "Bitter-regular.ttf" : "Bitter-regular.otf");
+  std::strcpy(journal.entries[1].filename, installTtf ? "Bitter-regular.otf" : "Bitter-regular.ttf");
+  journal.entries[1].hadOriginal = true;
+  journal.entries[1].removeOnly = true;
+  return journal;
+}
+
+FontTransactionFakeStorage readyExtensionSwap(const bool installTtf) {
+  FontTransactionFakeStorage ops;
+  const char* newName = installTtf ? "Bitter-regular.ttf" : "Bitter-regular.otf";
+  const char* oldName = installTtf ? "Bitter-regular.otf" : "Bitter-regular.ttf";
+  ops.files[std::string("/.fonts/Bitter/") + oldName] = "old-face";
+  ops.files[std::string("/.fonts/Bitter/") + newName + ".part"] = "new-face";
+  return ops;
+}
+
+bool hasOldExtensionGeneration(const FontTransactionFakeStorage& ops, const bool installTtf) {
+  const char* oldName = installTtf ? "Bitter-regular.otf" : "Bitter-regular.ttf";
+  const char* newName = installTtf ? "Bitter-regular.ttf" : "Bitter-regular.otf";
+  const auto oldFace = ops.files.find(std::string("/.fonts/Bitter/") + oldName);
+  return oldFace != ops.files.end() && oldFace->second == "old-face" &&
+         ops.files.find(std::string("/.fonts/Bitter/") + newName) == ops.files.end();
+}
+
+bool hasNewExtensionGeneration(const FontTransactionFakeStorage& ops, const bool installTtf) {
+  const char* oldName = installTtf ? "Bitter-regular.otf" : "Bitter-regular.ttf";
+  const char* newName = installTtf ? "Bitter-regular.ttf" : "Bitter-regular.otf";
+  const auto newFace = ops.files.find(std::string("/.fonts/Bitter/") + newName);
+  return newFace != ops.files.end() && newFace->second == "new-face" &&
+         ops.files.find(std::string("/.fonts/Bitter/") + oldName) == ops.files.end();
+}
+
+TEST(FontFamilyTransaction, FormatReplacementRetiresAlternateFaceAndRecoversAcrossPowerCuts) {
+  for (const bool installTtf : {true, false}) {
+    auto completed = readyExtensionSwap(installTtf);
+    EXPECT_EQ(font_family_transaction::publish("/.fonts/Bitter", extensionSwap(installTtf), completed),
+              font_family_transaction::Result::Committed);
+    ASSERT_TRUE(hasNewExtensionGeneration(completed, installTtf));
+    const size_t mutations = completed.mutationCount;
+    for (size_t cut = 1; cut <= mutations; ++cut) {
+      auto ops = readyExtensionSwap(installTtf);
+      ops.powerCutAt = cut;
+      try {
+        (void)font_family_transaction::publish("/.fonts/Bitter", extensionSwap(installTtf), ops);
+      } catch (const std::runtime_error&) {
+      }
+      ops.powerCutAt = 0;
+      EXPECT_NE(font_family_transaction::recover("/.fonts/Bitter", ops), font_family_transaction::Result::Failed)
+          << "format replacement power cut " << cut;
+      EXPECT_TRUE(hasOldExtensionGeneration(ops, installTtf) || hasNewExtensionGeneration(ops, installTtf))
+          << "format replacement power cut " << cut;
+    }
+  }
+}
+
+TEST(FontFamilyTransaction, ReadsExistingV2JournalWithoutChangingItsMeaning) {
+  const std::string body = "NOOIR_FONT_TXN_V2\n01\n1\tBitter-regular.ttf\n";
+  char legacy[font_family_transaction::kMaxJournalBytes]{};
+  std::memcpy(legacy, body.data(), body.size());
+  char checksumLine[11]{};
+  const int count = std::snprintf(checksumLine, sizeof(checksumLine), "#%08X\n",
+                                  font_family_transaction::checksum(body.data(), body.size()));
+  ASSERT_EQ(count, 10);
+  std::memcpy(legacy + body.size(), checksumLine, static_cast<size_t>(count));
+  font_family_transaction::Journal parsed;
+  ASSERT_TRUE(font_family_transaction::parse(legacy, body.size() + static_cast<size_t>(count), parsed));
+  ASSERT_EQ(parsed.count, 1);
+  EXPECT_TRUE(parsed.entries[0].hadOriginal);
+  EXPECT_FALSE(parsed.entries[0].removeOnly);
+  EXPECT_STREQ(parsed.entries[0].filename, "Bitter-regular.ttf");
+}
+
 TEST(FontFamilyTransaction, CancellationDuringStagingNeverPublishesPartialFaces) {
   auto ops = readyFontUpdate();
   // Download cancellation happens before publish(); deleting incomplete staging

@@ -20,7 +20,13 @@ The synthetic StarDict fixture is confined to testing. No distributable dictiona
 
 ## Windows signing
 
-Use PowerShell on the owner-controlled signing machine with Git, Python 3.11+ (the `py` launcher), and OpenSSL 3 on PATH. Keep the private key outside both the checkout and the generated output. From the checkout containing this guide, reproduce the recorded candidate in a new directory. Use a clean checkout with CRLF conversion disabled so the pinned source and license bytes are preserved.
+Use PowerShell on the owner-controlled signing machine with Git, Python 3.11+ (the `py` launcher), OpenSSL 3 on PATH, and the reviewed `fonttools==4.61.1` package for native-face metadata validation. Keep the private key outside both the checkout and the generated output. From the checkout containing this guide, reproduce the recorded candidate in a new directory. Use a clean checkout with CRLF conversion disabled so the pinned source and license bytes are preserved.
+
+Install the pinned metadata parser before signing (stage its wheel in advance if the signing machine is offline):
+
+```powershell
+py -3 -m pip install --disable-pip-version-check fonttools==4.61.1
+```
 
 ```powershell
 $Source = 'C:\Nooir\resource-source'

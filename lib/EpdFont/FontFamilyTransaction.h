@@ -11,11 +11,14 @@ namespace font_family_transaction {
 inline constexpr size_t kMaxFiles = 16;  // supports 8–22 pt bitmap sizes and four native style faces
 inline constexpr size_t kMaxFilenameBytes = 63;
 inline constexpr size_t kMaxDirectoryBytes = 128;
-inline constexpr size_t kMaxJournalBytes = 24 + kMaxFiles * (kMaxFilenameBytes + 4);
+// V3 adds a remove-only bit to every row while preserving room to parse the
+// V2 replacement journals written by already-installed firmware.
+inline constexpr size_t kMaxJournalBytes = 32 + kMaxFiles * (kMaxFilenameBytes + 4);
 
 struct Entry {
   char filename[kMaxFilenameBytes + 1] = {};
   bool hadOriginal = false;
+  bool removeOnly = false;
 };
 
 struct Journal {
@@ -59,7 +62,9 @@ inline bool validFilename(const char* name) {
 inline bool validJournal(const Journal& journal) {
   if (journal.count == 0 || journal.count > kMaxFiles) return false;
   for (size_t i = 0; i < journal.count; ++i) {
-    if (!validFilename(journal.entries[i].filename)) return false;
+    if (!validFilename(journal.entries[i].filename) ||
+        (journal.entries[i].removeOnly && !journal.entries[i].hadOriginal))
+      return false;
     for (size_t prior = 0; prior < i; ++prior)
       if (std::strcmp(journal.entries[i].filename, journal.entries[prior].filename) == 0) return false;
   }
@@ -85,14 +90,14 @@ inline uint32_t checksum(const char* bytes, const size_t length) {
 inline bool serialize(const Journal& journal, char* output, const size_t capacity, size_t& length) {
   length = 0;
   if (!output || !validJournal(journal)) return false;
-  static constexpr char header[] = "NOOIR_FONT_TXN_V2\n";
+  static constexpr char header[] = "NOOIR_FONT_TXN_V3\n";
   if (!append(output, capacity, length, header, sizeof(header) - 1)) return false;
   const char count = static_cast<char>('0' + journal.count / 10);
   const char ones = static_cast<char>('0' + journal.count % 10);
   const char countLine[] = {count, ones, '\n'};
   if (!append(output, capacity, length, countLine, sizeof(countLine))) return false;
   for (size_t i = 0; i < journal.count; ++i) {
-    const char row[] = {journal.entries[i].hadOriginal ? '1' : '0', '\t'};
+    const char row[] = {journal.entries[i].hadOriginal ? '1' : '0', journal.entries[i].removeOnly ? '1' : '0', '\t'};
     if (!append(output, capacity, length, row, sizeof(row)) ||
         !append(output, capacity, length, journal.entries[i].filename, std::strlen(journal.entries[i].filename)) ||
         !append(output, capacity, length, "\n", 1))
@@ -107,9 +112,12 @@ inline bool serialize(const Journal& journal, char* output, const size_t capacit
 
 inline bool parse(const char* input, const size_t length, Journal& output) {
   if (!input || length < 10 || length > kMaxJournalBytes) return false;
-  static constexpr char header[] = "NOOIR_FONT_TXN_V2\n";
-  if (length < sizeof(header) + 3 || std::memcmp(input, header, sizeof(header) - 1) != 0) return false;
-  size_t cursor = sizeof(header) - 1;
+  static constexpr char v2Header[] = "NOOIR_FONT_TXN_V2\n";
+  static constexpr char v3Header[] = "NOOIR_FONT_TXN_V3\n";
+  const bool v3 = length >= sizeof(v3Header) - 1 && std::memcmp(input, v3Header, sizeof(v3Header) - 1) == 0;
+  const bool v2 = length >= sizeof(v2Header) - 1 && std::memcmp(input, v2Header, sizeof(v2Header) - 1) == 0;
+  if ((!v2 && !v3) || length < sizeof(v2Header) + 3) return false;
+  size_t cursor = v3 ? sizeof(v3Header) - 1 : sizeof(v2Header) - 1;
   if (input[cursor] < '0' || input[cursor] > '1' || input[cursor + 1] < '0' || input[cursor + 1] > '9' ||
       input[cursor + 2] != '\n')
     return false;
@@ -118,10 +126,16 @@ inline bool parse(const char* input, const size_t length, Journal& output) {
   cursor += 3;
   if (candidate.count == 0 || candidate.count > kMaxFiles) return false;
   for (size_t i = 0; i < candidate.count; ++i) {
-    if (cursor + 3 > length || (input[cursor] != '0' && input[cursor] != '1') || input[cursor + 1] != '\t')
-      return false;
+    if (cursor + (v3 ? 3 : 2) > length || (input[cursor] != '0' && input[cursor] != '1')) return false;
     candidate.entries[i].hadOriginal = input[cursor] == '1';
-    cursor += 2;
+    if (v3) {
+      if ((input[cursor + 1] != '0' && input[cursor + 1] != '1') || input[cursor + 2] != '\t') return false;
+      candidate.entries[i].removeOnly = input[cursor + 1] == '1';
+      cursor += 3;
+    } else {
+      if (input[cursor + 1] != '\t') return false;
+      cursor += 2;
+    }
     const size_t first = cursor;
     while (cursor < length && input[cursor] != '\n') ++cursor;
     const size_t nameLength = cursor - first;
@@ -213,7 +227,9 @@ Result recover(const char* directory, Ops& ops) {
     const char* filename = journal.entries[i].filename;
     if (!path(destination, sizeof(destination), directory, filename) ||
         !path(staged, sizeof(staged), directory, filename, ".part") ||
-        !path(backup, sizeof(backup), directory, filename, ".bak") || !ops.exists(destination))
+        !path(backup, sizeof(backup), directory, filename, ".bak") ||
+        (!journal.entries[i].removeOnly && !ops.exists(destination)) ||
+        (journal.entries[i].removeOnly && ops.exists(destination)))
       return Result::Failed;
     if (ops.exists(backup) && !ops.remove(backup)) return Result::CommittedCleanupPending;
     if (ops.exists(staged) && !ops.remove(staged)) return Result::CommittedCleanupPending;
@@ -237,6 +253,7 @@ Result publish(const char* directory, const Journal& journal, Ops& ops) {
     }
   }
   for (size_t i = 0; i < journal.count; ++i) {
+    if (journal.entries[i].removeOnly) continue;
     char staged[256], destination[256];
     const char* filename = journal.entries[i].filename;
     if (!path(staged, sizeof(staged), directory, filename, ".part") ||

@@ -349,8 +349,50 @@ bool installNativeFamily(Context& context, const AssetCatalog::Catalog& catalog,
   } else {
     ok = false;
   }
+  // The streamed FreeType validation above may take long enough for the
+  // user to cancel. Recheck before recording alternate-extension removals or
+  // allowing the transaction to move any installed face.
+  if (ok && context.cancel && *context.cancel) {
+    context.lastResult = ResourceDownload::Result::Canceled;
+    ok = false;
+  }
   if (!ok || journal.count != 4) {
     cleanupFontStages(stagedFontPaths, stagedCount);
+    return false;
+  }
+
+  // A family has one authoritative face per style. When an installation
+  // changes container format, preserve the old alternate during rollback,
+  // then remove it as part of the same committed generation.
+  for (uint8_t style = 0; style < 4; ++style) {
+    char alternateFilename[64]{};
+    char alternateDestination[256]{};
+    const char* alternateFormat = std::strcmp(entries[style]->assetFormat, "ttf") == 0 ? "otf" : "ttf";
+    if (!native_font_catalog_policy::makeFilename(family, style, alternateFormat, alternateFilename,
+                                                  sizeof(alternateFilename))) {
+      cleanupFontStages(stagedFontPaths, stagedCount);
+      return false;
+    }
+    FontInstaller::buildFontPath(family.directory, alternateFilename, alternateDestination,
+                                 sizeof(alternateDestination));
+    if (!Storage.exists(alternateDestination)) continue;
+    bool alreadyJournaled = false;
+    for (size_t i = 0; i < journal.count; ++i) {
+      if (std::strcmp(journal.entries[i].filename, alternateFilename) == 0) alreadyJournaled = true;
+    }
+    if (alreadyJournaled || journal.count >= font_family_transaction::kMaxFiles ||
+        std::strlen(alternateFilename) > font_family_transaction::kMaxFilenameBytes) {
+      cleanupFontStages(stagedFontPaths, stagedCount);
+      return false;
+    }
+    auto& removal = journal.entries[journal.count++];
+    std::memcpy(removal.filename, alternateFilename, std::strlen(alternateFilename) + 1);
+    removal.hadOriginal = true;
+    removal.removeOnly = true;
+  }
+  if (context.cancel && *context.cancel) {
+    cleanupFontStages(stagedFontPaths, stagedCount);
+    context.lastResult = ResourceDownload::Result::Canceled;
     return false;
   }
 

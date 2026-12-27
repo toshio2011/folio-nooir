@@ -84,6 +84,12 @@ class HalStorage {
     return std::rename(source, destination) == 0;
   }
   HalFile open(const char* path) {
+    if (path && schema2_fixture::cancelDuringNativeValidation) {
+      const std::string candidate(path);
+      if ((candidate.size() >= 9 && candidate.compare(candidate.size() - 9, 9, ".ttf.part") == 0) ||
+          (candidate.size() >= 9 && candidate.compare(candidate.size() - 9, 9, ".otf.part") == 0))
+        *schema2_fixture::cancelDuringNativeValidation = true;
+    }
     HalFile file;
     file.open(path, "rb");
     return file;
