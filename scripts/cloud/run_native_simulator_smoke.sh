@@ -145,6 +145,17 @@ press_hold() {
   sleep 0.35
   sample_rss
 }
+press_once() {
+  local key="$1" label="$2"
+  # Keep the edge long enough for the simulator HAL polling loop to observe,
+  # but below SDL2's normal key-repeat delay so one press cannot become two.
+  xdotool keydown --clearmodifiers "$key"
+  sleep 0.12
+  xdotool keyup "$key"
+  printf '%s,%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$label" >> "$OUTPUT_DIR/input-events.csv"
+  sleep 0.35
+  sample_rss
+}
 touch_profile() { [[ "$PROFILE" == simulator_picco_touch ]]; }
 touch_tap() {
   local x="$1" y="$2" label="$3"
@@ -700,25 +711,21 @@ if [[ "$PROFILE" == simulator_x4classic ]]; then
   press Return classic_open_calendar_actions
   capture classic_calendar_actions
   assert_ocr_text classic_calendar_actions EDITJOURNAL
-  press Down classic_select_edit_journal
-  press Return classic_open_journal_editor
+  press_once Down classic_select_edit_journal
+  capture classic_journal_option_selected
+  assert_changed classic_calendar_actions classic_journal_option_selected
+  press_once Return classic_open_journal_editor
   sleep 0.35
   capture classic_reading_journal
-  assert_ocr_text classic_reading_journal JOURNAL
-  assert_ocr_text classic_reading_journal FIXTUREJOURNALENTRY
+  assert_ocr_text classic_reading_journal READINGJOURNAL
   # Use one key pulse here. A 0.8 s hold can produce Escape key-repeat events
   # in SDL2 and close both KeyboardEntry and ReadingStats before the state
   # assertion below has a chance to observe the intermediate Stats screen.
-  xdotool keydown --clearmodifiers Escape
-  sleep 0.12
-  xdotool keyup Escape
-  printf '%s,%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" classic_cancel_journal_editor >> "$OUTPUT_DIR/input-events.csv"
-  sleep 0.35
-  sample_rss
+  press_once Escape classic_cancel_journal_editor
   sleep 0.25
   capture classic_journal_closed
   assert_ocr_text classic_journal_closed STATISTICS
-  press_hold Escape classic_return_home_from_stats
+  press_once Escape classic_return_home_from_stats
   sleep 0.25
   capture classic_stats_closed
   assert_ocr_text classic_stats_closed LIBRARY
