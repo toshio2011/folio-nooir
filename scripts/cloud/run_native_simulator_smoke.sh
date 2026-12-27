@@ -696,7 +696,7 @@ if [[ "$PROFILE" == simulator_x4classic ]]; then
   assert_ocr_text classic_reading_stats_overview READING
   press Right classic_select_calendar
   capture classic_reading_calendar
-  assert_ocr_text classic_reading_calendar CALENDAR
+  assert_ocr_text classic_reading_calendar "${today:0:6}"
   press Return classic_open_calendar_actions
   capture classic_calendar_actions
   assert_ocr_text classic_calendar_actions EDITJOURNAL
