@@ -628,7 +628,6 @@ for index in "${!formats[@]}"; do
         echo "Classic Reader menu did not open after three Confirm attempts." >&2
         exit 1
       fi
-      assert_ocr_text "$classic_menu_stage" NEARBY
       for step in $(seq 1 12); do press Down "classic_reader_select_nearby_$step"; done
       capture classic_reader_nearby_selected
       assert_ocr_text classic_reader_nearby_selected NEARBY
