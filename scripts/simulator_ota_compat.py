@@ -8,6 +8,7 @@ Import("env")  # noqa: F821 -- provided by PlatformIO
 simulator_env = str(env.get("PIOENV") or "")
 simulator_models = {
     "simulator_x4": "Original X4",
+    "simulator_x4classic": "X4 Classic",
     "simulator_x3": "X3",
     "simulator_x4pro_touch": "X4 Pro",
     "simulator_picco_touch": "BOOX Picco",

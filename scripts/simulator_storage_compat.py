@@ -9,6 +9,7 @@ Import("env")  # noqa: F821 -- provided by PlatformIO
 simulator_profile = str(env.get("PIOENV") or "")
 if simulator_profile in (
     "simulator_x4",
+    "simulator_x4classic",
     "simulator_x3",
     "simulator_x4pro_touch",
     "simulator_picco_touch",
