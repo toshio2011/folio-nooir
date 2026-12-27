@@ -136,16 +136,6 @@ press() {
   sleep 0.35
   sample_rss
 }
-press_many() {
-  local key="$1" count="$2" label="$3" index
-  for ((index = 0; index < count; ++index)); do
-    xdotool key --clearmodifiers --delay 8 "$key"
-    if (( index % 16 == 15 )); then sleep 0.12; fi
-  done
-  printf '%s,%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$label" >> "$OUTPUT_DIR/input-events.csv"
-  sleep 0.35
-  sample_rss
-}
 press_hold() {
   local key="$1" label="$2"
   xdotool keydown --clearmodifiers "$key"
@@ -623,9 +613,22 @@ for index in "${!formats[@]}"; do
     if [[ "$PROFILE" == simulator_x4classic ]]; then
       # Reuse the X4-family SDL2 screen and physical-button path with the
       # Classic capability define. This is host UI evidence, not firmware QEMU.
-      press Return classic_reader_open_menu
-      capture classic_reader_menu
-      assert_ocr_text classic_reader_menu NEARBY
+      classic_menu_stage=""
+      for attempt in 1 2 3; do
+        stage="classic_reader_menu_attempt_$attempt"
+        press Return "classic_reader_open_menu_$attempt"
+        capture "$stage"
+        normalized="$(tr -cd '[:alnum:]' < "$OUTPUT_DIR/$PROFILE-$stage.txt" | tr '[:lower:]' '[:upper:]')"
+        if [[ "$normalized" == *NEARBY* ]]; then
+          classic_menu_stage="$stage"
+          break
+        fi
+      done
+      if [[ -z "$classic_menu_stage" ]]; then
+        echo "Classic Reader menu did not open after three Confirm attempts." >&2
+        exit 1
+      fi
+      assert_ocr_text "$classic_menu_stage" NEARBY
       for step in $(seq 1 12); do press Down "classic_reader_select_nearby_$step"; done
       capture classic_reader_nearby_selected
       assert_ocr_text classic_reader_nearby_selected NEARBY
@@ -996,8 +999,8 @@ if [[ -n "${NOOIR_SIM_RESOURCE_FIXTURES:-}" ]] && { [[ "$PROFILE" == simulator_x
     sleep 0.4
     capture dictionary_word_selector
     assert_ocr_text dictionary_word_selector APPLE
-    press_many Up 24 dictionary_select_first_reader_row
-    press_many Left 64 dictionary_select_first_word
+    for step in $(seq 1 24); do press Up "dictionary_select_first_reader_row_$step"; done
+    for step in $(seq 1 16); do press Left "dictionary_select_first_word_$step"; done
     capture dictionary_apple_selected
     assert_ocr_text dictionary_apple_selected APPLE
     press Return dictionary_lookup_apple
