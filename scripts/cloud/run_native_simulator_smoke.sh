@@ -706,8 +706,14 @@ if [[ "$PROFILE" == simulator_x4classic ]]; then
   capture classic_reading_journal
   assert_ocr_text classic_reading_journal JOURNAL
   assert_ocr_text classic_reading_journal FIXTUREJOURNALENTRY
-  press Escape classic_cancel_journal_editor
+  press_hold Escape classic_cancel_journal_editor
+  sleep 0.25
+  capture classic_journal_closed
+  assert_ocr_text classic_journal_closed STATISTICS
   press Escape classic_return_home_from_stats
+  sleep 0.25
+  capture classic_stats_closed
+  assert_ocr_text classic_stats_closed NOOIR
 fi
 
 # Open Settings through the bookshelf's real menu and then navigate its Reader
