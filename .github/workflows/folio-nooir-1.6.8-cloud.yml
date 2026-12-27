@@ -83,6 +83,10 @@ jobs:
         uses: actions/setup-python@v6
         with:
           python-version: "3.12.10"
+      - name: Install SDL2 build and matched-runtime observation tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config libsdl2-dev libssl-dev xvfb xdotool x11-utils x11-apps imagemagick tesseract-ocr
       - name: Install pinned pioarduino PlatformIO Core
         run: python -m pip install --disable-pip-version-check https://github.com/pioarduino/platformio-core/archive/refs/tags/v6.1.19.zip
       - name: Record source, profile and SDK identities
@@ -492,10 +496,6 @@ jobs:
           test -x .pio/build/simulator_x4/program
           test "$(git -C .pio/libdeps/simulator_x4/simulator rev-parse HEAD)" = "$COMMON_SIMULATOR"
           git diff -- platformio.ini | tee "$RUNNER_TEMP/nooir-1.6.8-validation-only-pin-diff.txt"
-      - name: Install matched runtime observation tools
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y xvfb xdotool x11-utils x11-apps imagemagick tesseract-ocr
       - name: Run identical five-format, repeated Reader workload on both builds
         run: |
           set -euo pipefail
