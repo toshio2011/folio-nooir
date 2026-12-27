@@ -710,10 +710,10 @@ if [[ "$PROFILE" == simulator_x4classic ]]; then
   sleep 0.25
   capture classic_journal_closed
   assert_ocr_text classic_journal_closed STATISTICS
-  press Escape classic_return_home_from_stats
+  press_hold Escape classic_return_home_from_stats
   sleep 0.25
   capture classic_stats_closed
-  assert_ocr_text classic_stats_closed NOOIR
+  assert_ocr_text classic_stats_closed LIBRARY
 fi
 
 # Open Settings through the bookshelf's real menu and then navigate its Reader
