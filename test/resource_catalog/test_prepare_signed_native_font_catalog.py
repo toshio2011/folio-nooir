@@ -103,6 +103,13 @@ class NativeFontCatalogSignerTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "metadata does not match catalog"):
                     prepare(catalog, self.assets, self.key, 1, self.root / f"signed-{reason}")
 
+    def test_rejects_catalog_family_label_that_disagrees_with_face_code(self):
+        catalog_value = self.make_catalog()
+        catalog_value["entries"][0]["name"] = "Bitter"
+        catalog = self.write_catalog(catalog_value)
+        with self.assertRaisesRegex(ValueError, "catalog family label does not match face code"):
+            prepare(catalog, self.assets, self.key, 1, self.root / "signed-wrong-catalog-family")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -131,6 +131,8 @@ def prepare(catalog_file: Path, assets: Path, key: Path, sequence: int, output: 
                 raise ValueError("native font row must identify one reviewed S3 face, style, size range, and license")
             family = next(family for family in ("lexend-deca", "bitter", "noto-serif")
                           if code.startswith(family + "-"))
+            if item.get("name") != NATIVE_FAMILIES[family]:
+                raise ValueError(f"native font catalog family label does not match face code: {code}")
             family_faces = native_faces.setdefault(family, set())
             if style_mask in family_faces:
                 raise ValueError(f"duplicate native font style for {family}")
