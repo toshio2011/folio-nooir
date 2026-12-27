@@ -811,7 +811,7 @@ if [[ "$PROFILE" == simulator_x4classic ]]; then
   press Return settings_open_sync_v1
   sleep 0.45
   capture sync_v1_unprovisioned
-  assert_ocr_text sync_v1_unprovisioned UNPROVISIONED
+  assert_ocr_text sync_v1_unprovisioned NOAPPROVEDRELAYISENROLLED
   press Escape sync_v1_return_to_settings
   press Escape sync_v1_collapse_connectivity
   press Right settings_select_library_for_plugin_hub
