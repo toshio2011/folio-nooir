@@ -706,7 +706,15 @@ if [[ "$PROFILE" == simulator_x4classic ]]; then
   capture classic_reading_journal
   assert_ocr_text classic_reading_journal JOURNAL
   assert_ocr_text classic_reading_journal FIXTUREJOURNALENTRY
-  press_hold Escape classic_cancel_journal_editor
+  # Use one key pulse here. A 0.8 s hold can produce Escape key-repeat events
+  # in SDL2 and close both KeyboardEntry and ReadingStats before the state
+  # assertion below has a chance to observe the intermediate Stats screen.
+  xdotool keydown --clearmodifiers Escape
+  sleep 0.12
+  xdotool keyup Escape
+  printf '%s,%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" classic_cancel_journal_editor >> "$OUTPUT_DIR/input-events.csv"
+  sleep 0.35
+  sample_rss
   sleep 0.25
   capture classic_journal_closed
   assert_ocr_text classic_journal_closed STATISTICS
