@@ -60,7 +60,7 @@ Gunakan menu konteks (tekan lama pada kawalan yang disokong) untuk melihat butir
 
 ## 4. Sesuaikan rak buku
 
-Enam nilai tema yang boleh dipilih ialah Classic, Lyra, Lyra Extended, Rounded Raff, Folio Nooir Main dan Folio Nooir Lite. Nama tetapan lama Carousel kekal sebagai alias keserasian kepada Folio Nooir Lite; ia bukan pilihan ketujuh. Recent dan Finished boleh menyimpan susun atur berasingan. Main dan Lite mempunyai susun atur rak tersendiri, termasuk carousel dan Spine satu/dua/tiga baris jika disokong.
+Enam label menu Settings ialah Classic, Lyra, Lyra Extended, Rounded Raff, Folio Nooir dan Carousel. Dalam enum tetapan semasa, Carousel dan Folio Nooir Lite berkongsi nilai yang sama; Lite bukan pilihan menu ketujuh. Recent dan Finished boleh menyimpan susun atur berasingan. Main dan Lite mempunyai susun atur rak tersendiri, termasuk carousel dan Spine satu/dua/tiga baris jika disokong. Kontrak penyiapan juga menyebut “enam tema sedia ada bersama Folio Lite”; maksud ini bercanggah dengan alias semasa dan perlu disahkan pemilik sebelum ID tema berterusan diubah.
 
 Lima gaya hiasan Spine dan empat gaya kemasan telah dilaksanakan dalam calon ini. Ujian geometri Spine sedia ada lulus 35/35. Galeri semasa menunjukkan beberapa keadaan tema, bukan semua gabungan hiasan/kemasan; mutu paparan e-paper dan penyegaran fizikal belum diterima.
 

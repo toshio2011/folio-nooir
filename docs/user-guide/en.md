@@ -58,7 +58,7 @@ Use the context menu (long press on supported controls) for book details, status
 
 ## 4. Personalize your bookshelf
 
-The six selectable theme values are Classic, Lyra, Lyra Extended, Rounded Raff, Folio Nooir Main, and Folio Nooir Lite. The old Carousel setting name is retained as a compatibility alias for Folio Nooir Lite; it is not a seventh selection. Recent and Finished can keep independent layout preferences. Folio Nooir Main and Lite have separate shelf layouts, including carousel and one/two/three-row Spine options where supported.
+The six Settings menu labels are Classic, Lyra, Lyra Extended, Rounded Raff, Folio Nooir, and Carousel. In the current settings enum, Carousel and Folio Nooir Lite share the same value; Lite is not a seventh menu entry. Recent and Finished can keep independent layout preferences. Folio Nooir Main and Lite have separate shelf layouts, including carousel and one/two/three-row Spine options where supported. The completion contract also says “six existing themes plus Folio Lite”; that wording conflicts with the current alias and needs owner confirmation before changing persistent theme IDs.
 
 Five spine decoration styles and four finish styles are implemented in the candidate. The existing planner suite passed 35/35 geometry checks. The current screenshot collection shows selected theme states, not every decoration/finish combination; visual e-paper quality and physical refresh behavior remain unaccepted.
 
