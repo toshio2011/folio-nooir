@@ -1,9 +1,11 @@
 # Folio Nooir 1.6.8 completion ledger
 
-Updated 2026-12-28. This is the consolidated status record for the five-device
-candidate at [PR #108](https://github.com/toshio2011/folio-nooir/pull/108),
-head `e0cf2424953be26c6f8d7a0bfed6233140316ce7`. The exact-head firmware,
-host, QEMU and SDL2 results are in the private archive [PR #4](https://github.com/toshio2011/nooir-artifact-archive/pull/4).
+Updated 2026-12-28. This is the consolidated status record on the documentation-only
+follow-up to [PR #108](https://github.com/toshio2011/folio-nooir/pull/108),
+head `8cbb42615f06b6af293a7470f4be4f5fdfcb7135`. Its firmware and existing
+exact-head validation still refer to the unchanged candidate at
+`e0cf2424953be26c6f8d7a0bfed6233140316ce7`. The exact-head firmware, host,
+QEMU and SDL2 results are in the private archive [PR #4](https://github.com/toshio2011/nooir-artifact-archive/pull/4).
 The only failed workflow item is the accepted, nonblocking
 historical 1.6.7 benchmark compile against newer simulator HAL APIs. This
 ledger does not authorize source/archive merge, production signing, trust
