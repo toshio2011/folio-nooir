@@ -1,5 +1,7 @@
 # Folio Nooir 1.6.8 — controlled multi-device convergence
 
+The consolidated completion ledger for the current candidate is [FOLIO_NOOIR_1.6.8_COMPLETION_LEDGER.md](FOLIO_NOOIR_1.6.8_COMPLETION_LEDGER.md). It separates implementation, simulator evidence, production provisioning and physical acceptance.
+
 Status: phase 0, isolated integration branch. Not a firmware candidate or release authorization. Created 2026-12-05. The aim is one shared application revision, distinct hardware capabilities and separately accepted firmware outputs, without rewriting the reader.
 
 ## Frozen input references (audit snapshots, not acceptance claims)

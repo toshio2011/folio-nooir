@@ -1,33 +1,38 @@
 # Folio Nooir 1.6.8 — User guide preparation
 
-**Status: internal development draft, 8 December 2026. Not final release documentation.**
+**Status: internal candidate documentation, reconciled 28 December 2026. Not final release documentation.**
 
 - [English user guide](en.md)
 - [Panduan Bahasa Melayu](ms.md)
 - [Existing font documentation](../sd-card-fonts.md) and [dictionary documentation](../dictionary.md)
-- [Current simulator gallery](../development/screenshot-gallery/folio-nooir-1.6.8/README.md)
+- [Current 47-image simulator gallery and browsable index](https://github.com/toshio2011/nooir-artifact-archive/pull/4) (private review archive)
+- [Historical source-gallery provenance](../development/screenshot-gallery/folio-nooir-1.6.8/README.md)
 - [Authoritative integration and pre-flash acceptance plan](../integration/FOLIO_NOOIR_1.6.8_UNIFIED_INTEGRATION.md)
+- [Consolidated 1.6.8 completion ledger](../integration/FOLIO_NOOIR_1.6.8_COMPLETION_LEDGER.md)
+- [Consolidated physical acceptance checklist](../validation/FOLIO_NOOIR_1.6.8_PHYSICAL_ACCEPTANCE_CHECKLIST.md)
 - [Completion matrix](../roadmaps/FOLIO_NOOIR_1.6.8_CROSSINK_ENHANCEMENT_CHECKLIST.md)
 
-These Markdown files are the bilingual draft source for the future GitHub, Nooir Website and downloadable PDF guide. Do not copy draft installation claims into public release pages. Keep existing 1.6.7 documentation intact until its replacement is reviewed and versioned. Documentation coordination is independent of production coding: C3/S3/Picco supply verified feature/input evidence, Master coordinates acceptance, documentation maintainer prepares the guide, Website publishes the accepted edition only after approval.
+The current 47-image actual simulator collection is retained in private archive PR [#4](https://github.com/toshio2011/nooir-artifact-archive/pull/4). Older screenshots under `../development/screenshot-gallery/folio-nooir-1.6.8/` are historical references and must not be presented as final 1.6.8 captures.
+
+These Markdown files are the reconciled bilingual candidate source for future GitHub, Nooir Website and downloadable PDF editions. Do not copy the internal candidate's installation, resource, Plugin Hub or relay status into public release pages as an available production service. Keep existing 1.6.7 documentation intact until its replacement is reviewed and versioned. C3/S3/Picco supply device evidence, Master coordinates acceptance, and Website publishes an accepted edition only after owner approval.
 
 ## Chapter readiness
 
-All thirteen chapters have initial English and Malay prose, not just placeholders. Existing workflows are sourced from the README and linked specialist documentation; new 1.6.8 behavior is explicitly provisional. Three historical simulator images (Library, EPUB and CBZ on Original X4) are embedded in both languages and labelled as development references. They are not independently visually inspected or final-approved as part of this draft.
+All thirteen English/Malay chapters are reconciled to the candidate. Current 47-image screenshots are linked from the private gallery; older embedded images are explicitly historical references. This internal guide is not a public release manual and does not turn unprovisioned production routes into available user features.
 
 | Chapter | Text draft | Final evidence needed |
 | --- | --- | --- |
 | 1. Getting started safely | EN/MS drafted | Approved device matrix, artifact/checksum, recovery and installation instructions |
 | 2. Navigate your reader | EN/MS drafted | Exact default button mappings and supported gestures for each model |
 | 3. Add and organize books | EN/MS drafted | Current Library, Recent, Finished, context menus |
-| 4. Personalize your bookshelf | EN/MS drafted | All themes, Main/Lite, spine decorations and finishes, Light/Dark |
-| 5. Read books and manga | EN/MS drafted | Five format reader screens, format-specific controls; retained Markdown behavior |
-| 6. Make reading comfortable | EN/MS drafted | Action/quick settings/full settings, base font sizes, presets, status bars |
-| 7. Fonts, languages and hyphenation | EN/MS drafted | Final packages/catalogue/endpoints, supported font and language lists, Quran results |
-| 8. Look up words offline | EN/MS drafted | Source picker, history, indexing, actual available licensed packs |
-| 9. Keep your reading history | EN/MS drafted | Journal, summary, calendar, achievements, annotations, reset semantics |
-| 10. Sleep, controls and connectivity | EN/MS drafted | Sleep modes, device hardware controls, BLE, file transfer, sync/Nearby |
-| 11. Plugin Hub and updates | EN/MS drafted | Accepted read-only scope, exact route and approved per-device update instructions |
+| 4. Personalize your bookshelf | EN/MS reconciled | Six theme values; Lite/legacy Carousel alias, five spine decorations, four finishes; all combinations not visually accepted |
+| 5. Read books and manga | EN/MS reconciled | EPUB/TXT/XTC/XTCH/CBZ; `.md` is retained plain text; no Markdown syntax renderer |
+| 6. Make reading comfortable | EN/MS reconciled | Shared reader settings, presets, status bars; physical layout acceptance remains open |
+| 7. Fonts, languages and hyphenation | EN/MS reconciled | Native and bitmap paths documented; production catalogs and three-fixture Quran comparison remain gated |
+| 8. Look up words offline | EN/MS reconciled | Existing StarDict lookup/history and local install documented; no approved production dictionary pack |
+| 9. Keep your reading history | EN/MS reconciled | Journal, statistics, calendar and annotations documented; complete annotation journey remains unaccepted |
+| 10. Sleep, controls and connectivity | EN/MS reconciled | Existing sleep and device-specific capabilities documented; production relay and physical coexistence remain gated |
+| 11. Plugin Hub and updates | EN/MS reconciled | Local verified lifecycle and sandboxed companion described; no production trust/catalog or OTA activation |
 | 12. Troubleshooting | EN/MS drafted | Final known limitations and exact-board recovery links |
 | 13. Credits and verification | EN/MS drafted | Final provenance, license inventory and approved release references |
 
@@ -37,21 +42,21 @@ Use accepted actual simulator/device screenshots, not generated mockups or inacc
 
 | ID | Required visual coverage | Status |
 | --- | --- | --- |
-| G01 | Five model control diagrams, supported buttons/gestures, orientation | Pending board verification |
-| G02 | Library, Recent, Finished, search, book actions, featured details | Historical Library image embedded; final pending |
-| G03 | All six themes in supported Light/Dark states; Folio Nooir Main and all five Lite layouts | Existing partial gallery only |
-| G04 | Four spine decorations × three finishes, coverless/cover-derived artwork, representative shelf sizes | Pending accepted comparison |
-| G05 | EPUB, TXT, XTC, XTCH, CBZ, direction, navigation and fit/zoom | Historical EPUB/CBZ images embedded; final pending |
-| G06 | Reader action menu, quick settings, full Settings, touch and button variants | Pending corrected exact-source visuals |
-| G07 | Font choice, size range on capable hardware, bitmap size selection, presets, per-book settings, margins, spacing | Pending integrated validation |
-| G08 | Status-bar options, page numbers and refresh behavior | Pending final menu verification |
-| G09 | Language and hyphenation manager, font manager, offline resource installation | Pending validated packages/screens |
-| G10 | Quran/mixed scripts: representative correct Arabic and diacritics vs 1.6.7 | Pending mandatory regression; use permitted excerpts and fixtures |
-| G11 | Dictionary word selection, definition, source picker, history, index preparation | Pending capture |
-| G12 | Journal/statistics/calendar, achievements, bookmark/clipping/highlight lists | Pending capture |
-| G13 | Sleep screen modes, custom/random/overlay, supported frontlight/tilt | Pending profile coverage |
-| G14 | BLE pairing/mapping, local Web UI, File Transfer, Sync and Nearby | Pending accepted scope; sanitize connection data |
-| G15 | Local read-only Plugin Hub, update/What's New where accepted | Pending acceptance; no unsupported install claims |
+| G01 | Five model control diagrams, supported buttons/gestures, orientation | Board capabilities documented; physical controls/orientation acceptance pending |
+| G02 | Library, Recent, Finished, search, book actions, featured details | Library/reader screenshots in gallery; remaining views and final publication review pending |
+| G03 | Theme visual samples | 47-image gallery has selected light/dark theme states; not every theme/layout matrix |
+| G04 | Spine decorations × finishes | Source and 35/35 planner geometry evidence exist; visual combination matrix pending |
+| G05 | EPUB, TXT, XTC, XTCH, CBZ, direction, navigation and fit/zoom | Simulator/firmware regressions cover formats; gallery does not show every format/setting |
+| G06 | Reader action menu, quick settings, full Settings, touch and button variants | Reader-drawer screenshots exist; full per-profile visual matrix is incomplete |
+| G07 | Font choice, size range on capable hardware, bitmap size selection, presets, per-book settings, margins, spacing | Native Picco QEMU and selected screenshots exist; all-board visual/physical acceptance pending |
+| G08 | Status-bar options, page numbers and refresh behavior | Existing source gallery shows status-bar settings; current candidate all-profile matrix pending |
+| G09 | Language/hyphenation/font manager and offline resource workflows | Selected Resource Manager screens in the 47-image gallery; test data only, not production catalogs |
+| G10 | Quran/mixed scripts: representative correct Arabic and diacritics vs 1.6.7 | Three original EPUB fixtures are retained; exact-candidate all-three comparison pending |
+| G11 | Dictionary word selection, definition, source picker, history, index preparation | X3 lookup/definition captures exist; history and licensed production pack acceptance pending |
+| G12 | Journal/statistics/calendar, achievements, bookmark/clipping/highlight lists | Classic journal/statistics/calendar captures exist; full annotation workflow capture pending |
+| G13 | Sleep screen modes, custom/random/overlay, supported frontlight/tilt | Source/tests cover mode policy; profile screenshot and physical lifecycle coverage pending |
+| G14 | BLE, local Web UI, File Transfer, Sync and Nearby | Classic Nearby/status and unprovisioned Sync captures; relay/mobile/physical transfer acceptance pending |
+| G15 | Plugin Hub inventory/lifecycle/companion | Read-only empty-state captures exist; production inventory and companion execution acceptance pending |
 | G16 | Device Info, approved backup/recovery instructions and common error dialogs | Pending pre-flash gate and board-specific review |
 
 The detailed UI matrix remains C3's existing visual acceptance matrix; this guide checklist is for reader-facing documentation, not a competing engineering acceptance plan.
