@@ -82,7 +82,7 @@
     },
     "current166": {
       "stableIdCount": 134,
-      "deviceReachableCount": 125,
+      "deviceReachableCount": 126,
       "webSettingKeyCount": 86,
       "x4WebSettingKeyCount": 84
     },
@@ -92,11 +92,9 @@
       "persistedKeysDefaultsEnumsRangesAndOptionsUnchanged": true,
       "changedPersistedDescriptors": [],
       "originalDeviceSettingsUnreachable": [
-        "carouselLayout",
         "manual:uiFontFamilyName"
       ],
       "intentionalDeviceGaps": [
-        "carouselLayout",
         "manual:uiFontFamilyName"
       ],
       "accidentalDeviceGaps": [],
@@ -141,7 +139,7 @@
   "oldDeviceGroupsPreservedAsMetadata": true,
   "deviceExposureCoverage": {
     "previouslyExposedStableIds": 127,
-    "reachableAfter": 122,
+    "reachableAfter": 123,
     "intentionalDeferrals": [
       "manual:uiFontFamilyName",
       "sleepBackgroundElement",
@@ -149,16 +147,7 @@
       "sleepOverlayBElement",
       "sleepScreen.option.flexible_composite"
     ],
-    "intentionalReplacements": {
-      "carouselLayout": {
-        "replacedBy": [
-          "liteRecentBookLayout",
-          "liteFinishedBookLayout"
-        ],
-        "reason": "Theme value 5 is Folio Nooir Lite; the old Carousel value initializes its independent selectors",
-        "persistedFieldRetained": true
-      }
-    },
+    "intentionalReplacements": {},
     "accidentalMissing": 0,
     "accidentalMissingStableIds": []
   },
@@ -269,7 +258,8 @@
     "finishedBookLayout": "Folio Nooir main theme only; option set and persisted field unchanged",
     "liteRecentBookLayout": "Folio Nooir Lite only; original Carousel page retained; choices are 3 Carousel, 5 Carousel, one-row Spine, two-row Spine, three-row Spine; old Grid value 3 is now two-row Spine",
     "liteFinishedBookLayout": "Folio Nooir Lite only; original Carousel page retained; choices are 3 Carousel, 5 Carousel, one-row Spine, two-row Spine, three-row Spine; old Grid value 3 is now two-row Spine",
-    "carouselLayout": "legacy persisted field retained; value initializes liteRecentBookLayout/liteFinishedBookLayout; main Folio layout keys remain untouched"
+    "carouselLayout": "standalone Carousel theme ID 6 only; 3/5-cover selection stays independent from Folio Lite",
+    "uiThemeCompatibility": "IDs 0-5 remain stable; current Folio Lite keeps ID 5; legacy Carousel ID-5 documents with carouselLayout and neither Lite layout key migrate to standalone Carousel ID 6"
   },
   "clippingsRoutes": "remain disabled; existing per-book storage and My Clippings.txt untouched",
   "webSettings": {
@@ -320,7 +310,7 @@
   "settingSourceParity": {
     "SettingsList.h persisted descriptors": true,
     "CrossPointSettings.h legacy theme value": true,
-    "QuickActions source": true
+    "QuickActions source": false
   },
   "lazyAllocation": {
     "staticTabCount": 4,
@@ -350,7 +340,7 @@
     "status": "blocked",
     "environment": "PlatformIO gh_release",
     "branch": "codex/folio-nooir-1.6.6",
-    "sourceCommit": "469bef0a6c6228f942cdb83b6dfa86e59dbc720b",
+    "sourceCommit": "9bb4c7a1d94169e0430bc208ce095e263f3479de",
     "blocker": "Windows refuses to start riscv32-esp-elf-g++.exe with Illegal System DLL Relocation. Fresh official 14.2.0+20260121 and 15.2.0+20251204 packages both reproduce the failure. Windows process-mitigation inspection found no force-relocation policy to correct. A network-enabled gh_release attempt resolved esptool and completed setup but did not complete after dependency scanning; direct compiler startup fails with the Windows loader error.",
     "artifact": null,
     "physicalX4": "pending; not validated on device"

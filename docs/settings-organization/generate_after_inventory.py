@@ -46,10 +46,7 @@ def classify_after(record: dict) -> tuple[bool, str]:
                "sleepScreen.option.flexible_composite", "web:clippings_notes"}:
         return False, record.get("hiddenReason") or "intentionally deferred"
     if sid == "carouselLayout":
-        return False, (
-            "Legacy Carousel row hidden; stored key remains and initializes Lite's independent Recent/Finished "
-            "layout keys during migration"
-        )
+        return True, "Display tab > Home & Appearance section; standalone Carousel theme only"
     if sid in {"liteRecentBookLayout", "liteFinishedBookLayout"}:
         return True, "Display tab > Home & Appearance section; Folio Nooir Lite only"
     if sid in {"recentBookLayout", "finishedBookLayout"}:
@@ -161,8 +158,7 @@ def web_after_description(record: dict) -> str:
         return "Intentionally deferred; no Clippings routes; /My Clippings.txt unchanged"
     if sid == "carouselLayout":
         return (
-            "Legacy key remains in the bounded home_appearance API for compatibility; the Web UI uses "
-            "the Lite Recent/Finished selectors for Folio Nooir Lite"
+            "Bounded home_appearance setting; visible for standalone Carousel theme ID 6, hidden for Folio Lite ID 5"
         )
     exposure = record.get("webExposureBeforeDisabledDecision") or ""
     if exposure.startswith("yes") or exposure.startswith("conditional"):
@@ -181,8 +177,7 @@ def row_status(record: dict) -> str:
     sid = record["stableId"]
     if sid == "carouselLayout":
         return (
-            "Replaced by Lite Recent/Finished layout selectors; legacy persisted value "
-            "remains for migration/compatibility"
+            "Standalone Carousel 3/5-cover choice retained; Folio Lite Recent/Finished preferences remain separate"
         )
     if sid == "manual:uiFontFamilyName":
         return "Intentional 1.6.6 UI deferral; saved value retained and built-in UI font used"
@@ -301,6 +296,17 @@ def main() -> None:
         "liteRecentBookLayout", "liteFinishedBookLayout"
     }
     after = copy.deepcopy(before)
+    ui_theme_record = next(record for record in after["records"] if record["stableId"] == "uiTheme")
+    ui_theme_record["options"] = [
+        {"label": "STR_THEME_CLASSIC", "optionIndex": 0, "persistedValue": 0, "englishLabel": "Classic"},
+        {"label": "STR_THEME_LYRA", "optionIndex": 1, "persistedValue": 1, "englishLabel": "Lyra"},
+        {"label": "STR_THEME_LYRA_EXTENDED", "optionIndex": 2, "persistedValue": 2, "englishLabel": "Lyra Extended"},
+        {"label": "STR_THEME_ROUNDEDRAFF", "optionIndex": 3, "persistedValue": 3, "englishLabel": "RoundedRaff"},
+        {"label": "STR_THEME_FOLIO_NOOIR", "optionIndex": 4, "persistedValue": 4, "englishLabel": "Folio Nooir"},
+        {"label": "STR_THEME_FOLIO_NOOIR_LITE", "optionIndex": 5, "persistedValue": 5,
+         "englishLabel": "Folio Nooir Lite"},
+        {"label": "STR_THEME_CAROUSEL", "optionIndex": 6, "persistedValue": 6, "englishLabel": "Carousel"},
+    ]
     after["inventoryName"] = "1.6.6 Settings parity — original tabs with accordion sections"
     after["source"]["prototypeBaseCommit"] = git("rev-parse", "HEAD")
     after["source"]["prototypeWorkingTreeFiles"] = [
@@ -313,6 +319,10 @@ def main() -> None:
         "src/util/FolioLiteLayoutPolicy.h",
         "src/util/HomeThemePolicy.h",
         "src/activities/reader/EpubReaderActivity.cpp",
+        "src/CrossPointSettings.cpp",
+        "src/CrossPointSettings.h",
+        "src/SettingsList.h",
+        "src/components/UITheme.cpp",
         "src/util/BleMemoryPolicy.h",
         "src/CrossPointState.cpp",
         "src/CrossPointState.h",
@@ -322,9 +332,11 @@ def main() -> None:
         "src/InterfaceFontSelection.h",
         "src/SdCardFontSystem.cpp",
         "src/network/html/SettingsPage.html",
+        "lib/I18n/translations/english.yaml",
         "test/font_selection_compatibility/FontSelectionCompatibilityTest.cpp",
         "test/ble_memory_policy/BleMemoryPolicyTest.cpp",
         "test/settings_organization/test_after_prototype.py",
+        "test/settings_persistence/SettingsPersistenceTest.cpp",
         "test/web_stability/test_grouped_settings_contract.py",
         "docs/settings-organization/generate_after_inventory.py",
         "test/web_stability/CMakeLists.txt",
@@ -339,12 +351,10 @@ def main() -> None:
         f"(route {WEB_ROUTE_COMMIT}; integration {WEB_INTEGRATION_COMMIT}); Web Clippings/Notes remain disabled."
     )
     after["source"]["homeWorkerOverlap"] = (
-        "Theme value 5 is Folio Nooir Lite (formerly Carousel). Its original full Carousel page is restored; "
-        "only its book display region gains independent Recent/Finished choices for 3 Carousel, 5 Carousel, "
-        "one-row Spine, two-row Spine, and three-row Spine. The removed Lite Grid value is now the two-row Spine. "
-        "The main Folio Nooir renderer and layout preferences remain unchanged. "
-        "The legacy Carousel key initializes Lite's settings on migration and remains for downgrade compatibility. "
-        "The saved Interface Font selection remains stored, while the row is hidden and the built-in UI font is used."
+        "Folio Nooir Lite remains persisted theme ID 5 with independent Recent/Finished choices; standalone Carousel "
+        "is appended as ID 6 with its original 3/5-cover setting. Existing ID 0-4 values do not move. Old ID-5 "
+        "Carousel settings without either Lite-specific layout key migrate to ID 6; current Lite settings with those "
+        "keys stay at ID 5. The saved Interface Font selection remains stored, while the row is hidden."
     )
     lite_layout_options = [
         {"label": "STR_LAYOUT_3_COVER_CAROUSEL", "optionIndex": 0, "persistedValue": 0},
@@ -407,10 +417,27 @@ def main() -> None:
     before_by_id = {r["stableId"]: r for r in before["records"]}
     after_by_id = {r["stableId"]: r for r in after["records"]}
     baseline_165_by_id = {r["stableId"]: r for r in baseline_165["records"]}
+
+    def ui_theme_option_extension_is_compatible(old: dict, new: dict) -> bool:
+        old_options = old.get("options") or []
+        new_options = new.get("options") or []
+        return (
+            len(old_options) == 6
+            and len(new_options) == 7
+            and old_options[:5] == new_options[:5]
+            and old_options[5].get("persistedValue") == 5
+            and old_options[5].get("label") == "STR_THEME_CAROUSEL"
+            and new_options[5].get("persistedValue") == 5
+            and new_options[5].get("label") == "STR_THEME_FOLIO_NOOIR_LITE"
+            and new_options[6].get("persistedValue") == 6
+            and new_options[6].get("label") == "STR_THEME_CAROUSEL"
+        )
+
     baseline_165_missing = sorted(set(baseline_165_by_id) - set(after_by_id))
     baseline_165_added = sorted(set(after_by_id) - set(baseline_165_by_id))
     baseline_165_descriptor_changes = sorted(
         sid for sid in set(baseline_165_by_id) & set(after_by_id)
+        if not (sid == "uiTheme" and ui_theme_option_extension_is_compatible(baseline_165_by_id[sid], after_by_id[sid]))
         if persisted_descriptor(baseline_165_by_id[sid]) != persisted_descriptor(after_by_id[sid])
     )
     intentional_device_deferrals = {
@@ -420,13 +447,7 @@ def main() -> None:
         "sleepScreen.option.flexible_composite",
         "manual:uiFontFamilyName",
     }
-    intentional_device_replacements = {
-        "carouselLayout": {
-            "replacedBy": ["liteRecentBookLayout", "liteFinishedBookLayout"],
-            "reason": "Theme value 5 is Folio Nooir Lite; the old Carousel value initializes its independent selectors",
-            "persistedFieldRetained": True,
-        }
-    }
+    intentional_device_replacements = {}
     previously_exposed_device = [
         row for row in before["records"]
         if (row.get("deviceExposureBefore") or "")
@@ -443,6 +464,7 @@ def main() -> None:
     changed_descriptors = [
         sid for sid, old in before_by_id.items()
         if old["type"] not in {"action", "web_feature", "enum_option"}
+        and not (sid == "uiTheme" and ui_theme_option_extension_is_compatible(old, after_by_id[sid]))
         and any(old.get(field) != after_by_id[sid].get(field) for field in descriptor_fields)
     ]
     web_keys = before["summary"]["oldWebStableKeysList"]
@@ -643,9 +665,10 @@ def main() -> None:
             "finishedBookLayout": "Folio Nooir main theme only; option set and persisted field unchanged",
             "liteRecentBookLayout": "Folio Nooir Lite only; original Carousel page retained; choices are 3 Carousel, 5 Carousel, one-row Spine, two-row Spine, three-row Spine; old Grid value 3 is now two-row Spine",
             "liteFinishedBookLayout": "Folio Nooir Lite only; original Carousel page retained; choices are 3 Carousel, 5 Carousel, one-row Spine, two-row Spine, three-row Spine; old Grid value 3 is now two-row Spine",
-            "carouselLayout": (
-                "legacy persisted field retained; value initializes liteRecentBookLayout/liteFinishedBookLayout; "
-                "main Folio layout keys remain untouched"
+            "carouselLayout": "standalone Carousel theme ID 6 only; 3/5-cover selection stays independent from Folio Lite",
+            "uiThemeCompatibility": (
+                "IDs 0-5 remain stable; current Folio Lite keeps ID 5; legacy Carousel ID-5 documents with carouselLayout "
+                "and neither Lite layout key migrate to standalone Carousel ID 6"
             ),
         },
         "clippingsRoutes": "remain disabled; existing per-book storage and My Clippings.txt untouched",
@@ -699,7 +722,7 @@ def main() -> None:
             "SettingsList.h persisted descriptors": not changed_descriptors,
             "CrossPointSettings.h legacy theme value": (
                 "FOLIO_NOOIR_LITE = 5" in (ROOT / "src" / "CrossPointSettings.h").read_text(encoding="utf-8")
-                and "CAROUSEL = FOLIO_NOOIR_LITE" in (ROOT / "src" / "CrossPointSettings.h").read_text(encoding="utf-8")
+                and "CAROUSEL = 6" in (ROOT / "src" / "CrossPointSettings.h").read_text(encoding="utf-8")
             ),
             "QuickActions source": unchanged_from("ce86b9f8", "src/util/QuickActions.h", "src/util/QuickActions.cpp"),
         },

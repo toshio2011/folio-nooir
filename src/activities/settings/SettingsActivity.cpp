@@ -399,6 +399,7 @@ void SettingsActivity::rebuildSettingsLists() {
   const bool folioLayoutTheme = SETTINGS.uiTheme == CrossPointSettings::UI_THEME::FOLIO_NOOIR ||
                                 SETTINGS.uiTheme == CrossPointSettings::UI_THEME::FOLIO_NOOIR_LITE;
   const bool liteLayoutTheme = SETTINGS.uiTheme == CrossPointSettings::UI_THEME::FOLIO_NOOIR_LITE;
+  const bool carouselTheme = SETTINGS.uiTheme == CrossPointSettings::UI_THEME::CAROUSEL;
   const auto isFolioLayoutSetting = [](const StrId id) {
     return id == StrId::STR_RECENT_BOOK_LAYOUT || id == StrId::STR_FINISHED_BOOK_LAYOUT;
   };
@@ -440,9 +441,9 @@ void SettingsActivity::rebuildSettingsLists() {
     if (isFolioLayoutSetting(setting.nameId)) {
       if (!folioLayoutTheme || isLiteLayoutSetting(setting) != liteLayoutTheme) return false;
     }
-    // Keep the legacy Carousel-specific control out of Settings for 1.6.6.
-    // Main Folio and Lite have separate Recent/Finished layout rows above.
-    if (isCarouselLayoutSetting(setting.nameId)) return false;
+    // The standalone Carousel keeps its own 3/5-cover selector. Folio and
+    // Folio Lite use independent Recent/Finished controls instead.
+    if (isCarouselLayoutSetting(setting.nameId)) return carouselTheme;
     if (setting.category == StrId::STR_CAT_READER && setting.inTextSettings) return false;
     if (setting.category == StrId::STR_CAT_CONTROLS &&
         setting.valuePtr == &CrossPointSettings::pwrBtnFootnoteBack &&

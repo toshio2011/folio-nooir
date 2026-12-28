@@ -2918,6 +2918,7 @@ void EpubReaderActivity::loop() {
   // the store.
   if (SETTINGS.removeReadBooksFromRecents &&
       SETTINGS.uiTheme != CrossPointSettings::UI_THEME::FOLIO_NOOIR &&
+      SETTINGS.uiTheme != CrossPointSettings::UI_THEME::FOLIO_NOOIR_LITE &&
       SETTINGS.uiTheme != CrossPointSettings::UI_THEME::CAROUSEL) {
     if (atEndOfBook && !recentsEntryRemoved) {
       // Only treat the book as "removed by us" if it was actually in the list, so the

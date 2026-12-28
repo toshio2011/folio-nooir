@@ -396,19 +396,29 @@ bool CrossPointSettings::fromJsonForProfile(JsonVariantConst doc, const bool pre
 
   // The former Carousel theme stored its visible 3/5 choice in carouselLayout;
   // the neighboring Recent/Finished keys belong to the main Folio theme and
-  // must not be used to initialize or overwrite those preferences. Early 1.6.6
-  // Lite builds without the legacy key fall back to their Lite-visible layout.
+  // must not be used to initialize or overwrite those preferences. The old
+  // Carousel settings had no Lite-specific keys; keep their standalone page
+  // on the appended theme ID. Current Lite profiles retain value 5 and their
+  // independent saved layout preferences.
   const bool liteRecentLayoutMissing = doc["liteRecentBookLayout"].isNull();
   const bool liteFinishedLayoutMissing = doc["liteFinishedBookLayout"].isNull();
-  const auto legacyLiteLayoutMigration = HomeThemePolicy::migrateLegacyCarouselLayout(
-      s.uiTheme, UI_THEME::FOLIO_NOOIR_LITE, s.carouselLayout, !doc["carouselLayout"].isNull(),
-      !liteRecentLayoutMissing, s.liteRecentBookLayout, !liteFinishedLayoutMissing, s.liteFinishedBookLayout,
-      CAROUSEL_LAYOUT_THREE_COVER, FOLIO_LITE_LAYOUT_THREE_COVER_CAROUSEL,
-      FOLIO_LITE_LAYOUT_FIVE_COVER_CAROUSEL);
-  if (legacyLiteLayoutMigration.applied) {
-    s.liteRecentBookLayout = legacyLiteLayoutMigration.recentLayout;
-    s.liteFinishedBookLayout = legacyLiteLayoutMigration.finishedLayout;
+  const bool hasCarouselLayout = !doc["carouselLayout"].isNull();
+  const bool legacyStandaloneCarousel = HomeThemePolicy::restoreLegacyStandaloneCarousel(
+      s.uiTheme, UI_THEME::FOLIO_NOOIR_LITE, hasCarouselLayout, !liteRecentLayoutMissing,
+      !liteFinishedLayoutMissing);
+  if (legacyStandaloneCarousel) {
+    s.uiTheme = UI_THEME::CAROUSEL;
     needsResave = true;
+  } else {
+    const auto legacyLiteLayoutMigration = HomeThemePolicy::migrateLegacyCarouselLayout(
+        s.uiTheme, UI_THEME::FOLIO_NOOIR_LITE, s.carouselLayout, hasCarouselLayout, !liteRecentLayoutMissing,
+        s.liteRecentBookLayout, !liteFinishedLayoutMissing, s.liteFinishedBookLayout, CAROUSEL_LAYOUT_THREE_COVER,
+        FOLIO_LITE_LAYOUT_THREE_COVER_CAROUSEL, FOLIO_LITE_LAYOUT_FIVE_COVER_CAROUSEL);
+    if (legacyLiteLayoutMigration.applied) {
+      s.liteRecentBookLayout = legacyLiteLayoutMigration.recentLayout;
+      s.liteFinishedBookLayout = legacyLiteLayoutMigration.finishedLayout;
+      needsResave = true;
+    }
   }
   if (doc["liteRecentBookLayout"].isNull()) {
     liteRecentBookLayout = uiTheme != UI_THEME::FOLIO_NOOIR_LITE

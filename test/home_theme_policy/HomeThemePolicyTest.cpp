@@ -9,14 +9,14 @@ constexpr uint8_t kLiteThreeCoverCarousel = 0;
 constexpr uint8_t kLiteFiveCoverCarousel = 1;
 }  // namespace
 
-TEST(HomeThemePolicy, MigratesPersistedLegacyCarouselLayoutForThemeValueFive) {
+TEST(HomeThemePolicy, LeavesNoLiteKeysForTheStandaloneCarouselThemeMigration) {
   const auto migrated = HomeThemePolicy::migrateLegacyCarouselLayout(
       5, kLiteThemeValue, kCarouselThreeCover, true, false, 0, false, 0,
       kCarouselThreeCover, kLiteThreeCoverCarousel, kLiteFiveCoverCarousel);
 
-  EXPECT_TRUE(migrated.applied);
-  EXPECT_EQ(migrated.recentLayout, kLiteThreeCoverCarousel);
-  EXPECT_EQ(migrated.finishedLayout, kLiteThreeCoverCarousel);
+  EXPECT_FALSE(migrated.applied);
+  EXPECT_EQ(migrated.recentLayout, 0);
+  EXPECT_EQ(migrated.finishedLayout, 0);
 }
 
 TEST(HomeThemePolicy, DoesNotOverrideExplicitLiteLayoutPreferences) {
@@ -27,6 +27,14 @@ TEST(HomeThemePolicy, DoesNotOverrideExplicitLiteLayoutPreferences) {
   EXPECT_FALSE(migrated.applied);
   EXPECT_EQ(migrated.recentLayout, 3);
   EXPECT_EQ(migrated.finishedLayout, 1);
+}
+
+TEST(HomeThemePolicy, RestoresLegacyCarouselOnlyWhenLiteKeysAreAbsent) {
+  EXPECT_TRUE(HomeThemePolicy::restoreLegacyStandaloneCarousel(5, 5, true, false, false));
+  EXPECT_FALSE(HomeThemePolicy::restoreLegacyStandaloneCarousel(5, 5, true, true, false));
+  EXPECT_FALSE(HomeThemePolicy::restoreLegacyStandaloneCarousel(5, 5, true, false, true));
+  EXPECT_FALSE(HomeThemePolicy::restoreLegacyStandaloneCarousel(4, 5, true, false, false));
+  EXPECT_FALSE(HomeThemePolicy::restoreLegacyStandaloneCarousel(5, 5, false, false, false));
 }
 
 TEST(HomeThemePolicy, MigratesOnlyMissingLayoutAndKeepsLegacyThemeIdsIsolated) {

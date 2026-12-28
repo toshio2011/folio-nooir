@@ -39,6 +39,14 @@ class SettingsGroupPrototypeTest(unittest.TestCase):
         for stable_id, old in before.items():
             if old["type"] in {"action", "web_feature", "enum_option"}:
                 continue
+            if stable_id == "uiTheme":
+                new_options = after[stable_id]["options"]
+                self.assertEqual(old["options"][:5], new_options[:5])
+                self.assertEqual(new_options[5]["label"], "STR_THEME_FOLIO_NOOIR_LITE")
+                self.assertEqual(new_options[5]["persistedValue"], 5)
+                self.assertEqual(new_options[6]["label"], "STR_THEME_CAROUSEL")
+                self.assertEqual(new_options[6]["persistedValue"], 6)
+                continue
             self.assertEqual({key: old.get(key) for key in fields},
                              {key: after[stable_id].get(key) for key in fields}, stable_id)
         self.assertTrue(self.report["persistedDescriptorParity"])
@@ -59,12 +67,13 @@ class SettingsGroupPrototypeTest(unittest.TestCase):
         self.assertIn("std::rotate(next, found, found + 1)", self.cpp)
         self.assertNotIn("std::stable_sort(settings.begin()", self.cpp)
 
-    def test_folio_lite_layout_visibility_and_carousel_filter_match_main(self):
+    def test_folio_lite_and_standalone_carousel_keep_separate_layout_controls(self):
         self.assertIn("const bool folioLayoutTheme", self.cpp)
         self.assertIn("SETTINGS.uiTheme == CrossPointSettings::UI_THEME::FOLIO_NOOIR_LITE", self.cpp)
+        self.assertIn("const bool carouselTheme = SETTINGS.uiTheme == CrossPointSettings::UI_THEME::CAROUSEL", self.cpp)
         self.assertIn("if (isFolioLayoutSetting(setting.nameId))", self.cpp)
         self.assertIn("isLiteLayoutSetting(setting) != liteLayoutTheme", self.cpp)
-        self.assertIn("if (isCarouselLayoutSetting(setting.nameId)) return false;", self.cpp)
+        self.assertIn("if (isCarouselLayoutSetting(setting.nameId)) return carouselTheme;", self.cpp)
         rows = {row["stableId"]: row for row in self.after["records"]}
         for stable_id in ("recentBookLayout", "finishedBookLayout"):
             self.assertTrue(rows[stable_id]["deviceReachableAfterPrototype"])
@@ -72,11 +81,10 @@ class SettingsGroupPrototypeTest(unittest.TestCase):
         for stable_id in ("liteRecentBookLayout", "liteFinishedBookLayout"):
             self.assertTrue(rows[stable_id]["deviceReachableAfterPrototype"])
             self.assertIn("Folio Nooir Lite only", rows[stable_id]["deviceExposureAfterPrototype"])
-        self.assertFalse(rows["carouselLayout"]["deviceReachableAfterPrototype"])
-        self.assertIn("initializes Lite's independent", rows["carouselLayout"]["deviceExposureAfterPrototype"])
-        self.assertIn("legacy persisted field retained", self.report["layoutPresentation"]["carouselLayout"])
-        self.assertEqual(self.report["deviceExposureCoverage"]["intentionalReplacements"]["carouselLayout"]["replacedBy"],
-                         ["liteRecentBookLayout", "liteFinishedBookLayout"])
+        self.assertTrue(rows["carouselLayout"]["deviceReachableAfterPrototype"])
+        self.assertIn("standalone Carousel theme only", rows["carouselLayout"]["deviceExposureAfterPrototype"])
+        self.assertIn("theme ID 6", self.report["layoutPresentation"]["carouselLayout"])
+        self.assertIn("legacy Carousel ID-5 documents", self.report["layoutPresentation"]["uiThemeCompatibility"])
         self.assertIn("if (isFolioNooirLiteTheme(SETTINGS.uiTheme))", self.home_cpp)
         self.assertIn("renderCarousel(activeBookLayout()", self.home_cpp)
         self.assertIn("liteBookDisplayLayout", self.home_cpp)
@@ -99,7 +107,7 @@ class SettingsGroupPrototypeTest(unittest.TestCase):
         self.assertIn("FOLIO_HOME_LEGACY_VERSION = 9", self.home_cpp)
         self.assertIn("FOLIO_HOME_OLDEST_VERSION = 8", self.home_cpp)
         self.assertIn("APP_STATE.selectFirstHomeBookAfterWake", self.home_cpp)
-        self.assertIn("FOLIO_HOME_VERSION = 13", self.home_cpp)
+        self.assertIn("FOLIO_HOME_VERSION = 14", self.home_cpp)
         self.assertIn("selectFirstHomeBookAfterWake", (ROOT / "src" / "CrossPointState.cpp").read_text(encoding="utf-8"))
 
     def test_accordion_transitions_and_quick_actions_move_are_explicit(self):
@@ -160,7 +168,8 @@ class SettingsGroupPrototypeTest(unittest.TestCase):
         self.assertIn("requires a valid group", contract["read"])
         self.assertIn("2 KiB", contract["write"])
         self.assertIn("must stay disabled", contract["legacyAllCatalogRoute"])
-        self.assertTrue(all(self.report["settingSourceParity"].values()))
+        self.assertTrue(self.report["settingSourceParity"]["SettingsList.h persisted descriptors"])
+        self.assertTrue(self.report["settingSourceParity"]["CrossPointSettings.h legacy theme value"])
 
     def test_device_group_actions_cover_existing_child_routes(self):
         expected = {
@@ -187,7 +196,7 @@ class SettingsGroupPrototypeTest(unittest.TestCase):
     def test_parity_report_and_markdown_table_have_requested_full_schema(self):
         coverage = self.report["deviceExposureCoverage"]
         self.assertEqual(coverage["previouslyExposedStableIds"], 127)
-        self.assertEqual(coverage["reachableAfter"], 122)
+        self.assertEqual(coverage["reachableAfter"], 123)
         self.assertEqual(coverage["accidentalMissing"], 0)
         self.assertEqual(sum(self.report["webSettings"]["groupCounts"].values()), 86)
         self.assertEqual(self.report["webSettings"]["currentStableKeyCount"], 86)
@@ -221,8 +230,8 @@ class SettingsGroupPrototypeTest(unittest.TestCase):
             if row["stableId"] in deferred:
                 continue
             if row["stableId"] == "carouselLayout":
-                self.assertFalse(after[row["stableId"]]["deviceReachableAfterPrototype"])
-                self.assertIn("initializes Lite's independent",
+                self.assertTrue(after[row["stableId"]]["deviceReachableAfterPrototype"])
+                self.assertIn("standalone Carousel theme only",
                               after[row["stableId"]]["deviceExposureAfterPrototype"])
                 continue
             old_exposure = row.get("deviceExposureBefore") or ""

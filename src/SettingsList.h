@@ -331,7 +331,8 @@ inline const std::vector<SettingInfo>& getBaseSettingsList() {
     v.emplace_back(
         SettingInfo::Enum(StrId::STR_UI_THEME, &CrossPointSettings::uiTheme,
                           {StrId::STR_THEME_CLASSIC, StrId::STR_THEME_LYRA, StrId::STR_THEME_LYRA_EXTENDED,
-                           StrId::STR_THEME_ROUNDEDRAFF, StrId::STR_THEME_FOLIO_NOOIR, StrId::STR_THEME_CAROUSEL},
+                           StrId::STR_THEME_ROUNDEDRAFF, StrId::STR_THEME_FOLIO_NOOIR,
+                           StrId::STR_THEME_FOLIO_NOOIR_LITE, StrId::STR_THEME_CAROUSEL},
                           "uiTheme", StrId::STR_CAT_DISPLAY));
     v.emplace_back(SettingInfo::Enum(StrId::STR_CAROUSEL_LAYOUT, &CrossPointSettings::carouselLayout,
                                      {StrId::STR_LAYOUT_3_COVER_CAROUSEL, StrId::STR_LAYOUT_5_COVER_CAROUSEL},

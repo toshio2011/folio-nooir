@@ -560,6 +560,7 @@
     const liteFinishedLayout = getControlValue('liteFinishedBookLayout');
     const isMainFolio = theme === 4;
     const isLite = theme === 5;
+    const isCarousel = theme === 6;
     const isFolio = isMainFolio || isLite;
     const mainSpineLayouts = [4, 5];
     const spineIsUsed = isLite
@@ -572,9 +573,9 @@
       if (row) row.style.display = visible ? '' : 'none';
     };
 
-    // Theme value 5 is Folio Nooir Lite (formerly Carousel). Keep its four
-    // layout choices independent from the main Folio Nooir preferences.
-    setVisible('carouselLayout', false);
+    // Folio Lite keeps layout choices independent from the main Folio Nooir preferences.
+    // Standalone Carousel retains its legacy 3/5-cover selector at the appended ID 6.
+    setVisible('carouselLayout', isCarousel);
     setVisible('recentBookLayout', isMainFolio);
     setVisible('finishedBookLayout', isMainFolio);
     setVisible('liteRecentBookLayout', isLite);
