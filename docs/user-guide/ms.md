@@ -60,7 +60,19 @@ Gunakan menu konteks (tekan lama pada kawalan yang disokong) untuk melihat butir
 
 ## 4. Sesuaikan rak buku
 
-Enam label menu Settings ialah Classic, Lyra, Lyra Extended, Rounded Raff, Folio Nooir dan Carousel. Dalam enum tetapan semasa, Carousel dan Folio Nooir Lite berkongsi nilai yang sama; Lite bukan pilihan menu ketujuh. Recent dan Finished boleh menyimpan susun atur berasingan. Main dan Lite mempunyai susun atur rak tersendiri, termasuk carousel dan Spine satu/dua/tiga baris jika disokong. Kontrak penyiapan juga menyebut “enam tema sedia ada bersama Folio Lite”; maksud ini bercanggah dengan alias semasa dan perlu disahkan pemilik sebelum ID tema berterusan diubah.
+Menu Settings kini mempunyai tujuh pilihan yang berbeza. ID tersimpan dan label semasa ialah Classic (0), Lyra (1), Lyra Extended (2), RoundedRaff (3), Folio Nooir (4), Folio Nooir Lite (5) dan Carousel (6). Folio Nooir dan Folio Lite menyimpan pilihan susun atur Recent/Finished secara berasingan; Carousel tersendiri mengekalkan pilihan 3 atau 5 kulit buku. Alias Carousel/Lite lama dimigrasikan semasa naik taraf: fail lama ID 5 dengan `carouselLayout` tetapi tanpa kedua-dua medan susun atur khusus Lite menjadi Carousel ID 6; fail Lite yang mempunyai sekurang-kurangnya satu medan khusus Lite kekal ID 5. Nilai susun atur tersimpan dikekalkan selepas migrasi dan mula semula.
+
+Tangkap layar berikut ialah imej sebenar simulator SDL2 X4 pada source `21db3d00970dadb0ff9e4969f16a42f13570932d`. Setiap tema menggunakan satu buku sintetik yang sama. Ini rujukan simulator, bukan penerimaan panel e-paper fizikal.
+
+| ID tersimpan | Tema | Tangkap layar simulator |
+| ---: | --- | --- |
+| 0 | Classic | ![Tema Classic](../development/screenshot-gallery/folio-nooir-1.6.8/themes/classic.png) |
+| 1 | Lyra | ![Tema Lyra](../development/screenshot-gallery/folio-nooir-1.6.8/themes/lyra.png) |
+| 2 | Lyra Extended | ![Tema Lyra Extended](../development/screenshot-gallery/folio-nooir-1.6.8/themes/lyra-extended.png) |
+| 3 | RoundedRaff | ![Tema RoundedRaff](../development/screenshot-gallery/folio-nooir-1.6.8/themes/roundedraff.png) |
+| 4 | Folio Nooir | ![Tema Folio Nooir](../development/screenshot-gallery/folio-nooir-1.6.8/themes/folio-nooir.png) |
+| 5 | Folio Nooir Lite | ![Tema Folio Nooir Lite](../development/screenshot-gallery/folio-nooir-1.6.8/themes/folio-lite.png) |
+| 6 | Carousel | ![Tema Carousel](../development/screenshot-gallery/folio-nooir-1.6.8/themes/carousel.png) |
 
 Lima gaya hiasan Spine dan empat gaya kemasan telah dilaksanakan dalam calon ini. Ujian geometri Spine sedia ada lulus 35/35. Galeri semasa menunjukkan beberapa keadaan tema, bukan semua gabungan hiasan/kemasan; mutu paparan e-paper dan penyegaran fizikal belum diterima.
 

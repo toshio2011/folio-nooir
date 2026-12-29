@@ -58,7 +58,19 @@ Use the context menu (long press on supported controls) for book details, status
 
 ## 4. Personalize your bookshelf
 
-The six Settings menu labels are Classic, Lyra, Lyra Extended, Rounded Raff, Folio Nooir, and Carousel. In the current settings enum, Carousel and Folio Nooir Lite share the same value; Lite is not a seventh menu entry. Recent and Finished can keep independent layout preferences. Folio Nooir Main and Lite have separate shelf layouts, including carousel and one/two/three-row Spine options where supported. The completion contract also says “six existing themes plus Folio Lite”; that wording conflicts with the current alias and needs owner confirmation before changing persistent theme IDs.
+The Settings menu now has seven distinct choices. The persisted IDs and current labels are Classic (0), Lyra (1), Lyra Extended (2), RoundedRaff (3), Folio Nooir (4), Folio Nooir Lite (5), and Carousel (6). Folio Nooir and Folio Lite keep separate Recent/Finished layout preferences; standalone Carousel keeps its own 3-cover/5-cover selector. The legacy Carousel and Lite alias is migrated on upgrade: an old ID-5 settings file with `carouselLayout` and neither Lite-specific layout key becomes Carousel ID 6; a Lite file with either Lite-specific key stays ID 5. The saved layout values remain intact after migration and restart.
+
+The following are actual screenshots from the X4 SDL2 host simulator at source `21db3d00970dadb0ff9e4969f16a42f13570932d`. They show the same synthetic recent-book fixture under each theme. They are simulator references, not physical e-paper acceptance.
+
+| Persisted ID | Theme | Simulator screenshot |
+| ---: | --- | --- |
+| 0 | Classic | ![Classic theme](../development/screenshot-gallery/folio-nooir-1.6.8/themes/classic.png) |
+| 1 | Lyra | ![Lyra theme](../development/screenshot-gallery/folio-nooir-1.6.8/themes/lyra.png) |
+| 2 | Lyra Extended | ![Lyra Extended theme](../development/screenshot-gallery/folio-nooir-1.6.8/themes/lyra-extended.png) |
+| 3 | RoundedRaff | ![RoundedRaff theme](../development/screenshot-gallery/folio-nooir-1.6.8/themes/roundedraff.png) |
+| 4 | Folio Nooir | ![Folio Nooir theme](../development/screenshot-gallery/folio-nooir-1.6.8/themes/folio-nooir.png) |
+| 5 | Folio Nooir Lite | ![Folio Nooir Lite theme](../development/screenshot-gallery/folio-nooir-1.6.8/themes/folio-lite.png) |
+| 6 | Carousel | ![Carousel theme](../development/screenshot-gallery/folio-nooir-1.6.8/themes/carousel.png) |
 
 Five spine decoration styles and four finish styles are implemented in the candidate. The existing planner suite passed 35/35 geometry checks. The current screenshot collection shows selected theme states, not every decoration/finish combination; visual e-paper quality and physical refresh behavior remain unaccepted.
 

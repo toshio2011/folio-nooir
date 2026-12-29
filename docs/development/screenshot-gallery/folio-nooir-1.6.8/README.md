@@ -1,5 +1,19 @@
 # Folio Nooir 1.6.8 simulator gallery
 
+## Seven distinct themes — current source capture
+
+The seven images in [`themes/`](themes/) were captured from the native `simulator_x4` SDL2 application built from theme implementation commit `21db3d00970dadb0ff9e4969f16a42f13570932d`. The same seeded synthetic EPUB/recent-book record was used for each persisted theme ID. IDs 4–6 enter the Folio bookshelf path; 0–3 show their Classic/Lyra/Rounded home presentation. See the English and Malay guides for the labels and ID-5 upgrade discriminator. These captures are host simulator evidence, not e-paper or physical-device acceptance. Each screenshot is 480×800; `themes/manifest.json` records the individual SHA-256 hashes.
+
+| ID | Theme | Screenshot |
+| ---: | --- | --- |
+| 0 | Classic | ![Classic](themes/classic.png) |
+| 1 | Lyra | ![Lyra](themes/lyra.png) |
+| 2 | Lyra Extended | ![Lyra Extended](themes/lyra-extended.png) |
+| 3 | RoundedRaff | ![RoundedRaff](themes/roundedraff.png) |
+| 4 | Folio Nooir | ![Folio Nooir](themes/folio-nooir.png) |
+| 5 | Folio Nooir Lite | ![Folio Nooir Lite](themes/folio-lite.png) |
+| 6 | Carousel | ![Carousel](themes/carousel.png) |
+
 These are unaltered screenshots from the native SDL2 application simulator at source revision [`89c76b514d16ab9289eab1d88bb0bf3e8bdc21ba`](https://github.com/toshio2011/folio-nooir/commit/89c76b514d16ab9289eab1d88bb0bf3e8bdc21ba). They were captured by successful GitHub Actions run [47499778842](https://github.com/toshio2011/folio-nooir/actions/runs/47499778842), artifact [15924641992](https://github.com/toshio2011/folio-nooir/actions/runs/47499778842#artifacts), on 2026-12-05.
 
 The simulator used the native SDL2 host HAL (not ESP32 firmware emulation), PlatformIO Core 6.1.19, the CrossPoint simulator dependency at `2b5806df5fbf07389c182540faa7efcf0b2c5b44`, and the C3 FreeInk SDK at `958720659ea289ae325e83db20049d0ea844800d`. Synthetic EPUB, TXT, CBZ, XTC and XTCH files were generated into disposable virtual SD cards. Only screenshot PNGs are stored here; run logs, OCR output and virtual SD data were excluded.

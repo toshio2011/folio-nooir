@@ -108,7 +108,7 @@ Canonical build instructions: `docs/cloud/FOLIO_NOOIR_1.6.8_CLOUD_BUILD.md`.
 - pioarduino Espressif32 `55.03.37`; profile `gh_release_nooir168_dev_x4`; board `esp32-c3-devkitm-1`.
 - Arduino `3.3.7`; ESP-IDF `5.5.2`; C3 `riscv32-esp-elf 14.2.0+20251107`; SCons `4.8.1` / PlatformIO package `4.40801.0`.
 - FreeInk SDK gitlink `958720659ea289ae325e83db20049d0ea844800d`.
-- Nooir SDK patch `patches/freeink-sdk/nooir-1.6.7_20261120_04.patch`, SHA-256 `3d2e37ac22cf8727bd1e6aff6431617a3f60b071e972a2d01e7857ec048b191f`; checked by `scripts/apply_nooir_freeink_patch.py` and the cloud setup verifier. Never commit a dirty SDK checkout or change the gitlink as a side effect.
+- Nooir SDK patch `patches/freeink-sdk/nooir-1.6.7_20261120_04.patch`, SHA-256 `e30fbecc7b58f8ab250375839d06741abb3d4a4cc10fc39f2690918c11cb6fa5`; checked by `scripts/apply_nooir_freeink_patch.py` and the cloud setup verifier. A fresh build applies this committed patch to the pinned gitlink; the resulting SDK worktree is expected to be dirty and must not be committed as a submodule change.
 - PlatformIO libraries: ArduinoJson `7.4.2`, QRCode `0.0.1`, PNGdec `1.1.6`, JPEGDEC commit `86282979224c8a32fd51e091ed5a35b0c699a52b`, WebSockets `2.7.3`, Arduino-wolfSSL `5.7.2`, NimBLE-Arduino `2.5.1`.
 - Host suite: C++20, CMake >=3.16, Ninja, GoogleTest `v1.17.0`, and pinned ArduinoJson `v7.4.2`; host tests must not depend on preinstalled PlatformIO libraries.
 - ESP-IDF component versions and hashes are pinned in root `dependencies.lock`, target `esp32c3`.
@@ -239,7 +239,7 @@ bash scripts/cloud/setup_folio_nooir_cloud.sh
 source scripts/cloud/activate_folio_nooir_cloud.sh
 ```
 
-The scripts verify the FreeInk SDK gitlink `958720659ea289ae325e83db20049d0ea844800d` and Nooir patch SHA-256 `3d2e37ac22cf8727bd1e6aff6431617a3f60b071e972a2d01e7857ec048b191f`. Pinned platform, library and ESP-IDF dependencies are listed above and in `docs/cloud/FOLIO_NOOIR_1.6.8_CLOUD_BUILD.md`.
+The scripts verify the FreeInk SDK gitlink `958720659ea289ae325e83db20049d0ea844800d` and Nooir patch SHA-256 `e30fbecc7b58f8ab250375839d06741abb3d4a4cc10fc39f2690918c11cb6fa5`. Pinned platform, library and ESP-IDF dependencies are listed above and in `docs/cloud/FOLIO_NOOIR_1.6.8_CLOUD_BUILD.md`.
 
 The current task runtime status reports an enforced **unrestricted** network policy, no secret bindings or variables, and an SSH portal. It is not the requested named reusable environment. The current task shell's inherited proxy returned HTTP `000`; that does not verify the requested host allowlist. GitHub Actions builds successfully fetched pinned dependencies using normal TLS validation, but that does not prove access from a future `Folio-Nooir-C3` environment. Do not loosen TLS verification.
 
@@ -287,7 +287,7 @@ The selected task runs source configuration `cecfgver_6b11e493f6a08193b3c6109a6f
 
 ### Cloud environment requirements and remaining roadmap
 
-The latest package comparison and proxy diagnosis are appended to `docs/cloud/FOLIO_NOOIR_1.6.8_REUSABLE_ENVIRONMENT_SPEC_2026-12-03.md`. Required pins remain Python 3.12.10, pioarduino PlatformIO Core 6.1.19, FreeInk SDK `958720659ea289ae325e83db20049d0ea844800d`, and patch SHA-256 `3d2e37ac22cf8727bd1e6aff6431617a3f60b071e972a2d01e7857ec048b191f`. This task has Python 3.12.14, no PlatformIO, and is missing CMake, Ninja, pkg-config, SDL2 development files, Xvfb and xdotool. The proxy connection is unavailable; no installation was attempted.
+The latest package comparison and proxy diagnosis are appended to `docs/cloud/FOLIO_NOOIR_1.6.8_REUSABLE_ENVIRONMENT_SPEC_2026-12-03.md`. Required pins remain Python 3.12.10, pioarduino PlatformIO Core 6.1.19, FreeInk SDK `958720659ea289ae325e83db20049d0ea844800d`, and patch SHA-256 `e30fbecc7b58f8ab250375839d06741abb3d4a4cc10fc39f2690918c11cb6fa5`. This task has Python 3.12.14, no PlatformIO, and is missing CMake, Ninja, pkg-config, SDL2 development files, Xvfb and xdotool. The proxy connection is unavailable; no installation was attempted.
 
 The complete outstanding roadmap remains in the CrossInk checklist and Original-X4 roadmap. In particular: trusted language/resource catalogs, complete sync/Nearby, Plugin Hub/runtime, broader Dark Mode consistency, cross-format highlights and journal/heatmap integration, richer status-bar editing, large-library performance/memory measurements, TTF/OTF C3 feasibility, and physical acceptance remain open. The 871/871 regression is evidence for its exact prior source commit, not a completion marker for these items.
 

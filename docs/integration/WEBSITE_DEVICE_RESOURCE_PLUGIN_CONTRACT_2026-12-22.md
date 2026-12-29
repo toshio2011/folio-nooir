@@ -2,6 +2,22 @@
 
 Status: **shared contract proposal, awaiting Website/Master acceptance**. This contract names the production routes so Website and firmware can work in parallel. It does not enable live device actions or change the existing authentication boundary.
 
+## Device identity, hardware capability, and relay trust
+
+The signed pairing identity keeps the existing six fields: `family` is the literal `folio-nooir`; `deviceId` is the unique per-unit identity (not a model name); `model` is the canonical product code; `boardRevision`, `buildId`, and `firmwareVersion` identify the exact hardware/software tuple. Canonical `model` values should reuse the existing resource and OTA product codes: `x3`, `x4`, `x4-pro`, `x4-classic`, and `picco`. Website must bind a pairing and every grant/action to the exact opaque per-unit `deviceId` and should display the canonical model as product metadata. A model code is not authorization and must not be accepted as a substitute for the unique device identity.
+
+Hardware capabilities are a separate, firmware-profile-owned fact set, not relay permissions. Current source profiles are:
+
+| Model | MCU | PSRAM | Native fonts | Buttons | Touch | Tilt | Function switch |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `x3` | ESP32-C3 | No | No | Yes | No | No | No |
+| `x4` | ESP32-C3 | No | No | Yes | No | No | No |
+| `x4-pro` | ESP32-S3 | Yes | Yes | Yes | Yes | No | No |
+| `x4-classic` | ESP32-S3 | Yes | Yes | Yes | No | No | No |
+| `picco` | ESP32-S3 | Yes | Yes | Yes | Yes | Yes | Yes |
+
+This table is sourced from `src/util/NooirDeviceProfile.h`; it describes compiled software profiles, not physical acceptance. The existing pairing `authorization.capabilities` values (`sync.push`, `files.read`, `files.write`, `files.grants`, `plugins.actions`, and `sync.pull`) are scoped relay operations and must never be inferred from touch, storage, font, tilt, or other hardware traits. No new wire capability field is proposed here. If Website needs a device-card capability payload, agree on a read-only profile descriptor separately; it must not grant operations. Firmware trust continues to require the owner-provisioned exact HTTPS origin and trust anchor, plus the device proof signature over the exact pairing identity. Unknown model codes or identity mismatch fail closed.
+
 ## Security boundary
 
 - Website owns browser authentication, same-origin session/CSRF enforcement, and user-to-device authorization. The routes below use the Website's existing authenticated session; they do not add a second login or let browser JavaScript call a device directly. The Website deployment owns its canonical same-origin API host.

@@ -68,7 +68,7 @@ Verified versions from the successful local Dec 2 compile and pioarduino 55.03.3
 - Arduino core 3.3.7; ESP-IDF 5.5.2; C3 riscv32 toolchain 14.2.0+20251107.
 - SCons 4.8.1 (PlatformIO package 4.40801.0).
 - Profile gh_release_nooir168_dev_x4, Original X4 ESP32-C3; board esp32-c3-devkitm-1.
-- FreeInk gitlink 958720659ea289ae325e83db20049d0ea844800d. Tracked Nooir patch SHA-256 3d2e37ac22cf8727bd1e6aff6431617a3f60b071e972a2d01e7857ec048b191f; pre-build verifier checks base, patch, and four-file delta.
+- FreeInk gitlink 958720659ea289ae325e83db20049d0ea844800d. Tracked Nooir patch SHA-256 `e30fbecc7b58f8ab250375839d06741abb3d4a4cc10fc39f2690918c11cb6fa5`; pre-build verifier checks base, patch, and four-file delta.
 - Tracked ESP-IDF dependencies.lock records target esp32c3 and component versions/hashes. PlatformIO libraries are in the cloud guide.
 - Host regression: CMake/Ninja, C++20, GoogleTest v1.17.0.
 
