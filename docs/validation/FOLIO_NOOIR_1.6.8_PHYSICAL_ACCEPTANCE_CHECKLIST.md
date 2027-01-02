@@ -1,6 +1,6 @@
 # Folio Nooir 1.6.8 — consolidated physical acceptance checklist
 
-Source context: PR #108 current exact head and its linked archive/CI evidence. This checklist grants no permission to write devices. These items require real devices and remain unaccepted until the owner schedules and approves testing. This checklist does not authorize flashing, OTA, production trust enrollment, or device writes.
+Source context: PR #108 head `870186b44a2ab77785b2fc5d2ee2c5692b0f20c5`, tested merge tree `687c17ace174ca52aadb69d9c0320b0b3dfdf82f`, and current exact-head CI/simulator evidence recorded in the completion ledger. This is a test candidate, not a release candidate approval. This checklist grants no permission to write devices. These items require real devices and remain unaccepted until the owner schedules and approves testing. This checklist does not authorize flashing, OTA, production trust enrollment, or device writes.
 
 ## Before any device session (owner gate)
 

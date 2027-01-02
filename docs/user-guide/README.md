@@ -1,11 +1,11 @@
 # Folio Nooir 1.6.8 — User guide preparation
 
-**Status: internal candidate documentation, reconciled 28 December 2026. Not final release documentation.**
+**Status: internal candidate documentation, reconciled 2 January 2027. Not final release documentation.**
 
 - [English user guide](en.md)
 - [Panduan Bahasa Melayu](ms.md)
 - [Existing font documentation](../sd-card-fonts.md) and [dictionary documentation](../dictionary.md)
-- [Current 47-image simulator gallery and browsable index](https://github.com/toshio2011/nooir-artifact-archive/pull/4) (private review archive)
+- [Current 541-image SDL2 gallery and candidate download](https://github.com/toshio2011/nooir-artifact-archive/blob/codex/nooir-1.6.8-native-fonts-20261225/folio-nooir/cross-device/checkpoints/2027-01-02-final-1.6.8-candidate-870186b4/README.md) (private review archive; open `gallery.html` from the candidate ZIP)
 - [Historical source-gallery provenance](../development/screenshot-gallery/folio-nooir-1.6.8/README.md)
 - [Authoritative integration and pre-flash acceptance plan](../integration/FOLIO_NOOIR_1.6.8_UNIFIED_INTEGRATION.md)
 - [Consolidated 1.6.8 completion ledger](../integration/FOLIO_NOOIR_1.6.8_COMPLETION_LEDGER.md)

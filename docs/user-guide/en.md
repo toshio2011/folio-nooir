@@ -1,8 +1,8 @@
 # Folio Nooir 1.6.8 — User Guide (English)
 
-**Internal candidate guide · 28 December 2026 · Not a release announcement or flashing authorization.**
+**Internal candidate guide · 2 January 2027 · Not a release announcement or flashing authorization.**
 
-This copy is reconciled against the current 1.6.8 engineering candidate. Simulator and emulator results are labelled as such; they do not establish physical acceptance. Production resource catalogs, Plugin Hub trust, hosted Sync relay, OTA trust and board-specific installation remain gated. See the [completion ledger](../integration/FOLIO_NOOIR_1.6.8_COMPLETION_LEDGER.md) for evidence and owners. The current 47-image simulator gallery is linked from private archive PR [#4](https://github.com/toshio2011/nooir-artifact-archive/pull/4); captures are not proof of production or physical workflows.
+This copy is reconciled against the current 1.6.8 engineering candidate. Simulator and emulator results are labelled as such; they do not establish physical acceptance. Production resource catalogs, Plugin Hub trust, hosted Sync relay, OTA trust and board-specific installation remain gated. See the [completion ledger](../integration/FOLIO_NOOIR_1.6.8_COMPLETION_LEDGER.md) for evidence and owners. The current exact-source 541-image SDL2 gallery and screenshot-only ZIP are preserved in private archive PR [#4](https://github.com/toshio2011/nooir-artifact-archive/pull/4); open `gallery.html` from the internal candidate ZIP for local browsing. Captures are host simulator evidence, not proof of production or physical workflows.
 
 Folio Nooir is a bookshelf-first e-reader firmware: organize your books, make the page comfortable to read, and keep reading even when offline. This manual describes retained 1.6.7 workflows and the intended 1.6.8 experience. A feature described here is not a promise that it has passed acceptance on every device. Sections marked **Pending** must be reconciled with the exact approved release before publication.
 

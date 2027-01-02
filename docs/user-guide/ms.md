@@ -1,8 +1,8 @@
 # Folio Nooir 1.6.8 — Panduan Pengguna (Bahasa Melayu)
 
-**Panduan calon dalaman · 28 Disember 2026 · Bukan pengumuman keluaran atau kebenaran untuk flash firmware.**
+**Panduan calon dalaman · 2 Januari 2027 · Bukan pengumuman keluaran atau kebenaran untuk flash firmware.**
 
-Panduan ini diselaraskan dengan calon kejuruteraan 1.6.8 semasa. Bukti simulator dan emulator dilabel berasingan dan tidak membuktikan penerimaan fizikal. Katalog sumber produksi, trust Plugin Hub, relay Sync hos, trust OTA dan pemasangan setiap model masih dikawal. Rujuk [ledger penyiapan](../integration/FOLIO_NOOIR_1.6.8_COMPLETION_LEDGER.md) untuk bukti dan pemilik tindakan. Galeri simulator semasa (47 imej) dipautkan daripada PR arkib peribadi [#4](https://github.com/toshio2011/nooir-artifact-archive/pull/4); tangkap layar bukan bukti aliran produksi atau peranti fizikal.
+Panduan ini diselaraskan dengan calon kejuruteraan 1.6.8 semasa. Bukti simulator dan emulator dilabel berasingan dan tidak membuktikan penerimaan fizikal. Katalog sumber produksi, trust Plugin Hub, relay Sync hos, trust OTA dan pemasangan setiap model masih dikawal. Rujuk [ledger penyiapan](../integration/FOLIO_NOOIR_1.6.8_COMPLETION_LEDGER.md) untuk bukti dan pemilik tindakan. Galeri SDL2 semasa daripada sumber tepat (541 imej) dan ZIP tangkap layar sahaja disimpan dalam PR arkib peribadi [#4](https://github.com/toshio2011/nooir-artifact-archive/pull/4); buka `gallery.html` daripada ZIP calon dalaman untuk melihatnya secara setempat. Tangkap layar ialah bukti simulator hos, bukan bukti aliran produksi atau penerimaan fizikal.
 
 Folio Nooir ialah firmware e-reader yang mengutamakan pengalaman membaca dan pengurusan rak buku. Susun koleksi, sesuaikan paparan bacaan dan terus membaca tanpa sambungan Internet. Panduan ini menerangkan fungsi 1.6.7 yang dikekalkan serta calon 1.6.8 semasa. Penerangan tidak membuktikan penerimaan fizikal atau ketersediaan perkhidmatan produksi; ledger penyiapan merekodkan bukti setiap fungsi.
 
