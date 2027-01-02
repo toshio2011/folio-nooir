@@ -2916,8 +2916,7 @@ void EpubReaderActivity::loop() {
   // Folio Nooir and Carousel use the persistent recent-book record as their
   // Finished shelf and statistics source, so completed entries must remain in
   // the store.
-  if (SETTINGS.removeReadBooksFromRecents &&
-      SETTINGS.uiTheme != CrossPointSettings::UI_THEME::FOLIO_NOOIR &&
+  if (SETTINGS.removeReadBooksFromRecents && SETTINGS.uiTheme != CrossPointSettings::UI_THEME::FOLIO_NOOIR &&
       SETTINGS.uiTheme != CrossPointSettings::UI_THEME::FOLIO_NOOIR_LITE &&
       SETTINGS.uiTheme != CrossPointSettings::UI_THEME::CAROUSEL) {
     if (atEndOfBook && !recentsEntryRemoved) {

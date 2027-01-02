@@ -120,3 +120,34 @@ The wrapper checks each JSON against the checked-in review inventory, checks eve
 The signer covers the catalog bytes exactly using the existing detached signature domain. Firmware reads the sidecars, streams the catalog into `VerifiedInstallSession` and commits the sequence only after the existing category transaction succeeds. Each category and channel has its own durable monotonic state. A mismatched catalog and sidecar fetched during a publication update fails closed and can be retried.
 
 Routine compatible catalog updates use the existing enrolled public key and require no firmware rebuild. A key rotation or revocation requires an owner-approved firmware profile update over the existing trusted firmware delivery path. Carry forward sequence state and advance the sequence when rotating keys. Removing a compromised key from the current catalog does not revoke it from devices with the old trusted firmware.
+
+## Website and Plugin Hub owner provisioning
+
+Website PR [#4](https://github.com/toshio2011/nooir-website/pull/4) was
+reviewed at head `a6d3e27bcfc2fdf216530a9a412ce7ad5d059b41`. The Website owner
+must complete its independent review/merge and follow that revision's
+[private relay deployment runbook](https://github.com/toshio2011/nooir-website/blob/a6d3e27bcfc2fdf216530a9a412ce7ad5d059b41/docs/LOCAL_RELAY_DEPLOYMENT.md).
+The service stays inactive unless its explicit enable flag and owner-only
+configuration are supplied. The owner provisions the private HTTPS origin and
+certificate, same-origin Website login secret (only its hash in configuration),
+durable state/backup path, enrolled per-device public identity, paired-device
+capabilities, exact model/board/build/firmware tuple, and accepted inventory
+source URLs and key. These are owner-only inputs; none belong in this repository
+or a public Website artifact.
+
+For Plugin Hub, approve the canonical signed payload and envelope URLs pinned to
+one immutable 40-hex commit, exact-origin allowlist, P-256 SPKI DER trust anchor
+and matching SHA-256 key ID, channel, sequence floor, and plugin/device/firmware
+compatibility. Website rejects changed key IDs and sequence rollback. The
+current contract has no online key rotation; any rotation/revocation requires
+an explicit owner decision and a separately reviewed firmware trust-profile
+update. Do not set production trust from an unsigned candidate. Keep the S3
+pilot unset and remote installs disabled until trust, package acceptance and
+physical safety gates are approved.
+
+For WordNet, first obtain the exact C3 ZIP bytes and provenance/license evidence
+listed above. If owner-approved, include it only as a `dictionary` / `stardict-zip-v1`
+entry with the verified size, hash, code, version and exact license, using mask
+`0x03`. Advance only the dictionary category's next unused sequence when it is
+signed. Do not infer a license from the product name or modify any previously
+signed catalog. Malay remains unavailable until a legal package is identified.

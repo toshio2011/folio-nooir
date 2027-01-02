@@ -91,8 +91,8 @@ bool hasActiveHomeInput(const MappedInputManager& input) {
 }
 
 bool isFolioShelfTheme(const uint8_t theme) {
-  return theme == CrossPointSettings::UI_THEME::FOLIO_NOOIR ||
-         theme == CrossPointSettings::UI_THEME::CAROUSEL || isFolioNooirLiteTheme(theme);
+  return theme == CrossPointSettings::UI_THEME::FOLIO_NOOIR || theme == CrossPointSettings::UI_THEME::CAROUSEL ||
+         isFolioNooirLiteTheme(theme);
 }
 
 RecentBooksProgressPolicy::Value bookProgress(const RecentBook& book) {
