@@ -15,12 +15,12 @@ These fixtures exercise the existing schema 2 verifier and the PR #83 `VerifiedR
 | Kind | Test sequence | Selected ID | Version | Format | Bytes | SHA-256 | Immutable URL |
 |---|---:|---|---|---|---:|---|---|
 | bitmap-font | 1 | `LexendDeca` | 1.0.0 | cpfont-v4 | 111126 | `8bf14959b00382167f75b899648438f2db34bb7558c1965fe3c23f7d8c697360` | `https://github.com/toshio2011/folio-nooir/releases/download/resources-stable-d47c2952ae49b0d46b60775ef92dc117881ecba0/8bf14959b00382167f75b899648438f2db34bb7558c1965fe3c23f7d8c697360.cpfont` |
-| language | 1 | `fr` | 1.0.0 | yaml-v1 | 13325 | `e9d19f492beea45bbc09828fa851162226be0e4005cfb91829ce1fee853ce60a` | `https://github.com/toshio2011/folio-nooir/releases/download/resources-stable-d47c2952ae49b0d46b60775ef92dc117881ecba0/e9d19f492beea45bbc09828fa851162226be0e4005cfb91829ce1fee853ce60a.yaml` |
+| language | 1 | `fr` | 1.0.0 | yaml-v1 | 13325 | `2b5d60f608a51a07d5843eee2fb0261c91c72fb8d4917b04e78a4e53c810353a` | `https://github.com/toshio2011/folio-nooir/releases/download/resources-stable-d47c2952ae49b0d46b60775ef92dc117881ecba0/2b5d60f608a51a07d5843eee2fb0261c91c72fb8d4917b04e78a4e53c810353a.yaml` |
 | hyphenation | 1 | `fr` | 1.0.0 | cphyph-v1 | 7008 | `d4f720ce0bd3ac6c728584e1f76726db71f58699f476a82c1a0dd5cb9bc5e203` | `https://github.com/toshio2011/folio-nooir/releases/download/resources-stable-d47c2952ae49b0d46b60775ef92dc117881ecba0/d4f720ce0bd3ac6c728584e1f76726db71f58699f476a82c1a0dd5cb9bc5e203.cphyph` |
 | dictionary | 1 | `english-basic` | 1.0.0 | stardict-zip-v1 | 575 | `e6d5d8100c37b6f1206e8ee629f26edc532545879d85f1559a05fad411972894` | `https://github.com/toshio2011/folio-nooir/releases/download/resources-stable-d47c2952ae49b0d46b60775ef92dc117881ecba0/e6d5d8100c37b6f1206e8ee629f26edc532545879d85f1559a05fad411972894.zip` |
 
 - Bitmap font: selected `LexendDeca`, `pointSize=8`, `styleMask=15`; payload is a real CPFont v4 package from the existing review inventory.
-- Language: selected `fr`; payload is the generated flat French language pack with the source/keyset hashes embedded and signed in the schema 2 catalog.
+- Language: selected `fr`; payload was regenerated from the current pinned English/keyset inputs at source `9c839aa52eeac5d2a7b8bebe2af526be039eb445`. Its current source/keyset hashes are embedded in the package and signed catalog; this is a simulator fixture only.
 - Hyphenation: selected `fr`; payload is the real CPHY v1 package from the existing review archive. Its upstream licensing notice remains applicable.
 - Dictionary: selected `english-basic`; payload is a small, valid, uncompressed StarDict ZIP built from the existing `test/stardict_package/StarDictZipPackageTest.cpp` valid-file fixture (two synthetic words). It is a package-format fixture, not a redistributable dictionary.
 

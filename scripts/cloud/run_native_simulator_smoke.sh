@@ -5,8 +5,8 @@ ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 PROFILE="${1:-}"
 OUTPUT_DIR="${2:-}"
 case "$PROFILE" in
-  simulator_x4|simulator_x3|simulator_picco_touch) ;;
-  *) echo "usage: run_native_simulator_smoke.sh simulator_x4|simulator_x3|simulator_picco_touch OUTPUT_DIR" >&2; exit 2 ;;
+  simulator_x4|simulator_x4classic|simulator_x3|simulator_picco_touch) ;;
+  *) echo "usage: run_native_simulator_smoke.sh simulator_x4|simulator_x4classic|simulator_x3|simulator_picco_touch OUTPUT_DIR" >&2; exit 2 ;;
 esac
 if [[ -z "$OUTPUT_DIR" ]]; then
   echo "An isolated output directory is required." >&2
@@ -27,6 +27,11 @@ fi
 if [[ "$PROFILE" == simulator_picco_touch ]]; then
   WINDOW_TITLE="Simulator - BOOX Picco"
 fi
+WINDOW_TITLE_FALLBACK=""
+if [[ "$PROFILE" == simulator_x4classic ]]; then
+  WINDOW_TITLE="Simulator - XTEINK X4 Classic"
+  WINDOW_TITLE_FALLBACK="Simulator - XTEINK X4"
+fi
 if [[ ! -x "$PROGRAM" ]]; then
   echo "Simulator binary not found: $PROGRAM" >&2
   exit 2
@@ -46,11 +51,17 @@ mkdir -p "$SD_ROOT"
 mkdir -p "$SD_ROOT/books/.crosspoint"
 tilt_setting=""
 if [[ "$PROFILE" == simulator_x3 ]]; then
-  tilt_setting=',"tiltPageTurn":1'
+  tilt_setting=',"tiltPageTurn":1,"dictionaryName":"english-basic"'
 fi
 printf '{"fontFamily":0,"fontSize":1,"sleepScreen":0,"sleepTimeoutMinutes":10,"orientation":0,"fadingFix":0,"sideButtonLayout":0,"longPressMenuFunction":5,"uiTheme":4,"recentBookLayout":4,"finishedBookLayout":4,"spineDecorationStyle":3,"readerDarkMode":0,"readerStatusBarTop":0,"readerStatusBarBottom":1%s}\n' \
   "$tilt_setting" > "$SD_ROOT/books/.crosspoint/settings.json"
 printf '{"whatsNewVersion":168}\n' > "$SD_ROOT/books/.crosspoint/state.json"
+if [[ "$PROFILE" == simulator_x4classic ]]; then
+  today="$(date -u +%Y%m%d)"
+  mkdir -p "$SD_ROOT/books/.crosspoint/journal"
+  printf '{"schema":1,"date":%s,"note":"Fixture journal entry"}\n' "$today" \
+    > "$SD_ROOT/books/.crosspoint/journal/$today.json"
+fi
 
 START_NS="$(date +%s%N)"
 CROSSPOINT_SIM_SD="$SD_ROOT/books" CROSSINK_LANGUAGE_FLASH="$SD_ROOT/asset-flash.bin" \
@@ -74,6 +85,9 @@ for attempt in $(seq 1 100); do
   WINDOW_LIST="$(xdotool search --onlyvisible --pid "$SIM_PID" 2>/dev/null || true)"
   if [[ -z "$WINDOW_LIST" ]]; then
     WINDOW_LIST="$(xdotool search --onlyvisible --name "^${WINDOW_TITLE}$" 2>/dev/null || true)"
+  fi
+  if [[ -z "$WINDOW_LIST" && -n "$WINDOW_TITLE_FALLBACK" ]]; then
+    WINDOW_LIST="$(xdotool search --onlyvisible --name "^${WINDOW_TITLE_FALLBACK}$" 2>/dev/null || true)"
   fi
   if [[ -n "$WINDOW_LIST" ]]; then
     WINDOW="${WINDOW_LIST%%$'\n'*}"
@@ -126,6 +140,17 @@ press_hold() {
   local key="$1" label="$2"
   xdotool keydown --clearmodifiers "$key"
   sleep 0.8
+  xdotool keyup "$key"
+  printf '%s,%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$label" >> "$OUTPUT_DIR/input-events.csv"
+  sleep 0.35
+  sample_rss
+}
+press_once() {
+  local key="$1" label="$2"
+  # Keep the edge long enough for the simulator HAL polling loop to observe,
+  # but below SDL2's normal key-repeat delay so one press cannot become two.
+  xdotool keydown --clearmodifiers "$key"
+  sleep 0.12
   xdotool keyup "$key"
   printf '%s,%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$label" >> "$OUTPUT_DIR/input-events.csv"
   sleep 0.35
@@ -596,6 +621,35 @@ for index in "${!formats[@]}"; do
   assert_reader_page_marker "$format" "reader_${format}_page1" 1
   if [[ "$format" == "EPUB" ]]; then
     exercise_epub_reader_controls
+    if [[ "$PROFILE" == simulator_x4classic ]]; then
+      # Reuse the X4-family SDL2 screen and physical-button path with the
+      # Classic capability define. This is host UI evidence, not firmware QEMU.
+      classic_menu_stage=""
+      for attempt in 1 2 3; do
+        stage="classic_reader_menu_attempt_$attempt"
+        press Return "classic_reader_open_menu_$attempt"
+        capture "$stage"
+        normalized="$(tr -cd '[:alnum:]' < "$OUTPUT_DIR/$PROFILE-$stage.txt" | tr '[:lower:]' '[:upper:]')"
+        if [[ "$normalized" == *SELECTCHAPTER* || "$normalized" == *READEROPTIONS* ]]; then
+          classic_menu_stage="$stage"
+          break
+        fi
+      done
+      if [[ -z "$classic_menu_stage" ]]; then
+        echo "Classic Reader menu did not open after three Confirm attempts." >&2
+        exit 1
+      fi
+      for step in $(seq 1 12); do press Down "classic_reader_select_nearby_$step"; done
+      capture classic_reader_nearby_selected
+      assert_ocr_text classic_reader_nearby_selected NEARBY
+      press Return classic_reader_open_nearby
+      sleep 0.35
+      capture nearby_simulator_status
+      assert_ocr_text nearby_simulator_status SIMULATOR
+      press Escape classic_reader_close_nearby
+      capture classic_reader_after_nearby
+      assert_ocr_text classic_reader_after_nearby PAGE1
+    fi
     if [[ "$PROFILE" == simulator_x3 ]]; then
       # A/D inject raw synthetic gyro impulses through the X3 simulator HAL;
       # page movement must still be produced by ReaderUtils via HalTiltSensor.
@@ -641,6 +695,41 @@ for index in "${!formats[@]}"; do
     printf 'PASS recent bookshelf renders a synthetic book with the Bookish spine profile\n' >> "$ASSERTIONS"
   fi
 done
+
+if [[ "$PROFILE" == simulator_x4classic ]]; then
+  # The calendar/journal fixture is disposable and UTC matches the simulator
+  # HalClock compatibility layer. Keep these captures on the button-only path.
+  press Escape classic_open_home_menu_for_stats
+  for step in $(seq 1 4); do press Down "classic_select_reading_stats_$step"; done
+  press Return classic_open_reading_stats
+  sleep 0.45
+  capture classic_reading_stats_overview
+  assert_ocr_text classic_reading_stats_overview READING
+  press Right classic_select_calendar
+  capture classic_reading_calendar
+  assert_ocr_text classic_reading_calendar "${today:0:6}"
+  press Return classic_open_calendar_actions
+  capture classic_calendar_actions
+  assert_ocr_text classic_calendar_actions EDITJOURNAL
+  press_once Down classic_select_edit_journal
+  capture classic_journal_option_selected
+  assert_changed classic_calendar_actions classic_journal_option_selected
+  press_once Return classic_open_journal_editor
+  sleep 0.35
+  capture classic_reading_journal
+  assert_ocr_text classic_reading_journal READINGJOURNAL
+  # Use one key pulse here. A 0.8 s hold can produce Escape key-repeat events
+  # in SDL2 and close both KeyboardEntry and ReadingStats before the state
+  # assertion below has a chance to observe the intermediate Stats screen.
+  press_once Escape classic_cancel_journal_editor
+  sleep 0.25
+  capture classic_journal_closed
+  assert_ocr_text classic_journal_closed STATISTICS
+  press_once Escape classic_return_home_from_stats
+  sleep 0.25
+  capture classic_stats_closed
+  assert_ocr_text classic_stats_closed LIBRARY
+fi
 
 # Open Settings through the bookshelf's real menu and then navigate its Reader
 # tab and accordion section using device-mapped side-button input.
@@ -701,7 +790,34 @@ press Down settings_tab_controls_for_plugin_hub
 press Down settings_tab_system_for_plugin_hub
 capture settings_system_tab_for_plugin_hub
 assert_ocr_text settings_system_tab_for_plugin_hub SYSTEM
-if touch_profile; then
+if [[ "$PROFILE" == simulator_x4classic ]]; then
+  press Return settings_expand_connectivity_for_sync_v1
+  capture settings_connectivity_expanded_for_sync_v1
+  assert_ocr_text settings_connectivity_expanded_for_sync_v1 CONNECTIVITY
+  sync_selected=0
+  for attempt in $(seq 0 7); do
+    capture settings_sync_v1_action_selected
+    if "${PYTHON:-python}" "$ROOT/scripts/cloud/detect_simulator_selected_settings_row.py" \
+        "$OUTPUT_DIR/$PROFILE-settings_sync_v1_action_selected.png" "Sync & Nearby relay"; then
+      sync_selected=1
+      break
+    fi
+    if (( attempt < 7 )); then press Right "settings_move_to_sync_v1_$((attempt + 1))"; fi
+  done
+  if (( sync_selected == 0 )); then
+    echo "Sync V1 row was not visibly selected; refusing to activate." >&2
+    exit 1
+  fi
+  press Return settings_open_sync_v1
+  sleep 0.45
+  capture sync_v1_unprovisioned
+  assert_ocr_text sync_v1_unprovisioned NOAPPROVEDRELAYISENROLLED
+  press Escape sync_v1_return_to_settings
+  press Escape sync_v1_collapse_connectivity
+  press Right settings_select_library_for_plugin_hub
+  press Right settings_select_system_for_plugin_hub
+  press Return settings_expand_system_section_for_plugin_hub
+elif touch_profile; then
   touch_ocr_text_last "$OUTPUT_DIR/$PROFILE-settings_system_tab_for_plugin_hub.png" System \
     settings_expand_system_section_touch
 else
@@ -878,12 +994,46 @@ if [[ -n "${NOOIR_SIM_RESOURCE_FIXTURES:-}" ]] && { [[ "$PROFILE" == simulator_x
   wait_resource_commit hyphenation
   # The activity restarts to map the newly committed bank. Keep this category last.
   test -s "$SD_ROOT/asset-flash.bin"
+
+  if [[ "$PROFILE" == simulator_x3 ]]; then
+    # The installed StarDict fixture contains an exact "apple" entry. Return
+    # through the real Settings and Library routes, then invoke Reader Lookup
+    # from the normal menu and resolve that word through the installed index.
+    press Escape resource_leave_hyphenation_manager
+    press Escape resource_leave_settings_for_lookup
+    capture home_before_dictionary_lookup
+    assert_ocr_text home_before_dictionary_lookup NOOIR
+    open_library
+    sleep 0.5
+    capture library_before_dictionary_lookup
+    select_library_fixture EPUB 1
+    open_selected_book EPUB 1
+    sleep 1.2
+    capture reader_before_dictionary_lookup
+    assert_reader_text reader_before_dictionary_lookup EPUB
+    press Return dictionary_open_reader_menu
+    capture dictionary_reader_menu
+    assert_ocr_text dictionary_reader_menu LOOKUP
+    for step in 1 2 3; do press Down "dictionary_select_lookup_$step"; done
+    press Return dictionary_open_word_selector
+    sleep 0.4
+    capture dictionary_word_selector
+    assert_ocr_text dictionary_word_selector APPLE
+    for step in $(seq 1 24); do press Up "dictionary_select_first_reader_row_$step"; done
+    for step in $(seq 1 16); do press Left "dictionary_select_first_word_$step"; done
+    capture dictionary_apple_selected
+    press Return dictionary_lookup_apple
+    sleep 0.45
+    capture dictionary_apple_definition
+    assert_ocr_text dictionary_apple_definition APPLE
+    printf 'PASS installed English dictionary lookup for EPUB word Apple\n' >> "$ASSERTIONS"
+  fi
 fi
 
 sample_rss
 cat > "$OUTPUT_DIR/report.txt" <<EOF
 profile=$PROFILE
-simulation=native SDL2 host HAL; not ESP32-C3 firmware emulation
+simulation=native SDL2 host HAL; not device firmware emulation
 startup_to_window_ms=$STARTUP_MS
 peak_process_rss_kb=$PEAK_RSS_KB
 fixture_formats=EPUB,TXT,CBZ,XTC,XTCH

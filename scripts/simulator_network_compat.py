@@ -17,6 +17,7 @@ def add_after(text, anchor, addition, description):
 simulator_profile = str(env.get("PIOENV") or "")
 if simulator_profile in (
     "simulator_x4",
+    "simulator_x4classic",
     "simulator_x3",
     "simulator_x4pro_touch",
     "simulator_picco_touch",

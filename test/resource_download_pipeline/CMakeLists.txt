@@ -65,6 +65,7 @@ add_executable(Schema2ResourceInstallFixtureTest
 target_include_directories(Schema2ResourceInstallFixtureTest BEFORE PRIVATE schema2-stubs)
 target_include_directories(Schema2ResourceInstallFixtureTest PRIVATE
   ${REPO_ROOT}/src/util
+  ${REPO_ROOT}/lib/EpdFont
   ${REPO_ROOT}/lib/JsonParser
   ${REPO_ROOT}/lib/ResourceTransfer
   ${REPO_ROOT}/lib/ResourcePackageBridge
@@ -72,6 +73,8 @@ target_include_directories(Schema2ResourceInstallFixtureTest PRIVATE
 )
 target_compile_definitions(Schema2ResourceInstallFixtureTest PRIVATE
   NOOIR_SCHEMA2_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/schema2-test-only"
+  NOOIR_NATIVE_FONT_FIXTURE_DIR="${REPO_ROOT}/resources/fonts/native"
+  FREEINK_CAP_NATIVE_FONTS=1
 )
 target_link_libraries(Schema2ResourceInstallFixtureTest PRIVATE crosspoint_test_common OpenSSL::Crypto)
 add_test(NAME Schema2ResourceInstallFixtureTest COMMAND Schema2ResourceInstallFixtureTest)

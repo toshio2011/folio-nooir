@@ -68,6 +68,8 @@ class FontDownloadActivity : public Activity {
 
   struct ManifestFile {
     std::string name;
+    std::string sha256;
+    std::string assetFormat;
     size_t size = 0;
     uint32_t crc32 = 0;
     uint8_t pointSize = 0;
@@ -76,9 +78,11 @@ class FontDownloadActivity : public Activity {
   struct ManifestFamily {
     std::string name;
     std::string description;
+    std::string catalogFamilyId;
     std::vector<ManifestFile> files;
     std::vector<uint8_t> availablePointSizes;
     size_t totalSize = 0;
+    bool native = false;
     bool installed = false;
     bool hasUpdate = false;
   };
@@ -123,6 +127,7 @@ class FontDownloadActivity : public Activity {
   void downloadAll();
   void updateAll();
   static bool computeFileCrc32(const char* path, uint32_t& outCrc);
+  static bool computeFileSha256(const char* path, char outputHex[65]);
   void refreshFamilyStatus(ManifestFamily& family);
   bool showDownloadAllRow() const;
   bool showUpdateAllRow() const;

@@ -252,7 +252,11 @@ void SettingsActivity::openResource(SettingAction action, bool offline) {
   const auto kind = action == SettingAction::Language            ? Kind::Language
                     : action == SettingAction::HyphenationPacks  ? Kind::Hyphenation
                     : action == SettingAction::DictionaryIndexes ? Kind::Dictionary
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+                                                                 : Kind::NativeFont;
+#else
                                                                  : Kind::BitmapFont;
+#endif
   if (!offline && resourceInstallContextProvider_ && resourceInstallContextProvider_->needsNetwork(kind)) {
     startActivityForResult(std::make_unique<WifiSelectionActivity>(renderer, mappedInput, true, false),
                            [this, action](const ActivityResult& result) {
@@ -268,7 +272,7 @@ void SettingsActivity::openResource(SettingAction action, bool offline) {
     activeResourceInstallContext_ = offline ? nullptr : resourceInstallContextProvider_->acquire(kind);
     context = activeResourceInstallContext_;
     if (!context) releaseActiveResourceInstallContext();
-    if (!context && kind == Kind::BitmapFont) {
+    if (!context && (kind == Kind::BitmapFont || kind == Kind::NativeFont)) {
       const StrId options[] = {StrId::STR_CONFIRM};
       optionPopup.show(StrId::STR_UPDATE_FAILED, options, 1, 0, [this](int) { requestUpdate(); });
       requestUpdate();
@@ -288,9 +292,8 @@ void SettingsActivity::openResource(SettingAction action, bool offline) {
       activity = makeUniqueNoThrow<DictionaryIndexActivity>(renderer, mappedInput, context);
       break;
     case Kind::BitmapFont:
-      activity = makeUniqueNoThrow<FontDownloadActivity>(renderer, mappedInput, context);
-      break;
     case Kind::NativeFont:
+      activity = makeUniqueNoThrow<FontDownloadActivity>(renderer, mappedInput, context);
       break;
   }
   if (!activity) {
@@ -301,7 +304,7 @@ void SettingsActivity::openResource(SettingAction action, bool offline) {
     logSettingsDiagnostic("return_from_child");
     releaseActiveResourceInstallContext();
     SETTINGS.saveToFile();
-    if (kind == Kind::BitmapFont) rebuildSettingsLists();
+    if (kind == Kind::BitmapFont || kind == Kind::NativeFont) rebuildSettingsLists();
   });
 }
 
@@ -396,6 +399,7 @@ void SettingsActivity::rebuildSettingsLists() {
   const bool folioLayoutTheme = SETTINGS.uiTheme == CrossPointSettings::UI_THEME::FOLIO_NOOIR ||
                                 SETTINGS.uiTheme == CrossPointSettings::UI_THEME::FOLIO_NOOIR_LITE;
   const bool liteLayoutTheme = SETTINGS.uiTheme == CrossPointSettings::UI_THEME::FOLIO_NOOIR_LITE;
+  const bool carouselTheme = SETTINGS.uiTheme == CrossPointSettings::UI_THEME::CAROUSEL;
   const auto isFolioLayoutSetting = [](const StrId id) {
     return id == StrId::STR_RECENT_BOOK_LAYOUT || id == StrId::STR_FINISHED_BOOK_LAYOUT;
   };
@@ -437,9 +441,9 @@ void SettingsActivity::rebuildSettingsLists() {
     if (isFolioLayoutSetting(setting.nameId)) {
       if (!folioLayoutTheme || isLiteLayoutSetting(setting) != liteLayoutTheme) return false;
     }
-    // Keep the legacy Carousel-specific control out of Settings for 1.6.6.
-    // Main Folio and Lite have separate Recent/Finished layout rows above.
-    if (isCarouselLayoutSetting(setting.nameId)) return false;
+    // The standalone Carousel keeps its own 3/5-cover selector. Folio and
+    // Folio Lite use independent Recent/Finished controls instead.
+    if (isCarouselLayoutSetting(setting.nameId)) return carouselTheme;
     if (setting.category == StrId::STR_CAT_READER && setting.inTextSettings) return false;
     if (setting.category == StrId::STR_CAT_CONTROLS &&
         setting.valuePtr == &CrossPointSettings::pwrBtnFootnoteBack &&

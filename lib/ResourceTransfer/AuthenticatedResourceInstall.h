@@ -77,5 +77,6 @@ class ExistingCategoryInstallerRoutes final : public BoundInstallerDispatcher {
 AssetCatalog::SequenceStatus publishVerifiedSelection(AssetCatalog::VerifiedInstallSession& session, Context& context);
 bool publishSelectedEntry(const AssetCatalog::Catalog& catalog, void* context);
 bool publishSelectedBitmapFamily(const AssetCatalog::Catalog& catalog, void* context);
+bool publishSelectedNativeFamily(const AssetCatalog::Catalog& catalog, void* context);
 
 }  // namespace VerifiedResourceInstall

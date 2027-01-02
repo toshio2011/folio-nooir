@@ -490,11 +490,13 @@ def main() -> int:
         "wait-log:Entering activity: EpubReader",
         "timeout:60",
         f"wait-log:{native_face_activation_marker(selected_face_id, args.point_size)}",
-        # `reportReaderQuiescent` deliberately suppresses this marker while
-        # Bluetooth resources are still sensitive. A completed Page render
-        # followed by the same settle interval used by the first guest proves
-        # the cold-restart view is ready without waiting on BLE admission.
-        "wait-log:Page render", "wait:2", "heap:publisher-font-cold-restart-page",
+        # A cold cache can resume a partial section build after the first page
+        # is drawn. Wait for the renderer's existing quiescence event before
+        # injecting the exit gesture so input delivery is not racing pagination.
+        # A complete restored section reports render_complete; a partial cache
+        # reports section_complete once its remaining pages have been built.
+        "wait-log:Page render", "wait-log:reader_quiescent reason=", "wait:2",
+        "heap:publisher-font-cold-restart-page",
         "swipe:240,760,240,360:500",
         "wait-log:Exiting activity: EpubReader",
         "expect-no-log:Could not remove staged face",

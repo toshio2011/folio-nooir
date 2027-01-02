@@ -62,6 +62,11 @@ void UITheme::setTheme(CrossPointSettings::UI_THEME type) {
       currentTheme = std::make_unique<FolioNooirTheme>();
       currentMetrics = &LyraMetrics::values;
       break;
+    case CrossPointSettings::UI_THEME::CAROUSEL:
+      LOG_DBG("UI", "Using Carousel theme");
+      currentTheme = std::make_unique<CarouselTheme>();
+      currentMetrics = &LyraMetrics::values;
+      break;
   }
   metricsValid = false;
 }

@@ -3,7 +3,7 @@
 The protected 20261120_04 image was compiled against the public FreeInk SDK commit
 `958720659ea289ae325e83db20049d0ea844800d` plus the four-file Nooir delta in
 `nooir-1.6.7_20261120_04.patch` (SHA-256:
-`3d2e37ac22cf8727bd1e6aff6431617a3f60b071e972a2d01e7857ec048b191f`). The
+`e30fbecc7b58f8ab250375839d06741abb3d4a4cc10fc39f2690918c11cb6fa5`). The
 pinned commit is reachable from the FreeInk repository's `nooir-1.5.10-tjpgd`
 branch. The Nooir source snapshot's .gitmodules gitlink referred to
 `7bd6aebe9b40198d7dddf455400cee9225430726`, which was not available from the

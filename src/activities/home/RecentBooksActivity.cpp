@@ -91,7 +91,8 @@ bool hasActiveHomeInput(const MappedInputManager& input) {
 }
 
 bool isFolioShelfTheme(const uint8_t theme) {
-  return theme == CrossPointSettings::UI_THEME::FOLIO_NOOIR || isFolioNooirLiteTheme(theme);
+  return theme == CrossPointSettings::UI_THEME::FOLIO_NOOIR || theme == CrossPointSettings::UI_THEME::CAROUSEL ||
+         isFolioNooirLiteTheme(theme);
 }
 
 RecentBooksProgressPolicy::Value bookProgress(const RecentBook& book) {
@@ -2223,6 +2224,11 @@ size_t RecentBooksActivity::selectedRecentIndex() const {
 }
 
 uint8_t RecentBooksActivity::activeBookLayout() const {
+  if (SETTINGS.uiTheme == CrossPointSettings::UI_THEME::CAROUSEL) {
+    return SETTINGS.carouselLayout == CrossPointSettings::CAROUSEL_LAYOUT_THREE_COVER
+               ? CrossPointSettings::FOLIO_LAYOUT_THREE_COVER_CAROUSEL
+               : CrossPointSettings::FOLIO_LAYOUT_FIVE_COVER_CAROUSEL;
+  }
   if (!isFolioShelfTheme(SETTINGS.uiTheme)) {
     return CrossPointSettings::FOLIO_LAYOUT_GRID;
   }
@@ -5694,6 +5700,11 @@ void RecentBooksActivity::render(RenderLock&&) {
   // Keep the Folio bookshelf's featured book and 4x2 grid typography fixed;
   // UI Scale applies to the surrounding application screens instead.
   renderer.setUiScaleTextEnabled(false);
+  if (SETTINGS.uiTheme == CrossPointSettings::UI_THEME::CAROUSEL) {
+    renderCarousel(activeBookLayout() == CrossPointSettings::FOLIO_LAYOUT_THREE_COVER_CAROUSEL);
+    markStatsReturnFrameReady();
+    return;
+  }
   if (isFolioNooirLiteTheme(SETTINGS.uiTheme)) {
     if (overlayFrameShown && !menuPopup.isActive() && !bookActionsPopup.isActive() && !retrievingBookCache &&
         !carouselHqPreparationActive) {

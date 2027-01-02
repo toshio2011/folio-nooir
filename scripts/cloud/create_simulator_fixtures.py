@@ -201,7 +201,7 @@ def create_epub(path: Path) -> None:
     chapter = (
         "<?xml version='1.0' encoding='UTF-8'?>"
         "<html xmlns='http://www.w3.org/1999/xhtml'><head><title>Cloud smoke</title></head>"
-        f"<body><h1>NOOIR CLOUD SMOKE EPUB</h1>{paragraphs}</body></html>"
+        f"<body><h1>APPLE NOOIR CLOUD SMOKE EPUB</h1>{paragraphs}</body></html>"
     )
     with zipfile.ZipFile(path, "w") as archive:
         archive.writestr("mimetype", "application/epub+zip", compress_type=zipfile.ZIP_STORED)

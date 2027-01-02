@@ -16,6 +16,7 @@ class GfxRenderer;
 class SdCardFont;
 #if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
 class S3NativeFontFamily;
+class S3NativeFontSource;
 #endif
 struct SdCardFontFamilyInfo;
 struct SdCardFontFileInfo;
@@ -38,6 +39,12 @@ class SdCardFontManager {
   // continues to resolve sizes through the established family registry.
   bool loadFamily(const SdCardFontFamilyInfo& family, GfxRenderer& renderer, uint8_t fontSizeEnum,
                   uint8_t physicalPointSize);
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+  // Load an embedded fallback through the same streamed renderer and resource
+  // lifetime used for native SD families.
+  bool loadNativeSource(std::unique_ptr<S3NativeFontSource> source, const char* familyName, GfxRenderer& renderer,
+                        uint8_t physicalPointSize, bool enableGlyphCache = false);
+#endif
 
   // Load exact 8/10/12 pt files for a separate interface-font selection.
   bool loadFamilyUiSizes(const SdCardFontFamilyInfo& family, GfxRenderer& renderer);

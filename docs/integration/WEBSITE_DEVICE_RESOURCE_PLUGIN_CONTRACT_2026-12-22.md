@@ -1,6 +1,24 @@
 # Website device, resource, and Plugin Hub contract
 
-Status: **shared contract proposal, awaiting Website/Master acceptance**. This contract names the production routes so Website and firmware can work in parallel. It does not enable live device actions or change the existing authentication boundary.
+Status: **implementation-reviewed against Website PR #4 head `a6d3e27bcfc2fdf216530a9a412ce7ad5d059b41` (2027-01-02)**. The route and signed-inventory implementation is present in the Website branch; production remains gated on independent review/merge, owner provisioning, deployment, device enrollment, and physical acceptance. No route, trust anchor, or production action is activated by this review.
+
+## Device identity, hardware capability, and relay trust
+
+The signed pairing identity keeps the existing six fields: `family` is the literal `folio-nooir`; `deviceId` is the unique per-unit identity (not a model name); `model` is the canonical product code; `boardRevision`, `buildId`, and `firmwareVersion` identify the exact hardware/software tuple. Website PR #4's current runbook confirms the existing product codes `x3`, `x4`, `x4-pro`, `x4-classic`, and `picco`. Website must bind a pairing and every grant/action to the exact opaque per-unit `deviceId` and should display the canonical model as product metadata. A model code is not authorization and must not be accepted as a substitute for the unique device identity.
+
+Hardware capabilities are a separate, firmware-profile-owned fact set, not relay permissions. Current source profiles are:
+
+| Model | MCU | PSRAM | Native fonts | Buttons | Touch | Tilt | Function switch |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `x3` | ESP32-C3 | No | No | Yes | No | No | No |
+| `x4` | ESP32-C3 | No | No | Yes | No | No | No |
+| `x4-pro` | ESP32-S3 | Yes | Yes | Yes | Yes | No | No |
+| `x4-classic` | ESP32-S3 | Yes | Yes | Yes | No | No | No |
+| `picco` | ESP32-S3 | Yes | Yes | Yes | Yes | Yes | Yes |
+
+This table is sourced from `src/util/NooirDeviceProfile.h`; it describes compiled software profiles, not physical acceptance. The existing pairing `authorization.capabilities` values (`sync.push`, `files.read`, `files.write`, `files.grants`, `plugins.actions`, and `sync.pull`) are scoped relay operations and must never be inferred from touch, storage, font, tilt, or other hardware traits. No new wire capability field is proposed here. If Website needs a device-card capability payload, agree on a read-only profile descriptor separately; it must not grant operations. Firmware trust continues to require the owner-provisioned exact HTTPS origin and trust anchor, plus the device proof signature over the exact pairing identity. Unknown model codes or identity mismatch fail closed.
+
+The checked-in `platformio.ini` uses `unified_x4pro_s3`, `unified_x4classic_s3`, and `unified_picco_s3` with one positive `FREEINK_DEVICE_*` selector each. X3 and Original X4 share the C3 `gh_release_nooir168_dev_x4` image and are distinguished by runtime board detection. The OTA/resource target resolver maps `xteink_x3` and `xteink_x3_uc8279` to `x3`, `xteink_x4` to `x4`, and the three S3 profile strings to their matching canonical codes; unknown strings resolve to `Unknown` and fail closed. Per-unit production `deviceId`, exact enrolled `firmwareId`, and actual board revision remain owner-provisioned values rather than hard-coded defaults.
 
 ## Security boundary
 
@@ -69,7 +87,7 @@ The routes expose signed catalog metadata and queue bounded actions. They do not
 
 ### Inventory
 
-`GET /api/v1/plugins?deviceId=<paired-device-id>` (Website user session) returns `nooir.plugin-inventory.v1`, at most 8192 bytes and 8 entries; each entry contains `id` (1–24 bytes), `version` (1–20 bytes), the exact signed `catalogSha256`, compatible device/firmware IDs, declared capabilities when present in the signed provider, and installed state queried from the paired device. The current provider has catalog digest and per-file hashes, but does not yet expose declared capabilities; C3 is assigned to extend this existing signed view, and remote enablement/event authorization remains closed until the accepted C3 work is consumed. The relay must source installed state from the paired device, not infer it from catalog presence. Catalog entries retain their existing signature and provenance.
+`GET /api/v1/plugins?deviceId=<paired-device-id>` (Website user session) returns `nooir.plugin-inventory.v1`, at most 8192 bytes and 8 entries; each entry contains `id` (1–24 bytes), `version` (1–20 bytes), the exact signed `catalogSha256`, compatible device/firmware IDs, signed declared capabilities, and installed state queried from the paired device. The integrated C3 `SignedPluginInventory` parses the signed `ReaderMetadataRead` and `ReaderProgressEventsV1` declarations into the verified view, rejecting duplicate and unknown capabilities; `SignedPluginInventoryTest` exercises the declarations. The Website projection exposes only that signed metadata. Remote permission grants/actions still require an owner-provisioned inventory/session and exact digest binding. The relay must source installed state from the paired device, not infer it from catalog presence. Catalog entries retain their existing signature and provenance.
 
 ### Actions
 
@@ -102,9 +120,17 @@ The routes expose signed catalog metadata and queue bounded actions. They do not
 
 ## Acceptance and ownership
 
+### Current Website implementation reconciliation
+
+- Website PR #4's current code implements the authenticated owner session and revocation, paired-device filtering, durable file/plugin request queues, pending and acknowledgement routes, expiry/retry, signed inventory verification, compatibility projection, durable anti-rollback and storage adapters. The [Website deployment runbook](https://github.com/toshio2011/nooir-website/blob/a6d3e27bcfc2fdf216530a9a412ce7ad5d059b41/docs/LOCAL_RELAY_DEPLOYMENT.md) is the operational source for the private HTTPS service and owner-provided values. This source review does not claim that PR #4 is merged or deployed.
+- Signed inventory envelope fields are `schema`, `sequence`, `keyId`, `catalogSha256`, `signatureDerBase64`, and `activation`; the accepted schema is `nooir.plugin.inventory.signature.v1`, and `activation` must remain `disabled-until-owner-approved` until separately provisioned. Payload limits are 64 KiB, envelope 1 KiB, 128 plugins, 64 files per plugin, and 4 MiB per plugin. P-256 prime256v1 public keys are identified by SHA-256 of exact SPKI DER. The verifier authenticates the exact payload using ECDSA/SHA-256 DER and the domain-separated message described above. Each plugin carries exact device and firmware compatibility lists, source (`nooir` or `crosspoint`), file digests/sizes, and optional declared capabilities. Device compatibility is a filter; it is not an authorization grant.
+- Immutable inventory URLs are HTTPS with an exact configured origin and a full 40-character source commit in the path; query, fragment, user info, redirects and cache are rejected. The durable ledger advances only after full verification and rejects rollback, same-sequence/different-content reuse, and a changed trust-key ID.
+- Key rotation is intentionally not supported by the current runtime contract. A changed key is rejected. The owner must approve rotation/revocation and provision a reviewed firmware trust-profile change using the authorized internal delivery process; do not silently replace the anchor or treat a catalog update as key revocation. Production origin, P-256 anchor, per-unit identity/firmware mapping, capabilities and durable relay state are still owner inputs.
+- Hardware identity uses the same five canonical product codes confirmed by Website: `x3`, `x4`, `x4-pro`, `x4-classic`, and `picco`. The pairing `deviceId` remains a unique enrolled unit identity; `boardRevision`, `buildId`, and `firmwareVersion` remain the exact hardware/software tuple. Device capability presentation remains read-only and separate from relay scopes.
+
 - Website owns its user-session routes and relay persistence; firmware owns device-side grant/action consumption and routes through existing verifiers and transactions. Master owns any shared `SyncV1Https` or Plugin Hub model changes; C3 remains owner of shared settings/application behavior.
-- The firmware candidate uses the already accepted Sync v1 pairing/session and whole-object routes. Website must add the durable grant queue and idempotent grant acknowledgement above; its current development fixture does not yet provide these routes.
-- The current authenticated Plugin Hub provider exposes catalog and file digests but not declared capabilities in its verified view. Master/C3 must extend that existing signed-provider view before firmware can safely authorize remote enablement or event callbacks; this workstream will not add a competing package catalog or permission model.
-- Website/Master must confirm that these concrete route/schema/limit decisions match the Website's existing account session and relay deployment. Website owns same-origin user session and CSRF checks; relay owns account-device pairing/revocation and durable queues; firmware trusts only its owner-provisioned exact origin/key and device bearer. The current Website loopback fixture is development-only and is not production trust evidence.
+- The firmware candidate uses the already accepted Sync v1 pairing/session and whole-object routes. Website now implements the durable grant queue and idempotent grant acknowledgement in its PR #4 branch; exact cross-repository integration and production deployment remain separate gates.
+- The current authenticated Plugin Hub provider exposes signed capability declarations in its verified view. Master owns final cross-repository contract intake; no competing package catalog or permission model is needed. Firmware authorization remains fail-closed until the Website service, signed inventory, device identity and exact-digest permission grants are owner-provisioned and accepted.
+- Website/Master should confirm any remaining schema differences against the pinned PR #4 head before integration. Website owns same-origin user session and CSRF checks; relay owns account-device pairing/revocation and durable queues; firmware trusts only its owner-provisioned exact origin/key and device bearer. The current Website source and development fixture are not production trust or deployment evidence.
 - Firmware tests must cover unpaired/mismatched devices, replay, digest mismatch, unsafe paths, overwrite denial, atomic replacement, rollback, cancellation, revocation, package replacement after consent, and event permission rejection. Website must test equivalent relay authorization and persistence cases.
 - Until both sides accept the contract and those tests pass, hosted path operations remain disabled/manual handoff; Plugin Hub actions/events remain disabled. This is a contract checkpoint, not production activation.

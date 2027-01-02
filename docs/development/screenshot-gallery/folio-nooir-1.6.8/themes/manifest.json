@@ -1,0 +1,73 @@
+{
+  "schema": "nooir-theme-simulator-captures.v1",
+  "source": "21db3d00970dadb0ff9e4969f16a42f13570932d",
+  "profile": "simulator_x4",
+  "simulator": "native Linux SDL2 host simulator",
+  "fixture": "same synthetic EPUB and one recent-book record for all seven captures",
+  "acceptanceLimit": "simulator evidence; not physical e-paper acceptance",
+  "themes": [
+    {
+      "id": 0,
+      "label": "Classic",
+      "view": "Home",
+      "file": "classic.png",
+      "bytes": 2436,
+      "sha256": "dc7ddf0bfc832c9e1d5f4d912da1e24b0cb65b09d34d30b3c996d1267685dfb1",
+      "dimensions": "480x800"
+    },
+    {
+      "id": 1,
+      "label": "Lyra",
+      "view": "Home",
+      "file": "lyra.png",
+      "bytes": 2868,
+      "sha256": "3b22874fcc799f5f05ef367a920a464b3aa077f8a797cc98e7d8dc14f4e3e60c",
+      "dimensions": "480x800"
+    },
+    {
+      "id": 2,
+      "label": "Lyra Extended",
+      "view": "Home",
+      "file": "lyra-extended.png",
+      "bytes": 2620,
+      "sha256": "ddf001f7a61737da4165653daad0aa460b047f12e312e7dd0ba2a429a30e0259",
+      "dimensions": "480x800"
+    },
+    {
+      "id": 3,
+      "label": "RoundedRaff",
+      "view": "Home",
+      "file": "roundedraff.png",
+      "bytes": 2988,
+      "sha256": "b27c7bbed9ea191c41d87f7d6b4fdd0086968259e6951b8550b283558263f661",
+      "dimensions": "480x800"
+    },
+    {
+      "id": 4,
+      "label": "Folio Nooir",
+      "view": "RecentBooks",
+      "file": "folio-nooir.png",
+      "bytes": 3690,
+      "sha256": "482bb5d7ca0d78762de6dd879019d1cc1dc4973185bb866b37d47d6fd5198e73",
+      "dimensions": "480x800"
+    },
+    {
+      "id": 5,
+      "label": "Folio Nooir Lite",
+      "view": "RecentBooks",
+      "file": "folio-lite.png",
+      "bytes": 3373,
+      "sha256": "24dfa48688338055df12495430de2c58a154edf51fbd6cf74ef1569395e8e95f",
+      "dimensions": "480x800"
+    },
+    {
+      "id": 6,
+      "label": "Carousel",
+      "view": "RecentBooks",
+      "file": "carousel.png",
+      "bytes": 3343,
+      "sha256": "24194429c5bd4dfc5268a13b613021d4d3774657b09ba8137f29fad76054d622",
+      "dimensions": "480x800"
+    }
+  ]
+}

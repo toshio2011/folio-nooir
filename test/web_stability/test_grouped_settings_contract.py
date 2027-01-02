@@ -58,7 +58,7 @@ class GroupedSettingsContractTest(unittest.TestCase):
         self.assertIn("setVisible('finishedBookLayout', isMainFolio);", PAGE)
         self.assertIn("setVisible('liteRecentBookLayout', isLite);", PAGE)
         self.assertIn("setVisible('liteFinishedBookLayout', isLite);", PAGE)
-        self.assertIn("setVisible('carouselLayout', false);", PAGE)
+        self.assertIn("setVisible('carouselLayout', isCarousel);", PAGE)
         self.assertIn("layout choices independent from the main Folio Nooir preferences", PAGE)
 
     def test_lite_layout_choices_keep_original_carousels_and_replace_grid_with_spine_rows(self):

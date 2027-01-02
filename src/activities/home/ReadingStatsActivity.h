@@ -56,6 +56,7 @@ class ReadingStatsActivity final : public Activity {
   bool journalEditPending = false;
   bool swallowCalendarConfirmRelease = false;
   bool swallowCalendarBackRelease = false;
+  bool swallowJournalEditorBackRelease = false;
 
   int contentTop() const;
   int contentBottom() const;

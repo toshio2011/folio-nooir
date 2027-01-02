@@ -77,7 +77,7 @@ Pinned SDK details are maintained in `docs/cloud/FOLIO_NOOIR_1.6.8_CLOUD_BUILD.m
 
 - FreeInk SDK: `958720659ea289ae325e83db20049d0ea844800d`.
 - Nooir patch: `patches/freeink-sdk/nooir-1.6.7_20261120_04.patch`.
-- Patch SHA-256: `3d2e37ac22cf8727bd1e6aff6431617a3f60b071e972a2d01e7857ec048b191f`.
+- Patch SHA-256: `e30fbecc7b58f8ab250375839d06741abb3d4a4cc10fc39f2690918c11cb6fa5`.
 - PlatformIO platform package: pioarduino Espressif32 `55.03.37`; Arduino `3.3.7`; ESP-IDF `5.5.2`; C3 RISC-V compiler `14.2.0+20251107`; SCons `4.8.1` (platform package `4.40801.0`).
 - Library pins: ArduinoJson `7.4.2`, QRCode `0.0.1`, PNGdec `1.1.6`, JPEGDEC commit `86282979224c8a32fd51e091ed5a35b0c699a52b`, WebSockets `2.7.3`, Arduino-wolfSSL `5.7.2`, NimBLE-Arduino `2.5.1`. ESP-IDF component hashes and versions are locked in `dependencies.lock`.
 
@@ -126,6 +126,6 @@ Observed package state against the package list above:
 | `imagemagick` | installed |
 | `tesseract-ocr` | installed |
 
-`uv` is present. The shell reports Python 3.12.14, and PlatformIO is absent; the required Python 3.12.10 and pioarduino PlatformIO Core 6.1.19 are therefore not provisioned in this task instance. The source still pins FreeInk SDK `958720659ea289ae325e83db20049d0ea844800d` and Nooir patch SHA-256 `3d2e37ac22cf8727bd1e6aff6431617a3f60b071e972a2d01e7857ec048b191f`.
+`uv` is present. The shell reports Python 3.12.14, and PlatformIO is absent; the required Python 3.12.10 and pioarduino PlatformIO Core 6.1.19 are therefore not provisioned in this historical task instance. The source pins FreeInk SDK `958720659ea289ae325e83db20049d0ea844800d` and the patch SHA-256 recorded above.
 
 The configured `HTTP_PROXY`/`HTTPS_PROXY` host is `proxy:8080` (no credential values were read). Its hostname resolved to `172.31.0.109`, but the TLS-verified request to `https://api.registry.platformio.org/` could not open a TCP connection to that proxy (`curl` exit 7, HTTP `000`). A read-only Git probe to the private archive also failed at proxy TCP connection before authentication. TLS certificate verification remained enabled; no TLS handshake occurred. Direct registry or archive routing is not an authorized workaround under this configuration. No dependency installation was attempted after this failure. An environment owner needs to start a task from the newer published configuration, review/publish the exact package-manager preset and hostname allowlist in this document, then verify from that task.

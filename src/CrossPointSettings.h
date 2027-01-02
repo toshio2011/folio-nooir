@@ -286,12 +286,15 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
     LYRA_3_COVERS = 2,
     ROUNDEDRAFF = 3,
     FOLIO_NOOIR = 4,
-    // Keep value 5 for settings files written by the former Carousel theme.
+    // Folio Nooir Lite retains its current persisted ID 5. Older standalone
+    // Carousel files using 5 migrate to the appended Carousel ID below.
     FOLIO_NOOIR_LITE = 5,
-    CAROUSEL = FOLIO_NOOIR_LITE
+    // Append the distinct historical Carousel experience without renumbering
+    // any persisted 1.6.8 theme IDs.
+    CAROUSEL = 6
   };
-  static_assert(FOLIO_NOOIR_LITE == 5 && CAROUSEL == FOLIO_NOOIR_LITE,
-                "Folio Nooir Lite must retain the legacy Carousel theme value");
+  static_assert(FOLIO_NOOIR_LITE == 5 && CAROUSEL == 6,
+                "Folio Nooir Lite and standalone Carousel must keep stable, distinct IDs");
 
   // Folio Nooir Recent/Finished presentation. Keep Grid as value 0 so older
   // settings files that do not contain either key naturally retain the
@@ -665,6 +668,7 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   // Returns font ID or 0 if not found.
   using SdFontIdResolver = int (*)(void* ctx, const char* familyName, uint8_t requestedPointSize);
   SdFontIdResolver sdFontIdResolver = nullptr;
+  SdFontIdResolver sdDictionaryFontIdResolver = nullptr;
   void* sdFontResolverCtx = nullptr;
 
   uint16_t getPowerButtonDuration() const {

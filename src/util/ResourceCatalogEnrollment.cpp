@@ -71,7 +71,12 @@ class Provider final : public ActivityContextProvider, private ResourceDownload:
         backend_.emplace(Scope::Dictionaries);
         break;
       case Kind::NativeFont:
+#if defined(FREEINK_CAP_NATIVE_FONTS) && FREEINK_CAP_NATIVE_FONTS
+        backend_.emplace(Scope::NativeFonts);
+        break;
+#else
         return nullptr;
+#endif
     }
     if (!load(options)) {
       release(&context_);

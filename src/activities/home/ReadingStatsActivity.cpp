@@ -462,9 +462,13 @@ void ReadingStatsActivity::openJournalEditor() {
 
   startActivityForResult(
       std::make_unique<KeyboardEntryActivity>(renderer, mappedInput, tr(STR_READING_JOURNAL),
-                                               std::move(journalNotePreview), ReadingJournalStore::MAX_NOTE_BYTES),
+                                              std::move(journalNotePreview), ReadingJournalStore::MAX_NOTE_BYTES),
       [this, dateKey](const ActivityResult& result) {
         if (result.isCancelled) {
+          // KeyboardEntry cancels on Back press; this parent exits on Back
+          // release. Consume that same physical action so it cannot pop both
+          // the editor and the statistics screen.
+          swallowJournalEditorBackRelease = true;
           refreshJournalPreview();
           requestUpdate();
           return;
@@ -537,6 +541,16 @@ void ReadingStatsActivity::loop() {
   if (swallowCalendarBackRelease) {
     if (mappedInput.wasReleased(MappedInputManager::Button::Back)) swallowCalendarBackRelease = false;
     return;
+  }
+  if (swallowJournalEditorBackRelease) {
+    if (mappedInput.wasReleased(MappedInputManager::Button::Back)) {
+      swallowJournalEditorBackRelease = false;
+      return;
+    }
+    if (mappedInput.isPressed(MappedInputManager::Button::Back)) return;
+    // A touch back gesture can cancel the editor without leaving a physical
+    // button release for the parent to consume. Clear the latch immediately.
+    swallowJournalEditorBackRelease = false;
   }
   if (journalEditPending) {
     // OptionPopup selects on button press. Wait through its release so the
@@ -840,8 +854,8 @@ void ReadingStatsActivity::renderOverview() {
   const int top = contentTop();
 
   renderer.drawText(UI_10_FONT_ID, side, top + 4, tr(STR_TODAY), true, EpdFontFamily::BOLD);
-  renderer.drawText(NOTOSERIF_18_FONT_ID, side, top + 30, durationText(snapshot.overview.todaySeconds).c_str(), true,
-                    EpdFontFamily::BOLD);
+  renderer.drawText(SLEEP_NOTOSERIF_18_FONT_ID, side, top + 30, durationText(snapshot.overview.todaySeconds).c_str(),
+                    true, EpdFontFamily::BOLD);
   const int smallMetricWidth = width / 4;
   drawCenteredValue(renderer, UI_12_FONT_ID, side + width / 2, top + 30, smallMetricWidth,
                     std::to_string(snapshot.overview.todayPages));

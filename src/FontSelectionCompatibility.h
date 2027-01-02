@@ -22,9 +22,9 @@ constexpr uint8_t readerFamilyForRendering(const uint8_t family) {
   return family == kReaderLegacyNotoSans ? kReaderNotoSerif : family;
 }
 
-// Convert a persisted built-in reader value to a visible built-in option. The
-// only visible built-in option is Noto Serif; SD options are indexed separately
-// by family name and must never pass through this function.
+// Convert a persisted built-in reader value to the visible compact Lexend
+// fallback option. SD options are indexed separately by family name and must
+// never pass through this function.
 constexpr uint8_t readerVisibleIndex(const uint8_t family) {
   return family == kReaderNotoSerif || family == kReaderLegacyNotoSans ? kReaderNotoSerif : kReaderNotoSerif;
 }

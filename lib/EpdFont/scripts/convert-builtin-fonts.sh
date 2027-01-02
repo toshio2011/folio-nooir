@@ -4,15 +4,40 @@ set -e
 
 cd "$(dirname "$0")"
 
+# S3's current bitmap path still uses Noto Serif until its native-font change
+# is integrated. Generate those checked-in source headers for that profile.
+# C3's offline Reader fallback instead uses the reviewed Lexend Deca source.
+# The candidate is OFL-1.1 licensed; its original styles are upright Regular
+# and Bold only. Noto Serif is the secondary glyph source so the merged
+# fallback retains existing multilingual coverage. Keep four established
+# Reader sizes; full available sizes/styles remain in external CPFONT packs.
+LEXEND_FONT_STYLES=("regular" "bold")
+LEXEND_FONT_SIZES=(12 14 16 18)
+LEXEND_FONT_SOURCE="../../../resources/fonts/native/LexendDeca"
+NOTOSERIF_FONT_SOURCE="../builtinFonts/source/NotoSerif"
+
+for size in ${LEXEND_FONT_SIZES[@]}; do
+  for style in ${LEXEND_FONT_STYLES[@]}; do
+    font_name="lexenddeca_${size}_${style}"
+    font_path="${LEXEND_FONT_SOURCE}/lexenddeca_${style}.ttf"
+    fallback_path="${NOTOSERIF_FONT_SOURCE}/NotoSerif-${style^}.ttf"
+    output_path="../builtinFonts/${font_name}.h"
+    {
+      echo "// Lexend Deca and Noto Serif glyph fallback: OFL-1.1; see resources/fonts/native/LexendDeca/OFL.txt and lib/EpdFont/builtinFonts/source/NotoSerif/OFL.txt."
+      python fontconvert.py "$font_name" "$size" "$font_path" "$fallback_path" --2bit --compress --pnum
+    } > "$output_path"
+    echo "Generated $output_path"
+  done
+done
+
 READER_FONT_STYLES=("Regular" "Italic" "Bold" "BoldItalic")
 NOTOSERIF_FONT_SIZES=(12 14 16 18)
-
 for size in ${NOTOSERIF_FONT_SIZES[@]}; do
   for style in ${READER_FONT_STYLES[@]}; do
-    font_name="notoserif_${size}_$(echo $style | tr '[:upper:]' '[:lower:]')"
+    font_name="notoserif_${size}_$(echo "$style" | tr '[:upper:]' '[:lower:]')"
     font_path="../builtinFonts/source/NotoSerif/NotoSerif-${style}.ttf"
     output_path="../builtinFonts/${font_name}.h"
-    python fontconvert.py $font_name $size $font_path --2bit --compress --pnum > $output_path
+    python fontconvert.py "$font_name" "$size" "$font_path" --2bit --compress --pnum > "$output_path"
     echo "Generated $output_path"
   done
 done

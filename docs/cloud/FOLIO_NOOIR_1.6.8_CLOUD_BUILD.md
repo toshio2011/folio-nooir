@@ -10,7 +10,7 @@ Updated 2026-12-02. No flashing, release, or stable merge.
 - Arduino 3.3.7; ESP-IDF 5.5.2; C3 riscv32-esp-elf 14.2.0+20251107.
 - SCons 4.8.1 (platform package 4.40801.0); do not install another SCons.
 - ESP-IDF component versions/hashes: tracked dependencies.lock, target esp32c3.
-- FreeInk SDK gitlink 958720659ea289ae325e83db20049d0ea844800d. Nooir patch patches/freeink-sdk/nooir-1.6.7_20261120_04.patch has SHA-256 3d2e37ac22cf8727bd1e6aff6431617a3f60b071e972a2d01e7857ec048b191f; scripts/apply_nooir_freeink_patch.py verifies/applies it.
+- FreeInk SDK gitlink 958720659ea289ae325e83db20049d0ea844800d. Nooir patch patches/freeink-sdk/nooir-1.6.7_20261120_04.patch has SHA-256 e30fbecc7b58f8ab250375839d06741abb3d4a4cc10fc39f2690918c11cb6fa5; scripts/apply_nooir_freeink_patch.py verifies/applies it. The pinned SDK itself stays clean in Git; the four-file Nooir delta is applied locally by the build hook.
 - PlatformIO libraries: ArduinoJson 7.4.2, QRCode 0.0.1, PNGdec 1.1.6, JPEGDEC commit 86282979224c8a32fd51e091ed5a35b0c699a52b, WebSockets 2.7.3, Arduino-wolfSSL 5.7.2, NimBLE-Arduino 2.5.1.
 - Host tests: C++20, CMake minimum 3.16, Ninja, GoogleTest v1.17.0, and ArduinoJson v7.4.2 fetched from their pinned tags in test/CMakeLists.txt. The host suite needs no prior PlatformIO library installation.
 

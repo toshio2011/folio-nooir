@@ -64,7 +64,7 @@ bool pair(const Device& device, const char* origin, const char* host, const char
       std::string_view(origin) != "https://" + std::string(host) || !token(accountId, 1, 64, "._-:") ||
       !token(device.deviceId, 1, FolioNooirSyncV1::kMaxDeviceIdBytes, "._-:") ||
       !token(device.boardRevision, 1, 64, "._-") || !token(device.buildId, 1, 64, "._-+") ||
-      !token(device.firmwareVersion, 1, 64, "._-+") || !token(device.model, 1, 64, "._-"))
+      !token(device.firmwareVersion, 1, 64, "._-+") || !token(device.model, 1, 64, "._- "))
     return false;
   std::string response, auth;
   if (!post(FolioNooirSyncV1::Route::kPairChallenges, "{}", 200, response, auth) || !auth.empty()) return false;

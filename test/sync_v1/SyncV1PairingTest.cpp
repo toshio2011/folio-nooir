@@ -10,7 +10,9 @@ constexpr char kKey[] = "0123456789abcdef0123456789abcdef0123456789abcdef0123456
 constexpr char kChallenge[] = "abcdefghijklmnopqrstuvwxyz012345";
 constexpr char kNonce[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq";
 constexpr char kBearer[] = "Bearer abcdefghijklmnopqrstuvwxyz0123456789";
-constexpr Device kDevice{"dev", "fixture", "dev-x4", "1.6.8-dev", "x4"};
+// Website's current authenticated fixture carries a human-readable model with
+// a space; the signed identity still remains bounded ASCII and canonical.
+constexpr Device kDevice{"dev", "fixture", "dev-x4", "1.6.8-dev", "X4 fixture"};
 
 TEST(SyncV1PairingTest, UsesWebsiteProofAndRejectsSessionWithoutScope) {
   bool allowPush = true;
@@ -68,7 +70,7 @@ TEST(SyncV1PairingTest, UsesWebsiteProofAndRejectsSessionWithoutScope) {
     const std::string expected =
         std::string(R"({"challengeId":")") + kChallenge +
         R"(","identity":{"boardRevision":"dev","buildId":"fixture","deviceId":"dev-x4","family":"folio-nooir",)"
-        R"("firmwareVersion":"1.6.8-dev","model":"x4"},"keyId":")" +
+        R"("firmwareVersion":"1.6.8-dev","model":"X4 fixture"},"keyId":")" +
         kKey + R"(","nonce":")" + kNonce + R"(","origin":"https://relay.example","schema":"nooir-pairing-proof/1"})";
     EXPECT_EQ(canonical, expected);
     signature = "derived-proof";

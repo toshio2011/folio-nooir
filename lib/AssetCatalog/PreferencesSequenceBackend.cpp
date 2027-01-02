@@ -21,6 +21,8 @@ const char* ledgerNamespace(PreferencesSequenceBackend::Scope scope) {
       return "nooir_hyphseq";
     case Scope::BitmapFonts:
       return "nooir_fontseq";
+    case Scope::NativeFonts:
+      return "nooir_nfontseq";
     case Scope::Dictionaries:
       return "nooir_dictseq";
   }

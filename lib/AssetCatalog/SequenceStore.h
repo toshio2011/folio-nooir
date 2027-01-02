@@ -56,7 +56,7 @@ class SequenceStore {
 // tests inject an in-memory backend instead.
 class PreferencesSequenceBackend final : public SequenceBackend {
  public:
-  enum class Scope : uint8_t { Resources, Plugins, Languages, Hyphenation, BitmapFonts, Dictionaries };
+  enum class Scope : uint8_t { Resources, Plugins, Languages, Hyphenation, BitmapFonts, NativeFonts, Dictionaries };
   explicit PreferencesSequenceBackend(Scope scope = Scope::Resources) : scope_(scope) {}
   SequenceRead read(Channel channel, uint8_t slot, uint8_t output[SEQUENCE_RECORD_BYTES]) override;
   bool write(Channel channel, uint8_t slot, const uint8_t input[SEQUENCE_RECORD_BYTES]) override;
