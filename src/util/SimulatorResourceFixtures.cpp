@@ -31,7 +31,7 @@ constexpr Fixture kFixtures[] = {
     {Kind::BitmapFont, AssetCatalog::Kind::BitmapFont, "bitmap-font", "lexenddeca-8.cpfont"},
     {Kind::Dictionary, AssetCatalog::Kind::Dictionary, "dictionary", "english-basic.zip"},
 };
-constexpr char kKeyId[] = "4e681a1311a0a6d0570bbfe62272b37964ee865e2fd5219fb2a244bd0b387202";
+constexpr char kKeyId[] = "5ea7181387a57e92fd5ca2fa859efb0d276430dce456f810dde25780780caf57";
 constexpr char kFirmware[] = "1.6.8-dev";
 
 class FixtureSequenceBackend final : public AssetCatalog::SequenceBackend {
