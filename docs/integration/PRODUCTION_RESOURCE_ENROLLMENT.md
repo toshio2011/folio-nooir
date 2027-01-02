@@ -18,6 +18,28 @@ The `firmware-provisioning/` subdirectories contain the exact schema-2 JSON, has
 
 The synthetic StarDict fixture is confined to testing. No distributable dictionary is present in the canonical inventory. Download URLs in the upstream intake index are discovery references. The unsigned candidate carries only payload bytes already checked into the canonical collection or regenerated from its pinned inputs. Keep each package's indexed notices with its download and preserve the linked provenance in the immutable snapshot.
 
+## Owner review of current catalog candidates
+
+The existing unsigned language, hyphenation and bitmap-font catalogs in
+`resources/catalogs/review/final-unsigned/` use device mask `0x03` (X3 + Original
+X4). The existing native-font review packages name Pro, Classic and Picco and
+would use `0x1c`; the S3 native-font production pilot remains unset. These masks
+follow `AssetCatalog.h` and `ResourceCatalogDevice.h`; do not infer support for
+other profiles from a shared package format.
+
+C3 reports a WordNet 3.0 StarDict candidate with SHA-256
+`535bb880828861fbcf929892dfd0a448a2fd8d72c71b1851b9dcf5684eac49f9`. The
+candidate is **not yet reviewable or signable** because its bytes, byte count,
+retrievable source/revision, license text, bundled notices and exact archive
+inventory have not been published to this checkout. If those checks pass, its
+owner-review row is `kind=dictionary`, `assetFormat=stardict-zip-v1`,
+`devices=3` (`0x03`, X3 + Original X4); the stable code, version and license
+must come from the verified package metadata and notice. This row is a
+proposed shape only; do not add it to any catalog or inventory yet. The current
+installer does not permit online dictionary catalogs on S3/Picco. Malay
+availability remains blocked on compatible redistribution rights and a
+licensed package.
+
 ## Windows signing
 
 Use PowerShell on the owner-controlled signing machine with Git, Python 3.11+ (the `py` launcher), OpenSSL 3 on PATH, and the reviewed `fonttools==4.61.1` package for native-face metadata validation. Keep the private key outside both the checkout and the generated output. From the checkout containing this guide, reproduce the recorded candidate in a new directory. Use a clean checkout with CRLF conversion disabled so the pinned source and license bytes are preserved.

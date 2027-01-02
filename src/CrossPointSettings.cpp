@@ -403,10 +403,8 @@ bool CrossPointSettings::fromJsonForProfile(JsonVariantConst doc, const bool pre
   const bool liteRecentLayoutMissing = doc["liteRecentBookLayout"].isNull();
   const bool liteFinishedLayoutMissing = doc["liteFinishedBookLayout"].isNull();
   const bool hasCarouselLayout = !doc["carouselLayout"].isNull();
-  const bool legacyStandaloneCarousel =
-      HomeThemePolicy::restoreLegacyStandaloneCarousel(
-          s.uiTheme, UI_THEME::FOLIO_NOOIR_LITE, hasCarouselLayout,
-          !liteRecentLayoutMissing, !liteFinishedLayoutMissing);
+  const bool legacyStandaloneCarousel = HomeThemePolicy::restoreLegacyStandaloneCarousel(
+      s.uiTheme, UI_THEME::FOLIO_NOOIR_LITE, hasCarouselLayout, !liteRecentLayoutMissing, !liteFinishedLayoutMissing);
   if (legacyStandaloneCarousel) {
     s.uiTheme = UI_THEME::CAROUSEL;
     needsResave = true;

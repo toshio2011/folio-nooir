@@ -25,11 +25,11 @@ All thirteen English/Malay chapters are reconciled to the candidate. Current 47-
 | 1. Getting started safely | EN/MS drafted | Approved device matrix, artifact/checksum, recovery and installation instructions |
 | 2. Navigate your reader | EN/MS drafted | Exact default button mappings and supported gestures for each model |
 | 3. Add and organize books | EN/MS drafted | Current Library, Recent, Finished, context menus |
-| 4. Personalize your bookshelf | EN/MS reconciled | Six theme values; Lite/legacy Carousel alias, five spine decorations, four finishes; all combinations not visually accepted |
+| 4. Personalize your bookshelf | EN/MS reconciled | Seven theme values; backward-compatible Lite/legacy Carousel migration; five spine decorations and four finishes; all combinations not visually accepted |
 | 5. Read books and manga | EN/MS reconciled | EPUB/TXT/XTC/XTCH/CBZ; `.md` is retained plain text; no Markdown syntax renderer |
 | 6. Make reading comfortable | EN/MS reconciled | Shared reader settings, presets, status bars; physical layout acceptance remains open |
 | 7. Fonts, languages and hyphenation | EN/MS reconciled | Native and bitmap paths documented; production catalogs and three-fixture Quran comparison remain gated |
-| 8. Look up words offline | EN/MS reconciled | Existing StarDict lookup/history and local install documented; no approved production dictionary pack |
+| 8. Look up words offline | EN/MS reconciled | Existing StarDict lookup/history and local install documented; C3 WordNet candidate is not yet retrievable or license-verified; Malay package unavailable under current licensing |
 | 9. Keep your reading history | EN/MS reconciled | Journal, statistics, calendar and annotations documented; complete annotation journey remains unaccepted |
 | 10. Sleep, controls and connectivity | EN/MS reconciled | Existing sleep and device-specific capabilities documented; production relay and physical coexistence remain gated |
 | 11. Plugin Hub and updates | EN/MS reconciled | Local verified lifecycle and sandboxed companion described; no production trust/catalog or OTA activation |

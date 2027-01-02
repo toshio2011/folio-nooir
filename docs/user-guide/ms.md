@@ -112,7 +112,7 @@ Pengurus dan pemasang disahkan sedia ada meliputi bahasa, hyphenation, fon bitma
 
 ### Al-Quran dan buku pelbagai bahasa
 
-Gunakan EPUB dengan pengekodan yang betul serta fon yang mempunyai aksara Arab yang sesuai. Periksa sambungan huruf, arah kanan-ke-kiri, baris (harakat), nombor ayat dan simbol. Jangan bergantung pada paparan yang menggugurkan atau mengalihkan tanda bacaan. Jika paparan Al-Quran tidak tepat, hentikan penggunaannya untuk tilawah, bandingkan dengan naskhah yang dipercayai dan laporkan buku, model, fon, halaman serta tetapan. Tiga fixture asal masih diwajibkan; calon mempunyai liputan emulator aksara bercampur, tetapi perbandingan exact-candidate untuk ketiga-tiganya masih menunggu.
+Gunakan EPUB dengan pengekodan yang betul serta fon yang mempunyai aksara Arab yang sesuai. Periksa sambungan huruf, arah kanan-ke-kiri, baris (harakat), nombor ayat dan simbol. Jangan bergantung pada paparan yang menggugurkan atau mengalihkan tanda bacaan. Jika paparan Al-Quran tidak tepat, hentikan penggunaannya untuk tilawah, bandingkan dengan naskhah yang dipercayai dan laporkan buku, model, fon, halaman serta tetapan. Pada sumber simulator `21db3d00970dadb0ff9e4969f16a42f13570932d`, ketiga-tiga EPUB asal melengkapkan sepuluh pertukaran halaman dan pemulihan halaman sebelumnya. Sebanyak 118 piksel yang berubah pada Holy Quran hanya pada anggaran sementara di footer (`0/46` berbanding `0/51`); badan halaman, kedudukan glif, bentuk RTL, harakat dan simbol ayat tidak berubah. Dua fixture lain pulih dengan sifar piksel berbeza. Ini bukti simulator hos SDL2, bukan QEMU firmware atau penerimaan panel fizikal; lihat [ledger](../integration/FOLIO_NOOIR_1.6.8_COMPLETION_LEDGER.md) untuk hash dan rekod fixture.
 
 ## 8. Gunakan kamus tanpa Internet
 
@@ -134,7 +134,7 @@ Folder tersembunyi `/.dictionaries/` juga disokong. Fail `.idx` mesti tidak dima
 
 Enjin sedia ada boleh beralih kepada sumber lain, memaparkan sumber padanan, menyimpan sejarah carian dan menggunakan tipografi kamus berasingan. Pemasangan StarDict setempat tersedia; katalog awam belum mengandungi kamus muat turun yang diluluskan. Had sedia ada termasuk `.idx.gz` tidak disokong, `.syn` diabaikan, offset indeks 64-bit tidak disokong dan HTML definisi dipaparkan sebagai markup mentah. Rujuk [panduan kamus](../dictionary.md).
 
-Tiada pek kamus produksi yang diluluskan buat masa ini. Pakej akan datang mesti menggunakan koleksi CrossInk/CrossPoint yang serasi dan dibenarkan untuk pengedaran semula, bersama lesen, penghargaan, provenance dan fail StarDict yang disahkan. Jangan pasang arkib yang belum disemak.
+Tiada pek kamus produksi yang diluluskan buat masa ini. C3 melaporkan calon WordNet 3.0 dengan digest `535bb880828861fbcf929892dfd0a448a2fd8d72c71b1851b9dcf5684eac49f9`, tetapi bait, sumber dan notis lesennya belum tersedia untuk semakan; oleh itu ia belum boleh dipasang atau dimuat turun. Pakej masa hadapan mesti menggunakan koleksi CrossInk/CrossPoint yang serasi dan dibenarkan untuk pengedaran semula, bersama lesen, penghargaan, provenance dan fail StarDict yang disahkan. Jangan pasang arkib yang belum disemak. Ketersediaan kamus bahasa Melayu masih terhad oleh lesen.
 
 ## 9. Simpan perjalanan bacaan
 

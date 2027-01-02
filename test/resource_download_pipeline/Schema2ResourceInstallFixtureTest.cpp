@@ -415,8 +415,8 @@ void verifyFixture(const Fixture& fixture, const ResourceProfileCase& profile) {
   options.deviceMask = profile.mask;
   options.supportedTranslation = fixture.kind == AssetCatalog::Kind::Translation ? supportsFixtureTranslation : nullptr;
   if (fixture.kind == AssetCatalog::Kind::Translation) {
-    options.expectedSource = "702c88275f295432d867c6d603f6727ce01101eed7e81a93400b07b8f6e9800b";
-    options.expectedKeyset = "5776f4b6439658bf86e9b2d7d518099075bbfff0a1cf1ae17d1ef6d39f048f49";
+    options.expectedSource = "a0c0d7fd7dcfd82a3c3d1729ea22694609d8ef92d19853e47f984686d04a524f";
+    options.expectedKeyset = "454a03adc034d13b847ae15a78a744dc97d034560fd310be1136cc2290f6e916";
   }
 
   const AssetCatalog::TrustAnchor anchor{keyId.c_str(), publicKey.data(), publicKey.size()};
@@ -517,8 +517,8 @@ void verifyCanceledFixture(const Fixture& fixture, const ResourceProfileCase& pr
   options.deviceMask = profile.mask;
   options.supportedTranslation = fixture.kind == AssetCatalog::Kind::Translation ? supportsFixtureTranslation : nullptr;
   if (fixture.kind == AssetCatalog::Kind::Translation) {
-    options.expectedSource = "702c88275f295432d867c6d603f6727ce01101eed7e81a93400b07b8f6e9800b";
-    options.expectedKeyset = "5776f4b6439658bf86e9b2d7d518099075bbfff0a1cf1ae17d1ef6d39f048f49";
+    options.expectedSource = "a0c0d7fd7dcfd82a3c3d1729ea22694609d8ef92d19853e47f984686d04a524f";
+    options.expectedKeyset = "454a03adc034d13b847ae15a78a744dc97d034560fd310be1136cc2290f6e916";
   }
   const AssetCatalog::TrustAnchor anchor{keyId.c_str(), publicKey.data(), publicKey.size()};
   MemorySequenceBackend backend;

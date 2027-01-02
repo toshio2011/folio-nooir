@@ -110,7 +110,7 @@ The existing manager and verified installer cover language, hyphenation, bitmap-
 
 ### Quran and multilingual books
 
-Use a properly encoded EPUB and a font with appropriate Arabic glyph coverage. Check joining, right-to-left order, harakat, verse numbers and symbols; do not rely on a display that omits or misplaces marks. Changing typeface or size may change layout. If a Quran page renders incorrectly, stop using that rendering for recitation and compare against a trusted edition; report the book, device, font, page and settings. The three original fixtures remain required; the candidate has mixed-script emulator coverage, but the ledger records the all-three exact-candidate comparison as pending.
+Use a properly encoded EPUB and a font with appropriate Arabic glyph coverage. Check joining, right-to-left order, harakat, verse numbers and symbols; do not rely on a display that omits or misplaces marks. Changing typeface or size may change layout. If a Quran page renders incorrectly, stop using that rendering for recitation and compare against a trusted edition; report the book, device, font, page and settings. On simulator source `21db3d00970dadb0ff9e4969f16a42f13570932d`, all three original EPUB fixtures completed ten page turns and previous-page restoration. The Holy Quran's 118 changed pixels were only the provisional footer estimate (`0/46` versus `0/51`); the page body, glyph positions, RTL shaping, harakat and verse symbols were unchanged. The other two fixtures restored with zero changed pixels. This is host SDL2 evidence, not firmware-QEMU or physical-panel acceptance; see the [ledger](../integration/FOLIO_NOOIR_1.6.8_COMPLETION_LEDGER.md) for fixture hashes and record.
 
 ## 8. Look up words offline
 
@@ -132,7 +132,7 @@ The hidden `/.dictionaries/` root is also accepted. The `.idx` must be uncompres
 
 The existing engine can fall back to another usable source, show matching sources, retain lookup history and use independent dictionary typography. Local StarDict installation is available; the public catalog does not yet contain an approved downloadable dictionary. Existing limits include unsupported `.idx.gz`, ignored `.syn` synonyms, unsupported 64-bit index offsets and raw HTML markup in definitions. See the [dictionary guide](../dictionary.md).
 
-No production dictionary pack is currently approved. Any future pack must reuse a compatible, legally redistributable CrossInk/CrossPoint collection with its license, attribution, provenance and StarDict files verified. Do not install an unverified archive or assume every upstream dictionary works.
+No production dictionary pack is currently approved. C3 has reported a WordNet 3.0 candidate digest (`535bb880828861fbcf929892dfd0a448a2fd8d72c71b1851b9dcf5684eac49f9`), but its bytes, source and license notice are not yet in the review checkout, so it is not an installable or downloadable resource. Any future pack must reuse a compatible, legally redistributable CrossInk/CrossPoint collection with its license, attribution, provenance and StarDict files verified. Do not install an unverified archive or assume every upstream dictionary works. Malay dictionary availability remains a licensing limitation.
 
 ## 9. Keep your reading history
 
